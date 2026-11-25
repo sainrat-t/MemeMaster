@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tapes — open and eject</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&amp;family=DM+Sans:wght@400;500;700&amp;family=VT323&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#141518}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; box-sizing: border-box; background: radial-gradient(120% 50% at 50% 0%, #26282E 0%, #141518 60%); color: #E8E6E1; font-family: 'DM Sans', sans-serif;">
+
+  <header style="display: flex; align-items: flex-end; justify-content: space-between; padding: 26px 20px 0 20px;">
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      <h1 style="margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 16px; letter-spacing: 0.16em;">MY TAPES</h1>
+      <span style="font-family: 'VT323', monospace; font-size: 20px; color: #A8F07A;">{{summary}}</span>
+    </div>
+    <span style="font-family: 'VT323', monospace; font-size: 18px; color: #A29F97;">SORT: RARITY</span>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 24px; padding: 30px 21px 0 21px;">
+    <sc-for list="{{shelf}}" as="t" hint-placeholder-count="6">
+      <button type="button" onClick="{{t.open}}" aria-label="{{t.aria}}" style="padding: 0; border: none; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; color: #E8E6E1;">
+        <dc-import name="mc-cassette" w="{{ 100 }}" tape="{{t.tape}}" hint-size="100px,146px"></dc-import>
+        <span style="font-family: 'VT323', monospace; font-size: 17px; color: #A29F97;">#{{t.num}}</span>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 34px; display: flex; flex-direction: column; gap: 10px;">
+    <span style="font-size: 14px; font-weight: 500; text-align: center;">Tap a tape to play it.</span>
+    <div style="display: flex; justify-content: center; gap: 18px; font-size: 12px; color: #A29F97;">
+      <span style="display: flex; align-items: center; gap: 6px;"><span aria-hidden="true" style="width: 14px; height: 8px; border-radius: 1px; background: #FF453A;"></span>new</span>
+      <span style="display: flex; align-items: center; gap: 6px;"><span aria-hidden="true" style="width: 14px; height: 8px; border-radius: 1px; background: #6E6B65;"></span>watched</span>
+      <span style="display: flex; align-items: center; gap: 6px;"><span aria-hidden="true" style="font-family: 'VT323', monospace; font-size: 15px; color: #FFD43B;">×2</span>duplicate</span>
+    </div>
+  </div>
+
+  <sc-if value="{{isOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: rgba(8,8,10,0.94);">
+      <div style="position: absolute; left: 0; right: 0; top: 26px; text-align: center; font-family: 'VT323', monospace; font-size: 20px; color: #FFD43B;">TAPE #{{cur.num}} · {{curRarity}}</div>
+      <div style="position: absolute; left: 61px; top: 64px; width: 268px; height: 527px; transform: scale({{scale}}); transform-origin: 50% 40%; opacity: {{opacity}}; transition: transform 380ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease-out;">
+        <dc-import name="mc-ouverte" w="{{ 268 }}" tape="{{cur}}" phase="{{phase}}" flap="{{flap}}" muted="{{muted}}" on-sound="{{toggleSound}}" hint-size="268px,527px"></dc-import>
+      </div>
+      <div style="position: absolute; left: 40px; right: 40px; top: 616px; display: flex; gap: 12px;">
+        <button type="button" onClick="{{toggleInfo}}" aria-pressed="{{infoPressed}}" style="flex: 1; height: 50px; border: none; border-radius: 10px; background: linear-gradient(180deg, #ECE9E2 0%, #B9B5AC 100%); box-shadow: 0 4px 0 #6E6B65; color: #141518; font-family: 'Michroma', sans-serif; font-size: 11px; letter-spacing: 0.12em; cursor: pointer;">DISPLAY</button>
+        <button type="button" onClick="{{eject}}" style="flex: 1; height: 50px; border: none; border-radius: 10px; background: linear-gradient(180deg, #ECE9E2 0%, #B9B5AC 100%); box-shadow: 0 4px 0 #6E6B65; color: #141518; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Michroma', sans-serif; font-size: 11px; letter-spacing: 0.12em; cursor: pointer;">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><polygon points="12,4 21,14 3,14" fill="#141518"></polygon><rect x="3" y="17" width="18" height="3" fill="#141518"></rect></svg>
+          EJECT
+        </button>
+      </div>
+      <span style="position: absolute; left: 0; right: 0; top: 690px; text-align: center; font-size: 12px; color: #A29F97;">Swipe down to eject</span>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  componentWillUnmount() {
+    (this._timers || []).forEach(function (id) { clearTimeout(id); });
+  }
+  later(fn, ms) {
+    if (!this._timers) this._timers = [];
+    this._timers.push(setTimeout(fn, ms));
+  }
+  clearLater() {
+    (this._timers || []).forEach(function (id) { clearTimeout(id); });
+    this._timers = [];
+  }
+  renderVals() {
+    const TAPES = [
+      { rarity: 'super_rare', holo: 'foil', theme: 'animals', title: 'cat meets the mirror!!', creator: '@whiskerlab', duration: '0:24', num: '0482', date: 'MAR 14 2025', counter: '0:00:12:08', views: '12.4M', likes: '1.1M', comments: '21K', engagement: '8.9%' },
+      { rarity: 'ultra_rare', holo: 'prisma', theme: 'arts', title: 'one voice, 8 harmonies', creator: '@layeredvox', duration: '0:45', num: '2204', date: 'JAN 30 2025', counter: '0:00:31:02', views: '33M', likes: '2.9M', comments: '64K', engagement: '8.8%', serial: '042/500' },
+      { rarity: 'rare', holo: 'none', theme: 'gaming', title: 'speedrun clips final boss', creator: '@framewalk', duration: '0:31', num: '0731', date: 'NOV 02 2024', counter: '0:00:18:21', views: '3.7M', likes: '290K', comments: '12K', engagement: '7.8%' },
+      { rarity: 'uncommon', holo: 'none', theme: 'sports', title: 'kickflip 12 stairs 1st try', creator: '@concretejam', duration: '0:19', num: '0618', date: 'AUG 23 2025', counter: '0:00:09:14', views: '1.4M', likes: '96K', comments: '3.4K', engagement: '6.9%' },
+      { rarity: 'common', holo: 'none', theme: 'humor', title: 'grandma rates gas snacks', creator: '@porchreviews', duration: '0:38', num: '1093', date: 'JUN 07 2025', counter: '0:00:21:02', views: '312K', likes: '24K', comments: '1.1K', engagement: '7.7%' },
+      { rarity: 'common', holo: 'none', theme: 'science', title: 'why ice floats (40 sec)', creator: '@smallphysics', duration: '0:40', num: '0917', date: 'FEB 19 2025', counter: '0:00:30:11', views: '418K', likes: '33K', comments: '940', engagement: '7.9%', count: 2 }
+    ];
+    const NAMES = { common: 'COMMON', uncommon: 'UNCOMMON', rare: 'RARE', super_rare: 'SUPER RARE', ultra_rare: 'ULTRA RARE', legendary: 'LEGENDARY' };
+    const self = this;
+    const st = this.state || {};
+    const watched = st.watched || [0, 0, 0, 0, 0, 1];
+    const sel = st.sel != null ? st.sel : null;
+    const phase = st.phase || 'off';
+    const info = !!st.info;
+    const muted = st.muted !== false;
+    const newCount = watched.filter(function (x) { return !x; }).length;
+
+    const openTape = function (i) {
+      self.clearLater();
+      self.setState({ sel: i, phase: 'off', flap: 0, grow: false, info: false });
+      self.later(function () { self.setState({ flap: -100, grow: true }); }, 40);
+      self.later(function () { self.setState({ phase: 'line' }); }, 420);
+      self.later(function () { self.setState({ phase: 'blue' }); }, 560);
+      self.later(function () { self.setState({ phase: 'tracking' }); }, 840);
+      self.later(function () { self.setState({ phase: 'play' }); }, 1500);
+    };
+    const eject = function () {
+      const i = (self.state || {}).sel;
+      self.clearLater();
+      self.setState({ phase: 'line', info: false });
+      self.later(function () { self.setState({ phase: 'off', flap: 0 }); }, 160);
+      self.later(function () { self.setState({ grow: false }); }, 420);
+      self.later(function () {
+        const w2 = ((self.state || {}).watched || [0, 0, 0, 0, 0, 1]).slice();
+        if (i != null) w2[i] = 1;
+        self.setState({ sel: null, watched: w2 });
+      }, 640);
+    };
+    const toggleInfo = function () {
+      const s2 = self.state || {};
+      if (s2.phase !== 'play' && s2.phase !== 'info') return;
+      const next = !s2.info;
+      self.setState({ info: next, phase: next ? 'info' : 'play' });
+    };
+    const cur = sel != null ? TAPES[sel] : TAPES[0];
+    return {
+      summary: TAPES.length + ' TAPES · ' + newCount + ' NEW',
+      shelf: TAPES.map(function (t, i) {
+        return {
+          num: t.num,
+          aria: 'Play tape ' + t.num + ', ' + NAMES[t.rarity].toLowerCase(),
+          open: function () { openTape(i); },
+          tape: Object.assign({}, t, { isNew: !watched[i], watched: watched[i] })
+        };
+      }),
+      isOpen: sel != null,
+      cur: cur,
+      curRarity: NAMES[cur.rarity],
+      phase: phase,
+      flap: st.flap != null ? st.flap : 0,
+      scale: st.grow ? 1 : 0.42,
+      opacity: st.grow ? 1 : 0.6,
+      muted: muted,
+      toggleSound: function () { self.setState({ muted: !muted }); },
+      toggleInfo: toggleInfo,
+      infoPressed: info ? 'true' : 'false',
+      eject: eject
+    };
+  }
+}
+</script>
+</body>
+</html>

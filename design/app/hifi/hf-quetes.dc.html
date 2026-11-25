@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quests — tape log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&amp;family=DM+Sans:wght@400;500;700&amp;family=VT323&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#E8E6E1}a:hover{color:#FFFFFF}
+@keyframes hfpulse{0%,100%{box-shadow:0 4px 0 #6E6B65, inset 0 1px 0 rgba(255,255,255,0.85), 0 0 0 0 rgba(255,212,59,0.0)}50%{box-shadow:0 4px 0 #6E6B65, inset 0 1px 0 rgba(255,255,255,0.85), 0 0 0 4px rgba(255,212,59,0.35)}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; background: radial-gradient(115% 58% at 50% 0%, #26282E 0%, #141518 62%); font-family: 'DM Sans', sans-serif; color: #E8E6E1;">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 6px 0 6px;">
+    <div style="display: flex; align-items: center; gap: 4px;">
+      <a href="hf-accueil.dc.html" aria-label="Back to home" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;">
+        <span style="width: 34px; height: 34px; border-radius: 7px; background: #1F2126; box-shadow: inset 0 0 0 1px #33363D; display: flex; align-items: center; justify-content: center; color: #E8E6E1;">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+        </span>
+      </a>
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <h1 style="margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 12.5px; letter-spacing: 0.06em;">QUESTS</h1>
+        <span style="font-family: 'VT323', monospace; font-size: 17px; letter-spacing: 0.03em; color: #A8F07A;">TAPE LOG · {{logCount}}</span>
+      </div>
+    </div>
+    <a href="hf-boutique.dc.html" aria-label="1240 shards, open the shop" style="display: inline-flex; align-items: center; height: 44px; padding-right: 10px; text-decoration: none;">
+      <span style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 5px; background: #1D2A1B; box-shadow: inset 0 0 0 1px #0E150D, inset 0 2px 5px rgba(0,0,0,0.65); font-family: 'VT323', monospace; font-size: 22px; color: #A8F07A;"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24"><polygon points="12,2 20,9 12,22 4,9" fill="#A8F07A"></polygon></svg>1240</span>
+    </a>
+  </header>
+
+  <div role="group" aria-label="Quest type" style="margin: 12px 16px 0 16px; padding: 3px; border-radius: 9px; background: #0E0F11; box-shadow: inset 0 0 0 1px #33363D; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px;">
+    <sc-for list="{{tabsQ}}" as="t" hint-placeholder-count="3">
+      <button type="button" aria-pressed="{{t.pressed}}" onClick="{{t.pick}}" style="height: 40px; border: 0; border-radius: 7px; background: {{t.bg}}; box-shadow: {{t.shadow}}; color: {{t.fg}}; font-family: 'Michroma', sans-serif; font-size: 8.5px; letter-spacing: 0.12em; cursor: pointer;">{{t.label}}</button>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 0 16px;">
+    <span style="font-size: 13px; color: #A29F97;">{{subline}}</span>
+    <button type="button" onClick="{{tapReset}}" aria-label="{{resetAria}}" style="height: 34px; padding: 0 10px; border: 0; border-radius: 5px; background: #1D2A1B; box-shadow: inset 0 0 0 1px #0E150D, inset 0 2px 5px rgba(0,0,0,0.65); font-family: 'VT323', monospace; font-size: 19px; color: #A8F07A; cursor: pointer;">{{resetText}}</button>
+  </div>
+
+  <ul style="margin: 0; padding: 12px 16px 0 16px; list-style: none; display: flex; flex-direction: column; gap: 10px;">
+    <sc-for list="{{quests}}" as="q" hint-placeholder-count="3">
+      <li style="padding: 12px 12px 12px 14px; border-radius: 10px; background: #1F2126; box-shadow: {{q.ring}}; display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
+          <span style="font-size: 15px; font-weight: 500; line-height: 1.3;">{{q.label}}</span>
+          <span style="flex: none; height: 26px; padding: 0 8px; border-radius: 4px; background: #0E0F11; box-shadow: inset 0 0 0 1px #3A3D44; display: flex; align-items: center; gap: 5px; font-family: 'VT323', monospace; font-size: 19px; line-height: 1; color: #FFD43B;"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24"><polygon points="12,2 20,9 12,22 4,9" fill="{{q.iconFill}}"></polygon></svg>{{q.reward}}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span role="img" aria-label="{{q.aria}}" style="flex: 1; height: 16px; padding: 3px; box-sizing: border-box; border-radius: 3px; background: #1D2A1B; box-shadow: inset 0 0 0 1px #0E150D; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px;">
+            <sc-for list="{{q.segs}}" as="s" hint-placeholder-count="10">
+              <span style="border-radius: 1px; background: {{s.c}};"></span>
+            </sc-for>
+          </span>
+          <span style="flex: none; width: 46px; text-align: right; font-family: 'VT323', monospace; font-size: 20px; color: #A8F07A;">{{q.progress}}</span>
+          <sc-if value="{{q.claimable}}" hint-placeholder-val="{{ false }}">
+            <button type="button" style="flex: none; height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: linear-gradient(180deg, #ECE9E2 0%, #B9B5AC 100%); box-shadow: 0 4px 0 #6E6B65, inset 0 1px 0 rgba(255,255,255,0.85); color: #141518; font-family: 'Michroma', sans-serif; font-size: 9px; letter-spacing: 0.14em; cursor: pointer; animation: hfpulse 1.6s ease-in-out infinite;">CLAIM</button>
+          </sc-if>
+          <sc-if value="{{q.rerollable}}" hint-placeholder-val="{{ true }}">
+            <button type="button" aria-label="Reroll this quest for 20 shards" style="flex: none; width: 58px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: #2A2D34; box-shadow: inset 0 0 0 1px #3F434C, 0 3px 0 #0E0F11; color: #E8E6E1; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v5h-5"></path></svg>
+              <span style="font-family: 'VT323', monospace; font-size: 18px; color: #A8F07A;">20</span>
+            </button>
+          </sc-if>
+        </div>
+      </li>
+    </sc-for>
+  </ul>
+  <sc-if value="{{isDaily}}" hint-placeholder-val="{{ true }}">
+    <p style="margin: 0; padding: 8px 16px 0 16px; font-size: 12px; color: #A29F97;">1 reroll left today</p>
+  </sc-if>
+
+  <section aria-labelledby="hf-frag" style="margin: 14px 16px 0 16px; padding: 12px 14px; border-radius: 10px; background: #1F2126; box-shadow: inset 0 0 0 1px #33363D; display: flex; align-items: center; gap: 14px;">
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px;">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <h2 id="hf-frag" style="margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 9px; letter-spacing: 0.16em; color: #A29F97;">BOOSTER FRAGMENTS</h2>
+        <span style="font-family: 'VT323', monospace; font-size: 20px; color: #A8F07A;">3/5</span>
+      </div>
+      <div role="img" aria-label="3 of 5 fragments collected" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;">
+        <span style="height: 22px; border-radius: 3px; background: linear-gradient(180deg, #22305E 0%, #131C3D 100%); box-shadow: inset 0 0 0 1px #2B3B74; border-top: 3px solid #F2902A;"></span>
+        <span style="height: 22px; border-radius: 3px; background: linear-gradient(180deg, #22305E 0%, #131C3D 100%); box-shadow: inset 0 0 0 1px #2B3B74; border-top: 3px solid #F2902A;"></span>
+        <span style="height: 22px; border-radius: 3px; background: linear-gradient(180deg, #22305E 0%, #131C3D 100%); box-shadow: inset 0 0 0 1px #2B3B74; border-top: 3px solid #F2902A;"></span>
+        <span style="height: 22px; box-sizing: border-box; border-radius: 3px; border: 1.5px dashed #4A4D55;"></span>
+        <span style="height: 22px; box-sizing: border-box; border-radius: 3px; border: 1.5px dashed #4A4D55;"></span>
+      </div>
+      <span style="font-size: 13px; line-height: 1.35; color: #A29F97;">5 fragments = 1 free 5-pack.</span>
+    </div>
+    <div aria-hidden="true" style="position: relative; flex: none; width: 58px; height: 52px; opacity: 0.55;">
+      <span style="position: absolute; left: 21px; top: 0; width: 16px; height: 10px; box-sizing: border-box; border: 3px solid #D8322A; border-bottom: 0; border-radius: 3px 3px 0 0;"></span>
+      <span style="position: absolute; left: 0; right: 0; top: 9px; bottom: 0; border-radius: 4px; background: linear-gradient(180deg, #22305E 0%, #131C3D 100%);"></span>
+      <span style="position: absolute; left: 0; right: 0; top: 19px; height: 4px; background: linear-gradient(90deg, #E8402E 0 33%, #F2902A 33% 66%, #F5C83A 66% 100%);"></span>
+      <span style="position: absolute; left: 10px; right: 10px; top: 30px; height: 14px; box-sizing: border-box; border: 1.5px solid #D8322A; border-radius: 2px;"></span>
+    </div>
+  </section>
+
+  <nav aria-label="Main" style="position: relative; margin-top: auto; flex: none; padding: 14px 12px 20px 12px; background: linear-gradient(180deg, #1A2750 0%, #111936 100%); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;">
+    <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #E8402E 0 33%, #F2902A 33% 66%, #F5C83A 66% 100%);"></span>
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+      <a href="{{t.href}}" aria-current="{{t.current}}" style="height: 54px; border-radius: 6px; background: {{t.bg}}; box-shadow: {{t.shadow}}; color: {{t.fg}}; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.icon}}"></path></svg>
+        <span style="font-family: 'Michroma', sans-serif; font-size: 8px; letter-spacing: 0.1em;">{{t.label}}</span>
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var st = this.state || {};
+    var kind = st.kind || 'daily';
+    var ICON = {
+      home: 'M3 11l9-7 9 7v9.5h-6v-6H9v6H3z',
+      tapes: 'M3 6h18v12H3zM8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M16 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+      swap: 'M4 8h15l-3.5-3.5M20 16H5l3.5 3.5',
+      club: 'M9 11a3 3 0 1 0 0-6a3 3 0 0 0 0 6M3 20c.8-3.2 3.2-5 6-5s5.2 1.8 6 5M16 5a3 3 0 0 1 0 6M17.5 15c2 .5 3 2 3.5 5',
+      me: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'
+    };
+    var on = { bg: 'linear-gradient(180deg, #F0473B 0%, #C92E24 100%)', shadow: '0 3px 0 #7A1712', fg: '#FFFFFF', current: 'page' };
+    var off = { bg: 'transparent', shadow: 'inset 0 0 0 1px #2B3B74', fg: '#A9B4D8', current: 'false' };
+    var tabs = [
+      Object.assign({ label: 'HOME', href: 'hf-accueil.dc.html', icon: ICON.home }, on),
+      Object.assign({ label: 'TAPES', href: 'hf-caddy.dc.html', icon: ICON.tapes }, off),
+      Object.assign({ label: 'SWAP', href: 'hf-swap.dc.html', icon: ICON.swap }, off),
+      Object.assign({ label: 'CLUB', href: 'hf-club.dc.html', icon: ICON.club }, off),
+      Object.assign({ label: 'ME', href: 'hf-profil.dc.html', icon: ICON.me }, off)
+    ];
+    var KINDS = [['daily', 'DAILY'], ['weekly', 'WEEKLY'], ['ach', 'ACHIEVEMENTS']];
+    var tabsQ = KINDS.map((k) => {
+      var sel = kind === k[0];
+      return {
+        label: k[1],
+        pressed: sel ? 'true' : 'false',
+        bg: sel ? 'linear-gradient(180deg, #ECE9E2, #B9B5AC)' : 'transparent',
+        shadow: sel ? '0 2px 0 #6E6B65' : 'none',
+        fg: sel ? '#141518' : '#A29F97',
+        pick: () => this.setState({ kind: k[0] })
+      };
+    });
+    var mk = function (label, done, total, reward, isShards, state) {
+      var pct = Math.round((done / total) * 10);
+      var segs = [];
+      for (var i = 0; i < 10; i++) segs.push({ c: i < pct ? '#A8F07A' : '#2A3A26' });
+      return {
+        label: label,
+        progress: done + '/' + total,
+        aria: done + ' of ' + total + ' done',
+        reward: reward,
+        iconFill: isShards ? '#FFD43B' : 'transparent',
+        segs: segs,
+        claimable: state === 'claim',
+        rerollable: state === 'reroll',
+        ring: state === 'claim' ? 'inset 0 0 0 1.5px #A8F07A' : 'inset 0 0 0 1px #33363D'
+      };
+    };
+    var LISTS = {
+      daily: [
+        mk('Open 2 five-packs', 1, 2, '+75', true, 'reroll'),
+        mk('Play a Gaming tape', 0, 1, '+40', true, 'reroll'),
+        mk('Recycle a duplicate', 1, 1, '+50', true, 'claim')
+      ],
+      weekly: [
+        mk('Open 10 five-packs', 6, 10, '+100', true, 'none'),
+        mk('Complete 3 swaps', 1, 3, '+100', true, 'none'),
+        mk('Play 15 tapes you never watched', 9, 15, '+100', true, 'none')
+      ],
+      ach: [
+        mk('Pull your first God Pack', 0, 1, 'ECLAT AURA', false, 'none'),
+        mk('Own 10 Legendary tapes', 3, 10, 'GOLD BORDER', false, 'none'),
+        mk('Complete 100 swaps', 12, 100, 'TROC EFFECT', false, 'none')
+      ]
+    };
+    var SUB = {
+      daily: '',
+      weekly: '',
+      ach: ''
+    };
+    var COUNT = { daily: '1/3 READY', weekly: '0/3 READY', ach: '12/40 DONE' };
+    var rewind = !!st.rewind;
+    var resetText = kind === 'ach' ? 'NO RESET' : (rewind ? 'BE KIND, REWIND' : (kind === 'daily' ? 'RESETS 14:02' : 'RESETS 3D 14H'));
+    return {
+      tabs: tabs,
+      tabsQ: tabsQ,
+      quests: LISTS[kind],
+      isDaily: kind === 'daily',
+      subline: SUB[kind],
+      logCount: COUNT[kind],
+      resetText: resetText,
+      resetAria: kind === 'daily' ? 'Daily quests reset in 14 hours 2 minutes' : 'Reset timer',
+      tapReset: () => this.setState({ rewind: !rewind })
+    };
+  }
+}
+</script>
+</body>
+</html>

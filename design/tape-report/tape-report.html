@@ -1,0 +1,683 @@
+<meta charset="utf-8">
+<title>Tape Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Michroma&family=Permanent+Marker&family=VT323&display=swap">
+<style>
+/* Layout: design spec in the POC language (web/styles.css), same as the tuto planche. The refresh flow, then the two storyboards as rows of phone frames with notes, then the erased tape elsewhere and the reference copy. Single dark look on purpose: the app is dark. */
+:root {
+  --bg: #141518;
+  --bg-spot: #1b2030;
+  --panel: #1c1e23;
+  --line: #33363d;
+  --line-soft: #26282f;
+  --text: #e8e6e1;
+  --dim: #a29f97;
+  --yellow: #ffd43b;
+  --lcd: #a8f07a;
+  --red: #ff6b6b;
+  --f-display: 'Michroma', 'Eurostile', 'Arial Black', sans-serif;
+  --f-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-lcd: 'VT323', ui-monospace, 'SFMono-Regular', monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(120% 34rem at 50% 0%, var(--bg-spot) 0%, var(--bg) 70%);
+  background-repeat: no-repeat;
+  color: var(--text);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-block: 44px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 56px;
+}
+.eyebrow { font-weight: 700; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); margin: 0 0 14px; }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(26px, 4.4vw, 42px); line-height: 1.15; margin: 0 0 14px; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-weight: 400; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; margin: 0; }
+h3 { font-size: 17px; margin: 0; line-height: 1.25; }
+.lead { margin: 0; max-width: 66ch; font-size: 17px; }
+.lead b { color: var(--yellow); }
+section { display: grid; gap: 20px; }
+.sec-head { display: grid; gap: 6px; }
+.sec-head p { margin: 0; color: var(--dim); max-width: 72ch; }
+code { font-family: var(--f-lcd); font-size: 17px; color: var(--lcd); line-height: 1; }
+
+/* timeline */
+.timeline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.timeline li { flex: 1 1 160px; min-width: 0; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); display: grid; gap: 2px; }
+.timeline .n { font-family: var(--f-lcd); font-size: 22px; line-height: 1; color: var(--lcd); }
+.timeline .k { font-size: 13px; color: var(--dim); }
+.timeline .is-key { border-color: var(--yellow); }
+.timeline .is-key .n { color: var(--yellow); }
+.timeline .is-red .n { color: var(--red); }
+
+/* pushes */
+.pushes { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.push-case { display: grid; gap: 6px; min-width: 0; }
+.push-case > span { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.push { display: grid; grid-template-columns: 38px 1fr; gap: 10px; align-items: start; padding: 12px; border-radius: 16px; background: #24262c; border: 1px solid var(--line); }
+.push .icon { width: 38px; height: 38px; border-radius: 9px; background: var(--yellow); color: #141518; font-family: var(--f-lcd); font-size: 20px; display: grid; place-items: center; }
+.push p { margin: 0; font-size: 14px; line-height: 1.35; min-width: 0; }
+.push .head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--dim); }
+.push .head b { color: var(--text); }
+
+/* rules */
+.rules { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+table { width: 100%; border-collapse: collapse; min-width: 560px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+tr:last-child th, tr:last-child td { border-bottom: 0; }
+thead th { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line); }
+tbody th { font-weight: 700; color: var(--dim); width: 22%; }
+td b { color: var(--yellow); font-weight: 700; }
+.note { margin: 0; font-size: 14px; color: var(--dim); max-width: 80ch; }
+.note b { color: var(--text); }
+.keep-lose { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.keep-lose div { padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); display: grid; gap: 4px; min-width: 0; }
+.keep-lose h3 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+.keep-lose .keep h3 { color: var(--lcd); }
+.keep-lose .lose h3 { color: var(--red); }
+.keep-lose p { margin: 0; font-size: 14px; }
+
+/* storyboard */
+.board { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 28px 20px; }
+.frame { margin: 0; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.phone { max-width: 300px; width: 100%; justify-self: center; }
+.phone svg { display: block; width: 100%; height: auto; border-radius: 22px; box-shadow: 0 0 0 1px var(--line), 0 18px 40px rgba(0,0,0,.45); }
+figcaption { display: grid; gap: 8px; }
+dl { margin: 0; display: grid; gap: 6px; }
+dl div { display: grid; grid-template-columns: 62px 1fr; gap: 8px; }
+dt { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding-top: 2px; }
+dd { margin: 0; font-size: 14px; }
+
+.copy { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.copy td:first-child { white-space: nowrap; color: var(--dim); width: 24%; }
+.copy td:last-child { font-family: var(--f-lcd); font-size: 18px; line-height: 1.35; color: var(--lcd); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="g-c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6F737B"/><stop offset=".45" stop-color="#8A8E96"/><stop offset="1" stop-color="#6F737B"/></linearGradient>
+  <linearGradient id="g-u" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#AEB3BC"/><stop offset=".45" stop-color="#D3D8E0"/><stop offset="1" stop-color="#AEB3BC"/></linearGradient>
+  <linearGradient id="g-r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2C5BC9"/><stop offset=".45" stop-color="#3D7BFF"/><stop offset="1" stop-color="#2C5BC9"/></linearGradient>
+  <linearGradient id="g-gloss" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="g-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2447D8"/><stop offset="1" stop-color="#1834A8"/></linearGradient>
+  <clipPath id="c-tape"><rect width="120" height="160" rx="8"/></clipPath>
+  <g id="case-std">
+    <rect x="-9" y="-9" width="138" height="178" rx="7" fill="#DDE6F0" fill-opacity=".08" stroke="#DCE6F2" stroke-opacity=".65" stroke-width="2.2"/>
+    <rect x="-9" y="-9" width="11" height="178" rx="3" fill="#DCE6F2" fill-opacity=".14"/>
+    <rect x="86" y="-9" width="22" height="178" fill="url(#g-gloss)" opacity=".16" transform="skewX(-10)"/>
+    <path d="M10,-3 H44" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</defs></svg>
+<main class="page">
+  <header>
+    <p class="eyebrow">Game design · manifeste §19 · 24/11/2026</p>
+    <h1>Le Tape Report</h1>
+    <p class="lead">Après chaque refresh du catalogue, le joueur découvre ce qui est arrivé à ses cassettes depuis le précédent : celles dont la <b>rareté a monté</b>, et celles dont le Short a <b>disparu de YouTube</b>. Une notification, puis une séquence qui anime chaque changement, une cassette à la fois.</p>
+  </header>
+
+  <section aria-labelledby="h-refresh">
+    <div class="sec-head">
+      <h2 id="h-refresh">Après un refresh</h2>
+      <p>Au lancement, Thibaut lance le refresh à la main, sans jour fixe, et au moins tous les 30 jours. Chaque joueur dont les cassettes ont changé reçoit une seule push.</p>
+    </div>
+    <ol class="timeline">
+      <li><span class="n">REFRESH</span><span class="k">Lancé à la main : vues, Score de Culte, Shorts encore en ligne</span></li>
+      <li><span class="n">PUSH</span><span class="k">Une par joueur, à la fin du refresh. Entre 22 h et 9 h (heure locale), elle part à 9 h</span></li>
+      <li class="is-key"><span class="n">1RE OUVERTURE</span><span class="k">Le Tape Report se lance avant HOME, une fois</span></li>
+      <li><span class="n">FIN</span><span class="k">Récap, puis HOME</span></li>
+    </ol>
+    <div class="pushes">
+      <div class="push-case"><span>1 montée</span><div class="push"><div class="icon" aria-hidden="true">MM</div><div><p class="head"><b>MemeMasters</b><span>now</span></p><p>Dog hears its own bark went Rare. You pulled it as Common.</p></div></div></div><div class="push-case"><span>Plusieurs montées</span><div class="push"><div class="icon" aria-hidden="true">MM</div><div><p class="head"><b>MemeMasters</b><span>now</span></p><p>3 of your tapes leveled up.</p></div></div></div><div class="push-case"><span>1 effacement</span><div class="push"><div class="icon" aria-hidden="true">MM</div><div><p class="head"><b>MemeMasters</b><span>now</span></p><p>One of your tapes was erased. 47 copies left.</p></div></div></div><div class="push-case"><span>Plusieurs effacements</span><div class="push"><div class="icon" aria-hidden="true">MM</div><div><p class="head"><b>MemeMasters</b><span>now</span></p><p>2 of your tapes were erased.</p></div></div></div><div class="push-case"><span>Montées et effacements</span><div class="push"><div class="icon" aria-hidden="true">MM</div><div><p class="head"><b>MemeMasters</b><span>now</span></p><p>Tape report: 3 up, 1 erased.</p></div></div></div>
+    </div>
+    <p class="note"><b>Une push d'effacement ne cite jamais le titre :</b> il n'existe plus. Le report s'ouvre aussi en tapant la push. Si l'app s'ouvre sur un lien d'échange ou de partage, il attend le prochain passage sur HOME.</p>
+  </section>
+
+  <section aria-labelledby="h-order">
+    <div class="sec-head">
+      <h2 id="h-order">L'ordre du report</h2>
+      <p>Toutes les cassettes changées sont animées, une par carte (pas par exemplaire). Les effacements d'abord, puis les montées de la plus petite à la plus grosse : la meilleure arrive en dernier, comme au reveal. Un tap à la fin d'une animation passe à la suivante ; SKIP ALL mène au récap. Un joueur absent pendant plusieurs refresh reçoit un seul report qui cumule tout.</p>
+    </div>
+    <ol class="timeline">
+      <li class="is-red"><span class="n">1/4</span><span class="k">Rare effacée · ERASED</span></li>
+      <li><span class="n">2/4</span><span class="k">Common → Uncommon</span></li>
+      <li><span class="n">3/4</span><span class="k">Uncommon → Rare · 2 exemplaires</span></li>
+      <li class="is-key"><span class="n">4/4</span><span class="k">Common → Rare · deux niveaux</span></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="h-erased">
+    <div class="sec-head">
+      <h2 id="h-erased">ERASED · une Lost Media (1/4)</h2>
+      <p>Environ 5 s. Même grammaire que le reveal : la cassette, puis la case. Le Short est constaté hors ligne à deux refresh espacés d'au moins 7 jours ; la cassette perd alors toutes ses données YouTube.</p>
+    </div>
+    <div class="board">
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Lost Media, temps 1 : signal perdu">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/><text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >TAPE REPORT · 1/4</text>
+    <rect x="218" y="17" width="68" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/><text x="252" y="35" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP ALL</text>
+    <rect x="14.0" y="54" width="63.5" height="4" rx="2" fill="#FFD43B"/><rect x="83.5" y="54" width="63.5" height="4" rx="2" fill="#33363D"/><rect x="153.0" y="54" width="63.5" height="4" rx="2" fill="#33363D"/><rect x="222.5" y="54" width="63.5" height="4" rx="2" fill="#33363D"/>
+    
+  <rect x="58" y="76" width="184" height="118" rx="10" fill="#0E0F12" stroke="#3A3D45"/>
+  <g>
+    <rect x="68" y="86" width="164" height="44" fill="#2A2C33"/><rect x="78.0" y="127.0" width="3.1" height="1.4" fill="rgb(121,121,121)"/><rect x="133.3" y="105.6" width="1.7" height="1.4" fill="rgb(190,190,190)"/><rect x="185.5" y="96.8" width="1.5" height="1.4" fill="rgb(194,194,194)"/><rect x="151.5" y="94.3" width="2.1" height="1.4" fill="rgb(223,223,223)"/><rect x="154.1" y="98.4" width="3.9" height="1.4" fill="rgb(159,159,159)"/><rect x="209.3" y="94.0" width="1.4" height="1.4" fill="rgb(153,153,153)"/><rect x="114.8" y="109.0" width="3.3" height="1.4" fill="rgb(140,140,140)"/><rect x="215.0" y="109.3" width="2.9" height="1.4" fill="rgb(130,130,130)"/><rect x="223.5" y="112.2" width="3.8" height="1.4" fill="rgb(211,211,211)"/><rect x="74.4" y="93.3" width="2.1" height="1.4" fill="rgb(231,231,231)"/><rect x="71.2" y="89.7" width="3.3" height="1.4" fill="rgb(177,177,177)"/><rect x="136.7" y="105.7" width="3.8" height="1.4" fill="rgb(169,169,169)"/><rect x="178.8" y="99.9" width="2.1" height="1.4" fill="rgb(214,214,214)"/><rect x="89.5" y="124.3" width="2.0" height="1.4" fill="rgb(138,138,138)"/><rect x="169.8" y="100.1" width="1.1" height="1.4" fill="rgb(145,145,145)"/><rect x="216.3" y="109.0" width="3.5" height="1.4" fill="rgb(212,212,212)"/><rect x="216.1" y="90.9" width="2.6" height="1.4" fill="rgb(208,208,208)"/><rect x="211.5" y="126.3" width="3.5" height="1.4" fill="rgb(207,207,207)"/><rect x="223.2" y="126.6" width="2.6" height="1.4" fill="rgb(200,200,200)"/><rect x="68.9" y="107.7" width="2.0" height="1.4" fill="rgb(230,230,230)"/><rect x="156.5" y="117.7" width="3.9" height="1.4" fill="rgb(217,217,217)"/><rect x="200.5" y="104.1" width="2.9" height="1.4" fill="rgb(195,195,195)"/><rect x="156.8" y="99.1" width="1.7" height="1.4" fill="rgb(219,219,219)"/><rect x="71.9" y="125.6" width="3.5" height="1.4" fill="rgb(121,121,121)"/><rect x="70.3" y="112.0" width="2.8" height="1.4" fill="rgb(205,205,205)"/><rect x="228.2" y="97.7" width="4.0" height="1.4" fill="rgb(216,216,216)"/><rect x="197.6" y="112.2" width="3.5" height="1.4" fill="rgb(207,207,207)"/><rect x="228.1" y="107.3" width="2.7" height="1.4" fill="rgb(138,138,138)"/><rect x="131.8" y="94.8" width="3.4" height="1.4" fill="rgb(141,141,141)"/><rect x="186.5" y="113.7" width="4.0" height="1.4" fill="rgb(236,236,236)"/><rect x="186.6" y="126.1" width="2.5" height="1.4" fill="rgb(202,202,202)"/><rect x="162.0" y="119.4" width="3.6" height="1.4" fill="rgb(151,151,151)"/><rect x="157.3" y="106.1" width="2.6" height="1.4" fill="rgb(145,145,145)"/><rect x="108.4" y="104.4" width="2.4" height="1.4" fill="rgb(144,144,144)"/><rect x="68.5" y="93.3" width="1.1" height="1.4" fill="rgb(143,143,143)"/><rect x="209.1" y="127.3" width="1.2" height="1.4" fill="rgb(134,134,134)"/><rect x="133.2" y="107.0" width="3.2" height="1.4" fill="rgb(143,143,143)"/><rect x="126.0" y="119.2" width="3.1" height="1.4" fill="rgb(169,169,169)"/><rect x="153.3" y="119.5" width="2.2" height="1.4" fill="rgb(228,228,228)"/><rect x="115.1" y="108.1" width="3.3" height="1.4" fill="rgb(195,195,195)"/><rect x="108.6" y="120.7" width="3.5" height="1.4" fill="rgb(130,130,130)"/><rect x="137.2" y="101.0" width="3.8" height="1.4" fill="rgb(224,224,224)"/><rect x="126.2" y="106.0" width="3.5" height="1.4" fill="rgb(153,153,153)"/><rect x="224.9" y="109.2" width="2.3" height="1.4" fill="rgb(174,174,174)"/><rect x="154.5" y="98.3" width="3.7" height="1.4" fill="rgb(165,165,165)"/><rect x="226.8" y="121.3" width="2.5" height="1.4" fill="rgb(197,197,197)"/><rect x="180.3" y="125.1" width="2.7" height="1.4" fill="rgb(178,178,178)"/><rect x="94.1" y="115.1" width="2.2" height="1.4" fill="rgb(208,208,208)"/><rect x="205.8" y="102.1" width="1.9" height="1.4" fill="rgb(202,202,202)"/><rect x="178.0" y="116.7" width="3.9" height="1.4" fill="rgb(132,132,132)"/><rect x="109.8" y="88.8" width="3.2" height="1.4" fill="rgb(162,162,162)"/><rect x="194.3" y="120.8" width="3.9" height="1.4" fill="rgb(245,245,245)"/><rect x="225.6" y="97.9" width="2.6" height="1.4" fill="rgb(150,150,150)"/><rect x="182.9" y="117.9" width="2.9" height="1.4" fill="rgb(172,172,172)"/><rect x="168.1" y="111.0" width="1.8" height="1.4" fill="rgb(217,217,217)"/><rect x="145.7" y="91.9" width="3.2" height="1.4" fill="rgb(232,232,232)"/><rect x="158.1" y="109.2" width="3.7" height="1.4" fill="rgb(182,182,182)"/><rect x="92.7" y="90.3" width="1.9" height="1.4" fill="rgb(248,248,248)"/><rect x="131.2" y="124.2" width="3.6" height="1.4" fill="rgb(190,190,190)"/><rect x="214.2" y="97.7" width="2.5" height="1.4" fill="rgb(191,191,191)"/><rect x="176.8" y="119.4" width="2.0" height="1.4" fill="rgb(245,245,245)"/><rect x="224.1" y="121.4" width="1.0" height="1.4" fill="rgb(242,242,242)"/><rect x="189.2" y="90.4" width="1.2" height="1.4" fill="rgb(142,142,142)"/><rect x="111.7" y="110.8" width="1.8" height="1.4" fill="rgb(243,243,243)"/><rect x="183.9" y="88.4" width="2.3" height="1.4" fill="rgb(227,227,227)"/><rect x="81.3" y="89.6" width="2.1" height="1.4" fill="rgb(252,252,252)"/><rect x="179.3" y="97.4" width="2.5" height="1.4" fill="rgb(226,226,226)"/><rect x="145.7" y="104.4" width="2.6" height="1.4" fill="rgb(134,134,134)"/><rect x="192.3" y="98.7" width="3.1" height="1.4" fill="rgb(142,142,142)"/><rect x="73.9" y="93.6" width="3.2" height="1.4" fill="rgb(232,232,232)"/><rect x="113.4" y="121.3" width="2.9" height="1.4" fill="rgb(240,240,240)"/><rect x="83.3" y="90.5" width="4.0" height="1.4" fill="rgb(163,163,163)"/><rect x="109.5" y="107.8" width="1.2" height="1.4" fill="rgb(213,213,213)"/><rect x="136.7" y="118.7" width="1.5" height="1.4" fill="rgb(189,189,189)"/><rect x="95.4" y="96.0" width="1.6" height="1.4" fill="rgb(220,220,220)"/><rect x="73.0" y="87.4" width="3.8" height="1.4" fill="rgb(238,238,238)"/><rect x="145.9" y="110.2" width="3.1" height="1.4" fill="rgb(244,244,244)"/><rect x="151.4" y="89.1" width="2.8" height="1.4" fill="rgb(143,143,143)"/><rect x="204.1" y="88.9" width="2.7" height="1.4" fill="rgb(217,217,217)"/><rect x="77.0" y="124.7" width="1.8" height="1.4" fill="rgb(170,170,170)"/><rect x="113.6" y="100.6" width="3.4" height="1.4" fill="rgb(140,140,140)"/><rect x="207.4" y="118.5" width="3.1" height="1.4" fill="rgb(231,231,231)"/><rect x="170.7" y="115.5" width="3.1" height="1.4" fill="rgb(236,236,236)"/><rect x="132.9" y="113.7" width="2.0" height="1.4" fill="rgb(161,161,161)"/><rect x="147.9" y="111.1" width="3.0" height="1.4" fill="rgb(152,152,152)"/><rect x="182.5" y="96.1" width="3.2" height="1.4" fill="rgb(177,177,177)"/><rect x="138.9" y="102.5" width="3.4" height="1.4" fill="rgb(190,190,190)"/><rect x="157.2" y="108.7" width="3.0" height="1.4" fill="rgb(136,136,136)"/><rect x="80.5" y="103.6" width="3.8" height="1.4" fill="rgb(204,204,204)"/><rect x="150.4" y="115.2" width="1.9" height="1.4" fill="rgb(216,216,216)"/><rect x="78.1" y="118.0" width="2.3" height="1.4" fill="rgb(251,251,251)"/><rect x="147.2" y="95.5" width="3.6" height="1.4" fill="rgb(150,150,150)"/><rect x="154.1" y="125.7" width="1.5" height="1.4" fill="rgb(254,254,254)"/><rect x="96.0" y="87.8" width="3.1" height="1.4" fill="rgb(185,185,185)"/><rect x="102.8" y="86.3" width="2.4" height="1.4" fill="rgb(222,222,222)"/><rect x="118.2" y="108.5" width="3.8" height="1.4" fill="rgb(209,209,209)"/><rect x="156.7" y="115.2" width="1.9" height="1.4" fill="rgb(159,159,159)"/><rect x="170.2" y="91.0" width="2.6" height="1.4" fill="rgb(134,134,134)"/><rect x="176.2" y="120.4" width="3.2" height="1.4" fill="rgb(181,181,181)"/><rect x="193.1" y="108.1" width="3.3" height="1.4" fill="rgb(197,197,197)"/><rect x="167.0" y="111.2" width="3.0" height="1.4" fill="rgb(202,202,202)"/><rect x="184.3" y="122.8" width="3.6" height="1.4" fill="rgb(223,223,223)"/><rect x="168.9" y="92.3" width="1.8" height="1.4" fill="rgb(211,211,211)"/><rect x="100.7" y="124.0" width="1.1" height="1.4" fill="rgb(254,254,254)"/><rect x="151.5" y="120.6" width="1.8" height="1.4" fill="rgb(220,220,220)"/><rect x="120.7" y="115.4" width="2.9" height="1.4" fill="rgb(144,144,144)"/><rect x="85.4" y="99.1" width="3.8" height="1.4" fill="rgb(164,164,164)"/><rect x="92.3" y="96.6" width="3.2" height="1.4" fill="rgb(132,132,132)"/><rect x="183.0" y="86.2" width="3.9" height="1.4" fill="rgb(120,120,120)"/><rect x="224.4" y="111.6" width="2.2" height="1.4" fill="rgb(188,188,188)"/><rect x="112.3" y="101.4" width="3.0" height="1.4" fill="rgb(223,223,223)"/><rect x="154.9" y="117.0" width="2.1" height="1.4" fill="rgb(223,223,223)"/><rect x="107.6" y="88.7" width="2.2" height="1.4" fill="rgb(202,202,202)"/><rect x="190.7" y="92.8" width="2.0" height="1.4" fill="rgb(150,150,150)"/><rect x="121.9" y="125.2" width="3.7" height="1.4" fill="rgb(133,133,133)"/><rect x="185.5" y="122.2" width="1.0" height="1.4" fill="rgb(198,198,198)"/><rect x="101.4" y="103.3" width="2.4" height="1.4" fill="rgb(146,146,146)"/><rect x="141.5" y="101.5" width="1.0" height="1.4" fill="rgb(140,140,140)"/><rect x="170.1" y="103.9" width="1.9" height="1.4" fill="rgb(120,120,120)"/><rect x="138.6" y="118.4" width="3.6" height="1.4" fill="rgb(125,125,125)"/><rect x="183.7" y="127.4" width="3.9" height="1.4" fill="rgb(193,193,193)"/><rect x="207.3" y="120.3" width="3.4" height="1.4" fill="rgb(165,165,165)"/><rect x="179.9" y="115.6" width="2.0" height="1.4" fill="rgb(246,246,246)"/><rect x="196.1" y="100.3" width="3.3" height="1.4" fill="rgb(160,160,160)"/><rect x="160.7" y="110.3" width="1.7" height="1.4" fill="rgb(128,128,128)"/><rect x="174.7" y="124.0" width="1.9" height="1.4" fill="rgb(181,181,181)"/><rect x="160.6" y="106.2" width="1.1" height="1.4" fill="rgb(121,121,121)"/><rect x="132.8" y="93.7" width="3.0" height="1.4" fill="rgb(126,126,126)"/><rect x="196.5" y="118.4" width="3.3" height="1.4" fill="rgb(219,219,219)"/><rect x="217.6" y="124.2" width="2.6" height="1.4" fill="rgb(187,187,187)"/><rect x="216.8" y="100.2" width="3.7" height="1.4" fill="rgb(247,247,247)"/><rect x="147.7" y="102.8" width="1.8" height="1.4" fill="rgb(227,227,227)"/><rect x="222.3" y="116.8" width="2.0" height="1.4" fill="rgb(187,187,187)"/><rect x="188.7" y="112.6" width="3.2" height="1.4" fill="rgb(222,222,222)"/><rect x="200.2" y="89.5" width="3.4" height="1.4" fill="rgb(203,203,203)"/><rect x="96.8" y="103.0" width="3.2" height="1.4" fill="rgb(243,243,243)"/><rect x="150.2" y="103.9" width="3.8" height="1.4" fill="rgb(224,224,224)"/><rect x="92.3" y="113.6" width="1.7" height="1.4" fill="rgb(253,253,253)"/><rect x="143.7" y="108.9" width="2.2" height="1.4" fill="rgb(196,196,196)"/><rect x="165.7" y="121.2" width="1.3" height="1.4" fill="rgb(211,211,211)"/><rect x="206.6" y="89.0" width="3.4" height="1.4" fill="rgb(146,146,146)"/><rect x="171.3" y="100.5" width="3.4" height="1.4" fill="rgb(162,162,162)"/><rect x="91.6" y="105.6" width="2.8" height="1.4" fill="rgb(149,149,149)"/><rect x="224.4" y="88.7" width="2.9" height="1.4" fill="rgb(133,133,133)"/><rect x="95.8" y="119.7" width="3.8" height="1.4" fill="rgb(189,189,189)"/><rect x="73.2" y="93.8" width="2.8" height="1.4" fill="rgb(210,210,210)"/><rect x="117.1" y="104.3" width="1.5" height="1.4" fill="rgb(150,150,150)"/><rect x="145.0" y="114.9" width="3.8" height="1.4" fill="rgb(134,134,134)"/><rect x="174.3" y="105.7" width="2.1" height="1.4" fill="rgb(208,208,208)"/><rect x="119.9" y="110.0" width="2.9" height="1.4" fill="rgb(131,131,131)"/><rect x="79.9" y="96.7" width="1.2" height="1.4" fill="rgb(240,240,240)"/><rect x="182.4" y="125.2" width="1.2" height="1.4" fill="rgb(186,186,186)"/><rect x="221.6" y="104.9" width="3.6" height="1.4" fill="rgb(223,223,223)"/><rect x="142.7" y="88.2" width="1.7" height="1.4" fill="rgb(232,232,232)"/><rect x="91.3" y="101.4" width="3.4" height="1.4" fill="rgb(229,229,229)"/><rect x="134.1" y="107.4" width="3.3" height="1.4" fill="rgb(211,211,211)"/><rect x="175.0" y="98.1" width="1.6" height="1.4" fill="rgb(214,214,214)"/><rect x="201.2" y="101.5" width="2.5" height="1.4" fill="rgb(248,248,248)"/><rect x="202.2" y="90.1" width="1.2" height="1.4" fill="rgb(203,203,203)"/><rect x="211.0" y="120.7" width="3.9" height="1.4" fill="rgb(155,155,155)"/><rect x="141.3" y="99.8" width="2.1" height="1.4" fill="rgb(226,226,226)"/><rect x="144.4" y="94.2" width="1.3" height="1.4" fill="rgb(132,132,132)"/><rect x="153.6" y="96.9" width="2.9" height="1.4" fill="rgb(165,165,165)"/><rect x="228.7" y="89.2" width="3.8" height="1.4" fill="rgb(247,247,247)"/><rect x="182.1" y="122.7" width="2.3" height="1.4" fill="rgb(232,232,232)"/><rect x="215.7" y="120.9" width="2.0" height="1.4" fill="rgb(226,226,226)"/><rect x="133.5" y="88.5" width="1.1" height="1.4" fill="rgb(138,138,138)"/><rect x="81.4" y="95.1" width="2.3" height="1.4" fill="rgb(225,225,225)"/><rect x="218.5" y="115.7" width="2.1" height="1.4" fill="rgb(152,152,152)"/><rect x="119.6" y="96.6" width="2.8" height="1.4" fill="rgb(252,252,252)"/><rect x="221.6" y="120.1" width="1.1" height="1.4" fill="rgb(187,187,187)"/><rect x="221.5" y="119.5" width="1.0" height="1.4" fill="rgb(237,237,237)"/><rect x="103.8" y="107.4" width="1.2" height="1.4" fill="rgb(182,182,182)"/><rect x="202.3" y="91.7" width="1.4" height="1.4" fill="rgb(141,141,141)"/><rect x="210.8" y="104.6" width="3.6" height="1.4" fill="rgb(195,195,195)"/><rect x="123.7" y="86.2" width="1.1" height="1.4" fill="rgb(245,245,245)"/><rect x="221.7" y="122.4" width="2.4" height="1.4" fill="rgb(182,182,182)"/><rect x="182.3" y="118.2" width="2.2" height="1.4" fill="rgb(189,189,189)"/><rect x="176.0" y="92.8" width="1.4" height="1.4" fill="rgb(129,129,129)"/><rect x="158.4" y="86.3" width="1.8" height="1.4" fill="rgb(186,186,186)"/><rect x="160.9" y="119.0" width="3.6" height="1.4" fill="rgb(253,253,253)"/><rect x="136.3" y="121.7" width="2.4" height="1.4" fill="rgb(211,211,211)"/><rect x="132.3" y="89.6" width="3.5" height="1.4" fill="rgb(223,223,223)"/><rect x="88.6" y="94.8" width="1.7" height="1.4" fill="rgb(139,139,139)"/><rect x="71.0" y="108.7" width="2.0" height="1.4" fill="rgb(229,229,229)"/><rect x="85.9" y="89.4" width="1.1" height="1.4" fill="rgb(195,195,195)"/><rect x="111.0" y="97.6" width="3.0" height="1.4" fill="rgb(219,219,219)"/><rect x="112.4" y="105.7" width="2.2" height="1.4" fill="rgb(197,197,197)"/><rect x="215.7" y="98.7" width="3.3" height="1.4" fill="rgb(143,143,143)"/><rect x="174.5" y="122.5" width="3.6" height="1.4" fill="rgb(183,183,183)"/><rect x="190.3" y="110.3" width="3.0" height="1.4" fill="rgb(162,162,162)"/><rect x="196.1" y="112.3" width="2.1" height="1.4" fill="rgb(254,254,254)"/><rect x="199.7" y="123.3" width="3.5" height="1.4" fill="rgb(120,120,120)"/><rect x="163.4" y="107.1" width="1.8" height="1.4" fill="rgb(156,156,156)"/><rect x="134.7" y="125.6" width="3.8" height="1.4" fill="rgb(168,168,168)"/><rect x="188.4" y="101.6" width="2.7" height="1.4" fill="rgb(194,194,194)"/><rect x="96.5" y="114.6" width="2.0" height="1.4" fill="rgb(132,132,132)"/><rect x="184.7" y="94.0" width="3.2" height="1.4" fill="rgb(195,195,195)"/><rect x="224.3" y="108.1" width="2.1" height="1.4" fill="rgb(124,124,124)"/><rect x="188.1" y="102.4" width="3.0" height="1.4" fill="rgb(198,198,198)"/><rect x="99.8" y="101.0" width="2.3" height="1.4" fill="rgb(180,180,180)"/><rect x="99.9" y="110.9" width="3.1" height="1.4" fill="rgb(135,135,135)"/><rect x="82.3" y="118.4" width="3.8" height="1.4" fill="rgb(165,165,165)"/><rect x="159.4" y="91.9" width="3.3" height="1.4" fill="rgb(139,139,139)"/><rect x="202.9" y="101.9" width="4.0" height="1.4" fill="rgb(142,142,142)"/><rect x="162.6" y="99.4" width="2.5" height="1.4" fill="rgb(183,183,183)"/><rect x="156.5" y="123.3" width="1.4" height="1.4" fill="rgb(206,206,206)"/><rect x="125.2" y="91.4" width="1.2" height="1.4" fill="rgb(137,137,137)"/><rect x="68.4" y="110.7" width="3.8" height="1.4" fill="rgb(172,172,172)"/><rect x="226.4" y="88.2" width="3.0" height="1.4" fill="rgb(202,202,202)"/><rect x="210.7" y="116.8" width="1.2" height="1.4" fill="rgb(158,158,158)"/><rect x="227.6" y="117.9" width="3.2" height="1.4" fill="rgb(142,142,142)"/><rect x="136.9" y="124.8" width="3.0" height="1.4" fill="rgb(227,227,227)"/><rect x="164.0" y="117.1" width="2.9" height="1.4" fill="rgb(178,178,178)"/><rect x="220.5" y="122.7" width="3.7" height="1.4" fill="rgb(135,135,135)"/><rect x="178.8" y="124.3" width="2.3" height="1.4" fill="rgb(157,157,157)"/><rect x="137.3" y="106.4" width="2.8" height="1.4" fill="rgb(182,182,182)"/><rect x="151.0" y="125.0" width="1.5" height="1.4" fill="rgb(167,167,167)"/><rect x="79.9" y="101.5" width="2.6" height="1.4" fill="rgb(196,196,196)"/><rect x="225.2" y="118.5" width="3.3" height="1.4" fill="rgb(194,194,194)"/><rect x="140.8" y="118.6" width="3.7" height="1.4" fill="rgb(213,213,213)"/><rect x="93.8" y="97.6" width="3.6" height="1.4" fill="rgb(184,184,184)"/><rect x="191.4" y="126.1" width="2.4" height="1.4" fill="rgb(195,195,195)"/><rect x="138.8" y="111.8" width="1.0" height="1.4" fill="rgb(163,163,163)"/><rect x="168.4" y="93.2" width="1.9" height="1.4" fill="rgb(184,184,184)"/><rect x="81.8" y="109.0" width="2.6" height="1.4" fill="rgb(196,196,196)"/><rect x="96.5" y="111.4" width="3.2" height="1.4" fill="rgb(138,138,138)"/><rect x="135.5" y="116.1" width="1.3" height="1.4" fill="rgb(155,155,155)"/><rect x="111.2" y="115.1" width="3.7" height="1.4" fill="rgb(170,170,170)"/><rect x="150.6" y="93.7" width="2.6" height="1.4" fill="rgb(192,192,192)"/>
+    <path d="M68,130 H232 V134 L220,131 200,135 176,131 150,134 122,131 96,135 68,131 Z" fill="#E8E6E1" opacity=".5"/>
+    <rect x="68" y="133" width="164" height="51" fill="url(#g-blue)"/>
+    <text x="150" y="166" font-size="21" font-family="VT323, ui-monospace, monospace" fill="#F2EEE2" text-anchor="middle">NO SIGNAL</text>
+  </g>
+  <g transform="translate(90,232) scale(1)">
+    
+    <rect width="120" height="160" rx="8" fill="url(#g-r)"/>
+    
+    <g stroke="#000" stroke-opacity=".28" stroke-width="2"><line x1="22" y1="9" x2="98" y2="9"/><line x1="22" y1="14" x2="98" y2="14"/><line x1="22" y1="19" x2="98" y2="19"/></g>
+    <rect x="10" y="26" width="100" height="56" rx="3" fill="#F2EEE2"/>
+    <rect x="10" y="26" width="100" height="9" rx="2" fill="#1D2B5C"/>
+    <text x="14" y="33" font-size="5.4" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" letter-spacing=".6">MM-DV</text>
+    <text x="15" y="49" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >Ice cube in</text><text x="15" y="62" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >the microwave</text>
+    
+    <g stroke="#C9C1AC" stroke-width=".8"><line x1="14" y1="52" x2="106" y2="52"/><line x1="14" y1="65" x2="106" y2="65"/></g>
+    <rect x="22" y="90" width="76" height="30" rx="4" fill="#0B0F1E"/>
+    <circle cx="41" cy="105" r="9.5" fill="#3B2A1F"/><circle cx="41" cy="105" r="3.2" fill="#EDE6D6"/>
+    <circle cx="79" cy="105" r="7" fill="#3B2A1F"/><circle cx="79" cy="105" r="3.2" fill="#EDE6D6"/>
+    <rect y="134" width="120" height="26" fill="#000" fill-opacity=".22" clip-path="url(#c-tape)"/>
+    <rect x="100" y="144" width="11" height="6" rx="1" fill="#FF453A"/>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">RARE</text>
+    
+    <use href="#case-std"/>
+    
+  </g>
+    <text x="150" y="560" font-size="10" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing="1.5">SIGNAL LOST</text>
+    
+  </svg></div>
+    <figcaption>
+      <h3>1 · Signal lost</h3>
+      <dl><div><dt>3D</dt><dd>La cassette dans sa case, à sa couleur de rareté. Au-dessus, l'écran du caméscope passe à la neige, puis à l'écran bleu.</dd></div><div><dt>Son</dt><dd>Souffle de neige, puis silence.</dd></div></dl>
+    </figcaption>
+  </figure>
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Lost Media, temps 2 : effacement">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/><text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >TAPE REPORT · 1/4</text>
+    <rect x="218" y="17" width="68" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/><text x="252" y="35" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP ALL</text>
+    <rect x="14.0" y="54" width="63.5" height="4" rx="2" fill="#FFD43B"/><rect x="83.5" y="54" width="63.5" height="4" rx="2" fill="#33363D"/><rect x="153.0" y="54" width="63.5" height="4" rx="2" fill="#33363D"/><rect x="222.5" y="54" width="63.5" height="4" rx="2" fill="#33363D"/>
+    
+  <g transform="translate(90,150) scale(1)">
+    
+    <rect width="120" height="160" rx="8" fill="url(#g-r)"/>
+    
+    <g stroke="#000" stroke-opacity=".28" stroke-width="2"><line x1="22" y1="9" x2="98" y2="9"/><line x1="22" y1="14" x2="98" y2="14"/><line x1="22" y1="19" x2="98" y2="19"/></g>
+    <rect x="10" y="26" width="100" height="56" rx="3" fill="#F2EEE2"/>
+    <rect x="10" y="26" width="100" height="9" rx="2" fill="#1D2B5C"/>
+    <text x="14" y="33" font-size="5.4" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" letter-spacing=".6">MM-DV</text>
+    <text x="15" y="49" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >Ice cube in</text><text x="15" y="62" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >the microwave</text>
+    <path d="M12,37 H64.80000000000001 l3,5 -3,5 4,5 -4,5 3,5 -3,5 4,5 -2,5 V80 H12 Z" fill="#F2EEE2"/>
+       <g stroke="#D9D2C2" stroke-width="2.4" stroke-linecap="round" opacity=".7"><path d="M16,47 L54.80000000000001,45"/><path d="M18,60 L48.80000000000001,62"/></g>
+    <g stroke="#C9C1AC" stroke-width=".8"><line x1="14" y1="52" x2="106" y2="52"/><line x1="14" y1="65" x2="106" y2="65"/></g>
+    <rect x="22" y="90" width="76" height="30" rx="4" fill="#0B0F1E"/>
+    <circle cx="41" cy="105" r="9.5" fill="#7C7873"/><circle cx="41" cy="105" r="3.2" fill="#EDE6D6"/>
+    <circle cx="79" cy="105" r="7" fill="#7C7873"/><circle cx="79" cy="105" r="3.2" fill="#EDE6D6"/>
+    <rect y="134" width="120" height="26" fill="#000" fill-opacity=".22" clip-path="url(#c-tape)"/>
+    <rect x="100" y="144" width="11" height="6" rx="1" fill="#FF453A"/>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">RARE</text>
+    
+    <use href="#case-std"/>
+    
+  <g transform="translate(70,40) rotate(-22)">
+    <rect x="0" y="0" width="44" height="18" rx="4" fill="#F2A5B5"/>
+    <rect x="18" y="0" width="26" height="18" rx="2" fill="#2C5BC9"/>
+    <text x="31" y="12" font-size="5.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" text-anchor="middle">ERASE</text>
+  </g>
+  <g fill="#C9A9AE"><circle cx="58" cy="76" r="1.4"/><circle cx="64" cy="79" r="1"/><circle cx="52" cy="80" r="1.2"/><circle cx="70" cy="75" r="1"/></g>
+  </g>
+    <text x="150" y="560" font-size="10" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing="1.5">ERASING…</text>
+    
+  </svg></div>
+    <figcaption>
+      <h3>2 · Erasing</h3>
+      <dl><div><dt>3D</dt><dd>Les bobines freinent net. La bande dans la fenêtre passe du brun au gris. Une gomme efface le titre manuscrit : il reste les lignes vides.</dd></div><div><dt>Son</dt><dd>Couinement de bande qui freine, frottement de gomme.</dd></div></dl>
+    </figcaption>
+  </figure>
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Lost Media, temps 3 : protection en écriture">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/><text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >TAPE REPORT · 1/4</text>
+    <rect x="218" y="17" width="68" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/><text x="252" y="35" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP ALL</text>
+    <rect x="14.0" y="54" width="63.5" height="4" rx="2" fill="#FFD43B"/><rect x="83.5" y="54" width="63.5" height="4" rx="2" fill="#33363D"/><rect x="153.0" y="54" width="63.5" height="4" rx="2" fill="#33363D"/><rect x="222.5" y="54" width="63.5" height="4" rx="2" fill="#33363D"/>
+    
+  <g transform="translate(60,150) scale(1)">
+    
+    <rect width="120" height="160" rx="8" fill="url(#g-r)"/>
+    
+    <g stroke="#000" stroke-opacity=".28" stroke-width="2"><line x1="22" y1="9" x2="98" y2="9"/><line x1="22" y1="14" x2="98" y2="14"/><line x1="22" y1="19" x2="98" y2="19"/></g>
+    <rect x="10" y="26" width="100" height="56" rx="3" fill="#F2EEE2"/>
+    <rect x="10" y="26" width="100" height="9" rx="2" fill="#1D2B5C"/>
+    <text x="14" y="33" font-size="5.4" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" letter-spacing=".6">MM-DV</text>
+    
+    
+    <g stroke="#C9C1AC" stroke-width=".8"><line x1="14" y1="52" x2="106" y2="52"/><line x1="14" y1="65" x2="106" y2="65"/></g>
+    <rect x="22" y="90" width="76" height="30" rx="4" fill="#0B0F1E"/>
+    <circle cx="41" cy="105" r="9.5" fill="#7C7873"/><circle cx="41" cy="105" r="3.2" fill="#EDE6D6"/>
+    <circle cx="79" cy="105" r="7" fill="#7C7873"/><circle cx="79" cy="105" r="3.2" fill="#EDE6D6"/>
+    <rect y="134" width="120" height="26" fill="#000" fill-opacity=".22" clip-path="url(#c-tape)"/>
+    <rect x="100" y="144" width="11" height="6" rx="1" fill="#FF453A"/>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">RARE</text>
+    
+    <use href="#case-std"/>
+    
+  </g>
+  <line x1="196" y1="172" x2="214" y2="196" stroke="#E8E6E1" stroke-opacity=".5" stroke-width="1.5"/>
+  <circle cx="234" cy="226" r="50" fill="#1A1B1F" stroke="#E8E6E1" stroke-opacity=".55" stroke-width="1.5"/>
+  <text x="234" y="196" font-size="9" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" font-weight="700" letter-spacing="1.2" text-anchor="middle">BACK</text>
+  <text x="208" y="214" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#6B6E76" text-anchor="middle">REC</text>
+  <text x="260" y="214" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#FFD43B" text-anchor="middle">SAVE</text>
+  <rect x="198" y="220" width="72" height="20" rx="10" fill="#0B0F1E" stroke="#3A3D45"/>
+  <rect x="236" y="222" width="32" height="16" rx="8" fill="#E8E6E1"/>
+  <g stroke="#FFD43B" stroke-width="1.6" stroke-linecap="round"><line x1="206" y1="226" x2="226" y2="226"/><line x1="210" y1="234" x2="228" y2="234"/></g>
+  <text x="234" y="260" font-size="14" font-family="VT323, ui-monospace, monospace" fill="#FFD43B" text-anchor="middle">CLICK</text>
+    <text x="150" y="560" font-size="10" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing="1.5">ARCHIVED</text>
+    
+  </svg></div>
+    <figcaption>
+      <h3>3 · Archived</h3>
+      <dl><div><dt>3D</dt><dd>La cassette pivote. Au dos, le curseur de protection REC/SAVE claque sur SAVE : plus personne ne peut enregistrer dessus. La bulle « BACK » n'est qu'une loupe pour cette planche.</dd></div><div><dt>Son</dt><dd>Clic sec.</dd></div></dl>
+    </figcaption>
+  </figure>
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Lost Media, temps 4 : tampon ERASED">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/><text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >TAPE REPORT · 1/4</text>
+    <rect x="218" y="17" width="68" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/><text x="252" y="35" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP ALL</text>
+    <rect x="14.0" y="54" width="63.5" height="4" rx="2" fill="#FFD43B"/><rect x="83.5" y="54" width="63.5" height="4" rx="2" fill="#33363D"/><rect x="153.0" y="54" width="63.5" height="4" rx="2" fill="#33363D"/><rect x="222.5" y="54" width="63.5" height="4" rx="2" fill="#33363D"/>
+    
+  <g transform="translate(90,150) scale(1)">
+    
+    <rect width="120" height="160" rx="8" fill="url(#g-r)"/>
+    
+    <g stroke="#000" stroke-opacity=".28" stroke-width="2"><line x1="22" y1="9" x2="98" y2="9"/><line x1="22" y1="14" x2="98" y2="14"/><line x1="22" y1="19" x2="98" y2="19"/></g>
+    <rect x="10" y="26" width="100" height="56" rx="3" fill="#F2EEE2"/>
+    <rect x="10" y="26" width="100" height="9" rx="2" fill="#1D2B5C"/>
+    <text x="14" y="33" font-size="5.4" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" letter-spacing=".6">MM-DV</text>
+    
+    
+    <g stroke="#C9C1AC" stroke-width=".8"><line x1="14" y1="52" x2="106" y2="52"/><line x1="14" y1="65" x2="106" y2="65"/></g>
+    <rect x="22" y="90" width="76" height="30" rx="4" fill="#0B0F1E"/>
+    <circle cx="41" cy="105" r="9.5" fill="#7C7873"/><circle cx="41" cy="105" r="3.2" fill="#EDE6D6"/>
+    <circle cx="79" cy="105" r="7" fill="#7C7873"/><circle cx="79" cy="105" r="3.2" fill="#EDE6D6"/>
+    <rect y="134" width="120" height="26" fill="#000" fill-opacity=".22" clip-path="url(#c-tape)"/>
+    <rect x="100" y="144" width="11" height="6" rx="1" fill="#FF453A"/>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">RARE</text>
+    
+    <use href="#case-std"/>
+    
+  <g transform="translate(60,84) rotate(-16)" opacity=".94">
+    <rect x="-58" y="-22" width="116" height="44" rx="3" fill="none" stroke="#D62828" stroke-width="3.2"/>
+    <rect x="-53" y="-17" width="106" height="34" fill="none" stroke="#D62828" stroke-width="1.1"/>
+    <text x="0" y="4" font-size="17" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#D62828" text-anchor="middle" letter-spacing="2.4">ERASED</text>
+    <text x="0" y="14.5" font-size="11" font-family="VT323, ui-monospace, monospace" fill="#D62828" text-anchor="middle">30 NOV 2026</text>
+  </g>
+  </g>
+    <text x="150" y="560" font-size="10" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing="1.5">ERASED · 47 COPIES LEFT</text>
+    <text x="150" y="590" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#6B6E76" text-anchor="middle">TAP TO CONTINUE</text>
+  </svg></div>
+    <figcaption>
+      <h3>4 · Erased</h3>
+      <dl><div><dt>3D</dt><dd>La cassette revient de face. Le tampon rouge ERASED, avec la date, se plaque en diagonale sur la case.</dd></div><div><dt>Écran</dt><dd>Bandeau <code>+ STAMP · ERASED</code>, puis le bandeau final. Tenu jusqu'au tap.</dd></div><div><dt>Son</dt><dd>Coup de tampon.</dd></div></dl>
+    </figcaption>
+  </figure></div>
+  </section>
+
+  <section aria-labelledby="h-up">
+    <div class="sec-head">
+      <h2 id="h-up">RE-RECORD · une montée de rareté (4/4)</h2>
+      <p>Environ 3 s, plus 1 s par niveau supplémentaire. Ici une Common qui passe Rare en un seul refresh.</p>
+    </div>
+    <div class="board">
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Montée de rareté, temps 1 : ancienne couleur">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/><text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >TAPE REPORT · 4/4</text>
+    <rect x="218" y="17" width="68" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/><text x="252" y="35" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP ALL</text>
+    <rect x="14.0" y="54" width="63.5" height="4" rx="2" fill="#A8F07A"/><rect x="83.5" y="54" width="63.5" height="4" rx="2" fill="#A8F07A"/><rect x="153.0" y="54" width="63.5" height="4" rx="2" fill="#A8F07A"/><rect x="222.5" y="54" width="63.5" height="4" rx="2" fill="#FFD43B"/>
+    
+  <g transform="translate(90,150) scale(1)">
+    
+    <rect width="120" height="160" rx="8" fill="url(#g-c)"/>
+    
+    <g stroke="#000" stroke-opacity=".28" stroke-width="2"><line x1="22" y1="9" x2="98" y2="9"/><line x1="22" y1="14" x2="98" y2="14"/><line x1="22" y1="19" x2="98" y2="19"/></g>
+    <rect x="10" y="26" width="100" height="56" rx="3" fill="#F2EEE2"/>
+    <rect x="10" y="26" width="100" height="9" rx="2" fill="#1D2B5C"/>
+    <text x="14" y="33" font-size="5.4" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" letter-spacing=".6">MM-DV</text>
+    <text x="15" y="49" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >Dog hears its</text><text x="15" y="62" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >own bark</text>
+    
+    <g stroke="#C9C1AC" stroke-width=".8"><line x1="14" y1="52" x2="106" y2="52"/><line x1="14" y1="65" x2="106" y2="65"/></g>
+    <rect x="22" y="90" width="76" height="30" rx="4" fill="#0B0F1E"/>
+    <circle cx="41" cy="105" r="9.5" fill="#3B2A1F"/><circle cx="41" cy="105" r="3.2" fill="#EDE6D6"/>
+    <circle cx="79" cy="105" r="7" fill="#3B2A1F"/><circle cx="79" cy="105" r="3.2" fill="#EDE6D6"/>
+    <rect y="134" width="120" height="26" fill="#000" fill-opacity=".22" clip-path="url(#c-tape)"/>
+    <rect x="100" y="144" width="11" height="6" rx="1" fill="#FF453A"/>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">COMMON</text>
+    
+    <use href="#case-std"/>
+    
+  </g>
+    <text x="150" y="560" font-size="10" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing="1.5">COMMON</text>
+    
+  </svg></div>
+    <figcaption>
+      <h3>1 · Ancienne couleur</h3>
+      <dl><div><dt>3D</dt><dd>La cassette dans sa case, à sa couleur avant la montée.</dd></div><div><dt>Son</dt><dd>Clic de touche REC.</dd></div></dl>
+    </figcaption>
+  </figure>
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Montée de rareté, temps 2 : réenregistrement">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/><text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >TAPE REPORT · 4/4</text>
+    <rect x="218" y="17" width="68" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/><text x="252" y="35" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP ALL</text>
+    <rect x="14.0" y="54" width="63.5" height="4" rx="2" fill="#A8F07A"/><rect x="83.5" y="54" width="63.5" height="4" rx="2" fill="#A8F07A"/><rect x="153.0" y="54" width="63.5" height="4" rx="2" fill="#A8F07A"/><rect x="222.5" y="54" width="63.5" height="4" rx="2" fill="#FFD43B"/>
+    
+  <g transform="translate(90,150) scale(1)">
+    
+    <rect width="120" height="160" rx="8" fill="url(#g-u)"/>
+    <g clip-path="url(#c-tape)"><rect width="67.2" height="160" fill="url(#g-r)"/></g>
+    <g stroke="#000" stroke-opacity=".28" stroke-width="2"><line x1="22" y1="9" x2="98" y2="9"/><line x1="22" y1="14" x2="98" y2="14"/><line x1="22" y1="19" x2="98" y2="19"/></g>
+    <rect x="10" y="26" width="100" height="56" rx="3" fill="#F2EEE2"/>
+    <rect x="10" y="26" width="100" height="9" rx="2" fill="#1D2B5C"/>
+    <text x="14" y="33" font-size="5.4" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" letter-spacing=".6">MM-DV</text>
+    <text x="15" y="49" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >Dog hears its</text><text x="15" y="62" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >own bark</text>
+    
+    <g stroke="#C9C1AC" stroke-width=".8"><line x1="14" y1="52" x2="106" y2="52"/><line x1="14" y1="65" x2="106" y2="65"/></g>
+    <rect x="22" y="90" width="76" height="30" rx="4" fill="#0B0F1E"/>
+    <circle cx="41" cy="105" r="9.5" fill="#3B2A1F"/><circle cx="41" cy="105" r="3.2" fill="#EDE6D6"/>
+    <circle cx="79" cy="105" r="7" fill="#3B2A1F"/><circle cx="79" cy="105" r="3.2" fill="#EDE6D6"/>
+    <rect y="134" width="120" height="26" fill="#000" fill-opacity=".22" clip-path="url(#c-tape)"/>
+    <rect x="100" y="144" width="11" height="6" rx="1" fill="#FF453A"/>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">RARE</text>
+    <rect x="58.2" y="-6" width="18" height="172" fill="#fff" opacity=".16"/><rect x="65.7" y="-6" width="3" height="172" fill="#fff" opacity=".9"/>
+    <use href="#case-std"/>
+    <g>
+  <rect x="-14" y="18" width="148" height="3" fill="#fff" opacity=".6"/><rect x="-10" y="21" width="130" height="1.4" fill="#9ED8FF" opacity=".55"/>
+  <rect x="-14" y="71" width="148" height="2.4" fill="#fff" opacity=".45"/>
+  <rect x="-14" y="124" width="148" height="3.4" fill="#fff" opacity=".55"/><rect x="-6" y="127.4" width="110" height="1.4" fill="#FF9EBB" opacity=".5"/>
+</g><path d="M27.8,100.2 A14,14 0 0 1 45.8,91.8" fill="none" stroke="#E8E6E1" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/><path d="M54.2,109.8 A14,14 0 0 1 36.2,118.2" fill="none" stroke="#E8E6E1" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/><path d="M68.7,101.2 A11,11 0 0 1 82.8,94.7" fill="none" stroke="#E8E6E1" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/><path d="M89.3,108.8 A11,11 0 0 1 75.2,115.3" fill="none" stroke="#E8E6E1" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/>
+  </g><g transform="translate(103,360)">
+      <rect x="0" y="0" width="26" height="32" rx="4" fill="url(#g-c)" opacity="0.45"/>
+      <text x="13" y="22" font-size="16" font-family="VT323, ui-monospace, monospace" fill="#F2EEE2" text-anchor="middle">C</text>
+      <rect x="34" y="0" width="26" height="32" rx="4" fill="url(#g-u)" opacity="0.45"/>
+      <text x="47" y="22" font-size="16" font-family="VT323, ui-monospace, monospace" fill="#141518" text-anchor="middle">U</text>
+      <rect x="68" y="0" width="26" height="32" rx="4" fill="url(#g-r)" opacity="1"/>
+      <text x="81" y="22" font-size="16" font-family="VT323, ui-monospace, monospace" fill="#F2EEE2" text-anchor="middle">R</text>
+      <text x="47" y="50" font-size="9" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" font-weight="700" letter-spacing="1.2" text-anchor="middle">PASS 2 OF 2</text></g>
+    <text x="150" y="560" font-size="10" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing="1.5">COMMON → RARE</text>
+    
+  </svg></div>
+    <figcaption>
+      <h3>2 · Re-record</h3>
+      <dl><div><dt>3D</dt><dd>Des lignes de tracking balaient la coque. La nouvelle couleur la remplit d'un bout à l'autre, comme une tête d'enregistrement qui passe. Les bobines s'emballent avec l'effet de reveal de la nouvelle rareté.</dd></div><div><dt>Niveaux</dt><dd>Un passage par niveau gagné : ici gris (Uncommon), puis bleu (Rare). La rangée C · U · R n'est qu'une aide de lecture de la planche.</dd></div><div><dt>Son</dt><dd>Rembobinage, puis la signature de reveal de la nouvelle rareté.</dd></div></dl>
+    </figcaption>
+  </figure>
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Montée de rareté, temps 3 : tampon UPGRADED">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/><text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >TAPE REPORT · 4/4</text>
+    <rect x="218" y="17" width="68" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/><text x="252" y="35" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP ALL</text>
+    <rect x="14.0" y="54" width="63.5" height="4" rx="2" fill="#A8F07A"/><rect x="83.5" y="54" width="63.5" height="4" rx="2" fill="#A8F07A"/><rect x="153.0" y="54" width="63.5" height="4" rx="2" fill="#A8F07A"/><rect x="222.5" y="54" width="63.5" height="4" rx="2" fill="#FFD43B"/>
+    <ellipse cx="150" cy="232" rx="112" ry="112" fill="#3D7BFF" opacity=".09"/>
+  <g transform="translate(90,150) scale(1)">
+    
+    <rect width="120" height="160" rx="8" fill="url(#g-r)"/>
+    
+    <g stroke="#000" stroke-opacity=".28" stroke-width="2"><line x1="22" y1="9" x2="98" y2="9"/><line x1="22" y1="14" x2="98" y2="14"/><line x1="22" y1="19" x2="98" y2="19"/></g>
+    <rect x="10" y="26" width="100" height="56" rx="3" fill="#F2EEE2"/>
+    <rect x="10" y="26" width="100" height="9" rx="2" fill="#1D2B5C"/>
+    <text x="14" y="33" font-size="5.4" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" letter-spacing=".6">MM-DV</text>
+    <text x="15" y="49" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >Dog hears its</text><text x="15" y="62" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >own bark</text>
+    
+    <g stroke="#C9C1AC" stroke-width=".8"><line x1="14" y1="52" x2="106" y2="52"/><line x1="14" y1="65" x2="106" y2="65"/></g>
+    <rect x="22" y="90" width="76" height="30" rx="4" fill="#0B0F1E"/>
+    <circle cx="41" cy="105" r="9.5" fill="#3B2A1F"/><circle cx="41" cy="105" r="3.2" fill="#EDE6D6"/>
+    <circle cx="79" cy="105" r="7" fill="#3B2A1F"/><circle cx="79" cy="105" r="3.2" fill="#EDE6D6"/>
+    <rect y="134" width="120" height="26" fill="#000" fill-opacity=".22" clip-path="url(#c-tape)"/>
+    <rect x="100" y="144" width="11" height="6" rx="1" fill="#FF453A"/>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">RARE</text>
+    
+    <use href="#case-std"/>
+    
+  <g transform="translate(72,40) rotate(-9)">
+    <rect x="-46" y="-16" width="92" height="32" rx="3" fill="#F2EEE2" fill-opacity=".94" stroke="#2F8F4E" stroke-width="2.4"/>
+    <rect x="-42" y="-12" width="84" height="24" fill="none" stroke="#2F8F4E" stroke-width=".9"/>
+    <text x="0" y="-1" font-size="7.4" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#2F8F4E" text-anchor="middle" letter-spacing=".3">UPGRADED</text>
+    <text x="0" y="9.5" font-size="12" font-family="VT323, ui-monospace, monospace" fill="#2F8F4E" text-anchor="middle">— was C</text>
+  </g>
+  </g>
+    <text x="150" y="560" font-size="10" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing="1.5">COMMON → RARE</text>
+    <text x="150" y="590" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#6B6E76" text-anchor="middle">TAP TO CONTINUE</text>
+  </svg></div>
+    <figcaption>
+      <h3>3 · Upgraded</h3>
+      <dl><div><dt>3D</dt><dd>Le tampon UPGRADED — was C se plaque sur la case, avec le geste des stickers. Un exemplaire déjà tamponné garde son « was X ».</dd></div><div><dt>Écran</dt><dd>Bandeau <code>+ STAMP · UPGRADED</code>, puis le bandeau final. Tenu jusqu'au tap. Aucune valeur en Spools.</dd></div><div><dt>Son</dt><dd>Coup de tampon.</dd></div></dl>
+    </figcaption>
+  </figure></div>
+    <p class="note"><b>Version courte</b> (mode rapide, réduction de mouvement) : fondu de l'ancien état au nouveau, tampon posé sans geste, bandeau final. <b>Aucune valeur</b> (Spools, recyclage) dans les deux animations.</p>
+  </section>
+
+  <section aria-labelledby="h-after">
+    <div class="sec-head">
+      <h2 id="h-after">Après le report, et la cassette effacée partout</h2>
+      <p>Les règles de l'API YouTube limitent à 30 jours la conservation du titre, de la miniature, du nom de chaîne et des stats ; une vidéo supprimée ne peut plus être rafraîchie. Une cassette effacée perd donc ces données dès son passage en Lost Media, partout dans l'app. Texte exact de la règle à confirmer par Antigravity et le juriste.</p>
+    </div>
+    <div class="keep-lose">
+      <div class="keep"><h3>Elle garde</h3><p>Rareté (figée), archétype, tag, numéro MM-DV, date du tirage, date d'effacement, case et finition, stickers, numéro de série, PROPOSÉ PAR, « Échangé avec ».</p></div>
+      <div class="lose"><h3>Elle perd</h3><p>Titre, créateur, miniature, vues, likes, engagement, et la vidéo. Plus aucune montée de rareté.</p></div>
+    </div>
+    <div class="board">
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Écran récap du Tape Report">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/><text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >TAPE REPORT · 30 NOV</text>
+    
+    <rect x="14.0" y="54" width="63.5" height="4" rx="2" fill="#A8F07A"/><rect x="83.5" y="54" width="63.5" height="4" rx="2" fill="#A8F07A"/><rect x="153.0" y="54" width="63.5" height="4" rx="2" fill="#A8F07A"/><rect x="222.5" y="54" width="63.5" height="4" rx="2" fill="#A8F07A"/>
+    <rect x="14" y="84" width="272" height="62" rx="8" fill="#1A1B1F" stroke="#2A2C33"/>
+      <rect x="26" y="95" width="30" height="40" rx="4" fill="url(#g-r)"/>
+      <rect x="29" y="101" width="24" height="12" rx="1.5" fill="#F2EEE2"/>
+      <rect x="22" y="108" width="38" height="11" rx="1.5" fill="none" stroke="#D62828" stroke-width="1.6" transform="rotate(-14 41 114)"/>
+      <text x="70" y="111" font-size="8.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#D62828" letter-spacing="1.4">ERASED</text>
+      <text x="70" y="130" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >RARE · 47 COPIES LEFT</text>
+      
+      <path d="M268,109 L274,115 L268,121" fill="none" stroke="#6B6E76" stroke-width="1.8" stroke-linecap="round"/><rect x="14" y="156" width="272" height="62" rx="8" fill="#1A1B1F" stroke="#2A2C33"/>
+      <rect x="26" y="167" width="30" height="40" rx="4" fill="url(#g-u)"/>
+      <rect x="29" y="173" width="24" height="12" rx="1.5" fill="#F2EEE2"/>
+      <line x1="31" y1="178" x2="47" y2="178" stroke="#1F3FAF" stroke-width="1.6"/>
+      <text x="70" y="183" font-size="12" font-family="'DM Sans', system-ui, sans-serif" fill="#E8E6E1" font-weight="700">Grandma rates gas snacks</text>
+      <text x="70" y="202" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >COMMON → UNCOMMON</text>
+      
+      <path d="M268,181 L274,187 L268,193" fill="none" stroke="#6B6E76" stroke-width="1.8" stroke-linecap="round"/><rect x="14" y="228" width="272" height="62" rx="8" fill="#1A1B1F" stroke="#2A2C33"/>
+      <rect x="26" y="239" width="30" height="40" rx="4" fill="url(#g-r)"/>
+      <rect x="29" y="245" width="24" height="12" rx="1.5" fill="#F2EEE2"/>
+      <line x1="31" y1="250" x2="47" y2="250" stroke="#1F3FAF" stroke-width="1.6"/>
+      <text x="70" y="255" font-size="12" font-family="'DM Sans', system-ui, sans-serif" fill="#E8E6E1" font-weight="700">Goose steals my fries</text>
+      <text x="70" y="274" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >UNCOMMON → RARE</text>
+      <rect x="234" y="249" width="24" height="20" rx="10" fill="#23252B" stroke="#3A3D45"/><text x="246" y="264" font-size="13" font-family="VT323, ui-monospace, monospace" fill="#E8E6E1" text-anchor="middle">×2</text>
+      <path d="M268,253 L274,259 L268,265" fill="none" stroke="#6B6E76" stroke-width="1.8" stroke-linecap="round"/><rect x="14" y="300" width="272" height="62" rx="8" fill="#1A1B1F" stroke="#2A2C33"/>
+      <rect x="26" y="311" width="30" height="40" rx="4" fill="url(#g-r)"/>
+      <rect x="29" y="317" width="24" height="12" rx="1.5" fill="#F2EEE2"/>
+      <line x1="31" y1="322" x2="47" y2="322" stroke="#1F3FAF" stroke-width="1.6"/>
+      <text x="70" y="327" font-size="12" font-family="'DM Sans', system-ui, sans-serif" fill="#E8E6E1" font-weight="700">Dog hears its own bark</text>
+      <text x="70" y="346" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >COMMON → RARE</text>
+      
+      <path d="M268,325 L274,331 L268,337" fill="none" stroke="#6B6E76" stroke-width="1.8" stroke-linecap="round"/>
+  <rect x="14" y="520" width="272" height="34" rx="7" fill="#E3E0D8" stroke="#B9B5AC"/>
+  <text x="150" y="541" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#141518" text-anchor="middle" letter-spacing=".8">DONE</text>
+    
+    
+  </svg></div>
+    <figcaption>
+      <h3>Récap</h3>
+      <dl><div><dt>Écran</dt><dd>Tous les changements, dans l'ordre du report. Chaque ligne ouvre sa cassette. DONE mène à HOME. SKIP ALL arrive aussi ici.</dd></div><div><dt>Règle</dt><dd>Une ligne par carte ; ×2 quand le joueur a plusieurs exemplaires. Une cassette effacée n'a jamais de titre.</dd></div></dl>
+    </figcaption>
+  </figure>
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Caméscope : lecture d'une cassette effacée">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    
+    
+    
+    <rect x="34" y="70" width="232" height="330" rx="14" fill="#1A1B1F" stroke="#33363D"/>
+    <rect x="72" y="84" width="156" height="252" rx="6" fill="url(#g-blue)"/>
+    <g stroke="#000" stroke-opacity=".12"><line x1="72" y1="86" x2="228" y2="86"/><line x1="72" y1="92" x2="228" y2="92"/><line x1="72" y1="98" x2="228" y2="98"/><line x1="72" y1="104" x2="228" y2="104"/><line x1="72" y1="110" x2="228" y2="110"/><line x1="72" y1="116" x2="228" y2="116"/><line x1="72" y1="122" x2="228" y2="122"/><line x1="72" y1="128" x2="228" y2="128"/><line x1="72" y1="134" x2="228" y2="134"/><line x1="72" y1="140" x2="228" y2="140"/><line x1="72" y1="146" x2="228" y2="146"/><line x1="72" y1="152" x2="228" y2="152"/><line x1="72" y1="158" x2="228" y2="158"/><line x1="72" y1="164" x2="228" y2="164"/><line x1="72" y1="170" x2="228" y2="170"/><line x1="72" y1="176" x2="228" y2="176"/><line x1="72" y1="182" x2="228" y2="182"/><line x1="72" y1="188" x2="228" y2="188"/><line x1="72" y1="194" x2="228" y2="194"/><line x1="72" y1="200" x2="228" y2="200"/><line x1="72" y1="206" x2="228" y2="206"/><line x1="72" y1="212" x2="228" y2="212"/><line x1="72" y1="218" x2="228" y2="218"/><line x1="72" y1="224" x2="228" y2="224"/><line x1="72" y1="230" x2="228" y2="230"/><line x1="72" y1="236" x2="228" y2="236"/><line x1="72" y1="242" x2="228" y2="242"/><line x1="72" y1="248" x2="228" y2="248"/><line x1="72" y1="254" x2="228" y2="254"/><line x1="72" y1="260" x2="228" y2="260"/><line x1="72" y1="266" x2="228" y2="266"/><line x1="72" y1="272" x2="228" y2="272"/><line x1="72" y1="278" x2="228" y2="278"/><line x1="72" y1="284" x2="228" y2="284"/><line x1="72" y1="290" x2="228" y2="290"/><line x1="72" y1="296" x2="228" y2="296"/><line x1="72" y1="302" x2="228" y2="302"/><line x1="72" y1="308" x2="228" y2="308"/><line x1="72" y1="314" x2="228" y2="314"/><line x1="72" y1="320" x2="228" y2="320"/><line x1="72" y1="326" x2="228" y2="326"/><line x1="72" y1="332" x2="228" y2="332"/></g>
+    <text x="80" y="102" font-size="14" font-family="VT323, ui-monospace, monospace" fill="#F2EEE2" >▶ PLAY  0:00</text>
+    <text x="150" y="206" font-size="28" font-family="VT323, ui-monospace, monospace" fill="#F2EEE2" text-anchor="middle">NO SIGNAL</text>
+    <text x="150" y="232" font-size="9" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" text-anchor="middle" letter-spacing="2">ERASED</text>
+    <text x="150" y="250" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#F2EEE2" text-anchor="middle">30 NOV 2026</text>
+    <rect x="72" y="340" width="156" height="22" fill="#0E0F12"/>
+    <text x="78" y="355" font-size="12" font-family="VT323, ui-monospace, monospace" fill="#E8E6E1" >MM-DV #0412</text>
+    <text x="222" y="355" font-size="12" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" text-anchor="end">R · SCIENCE</text>
+  <rect x="14" y="500" width="120" height="34" rx="7" fill="#23252B" stroke="#3A3D45"/>
+  <text x="74" y="521" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing=".8">DISPLAY</text>
+  <rect x="142" y="500" width="144" height="34" rx="7" fill="#E3E0D8" stroke="#B9B5AC"/>
+  <text x="214" y="521" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#141518" text-anchor="middle" letter-spacing=".8">EJECT</text>
+    
+    
+  </svg></div>
+    <figcaption>
+      <h3>Lire une cassette effacée</h3>
+      <dl><div><dt>Écran</dt><dd>PLAY SHORT ouvre le caméscope sans charger de lecteur YouTube : écran bleu NO SIGNAL et date d'effacement. Le bandeau garde nos données : numéro MM-DV, rareté, archétype.</dd></div></dl>
+    </figcaption>
+  </figure>
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Feuille de recyclage d'une cassette effacée">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    
+    
+    
+    <g opacity=".25">
+  <g transform="translate(90,70) scale(1)">
+    
+    <rect width="120" height="160" rx="8" fill="url(#g-r)"/>
+    
+    <g stroke="#000" stroke-opacity=".28" stroke-width="2"><line x1="22" y1="9" x2="98" y2="9"/><line x1="22" y1="14" x2="98" y2="14"/><line x1="22" y1="19" x2="98" y2="19"/></g>
+    <rect x="10" y="26" width="100" height="56" rx="3" fill="#F2EEE2"/>
+    <rect x="10" y="26" width="100" height="9" rx="2" fill="#1D2B5C"/>
+    <text x="14" y="33" font-size="5.4" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" letter-spacing=".6">MM-DV</text>
+    
+    
+    <g stroke="#C9C1AC" stroke-width=".8"><line x1="14" y1="52" x2="106" y2="52"/><line x1="14" y1="65" x2="106" y2="65"/></g>
+    <rect x="22" y="90" width="76" height="30" rx="4" fill="#0B0F1E"/>
+    <circle cx="41" cy="105" r="9.5" fill="#7C7873"/><circle cx="41" cy="105" r="3.2" fill="#EDE6D6"/>
+    <circle cx="79" cy="105" r="7" fill="#7C7873"/><circle cx="79" cy="105" r="3.2" fill="#EDE6D6"/>
+    <rect y="134" width="120" height="26" fill="#000" fill-opacity=".22" clip-path="url(#c-tape)"/>
+    <rect x="100" y="144" width="11" height="6" rx="1" fill="#FF453A"/>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">RARE</text>
+    
+    <use href="#case-std"/>
+    
+  <g transform="translate(60,84) rotate(-16)" opacity=".94">
+    <rect x="-58" y="-22" width="116" height="44" rx="3" fill="none" stroke="#D62828" stroke-width="3.2"/>
+    <rect x="-53" y="-17" width="106" height="34" fill="none" stroke="#D62828" stroke-width="1.1"/>
+    <text x="0" y="4" font-size="17" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#D62828" text-anchor="middle" letter-spacing="2.4">ERASED</text>
+    <text x="0" y="14.5" font-size="11" font-family="VT323, ui-monospace, monospace" fill="#D62828" text-anchor="middle">30 NOV 2026</text>
+  </g>
+  </g></g>
+    <rect x="0" y="262" width="300" height="358" rx="20" fill="#1C1E23"/>
+    <rect x="128" y="272" width="44" height="4" rx="2" fill="#3A3D45"/>
+    
+  <g transform="translate(22,300) scale(0.5)">
+    
+    <rect width="120" height="160" rx="8" fill="url(#g-r)"/>
+    
+    <g stroke="#000" stroke-opacity=".28" stroke-width="2"><line x1="22" y1="9" x2="98" y2="9"/><line x1="22" y1="14" x2="98" y2="14"/><line x1="22" y1="19" x2="98" y2="19"/></g>
+    <rect x="10" y="26" width="100" height="56" rx="3" fill="#F2EEE2"/>
+    <rect x="10" y="26" width="100" height="9" rx="2" fill="#1D2B5C"/>
+    <text x="14" y="33" font-size="5.4" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" letter-spacing=".6">MM-DV</text>
+    
+    
+    <g stroke="#C9C1AC" stroke-width=".8"><line x1="14" y1="52" x2="106" y2="52"/><line x1="14" y1="65" x2="106" y2="65"/></g>
+    <rect x="22" y="90" width="76" height="30" rx="4" fill="#0B0F1E"/>
+    <circle cx="41" cy="105" r="9.5" fill="#7C7873"/><circle cx="41" cy="105" r="3.2" fill="#EDE6D6"/>
+    <circle cx="79" cy="105" r="7" fill="#7C7873"/><circle cx="79" cy="105" r="3.2" fill="#EDE6D6"/>
+    <rect y="134" width="120" height="26" fill="#000" fill-opacity=".22" clip-path="url(#c-tape)"/>
+    <rect x="100" y="144" width="11" height="6" rx="1" fill="#FF453A"/>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">RARE</text>
+    
+    <use href="#case-std"/>
+    
+  <g transform="translate(60,84) rotate(-16)" opacity=".94">
+    <rect x="-58" y="-22" width="116" height="44" rx="3" fill="none" stroke="#D62828" stroke-width="3.2"/>
+    <rect x="-53" y="-17" width="106" height="34" fill="none" stroke="#D62828" stroke-width="1.1"/>
+    <text x="0" y="4" font-size="17" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#D62828" text-anchor="middle" letter-spacing="2.4">ERASED</text>
+    <text x="0" y="14.5" font-size="11" font-family="VT323, ui-monospace, monospace" fill="#D62828" text-anchor="middle">30 NOV 2026</text>
+  </g>
+  </g>
+    <text x="100" y="314" font-size="10" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" letter-spacing="1.2">RECYCLE?</text>
+    <text x="100" y="334" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >RARE · ERASED</text>
+    <text x="100" y="362" font-size="13" font-family="'DM Sans', system-ui, sans-serif" fill="#FFD43B" font-weight="700">47 copies left.</text>
+    <text x="100" y="380" font-size="13" font-family="'DM Sans', system-ui, sans-serif" fill="#FFD43B" font-weight="700">46 after this one.</text>
+    <text x="100" y="402" font-size="12" font-family="'DM Sans', system-ui, sans-serif" fill="#A29F97" >Its stickers will be lost.</text>
+    <line x1="22" y1="430" x2="278" y2="430" stroke="#2A2C33"/>
+    <text x="22" y="462" font-size="26" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >+150 SPOOLS</text>
+    <text x="278" y="460" font-size="13" font-family="VT323, ui-monospace, monospace" fill="#6B6E76" text-anchor="end">60 × 2.5</text>
+  <rect x="14" y="500" width="120" height="34" rx="7" fill="#23252B" stroke="#3A3D45"/>
+  <text x="74" y="521" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing=".8">KEEP</text>
+  <rect x="142" y="500" width="144" height="34" rx="7" fill="#E5484D" stroke="#B83A3E"/>
+  <text x="214" y="521" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#FFFFFF" text-anchor="middle" letter-spacing=".8">RECYCLE</text>
+    
+    
+  </svg></div>
+    <figcaption>
+      <h3>Recycler une cassette effacée</h3>
+      <dl><div><dt>Écran</dt><dd>La feuille annonce le stock avant la confirmation. Valeur ×2,5 (ici une Rare : 60 × 2,5).</dd></div><div><dt>Règle</dt><dd>Chaque recyclage fait baisser le compteur pour tout le monde.</dd></div></dl>
+    </figcaption>
+  </figure></div>
+    <div class="rules">
+      <table>
+        <thead><tr><th scope="col">Où</th><th scope="col">Cassette effacée</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Case</th><td>Tampon mécanique <code>ERASED</code> daté, hors plafond de 3 stickers.</td></tr>
+          <tr><th scope="row">J-card verso</th><td>Les stats YouTube laissent place à <code>ERASED {date}</code> et au compteur de copies.</td></tr>
+          <tr><th scope="row">Caddy, vitrine</th><td>Label vide, bande grise, tampon. Elle reste à sa place.</td></tr>
+          <tr><th scope="row">Barres d'archétype</th><td>Sort du total à compléter pour ceux qui ne l'ont pas ; reste comptée pour ceux qui l'ont.</td></tr>
+          <tr><th scope="row">Tirages, craft</th><td>Retirée des deux. <b>L'échange devient le seul moyen de l'obtenir.</b></td></tr>
+          <tr><th scope="row">Compteur</th><td><code>{N} COPIES LEFT</code> : tous les exemplaires, tous joueurs confondus. Le stock est figé et baisse à chaque recyclage.</td></tr>
+          <tr><th scope="row">Wishlist</th><td>Marquée <code>TRADE ONLY</code>.</td></tr>
+          <tr><th scope="row">Bibliothèque, partage</th><td>Fiche ERASED sans titre ni vidéo, avec le compteur. Le lien de partage y mène.</td></tr>
+          <tr><th scope="row">Offres d'échange ouvertes</th><td>Annulées, les deux joueurs prévenus. Pareil pour une montée de rareté.</td></tr>
+          <tr><th scope="row">Badge Archivist</th><td>Paliers à 1, 10 et 25 Lost Media différentes possédées, au total.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-copy">
+    <div class="sec-head">
+      <h2 id="h-copy">Texte de référence</h2>
+      <p>En anglais, ton VHS. À reprendre mot pour mot ; les accolades sont des données.</p>
+    </div>
+    <div class="copy">
+      <table>
+        <thead><tr><th scope="col">Moment</th><th scope="col">Texte</th></tr></thead>
+        <tbody><tr><td>Push · 1 montée</td><td>{title} went {Rarity}. You pulled it as {Rarity}.</td></tr><tr><td>Push · plusieurs montées</td><td>{n} of your tapes leveled up.</td></tr><tr><td>Push · 1 effacement</td><td>One of your tapes was erased. {N} copies left.</td></tr><tr><td>Push · plusieurs effacements</td><td>{m} of your tapes were erased.</td></tr><tr><td>Push · mélange</td><td>Tape report: {n} up, {m} erased.</td></tr><tr><td>Notifications · montée</td><td>{title} → {RARITY} · pulled as {RARITY}</td></tr><tr><td>Notifications · effacement</td><td>Tape erased · {N} copies left</td></tr><tr><td>Chrome du report</td><td>TAPE REPORT · {i}/{total} &nbsp;·&nbsp; SKIP ALL &nbsp;·&nbsp; TAP TO CONTINUE</td></tr><tr><td>ERASED · bandeaux, dans l'ordre</td><td>SIGNAL LOST<br>ERASING…<br>ARCHIVED<br>+ STAMP · ERASED<br>ERASED · {N} COPIES LEFT</td></tr><tr><td>RE-RECORD · bandeaux, dans l'ordre</td><td>{OLD}<br>{OLD} → {NEW}<br>+ STAMP · UPGRADED<br>{OLD} → {NEW}</td></tr><tr><td>Récap</td><td>TAPE REPORT · {date} &nbsp;·&nbsp; DONE</td></tr><tr><td>Caméscope</td><td>NO SIGNAL · ERASED · {date}</td></tr><tr><td>Recyclage</td><td>{N} copies left. {N-1} after this one.</td></tr><tr><td>Wishlist</td><td>TRADE ONLY</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>

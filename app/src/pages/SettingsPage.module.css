@@ -1,0 +1,294 @@
+/* ME · settings (hf-reglages). Tokens come from src/styles/tokens.css. */
+
+.screen {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 16px 24px 16px;
+}
+
+/* ---------- Setting groups ---------- */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rows {
+  margin: 0;
+  padding: 0 4px 0 12px;
+  list-style: none;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.row {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.row + .row { border-top: 1px solid #2c2f36; }
+.rowText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 0;
+}
+.rowLabel {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.rowHint {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--dim);
+}
+.lockedTag {
+  padding: 0 6px;
+  border-radius: 3px;
+  background: #3a3110;
+  font-family: var(--font-lcd);
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--yellow);
+}
+
+/* Kit toggle (52×30) with its hit area extended to 44px */
+.switchSlot {
+  flex: none;
+  width: 60px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.switchSlot > button::before {
+  content: '';
+  position: absolute;
+  inset: -7px -4px;
+}
+.switchSlot > button:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+/* Locked switch (unlockable setting) */
+.lockedSwitch {
+  width: 60px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: not-allowed;
+}
+.lockedSwitch:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+.lockedTrack {
+  position: relative;
+  display: block;
+  width: 52px;
+  height: 30px;
+  border-radius: 6px;
+  background: var(--panel-deep);
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+.lockedKnob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 24px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #8a877f 0%, #6e6b65 100%);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lockedLed {
+  position: absolute;
+  top: 12px;
+  left: 35px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #3a3d44;
+}
+
+/* ---------- Account ---------- */
+.account {
+  padding: 8px 8px 8px 12px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dotGreen,
+.dotAmber {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.dotGreen { background: var(--lcd-green); box-shadow: 0 0 6px var(--lcd-green); }
+.dotAmber { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+.accountLcd {
+  font-family: var(--font-lcd);
+  font-size: 17px;
+  line-height: 1.1;
+  color: var(--lcd-green);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.invite {
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #172247;
+  box-shadow: inset 0 0 0 1px var(--navy-line);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+.invite:active { filter: brightness(1.15); }
+.invite:focus-visible,
+.danger:focus-visible,
+.firmware:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 3px;
+}
+.inviteTitle {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.inviteHint {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--navy-text);
+}
+.code {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--lcd-bg);
+  font-family: var(--font-lcd);
+  font-size: 18px;
+  color: var(--lcd-green);
+}
+.minorLink {
+  align-self: flex-start;
+  padding: 0;
+  font-size: 13px;
+}
+
+.adminKey { align-self: flex-start; }
+.adminKey::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+/* ---------- Footer ---------- */
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.firmware {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-lcd);
+  font-size: 17px;
+  color: var(--lcd-dim);
+  cursor: pointer;
+}
+.firmwareHot { color: var(--yellow); }
+.danger {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  color: #ff7a70;
+  cursor: pointer;
+}
+
+/* ---------- Sheets ---------- */
+.sheetForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sheetTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+}
+.sheetText {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--dim);
+}
+.sheetActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+.codeInput {
+  height: 52px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--lcd-bg);
+  box-shadow: inset 0 0 0 1px var(--lcd-border), inset 0 3px 8px rgba(0, 0, 0, 0.6);
+  font-family: var(--font-lcd);
+  font-size: 26px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lcd-green);
+}
+.codeInput:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+.codeError {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #ff7a70;
+}

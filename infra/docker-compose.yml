@@ -1,0 +1,97 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mememasters-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mememasters}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mememasters_dev_password_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-mememasters}
+    ports:
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts:/scripts:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mememasters} -d ${POSTGRES_DB:-mememasters}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: mememasters-backend
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://mememasters:mememasters_dev_password_change_me@postgres:5432/mememasters}
+      DATABASE_URL_SYNC: ${DATABASE_URL_SYNC:-postgresql+psycopg://mememasters:mememasters_dev_password_change_me@postgres:5432/mememasters}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev_super_secret_jwt_key_change_in_production_min_32_chars}
+      ADMIN_API_BOOTSTRAP_TOKEN: ${ADMIN_API_BOOTSTRAP_TOKEN:-dev_admin_bootstrap_token_change_me}
+      EXPORTS_DIR: /app/exports
+    volumes:
+      - ../backend:/app
+      - exports_data:/app/exports
+    ports:
+      - "${BACKEND_HOST_PORT:-8001}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  pipeline:
+    build:
+      context: ../pipeline
+      dockerfile: Dockerfile
+    container_name: mememasters-pipeline
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://mememasters:mememasters_dev_password_change_me@postgres:5432/mememasters}
+      DATABASE_URL_SYNC: ${DATABASE_URL_SYNC:-postgresql+psycopg://mememasters:mememasters_dev_password_change_me@postgres:5432/mememasters}
+    volumes:
+      - ../pipeline:/app
+      - pipeline_output:/app/output
+    depends_on:
+      postgres:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    command: ["python", "-m", "mememasters_pipeline.cli", "worker"]
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: mememasters-caddy
+    restart: unless-stopped
+    ports:
+      - "${CADDY_HTTP_PORT:-8080}:80"
+    environment:
+      CADDY_SITE_ADDRESS: ${CADDY_SITE_ADDRESS:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../web:/srv/web:ro
+      - exports_data:/srv/exports:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  exports_data:
+  pipeline_output:
+  caddy_data:
+  caddy_config:

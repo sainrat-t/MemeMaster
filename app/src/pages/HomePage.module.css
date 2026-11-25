@@ -1,0 +1,275 @@
+/* HOME (hf-accueil). The caddy is the 3D StudioStage3D (black box). */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 16px 20px;
+}
+
+.chev { flex: none; color: var(--dim); }
+
+/* ---------- Event banner ---------- */
+.event {
+  min-height: 50px;
+  padding: 0 10px 0 8px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #2a1e06 0%, var(--panel) 70%);
+  box-shadow: inset 0 0 0 1px #5a4718;
+  text-decoration: none;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.event:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.eventText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.eventName {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f4dc97;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.eventCount {
+  font-family: var(--font-lcd);
+  font-size: 17px;
+  line-height: 1;
+  color: var(--text);
+}
+.eventTimer {
+  flex: none;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--lcd-bg);
+  box-shadow: inset 0 0 0 1px var(--lcd-border);
+  display: flex;
+  align-items: center;
+  font-family: var(--font-lcd);
+  font-size: 19px;
+  color: var(--lcd-green);
+}
+
+/* ---------- 3D caddy ---------- */
+.stage { margin-top: 10px; }
+
+/* ---------- READY LCD ---------- */
+.ready {
+  margin-top: 10px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: var(--lcd-bg);
+  box-shadow: inset 0 0 0 1px var(--lcd-border), inset 0 3px 8px rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-lcd);
+  color: var(--lcd-green);
+}
+.readyLeft { display: flex; align-items: center; gap: 12px; }
+.readyBig { font-size: 27px; letter-spacing: 0.04em; line-height: 1; }
+.pips { display: flex; gap: 4px; }
+.pip,
+.pipOn {
+  width: 12px;
+  height: 16px;
+  border-radius: 2px;
+}
+.pip { box-shadow: inset 0 0 0 1px #4f7a3a; }
+.pipOn { background: var(--lcd-green); box-shadow: 0 0 6px rgba(168, 240, 122, 0.6); }
+.bonus { font-size: 20px; color: var(--yellow); }
+.readySub { font-size: 20px; color: var(--lcd-dim); white-space: nowrap; }
+
+/* ---------- Keys ---------- */
+.keys { display: flex; gap: 10px; padding-top: 12px; }
+.keys .eject { flex: 1; min-width: 0; padding: 0 12px; font-size: 12.5px; letter-spacing: 0.13em; }
+.ejectCost {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -2px;
+  font-family: var(--font-lcd);
+  font-size: 22px;
+  letter-spacing: 0;
+}
+.keys .shopKey {
+  flex: none;
+  width: 92px;
+  padding: 0;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 9px;
+}
+
+/* ---------- Panels ---------- */
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.streak {
+  margin-top: 14px;
+  padding: 8px 10px 10px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.streakNow { font-family: var(--font-lcd); font-size: 17px; color: var(--lcd-green); white-space: nowrap; }
+.days {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.dayItem { display: flex; }
+.day {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--panel-deep);
+  box-shadow: inset 0 0 0 1px #2a2d34;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-family: var(--font-lcd);
+  line-height: 1;
+  color: var(--dim);
+}
+button.day { cursor: pointer; }
+button.day:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.dayDone { background: var(--lcd-bg); color: var(--lcd-dim); }
+.dayLast {
+  background: linear-gradient(180deg, #3a2c0c 0%, #241b07 100%);
+  box-shadow: inset 0 0 0 1px #5a4718;
+  color: var(--yellow);
+}
+.dayToday { box-shadow: inset 0 0 0 2px var(--yellow); color: var(--text); }
+.dayDone.dayToday { color: var(--lcd-green); }
+.dayN { font-size: 13px; }
+.dayR { font-size: 17px; }
+
+.log {
+  margin-top: 10px;
+  padding: 2px 12px 4px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.seeAll {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  color: var(--text);
+}
+.seeAll:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.quests { margin: 0; padding: 0; list-style: none; }
+.quest {
+  min-height: 44px;
+  border-top: 1px solid #2a2d34;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.questLabel { flex: 1; min-width: 0; font-size: 14px; color: var(--text); }
+.questDone { color: var(--dim); }
+.progress,
+.progressDone {
+  padding: 0 7px;
+  border-radius: 3px;
+  background: var(--lcd-bg);
+  font-family: var(--font-lcd);
+  font-size: 19px;
+  color: var(--lcd-green);
+}
+.progressDone { color: var(--lcd-dim); }
+.reward {
+  min-width: 40px;
+  text-align: right;
+  font-family: var(--font-lcd);
+  font-size: 19px;
+  color: var(--yellow);
+  white-space: nowrap;
+}
+.claim {
+  position: relative;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: #2a2d34;
+  box-shadow: inset 0 0 0 1px var(--lcd-green), 0 2px 0 var(--panel-deep);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  letter-spacing: 0.12em;
+  color: var(--lcd-green);
+  cursor: pointer;
+}
+/* 44px hit area around the 32px key */
+.claim::after { content: ''; position: absolute; inset: -6px -2px; }
+.claim:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.claim:disabled { cursor: wait; opacity: 0.6; }
+.claimReward { font-family: var(--font-lcd); font-size: 18px; letter-spacing: 0; color: var(--yellow); }
+
+/* ---------- Hall of Fame feed ---------- */
+.feed {
+  margin-top: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--panel-deep);
+  box-shadow: inset 0 0 0 1px var(--line);
+  text-decoration: none;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.feed:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.feedTape {
+  flex: none;
+  width: 18px;
+  height: 26px;
+  border-radius: 2px;
+  box-shadow: 0 0 10px rgba(235, 217, 255, 0.35);
+}
+.feedText {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.feedTag { font-family: var(--font-display); font-size: 10px; letter-spacing: 0.12em; }
+.feedWhen { flex: none; font-family: var(--font-lcd); font-size: 17px; color: var(--dim); }

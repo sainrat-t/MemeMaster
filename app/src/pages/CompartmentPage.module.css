@@ -1,0 +1,382 @@
+/* TAPES · one compartment (design/app/hifi/hf-compartiment.dc.html) */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 24px;
+}
+
+.tab {
+  padding: 6px 10px 5px 10px;
+  border-radius: 4px;
+  background: var(--red-tab);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+
+/* ---------- Progress LCD + pack key ---------- */
+.top {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px 16px 0 16px;
+}
+
+.progress {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.progressRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.owned {
+  font-size: 40px;
+  line-height: 0.9;
+}
+
+.ownedTotal {
+  font-size: 22px;
+  color: var(--lcd-dim);
+}
+
+.toFind {
+  text-align: right;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--lcd-dim);
+}
+
+.segments {
+  display: grid;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  gap: 2px;
+  height: 10px;
+}
+
+.seg {
+  border-radius: 1px;
+  background: #2b3a28;
+}
+
+.segOn {
+  background: var(--lcd-green);
+  box-shadow: 0 0 5px var(--lcd-green);
+}
+
+.promise {
+  align-self: flex-start;
+  min-height: 44px;
+  margin: -10px 0 -12px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-lcd);
+  font-size: 18px;
+  line-height: 1;
+  color: var(--lcd-dim);
+  text-align: left;
+  cursor: pointer;
+}
+
+.promise:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.promiseStatic {
+  font-size: 18px;
+  line-height: 1;
+  color: var(--lcd-dim);
+}
+
+.pack {
+  flex: none;
+  width: 82px;
+  min-height: 96px;
+  border-radius: 10px;
+  background: #172247;
+  box-shadow: inset 0 0 0 1px var(--navy-line), 0 4px 0 #0b1129;
+  color: var(--text);
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+
+.pack:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 1px var(--navy-line), 0 1px 0 #0b1129;
+}
+
+.pack:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+.packIcon {
+  position: relative;
+  width: 34px;
+  height: 24px;
+}
+
+.packBody {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  bottom: 0;
+  border-radius: 3px;
+  background: #22305e;
+  box-shadow: inset 0 0 0 1px #3a4c8a;
+}
+
+.packBand {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 9px;
+  height: 3px;
+  background: var(--red-tab);
+}
+
+.packLatch {
+  position: absolute;
+  left: 12px;
+  top: 0;
+  width: 10px;
+  height: 7px;
+  border-radius: 1.5px;
+  background: var(--red-tab);
+}
+
+.packName {
+  font-family: var(--font-display);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+}
+
+.packPrice {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-lcd);
+  font-size: 18px;
+  line-height: 1;
+  color: var(--lcd-green);
+}
+
+.packShort {
+  color: var(--amber);
+}
+
+/* ---------- View tabs + rarity filter ---------- */
+.views {
+  padding: 10px 16px 0 16px;
+}
+
+.rarities {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px 16px 0 16px;
+}
+
+.rarityBtn {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.rarityInner {
+  width: 100%;
+  height: 30px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  font-family: var(--font-display);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rarityAll {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+}
+
+.rarityBtn[aria-pressed='true'] .rarityAll {
+  background: linear-gradient(180deg, var(--alu-top) 0%, var(--alu-bot) 100%);
+  color: var(--bg);
+}
+
+.rarityBtn[aria-pressed='true'] .rarityInner {
+  box-shadow: 0 0 0 2px var(--yellow);
+}
+
+.rarityBtn:focus-visible {
+  outline: none;
+}
+
+.rarityBtn:focus-visible .rarityInner {
+  outline: 2px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+/* ---------- Tape grid ---------- */
+.grid {
+  margin: 0;
+  padding: 8px 16px 0 16px;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 8px;
+  align-content: start;
+}
+
+.cell {
+  position: relative;
+  min-width: 0;
+}
+
+.ghost {
+  width: 100%;
+  aspect-ratio: 100 / 140;
+  box-sizing: border-box;
+  padding: 0;
+  border: 1.5px dashed #4a4d55;
+  border-radius: 5px;
+  background: rgba(14, 15, 17, 0.6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.ghost:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+.ghostWobble {
+  animation: comp-wobble 0.3s ease-in-out 1;
+}
+
+/* Same wobble under another name so each tap restarts it without remounting the button. */
+.ghostWobbleAlt {
+  animation: comp-wobble-alt 0.3s ease-in-out 1;
+}
+
+.ghostMark {
+  font-family: var(--font-lcd);
+  font-size: 34px;
+  line-height: 1;
+  color: #6e6b65;
+  animation: comp-flicker 4.2s steps(1) infinite;
+}
+
+.cell:nth-child(odd) .ghostMark {
+  animation-delay: 1.7s;
+}
+
+.ghostText {
+  font-family: var(--font-lcd);
+  font-size: 15px;
+  line-height: 1;
+  color: var(--dim);
+  text-align: center;
+}
+
+@keyframes comp-wobble {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-3deg); }
+  75% { transform: rotate(3deg); }
+}
+
+@keyframes comp-wobble-alt {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-3deg); }
+  75% { transform: rotate(3deg); }
+}
+
+@keyframes comp-flicker {
+  0%, 88%, 92%, 96%, 100% { opacity: 1; }
+  90%, 94% { opacity: 0.3; }
+}
+
+/* ---------- Creator sets ---------- */
+.sets {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px 0 16px;
+}
+
+.set {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.setWho {
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.setSlots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: flex-end;
+}
+
+.setSlot {
+  width: 18px;
+  height: 44px;
+  border-radius: 2px 2px 0 0;
+}
+
+.error {
+  margin: 16px 16px 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 20px;
+}

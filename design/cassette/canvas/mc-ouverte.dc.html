@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tape — playing</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&amp;family=DM+Sans:wght@400;500;700&amp;family=VT323&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: {{w}}px; height: {{h}}px; font-family: 'DM Sans', sans-serif; color: #E8E6E1;">
+
+  <div style="position: absolute; left: 0; top: {{shellTop}}px; width: {{w}}px; height: {{shellH}}px; box-sizing: border-box; border-radius: {{rad}}px; background: {{shellBg}}; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3), 0 {{sh1}}px {{sh2}}px rgba(0,0,0,0.6);">
+    <span aria-hidden="true" style="position: absolute; left: {{sc}}px; top: {{sc}}px; width: {{scw}}px; height: {{scw}}px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #DDDDDD, #555555);"></span>
+    <span aria-hidden="true" style="position: absolute; right: {{sc}}px; top: {{sc}}px; width: {{scw}}px; height: {{scw}}px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #DDDDDD, #555555);"></span>
+
+    <div style="position: absolute; left: {{scrX}}px; top: {{scrY}}px; width: {{scrW}}px; height: {{scrH}}px; overflow: hidden; background: {{screenBg}}; box-shadow: inset 0 0 0 2px #050506; font-family: 'VT323', monospace; color: #F4F1D0; text-shadow: 0 0 4px rgba(244,241,208,0.6);">
+
+      <sc-if value="{{isLine}}" hint-placeholder-val="{{ false }}">
+        <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 50%; height: {{lineH}}px; transform: translateY(-50%); background: #F4F1D0; box-shadow: 0 0 {{glow}}px {{glowHalf}}px rgba(244,241,208,0.85);"></div>
+      </sc-if>
+
+      <sc-if value="{{isBlue}}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: {{gap}}px; text-shadow: none;">
+          <span style="font-size: {{fBig}}px; line-height: 1;">TAPE #{{num}}</span>
+          <span style="font-size: {{fMed}}px; opacity: 0.85;">{{rarityName}}</span>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isTrack}}" hint-placeholder-val="{{ false }}">
+        <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: {{band1}}px; height: {{bandH}}px; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.55) 0px, rgba(255,255,255,0.55) 2px, rgba(0,0,0,0.3) 2px, rgba(0,0,0,0.3) 5px, rgba(255,255,255,0.2) 5px, rgba(255,255,255,0.2) 9px); transform: translateX({{shift}}px);"></div>
+        <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: {{band2}}px; height: {{bandH2}}px; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.4) 0px, rgba(255,255,255,0.4) 3px, rgba(0,0,0,0) 3px, rgba(0,0,0,0) 8px);"></div>
+        <span style="position: absolute; left: 0; right: 0; top: {{trackY}}px; text-align: center; font-size: {{fMed}}px;">TRACKING</span>
+        <span style="position: absolute; left: 0; right: 0; top: {{thumbY}}px; text-align: center; font-family: 'DM Sans', sans-serif; font-size: {{fTiny}}px; letter-spacing: 0.1em; color: rgba(244,241,208,0.6); text-shadow: none;">THUMBNAIL WHILE THE VIDEO LOADS</span>
+      </sc-if>
+
+      <sc-if value="{{showPlay}}" hint-placeholder-val="{{ true }}">
+        <span style="position: absolute; left: {{osdX}}px; top: {{osdY}}px; display: flex; align-items: center; gap: {{gapS}}px; font-size: {{fOsd}}px; line-height: 1;"><svg aria-hidden="true" width="{{triW}}" height="{{triH}}" viewBox="0 0 14 16"><polygon points="1,1 13,8 1,15" fill="#F4F1D0"></polygon></svg>PLAY</span>
+      </sc-if>
+
+      <sc-if value="{{isPlay}}" hint-placeholder-val="{{ true }}">
+        <span style="position: absolute; left: 0; right: 0; top: {{capY}}px; text-align: center; font-family: 'DM Sans', sans-serif; font-size: {{fTiny}}px; letter-spacing: 0.12em; color: rgba(244,241,208,0.45); text-shadow: none;">SHORT · MUTED LOOP</span>
+        <span style="position: absolute; right: {{osdX}}px; top: {{osdY}}px; font-size: {{fOsd2}}px; line-height: 1;">{{counter}}</span>
+        <span style="position: absolute; left: {{osdX}}px; bottom: {{dateB}}px; font-size: {{fOsd}}px; line-height: 1; color: #FFB84D; text-shadow: 0 0 4px rgba(255,184,77,0.7);">{{date}}</span>
+        <button type="button" onClick="{{onSound}}" aria-label="{{soundLabel}}" style="position: absolute; right: {{btnR}}px; bottom: {{btnB}}px; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(244,241,208,0.6); border-radius: 4px; background: rgba(0,0,0,0.45); color: #F4F1D0; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+          <sc-if value="{{muted}}" hint-placeholder-val="{{ true }}">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"></path><path d="M22 9l-6 6"></path><path d="M16 9l6 6"></path></svg>
+          </sc-if>
+          <sc-if value="{{unmuted}}" hint-placeholder-val="{{ false }}">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.5 5.5a9 9 0 0 1 0 13"></path></svg>
+          </sc-if>
+        </button>
+      </sc-if>
+
+      <sc-if value="{{isInfo}}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; left: {{infX}}px; right: {{infX}}px; top: {{infY}}px; padding: {{infP}}px; background: rgba(5,5,6,0.82); border: 1px solid rgba(244,241,208,0.45); display: flex; flex-direction: column; gap: {{gapS}}px;">
+          <span style="font-size: {{fOsd2}}px; line-height: 1; color: #FFD43B;">DISPLAY</span>
+          <sc-for list="{{stats}}" as="st" hint-placeholder-count="5">
+            <div style="display: flex; justify-content: space-between; font-size: {{st.f}}px; line-height: 1.1;"><span style="opacity: 0.75;">{{st.k}}</span><span>{{st.v}}</span></div>
+          </sc-for>
+          <a href="#" style="margin-top: {{gapS}}px; display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0 {{gapS}}px; border: 1px solid #F4F1D0; color: #F4F1D0; font-size: {{fOsd2}}px; text-decoration: none;">WATCH ON YOUTUBE <span aria-hidden="true">›</span></a>
+          <span style="font-family: 'DM Sans', sans-serif; font-size: {{fTiny}}px; color: rgba(244,241,208,0.75); text-shadow: none;">by {{creator}}</span>
+        </div>
+      </sc-if>
+    </div>
+
+    <div style="position: absolute; left: {{scrX}}px; top: {{lblY}}px; width: {{scrW}}px; height: {{lblH}}px; box-sizing: border-box; padding: 0 {{lblP}}px; border-radius: 3px; background: {{labelBg}}; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+      <span style="font-family: 'Permanent Marker', cursive; font-size: {{lblF}}px; color: #1D3BA8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{title}}</span>
+      <span style="flex: 0 0 auto; font-family: 'Michroma', sans-serif; font-size: {{codeF}}px; letter-spacing: 0.1em; color: #4A4D55;">{{code}}</span>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: {{scrX}}px; top: {{flapTop}}px; width: {{scrW}}px; height: {{scrH}}px; transform-origin: 50% 0; transform: perspective(900px) rotateX({{flap}}deg); transform-style: preserve-3d; transition: transform 380ms cubic-bezier(0.2, 0.8, 0.2, 1); pointer-events: none;">
+    <div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: {{fr}}px; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: {{faceBg}}; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35), 0 6px 16px rgba(0,0,0,0.45);">
+      <div style="position: absolute; left: {{fLx}}px; right: {{fLx}}px; top: {{fLy}}px; height: {{fLh}}px; border-radius: 3px; overflow: hidden; background: {{labelBg}};">
+        <div style="height: {{fHh}}px; background: {{themeColor}};"></div>
+        <div style="padding: {{fBp}}px; font-family: 'Permanent Marker', cursive; font-size: {{fTf}}px; line-height: 1.05; color: #1D3BA8;">{{title}}</div>
+      </div>
+      <div style="position: absolute; left: {{fWx}}px; right: {{fWx}}px; top: {{fWy}}px; height: {{fWh}}px; border-radius: {{fWr}}px; background: rgba(10,10,12,0.88); display: flex; align-items: center; justify-content: space-around;">
+        <span style="width: {{fReel}}px; height: {{fReel}}px; border-radius: 50%; background: #3B2A20; box-shadow: inset 0 0 0 {{fHubIn}}px #3B2A20, inset 0 0 0 {{fHubOut}}px #E8E6E1;"></span>
+        <span style="width: {{fReelS}}px; height: {{fReelS}}px; border-radius: 50%; background: #3B2A20; box-shadow: inset 0 0 0 {{fHubInS}}px #3B2A20, inset 0 0 0 {{fHubOutS}}px #E8E6E1;"></span>
+      </div>
+      <div style="position: absolute; left: {{fLx}}px; right: {{fLx}}px; bottom: {{fRb}}px; height: {{fRh}}px; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0px, rgba(0,0,0,0.28) 2px, rgba(0,0,0,0) 2px, rgba(0,0,0,0) 5px);"></div>
+    </div>
+    <div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: {{fr}}px; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: rotateX(180deg); background: repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0px, rgba(0,0,0,0.22) 2px, rgba(0,0,0,0) 2px, rgba(0,0,0,0) 6px), {{backBg}};"></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;w&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:268,&quot;min&quot;:120,&quot;max&quot;:420},&quot;phase&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;off&quot;,&quot;line&quot;,&quot;blue&quot;,&quot;tracking&quot;,&quot;play&quot;,&quot;info&quot;],&quot;default&quot;:&quot;play&quot;},&quot;flap&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:-100,&quot;min&quot;:-110,&quot;max&quot;:0},&quot;muted&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true},&quot;tape&quot;:{&quot;editor&quot;:null},&quot;onSound&quot;:{&quot;editor&quot;:null},&quot;$preview&quot;:{&quot;width&quot;:268,&quot;height&quot;:527}}">
+class Component extends DCLogic {
+  renderVals() {
+    const SHELL = {
+      common: { c: 'rgba(120,124,132,0.82)', name: 'COMMON', code: 'C' },
+      uncommon: { c: 'rgba(214,219,226,0.5)', name: 'UNCOMMON', code: 'UC' },
+      rare: { c: 'rgba(61,123,255,0.75)', name: 'RARE', code: 'R' },
+      super_rare: { c: 'rgba(155,92,255,0.74)', name: 'SUPER RARE', code: 'SR' },
+      ultra_rare: { c: 'rgba(255,59,92,0.75)', name: 'ULTRA RARE', code: 'UR' },
+      legendary: { c: 'linear-gradient(135deg, #8C6A2E 0%, #F4DC97 40%, #A8823A 60%, #E9CB7E 100%)', name: 'LEGENDARY', code: 'L' }
+    };
+    const LABEL = {
+      none: '#F2EEE2',
+      foil: 'linear-gradient(115deg, #E9ECEF 0%, #FFFFFF 28%, #C9CED4 50%, #F4F6F8 70%, #D5D9DE 100%)',
+      prisma: 'linear-gradient(115deg, #FFD6E0 0%, #FFF3C4 25%, #D4FFE4 50%, #D6ECFF 75%, #EBD9FF 100%)',
+      gold: 'linear-gradient(115deg, #C9A24A 0%, #F6E3A1 30%, #B8892F 55%, #F2D88A 80%, #A87A22 100%)'
+    };
+    const HOLO = { none: '', foil: ' · FOIL', prisma: ' · PRISMA', gold: ' · GOLD' };
+    const THEME = {
+      animals: { c: '#2FA85A', tint: 'rgba(47,168,90,0.38)' }, gaming: { c: '#7A4FE0', tint: 'rgba(122,79,224,0.35)' },
+      humor: { c: '#C98F00', tint: 'rgba(224,164,0,0.32)' }, sports: { c: '#D63C3C', tint: 'rgba(214,60,60,0.32)' },
+      science: { c: '#1C8FA8', tint: 'rgba(28,143,168,0.35)' }, arts: { c: '#C93D8C', tint: 'rgba(201,61,140,0.35)' },
+      skills: { c: '#D06A12', tint: 'rgba(208,106,18,0.32)' }, culture: { c: '#4F5BD5', tint: 'rgba(79,91,213,0.35)' }
+    };
+    const DEF = { rarity: 'super_rare', holo: 'foil', theme: 'animals', title: 'cat meets the mirror!!', creator: '@whiskerlab', num: '0482', date: 'MAR 14 2025', counter: '0:00:12:08', views: '12.4M', likes: '1.1M', comments: '21K', engagement: '8.9%' };
+    const t = Object.assign({}, DEF, this.props.tape || {});
+    const w = Number(this.props.w) || 268;
+    const s = w / 268;
+    const px = function (v, min) { return Math.max(min || 0, Math.round(v * s)); };
+    const phase = this.props.phase || 'play';
+    const flap = this.props.flap != null ? Number(this.props.flap) : -100;
+    const muted = this.props.muted !== false;
+    const sh = SHELL[t.rarity] || SHELL.common;
+    const th = THEME[t.theme] || THEME.humor;
+    const shellBg = 'linear-gradient(160deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 36%), ' + sh.c;
+    const video = 'radial-gradient(90% 60% at 50% 45%, ' + th.tint + ', rgba(0,0,0,0) 70%), repeating-linear-gradient(0deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 3px), #0B0C0E';
+    const BG = { off: '#050506', line: '#050506', blue: '#1F3FD6', tracking: video, play: video, info: video };
+    const shellTop = px(36);
+    const scrX = px(14), scrY = px(12), scrW = px(240), scrH = px(427);
+    const fOsd2 = px(20, 13);
+    const self = this;
+    return {
+      w: w, h: Math.round(527 * s), shellTop: shellTop, shellH: px(491), rad: px(14, 6), shellBg: shellBg, sh1: px(22), sh2: px(44),
+      sc: px(8, 3), scw: px(8, 3),
+      scrX: scrX, scrY: scrY, scrW: scrW, scrH: scrH, screenBg: BG[phase] || video,
+      isLine: phase === 'line', isBlue: phase === 'blue', isTrack: phase === 'tracking',
+      showPlay: phase === 'blue' || phase === 'tracking' || phase === 'play' || phase === 'info',
+      isPlay: phase === 'play' || phase === 'info', isInfo: phase === 'info',
+      lineH: px(3, 2), glow: px(14), glowHalf: px(3, 1), gap: px(8, 4), gapS: px(6, 3),
+      fBig: px(34, 18), fMed: px(22, 13), fTiny: px(9, 7), fOsd: px(26, 15), fOsd2: fOsd2,
+      band1: px(120), bandH: px(14, 6), band2: px(330), bandH2: px(6, 3), shift: px(18), trackY: px(370), thumbY: px(200),
+      osdX: px(24, 10), osdY: px(20, 8), triW: px(14, 8), triH: px(16, 9), capY: px(200), dateB: px(24, 10),
+      btnR: px(16, 6), btnB: px(14, 6), counter: t.counter, date: t.date, num: t.num, rarityName: sh.name,
+      muted: muted, unmuted: !muted, soundLabel: muted ? 'Turn sound on' : 'Mute',
+      onSound: function () { if (typeof self.props.onSound === 'function') self.props.onSound(); },
+      infX: px(14, 6), infY: px(120), infP: px(12, 6), creator: t.creator,
+      stats: [
+        { k: 'VIEWS', v: t.views, f: fOsd2 }, { k: 'LIKES', v: t.likes, f: fOsd2 }, { k: 'COMMENTS', v: t.comments, f: fOsd2 },
+        { k: 'ENGAGEMENT', v: t.engagement, f: fOsd2 }, { k: 'UPLOADED', v: t.date, f: fOsd2 }
+      ],
+      lblY: scrY + scrH + px(10), lblH: px(30, 14), lblP: px(10, 4), lblF: px(15, 8), codeF: px(7, 5),
+      labelBg: LABEL[t.holo] || LABEL.none, title: t.title, code: sh.code + (HOLO[t.holo] || ''),
+      flapTop: shellTop + scrY, flap: flap, fr: px(6, 3), faceBg: shellBg,
+      backBg: sh.c, themeColor: th.c,
+      fLx: px(16), fLy: px(18), fLh: px(150), fHh: px(22, 8), fBp: px(10, 4), fTf: px(22, 10),
+      fWx: px(34), fWy: px(196), fWh: px(84), fWr: px(8, 3),
+      fReel: px(56), fHubIn: px(18), fHubOut: px(28), fReelS: px(44), fHubInS: px(12), fHubOutS: px(22),
+      fRb: px(30), fRh: px(60)
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1252 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Play, Share2 } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { api } from '../api/api';
+import { HOLO_LABELS, normalizeRarity, RARITY_LABELS, rarityRank, userCardToPocTape } from '../api/cardMapper';
+import type { BoosterOpening, UserCard } from '../api/types';
+import { CamcorderPlayer } from '../components/CamcorderPlayer';
+import {
+  OpenBoosterOverlaySlot,
+  type GuidedStopId,
+  type OpenBoosterOverlayContext,
+} from '../components/OpenBoosterOverlaySlot';
+import { StudioStage3D, type StudioStage3DHandle } from '../components/StudioStage3D';
+import { WalkoutOverlay } from '../components/WalkoutOverlay';
+import {
+  clearTutorialStage,
+  getTutorialStage,
+  hasGuidedRevealCompleted,
+  hasPlayedFirstTape,
+  markGuidedRevealCompleted,
+  setTutorialStage,
+} from '../components/ui/onboarding/tutorialStage';
+import { useApp } from '../context/AppContext';
+import { HOLO_META, RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
+import { resolvePackSkin } from '../poc/packThemes.js';
+import { sound } from '../poc/sound.js';
+import { trackEvent } from '../utils/analytics';
+
+interface RevealStageState {
+  step: 'cassette' | 'case' | 'stickers';
+  cassetteLabel: string;
+  cassetteColor: string;
+  cassetteRank: number;
+  caseRevealed: boolean;
+  caseLabel: string;
+  caseColor: string;
+  caseRank: number;
+  stickersReached: boolean;
+  stickerCount: number;
+  stickerLanded: number;
+  decorativeLanded: number;
+  serialLabel: string | null;
+  serialLanded: boolean;
+  stickerColor: string;
+  stickerRank: number;
+}
+
+function formatSerialLabel(card: Pick<UserCard, 'serial_number' | 'edition_max_supply'>): string | null {
+  if (!card.serial_number) return null;
+  const num = String(card.serial_number).padStart(3, '0');
+  return card.edition_max_supply ? `No. ${num}/${card.edition_max_supply}` : `No. ${num}`;
+}
+
+/**
+ * Exact POC 3D Unboxing & Ascending Reveal Experience (web/src/main.js):
+ *  - Full-height 3D StudioScene (Booster Caddy -> Unboxing Cascade -> 360° 3D Cassette Inspection)
+ *  - 5-Tape Tray with MASKED mystery slots ("?") — zero rarity spoiler!
+ *  - Tap each "?" slot one-by-one (or press REVEAL NEXT CASE / REVEAL ALL) to inspect each tape in 3D
+ *  - Authentic 2-step 3D playback choreography: OPEN CASE (slides bare tape out) -> PLAY SHORT (flips flat)
+ */
+export interface OpenBoosterPageProps {
+  /** Optional custom overlay renderer (in addition to OpenBoosterOverlaySlot). */
+  renderOverlay?: (ctx: OpenBoosterOverlayContext) => React.ReactNode;
+}
+
+export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const { boosterStatus, config, prefs, refreshAll, showToast } = useApp();
+  const stageRef = useRef<StudioStage3DHandle>(null);
+
+  const fromTutorial = params.get('from') === 'tutorial';
+  const boosterType = params.get('type') || 'global';
+  const paymentMode = (params.get('mode') || (fromTutorial ? 'bonus' : 'auto')) as
+    | 'auto'
+    | 'bonus'
+    | 'recharge'
+    | 'shards'
+    | 'fragments';
+  const themeCount = config.themes.length || undefined;
+  const packSkin = useMemo(() => resolvePackSkin(boosterType, false, themeCount), [boosterType, themeCount]);
+  const lastBoosterTypeRef = useRef(boosterType);
+
+  const [screen, setScreen] = useState<'ready' | 'opening' | 'god_showcase' | 'recap' | 'playing'>('ready');
+  const [godIntroDone, setGodIntroDone] = useState(false);
+  const [godCloseUp, setGodCloseUp] = useState(false);
+  const pendingGodTapesRef = useRef<ReturnType<typeof userCardToPocTape>[] | null>(null);
+  const [inspectStage, setInspectStage] = useState<'in_case' | 'transitioning' | 'out_of_case'>('in_case');
+  const [opening, setOpening] = useState<BoosterOpening | null>(null);
+  const [packCards, setPackCards] = useState<UserCard[]>([]);
+  const [revealed, setRevealed] = useState<boolean[]>([false, false, false, false, false]);
+  const [selectedIdx, setSelectedIdx] = useState(-1);
+  const [watchedIds, setWatchedIds] = useState<Set<string>>(new Set());
+  const [recycledIds, setRecycledIds] = useState<Set<string>>(new Set());
+  const [recycling, setRecycling] = useState(false);
+  const [harvestBurst, setHarvestBurst] = useState<{ id: number; amount: number; color: string } | null>(null);
+  const [revealPop, setRevealPop] = useState<{ id: number; text: string; color: string } | null>(null);
+  const [revealStage, setRevealStage] = useState<RevealStageState | null>(null);
+  const [revealing, setRevealing] = useState(false);
+  const [guidedStop, setGuidedStop] = useState<GuidedStopId | null>(null);
+  const [guidedActive, setGuidedActive] = useState(false);
+  const [camSoundBlocked, setCamSoundBlocked] = useState(false);
+  const [camEjectReady, setCamEjectReady] = useState(false);
+  const guidedResolverRef = useRef<((outcome: 'advance' | 'skip') => void) | null>(null);
+  const harvestTimerRef = useRef<number | undefined>(undefined);
+  const revealPopTimerRef = useRef<number | undefined>(undefined);
+  const revealSeqRef = useRef(0);
+  const pendingRevealCardRef = useRef<UserCard | null>(null);
+  const [walkoutCard, setWalkoutCard] = useState<UserCard | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const advanceGuidedStop = useCallback(() => {
+    const resolve = guidedResolverRef.current;
+    if (!resolve) return;
+    guidedResolverRef.current = null;
+    sound.click(1.06);
+    setGuidedStop(null);
+    resolve('advance');
+  }, []);
+
+  const skipGuidedStop = useCallback(() => {
+    const resolve = guidedResolverRef.current;
+    guidedResolverRef.current = null;
+    setGuidedStop(null);
+    setGuidedActive(false);
+    markGuidedRevealCompleted();
+    resolve?.('skip');
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(harvestTimerRef.current);
+      window.clearTimeout(revealPopTimerRef.current);
+      guidedResolverRef.current?.('skip');
+      guidedResolverRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (lastBoosterTypeRef.current === boosterType) return;
+    lastBoosterTypeRef.current = boosterType;
+    if (screen === 'ready' && stageRef.current?.scene) {
+      stageRef.current.scene.showBooster({ boosterType, isGodPack: false, themeCount });
+    }
+  }, [boosterType, screen, themeCount]);
+
+  const flashRevealPop = useCallback((text: string, color: string) => {
+    window.clearTimeout(revealPopTimerRef.current);
+    setRevealPop({
+      id: Date.now() + Math.random(),
+      text,
+      color,
+    });
+  }, []);
+
+  const runThreeStageReveal = useCallback(
+    async (card: UserCard, useGuided = false, opts?: { startAtCase?: boolean }) => {
+      const scene = stageRef.current?.scene;
+      if (!scene) return;
+      const seq = ++revealSeqRef.current;
+      const startAtCase = Boolean(opts?.startAtCase);
+
+      const norm = normalizeRarity(card.current_rarity);
+      const rMeta = (RARITIES as Record<string, { name: string; glowHex: string; rank: number }>)[norm] || RARITIES.common;
+      const serialLabel = formatSerialLabel(card);
+      const decorativeCount = Array.isArray(card.stickers) ? card.stickers.length : 0;
+      const hasStickers = decorativeCount > 0 || Boolean(serialLabel);
+      const tape = userCardToPocTape(card, { isNew: !watchedIds.has(card.id) });
+      tape.watched = watchedIds.has(card.id);
+
+      setRevealing(true);
+      setGuidedActive(useGuided);
+      setGuidedStop(null);
+      setInspectStage('transitioning');
+      setRevealStage({
+        step: startAtCase ? 'case' : 'cassette',
+        cassetteLabel: rMeta.name,
+        cassetteColor: rMeta.glowHex,
+        cassetteRank: rMeta.rank,
+        caseRevealed: false,
+        caseLabel: '?',
+        caseColor: '#DCE6F5',
+        caseRank: 0,
+        stickersReached: false,
+        stickerCount: decorativeCount + (serialLabel ? 1 : 0),
+        stickerLanded: 0,
+        decorativeLanded: 0,
+        serialLabel,
+        serialLanded: false,
+        stickerColor: '#9EA4B0',
+        stickerRank: 0,
+      });
+
+      if (!startAtCase) {
+        scene.showCassette(tape, {
+          direction: 0,
+          rarityGlow: rMeta.glowHex,
+          deferStickers: hasStickers,
+          hideCase: true,
+        });
+      }
+
+      const guidedOpts = useGuided
+        ? {
+            staticMode: Boolean(prefs.reduced_motion || prefs.fast_mode),
+            onStopEnter: (stop: GuidedStopId) => {
+              if (revealSeqRef.current !== seq) return;
+              setGuidedStop(stop);
+              trackEvent('tuto_pause_view', { stop });
+            },
+            waitForAdvance: () =>
+              new Promise<'advance' | 'skip'>((resolve) => {
+                guidedResolverRef.current = resolve;
+              }),
+          }
+        : null;
+
+      try {
+        await scene.playThreeStageReveal({
+          fastMode: prefs.fast_mode,
+          startAtCase,
+          guided: guidedOpts,
+          onCassetteStage: (info) => {
+            if (revealSeqRef.current !== seq) return;
+            sound.cassetteReveal(info.rank);
+            const star = info.rank >= 4;
+            flashRevealPop(`${star ? '★ ' : ''}CASSETTE · ${info.name}${star ? ' ★' : ''}`, info.glowHex);
+          },
+          onCaseApproach: (info) => {
+            if (revealSeqRef.current !== seq) return;
+            sound.caseApproach(info.rank, info.holo);
+            setRevealStage((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    step: 'case',
+                    caseRevealed: true,
+                    caseLabel: info.label,
+                    caseColor: info.glowHex,
+                    caseRank: info.rank,
+                  }
+                : prev,
+            );
+          },
+          onCaseClose: (info) => {
+            if (revealSeqRef.current !== seq) return;
+            sound.caseClose(info.rank, info.holo);
+            const star = info.rank >= 4;
+            flashRevealPop(`${star ? '★ ' : ''}CASE · ${info.caseLabel}${star ? ' ★' : ''}`, info.glowHex);
+          },
+          onStickerStage: ({ count }) => {
+            if (revealSeqRef.current !== seq) return;
+            setRevealStage((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    step: 'stickers',
+                    stickersReached: true,
+                    stickerCount: count,
+                  }
+                : prev,
+            );
+          },
+          onStickerEnter: (st) => {
+            if (revealSeqRef.current !== seq) return;
+            sound.stickerWhoosh(st.rank);
+          },
+          onStickerSlap: (st) => {
+            if (revealSeqRef.current !== seq) return;
+            sound.stickerSlap(st.rank);
+            if (st.isSerial) {
+              flashRevealPop(`★ LIMITED · ${st.name} ★`, st.glowHex);
+            } else {
+              const prefix = st.rank >= 4 ? '★ ' : '+ ';
+              const suffix = st.rank >= 4 ? ' ★' : '';
+              flashRevealPop(`${prefix}STICKER · ${st.name.toUpperCase()}${suffix}`, st.glowHex);
+            }
+            setRevealStage((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    step: 'stickers',
+                    stickersReached: true,
+                    stickerLanded: prev.stickerLanded + 1,
+                    decorativeLanded: prev.decorativeLanded + (st.isSerial ? 0 : 1),
+                    serialLanded: prev.serialLanded || Boolean(st.isSerial),
+                    stickerColor:
+                      st.isSerial || st.rank >= prev.stickerRank ? st.glowHex : prev.stickerColor,
+                    stickerRank: Math.max(prev.stickerRank, st.rank),
+                  }
+                : prev,
+            );
+          },
+        });
+      } finally {
+        if (revealSeqRef.current === seq) {
+          if (useGuided) {
+            markGuidedRevealCompleted();
+          }
+          setGuidedActive(false);
+          setGuidedStop(null);
+          setRevealing(false);
+          setRevealStage(null);
+          setRevealPop(null);
+          setInspectStage('in_case');
+        }
+      }
+    },
+    [flashRevealPop, prefs.fast_mode, prefs.reduced_motion, watchedIds],
+  );
+
+  const nextUnrevealed = useMemo(() => revealed.findIndex((r) => !r), [revealed]);
+  const allRevealed = packCards.length > 0 && nextUnrevealed === -1;
+  const revealedCount = useMemo(() => revealed.filter(Boolean).length, [revealed]);
+  const activeCard = selectedIdx >= 0 ? packCards[selectedIdx] || null : null;
+
+  const showCardIn3D = useCallback(
+    (card: UserCard, direction: number, triggerBurst = false, deferStickers = false) => {
+      const scene = stageRef.current?.scene;
+      if (!scene) return;
+      const tape = userCardToPocTape(card, {
+        isNew: !watchedIds.has(card.id),
+      });
+      tape.watched = watchedIds.has(card.id);
+      const norm = normalizeRarity(card.current_rarity);
+      const rMeta = (RARITIES as Record<string, { glowHex: string; rank: number }>)[norm] || RARITIES.common;
+      scene.showCassette(tape, { direction, rarityGlow: rMeta.glowHex, deferStickers });
+      if (triggerBurst && rMeta.rank >= 2) {
+        scene.triggerRarityBurst(rMeta.glowHex, rMeta.rank);
+      }
+    },
+    [watchedIds],
+  );
+
+  const startOpen = useCallback(async () => {
+    if (screen === 'opening' || screen === 'god_showcase' || screen === 'playing') return;
+    revealSeqRef.current += 1;
+    pendingRevealCardRef.current = null;
+    pendingGodTapesRef.current = null;
+    setGodIntroDone(false);
+    setGodCloseUp(false);
+    setRevealing(false);
+    setRevealStage(null);
+    setRevealPop(null);
+    setErrorMsg(null);
+    setScreen('opening');
+    setInspectStage('in_case');
+
+    try {
+      const res = await api.openBooster(boosterType, paymentMode);
+      if (fromTutorial && res.tutorial_pack_number === 1) {
+        clearTutorialStage();
+      }
+      // Manifeste §6.1: rarest tape ALWAYS last (index 4)
+      const sorted = [...res.cards].sort((a, b) => rarityRank(a.current_rarity) - rarityRank(b.current_rarity));
+      setOpening(res);
+      setPackCards(sorted);
+      setRevealed([false, false, false, false, false]);
+      setSelectedIdx(-1);
+      setWatchedIds(new Set());
+      setRecycledIds(new Set());
+
+      const pocTapes = sorted.map((c) => userCardToPocTape(c));
+
+      // God Pack: the pack is already committed server-side (no going back!),
+      // so play the dramatic gold transmutation & 360° showcase and let the player
+      // inspect the closed 24K caddy in detail before popping the lid.
+      if (res.is_god_pack) {
+        pendingGodTapesRef.current = pocTapes;
+        setScreen('god_showcase');
+        void refreshAll();
+        if (stageRef.current?.scene) {
+          await stageRef.current.scene.playGodPackReveal({
+            boosterType,
+            themeCount,
+            onCharge: () => sound.godPackCharge(),
+            onTransform: () => sound.godPackTransmute(),
+          });
+        }
+        setGodIntroDone(true);
+        return;
+      }
+
+      if (stageRef.current?.scene) {
+        stageRef.current.scene.showBooster({ boosterType, isGodPack: false, themeCount });
+        await new Promise((r) => setTimeout(r, 120));
+        await stageRef.current.scene.playBoosterUnboxing(pocTapes, {
+          isGodPack: false,
+          onLatch: () => sound.latchPop(),
+          onReveal: () => sound.revealChord(1, false),
+          onTapePop: (i: number) => sound.tapePop(i, 0),
+        });
+      }
+
+      // Keep ALL 5 tapes masked ("?") on the open caddy until the user clicks to reveal #1!
+      if (stageRef.current?.scene) {
+        stageRef.current.scene.mode = 'booster';
+      }
+      setRevealed([false, false, false, false, false]);
+      setSelectedIdx(-1);
+      setScreen('recap');
+      setInspectStage('in_case');
+
+      await refreshAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to open booster');
+      setScreen('ready');
+    }
+  }, [boosterType, fromTutorial, paymentMode, refreshAll, screen, themeCount]);
+
+  const confirmOpenGodPack = useCallback(async () => {
+    if (screen !== 'god_showcase' || !godIntroDone || !opening) return;
+    const pocTapes = pendingGodTapesRef.current ?? packCards.map((c) => userCardToPocTape(c));
+    pendingGodTapesRef.current = null;
+    setGodIntroDone(false);
+    setGodCloseUp(false);
+    setScreen('opening');
+    setInspectStage('in_case');
+
+    if (stageRef.current?.scene) {
+      await stageRef.current.scene.playBoosterUnboxing(pocTapes, {
+        isGodPack: true,
+        onLatch: () => sound.latchPop(),
+        onReveal: () => sound.revealChord(5, true),
+        onTapePop: (i: number) => sound.tapePop(i, 0),
+      });
+      stageRef.current.scene.mode = 'booster';
+    }
+
+    setRevealed([false, false, false, false, false]);
+    setSelectedIdx(-1);
+    setScreen('recap');
+    setInspectStage('in_case');
+  }, [godIntroDone, opening, packCards, screen]);
+
+  const awaitingFirstTapePlay =
+    fromTutorial &&
+    getTutorialStage() === 'pack1' &&
+    revealed[0] &&
+    !hasPlayedFirstTape() &&
+    watchedIds.size === 0;
+
+  const selectTape = (idx: number) => {
+    if (screen !== 'recap' || (inspectStage === 'transitioning' && !revealing)) return;
+    // During Tutorial Step 1, keep the player on Tape 1 until OPEN CASE -> PLAY SHORT -> EJECT is done
+    if (awaitingFirstTapePlay && idx !== 0) return;
+    const card = packCards[idx];
+    if (!card) return;
+
+    const wasUnrevealed = !revealed[idx];
+    if (idx === selectedIdx && !wasUnrevealed) {
+      if (revealing) {
+        stageRef.current?.scene?.skipActiveReveal();
+      } else {
+        stageRef.current?.scene?.resetCassettePose();
+      }
+      return;
+    }
+
+    const dir = idx >= selectedIdx ? 1 : -1;
+    revealSeqRef.current += 1;
+    pendingRevealCardRef.current = null;
+    setSelectedIdx(idx);
+
+    if (wasUnrevealed) {
+      setRevealed((prev) => prev.map((v, i) => (i === idx ? true : v)));
+      const rk = rarityRank(card.current_rarity);
+      const shouldRunGuided =
+        fromTutorial &&
+        idx === 0 &&
+        !hasGuidedRevealCompleted() &&
+        getTutorialStage() === 'pack1' &&
+        (opening?.tutorial_pack_number === 1 || (card.stickers || []).some((st) => st.id === 'first_tape'));
+
+      if (rk >= 4 && !shouldRunGuided) {
+        const norm = normalizeRarity(card.current_rarity);
+        const nonSkippableFirstIconic = norm === 'iconic' && Boolean(opening?.is_first_iconic);
+        if (prefs.fast_mode && !nonSkippableFirstIconic) {
+          const rName = RARITY_LABELS[norm]?.name.toUpperCase() || '';
+          showToast(`★ ${rName} PULL! ★`);
+          void runThreeStageReveal(card, false);
+        } else {
+          pendingRevealCardRef.current = card;
+          setRevealing(true);
+          setInspectStage('transitioning');
+          setWalkoutCard(card);
+        }
+      } else {
+        void runThreeStageReveal(card, shouldRunGuided);
+      }
+    } else {
+      setRevealing(false);
+      setRevealStage(null);
+      setInspectStage('in_case');
+      showCardIn3D(card, dir, false, false);
+      sound.click(1.05 + idx * 0.04);
+    }
+  };
+
+  const revealAllRemaining = () => {
+    if (screen !== 'recap' || (inspectStage === 'transitioning' && !revealing) || packCards.length === 0) return;
+    const lastIdx = packCards.length - 1;
+    const wasClimaxUnrevealed = !revealed[lastIdx];
+    revealSeqRef.current += 1;
+    pendingRevealCardRef.current = null;
+    setRevealed(packCards.map(() => true));
+    setSelectedIdx(lastIdx);
+
+    const climax = packCards[lastIdx];
+    const rk = rarityRank(climax.current_rarity);
+    if (wasClimaxUnrevealed) {
+      if (rk >= 4) {
+        const norm = normalizeRarity(climax.current_rarity);
+        const nonSkippableFirstIconic = norm === 'iconic' && Boolean(opening?.is_first_iconic);
+        if (prefs.fast_mode && !nonSkippableFirstIconic) {
+          void runThreeStageReveal(climax);
+        } else {
+          pendingRevealCardRef.current = climax;
+          setRevealing(true);
+          setInspectStage('transitioning');
+          setWalkoutCard(climax);
+        }
+      } else {
+        void runThreeStageReveal(climax);
+      }
+    } else {
+      setRevealing(false);
+      setRevealStage(null);
+      setInspectStage('in_case');
+      sound.revealChord(rk, rk >= 5);
+      showCardIn3D(climax, 1, true, false);
+    }
+  };
+
+  // Exact POC 2-Step 3D Extraction & Playback Choreography
+  const handleExtractOrPlay = async () => {
+    if (screen !== 'recap' || inspectStage === 'transitioning' || !activeCard) return;
+    if (recycledIds.has(activeCard.id)) return;
+    const scene = stageRef.current?.scene;
+    if (!scene) return;
+
+    if (inspectStage === 'in_case') {
+      if (fromTutorial && getTutorialStage() === 'pack1' && selectedIdx === 0) {
+        trackEvent('tuto_play_step', { action: 'open_case' });
+      }
+      setInspectStage('transitioning');
+      await scene.extractCassetteFromCase({
+        onLidOpen: () => sound.lidOpen(),
+        onSlideOut: () => sound.tapeSlide(true),
+      });
+      setInspectStage('out_of_case');
+    } else if (inspectStage === 'out_of_case') {
+      if (fromTutorial && getTutorialStage() === 'pack1' && selectedIdx === 0) {
+        trackEvent('tuto_play_step', { action: 'play' });
+      }
+      setCamSoundBlocked(false);
+      setCamEjectReady(false);
+      setInspectStage('transitioning');
+      await scene.alignBareCassetteForPlayback({
+        onFlip: () => sound.tapeFlip(),
+      });
+      setScreen('playing');
+      setInspectStage('out_of_case');
+    }
+  };
+
+  const handlePutBackOrFlip = async () => {
+    if (screen !== 'recap' || inspectStage === 'transitioning') return;
+    const scene = stageRef.current?.scene;
+    if (!scene) return;
+    if (inspectStage === 'out_of_case') {
+      setInspectStage('transitioning');
+      await scene.putCassetteInCase({
+        onSlideIn: () => sound.tapeSlide(false),
+        onLidClose: () => sound.lidClose(),
+      });
+      setInspectStage('in_case');
+    } else {
+      sound.click(0.95);
+      scene.flipCassetteBack();
+    }
+  };
+
+  const handleEjectPlayer = async () => {
+    const card = activeCard;
+    if (fromTutorial && getTutorialStage() === 'pack1' && selectedIdx === 0) {
+      trackEvent('tuto_play_step', { action: 'eject' });
+    }
+    setCamSoundBlocked(false);
+    setCamEjectReady(false);
+    setScreen('recap');
+    if (card) {
+      setWatchedIds((prev) => new Set(prev).add(card.id));
+    }
+    if (stageRef.current?.scene) {
+      await stageRef.current.scene.returnFromPlaybackToBareCassette(true, {
+        onFlipBack: () => sound.tapeFlip(),
+      });
+    }
+  };
+
+  const handleRecycleActive = async () => {
+    if (!activeCard || recycledIds.has(activeCard.id) || recycling || inspectStage === 'transitioning') return;
+    const cardToRecycle = activeCard;
+    setRecycling(true);
+    setInspectStage('transitioning');
+    try {
+      const res = await api.recycleCard(cardToRecycle.id);
+      const norm = normalizeRarity(cardToRecycle.current_rarity);
+      const rMeta =
+        (RARITIES as Record<string, { glowHex: string; rank: number }>)[norm] || RARITIES.common;
+      const scene = stageRef.current?.scene;
+
+      if (scene) {
+        await scene.playRecycleAnimation({
+          rarityGlow: rMeta.glowHex,
+          rarityRank: rMeta.rank,
+          shardsAwarded: res.shards_awarded,
+          onLidOpen: () => sound.lidOpen(),
+          onSlideOut: () => sound.tapeSlide(true),
+          onStrain: () => sound.recycleStrain(),
+          onReelRip: () => sound.reelTear(),
+          onShatter: () => sound.tapeSnap(rMeta.rank),
+          onHarvest: () => {
+            sound.shardHarvest(rMeta.rank);
+            window.clearTimeout(harvestTimerRef.current);
+            setHarvestBurst({ id: Date.now(), amount: res.shards_awarded, color: rMeta.glowHex });
+            harvestTimerRef.current = window.setTimeout(() => setHarvestBurst(null), 1300);
+          },
+        });
+      } else {
+        sound.shardsGain();
+      }
+
+      setRecycledIds((prev) => new Set(prev).add(cardToRecycle.id));
+      showToast(`Recycled! +${res.shards_awarded} Spools`);
+      await refreshAll();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Recycle failed');
+    } finally {
+      setInspectStage('in_case');
+      setRecycling(false);
+    }
+  };
+
+  const handleSharePull = async () => {
+    const best = packCards[packCards.length - 1];
+    if (!best) return;
+    const text = `I just pulled "${best.short.clean_title}" (${normalizeRarity(best.current_rarity).toUpperCase()}) in MemeMasters!${
+      best.owner_rank ? ` I'm player #${best.owner_rank} to own it.` : ''
+    }`;
+    if (navigator.share) {
+      await navigator.share({ title: 'MemeMasters Pull', text }).catch(() => {});
+    } else {
+      await navigator.clipboard?.writeText(text).catch(() => {});
+      showToast('Pull summary copied!');
+    }
+  };
+
+    const handleStageTap = (mode?: string) => {
+    if (walkoutCard || mode === 'walkout') return;
+    if (guidedActive || guidedStop) {
+      if (guidedStop) advanceGuidedStop();
+      return;
+    }
+    if (screen === 'ready') {
+      startOpen();
+    } else if (screen === 'recap') {
+      if (revealing || mode === 'revealing') {
+        stageRef.current?.scene?.skipActiveReveal();
+      } else if (inspectStage !== 'transitioning') {
+        if (!activeCard && nextUnrevealed >= 0) {
+          selectTape(nextUnrevealed);
+        } else {
+          handleExtractOrPlay();
+        }
+      }
+    }
+  };
+
+  const activeCardPills = useMemo(() => {
+    if (!activeCard) return null;
+    const norm = normalizeRarity(activeCard.current_rarity);
+    const rMeta =
+      (RARITIES as Record<string, { name: string; glowHex: string }>)[norm] || RARITIES.common;
+    const holoPocId = (HOLO_LABELS[activeCard.holo_variant] || HOLO_LABELS.none).pocId;
+    const cMeta =
+      (HOLO_META as Record<string, { label: string; glowHex: string }>)[holoPocId] || HOLO_META.none;
+    const serialLabel = formatSerialLabel(activeCard);
+    const stickers = Array.isArray(activeCard.stickers) ? activeCard.stickers : [];
+    let bestStickerRank = -1;
+    let bestStickerColor = '#9EA4B0';
+    for (const st of stickers) {
+      const id = typeof st === 'string' ? st : st?.id;
+      const def = (STICKER_CATALOG as Record<string, { rarity?: string }>)[id];
+      const sr = (RARITIES as Record<string, { rank: number; glowHex: string }>)[def?.rarity || 'common'] || RARITIES.common;
+      if (sr.rank > bestStickerRank) {
+        bestStickerRank = sr.rank;
+        bestStickerColor = sr.glowHex;
+      }
+    }
+    return {
+      cassetteLabel: rMeta.name,
+      cassetteColor: rMeta.glowHex,
+      caseLabel: cMeta.label,
+      caseColor: cMeta.glowHex,
+      serialLabel,
+      stickerCount: stickers.length,
+      stickerColor: serialLabel ? '#FFD43B' : bestStickerColor,
+    };
+  }, [activeCard]);
+
+  const remainingFree = (boosterStatus?.booster_charges ?? 0) + (boosterStatus?.bonus_boosters ?? 0);
+
+  const stageBadgeText = (() => {
+    if (screen === 'ready') {
+      return packSkin.code === 'global'
+        ? '5-PACK BOOSTER · DRAG 360°'
+        : `${packSkin.text.title} ${packSkin.text.corner}`;
+    }
+    if (screen === 'god_showcase') {
+      return godIntroDone ? '★ GOD PACK · INSPECT 360° ★' : '★ GOD PACK DETECTED ★';
+    }
+    if (screen === 'opening') return opening?.is_god_pack ? '★ GOD PACK UNBOXING ★' : 'OPENING 5 MYSTERY TAPES…';
+    if (screen === 'recap' && !activeCard) {
+      return opening?.is_god_pack ? '★ GOD PACK · 5 MYSTERY TAPES ★' : '5 MYSTERY TAPES · TAP TO REVEAL';
+    }
+    if (screen === 'recap' && activeCard) {
+      const rName = RARITY_LABELS[normalizeRarity(activeCard.current_rarity)]?.name.toUpperCase() || '';
+      const rankStr = activeCard.owner_rank ? ` · #${activeCard.owner_rank}` : '';
+      if (revealStage && !revealStage.caseRevealed) {
+        return `${rName} CASSETTE${rankStr}`;
+      }
+      const hName = HOLO_LABELS[activeCard.holo_variant]?.name.toUpperCase() || 'STANDARD';
+      return `${rName} · ${hName}${rankStr}`;
+    }
+    return '';
+  })();
+
+  const stageHintText = (() => {
+    if (screen === 'ready') return 'Drag to rotate 3D caddy · Tap it or press OPEN';
+    if (screen === 'god_showcase') {
+      return godIntroDone
+        ? 'Drag 360° & zoom to admire the Gold caddy · Press OPEN GOD PACK when ready'
+        : '24K Gold Pack locked in · 5 tapes Epic or better inside…';
+    }
+    if (screen === 'recap' && !activeCard) {
+      return 'Tap a "?" slot or press REVEAL CASE 1/5';
+    }
+    if (screen === 'recap' && revealStage) {
+      if (revealStage.step === 'cassette') return '1/3 · Revealing cassette… (tap to skip)';
+      if (revealStage.step === 'case') return '2/3 · Sealing collector case… (tap to skip)';
+      return '3/3 · Applying case stickers… (tap to skip)';
+    }
+    if (screen === 'recap') {
+      return inspectStage === 'out_of_case'
+        ? 'Step 2/2: Bare tape (back = screen) · Tap to PLAY'
+        : 'Drag 360° (flip back = J-card) · Tap to OPEN CASE';
+    }
+    return '';
+  })();
+
+  const exit = useCallback(() => {
+    // Once a booster is committed server-side (opening / gold showcase), no going back
+    if (screen === 'opening' || screen === 'god_showcase') return;
+    if (fromTutorial) {
+      const stage = getTutorialStage();
+      if (stage === 'pack1' && allRevealed) {
+        setTutorialStage('pick_pack');
+      } else if (stage === 'pack2' && allRevealed) {
+        setTutorialStage('shelve');
+      }
+      navigate('/tutorial', { replace: true });
+      return;
+    }
+    navigate('/');
+  }, [allRevealed, fromTutorial, navigate, screen]);
+
+  const overlayCtx: OpenBoosterOverlayContext = {
+    fromTutorial,
+    boosterType,
+    screen,
+    inspectStage,
+    opening,
+    packCards,
+    bestCard: packCards.length > 0 ? packCards[packCards.length - 1] : null,
+    revealed,
+    revealedCount,
+    allRevealed,
+    selectedIdx,
+    activeCard,
+    walkoutActive: Boolean(walkoutCard && opening),
+    revealing,
+    revealStep: revealStage?.step ?? null,
+    guidedStop,
+    advanceGuidedStop,
+    skipGuidedStop,
+    camSoundBlocked,
+    camEjectReady,
+    watchedIds,
+    recycledIds,
+    exit,
+  };
+
+  return (
+    <div
+      className={`poc-open-screen${walkoutCard && opening ? ' is-walkout' : ''}`}
+      style={fromTutorial ? { paddingTop: 'calc(94px + env(safe-area-inset-top, 0px))' } : undefined}
+    >
+      {walkoutCard && opening && (
+        <WalkoutOverlay
+          card={walkoutCard}
+          stageRef={stageRef}
+          isGodPack={opening.is_god_pack}
+          isFirstIconic={Boolean(opening.is_first_iconic)}
+          fastMode={prefs.fast_mode}
+          reducedMotion={prefs.reduced_motion}
+          immediateSkip={fromTutorial}
+          onFinish={(res) => {
+            setWalkoutCard(null);
+            const pending = pendingRevealCardRef.current;
+            pendingRevealCardRef.current = null;
+            if (pending) {
+              void runThreeStageReveal(pending, false, { startAtCase: Boolean(res?.has3DCassette) });
+            } else {
+              setRevealing(false);
+              setInspectStage('in_case');
+            }
+          }}
+        />
+      )}
+
+      {screen === 'playing' && activeCard && (
+        <CamcorderPlayer
+          card={activeCard}
+          onEject={handleEjectPlayer}
+          onSoundBlockedChange={setCamSoundBlocked}
+          onEjectPromptReady={() => setCamEjectReady(true)}
+          onFirstWatch={() =>
+            api
+              .markCardWatched(activeCard.id)
+              .then((r) => {
+                if (r.shards_awarded > 0) {
+                  showToast(`First watch! +${r.shards_awarded} Spools`);
+                  refreshAll();
+                }
+              })
+              .catch(() => {})
+          }
+        />
+      )}
+
+      {/* Compact POC Sub-Header (hidden in tutorial since StepBar occupies the top bar) */}
+      {!fromTutorial && (
+      <div className="back-row" style={{ flex: 'none' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
+          <h2 className="section-title" style={{ fontSize: 11.5 }}>
+            {screen === 'ready'
+              ? packSkin.code === 'global'
+                ? '5-PACK BOOSTER'
+                : `${packSkin.text.title} ${packSkin.text.corner}`
+              : screen === 'god_showcase'
+                ? '★ GOD PACK · 5 TAPES EPIC+'
+                : screen === 'opening'
+                  ? opening?.is_god_pack
+                    ? 'GOD PACK UNBOXING…'
+                    : 'UNBOXING…'
+                  : !allRevealed
+                    ? opening?.is_god_pack
+                      ? 'GOD PACK REVEAL'
+                      : 'UNBOXING 5-PACK'
+                    : opening?.is_god_pack
+                      ? 'GOD PACK OPENED!'
+                      : 'BOOSTER OPENED'}
+          </h2>
+          {screen === 'recap' && allRevealed && (
+            <span style={{ fontFamily: 'var(--font-lcd)', fontSize: 16, color: 'var(--lcd-green)' }}>
+              {`5 CASES · ${activeCard?.is_first_pull ? '★ FIRST PULL · ' : ''}${activeCard?.owner_rank ? `YOU ARE #${activeCard.owner_rank}` : 'ALL REVEALED'}`}
+            </span>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', gap: 6 }}>
+          {screen === 'recap' && !allRevealed && (
+            <button type="button" className="back-btn" onClick={revealAllRemaining}>
+              REVEAL ALL
+            </button>
+          )}
+          {screen === 'recap' && allRevealed && (
+            <button type="button" className="back-btn" onClick={handleSharePull} aria-label="Share pull">
+              <Share2 size={13} />
+            </button>
+          )}
+          {screen !== 'opening' && screen !== 'god_showcase' && (
+            <button
+              type="button"
+              className="back-btn"
+              data-tuto-target="done"
+              onClick={exit}
+            >
+              {screen === 'recap' ? 'DONE' : 'EXIT'}
+            </button>
+          )}
+        </div>
+      </div>
+      )}
+
+      {/* Top Stage HUD Rail (hidden during guided pauses so the guided overlay owns the HUD cleanly) */}
+      {!guidedStop && (
+      <div className="stage-hud-bar" aria-live="polite">
+        {revealStage ? (
+          <div className="stage-reveal-steps">
+            <span
+              className={`stage-reveal-pill ${revealStage.step === 'cassette' ? 'active' : 'done'}`}
+              style={{ '--pill-color': revealStage.cassetteColor } as React.CSSProperties}
+            >
+              1 · {revealStage.cassetteLabel}
+            </span>
+            <span
+              className={`stage-reveal-pill ${
+                revealStage.step === 'case' ? 'active' : revealStage.caseRevealed ? 'done' : 'pending'
+              }`}
+              style={{ '--pill-color': revealStage.caseColor } as React.CSSProperties}
+            >
+              2 · {revealStage.caseRevealed ? revealStage.caseLabel : 'CASE ?'}
+            </span>
+            <span
+              className={`stage-reveal-pill ${
+                revealStage.step === 'stickers' && revealStage.stickerCount > 0
+                  ? 'active'
+                  : revealStage.stickersReached
+                    ? 'done'
+                    : 'pending'
+              }`}
+              style={{ '--pill-color': revealStage.stickerColor } as React.CSSProperties}
+            >
+              3 ·{' '}
+              {!revealStage.stickersReached
+                ? 'STICKERS ?'
+                : revealStage.serialLanded && revealStage.serialLabel
+                  ? revealStage.decorativeLanded > 0
+                    ? `★ ${revealStage.serialLabel} +${revealStage.decorativeLanded}`
+                    : `★ ${revealStage.serialLabel}`
+                  : revealStage.stickerCount > 0
+                    ? `${revealStage.stickerLanded}/${revealStage.stickerCount} STICKER${revealStage.stickerCount > 1 ? 'S' : ''}`
+                    : 'NO STICKER'}
+            </span>
+          </div>
+        ) : screen === 'recap' && activeCardPills ? (
+          <div className="stage-reveal-steps">
+            <span
+              className="stage-reveal-pill done"
+              style={{ '--pill-color': activeCardPills.cassetteColor } as React.CSSProperties}
+            >
+              1 · {activeCardPills.cassetteLabel}
+            </span>
+            <span
+              className="stage-reveal-pill done"
+              style={{ '--pill-color': activeCardPills.caseColor } as React.CSSProperties}
+            >
+              2 · {activeCardPills.caseLabel}
+            </span>
+            <span
+              className="stage-reveal-pill done"
+              style={{ '--pill-color': activeCardPills.stickerColor } as React.CSSProperties}
+            >
+              3 ·{' '}
+              {activeCardPills.serialLabel
+                ? activeCardPills.stickerCount > 0
+                  ? `★ ${activeCardPills.serialLabel} +${activeCardPills.stickerCount}`
+                  : `★ ${activeCardPills.serialLabel}`
+                : activeCardPills.stickerCount > 0
+                  ? `${activeCardPills.stickerCount} STICKER${activeCardPills.stickerCount > 1 ? 'S' : ''}`
+                  : 'NO STICKER'}
+            </span>
+          </div>
+        ) : (
+          stageBadgeText && (
+            <div className={`stage-hud-badge${opening?.is_god_pack ? ' god' : ''}`}>{stageBadgeText}</div>
+          )
+        )}
+      </div>
+      )}
+
+      {/* FULL-HEIGHT 3D WEBGL STAGE (100% unobstructed during unboxing, 3-stage reveal & inspection!) */}
+      <StudioStage3D
+        ref={stageRef}
+        fullStage
+        reducedMotion={prefs.reduced_motion}
+        onReady={(scene) => scene.showBooster({ boosterType, isGodPack: false, themeCount })}
+        onTapObject={handleStageTap}
+      />
+
+      {/* Bottom Stage Footer Rail (hidden during guided pauses A-E) */}
+      {!guidedStop && (
+      <div className="stage-footer-bar">
+        {harvestBurst ? (
+          <div
+            key={harvestBurst.id}
+            className="stage-callout-pill"
+            style={{ '--harvest-color': harvestBurst.color } as React.CSSProperties}
+            aria-live="polite"
+          >
+            +{harvestBurst.amount} SPOOLS
+          </div>
+        ) : revealStage ? (
+          <div className="stage-reveal-footer" aria-live="polite">
+            {revealPop ? (
+              <div
+                key={revealPop.id}
+                className="stage-callout-pill"
+                style={{ '--harvest-color': revealPop.color } as React.CSSProperties}
+              >
+                {revealPop.text}
+              </div>
+            ) : (
+              <span className="stage-footer-hint">{stageHintText}</span>
+            )}
+            <span className="stage-skip-hint">Tap 3D view to skip</span>
+          </div>
+        ) : screen === 'god_showcase' && godIntroDone ? (
+          <div className="stage-footer-controls">
+            <button
+              type="button"
+              onClick={() => {
+                sound.click(1.08);
+                const next = !godCloseUp;
+                setGodCloseUp(next);
+                stageRef.current?.scene?.setBoosterZoom(next ? 1.34 : 1.12);
+              }}
+            >
+              {godCloseUp ? '1× VIEW' : 'CLOSE-UP'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sound.click(1.15);
+                stageRef.current?.scene?.spinBoosterShowcase();
+              }}
+            >
+              SPIN 360°
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sound.click(0.95);
+                setGodCloseUp(false);
+                stageRef.current?.scene?.resetBoosterPose();
+              }}
+            >
+              RESET
+            </button>
+          </div>
+        ) : screen === 'recap' && activeCard ? (
+          <div className="stage-footer-controls">
+            <button type="button" disabled={inspectStage === 'transitioning'} onClick={handlePutBackOrFlip}>
+              {inspectStage === 'out_of_case' ? 'IN CASE' : 'FLIP BACK'}
+            </button>
+            {inspectStage === 'in_case' && (
+              <button
+                type="button"
+                onClick={() => {
+                  sound.click(1.0);
+                  stageRef.current?.scene?.toggleLidPeek();
+                }}
+              >
+                LID
+              </button>
+            )}
+            <button
+              type="button"
+              className="primary"
+              data-tuto-target="open-case-or-play"
+              disabled={inspectStage === 'transitioning' || recycledIds.has(activeCard.id)}
+              onClick={handleExtractOrPlay}
+            >
+              <Play size={11} />
+              {inspectStage === 'out_of_case' ? 'PLAY SHORT' : 'OPEN CASE'}
+            </button>
+          </div>
+        ) : (
+          stageHintText && <p className="stage-footer-hint">{stageHintText}</p>
+        )}
+      </div>
+      )}
+
+      {errorMsg && (
+        <div className="panel-card" style={{ borderColor: 'var(--rec)', color: 'var(--rec)', flex: 'none' }}>
+          {errorMsg}
+        </div>
+      )}
+
+      {/* Bottom Deck: READY */}
+      {screen === 'ready' && (
+        <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4 }}>
+          <button type="button" className="hw-btn" data-tuto-target="eject-pack" onClick={startOpen}>
+            OPEN A 5-PACK
+          </button>
+        </div>
+      )}
+
+      {/* Bottom Deck: GOD PACK DETAIL INSPECTION (pack already committed, no going back) */}
+      {screen === 'god_showcase' && (
+        <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 4 }}>
+          <button
+            type="button"
+            className="hw-btn god"
+            disabled={!godIntroDone}
+            onClick={confirmOpenGodPack}
+          >
+            {godIntroDone ? '★ OPEN GOD PACK ★' : '★ GOD PACK DETECTED… ★'}
+          </button>
+        </div>
+      )}
+
+      {/* Bottom Deck: EXACT POC 5-TAPE STRIP WITH MASKED MYSTERY SLOTS ("?") */}
+      {screen === 'recap' && !guidedStop && (
+        <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="poc-tape-strip" role="listbox" aria-label="5 pulled mini-cassettes">
+            {packCards.map((card, idx) => {
+              const isRev = revealed[idx];
+              const isSel = idx === selectedIdx;
+              const isNextUp = idx === nextUnrevealed;
+              const isRec = recycledIds.has(card.id);
+              const isWat = watchedIds.has(card.id);
+
+              if (!isRev) {
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    role="option"
+                    aria-selected={false}
+                    aria-pressed={false}
+                    aria-label={`Reveal mystery case ${idx + 1} of 5`}
+                    data-tuto-target={`tape-slot-${idx}`}
+                    className={`poc-mini-tape mystery${isNextUp ? ' next-up' : ''}`}
+                    onClick={() => selectTape(idx)}
+                  >
+                    <span className="poc-mini-shell">
+                      <span className="poc-mini-q">?</span>
+                    </span>
+                    <span className="poc-mini-tag">{isNextUp ? 'NEXT' : `#${idx + 1}`}</span>
+                  </button>
+                );
+              }
+
+              const norm = normalizeRarity(card.current_rarity);
+              const rMeta = (RARITIES as Record<string, { shellCss: string; code: string }>)[norm] || RARITIES.common;
+              const hInfo = HOLO_LABELS[card.holo_variant] || HOLO_LABELS.none;
+              const hideCaseSwatch = isSel && Boolean(revealStage && !revealStage.caseRevealed);
+
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  role="option"
+                  aria-selected={isSel}
+                  aria-pressed={isSel}
+                  aria-label={`Tape ${idx + 1}: ${card.short.clean_title}, ${norm}`}
+                  data-tuto-target={`tape-slot-${idx}`}
+                  className={`poc-mini-tape${isRec ? ' recycled' : ''}`}
+                  onClick={() => selectTape(idx)}
+                >
+                  <span
+                    className="poc-mini-shell"
+                    style={
+                      {
+                        '--mini-shell': rMeta.shellCss,
+                        '--mini-label': hideCaseSwatch ? '#F2EEE2' : hInfo.swatch,
+                      } as React.CSSProperties
+                    }
+                  >
+                    <span className="poc-mini-label">{card.short.clean_title}</span>
+                    <span className="poc-mini-win" />
+                    {isWat && !isRec && (
+                      <span className="poc-mini-seen" aria-label="Watched">✓</span>
+                    )}
+                    <span className={`poc-mini-tab${isWat ? ' watched' : ''}`} />
+                  </span>
+                  <span className={`poc-mini-tag${isWat ? ' watched' : ' new'}`}>
+                    {isRec ? 'SOLD' : rMeta.code}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Primary Bottom Action: REVEAL NEXT CASE (hidden while coaching Tape 1 playback) OR CONTINUE / NEXT PACK */}
+          {awaitingFirstTapePlay ? null : !allRevealed ? (
+            <button
+              type="button"
+              className="hw-btn"
+              data-tuto-target="reveal-next"
+              onClick={() => selectTape(nextUnrevealed)}
+            >
+              REVEAL CASE {nextUnrevealed + 1}/5
+            </button>
+          ) : fromTutorial ? (
+            <button type="button" className="hw-btn" data-tuto-target="done" onClick={exit}>
+              {getTutorialStage() === 'pack2' ? 'SHELVE MY TAPES' : 'PICK YOUR NEXT PACK'}
+            </button>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {activeCard && !recycledIds.has(activeCard.id) && (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    padding: '6px 10px',
+                    borderRadius: 8,
+                    background: 'var(--panel)',
+                    border: '1px solid var(--line)',
+                    fontSize: 12,
+                  }}
+                >
+                  <span className="dim-text" style={{ fontSize: 12 }}>
+                    {(activeCard.stickers || []).some((st) => st.id === 'first_tape')
+                      ? 'This First Tape sticker will be lost for good.'
+                      : (activeCard.stickers || []).some((st) => st.id === 'day_one')
+                        ? 'This Day One sticker will be lost for good.'
+                        : (activeCard.stickers || []).length > 0
+                          ? 'Its stickers will be lost.'
+                          : 'Keep to swap, or recycle selected tape'}
+                  </span>
+                  <button
+                    type="button"
+                    className="back-btn"
+                    data-tuto-target="recycle-active"
+                    disabled={recycling || inspectStage === 'transitioning'}
+                    onClick={handleRecycleActive}
+                  >
+                    {recycling ? 'RECYCLING…' : `RECYCLE +${activeCard.recycle_value_shards}`}
+                  </button>
+                </div>
+              )}
+              <button type="button" className="hw-btn" onClick={startOpen}>
+                {remainingFree > 0 ? `OPEN NEXT PACK · ${remainingFree}` : 'OPEN NEXT PACK'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Claude-owned UI overlays (pc-tuto-1..3, pc-rappel) */}
+      <OpenBoosterOverlaySlot {...overlayCtx} />
+      {renderOverlay?.(overlayCtx)}
+    </div>
+  );
+}

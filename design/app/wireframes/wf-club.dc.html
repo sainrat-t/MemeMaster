@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wireframe — club</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Caveat:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F1F1F}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Inter', sans-serif; color: #1F1F1F;">
+  <header style="flex: none; height: 56px; padding: 0 4px 0 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #E6E6E6;">
+    <span style="font-size: 18px; font-weight: 700;">Club</span>
+    <a href="wf-notifs.dc.html" aria-label="Notifications" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;"><span aria-hidden="true" style="width: 20px; height: 20px; box-sizing: border-box; border: 1.5px solid #1F1F1F; border-radius: 50%;"></span></a>
+  </header>
+
+  <main style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 0 16px;">
+    <div role="group" aria-label="Club sections" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 3px; border-radius: 10px; background: #EFEFEF;">
+      <button type="button" aria-pressed="true" style="height: 40px; border: 0; border-radius: 8px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.15); font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: #1F1F1F;">Vote</button>
+      <button type="button" aria-pressed="false" style="height: 40px; border: 0; border-radius: 8px; background: transparent; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; color: #5E5E5E;">My picks 2</button>
+      <a href="wf-halloffame.dc.html" style="height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; font-weight: 500; color: #5E5E5E;">Hall of Fame</a>
+    </div>
+
+    <a href="wf-proposer.dc.html" style="height: 50px; border-radius: 10px; background: #1F1F1F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 15px; font-weight: 600;">Suggest a Short · 2 left today</a>
+
+    <span style="font-size: 13px; color: #5E5E5E;">Shorts suggested by players. 50 votes in 7 days and they go to the AI jury.</span>
+
+    <sc-for list="{{items}}" as="it" hint-placeholder-count="3">
+      <div style="display: flex; gap: 12px; padding: 10px; border-radius: 12px; border: 1.5px solid #BDBDBD;">
+        <span role="img" aria-label="Short preview" style="flex: none; width: 54px; height: 96px; border-radius: 6px; background: linear-gradient(to top right, rgba(0,0,0,0) calc(50% - 1px), #CFCFCF 50%, rgba(0,0,0,0) calc(50% + 1px)), linear-gradient(to top left, rgba(0,0,0,0) calc(50% - 1px), #CFCFCF 50%, rgba(0,0,0,0) calc(50% + 1px)), #F2F2F2;"></span>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0;">
+          <span style="font-size: 14px; font-weight: 600;">{{it.title}}</span>
+          <span style="font-size: 12px; color: #5E5E5E;">{{it.by}}</span>
+          <span aria-hidden="true" style="margin-top: 4px; height: 6px; border-radius: 3px; background: #E6E6E6; overflow: hidden;"><span style="display: block; width: {{it.pct}}; height: 100%; background: #1F1F1F;"></span></span>
+          <span style="font-size: 12px; color: #5E5E5E;">{{it.votes}}</span>
+        </span>
+        <button type="button" aria-pressed="{{it.voted}}" style="align-self: center; flex: none; height: 40px; padding: 0 12px; border-radius: 8px; border: 1.5px solid #1F1F1F; background: {{it.bg}}; color: {{it.fg}}; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600;">{{it.cta}}</button>
+      </div>
+    </sc-for>
+
+    <span style="font-family: 'Caveat', cursive; font-size: 19px; line-height: 1.1; color: #2F6FED;">voter : compte + 1 booster ouvert ou 1 échange · invité : écran verrouillé</span>
+  </main>
+
+  <nav aria-label="Main" style="flex: none; height: 76px; box-sizing: border-box; padding: 8px 6px 16px 6px; border-top: 1px solid #E0E0E0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #FFFFFF;">
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+      <a href="{{n.href}}" aria-current="{{n.current}}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-decoration: none; color: {{n.fg}}; font-size: 11px; font-weight: 600; letter-spacing: 0.06em;">
+        <span aria-hidden="true" style="width: 22px; height: 22px; box-sizing: border-box; border: {{n.bw}} solid {{n.fg}}; border-radius: 6px;"></span>{{n.label}}
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var ACTIVE = 'CLUB';
+    var nav = [['HOME', 'wf-accueil'], ['TAPES', 'wf-caddy'], ['SWAP', 'wf-swap'], ['CLUB', 'wf-club'], ['ME', 'wf-profil']].map(function (n) {
+      var on = n[0] === ACTIVE;
+      return { label: n[0], href: n[1] + '.dc.html', fg: on ? '#1F1F1F' : '#8A8A8A', bw: on ? '2px' : '1.5px', current: on ? 'page' : 'false' };
+    });
+    var voted = { voted: true, bg: '#1F1F1F', fg: '#FFFFFF', cta: 'Voted' };
+    var open = { voted: false, bg: '#FFFFFF', fg: '#1F1F1F', cta: 'Vote' };
+    var items = [
+      Object.assign({ title: '[Short title]', by: 'suggested by @kira', pct: '64%', votes: '32 / 50 votes · 4 days left' }, open),
+      Object.assign({ title: '[Short title]', by: 'suggested by @neo', pct: '90%', votes: '45 / 50 votes · 1 day left' }, voted),
+      Object.assign({ title: '[Short title]', by: 'suggested by @lou', pct: '16%', votes: '8 / 50 votes · 6 days left' }, open)
+    ];
+    return { nav: nav, items: items };
+  }
+}
+</script>
+</body>
+</html>

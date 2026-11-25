@@ -1,0 +1,501 @@
+"""Public Game Config, Cosmetics Shop, Wishlist, Hall of Fame, Events, Notifications & Le Videoclub Hub."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import get_current_user, get_current_user_optional, require_non_guest
+from app.core.constants import AUTHORIZED_TAGS, RARITY_ORDER, ShortStatus, TradeStatus
+from app.core.game_config import get_all_game_configs
+from app.db.session import get_db
+from app.models.catalog import ShortCatalog, SpecialEdition
+from app.models.config import ThemeDefinition
+from app.models.game import ShowcaseSlot, Trade, UserCard
+from app.models.social import (
+    CosmeticItem,
+    HallOfFameEntry,
+    Notification,
+    UserCosmetic,
+    WishlistEntry,
+)
+from app.models.user import User
+from app.schemas import (
+    CosmeticOut,
+    HallOfFameOut,
+    HubEmoteRequest,
+    NotificationOut,
+    ShortMetaOut,
+    UserProfileOut,
+)
+from app.services.card_presenter import serialize_short
+from app.services.tape_report_service import (
+    build_erased_notification_body,
+    get_copies_left_map,
+)
+
+router = APIRouter(prefix="/api", tags=["social-hub"])
+
+ALLOWED_HUB_EMOTES = {"👋", "🔥", "📼", "🤝", "✨", "👀"}
+
+
+# ---------------- Public Config ----------------
+@router.get("/config")
+async def get_public_config(db: AsyncSession = Depends(get_db)) -> dict:
+    configs = await get_all_game_configs(db)
+    themes = (await db.execute(select(ThemeDefinition).where(ThemeDefinition.is_active.is_(True)))).scalars().all()
+    return {
+        "themes": [
+            {
+                "code": t.code,
+                "display_name": t.display_name,
+                "color_hex": t.color_hex,
+                "description": t.description,
+            }
+            for t in themes
+        ],
+        "tags": list(AUTHORIZED_TAGS),
+        "rarities": [r.value for r in RARITY_ORDER],
+        "booster_probabilities": configs.get("booster_probabilities", {}),
+        "holo_probabilities": configs.get("holo_probabilities", {}),
+        "pity_thresholds": configs.get("pity_thresholds", {}),
+        "economy": configs.get("economy", {}),
+        "social_limits": configs.get("social_limits", {}),
+        "feature_flags": configs.get("feature_flags", {}),
+    }
+
+
+# ---------------- Cosmetics Shop (§10.3) ----------------
+@router.get("/shop/cosmetics", response_model=list[CosmeticOut])
+async def list_cosmetics(
+    user: User | None = Depends(get_current_user_optional),
+    db: AsyncSession = Depends(get_db),
+) -> list[CosmeticOut]:
+    items = (
+        await db.execute(
+            select(CosmeticItem).where(CosmeticItem.is_active.is_(True)).order_by(CosmeticItem.price_shards.asc())
+        )
+    ).scalars().all()
+    owned_codes: set[str] = set()
+    if user:
+        owned_rows = (
+            await db.execute(select(UserCosmetic.cosmetic_code).where(UserCosmetic.user_id == user.id))
+        ).scalars().all()
+        owned_codes = set(owned_rows)
+
+    return [
+        CosmeticOut(
+            code=item.code,
+            name=item.name,
+            category=item.category,
+            price_shards=item.price_shards,
+            description=item.description,
+            preview_color=item.preview_color,
+            owned=item.code in owned_codes,
+            equipped=bool(
+                user
+                and (
+                    user.equipped_avatar_cosmetic == item.code
+                    or user.equipped_case_cosmetic == item.code
+                )
+            ),
+        )
+        for item in items
+    ]
+
+
+@router.post("/shop/cosmetics/{code}/buy")
+async def buy_cosmetic(
+    code: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    item = await db.get(CosmeticItem, code)
+    if item is None or not item.is_active:
+        raise HTTPException(status_code=404, detail="Cosmetic item not found.")
+
+    existing = await db.get(UserCosmetic, (user.id, code))
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="You already own this cosmetic.")
+
+    locked_user = (
+        await db.execute(select(User).where(User.id == user.id).with_for_update())
+    ).scalar_one()
+    if locked_user.shards_balance < item.price_shards:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Insufficient Shards ({locked_user.shards_balance} < {item.price_shards}).",
+        )
+
+    locked_user.shards_balance -= item.price_shards
+    db.add(UserCosmetic(user_id=locked_user.id, cosmetic_code=item.code))
+    if item.category == "avatar":
+        locked_user.equipped_avatar_cosmetic = item.code
+    else:
+        locked_user.equipped_case_cosmetic = item.code
+    await db.commit()
+
+    return {
+        "shards_balance": locked_user.shards_balance,
+        "cosmetic": CosmeticOut(
+            code=item.code,
+            name=item.name,
+            category=item.category,
+            price_shards=item.price_shards,
+            description=item.description,
+            preview_color=item.preview_color,
+            owned=True,
+            equipped=True,
+        ),
+    }
+
+
+@router.post("/shop/cosmetics/{code}/equip", response_model=UserProfileOut)
+async def equip_cosmetic(
+    code: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> UserProfileOut:
+    owned = await db.get(UserCosmetic, (user.id, code))
+    if owned is None:
+        raise HTTPException(status_code=404, detail="You do not own this cosmetic.")
+    item = await db.get(CosmeticItem, code)
+    assert item is not None
+    if item.category == "avatar":
+        user.equipped_avatar_cosmetic = item.code
+    else:
+        user.equipped_case_cosmetic = item.code
+    await db.commit()
+    await db.refresh(user)
+    return UserProfileOut.model_validate(user)
+
+
+# ---------------- Wishlist (§7 & §19.3: Lost Media marked TRADE ONLY) ----------------
+@router.get("/wishlist", response_model=list[ShortMetaOut])
+async def get_my_wishlist(
+    user: User = Depends(require_non_guest),
+    db: AsyncSession = Depends(get_db),
+) -> list[ShortMetaOut]:
+    rows = (
+        await db.execute(
+            select(ShortCatalog)
+            .join(WishlistEntry, WishlistEntry.video_id == ShortCatalog.video_id)
+            .where(WishlistEntry.user_id == user.id)
+            .order_by(WishlistEntry.created_at.desc())
+        )
+    ).scalars().all()
+    copies_map = await get_copies_left_map(db, (s.video_id for s in rows))
+    return [serialize_short(s, copies_left=copies_map.get(s.video_id, 0)) for s in rows]
+
+
+@router.post("/wishlist/{video_id}", response_model=list[ShortMetaOut])
+async def add_to_wishlist(
+    video_id: str,
+    user: User = Depends(require_non_guest),
+    db: AsyncSession = Depends(get_db),
+) -> list[ShortMetaOut]:
+    short = await db.get(ShortCatalog, video_id)
+    if short is None:
+        raise HTTPException(status_code=404, detail="Short not found in catalog.")
+    existing = await db.get(WishlistEntry, (user.id, video_id))
+    if existing is None:
+        db.add(WishlistEntry(user_id=user.id, video_id=video_id))
+        await db.commit()
+    return await get_my_wishlist(user=user, db=db)
+
+
+@router.delete("/wishlist/{video_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_from_wishlist(
+    video_id: str,
+    user: User = Depends(require_non_guest),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    await db.execute(
+        delete(WishlistEntry).where(
+            WishlistEntry.user_id == user.id, WishlistEntry.video_id == video_id
+        )
+    )
+    await db.commit()
+
+
+# ---------------- Hall of Fame (§6.4 & §19.3: Lost Media title masked) ----------------
+@router.get("/hall-of-fame", response_model=list[HallOfFameOut])
+async def get_hall_of_fame(
+    pull_type: str | None = Query(default=None),
+    limit: int = Query(default=30, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+) -> list[HallOfFameOut]:
+    stmt = select(HallOfFameEntry).order_by(HallOfFameEntry.pulled_at.desc()).limit(limit)
+    if pull_type and pull_type != "all":
+        stmt = stmt.where(HallOfFameEntry.pull_type == pull_type)
+    rows = (await db.execute(stmt)).scalars().all()
+    if not rows:
+        return []
+
+    vids = list({r.video_id for r in rows if r.video_id})
+    lost_vids: set[str] = set()
+    if vids:
+        lost_rows = (
+            await db.execute(
+                select(ShortCatalog.video_id).where(
+                    ShortCatalog.video_id.in_(vids),
+                    ShortCatalog.status == ShortStatus.LOST_MEDIA.value,
+                )
+            )
+        ).scalars().all()
+        lost_vids = set(lost_rows)
+
+    out: list[HallOfFameOut] = []
+    for r in rows:
+        item = HallOfFameOut.model_validate(r)
+        if r.video_id in lost_vids:
+            item.card_title = ""
+        out.append(item)
+    return out
+
+
+# ---------------- Public Active Events (§5) ----------------
+async def _serialize_event(db: AsyncSession, edition: SpecialEdition) -> dict:
+    top_rows = (
+        await db.execute(
+            select(UserCard, User, ShortCatalog)
+            .join(User, User.id == UserCard.user_id)
+            .join(ShortCatalog, ShortCatalog.video_id == UserCard.video_id)
+            .where(UserCard.edition_id == edition.id, UserCard.serial_number.is_not(None))
+            .order_by(UserCard.serial_number.asc())
+            .limit(10)
+        )
+    ).all()
+    return {
+        "slug": edition.slug,
+        "name": edition.name,
+        "sponsor_name": edition.sponsor_name,
+        "max_supply": edition.max_supply,
+        "minted_count": edition.minted_count,
+        "starts_at": edition.starts_at,
+        "ends_at": edition.ends_at,
+        "rules": [
+            f"{edition.max_supply} numbered cassettes minted sequentially (#1/{edition.max_supply} to #{edition.max_supply}/{edition.max_supply}).",
+            "Maximum 1 numbered copy per account per series.",
+            "Serial #1 is announced globally in the Hall of Fame.",
+            "After the event ends, the Short stays in standard rotation without serial numbers.",
+        ],
+        "top_serials": [
+            {
+                "serial_number": card.serial_number,
+                "username": u.username or f"player_{str(u.id)[:6]}",
+                "card_title": "" if short.status == ShortStatus.LOST_MEDIA.value else short.clean_title,
+                "pulled_at": card.pulled_at,
+            }
+            for card, u, short in top_rows
+        ],
+    }
+
+
+@router.get("/events/active")
+async def get_active_event(db: AsyncSession = Depends(get_db)) -> dict | None:
+    now = datetime.now(timezone.utc)
+    ed = (
+        await db.execute(
+            select(SpecialEdition)
+            .where(
+                SpecialEdition.is_active.is_(True),
+                SpecialEdition.starts_at <= now,
+                SpecialEdition.ends_at >= now,
+            )
+            .order_by(SpecialEdition.starts_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if ed is None:
+        return None
+    return await _serialize_event(db, ed)
+
+
+@router.get("/events/{slug}")
+async def get_event_by_slug(slug: str, db: AsyncSession = Depends(get_db)) -> dict:
+    ed = (
+        await db.execute(select(SpecialEdition).where(SpecialEdition.slug == slug))
+    ).scalar_one_or_none()
+    if ed is None:
+        raise HTTPException(status_code=404, detail="Event not found.")
+    return await _serialize_event(db, ed)
+
+
+# ---------------- Notifications (§19.3 & §19.4: never expose Lost Media title) ----------------
+@router.get("/notifications", response_model=list[NotificationOut])
+async def get_notifications(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[NotificationOut]:
+    rows = (
+        await db.execute(
+            select(Notification)
+            .where(Notification.user_id == user.id)
+            .order_by(Notification.created_at.desc())
+            .limit(40)
+        )
+    ).scalars().all()
+
+    ref_vids = list({n.video_id for n in rows if getattr(n, "video_id", None)})
+    lost_vids: set[str] = set()
+    copies_map: dict[str, int] = {}
+    if ref_vids:
+        lost_rows = (
+            await db.execute(
+                select(ShortCatalog.video_id).where(
+                    ShortCatalog.video_id.in_(ref_vids),
+                    ShortCatalog.status == ShortStatus.LOST_MEDIA.value,
+                )
+            )
+        ).scalars().all()
+        lost_vids = set(lost_rows)
+        if lost_vids:
+            copies_map = await get_copies_left_map(db, lost_vids)
+
+    out: list[NotificationOut] = []
+    for n in rows:
+        dto = NotificationOut.model_validate(n)
+        if n.video_id and n.video_id in lost_vids and n.kind in ("early_pull", "submission_votes"):
+            dto.title = "LOST MEDIA"
+            dto.body = build_erased_notification_body(copies_map.get(n.video_id, 0))
+        out.append(dto)
+    return out
+
+
+@router.post("/notifications/read-all")
+async def mark_all_notifications_read(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    rows = (
+        await db.execute(
+            select(Notification).where(
+                Notification.user_id == user.id, Notification.is_read.is_(False)
+            )
+        )
+    ).scalars().all()
+    for n in rows:
+        n.is_read = True
+    await db.commit()
+    return {"marked_read": len(rows)}
+
+
+# ---------------- Hub "Le Videoclub" (Manifeste §11 — V1 Async REST) ----------------
+@router.get("/hub/presence")
+async def get_hub_presence(
+    room: str | None = Query(default=None),
+    user: User | None = Depends(get_current_user_optional),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict]:
+    now = datetime.now(timezone.utc)
+    if user is not None:
+        user.last_seen_at = now
+        if room and room != "all":
+            user.hub_room = room
+        await db.commit()
+
+    cutoff = now - timedelta(minutes=5)
+    stmt = (
+        select(User)
+        .where(
+            User.username.is_not(None),
+            User.last_seen_at.is_not(None),
+            User.last_seen_at >= cutoff,
+        )
+        .order_by(User.last_seen_at.desc())
+        .limit(20)  # Manifeste §11: max 20 avatars displayed
+    )
+    if room and room != "all":
+        stmt = stmt.where(User.hub_room == room)
+    users = (await db.execute(stmt)).scalars().all()
+
+    out: list[dict] = []
+    for u in users:
+        first_slot = (
+            await db.execute(
+                select(ShowcaseSlot)
+                .where(ShowcaseSlot.user_id == u.id)
+                .order_by(ShowcaseSlot.slot_index.asc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        sc_card = None
+        if first_slot and first_slot.user_card and first_slot.user_card.short:
+            c = first_slot.user_card
+            is_lost = c.short.status == ShortStatus.LOST_MEDIA.value
+            sc_card = {
+                "video_id": c.video_id,
+                "title": "" if is_lost else c.short.clean_title,
+                "rarity": c.short.current_rarity,
+                "holo_variant": c.holo_variant,
+                "is_lost_media": is_lost,
+            }
+        mins_ago = max(0, int((now - (u.last_seen_at or now)).total_seconds() // 60))
+        out.append(
+            {
+                "user_id": str(u.id),
+                "username": u.username,
+                "room": u.hub_room or "humor",
+                "avatar_cosmetic": u.equipped_avatar_cosmetic or "avatar_classic",
+                "showcase_card": sc_card,
+                "last_emote": u.hub_last_emote,
+                "online_minutes_ago": mins_ago,
+            }
+        )
+    return out
+
+
+@router.get("/hub/offers")
+async def get_hub_offers(
+    room: str | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict]:
+    now = datetime.now(timezone.utc)
+    stmt = (
+        select(Trade, User, UserCard, ShortCatalog)
+        .join(User, User.id == Trade.initiator_user_id)
+        .join(UserCard, UserCard.id == Trade.initiator_card_id)
+        .join(ShortCatalog, ShortCatalog.video_id == UserCard.video_id)
+        .where(Trade.status == TradeStatus.OPEN.value, Trade.expires_at > now)
+        .order_by(Trade.is_featured.desc(), Trade.created_at.desc())
+        .limit(20)
+    )
+    if room and room != "all":
+        stmt = stmt.where(ShortCatalog.theme == room)
+    rows = (await db.execute(stmt)).all()
+    return [
+        {
+            "share_code": t.share_code,
+            "username": u.username or f"player_{str(u.id)[:6]}",
+            "card_title": "" if s.status == ShortStatus.LOST_MEDIA.value else s.clean_title,
+            "video_id": s.video_id,
+            "rarity": s.current_rarity,
+            "holo_variant": c.holo_variant,
+            "is_featured": t.is_featured,
+            "theme": s.theme,
+            "is_lost_media": s.status == ShortStatus.LOST_MEDIA.value,
+        }
+        for t, u, c, s in rows
+    ]
+
+
+@router.post("/hub/emote")
+async def send_hub_emote(
+    payload: HubEmoteRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    if payload.emote not in ALLOWED_HUB_EMOTES:
+        raise HTTPException(
+            status_code=400,
+            detail="Only predefined emotes are allowed in Le Videoclub (no free-text chat).",
+        )
+    user.hub_last_emote = payload.emote
+    user.hub_room = payload.room
+    user.last_seen_at = datetime.now(timezone.utc)
+    await db.commit()
+    return {"ok": True, "emote": payload.emote, "room": payload.room}

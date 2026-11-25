@@ -1,0 +1,590 @@
+<title>Stickers permanents MemeMasters</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Michroma&family=Permanent+Marker&family=VT323&display=swap">
+<style>
+/* Layout: one column — header, pool split, then a single table grouped by rarity; each visual sits on a jewel-case swatch.
+   Single dark look on purpose: it is the POC palette (web/styles.css) and the stickers live on dark cases. */
+:root {
+  --bg: #141518;
+  --bg-spot: #26282e;
+  --panel: #1f2126;
+  --line: #33363d;
+  --line-soft: #262830;
+  --text: #e8e6e1;
+  --dim: #a29f97;
+  --yellow: #ffd43b;
+  --lcd-green: #a8f07a;
+  --f-display: 'Michroma', 'Eurostile', 'Arial Black', sans-serif;
+  --f-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-lcd: 'VT323', ui-monospace, 'SFMono-Regular', monospace;
+  --f-marker: 'Permanent Marker', 'Comic Sans MS', cursive;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(120% 36rem at 50% 0%, var(--bg-spot) 0%, var(--bg) 70%);
+  background-repeat: no-repeat;
+  color: var(--text);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-block: 44px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 36px;
+}
+
+/* header */
+.eyebrow { font-weight: 700; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); margin: 0 0 14px; }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(26px, 4.6vw, 44px); line-height: 1.15; letter-spacing: .01em; margin: 0 0 14px; text-wrap: balance; }
+.lead { margin: 0; max-width: 62ch; color: var(--text); font-size: 17px; }
+.lead b { color: var(--yellow); font-weight: 700; }
+
+/* pool split */
+.pool { display: grid; gap: 14px; }
+.pool-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.pool h2, .notes h2 { font-family: var(--f-display); font-weight: 400; font-size: 14px; letter-spacing: .08em; margin: 0; text-transform: uppercase; }
+.pool-cap { font-size: 13px; color: var(--dim); margin: 0; }
+.dist { display: flex; height: 16px; border-radius: 3px; overflow: hidden; gap: 2px; background: var(--panel); }
+.dist .seg { background: var(--tc); min-width: 4px; flex-basis: 0; }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 24px; }
+.legend li { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; column-gap: 8px; min-width: 0; }
+.legend b { font-weight: 700; color: var(--tc); }
+.lg-n { font-family: var(--f-lcd); font-size: 19px; color: var(--text); font-variant-numeric: tabular-nums; }
+.lg-fx { grid-column: 2 / -1; font-size: 13px; color: var(--dim); }
+.tier-dot { width: 10px; height: 10px; border-radius: 2px; background: var(--tc); display: inline-block; flex: none; transform: translateY(-1px); }
+
+.hint { margin: -14px 0 0; font-size: 13px; color: var(--dim); }
+
+/* table */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); text-align: left; padding: 0 12px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 16px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+.tier-row th { text-align: left; padding: 30px 12px 10px; border-bottom: 1px solid var(--line); font-family: var(--f-display); font-weight: 400; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--tc); }
+.tier-row th .tier-dot { margin-right: 10px; }
+.tier-meta { font-family: var(--f-body); font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--dim); margin-left: 14px; }
+.c-vis { width: 212px; padding-left: 0; }
+.vis {
+  width: 196px;
+  max-width: 100%;
+  aspect-ratio: 260 / 200;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(112deg, transparent 0 58%, rgba(255,255,255,.055) 58% 66%, transparent 66%),
+    linear-gradient(135deg, #2b2e35, #1a1c21);
+  display: grid;
+  place-items: center;
+  padding: 6px;
+}
+.c-name { min-width: 220px; }
+.nm { font-weight: 700; font-size: 17px; line-height: 1.25; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; }
+code { font-family: var(--f-lcd); font-size: 17px; color: var(--lcd-green); line-height: 1; }
+.st { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; line-height: 1.4; }
+.st-poc { color: var(--dim); border: 1px solid var(--line); }
+.st-new { color: #141518; background: var(--yellow); }
+.desc { margin: 6px 0 0; font-size: 14px; color: var(--dim); max-width: 42ch; }
+.pill { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--tc); border: 1px solid var(--tc); background: color-mix(in srgb, var(--tc) 13%, transparent); padding: 3px 8px; border-radius: 3px; white-space: nowrap; }
+.c-fx { min-width: 170px; }
+.fx-name { font-weight: 700; font-size: 15px; }
+.fx-desc { font-size: 13px; color: var(--dim); max-width: 28ch; }
+.c-drop { width: 150px; }
+.pct { font-family: var(--f-lcd); font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+.bar { margin-top: 6px; height: 6px; background: var(--panel); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; min-width: 2px; background: var(--tc); border-radius: 3px; }
+.c-freq { width: 120px; white-space: nowrap; }
+.freq-k { display: block; font-size: 12px; color: var(--dim); }
+.c-freq b { font-family: var(--f-lcd); font-weight: 400; font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+
+/* stickers */
+.stk { width: 100%; perspective: 700px; touch-action: pan-y; }
+.stk svg {
+  display: block; width: 100%; height: auto; overflow: visible;
+  filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)) drop-shadow(0 8px 10px rgba(0,0,0,.25));
+  transform: rotateY(calc(var(--px, 0) * 16deg)) rotateX(calc(var(--py, 0) * -12deg)) scale(var(--sc, 1));
+  transition: transform .3s ease-out;
+}
+.stk.is-tilt svg { --sc: 1.05; transition: transform .08s linear; }
+.stk[data-id="price_tag"] svg { filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)) drop-shadow(0 0 12px rgba(255,92,26,.45)); }
+.stk[data-id="golden_spool"] svg { filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(255,212,59,.25)); }
+.stk[data-id="master_tape"] svg { filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)) drop-shadow(0 0 16px rgba(212,168,255,.35)); }
+.stk text { text-anchor: middle; dominant-baseline: central; }
+.stk .ta-s { text-anchor: start; }
+.stk .ta-e { text-anchor: end; }
+.t-mi { font-family: var(--f-display); }
+.t-dm { font-family: var(--f-body); }
+.t-vt { font-family: var(--f-lcd); }
+.t-pm { font-family: var(--f-marker); }
+
+.fx-sweep { animation: sweep 5.2s ease-in-out infinite; animation-delay: var(--d, 0s); transform: translateX(-300px); }
+@keyframes sweep { 0% { transform: translateX(-300px); } 55%, 100% { transform: translateX(300px); } }
+.fx-holo { animation: holo 7s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+@keyframes holo { from { transform: translateX(-130px); } to { transform: translateX(130px); } }
+.fx-ptr { transform: translateX(calc(var(--px, 0) * 110px)); transition: transform .3s ease-out; }
+.rec-dot { animation: blink 1.4s steps(1) infinite; }
+@keyframes blink { 50% { opacity: .12; } }
+.fx-phos { animation: phos 3.2s ease-in-out infinite; }
+@keyframes phos { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+.gl-c { animation: glc 2.8s steps(1) infinite; transform: translate(-3px, 0); }
+.gl-m { animation: glm 2.8s steps(1) infinite; transform: translate(3px, 0); }
+.gl-slice { animation: gls 2.8s steps(1) infinite; opacity: 0; }
+@keyframes glc { 0% { transform: translate(-3px,0); } 62% { transform: translate(-8px,2px); } 66% { transform: translate(-2px,-1px); } 70% { transform: translate(-3px,0); } }
+@keyframes glm { 0% { transform: translate(3px,0); } 62% { transform: translate(7px,-2px); } 66% { transform: translate(2px,1px); } 70% { transform: translate(3px,0); } }
+@keyframes gls { 0% { opacity: 0; transform: translateY(0); } 62% { opacity: 1; transform: translateY(-34px); } 66% { opacity: 1; transform: translateY(-8px); } 70% { opacity: 0; } }
+.eye-open { animation: eyeo 4.2s infinite; }
+.eye-closed { animation: eyec 4.2s infinite; opacity: 0; }
+@keyframes eyeo { 0%, 84%, 100% { opacity: 1; } 86%, 95% { opacity: 0; } }
+@keyframes eyec { 0%, 84%, 100% { opacity: 0; } 86%, 95% { opacity: 1; } }
+.stk.is-tilt .eye-open, .stk.is-tilt .eye-closed { animation: none; }
+.stk.tilt-r .eye-open { opacity: 0; }
+.stk.tilt-r .eye-closed { opacity: 1; }
+.tw { animation: tw 1.9s ease-in-out infinite; }
+.tw-b { animation-delay: -.63s; }
+.tw-c { animation-delay: -1.26s; }
+@keyframes tw { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-sweep, .fx-holo, .rec-dot, .fx-phos, .gl-c, .gl-m, .gl-slice, .eye-open, .eye-closed, .tw { animation: none; }
+  .fx-sweep { transform: translateX(-30px); }
+  .fx-phos { opacity: .8; }
+  .tw { opacity: .7; }
+  .stk svg, .fx-ptr { transition: none; }
+}
+
+/* notes */
+.notes { display: grid; gap: 12px; max-width: 78ch; }
+.notes ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; color: var(--dim); font-size: 14px; }
+.notes b { color: var(--text); }
+.notes code { font-size: 16px; }
+
+:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .tbl-wrap { overflow: visible; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table, tbody, tr, td, th { display: block; }
+  .tier-row th { padding: 26px 0 10px; }
+  .tier-meta { display: block; margin: 4px 0 0; }
+  tr.s-row {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr);
+    grid-template-areas: "vis name" "vis rar" "vis fx" "drop freq";
+    column-gap: 14px;
+    row-gap: 8px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  tr.s-row td { border: 0; padding: 0; width: auto; min-width: 0; }
+  .c-vis { grid-area: vis; align-self: start; }
+  .vis { width: 132px; }
+  .c-name { grid-area: name; }
+  .c-rar { grid-area: rar; }
+  .c-fx { grid-area: fx; }
+  .c-drop { grid-area: drop; }
+  .c-freq { grid-area: freq; align-self: end; }
+  .desc { font-size: 13px; }
+  .legend { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="g-gloss" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="g-rainbow" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="#FF9EBB"/><stop offset="0.07" stop-color="#FFE885"/><stop offset="0.13" stop-color="#9CFFCE"/><stop offset="0.2" stop-color="#9ED8FF"/><stop offset="0.27" stop-color="#D4A8FF"/><stop offset="0.33" stop-color="#FF9EBB"/><stop offset="0.4" stop-color="#FFE885"/><stop offset="0.47" stop-color="#9CFFCE"/><stop offset="0.53" stop-color="#9ED8FF"/><stop offset="0.6" stop-color="#D4A8FF"/><stop offset="0.67" stop-color="#FF9EBB"/><stop offset="0.73" stop-color="#FFE885"/><stop offset="0.8" stop-color="#9CFFCE"/><stop offset="0.87" stop-color="#9ED8FF"/><stop offset="0.93" stop-color="#D4A8FF"/><stop offset="1" stop-color="#FF9EBB"/></linearGradient>
+  <linearGradient id="g-mirror" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#141518" stop-opacity="0"/><stop offset=".38" stop-color="#141518" stop-opacity="0"/><stop offset=".45" stop-color="#9ED8FF" stop-opacity=".75"/><stop offset=".5" stop-color="#F4F6F9" stop-opacity=".9"/><stop offset=".55" stop-color="#FF9EBB" stop-opacity=".7"/><stop offset=".62" stop-color="#141518" stop-opacity="0"/><stop offset="1" stop-color="#141518" stop-opacity="0"/></linearGradient>
+  <linearGradient id="g-silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4F6F9"/><stop offset=".35" stop-color="#C9D0DA"/><stop offset=".55" stop-color="#F7F8FA"/><stop offset=".8" stop-color="#B8C0CC"/><stop offset="1" stop-color="#EEF1F5"/></linearGradient>
+  <linearGradient id="g-chrome" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7B8391"/><stop offset=".22" stop-color="#F4F6F9"/><stop offset=".4" stop-color="#A7AEBA"/><stop offset=".58" stop-color="#EEF0F3"/><stop offset=".78" stop-color="#8A92A0"/><stop offset="1" stop-color="#F1F3F6"/></linearGradient>
+  <linearGradient id="g-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8C6A2E"/><stop offset=".28" stop-color="#F4DC97"/><stop offset=".48" stop-color="#A8823A"/><stop offset=".66" stop-color="#FFF1B8"/><stop offset=".84" stop-color="#B88922"/><stop offset="1" stop-color="#8C6A2E"/></linearGradient>
+  <linearGradient id="g-pearl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6FB"/><stop offset=".5" stop-color="#F3F7FF"/><stop offset="1" stop-color="#F7FFF8"/></linearGradient>
+  <radialGradient id="g-puffy" cx=".32" cy=".26" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></radialGradient>
+  <pattern id="p-prism" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.5" fill="#fff" opacity=".4"/></pattern>
+  <pattern id="p-lenti" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="1.3" height="4" fill="#fff" opacity=".3"/></pattern>
+  <pattern id="p-scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.6" fill="#000" opacity=".28"/></pattern>
+  <filter id="f-grain" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix type="saturate" values="0"/></filter>
+  <filter id="f-ink" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" seed="11" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.6 0 0 0 2.05" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>
+  <filter id="f-phos" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b"/><feFlood flood-color="#8CFF4A"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="g"/></feMerge></filter>
+  <filter id="f-lcd" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="b"/><feFlood flood-color="#A8F07A" flood-opacity=".75"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs></svg>
+
+<main class="page">
+  <header>
+    <p class="eyebrow">MemeMasters · Stickers de case · 23/11/2026</p>
+    <h1>Collection permanente</h1>
+    <p class="lead">Les 20 stickers qui peuvent tomber toute l'année, hors saisons et événements. <b>6 repris du POC</b>, <b>14 nouveaux</b>, du papier mat jusqu'à l'holo pailleté.</p>
+  </header>
+
+  <section class="pool" aria-labelledby="pool-title">
+    <div class="pool-head">
+      <h2 id="pool-title">Répartition du pool</h2>
+      <p class="pool-cap">Barre à l'échelle ; Mythic élargi à 4&#8239;px pour rester visible.</p>
+    </div>
+    <div class="dist" role="img" aria-label="Common 54 %, Uncommon 26 %, Rare 13 %, Epic 5,4 %, Legendary 1,5 %, Mythic 0,1 %"><span class="seg" style="--tc:#9EA4B0;flex-grow:54" title="Common · 54 %"></span><span class="seg" style="--tc:#3FE08C;flex-grow:26" title="Uncommon · 26 %"></span><span class="seg" style="--tc:#4E8EFF;flex-grow:13" title="Rare · 13 %"></span><span class="seg" style="--tc:#B27AFF;flex-grow:5.4" title="Epic · 5,4 %"></span><span class="seg" style="--tc:#FFD43B;flex-grow:1.5" title="Legendary · 1,5 %"></span><span class="seg" style="--tc:#FF4D79;flex-grow:0.1" title="Mythic · 0,1 %"></span></div>
+    <ul class="legend"><li style="--tc:#9EA4B0"><span class="tier-dot"></span><b>Common</b><span class="lg-n">5 · 54&#8239;%</span><span class="lg-fx">Papier mat, Papier fluo, Vinyle, Vinyle découpé</span></li><li style="--tc:#3FE08C"><span class="tier-dot"></span><b>Uncommon</b><span class="lg-n">5 · 26&#8239;%</span><span class="lg-fx">Vinyle, Tampon encreur, Rétroéclairé, Bombé, Vinyle découpé</span></li><li style="--tc:#4E8EFF"><span class="tier-dot"></span><b>Rare</b><span class="lg-n">4 · 13&#8239;%</span><span class="lg-fx">Vinyle brillant, Réfléchissant, Verres miroir, Glitch</span></li><li style="--tc:#B27AFF"><span class="tier-dot"></span><b>Epic</b><span class="lg-n">3 · 5,4&#8239;%</span><span class="lg-fx">Irisé, Phosphorescent, Lenticulaire</span></li><li style="--tc:#FFD43B"><span class="tier-dot"></span><b>Legendary</b><span class="lg-n">2 · 1,5&#8239;%</span><span class="lg-fx">Dorure à chaud, Chrome irisé</span></li><li style="--tc:#FF4D79"><span class="tier-dot"></span><b>Mythic</b><span class="lg-n">1 · 0,1&#8239;%</span><span class="lg-fx">Holo pailleté</span></li></ul>
+  </section>
+
+  <p class="hint">Survolez un sticker (ou glissez dessus au doigt) pour incliner la case et voir l'effet bouger.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th scope="col">Visuel</th><th scope="col">Sticker</th><th scope="col">Rareté</th><th scope="col">Effet</th><th scope="col">Taux de drop</th><th scope="col">Fréquence ≈</th></tr></thead>
+      <tbody><tr class="tier-row" style="--tc:#9EA4B0"><th colspan="6" scope="rowgroup"><span class="tier-dot"></span>Common<span class="tier-meta">5 stickers · 54&#8239;% du pool</span></th></tr><tr class="s-row" style="--tc:#9EA4B0">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="rewind"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Be Kind Rewind" style="--d:0s"><defs><clipPath id="c-rewind"><rect x="-118" y="-38" width="236" height="76" rx="8"/></clipPath></defs>
+      <rect x="-118" y="-38" width="236" height="76" rx="8" fill="#FFD43B"/>
+      <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain)" clip-path="url(#c-rewind)" opacity="0.16" style="mix-blend-mode:multiply"/>
+      <rect x="-118" y="-38" width="236" height="76" rx="8" fill="none" stroke="#141518" stroke-width="5"/>
+      <text class="t-dm" font-weight="700" font-size="20" y="-12" fill="#141518">◀◀ BE KIND ◀◀</text>
+      <text class="t-mi" font-size="21" y="15" fill="#141518">REWIND</text></svg></div></div></td>
+      <td class="c-name"><div class="nm">Be Kind Rewind</div><div class="meta"><code>rewind</code><span class="st st-poc">Repris du POC</span></div><p class="desc">Étiquette de vidéoclub : rembobinez avant de rendre.</p></td>
+      <td class="c-rar"><span class="pill">Common</span></td>
+      <td class="c-fx"><div class="fx-name">Papier mat</div><div class="fx-desc">Papier imprimé, grain visible.</div></td>
+      <td class="c-drop"><div class="pct">13&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:100%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>2</b></td>
+    </tr><tr class="s-row" style="--tc:#9EA4B0">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="price_tag"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Rental $2.99" style="--d:-0.83s"><defs><clipPath id="c-price"><rect x="-84" y="-44" width="168" height="88" rx="6"/></clipPath></defs>
+      <rect x="-84" y="-44" width="168" height="88" rx="6" fill="#FF5C1A"/>
+      <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain)" clip-path="url(#c-price)" opacity="0.14" style="mix-blend-mode:multiply"/>
+      <rect x="-76" y="-36" width="152" height="72" fill="none" stroke="#FFF3E0" stroke-width="3"/>
+      <text class="t-dm" font-weight="700" font-size="16" y="-17" fill="#141518">VIDEO RENTAL</text>
+      <text class="t-vt" font-size="46" y="13" fill="#141518">$2.99</text></svg></div></div></td>
+      <td class="c-name"><div class="nm">Rental $2.99</div><div class="meta"><code>price_tag</code><span class="st st-poc">Repris du POC</span></div><p class="desc">Prix de location sur papier fluo, cadre blanc.</p></td>
+      <td class="c-rar"><span class="pill">Common</span></td>
+      <td class="c-fx"><div class="fx-name">Papier fluo</div><div class="fx-desc">Orange fluorescent, ressort sur toutes les cases.</div></td>
+      <td class="c-drop"><div class="pct">12&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:92.31%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>3</b></td>
+    </tr><tr class="s-row" style="--tc:#9EA4B0">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="hifi"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Hi-Fi Stereo" style="--d:-1.66s"><defs><linearGradient id="g-hifi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1B1E24"/><stop offset=".5" stop-color="#343A46"/><stop offset="1" stop-color="#141518"/></linearGradient></defs>
+      <rect x="-96" y="-34" width="192" height="68" rx="6" fill="url(#g-hifi)" stroke="#DCE3EE" stroke-width="4"/>
+      <text class="t-mi" font-size="22" y="-9" fill="#A8F07A">HI-FI HQ</text>
+      <text class="t-dm" font-weight="700" font-size="15" y="16" fill="#E8E6E1">STEREO · MASTER</text></svg></div></div></td>
+      <td class="c-name"><div class="nm">Hi-Fi Stereo</div><div class="meta"><code>hifi</code><span class="st st-poc">Repris du POC</span></div><p class="desc">Badge technique de cassette, texte LCD vert.</p></td>
+      <td class="c-rar"><span class="pill">Common</span></td>
+      <td class="c-fx"><div class="fx-name">Vinyle</div><div class="fx-desc">Vinyle imprimé, finition satinée.</div></td>
+      <td class="c-drop"><div class="pct">10,5&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:80.77%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>3</b></td>
+    </tr><tr class="s-row" style="--tc:#9EA4B0">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="llama"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Llama" style="--d:-2.49s"><path d="M-44.07,-58.42 L-35.88,-58.42 L-35.88,-41 L-29.72,-41 L-29.72,-58.42 L-21.52,-58.42 L-21.52,-8.2 Q-21.52,-5.13 -18.45,-5.13 L44.07,-5.13 Q52.27,-5.13 52.27,3.07 L52.27,11.27 L46.12,11.27 L46.12,3.07 L35.88,3.07 L35.88,58.42 L23.57,58.42 L23.57,29.72 L-21.52,29.72 L-21.52,58.42 L-33.82,58.42 L-33.82,29.72 Q-39.97,29.72 -39.97,23.57 L-39.97,-27.67 L-52.27,-27.67 L-52.27,-39.97 L-44.07,-39.97 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M-44.07,-58.42 L-35.88,-58.42 L-35.88,-41 L-29.72,-41 L-29.72,-58.42 L-21.52,-58.42 L-21.52,-8.2 Q-21.52,-5.13 -18.45,-5.13 L44.07,-5.13 Q52.27,-5.13 52.27,3.07 L52.27,11.27 L46.12,11.27 L46.12,3.07 L35.88,3.07 L35.88,58.42 L23.57,58.42 L23.57,29.72 L-21.52,29.72 L-21.52,58.42 L-33.82,58.42 L-33.82,29.72 Q-39.97,29.72 -39.97,23.57 L-39.97,-27.67 L-52.27,-27.67 L-52.27,-39.97 L-44.07,-39.97 Z" fill="#0D0E11"/></svg></div></div></td>
+      <td class="c-name"><div class="nm">Llama</div><div class="meta"><code>llama</code><span class="st st-poc">Repris du POC</span></div><p class="desc">Silhouette de lama en vinyle noir.</p></td>
+      <td class="c-rar"><span class="pill">Common</span></td>
+      <td class="c-fx"><div class="fx-name">Vinyle découpé</div><div class="fx-desc">Découpé à la forme, contour blanc.</div></td>
+      <td class="c-drop"><div class="pct">9,5&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:73.08%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>3</b></td>
+    </tr><tr class="s-row" style="--tc:#9EA4B0">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="rec"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker REC" style="--d:-3.32s"><rect x="-104" y="-36" width="208" height="72" rx="36" fill="#141518" stroke="#F4F1D0" stroke-width="4"/>
+      <circle cx="-64" cy="0" r="17" fill="#3A1513"/>
+      <circle class="rec-dot" cx="-64" cy="0" r="15" fill="#FF453A"/>
+      <text class="t-mi ta-s" font-size="26" x="-36" y="-8" fill="#F4F1D0">REC</text>
+      <text class="t-vt ta-s" font-size="22" x="-36" y="17" fill="#A8F07A">SP 0:00:07</text></svg></div></div></td>
+      <td class="c-name"><div class="nm">REC</div><div class="meta"><code>rec</code><span class="st st-new">Nouveau</span></div><p class="desc">Témoin d'enregistrement du caméscope. Le point rouge clignote.</p></td>
+      <td class="c-rar"><span class="pill">Common</span></td>
+      <td class="c-fx"><div class="fx-name">Vinyle</div><div class="fx-desc">Vinyle imprimé, finition satinée.</div></td>
+      <td class="c-drop"><div class="pct">9&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:69.23%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>3</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#3FE08C"><th colspan="6" scope="rowgroup"><span class="tier-dot"></span>Uncommon<span class="tier-meta">5 stickers · 26&#8239;% du pool</span></th></tr><tr class="s-row" style="--tc:#3FE08C">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="new_release"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker New Release" style="--d:-4.15s"><path d="M-122,-34 H122 L104,0 L122,34 H-122 L-104,0 Z" fill="#D62828" stroke="#FFF3E0" stroke-width="4" stroke-linejoin="round"/>
+      <text class="t-mi" font-size="17" y="-6" fill="#FFD43B">NEW RELEASE</text>
+      <text class="t-dm" font-weight="700" font-size="12.5" y="17" letter-spacing="2.4" fill="#FFF3E0">THIS WEEK ONLY</text></svg></div></div></td>
+      <td class="c-name"><div class="nm">New Release</div><div class="meta"><code>new_release</code><span class="st st-new">Nouveau</span></div><p class="desc">Banderole des nouveautés de la semaine.</p></td>
+      <td class="c-rar"><span class="pill">Uncommon</span></td>
+      <td class="c-fx"><div class="fx-name">Vinyle</div><div class="fx-desc">Vinyle imprimé, finition satinée.</div></td>
+      <td class="c-drop"><div class="pct">6,5&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:50%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>5</b></td>
+    </tr><tr class="s-row" style="--tc:#3FE08C">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="late_fee"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Late Fee" style="--d:-4.98s"><defs>
+        <path id="lf-top" d="M-54.5,0 A54.5,54.5 0 0 1 54.5,0"/>
+        <path id="lf-bot" d="M-54.5,0 A54.5,54.5 0 0 0 54.5,0"/>
+        <clipPath id="c-late"><circle r="70"/></clipPath>
+      </defs>
+      <g transform="rotate(-9)">
+        <circle r="70" fill="#F2EEE2"/>
+        <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain)" clip-path="url(#c-late)" opacity="0.2" style="mix-blend-mode:multiply"/>
+        <g filter="url(#f-ink)">
+          <circle r="62" fill="none" stroke="#C92A2A" stroke-width="5"/>
+          <circle r="47" fill="none" stroke="#C92A2A" stroke-width="2"/>
+          <text class="t-dm" font-weight="700" font-size="12.5" letter-spacing="2.2" fill="#C92A2A"><textPath href="#lf-top" startOffset="50%">LATE RETURN</textPath></text>
+          <text class="t-dm" font-weight="700" font-size="12.5" letter-spacing="2.2" fill="#C92A2A"><textPath href="#lf-bot" startOffset="50%">$1.00 PER DAY</textPath></text>
+          <text class="t-dm" font-size="11" x="-55" y="0" fill="#C92A2A">★</text>
+          <text class="t-dm" font-size="11" x="55" y="0" fill="#C92A2A">★</text>
+          <rect x="-60" y="-16" width="120" height="32" fill="#C92A2A"/>
+          <text class="t-mi" font-size="15" y="1" fill="#F2EEE2">OVERDUE</text>
+        </g>
+      </g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Late Fee</div><div class="meta"><code>late_fee</code><span class="st st-new">Nouveau</span></div><p class="desc">Tampon de retour en retard, 1 $ par jour.</p></td>
+      <td class="c-rar"><span class="pill">Uncommon</span></td>
+      <td class="c-fx"><div class="fx-name">Tampon encreur</div><div class="fx-desc">Encre irrégulière, le papier perce dans les manques.</div></td>
+      <td class="c-drop"><div class="pct">5,5&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:42.31%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>6</b></td>
+    </tr><tr class="s-row" style="--tc:#3FE08C">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="loading"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Loading" style="--d:-0.81s"><rect x="-112" y="-36" width="224" height="72" rx="10" fill="#1D2A1B" stroke="#0E150D" stroke-width="4"/>
+      <rect x="-104" y="-28" width="208" height="56" rx="4" fill="none" stroke="#2C3F29" stroke-width="2"/>
+      <g filter="url(#f-lcd)">
+        <text class="t-vt ta-s" font-size="25" x="-95" y="-11" fill="#A8F07A">LOADING...</text>
+        <text class="t-vt ta-e ld-pct" font-size="25" x="95" y="-11" fill="#A8F07A">70%</text>
+        <rect x="-94" y="6" width="15" height="13" fill="#2C4127"/><rect class="ld-b" x="-94" y="6" width="15" height="13" fill="#A8F07A" opacity="1"/><rect x="-75" y="6" width="15" height="13" fill="#2C4127"/><rect class="ld-b" x="-75" y="6" width="15" height="13" fill="#A8F07A" opacity="1"/><rect x="-56" y="6" width="15" height="13" fill="#2C4127"/><rect class="ld-b" x="-56" y="6" width="15" height="13" fill="#A8F07A" opacity="1"/><rect x="-37" y="6" width="15" height="13" fill="#2C4127"/><rect class="ld-b" x="-37" y="6" width="15" height="13" fill="#A8F07A" opacity="1"/><rect x="-18" y="6" width="15" height="13" fill="#2C4127"/><rect class="ld-b" x="-18" y="6" width="15" height="13" fill="#A8F07A" opacity="1"/><rect x="1" y="6" width="15" height="13" fill="#2C4127"/><rect class="ld-b" x="1" y="6" width="15" height="13" fill="#A8F07A" opacity="1"/><rect x="20" y="6" width="15" height="13" fill="#2C4127"/><rect class="ld-b" x="20" y="6" width="15" height="13" fill="#A8F07A" opacity="1"/><rect x="39" y="6" width="15" height="13" fill="#2C4127"/><rect class="ld-b" x="39" y="6" width="15" height="13" fill="#A8F07A" opacity="0"/><rect x="58" y="6" width="15" height="13" fill="#2C4127"/><rect class="ld-b" x="58" y="6" width="15" height="13" fill="#A8F07A" opacity="0"/><rect x="77" y="6" width="15" height="13" fill="#2C4127"/><rect class="ld-b" x="77" y="6" width="15" height="13" fill="#A8F07A" opacity="0"/>
+      </g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Loading</div><div class="meta"><code>loading</code><span class="st st-new">Nouveau</span></div><p class="desc">Barre de chargement sur écran LCD.</p></td>
+      <td class="c-rar"><span class="pill">Uncommon</span></td>
+      <td class="c-fx"><div class="fx-name">Rétroéclairé</div><div class="fx-desc">LCD vert lumineux, la barre se remplit.</div></td>
+      <td class="c-drop"><div class="pct">5&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:38.46%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>6</b></td>
+    </tr><tr class="s-row" style="--tc:#3FE08C">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="pixel_heart"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Pixel Heart" style="--d:-1.64s"><defs><clipPath id="c-heart"><rect x="-40" y="-52" width="16" height="16"/><rect x="-24" y="-52" width="16" height="16"/><rect x="8" y="-52" width="16" height="16"/><rect x="24" y="-52" width="16" height="16"/><rect x="-56" y="-36" width="16" height="16"/><rect x="-40" y="-36" width="16" height="16"/><rect x="-24" y="-36" width="16" height="16"/><rect x="-8" y="-36" width="16" height="16"/><rect x="8" y="-36" width="16" height="16"/><rect x="24" y="-36" width="16" height="16"/><rect x="40" y="-36" width="16" height="16"/><rect x="-56" y="-20" width="16" height="16"/><rect x="-40" y="-20" width="16" height="16"/><rect x="-24" y="-20" width="16" height="16"/><rect x="-8" y="-20" width="16" height="16"/><rect x="8" y="-20" width="16" height="16"/><rect x="24" y="-20" width="16" height="16"/><rect x="40" y="-20" width="16" height="16"/><rect x="-40" y="-4" width="16" height="16"/><rect x="-24" y="-4" width="16" height="16"/><rect x="-8" y="-4" width="16" height="16"/><rect x="8" y="-4" width="16" height="16"/><rect x="24" y="-4" width="16" height="16"/><rect x="-24" y="12" width="16" height="16"/><rect x="-8" y="12" width="16" height="16"/><rect x="8" y="12" width="16" height="16"/><rect x="-8" y="28" width="16" height="16"/></clipPath></defs>
+      <g fill="#FFFFFF"><rect x="-49" y="-61" width="34" height="34"/><rect x="-33" y="-61" width="34" height="34"/><rect x="-1" y="-61" width="34" height="34"/><rect x="15" y="-61" width="34" height="34"/><rect x="-65" y="-45" width="34" height="34"/><rect x="-49" y="-45" width="34" height="34"/><rect x="-33" y="-45" width="34" height="34"/><rect x="-17" y="-45" width="34" height="34"/><rect x="-1" y="-45" width="34" height="34"/><rect x="15" y="-45" width="34" height="34"/><rect x="31" y="-45" width="34" height="34"/><rect x="-65" y="-29" width="34" height="34"/><rect x="-49" y="-29" width="34" height="34"/><rect x="-33" y="-29" width="34" height="34"/><rect x="-17" y="-29" width="34" height="34"/><rect x="-1" y="-29" width="34" height="34"/><rect x="15" y="-29" width="34" height="34"/><rect x="31" y="-29" width="34" height="34"/><rect x="-49" y="-13" width="34" height="34"/><rect x="-33" y="-13" width="34" height="34"/><rect x="-17" y="-13" width="34" height="34"/><rect x="-1" y="-13" width="34" height="34"/><rect x="15" y="-13" width="34" height="34"/><rect x="-33" y="3" width="34" height="34"/><rect x="-17" y="3" width="34" height="34"/><rect x="-1" y="3" width="34" height="34"/><rect x="-17" y="19" width="34" height="34"/></g>
+      <g fill="#FF2E5B"><rect x="-40" y="-52" width="16" height="16"/><rect x="-24" y="-52" width="16" height="16"/><rect x="8" y="-52" width="16" height="16"/><rect x="24" y="-52" width="16" height="16"/><rect x="-56" y="-36" width="16" height="16"/><rect x="-40" y="-36" width="16" height="16"/><rect x="-24" y="-36" width="16" height="16"/><rect x="-8" y="-36" width="16" height="16"/><rect x="8" y="-36" width="16" height="16"/><rect x="24" y="-36" width="16" height="16"/><rect x="40" y="-36" width="16" height="16"/><rect x="-56" y="-20" width="16" height="16"/><rect x="-40" y="-20" width="16" height="16"/><rect x="-24" y="-20" width="16" height="16"/><rect x="-8" y="-20" width="16" height="16"/><rect x="8" y="-20" width="16" height="16"/><rect x="24" y="-20" width="16" height="16"/><rect x="40" y="-20" width="16" height="16"/><rect x="-40" y="-4" width="16" height="16"/><rect x="-24" y="-4" width="16" height="16"/><rect x="-8" y="-4" width="16" height="16"/><rect x="8" y="-4" width="16" height="16"/><rect x="24" y="-4" width="16" height="16"/><rect x="-24" y="12" width="16" height="16"/><rect x="-8" y="12" width="16" height="16"/><rect x="8" y="12" width="16" height="16"/><rect x="-8" y="28" width="16" height="16"/></g>
+      <g fill="#C9184A"><rect x="40" y="-20" width="16" height="16"/><rect x="24" y="-4" width="16" height="16"/><rect x="8" y="12" width="16" height="16"/><rect x="-8" y="28" width="16" height="16"/></g>
+      <g fill="#FFD1DC"><rect x="-40" y="-36" width="16" height="16"/><rect x="-24" y="-36" width="16" height="16"/><rect x="-40" y="-20" width="16" height="16"/></g>
+      <rect x="-56" y="-52" width="112" height="96" fill="url(#g-puffy)" clip-path="url(#c-heart)"/>
+      <ellipse cx="-30" cy="-30" rx="9" ry="5" fill="#FFFFFF" opacity=".7" transform="rotate(-30 -30 -30)"/>
+      <text class="t-vt" font-size="40" x="2" y="-8" fill="#FFFFFF">+1</text></svg></div></div></td>
+      <td class="c-name"><div class="nm">Pixel Heart</div><div class="meta"><code>pixel_heart</code><span class="st st-new">Nouveau</span></div><p class="desc">Cœur 8-bit +1, gonflé comme un sticker puffy.</p></td>
+      <td class="c-rar"><span class="pill">Uncommon</span></td>
+      <td class="c-fx"><div class="fx-name">Bombé</div><div class="fx-desc">Résine bombée, reflet en relief.</div></td>
+      <td class="c-drop"><div class="pct">4,75&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:36.54%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>6</b></td>
+    </tr><tr class="s-row" style="--tc:#3FE08C">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="cursor"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Click Me" style="--d:-2.47s"><g transform="translate(-32,6)">
+      <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="20" stroke-linejoin="round">
+        <polygon points="-62,-64 -62,32 -38,8 -20,50 -2,44 -20,2 10,2"/>
+        <rect x="18" y="16" width="112" height="34"/>
+      </g>
+      <polygon points="-62,-64 -62,32 -38,8 -20,50 -2,44 -20,2 10,2" fill="#FFFFFF" stroke="#141518" stroke-width="5" stroke-linejoin="miter"/>
+      <rect x="18" y="16" width="112" height="34" fill="#FFFFE1" stroke="#141518" stroke-width="2.5"/>
+      <text class="t-dm" font-weight="700" font-size="15" x="74" y="33" letter-spacing="1" fill="#141518">CLICK ME</text>
+      </g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Click Me</div><div class="meta"><code>cursor</code><span class="st st-new">Nouveau</span></div><p class="desc">Flèche de souris et son infobulle.</p></td>
+      <td class="c-rar"><span class="pill">Uncommon</span></td>
+      <td class="c-fx"><div class="fx-name">Vinyle découpé</div><div class="fx-desc">Découpé à la forme, contour blanc.</div></td>
+      <td class="c-drop"><div class="pct">4,25&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:32.69%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>7</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#4E8EFF"><th colspan="6" scope="rowgroup"><span class="tier-dot"></span>Rare<span class="tier-meta">4 stickers · 13&#8239;% du pool</span></th></tr><tr class="s-row" style="--tc:#4E8EFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="staff_pick"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Staff Pick" style="--d:-3.3s"><defs><clipPath id="c-staff"><path d="M0,-66 L0,-66 L10.07,-57.12 L22.57,-62.02 L29,-50.23 L42.42,-50.56 L44.43,-37.28 L57.16,-33 L54.5,-19.84 L65,-11.46 L58,0 L65,11.46 L54.5,19.84 L57.16,33 L44.43,37.28 L42.42,50.56 L29,50.23 L22.57,62.02 L10.07,57.12 L0,66 L-10.07,57.12 L-22.57,62.02 L-29,50.23 L-42.42,50.56 L-44.43,37.28 L-57.16,33 L-54.5,19.84 L-65,11.46 L-58,0 L-65,-11.46 L-54.5,-19.84 L-57.16,-33 L-44.43,-37.28 L-42.42,-50.56 L-29,-50.23 L-22.57,-62.02 L-10.07,-57.12 Z"/></clipPath></defs>
+      <path d="M0,-66 L0,-66 L10.07,-57.12 L22.57,-62.02 L29,-50.23 L42.42,-50.56 L44.43,-37.28 L57.16,-33 L54.5,-19.84 L65,-11.46 L58,0 L65,11.46 L54.5,19.84 L57.16,33 L44.43,37.28 L42.42,50.56 L29,50.23 L22.57,62.02 L10.07,57.12 L0,66 L-10.07,57.12 L-22.57,62.02 L-29,50.23 L-42.42,50.56 L-44.43,37.28 L-57.16,33 L-54.5,19.84 L-65,11.46 L-58,0 L-65,-11.46 L-54.5,-19.84 L-57.16,-33 L-44.43,-37.28 L-42.42,-50.56 L-29,-50.23 L-22.57,-62.02 L-10.07,-57.12 Z" fill="#E03131"/>
+      <g clip-path="url(#c-staff)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity="0.5" transform="skewX(-20)"/></g></g>
+      <path d="M0,-66 L0,-66 L10.07,-57.12 L22.57,-62.02 L29,-50.23 L42.42,-50.56 L44.43,-37.28 L57.16,-33 L54.5,-19.84 L65,-11.46 L58,0 L65,11.46 L54.5,19.84 L57.16,33 L44.43,37.28 L42.42,50.56 L29,50.23 L22.57,62.02 L10.07,57.12 L0,66 L-10.07,57.12 L-22.57,62.02 L-29,50.23 L-42.42,50.56 L-44.43,37.28 L-57.16,33 L-54.5,19.84 L-65,11.46 L-58,0 L-65,-11.46 L-54.5,-19.84 L-57.16,-33 L-44.43,-37.28 L-42.42,-50.56 L-29,-50.23 L-22.57,-62.02 L-10.07,-57.12 Z" fill="none" stroke="#FFFFFF" stroke-width="4"/>
+      <text class="t-dm" font-weight="700" font-size="20" y="-12" fill="#FFFFFF">★ STAFF ★</text>
+      <text class="t-mi" font-size="24" y="15" fill="#FFFFFF">PICK</text></svg></div></div></td>
+      <td class="c-name"><div class="nm">Staff Pick</div><div class="meta"><code>staff_pick</code><span class="st st-poc">Repris du POC</span></div><p class="desc">Sceau festonné du vidéoclub. Posé d'office sur les cartes Mythic et Iconic.</p></td>
+      <td class="c-rar"><span class="pill">Rare</span></td>
+      <td class="c-fx"><div class="fx-name">Vinyle brillant</div><div class="fx-desc">Un reflet balaie la surface.</div></td>
+      <td class="c-drop"><div class="pct">4&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:30.77%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>8</b></td>
+    </tr><tr class="s-row" style="--tc:#4E8EFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="viral_alert"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Viral Alert" style="--d:-4.13s"><defs><clipPath id="c-viral"><path d="M0,-64 L74,52 L-74,52 Z"/></clipPath></defs>
+      <path d="M0,-64 L74,52 L-74,52 Z" fill="#FFD43B"/>
+      <rect x="-80" y="-70" width="160" height="130" fill="url(#p-prism)" clip-path="url(#c-viral)"/>
+      <g clip-path="url(#c-viral)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity="0.85" transform="skewX(-20)"/></g></g>
+      <path d="M0,-64 L74,52 L-74,52 Z" fill="none" stroke="#141518" stroke-width="7" stroke-linejoin="round"/>
+      <text class="t-dm" font-weight="700" font-size="34" y="-6" fill="#D62828">!</text>
+      <text class="t-mi" font-size="17" y="30" fill="#141518">VIRAL</text></svg></div></div></td>
+      <td class="c-name"><div class="nm">Viral Alert</div><div class="meta"><code>viral_alert</code><span class="st st-poc">Repris du POC</span></div><p class="desc">Panneau de danger en film routier.</p></td>
+      <td class="c-rar"><span class="pill">Rare</span></td>
+      <td class="c-fx"><div class="fx-name">Réfléchissant</div><div class="fx-desc">Micro-prismes de panneau routier, reflet vif.</div></td>
+      <td class="c-drop"><div class="pct">3,5&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:26.92%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>9</b></td>
+    </tr><tr class="s-row" style="--tc:#4E8EFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="deal_with_it"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Deal With It" style="--d:-4.96s"><defs><clipPath id="c-lens"><rect x="-100" y="-32" width="10" height="10"/><rect x="-90" y="-32" width="10" height="10"/><rect x="-80" y="-32" width="10" height="10"/><rect x="-70" y="-32" width="10" height="10"/><rect x="-60" y="-32" width="10" height="10"/><rect x="-50" y="-32" width="10" height="10"/><rect x="-40" y="-32" width="10" height="10"/><rect x="-30" y="-32" width="10" height="10"/><rect x="-20" y="-32" width="10" height="10"/><rect x="-10" y="-32" width="10" height="10"/><rect x="0" y="-32" width="10" height="10"/><rect x="10" y="-32" width="10" height="10"/><rect x="20" y="-32" width="10" height="10"/><rect x="30" y="-32" width="10" height="10"/><rect x="40" y="-32" width="10" height="10"/><rect x="50" y="-32" width="10" height="10"/><rect x="60" y="-32" width="10" height="10"/><rect x="70" y="-32" width="10" height="10"/><rect x="80" y="-32" width="10" height="10"/><rect x="90" y="-32" width="10" height="10"/><rect x="-90" y="-22" width="10" height="10"/><rect x="-80" y="-22" width="10" height="10"/><rect x="-70" y="-22" width="10" height="10"/><rect x="-60" y="-22" width="10" height="10"/><rect x="-50" y="-22" width="10" height="10"/><rect x="-40" y="-22" width="10" height="10"/><rect x="-30" y="-22" width="10" height="10"/><rect x="20" y="-22" width="10" height="10"/><rect x="30" y="-22" width="10" height="10"/><rect x="40" y="-22" width="10" height="10"/><rect x="50" y="-22" width="10" height="10"/><rect x="60" y="-22" width="10" height="10"/><rect x="70" y="-22" width="10" height="10"/><rect x="80" y="-22" width="10" height="10"/><rect x="-80" y="-12" width="10" height="10"/><rect x="-70" y="-12" width="10" height="10"/><rect x="-60" y="-12" width="10" height="10"/><rect x="-50" y="-12" width="10" height="10"/><rect x="-40" y="-12" width="10" height="10"/><rect x="30" y="-12" width="10" height="10"/><rect x="40" y="-12" width="10" height="10"/><rect x="50" y="-12" width="10" height="10"/><rect x="60" y="-12" width="10" height="10"/><rect x="70" y="-12" width="10" height="10"/></clipPath></defs>
+      <g fill="#FFFFFF"><rect x="-118" y="-50" width="26" height="26"/><rect x="-108" y="-50" width="26" height="26"/><rect x="-98" y="-50" width="26" height="26"/><rect x="-88" y="-50" width="26" height="26"/><rect x="-78" y="-50" width="26" height="26"/><rect x="-68" y="-50" width="26" height="26"/><rect x="-58" y="-50" width="26" height="26"/><rect x="-48" y="-50" width="26" height="26"/><rect x="-38" y="-50" width="26" height="26"/><rect x="-28" y="-50" width="26" height="26"/><rect x="-18" y="-50" width="26" height="26"/><rect x="-8" y="-50" width="26" height="26"/><rect x="2" y="-50" width="26" height="26"/><rect x="12" y="-50" width="26" height="26"/><rect x="22" y="-50" width="26" height="26"/><rect x="32" y="-50" width="26" height="26"/><rect x="42" y="-50" width="26" height="26"/><rect x="52" y="-50" width="26" height="26"/><rect x="62" y="-50" width="26" height="26"/><rect x="72" y="-50" width="26" height="26"/><rect x="82" y="-50" width="26" height="26"/><rect x="92" y="-50" width="26" height="26"/><rect x="-108" y="-40" width="26" height="26"/><rect x="-98" y="-40" width="26" height="26"/><rect x="-88" y="-40" width="26" height="26"/><rect x="-78" y="-40" width="26" height="26"/><rect x="-68" y="-40" width="26" height="26"/><rect x="-58" y="-40" width="26" height="26"/><rect x="-48" y="-40" width="26" height="26"/><rect x="-38" y="-40" width="26" height="26"/><rect x="-28" y="-40" width="26" height="26"/><rect x="-18" y="-40" width="26" height="26"/><rect x="-8" y="-40" width="26" height="26"/><rect x="2" y="-40" width="26" height="26"/><rect x="12" y="-40" width="26" height="26"/><rect x="22" y="-40" width="26" height="26"/><rect x="32" y="-40" width="26" height="26"/><rect x="42" y="-40" width="26" height="26"/><rect x="52" y="-40" width="26" height="26"/><rect x="62" y="-40" width="26" height="26"/><rect x="72" y="-40" width="26" height="26"/><rect x="82" y="-40" width="26" height="26"/><rect x="-98" y="-30" width="26" height="26"/><rect x="-88" y="-30" width="26" height="26"/><rect x="-78" y="-30" width="26" height="26"/><rect x="-68" y="-30" width="26" height="26"/><rect x="-58" y="-30" width="26" height="26"/><rect x="-48" y="-30" width="26" height="26"/><rect x="-38" y="-30" width="26" height="26"/><rect x="12" y="-30" width="26" height="26"/><rect x="22" y="-30" width="26" height="26"/><rect x="32" y="-30" width="26" height="26"/><rect x="42" y="-30" width="26" height="26"/><rect x="52" y="-30" width="26" height="26"/><rect x="62" y="-30" width="26" height="26"/><rect x="72" y="-30" width="26" height="26"/><rect x="-88" y="-20" width="26" height="26"/><rect x="-78" y="-20" width="26" height="26"/><rect x="-68" y="-20" width="26" height="26"/><rect x="-58" y="-20" width="26" height="26"/><rect x="-48" y="-20" width="26" height="26"/><rect x="22" y="-20" width="26" height="26"/><rect x="32" y="-20" width="26" height="26"/><rect x="42" y="-20" width="26" height="26"/><rect x="52" y="-20" width="26" height="26"/><rect x="62" y="-20" width="26" height="26"/><rect x="-86" y="6" width="172" height="46" rx="4"/></g>
+      <g fill="#141518"><rect x="-110" y="-42" width="10" height="10"/><rect x="-100" y="-42" width="10" height="10"/><rect x="-90" y="-42" width="10" height="10"/><rect x="-80" y="-42" width="10" height="10"/><rect x="-70" y="-42" width="10" height="10"/><rect x="-60" y="-42" width="10" height="10"/><rect x="-50" y="-42" width="10" height="10"/><rect x="-40" y="-42" width="10" height="10"/><rect x="-30" y="-42" width="10" height="10"/><rect x="-20" y="-42" width="10" height="10"/><rect x="-10" y="-42" width="10" height="10"/><rect x="0" y="-42" width="10" height="10"/><rect x="10" y="-42" width="10" height="10"/><rect x="20" y="-42" width="10" height="10"/><rect x="30" y="-42" width="10" height="10"/><rect x="40" y="-42" width="10" height="10"/><rect x="50" y="-42" width="10" height="10"/><rect x="60" y="-42" width="10" height="10"/><rect x="70" y="-42" width="10" height="10"/><rect x="80" y="-42" width="10" height="10"/><rect x="90" y="-42" width="10" height="10"/><rect x="100" y="-42" width="10" height="10"/><rect x="-100" y="-32" width="10" height="10"/><rect x="-90" y="-32" width="10" height="10"/><rect x="-60" y="-32" width="10" height="10"/><rect x="-50" y="-32" width="10" height="10"/><rect x="-40" y="-32" width="10" height="10"/><rect x="-30" y="-32" width="10" height="10"/><rect x="-20" y="-32" width="10" height="10"/><rect x="-10" y="-32" width="10" height="10"/><rect x="0" y="-32" width="10" height="10"/><rect x="30" y="-32" width="10" height="10"/><rect x="40" y="-32" width="10" height="10"/><rect x="50" y="-32" width="10" height="10"/><rect x="60" y="-32" width="10" height="10"/><rect x="70" y="-32" width="10" height="10"/><rect x="80" y="-32" width="10" height="10"/><rect x="90" y="-32" width="10" height="10"/><rect x="-90" y="-22" width="10" height="10"/><rect x="-80" y="-22" width="10" height="10"/><rect x="-50" y="-22" width="10" height="10"/><rect x="-40" y="-22" width="10" height="10"/><rect x="-30" y="-22" width="10" height="10"/><rect x="20" y="-22" width="10" height="10"/><rect x="30" y="-22" width="10" height="10"/><rect x="60" y="-22" width="10" height="10"/><rect x="70" y="-22" width="10" height="10"/><rect x="80" y="-22" width="10" height="10"/><rect x="-80" y="-12" width="10" height="10"/><rect x="-70" y="-12" width="10" height="10"/><rect x="-60" y="-12" width="10" height="10"/><rect x="-50" y="-12" width="10" height="10"/><rect x="-40" y="-12" width="10" height="10"/><rect x="30" y="-12" width="10" height="10"/><rect x="40" y="-12" width="10" height="10"/><rect x="50" y="-12" width="10" height="10"/><rect x="60" y="-12" width="10" height="10"/><rect x="70" y="-12" width="10" height="10"/></g>
+      <g clip-path="url(#c-lens)"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-60" width="800" height="120" fill="url(#g-mirror)"/></g></g></g>
+      <g fill="#FFFFFF"><rect x="-80" y="-32" width="10" height="10"/><rect x="-70" y="-32" width="10" height="10"/><rect x="10" y="-32" width="10" height="10"/><rect x="20" y="-32" width="10" height="10"/><rect x="-70" y="-22" width="10" height="10"/><rect x="-60" y="-22" width="10" height="10"/><rect x="40" y="-22" width="10" height="10"/><rect x="50" y="-22" width="10" height="10"/></g>
+      <rect x="-78" y="14" width="156" height="30" rx="3" fill="#141518"/>
+      <text class="t-mi" font-size="12" y="29.5" fill="#FFFFFF">DEAL WITH IT</text></svg></div></div></td>
+      <td class="c-name"><div class="nm">Deal With It</div><div class="meta"><code>deal_with_it</code><span class="st st-new">Nouveau</span></div><p class="desc">Les lunettes pixel du mème.</p></td>
+      <td class="c-rar"><span class="pill">Rare</span></td>
+      <td class="c-fx"><div class="fx-name">Verres miroir</div><div class="fx-desc">Seuls les verres reflètent, en arc-en-ciel.</div></td>
+      <td class="c-drop"><div class="pct">3&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:23.08%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>10</b></td>
+    </tr><tr class="s-row" style="--tc:#4E8EFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="err_404"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker 404 Tape Not Found" style="--d:-0.79s"><defs><clipPath id="c-404"><rect x="-102" y="-58" width="204" height="116" rx="10"/></clipPath></defs>
+      <rect x="-102" y="-58" width="204" height="116" rx="10" fill="#1D3BA8"/>
+      <g class="gl-c"><text class="t-mi" font-size="46" y="-14" fill="#00F5D4">404</text></g>
+      <g class="gl-m"><text class="t-mi" font-size="46" y="-14" fill="#FF006E">404</text></g>
+      <text class="t-mi" font-size="46" y="-14" fill="#F2EEE2">404</text>
+      <text class="t-vt" font-size="25" y="26" fill="#F2EEE2">TAPE NOT FOUND</text>
+      <g class="gl-slice" clip-path="url(#c-404)"><rect x="-102" y="10" width="204" height="7" fill="#00F5D4" opacity=".35"/></g>
+      <rect x="-102" y="-58" width="204" height="116" fill="url(#p-scan)" clip-path="url(#c-404)"/>
+      <rect x="-102" y="-58" width="204" height="116" rx="10" fill="none" stroke="#F2EEE2" stroke-width="4"/></svg></div></div></td>
+      <td class="c-name"><div class="nm">404 Tape Not Found</div><div class="meta"><code>err_404</code><span class="st st-new">Nouveau</span></div><p class="desc">Écran bleu de cassette introuvable. L'image décroche.</p></td>
+      <td class="c-rar"><span class="pill">Rare</span></td>
+      <td class="c-fx"><div class="fx-name">Glitch</div><div class="fx-desc">Décalage RVB et lignes de balayage.</div></td>
+      <td class="c-drop"><div class="pct">2,5&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:19.23%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>12</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#B27AFF"><th colspan="6" scope="rowgroup"><span class="tier-dot"></span>Epic<span class="tier-meta">3 stickers · 5,4&#8239;% du pool</span></th></tr><tr class="s-row" style="--tc:#B27AFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="hologram"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Genuine Hologram" style="--d:-1.62s"><defs><clipPath id="c-holo"><ellipse rx="96" ry="64"/></clipPath></defs>
+      <ellipse rx="96" ry="64" fill="url(#g-silver)"/>
+      <g clip-path="url(#c-holo)" style="mix-blend-mode:multiply" opacity="0.95"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-160" width="800" height="320" fill="url(#g-rainbow)"/></g></g></g>
+      <g clip-path="url(#c-holo)"><ellipse rx="90" ry="58" fill="none" stroke="#FFFFFF" stroke-width=".9" opacity=".55"/><ellipse rx="83" ry="53.5" fill="none" stroke="#FFFFFF" stroke-width=".9" opacity=".55"/><ellipse rx="76" ry="49" fill="none" stroke="#FFFFFF" stroke-width=".9" opacity=".55"/><ellipse rx="69" ry="44.5" fill="none" stroke="#FFFFFF" stroke-width=".9" opacity=".55"/><ellipse rx="62" ry="40" fill="none" stroke="#FFFFFF" stroke-width=".9" opacity=".55"/><ellipse rx="55" ry="35.5" fill="none" stroke="#FFFFFF" stroke-width=".9" opacity=".55"/><ellipse rx="48" ry="31" fill="none" stroke="#FFFFFF" stroke-width=".9" opacity=".55"/></g>
+      <g clip-path="url(#c-holo)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity="0.7" transform="skewX(-20)"/></g></g>
+      <ellipse rx="96" ry="64" fill="none" stroke="#8C939E" stroke-width="3"/>
+      <rect x="-70" y="-24" width="140" height="48" rx="4" fill="#FFFFFF" opacity=".35"/>
+      <text class="t-mi" font-size="19" y="-7" fill="#1B2230">GENUINE</text>
+      <text class="t-dm" font-weight="700" font-size="11.5" letter-spacing="3" y="14" fill="#1B2230">ORIGINAL TAPE</text></svg></div></div></td>
+      <td class="c-name"><div class="nm">Genuine Hologram</div><div class="meta"><code>hologram</code><span class="st st-new">Nouveau</span></div><p class="desc">Sceau d'authenticité ovale des cassettes originales.</p></td>
+      <td class="c-rar"><span class="pill">Epic</span></td>
+      <td class="c-fx"><div class="fx-name">Irisé</div><div class="fx-desc">L'arc-en-ciel glisse selon l'inclinaison.</div></td>
+      <td class="c-drop"><div class="pct">2,2&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:16.92%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>14</b></td>
+    </tr><tr class="s-row" style="--tc:#B27AFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="midnight_show"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Midnight Show" style="--d:-2.45s"><defs><mask id="m-moon" maskUnits="userSpaceOnUse" x="-130" y="-100" width="260" height="200"><circle cx="-14" cy="-14" r="30" fill="#fff"/><circle cx="-1" cy="-24" r="26" fill="#000"/></mask></defs>
+      <circle r="66" fill="#121A33" stroke="#C9E8A6" stroke-width="3"/>
+      <g class="fx-phos" fill="#B6FF7A" filter="url(#f-phos)"><circle cx="-14" cy="-14" r="30" mask="url(#m-moon)"/>
+        <path d="M36,-40 L36,-40 L38.47,-33.4 L45.51,-33.09 L39.99,-28.7 L41.88,-21.91 L36,-25.8 L30.12,-21.91 L32.01,-28.7 L26.49,-33.09 L33.53,-33.4 Z"/>
+        <path d="M30,-4 L30,-4 L31.53,-0.1 L35.71,0.15 L32.47,2.8 L33.53,6.85 L30,4.6 L26.47,6.85 L27.53,2.8 L24.29,0.15 L28.47,-0.1 Z"/>
+        <path d="M-44,11 L-44,11 L-42.71,14.22 L-39.24,14.45 L-41.91,16.68 L-41.06,20.05 L-44,18.2 L-46.94,20.05 L-46.09,16.68 L-48.76,14.45 L-45.29,14.22 Z"/>
+        <text class="t-mi" font-size="13.5" y="27">MIDNIGHT</text>
+        <text class="t-vt" font-size="19" y="44">SHOW 00:00</text></g>
+      <g fill="#E9FFC4"><circle cx="-14" cy="-14" r="30" mask="url(#m-moon)"/>
+        <path d="M36,-40 L36,-40 L38.47,-33.4 L45.51,-33.09 L39.99,-28.7 L41.88,-21.91 L36,-25.8 L30.12,-21.91 L32.01,-28.7 L26.49,-33.09 L33.53,-33.4 Z"/>
+        <path d="M30,-4 L30,-4 L31.53,-0.1 L35.71,0.15 L32.47,2.8 L33.53,6.85 L30,4.6 L26.47,6.85 L27.53,2.8 L24.29,0.15 L28.47,-0.1 Z"/>
+        <path d="M-44,11 L-44,11 L-42.71,14.22 L-39.24,14.45 L-41.91,16.68 L-41.06,20.05 L-44,18.2 L-46.94,20.05 L-46.09,16.68 L-48.76,14.45 L-45.29,14.22 Z"/>
+        <text class="t-mi" font-size="13.5" y="27">MIDNIGHT</text>
+        <text class="t-vt" font-size="19" y="44">SHOW 00:00</text></g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Midnight Show</div><div class="meta"><code>midnight_show</code><span class="st st-new">Nouveau</span></div><p class="desc">Lune et étoiles de la séance de minuit.</p></td>
+      <td class="c-rar"><span class="pill">Epic</span></td>
+      <td class="c-fx"><div class="fx-name">Phosphorescent</div><div class="fx-desc">Brille dans le noir, la lueur pulse.</div></td>
+      <td class="c-drop"><div class="pct">1,8&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:13.85%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>17</b></td>
+    </tr><tr class="s-row" style="--tc:#B27AFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="seen_it"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Seen It" style="--d:-3.28s"><defs><clipPath id="c-seen"><circle r="64"/></clipPath></defs>
+      <circle r="64" fill="#F2EEE2"/>
+      <g clip-path="url(#c-seen)" style="mix-blend-mode:multiply" opacity="0.35"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-160" width="800" height="320" fill="url(#g-rainbow)"/></g></g></g>
+      <g class="eye-open">
+        <path d="M-46,-6 Q0,-46 46,-6 Q0,34 -46,-6 Z" fill="#FFFFFF" stroke="#141518" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="0" cy="-6" r="18" fill="#1D3BA8"/>
+        <circle cx="0" cy="-6" r="8" fill="#141518"/>
+        <circle cx="6" cy="-12" r="4" fill="#FFFFFF"/>
+      </g>
+      <g class="eye-closed" fill="none" stroke="#141518" stroke-width="5" stroke-linecap="round">
+        <path d="M-46,-8 Q0,22 46,-8"/>
+        <path d="M-28,4 L-34,16 M-9,10 L-11,23 M9,10 L11,23 M28,4 L34,16"/>
+      </g>
+      <rect x="-70" y="-70" width="140" height="140" fill="url(#p-lenti)" clip-path="url(#c-seen)"/>
+      <circle r="64" fill="none" stroke="#141518" stroke-width="4"/>
+      <text class="t-mi" font-size="11.5" y="42" fill="#141518">SEEN IT</text></svg></div></div></td>
+      <td class="c-name"><div class="nm">Seen It</div><div class="meta"><code>seen_it</code><span class="st st-new">Nouveau</span></div><p class="desc">Un œil qui cligne quand on incline la case.</p></td>
+      <td class="c-rar"><span class="pill">Epic</span></td>
+      <td class="c-fx"><div class="fx-name">Lenticulaire</div><div class="fx-desc">Deux images selon l'angle : l'œil cligne.</div></td>
+      <td class="c-drop"><div class="pct">1,4&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:10.77%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>22</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#FFD43B"><th colspan="6" scope="rowgroup"><span class="tier-dot"></span>Legendary<span class="tier-meta">2 stickers · 1,5&#8239;% du pool</span></th></tr><tr class="s-row" style="--tc:#FFD43B">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="golden_spool"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Golden Spool" style="--d:-4.11s"><defs><mask id="m-spool" maskUnits="userSpaceOnUse" x="-130" y="-100" width="260" height="200">
+        <circle cx="-22" cy="-8" r="62" fill="#fff"/><circle cx="-22" cy="-44" r="14" fill="#000"/><circle cx="12.24" cy="-19.12" r="14" fill="#000"/><circle cx="-0.84" cy="21.12" r="14" fill="#000"/><circle cx="-43.16" cy="21.12" r="14" fill="#000"/><circle cx="-56.24" cy="-19.12" r="14" fill="#000"/><circle cx="-22" cy="-8" r="12" fill="#000"/><rect x="-24.5" y="-22" width="5" height="6" fill="#fff" transform="rotate(0 -22 -8)"/><rect x="-24.5" y="-22" width="5" height="6" fill="#fff" transform="rotate(60 -22 -8)"/><rect x="-24.5" y="-22" width="5" height="6" fill="#fff" transform="rotate(120 -22 -8)"/><rect x="-24.5" y="-22" width="5" height="6" fill="#fff" transform="rotate(180 -22 -8)"/><rect x="-24.5" y="-22" width="5" height="6" fill="#fff" transform="rotate(240 -22 -8)"/><rect x="-24.5" y="-22" width="5" height="6" fill="#fff" transform="rotate(300 -22 -8)"/>
+      </mask>
+      <linearGradient id="g-tape" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A5233"/><stop offset=".5" stop-color="#3E2817"/><stop offset="1" stop-color="#5A3B22"/></linearGradient></defs>
+      <path d="M-22,54 C20,60 56,40 108,62 L112,50 C60,28 24,48 -22,42 Z" fill="url(#g-tape)" stroke="#2A1A0E" stroke-width="1.5"/>
+      <g mask="url(#m-spool)">
+        <circle cx="-22" cy="-8" r="62" fill="url(#g-gold)"/>
+        <g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity=".85" transform="skewX(-20)"/></g>
+      </g>
+      <circle cx="-22" cy="-8" r="62" fill="none" stroke="#5E4209" stroke-width="2.5"/>
+      <circle cx="-22" cy="-8" r="55" fill="none" stroke="#FFF1B8" stroke-width="1.4" opacity=".8"/>
+      <circle cx="-22" cy="-8" r="21" fill="none" stroke="#5E4209" stroke-width="1.6" opacity=".7"/></svg></div></div></td>
+      <td class="c-name"><div class="nm">Golden Spool</div><div class="meta"><code>golden_spool</code><span class="st st-new">Nouveau</span></div><p class="desc">Bobine dorée avec sa bande, comme la monnaie Spools.</p></td>
+      <td class="c-rar"><span class="pill">Legendary</span></td>
+      <td class="c-fx"><div class="fx-name">Dorure à chaud</div><div class="fx-desc">Feuille d'or, reflet métallique.</div></td>
+      <td class="c-drop"><div class="pct">0,9&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:6.92%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>34</b></td>
+    </tr><tr class="s-row" style="--tc:#FFD43B">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="vip_member"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker VIP Member" style="--d:-4.94s"><defs><clipPath id="c-vip"><rect x="-112" y="-70" width="224" height="140" rx="12"/></clipPath>
+        <clipPath id="c-vip-chip"><rect x="56" y="-54" width="38" height="30" rx="4"/></clipPath></defs>
+      <rect x="-112" y="-70" width="224" height="140" rx="12" fill="url(#g-chrome)"/>
+      <g clip-path="url(#c-vip)" style="mix-blend-mode:multiply" opacity="0.5"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-160" width="800" height="320" fill="url(#g-rainbow)"/></g></g></g>
+      <g clip-path="url(#c-vip-chip)" style="mix-blend-mode:normal" opacity="1"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-160" width="800" height="320" fill="url(#g-rainbow)"/></g></g></g>
+      <g clip-path="url(#c-vip)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity="0.65" transform="skewX(-20)"/></g></g>
+      <rect x="-112" y="-70" width="224" height="140" rx="12" fill="none" stroke="#4B5260" stroke-width="2.5"/>
+      <text class="t-mi ta-s" font-size="10.5" letter-spacing="2" x="-96" y="-42" fill="#1B2230">VIDEOCLUB</text>
+      <text class="t-mi ta-s" font-size="18" x="-96" y="-6" fill="#1B2230">VIP MEMBER</text>
+      <text class="t-vt ta-s" font-size="30" letter-spacing="3" x="-95" y="27" fill="#FFFFFF" opacity=".7">0000 0001</text>
+      <text class="t-vt ta-s" font-size="30" letter-spacing="3" x="-96" y="26" fill="#1B2230">0000 0001</text>
+      <text class="t-dm ta-s" font-weight="700" font-size="10" letter-spacing="2" x="-96" y="52" fill="#1B2230">MEMBER SINCE '94</text></svg></div></div></td>
+      <td class="c-name"><div class="nm">VIP Member</div><div class="meta"><code>vip_member</code><span class="st st-new">Nouveau</span></div><p class="desc">Carte de membre du vidéoclub n° 0000 0001.</p></td>
+      <td class="c-rar"><span class="pill">Legendary</span></td>
+      <td class="c-fx"><div class="fx-name">Chrome irisé</div><div class="fx-desc">Argent miroir, reflets arc-en-ciel.</div></td>
+      <td class="c-drop"><div class="pct">0,6&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:4.62%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>51</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#FF4D79"><th colspan="6" scope="rowgroup"><span class="tier-dot"></span>Mythic<span class="tier-meta">1 sticker · 0,1&#8239;% du pool</span></th></tr><tr class="s-row" style="--tc:#FF4D79">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="master_tape"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Master Tape" style="--d:-0.77s"><defs><clipPath id="c-master"><path d="M-118,-32 L-106,-30.8 L-94,-32.8 L-82,-30.8 L-70,-32.8 L-58,-30.8 L-46,-32.8 L-34,-30.8 L-22,-32.8 L-10,-30.8 L2,-32.8 L14,-30.8 L26,-32.8 L38,-30.8 L50,-32.8 L62,-30.8 L74,-32.8 L86,-30.8 L98,-32.8 L110,-30.8 L126,-24 L118,-16 L126,-8 L118,0 L126,8 L118,16 L126,24 L118,32 L106,31 L94,32.8 L82,31 L70,32.8 L58,31 L46,32.8 L34,31 L22,32.8 L10,31 L-2,32.8 L-14,31 L-26,32.8 L-38,31 L-50,32.8 L-62,31 L-74,32.8 L-86,31 L-98,32.8 L-110,31 L-126,24 L-118,16 L-126,8 L-118,0 L-126,-8 L-118,-16 L-126,-24 L-118,-32 Z"/></clipPath></defs>
+      <g transform="rotate(-5)">
+        <path d="M-118,-32 L-106,-30.8 L-94,-32.8 L-82,-30.8 L-70,-32.8 L-58,-30.8 L-46,-32.8 L-34,-30.8 L-22,-32.8 L-10,-30.8 L2,-32.8 L14,-30.8 L26,-32.8 L38,-30.8 L50,-32.8 L62,-30.8 L74,-32.8 L86,-30.8 L98,-32.8 L110,-30.8 L126,-24 L118,-16 L126,-8 L118,0 L126,8 L118,16 L126,24 L118,32 L106,31 L94,32.8 L82,31 L70,32.8 L58,31 L46,32.8 L34,31 L22,32.8 L10,31 L-2,32.8 L-14,31 L-26,32.8 L-38,31 L-50,32.8 L-62,31 L-74,32.8 L-86,31 L-98,32.8 L-110,31 L-126,24 L-118,16 L-126,8 L-118,0 L-126,-8 L-118,-16 L-126,-24 L-118,-32 Z" fill="url(#g-pearl)"/>
+        <g clip-path="url(#c-master)" style="mix-blend-mode:multiply" opacity="0.95"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-160" width="800" height="320" fill="url(#g-rainbow)"/></g></g></g>
+        <g clip-path="url(#c-master)">
+          <g class="tw tw-a"><circle cx="-4.1" cy="-4.89" r="1.22" fill="#FF9EBB"/><circle cx="-48" cy="19.28" r="2.11" fill="#FFFFFF"/><circle cx="44.82" cy="-28.6" r="2.13" fill="#FFFFFF"/><circle cx="23.64" cy="22.59" r="2.11" fill="#9CFFCE"/><circle cx="6.64" cy="-17.84" r="1.19" fill="#9ED8FF"/><circle cx="42.79" cy="-24.15" r="1.33" fill="#FF9EBB"/><circle cx="27.53" cy="11.07" r="1.47" fill="#FF9EBB"/><circle cx="61.44" cy="20.72" r="2" fill="#9ED8FF"/><circle cx="-84.99" cy="8.85" r="1.46" fill="#FFFFFF"/><circle cx="44.58" cy="-1.31" r="0.92" fill="#9CFFCE"/><circle cx="-29.35" cy="-4.67" r="1.64" fill="#FFE885"/><circle cx="59.61" cy="4.6" r="1.65" fill="#9ED8FF"/><circle cx="-83.86" cy="-20.58" r="1.83" fill="#9CFFCE"/><circle cx="47.22" cy="14.09" r="2.2" fill="#9CFFCE"/><circle cx="-118.99" cy="6.94" r="1.21" fill="#9CFFCE"/><circle cx="-82.24" cy="10.77" r="2.16" fill="#FFFFFF"/><circle cx="-20.3" cy="26.32" r="1.12" fill="#FFE885"/><circle cx="-26.81" cy="-6.54" r="1.89" fill="#FFFFFF"/><circle cx="-33.76" cy="6.19" r="1.49" fill="#FF9EBB"/><circle cx="-81.6" cy="-12.85" r="1.51" fill="#FF9EBB"/><circle cx="-41.63" cy="-5.18" r="1.59" fill="#FF9EBB"/><circle cx="-65.85" cy="-4.06" r="1.07" fill="#FFFFFF"/><circle cx="-0.8" cy="-2.5" r="1.91" fill="#FFFFFF"/><circle cx="91.44" cy="21.76" r="1.98" fill="#FFE885"/><circle cx="-55.64" cy="-18.34" r="1.33" fill="#FFFFFF"/><circle cx="91.39" cy="25.04" r="2.09" fill="#FFFFFF"/><circle cx="-77.43" cy="10.05" r="1.44" fill="#FFFFFF"/><circle cx="74.67" cy="13.25" r="1.06" fill="#FFFFFF"/><circle cx="-118.1" cy="5.64" r="1.67" fill="#9CFFCE"/><circle cx="20.35" cy="9.24" r="0.92" fill="#FFFFFF"/><circle cx="-42.72" cy="16.44" r="1.51" fill="#FFE885"/><circle cx="-33.69" cy="23.58" r="1.84" fill="#FFE885"/><circle cx="-76.26" cy="-11.75" r="1.08" fill="#FFFFFF"/><circle cx="59.12" cy="30.63" r="2.12" fill="#FFE885"/><circle cx="-32.98" cy="-24.77" r="1.37" fill="#9ED8FF"/><circle cx="-62.56" cy="10.62" r="0.93" fill="#FFFFFF"/><circle cx="43.68" cy="-17.67" r="1.12" fill="#FFE885"/><circle cx="-71.07" cy="-4.48" r="0.7" fill="#9CFFCE"/><circle cx="62.78" cy="-2.34" r="1.05" fill="#9CFFCE"/><circle cx="92.59" cy="-5.2" r="1.84" fill="#FFE885"/><path d="M-92,-24 L-90.32,-19.68 L-86,-18 L-90.32,-16.32 L-92,-12 L-93.68,-16.32 L-98,-18 L-93.68,-19.68 Z" fill="#FFFFFF"/><path d="M70,15 L71.4,18.6 L75,20 L71.4,21.4 L70,25 L68.6,21.4 L65,20 L68.6,18.6 Z" fill="#FFFFFF"/></g>
+          <g class="tw tw-b"><circle cx="-72.4" cy="-1.97" r="1.71" fill="#FFE885"/><circle cx="-113.89" cy="12.01" r="1.97" fill="#FFFFFF"/><circle cx="-40.45" cy="1.34" r="1.42" fill="#FFFFFF"/><circle cx="-86.98" cy="9.96" r="0.71" fill="#FF9EBB"/><circle cx="-3.89" cy="0.72" r="1.75" fill="#FFFFFF"/><circle cx="68.62" cy="15.09" r="1.35" fill="#FFFFFF"/><circle cx="122.45" cy="3.51" r="2.02" fill="#9ED8FF"/><circle cx="-5.18" cy="-27.41" r="1.71" fill="#FFFFFF"/><circle cx="97.97" cy="-5.19" r="1.02" fill="#FFFFFF"/><circle cx="92.47" cy="13.87" r="0.94" fill="#FFFFFF"/><circle cx="-66.83" cy="14.37" r="1.8" fill="#FF9EBB"/><circle cx="91.05" cy="23.9" r="1.45" fill="#FFFFFF"/><circle cx="48.03" cy="-10.65" r="0.97" fill="#9ED8FF"/><circle cx="-72.2" cy="18.39" r="1.55" fill="#9ED8FF"/><circle cx="19.93" cy="4.98" r="1.89" fill="#FFFFFF"/><circle cx="-39.68" cy="28.89" r="1.27" fill="#FFFFFF"/><circle cx="-110.97" cy="21.05" r="1.98" fill="#9ED8FF"/><circle cx="16.78" cy="-8.26" r="1.99" fill="#9CFFCE"/><circle cx="53.13" cy="26.36" r="0.81" fill="#FF9EBB"/><circle cx="11.49" cy="12.92" r="1.19" fill="#FFE885"/><circle cx="0.11" cy="10.92" r="1.83" fill="#FFFFFF"/><circle cx="-105.9" cy="16.72" r="1.99" fill="#FFFFFF"/><circle cx="93.78" cy="4.15" r="1.91" fill="#FF9EBB"/><circle cx="-75.8" cy="18.38" r="1.34" fill="#9CFFCE"/><circle cx="-34.7" cy="-7.13" r="1.54" fill="#FFFFFF"/><circle cx="31.49" cy="28.46" r="2.04" fill="#FFFFFF"/><circle cx="-41.94" cy="29.22" r="1.25" fill="#FF9EBB"/><circle cx="-2.62" cy="23.28" r="1.84" fill="#FFE885"/><circle cx="-77.95" cy="-29.62" r="0.8" fill="#FFE885"/><circle cx="-37.83" cy="-18.96" r="1.88" fill="#FFFFFF"/><circle cx="69.79" cy="28.29" r="1.02" fill="#FFE885"/><circle cx="17.7" cy="-16.07" r="1.24" fill="#FFFFFF"/><circle cx="-74.31" cy="21.09" r="0.9" fill="#9CFFCE"/><circle cx="-122.57" cy="14.11" r="1.84" fill="#9ED8FF"/><circle cx="80.96" cy="-7.43" r="1.92" fill="#FFE885"/><circle cx="112.13" cy="1.5" r="0.91" fill="#FFFFFF"/><circle cx="57.96" cy="29.42" r="1.58" fill="#FF9EBB"/><circle cx="-8.97" cy="-0.48" r="1.3" fill="#9ED8FF"/><circle cx="-27.83" cy="20.38" r="1.61" fill="#FF9EBB"/><circle cx="112.42" cy="-7.33" r="1.93" fill="#9CFFCE"/><path d="M96,-23 L97.96,-17.96 L103,-16 L97.96,-14.04 L96,-9 L94.04,-14.04 L89,-16 L94.04,-17.96 Z" fill="#FFFFFF"/><path d="M-40,18 L-38.88,20.88 L-36,22 L-38.88,23.12 L-40,26 L-41.12,23.12 L-44,22 L-41.12,20.88 Z" fill="#FFFFFF"/></g>
+          <g class="tw tw-c"><circle cx="-25.33" cy="4.7" r="2.15" fill="#FFFFFF"/><circle cx="104.4" cy="21.08" r="1.32" fill="#FFE885"/><circle cx="75.86" cy="-3.24" r="0.79" fill="#FFE885"/><circle cx="43.28" cy="-13.58" r="1.72" fill="#FFE885"/><circle cx="-3.09" cy="24.09" r="0.92" fill="#FFFFFF"/><circle cx="-63.4" cy="-0.3" r="1.17" fill="#FF9EBB"/><circle cx="66.1" cy="5.41" r="2.12" fill="#FFFFFF"/><circle cx="-19.09" cy="-15.39" r="2" fill="#FFFFFF"/><circle cx="101.11" cy="11.62" r="2.08" fill="#FFFFFF"/><circle cx="-17.93" cy="3.67" r="1.22" fill="#9ED8FF"/><circle cx="102.22" cy="-23.45" r="1.67" fill="#FFFFFF"/><circle cx="-98.87" cy="-13.68" r="0.99" fill="#9CFFCE"/><circle cx="30.87" cy="-30.53" r="2.11" fill="#FF9EBB"/><circle cx="-18.24" cy="18.98" r="0.89" fill="#FF9EBB"/><circle cx="-86.13" cy="-24.39" r="1.96" fill="#FFFFFF"/><circle cx="-36.93" cy="18.95" r="1.8" fill="#FFFFFF"/><circle cx="25.02" cy="-9.54" r="1.25" fill="#FFE885"/><circle cx="106.06" cy="-29.86" r="2.06" fill="#FFFFFF"/><circle cx="-95.76" cy="-6.03" r="0.92" fill="#FFE885"/><circle cx="65.49" cy="-23.23" r="0.89" fill="#FFFFFF"/><circle cx="-65.79" cy="-9.33" r="1.89" fill="#FFFFFF"/><circle cx="71.25" cy="10.84" r="1.42" fill="#FF9EBB"/><circle cx="18.52" cy="-8.42" r="0.89" fill="#FFFFFF"/><circle cx="-44.71" cy="-26.46" r="1.53" fill="#FF9EBB"/><circle cx="73.32" cy="0.08" r="1.01" fill="#FFFFFF"/><circle cx="-8.01" cy="8.55" r="0.89" fill="#FFFFFF"/><circle cx="100.44" cy="1.59" r="0.96" fill="#FFFFFF"/><circle cx="80.04" cy="13.13" r="1.67" fill="#FFFFFF"/><circle cx="90.04" cy="19.18" r="2.05" fill="#FF9EBB"/><circle cx="-6.15" cy="21.18" r="1.54" fill="#9ED8FF"/><circle cx="0.75" cy="-13.02" r="1.39" fill="#FFFFFF"/><circle cx="-39.57" cy="-29.88" r="1.34" fill="#FFFFFF"/><circle cx="65.31" cy="-0.42" r="1.34" fill="#9CFFCE"/><circle cx="73.8" cy="29.67" r="1.98" fill="#FFE885"/><circle cx="-66.28" cy="7.18" r="2.06" fill="#FFFFFF"/><circle cx="34.84" cy="4.48" r="1.08" fill="#FFFFFF"/><circle cx="-122.15" cy="10.69" r="1.49" fill="#9CFFCE"/><circle cx="-39.29" cy="-19.35" r="1.28" fill="#9CFFCE"/><circle cx="89.64" cy="12.7" r="0.82" fill="#FFE885"/><circle cx="31.76" cy="-15.87" r="1.84" fill="#FFE885"/><path d="M20,-27 L21.4,-23.4 L25,-22 L21.4,-20.6 L20,-17 L18.6,-20.6 L15,-22 L18.6,-23.4 Z" fill="#FFFFFF"/><path d="M-108,10 L-106.88,12.879999999999999 L-104,14 L-106.88,15.120000000000001 L-108,18 L-109.12,15.120000000000001 L-112,14 L-109.12,12.879999999999999 Z" fill="#FFFFFF"/></g>
+        </g>
+        <g clip-path="url(#c-master)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity="0.6" transform="skewX(-20)"/></g></g>
+        <path d="M-118,-32 L-106,-30.8 L-94,-32.8 L-82,-30.8 L-70,-32.8 L-58,-30.8 L-46,-32.8 L-34,-30.8 L-22,-32.8 L-10,-30.8 L2,-32.8 L14,-30.8 L26,-32.8 L38,-30.8 L50,-32.8 L62,-30.8 L74,-32.8 L86,-30.8 L98,-32.8 L110,-30.8 L126,-24 L118,-16 L126,-8 L118,0 L126,8 L118,16 L126,24 L118,32 L106,31 L94,32.8 L82,31 L70,32.8 L58,31 L46,32.8 L34,31 L22,32.8 L10,31 L-2,32.8 L-14,31 L-26,32.8 L-38,31 L-50,32.8 L-62,31 L-74,32.8 L-86,31 L-98,32.8 L-110,31 L-126,24 L-118,16 L-126,8 L-118,0 L-126,-8 L-118,-16 L-126,-24 L-118,-32 Z" fill="none" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="1.5"/>
+        <text class="t-pm" font-size="37" x="-4" y="-7" fill="#141518" transform="rotate(-2)">MASTER</text>
+        <text class="t-pm" font-size="15.5" x="4" y="20" fill="#C92A2A">DO NOT ERASE</text>
+      </g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Master Tape</div><div class="meta"><code>master_tape</code><span class="st st-new">Nouveau</span></div><p class="desc">La bande mère, annotée au marqueur : DO NOT ERASE.</p></td>
+      <td class="c-rar"><span class="pill">Mythic</span></td>
+      <td class="c-fx"><div class="fx-name">Holo pailleté</div><div class="fx-desc">Holographique et pailleté, scintille en continu.</div></td>
+      <td class="c-drop"><div class="pct">0,1&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:0.77%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>308</b></td>
+    </tr></tbody>
+    </table>
+  </div>
+
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Calcul et écarts avec le code</h2>
+    <ul>
+      <li><b>Taux de drop</b> : part de ce sticker parmi tous les stickers permanents tirés. Les 20 taux font 100&#8239;%.</li>
+      <li><b>Fréquence</b> : calculée sur la loi actuelle du POC (<code>rollRandomStickers</code>), soit 0,65 sticker par cassette et 3,25 par booster de 5. Si cette densité change, toutes les fréquences bougent dans la même proportion.</li>
+      <li><b>Dans le code aujourd'hui</b> : le tirage est uniforme sur les 13 stickers du catalogue, saisonniers et prestige compris. Ces poids remplacent ce tirage pour la collection permanente ; saisonniers et prestige restent des pools à part.</li>
+      <li><b>Repris du POC</b> : les 6 visuels et leurs raretés sont inchangés. Seuls Staff Pick (vinyle brillant) et Viral Alert (réfléchissant) gagnent un effet.</li>
+      <li><b>À valider</b> : les taux et les bonus Spools au recyclage avec le game design ; le rendu des effets sur la case 3D avec la scène d'ouverture.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(() => {
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('.stk').forEach((el) => {
+    const set = (e) => {
+      const r = el.getBoundingClientRect();
+      const px = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      const py = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      el.style.setProperty('--px', px.toFixed(3));
+      el.style.setProperty('--py', py.toFixed(3));
+      el.classList.add('is-tilt');
+      el.classList.toggle('tilt-r', px > 0.15);
+    };
+    const reset = () => {
+      el.style.setProperty('--px', '0');
+      el.style.setProperty('--py', '0');
+      el.classList.remove('is-tilt', 'tilt-r');
+    };
+    el.addEventListener('pointermove', set);
+    el.addEventListener('pointerdown', set);
+    el.addEventListener('pointerleave', reset);
+    el.addEventListener('pointercancel', reset);
+  });
+  if (reduce) return;
+  const ld = document.querySelector('.stk[data-id="loading"]');
+  if (!ld) return;
+  const blocks = [...ld.querySelectorAll('.ld-b')];
+  const pct = ld.querySelector('.ld-pct');
+  let step = 7;
+  setInterval(() => {
+    step = (step + 1) % 11;
+    blocks.forEach((b, i) => b.setAttribute('opacity', i < step ? '1' : '0'));
+    pct.textContent = step * 10 + '%';
+  }, 420);
+})();
+</script>

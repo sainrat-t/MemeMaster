@@ -1,0 +1,79 @@
+/* ==========================================================================
+   MemeMasters — Shared Design Tokens (Single Source of Truth)
+   Consumed by Player App UI (Claude), 3D/Opening/Player (Antigravity),
+   Curation Deck (/admin/curation), and 3D Lab (/lab).
+
+   IMPORTANT: Do not rename or remove existing --* variables without
+   coordinating with Lead Tech (Antigravity).
+   ========================================================================== */
+
+:root {
+  /* Hardware surface & ink palette */
+  --bg: #141518;
+  --bg-top: #26282e;
+  --panel: #1f2126;
+  --panel-deep: #0e0f11;
+  --line: #33363d;
+  --text: #e8e6e1;
+  --dim: #a29f97;
+
+  /* Camcorder LCD & status accents */
+  --lcd-bg: #1d2a1b;
+  --lcd-border: #0e150d;
+  --lcd-green: #a8f07a;
+  --lcd-dim: #7fb85c;
+  --rec: #ff453a;
+  --amber: #ffb84d;
+  --yellow: #ffd43b;
+
+  /* Archival paper label & pen ink */
+  --paper: #f2eee2;
+  --ink: #1d3ba8;
+
+  /* Navy caddy / tabbar & aluminum hardware */
+  --navy-deep: #0d1330;
+  --navy: #162044;
+  --navy-mid: #1f2e5c;
+  --navy-line: #2b3b74;
+  --navy-text: #a9b4d8;
+  --red-tab: #d8322a;
+  --alu-top: #ece9e2;
+  --alu-bot: #b9b5ac;
+  --alu-shadow: #6e6b65;
+  --stripe: linear-gradient(90deg, #e8402e 0 33%, #f2902a 33% 66%, #f5c83a 66% 100%);
+
+  /* Official 7-tier rarity palette — synced 1:1 with src/poc/catalog.js & src/api/cardMapper.ts */
+  --rarity-common: #8a8e96;
+  --rarity-common-bg: linear-gradient(90deg, #6f737b 0%, #8a8e96 45%, #6f737b 100%);
+  --rarity-uncommon: #24b46a;
+  --rarity-uncommon-bg: linear-gradient(90deg, #1a8f52 0%, #24b46a 45%, #1a8f52 100%);
+  --rarity-rare: #3d7bff;
+  --rarity-rare-bg: linear-gradient(90deg, #2c5bc9 0%, #3d7bff 45%, #2c5bc9 100%);
+  --rarity-epic: #9352ff;
+  --rarity-epic-bg: linear-gradient(90deg, #6e3fcb 0%, #9b5cff 45%, #6e3fcb 100%);
+  --rarity-legendary: #e7c256;
+  --rarity-legendary-bg: linear-gradient(90deg, #8c6a2e 0%, #f4dc97 45%, #a8823a 70%, #e9cb7e 100%);
+  --rarity-mythic: #ff2e5b;
+  --rarity-mythic-bg: linear-gradient(90deg, #a31036 0%, #ff2e5b 45%, #ff6b9d 75%, #c9184a 100%);
+  --rarity-iconic: #faf8f2;
+  --rarity-iconic-bg: linear-gradient(90deg, #e8d9b5 0%, #ffffff 45%, #ead8a8 100%);
+
+  /* Typography — exact family names required by Three.js Canvas2D CassetteTextures.js */
+  --font-display: 'Michroma', sans-serif;
+  --font-lcd: 'VT323', monospace;
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-marker: 'Permanent Marker', cursive;
+}
+
+/* Global reduced-motion enforcement (OS setting + in-app toggle) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.reduced-motion *, .reduced-motion *::before, .reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}

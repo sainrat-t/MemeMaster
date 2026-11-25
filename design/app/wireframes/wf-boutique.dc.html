@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wireframe — booster shop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Caveat:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F1F1F}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Inter', sans-serif; color: #1F1F1F;">
+  <header style="flex: none; height: 56px; padding: 0 16px 0 4px; display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #E6E6E6;">
+    <a href="wf-accueil.dc.html" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1F1F1F;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <span style="flex: 1; font-size: 17px; font-weight: 700;">Shop</span>
+    <span style="height: 30px; padding: 0 10px; border-radius: 6px; background: #EFEFEF; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;"><span aria-hidden="true" style="width: 8px; height: 8px; background: #1F1F1F; transform: rotate(45deg);"></span>1 240</span>
+  </header>
+
+  <main style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 0 16px;">
+    <section aria-labelledby="wf-shop-free" style="display: flex; flex-direction: column; gap: 8px;">
+      <h2 id="wf-shop-free" style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: #6B6B6B;">FREE</h2>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; border: 1.5px solid #BDBDBD;">
+        <span aria-hidden="true" style="width: 52px; height: 64px; border-radius: 6px; border: 1.5px solid #BDBDBD; background: #F4F4F4;"></span>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 15px; font-weight: 600;">5-pack</span><span style="font-size: 13px; color: #5E5E5E;">2 of 3 ready · next in 02:14</span></span>
+        <a href="wf-ouverture.dc.html" style="height: 40px; padding: 0 14px; border-radius: 8px; background: #1F1F1F; color: #FFFFFF; display: flex; align-items: center; text-decoration: none; font-size: 14px; font-weight: 600;">Eject</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="wf-shop-paid" style="display: flex; flex-direction: column; gap: 8px;">
+      <h2 id="wf-shop-paid" style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: #6B6B6B;">WITH SHARDS</h2>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; border: 1.5px solid #BDBDBD;">
+        <span aria-hidden="true" style="width: 52px; height: 64px; border-radius: 6px; border: 1.5px solid #BDBDBD; background: #F4F4F4;"></span>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 15px; font-weight: 600;">Global 5-pack</span><span style="font-size: 13px; color: #5E5E5E;">All 8 archetypes</span></span>
+        <a href="wf-ouverture.dc.html" style="height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; border: 1.5px solid #1F1F1F; display: flex; align-items: center; gap: 6px; text-decoration: none; font-size: 14px; font-weight: 600;"><span aria-hidden="true" style="width: 7px; height: 7px; background: #1F1F1F; transform: rotate(45deg);"></span>250</a>
+      </div>
+      <span style="font-size: 13px; color: #5E5E5E; margin-top: 4px;">Theme packs · only one archetype</span>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+        <sc-for list="{{themes}}" as="t" hint-placeholder-count="8">
+          <a href="wf-ouverture.dc.html" style="height: 52px; padding: 0 12px; box-sizing: border-box; border-radius: 10px; border: 1.5px solid #BDBDBD; display: flex; align-items: center; justify-content: space-between; text-decoration: none; font-size: 14px; font-weight: 600;">
+            <span>{{t}}</span>
+            <span style="display: flex; align-items: center; gap: 5px; font-size: 13px; color: #5E5E5E;"><span aria-hidden="true" style="width: 6px; height: 6px; background: #5E5E5E; transform: rotate(45deg);"></span>320</span>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 12px; border-radius: 8px; background: #EFEFEF; font-size: 14px;">
+      <span style="font-weight: 600;">Booster fragments</span><span style="color: #5E5E5E;">3 / 5 · from swaps and quests</span>
+    </div>
+
+    <span style="font-family: 'Caveat', cursive; font-size: 19px; line-height: 1.1; color: #2F6FED;">pas d'argent réel en V1 · prix pilotés par game_config</span>
+  </main>
+
+  <nav aria-label="Main" style="flex: none; height: 76px; box-sizing: border-box; padding: 8px 6px 16px 6px; border-top: 1px solid #E0E0E0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #FFFFFF;">
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+      <a href="{{n.href}}" aria-current="{{n.current}}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-decoration: none; color: {{n.fg}}; font-size: 11px; font-weight: 600; letter-spacing: 0.06em;">
+        <span aria-hidden="true" style="width: 22px; height: 22px; box-sizing: border-box; border: {{n.bw}} solid {{n.fg}}; border-radius: 6px;"></span>{{n.label}}
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var ACTIVE = 'HOME';
+    var nav = [['HOME', 'wf-accueil'], ['TAPES', 'wf-caddy'], ['SWAP', 'wf-swap'], ['CLUB', 'wf-club'], ['ME', 'wf-profil']].map(function (n) {
+      var on = n[0] === ACTIVE;
+      return { label: n[0], href: n[1] + '.dc.html', fg: on ? '#1F1F1F' : '#8A8A8A', bw: on ? '2px' : '1.5px', current: on ? 'page' : 'false' };
+    });
+    var themes = ['Humor', 'Gaming', 'Sports', 'Science', 'Animals', 'Music', 'IRL', 'Culture'];
+    return { nav: nav, themes: themes };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home — caddy, charges and quests</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&amp;family=DM+Sans:wght@400;500;700&amp;family=VT323&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#E8E6E1}a:hover{color:#FFFFFF}
+@keyframes hfrattle{0%,86%,100%{transform:rotate(0deg)}88%{transform:rotate(-1.8deg)}90%{transform:rotate(1.6deg)}92%{transform:rotate(-1.2deg)}94%{transform:rotate(0deg)}}
+@keyframes hfglow{0%,100%{opacity:0.35}50%{opacity:0.95}}
+@keyframes hfblink{0%,49%{opacity:1}50%,100%{opacity:0.2}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; background: radial-gradient(115% 58% at 50% 0%, #26282E 0%, #141518 62%); font-family: 'DM Sans', sans-serif; color: #E8E6E1;">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 6px 0 16px;">
+    <div style="display: flex; align-items: center; gap: 4px;">
+      <span style="font-family: 'Michroma', sans-serif; font-size: 13px; letter-spacing: 0.18em;">MEMEMASTERS</span>
+      <button type="button" onClick="{{tapRec}}" aria-label="{{recLabel}}" style="min-width: 44px; height: 44px; padding: 0 4px; border: 0; background: transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; font-family: 'VT323', monospace; font-size: 18px; line-height: 1; color: {{recColor}};"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: {{recDotRadius}}; background: {{recColor}}; box-shadow: 0 0 8px {{recColor}};"></span>{{recText}}</button>
+    </div>
+    <div style="display: flex; align-items: center; gap: 2px;">
+      <a href="hf-boutique.dc.html" aria-label="1240 shards, open the shop" style="display: inline-flex; align-items: center; height: 44px; text-decoration: none;">
+        <span style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 5px; background: #1D2A1B; box-shadow: inset 0 0 0 1px #0E150D, inset 0 2px 5px rgba(0,0,0,0.65); font-family: 'VT323', monospace; font-size: 22px; color: #A8F07A;"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24"><polygon points="12,2 20,9 12,22 4,9" fill="#A8F07A"></polygon></svg>1240</span>
+      </a>
+      <a href="hf-notifs.dc.html" aria-label="Notifications, 3 unread" style="position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;">
+        <span style="width: 34px; height: 34px; border-radius: 7px; background: #1F2126; box-shadow: inset 0 0 0 1px #33363D; display: flex; align-items: center; justify-content: center; color: #E8E6E1;">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg>
+        </span>
+        <span aria-hidden="true" style="position: absolute; right: 2px; top: 3px; min-width: 16px; height: 16px; padding: 0 3px; box-sizing: border-box; border-radius: 8px; background: #FF453A; font-family: 'VT323', monospace; font-size: 15px; line-height: 16px; text-align: center; color: #FFFFFF;">3</span>
+      </a>
+    </div>
+  </header>
+
+  <a href="hf-event.dc.html" style="margin: 6px 16px 0 16px; min-height: 50px; padding: 0 10px 0 8px; border-radius: 10px; background: linear-gradient(90deg, #2A1E06 0%, #1F2126 70%); box-shadow: inset 0 0 0 1px #5A4718; text-decoration: none; display: flex; align-items: center; gap: 10px;">
+    <span style="flex: none; height: 26px; padding: 0 8px; border-radius: 4px; background: linear-gradient(180deg, #F0473B 0%, #C92E24 100%); box-shadow: 0 2px 0 #7A1712; display: flex; align-items: center; gap: 6px; font-family: 'Michroma', sans-serif; font-size: 8px; letter-spacing: 0.14em; color: #FFFFFF;"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #FFFFFF; animation: hfblink 1s steps(1) infinite;"></span>EVENT</span>
+    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px;">
+      <span style="font-family: 'Michroma', sans-serif; font-size: 10px; letter-spacing: 0.1em; color: #F4DC97;">[CREATOR] SERIES</span>
+      <span style="font-family: 'VT323', monospace; font-size: 17px; line-height: 1; color: #E8E6E1;">312/500 NUMBERED</span>
+    </span>
+    <span style="flex: none; height: 28px; padding: 0 8px; border-radius: 4px; background: #1D2A1B; box-shadow: inset 0 0 0 1px #0E150D; display: flex; align-items: center; font-family: 'VT323', monospace; font-size: 19px; color: #A8F07A;">2D 04:12</span>
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A29F97" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+  </a>
+
+  <section aria-label="Your 5-pack caddy, ready to eject" style="position: relative; height: 190px; flex: none;">
+    <div aria-hidden="true" style="position: absolute; left: 110px; right: 110px; bottom: 6px; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,0.75), rgba(0,0,0,0));"></div>
+    <div aria-hidden="true" style="position: absolute; left: 61px; top: 14px; width: 268px; height: 222px; transform: scale(0.74); transform-origin: 50% 0;">
+      <div style="position: relative; width: 268px; height: 222px; transform-origin: 50% 100%; animation: hfrattle 4.2s ease-in-out infinite;">
+        <div style="position: absolute; left: 89px; top: 0; width: 90px; height: 30px; box-sizing: border-box; border: 9px solid #D8322A; border-bottom: 0; border-radius: 7px 7px 0 0;"></div>
+        <div style="position: absolute; left: 0; top: 28px; width: 268px; height: 74px; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, #22305E 0%, #172247 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 3px 0 #0B1129;">
+          <div style="position: absolute; left: 14px; top: 10px; font-family: 'Michroma', sans-serif; font-size: 12px; letter-spacing: 0.12em; color: #E8E6E1;">5-PACK</div>
+          <div style="position: absolute; left: 0; right: 0; top: 30px; height: 7px; background: linear-gradient(90deg, #E8402E 0 33%, #F2902A 33% 66%, #F5C83A 66% 100%);"></div>
+          <div style="position: absolute; left: 22px; right: 22px; top: 44px; height: 22px; border-radius: 3px; background: #0B1129; box-shadow: inset 0 2px 5px rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: space-between; padding: 0 10px; box-sizing: border-box;">
+            <span style="width: 30px; height: 10px; border-radius: 1px; background: #C9CCD3; animation: hfglow 2.4s ease-in-out infinite;"></span>
+            <span style="width: 30px; height: 10px; border-radius: 1px; background: #C9CCD3; animation: hfglow 2.4s ease-in-out 0.3s infinite;"></span>
+            <span style="width: 30px; height: 10px; border-radius: 1px; background: #C9CCD3; animation: hfglow 2.4s ease-in-out 0.6s infinite;"></span>
+            <span style="width: 30px; height: 10px; border-radius: 1px; background: #C9CCD3; animation: hfglow 2.4s ease-in-out 0.9s infinite;"></span>
+            <span style="width: 30px; height: 10px; border-radius: 1px; background: #FFD43B; box-shadow: 0 0 10px #FFD43B; animation: hfglow 2.4s ease-in-out 1.2s infinite;"></span>
+          </div>
+        </div>
+        <div style="position: absolute; left: 8px; top: 104px; width: 252px; height: 118px; border-radius: 2px 2px 6px 6px; background: linear-gradient(180deg, #1B2952 0%, #131C3D 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 14px 24px rgba(0,0,0,0.5);">
+          <div style="position: absolute; left: 16px; right: 16px; top: 30px; bottom: 16px; box-sizing: border-box; border: 2px solid #D8322A; border-radius: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;">
+            <span style="font-family: 'Michroma', sans-serif; font-size: 13px; letter-spacing: 0.1em; color: #E8E6E1;">CASSETTE · 5-PACK</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <a href="wf-ouverture.dc.html" aria-label="Press the latch to eject a 5-pack" style="position: absolute; left: 173px; top: 72px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; text-decoration: none;">
+      <span style="width: 33px; height: 30px; box-sizing: border-box; border-radius: 3px; background: linear-gradient(180deg, #F0473B 0%, #C92E24 100%); box-shadow: 0 2px 0 #7A1712, inset 0 1px 0 rgba(255,255,255,0.3); display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 7px;">
+        <span style="height: 2px; border-radius: 1px; background: #7A1712;"></span>
+        <span style="height: 2px; border-radius: 1px; background: #7A1712;"></span>
+        <span style="height: 2px; border-radius: 1px; background: #7A1712;"></span>
+      </span>
+    </a>
+  </section>
+
+  <div role="status" aria-label="2 of 3 packs ready, next one in 2 hours 14 minutes" style="margin: 0 16px; height: 46px; padding: 0 14px; border-radius: 6px; background: #1D2A1B; box-shadow: inset 0 0 0 1px #0E150D, inset 0 3px 8px rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: space-between; font-family: 'VT323', monospace; color: #A8F07A;">
+    <span style="display: flex; align-items: center; gap: 12px;">
+      <span style="font-size: 27px; letter-spacing: 0.04em;">READY 2/3</span>
+      <span aria-hidden="true" style="display: flex; gap: 4px;">
+        <span style="width: 12px; height: 16px; border-radius: 2px; background: #A8F07A; box-shadow: 0 0 6px rgba(168,240,122,0.6);"></span>
+        <span style="width: 12px; height: 16px; border-radius: 2px; background: #A8F07A; box-shadow: 0 0 6px rgba(168,240,122,0.6);"></span>
+        <span style="width: 12px; height: 16px; border-radius: 2px; box-shadow: inset 0 0 0 1px #4F7A3A;"></span>
+      </span>
+    </span>
+    <span style="font-size: 20px; color: #7FB85C;">NEXT 02:14</span>
+  </div>
+
+  <div style="display: flex; gap: 10px; padding: 12px 16px 0 16px;">
+    <a href="wf-ouverture.dc.html" style="flex: 1; height: 56px; border-radius: 10px; background: linear-gradient(180deg, #ECE9E2 0%, #B9B5AC 100%); box-shadow: 0 4px 0 #6E6B65, inset 0 1px 0 rgba(255,255,255,0.85); color: #141518; text-decoration: none; font-family: 'Michroma', sans-serif; font-size: 12.5px; letter-spacing: 0.13em; display: flex; align-items: center; justify-content: center; gap: 10px;">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><polygon points="12,4 21,14 3,14" fill="#141518"></polygon><rect x="3" y="17" width="18" height="3" fill="#141518"></rect></svg>
+      EJECT A 5-PACK
+    </a>
+    <a href="hf-boutique.dc.html" style="flex: none; width: 92px; height: 56px; border-radius: 10px; background: #172247; box-shadow: inset 0 0 0 1px #2B3B74, 0 4px 0 #0B1129; color: #E8E6E1; text-decoration: none; font-family: 'Michroma', sans-serif; font-size: 9px; letter-spacing: 0.14em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg>
+      SHOP
+    </a>
+  </div>
+
+  <section aria-labelledby="hf-streak" style="margin: 14px 16px 0 16px; padding: 8px 10px 10px 10px; border-radius: 10px; background: #1F2126; box-shadow: inset 0 0 0 1px #33363D; display: flex; flex-direction: column; gap: 6px;">
+    <div style="display: flex; align-items: center; justify-content: space-between;">
+      <h2 id="hf-streak" style="margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 9px; letter-spacing: 0.16em; color: #A29F97;">LOGIN STREAK</h2>
+      <span style="font-family: 'VT323', monospace; font-size: 17px; color: #A8F07A;">DAY 5 · +50 TODAY</span>
+    </div>
+    <ol style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px;">
+      <sc-for list="{{streak}}" as="d" hint-placeholder-count="7">
+        <li aria-label="{{d.aria}}" style="height: 38px; border-radius: 4px; background: {{d.bg}}; box-shadow: {{d.ring}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-family: 'VT323', monospace; line-height: 1; color: {{d.fg}};">
+          <span style="font-size: 13px;">{{d.day}}</span>
+          <span style="font-size: 17px;">{{d.reward}}</span>
+        </li>
+      </sc-for>
+    </ol>
+  </section>
+
+  <section aria-labelledby="hf-log" style="margin: 10px 16px 0 16px; padding: 2px 12px 4px 12px; border-radius: 10px; background: #1F2126; box-shadow: inset 0 0 0 1px #33363D;">
+    <div style="display: flex; align-items: center; justify-content: space-between;">
+      <h2 id="hf-log" style="margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 9px; letter-spacing: 0.16em; color: #A29F97;">TAPE LOG · TODAY</h2>
+      <a href="hf-quetes.dc.html" style="height: 40px; display: flex; align-items: center; gap: 4px; font-family: 'Michroma', sans-serif; font-size: 8.5px; letter-spacing: 0.14em; text-decoration: none; color: #E8E6E1;">SEE ALL<svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></a>
+    </div>
+    <ul style="margin: 0; padding: 0; list-style: none;">
+      <sc-for list="{{quests}}" as="q" hint-placeholder-count="3">
+        <li style="height: 40px; border-top: 1px solid #2A2D34; display: flex; align-items: center; gap: 10px;">
+          <span style="flex: 1; min-width: 0; font-size: 14px; color: {{q.fg}};">{{q.label}}</span>
+          <sc-if value="{{q.open}}" hint-placeholder-val="{{ true }}">
+            <span style="padding: 0 7px; border-radius: 3px; background: #1D2A1B; font-family: 'VT323', monospace; font-size: 19px; color: #A8F07A;">{{q.progress}}</span>
+            <span style="width: 40px; text-align: right; font-family: 'VT323', monospace; font-size: 19px; color: #FFD43B;">{{q.reward}}</span>
+          </sc-if>
+          <sc-if value="{{q.done}}" hint-placeholder-val="{{ false }}">
+            <a href="hf-quetes.dc.html" style="height: 30px; padding: 0 10px; border-radius: 6px; background: #2A2D34; box-shadow: inset 0 0 0 1px #A8F07A, 0 2px 0 #0E0F11; display: flex; align-items: center; gap: 6px; font-family: 'Michroma', sans-serif; font-size: 8.5px; letter-spacing: 0.12em; text-decoration: none; color: #A8F07A;">CLAIM <span style="font-family: 'VT323', monospace; font-size: 18px; letter-spacing: 0; color: #FFD43B;">{{q.reward}}</span></a>
+          </sc-if>
+        </li>
+      </sc-for>
+    </ul>
+  </section>
+
+  <a href="hf-halloffame.dc.html" style="margin: 10px 16px 0 16px; min-height: 44px; padding: 0 10px; border-radius: 10px; background: #0E0F11; box-shadow: inset 0 0 0 1px #33363D; text-decoration: none; display: flex; align-items: center; gap: 10px;">
+    <span aria-hidden="true" style="flex: none; width: 18px; height: 26px; border-radius: 2px; background: linear-gradient(135deg, #F7F4EC 0%, #FFD6E0 25%, #D6ECFF 50%, #EBD9FF 75%, #F7F4EC 100%); box-shadow: 0 0 10px rgba(235,217,255,0.55);"></span>
+    <span style="flex: 1; min-width: 0; font-size: 14px; color: #E8E6E1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span style="font-weight: 700;">@kira</span> pulled an <span style="font-family: 'Michroma', sans-serif; font-size: 10px; letter-spacing: 0.12em;">ICONIC</span></span>
+    <span style="flex: none; font-family: 'VT323', monospace; font-size: 17px; color: #A29F97;">2 MIN AGO</span>
+    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#A29F97" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+  </a>
+
+  <nav aria-label="Main" style="position: relative; margin-top: auto; flex: none; padding: 14px 12px 20px 12px; background: linear-gradient(180deg, #1A2750 0%, #111936 100%); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;">
+    <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #E8402E 0 33%, #F2902A 33% 66%, #F5C83A 66% 100%);"></span>
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+      <a href="{{t.href}}" aria-current="{{t.current}}" style="height: 54px; border-radius: 6px; background: {{t.bg}}; box-shadow: {{t.shadow}}; color: {{t.fg}}; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.icon}}"></path></svg>
+        <span style="font-family: 'Michroma', sans-serif; font-size: 8px; letter-spacing: 0.1em;">{{t.label}}</span>
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var st = this.state || {};
+    var paused = !!st.paused;
+    var ICON = {
+      home: 'M3 11l9-7 9 7v9.5h-6v-6H9v6H3z',
+      tapes: 'M3 6h18v12H3zM8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M16 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+      swap: 'M4 8h15l-3.5-3.5M20 16H5l3.5 3.5',
+      club: 'M9 11a3 3 0 1 0 0-6a3 3 0 0 0 0 6M3 20c.8-3.2 3.2-5 6-5s5.2 1.8 6 5M16 5a3 3 0 0 1 0 6M17.5 15c2 .5 3 2 3.5 5',
+      me: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'
+    };
+    var on = { bg: 'linear-gradient(180deg, #F0473B 0%, #C92E24 100%)', shadow: '0 3px 0 #7A1712', fg: '#FFFFFF', current: 'page' };
+    var off = { bg: 'transparent', shadow: 'inset 0 0 0 1px #2B3B74', fg: '#A9B4D8', current: 'false' };
+    var tabs = [
+      Object.assign({ label: 'HOME', href: 'hf-accueil.dc.html', icon: ICON.home }, on),
+      Object.assign({ label: 'TAPES', href: 'hf-caddy.dc.html', icon: ICON.tapes }, off),
+      Object.assign({ label: 'SWAP', href: 'hf-swap.dc.html', icon: ICON.swap }, off),
+      Object.assign({ label: 'CLUB', href: 'hf-club.dc.html', icon: ICON.club }, off),
+      Object.assign({ label: 'ME', href: 'hf-profil.dc.html', icon: ICON.me }, off)
+    ];
+    var streak = [1, 2, 3, 4, 5, 6, 7].map(function (n) {
+      var done = n < 5, today = n === 5, last = n === 7;
+      return {
+        day: 'D' + n,
+        reward: done ? 'OK' : (last ? '+200' : '+50'),
+        aria: 'Day ' + n + (done ? ', collected' : today ? ', today, +50 shards' : last ? ', +200 shards' : ', +50 shards'),
+        bg: done ? '#1D2A1B' : (last ? 'linear-gradient(180deg, #3A2C0C 0%, #241B07 100%)' : '#0E0F11'),
+        fg: done ? '#7FB85C' : (last ? '#FFD43B' : (today ? '#E8E6E1' : '#A29F97')),
+        ring: today ? 'inset 0 0 0 2px #FFD43B' : (last ? 'inset 0 0 0 1px #5A4718' : 'inset 0 0 0 1px #2A2D34')
+      };
+    });
+    var quests = [
+      { label: 'Open 2 five-packs', progress: '1/2', reward: '+75', open: true, done: false, fg: '#E8E6E1' },
+      { label: 'Play a Gaming tape', progress: '0/1', reward: '+40', open: true, done: false, fg: '#E8E6E1' },
+      { label: 'Recycle a duplicate', progress: '1/1', reward: '+50', open: false, done: true, fg: '#E8E6E1' }
+    ];
+    return {
+      tabs: tabs,
+      streak: streak,
+      quests: quests,
+      recText: paused ? 'PAUSE' : 'REC',
+      recColor: paused ? '#FFB84D' : '#FF453A',
+      recDotRadius: paused ? '1px' : '50%',
+      recLabel: paused ? 'Paused. Tap to resume recording.' : 'Recording',
+      tapRec: () => {
+        var n = (st.taps || 0) + 1;
+        if (paused) { this.setState({ paused: false, taps: 0 }); return; }
+        this.setState(n >= 3 ? { paused: true, taps: 0 } : { taps: n });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

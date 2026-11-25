@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome back — sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&amp;family=DM+Sans:wght@400;500;700&amp;family=VT323&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#E8E6E1}a:hover{color:#FFFFFF}
+@keyframes pcblink{0%,49%{opacity:1}50%,100%{opacity:0.15}}
+@keyframes pcspin{0%{transform:rotate(0deg)}100%{transform:rotate(-360deg)}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; background: radial-gradient(115% 58% at 50% 0%, #26282E 0%, #141518 62%); font-family: 'DM Sans', sans-serif; color: #E8E6E1;">
+
+  <header style="display: flex; align-items: center; padding: 10px 16px 0 6px;">
+    <a href="pc-lancement.dc.html" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;">
+      <span style="width: 34px; height: 34px; border-radius: 7px; background: #1F2126; box-shadow: inset 0 0 0 1px #33363D; display: flex; align-items: center; justify-content: center; color: #E8E6E1;">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+      </span>
+    </a>
+  </header>
+
+  <section aria-hidden="true" style="margin: 26px 16px 0 16px; padding: 18px; border-radius: 12px; background: #1F2126; box-shadow: inset 0 0 0 1px #33363D; display: flex; flex-direction: column; align-items: center; gap: 16px;">
+    <div aria-hidden="true" style="display: flex; gap: 46px;">
+      <span style="width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle, #F2EEE2 0 7px, #2A2D34 8px 15px, #0E0F11 16px 100%); box-shadow: inset 0 0 0 2px #33363D; animation: pcspin 1.6s linear infinite; position: relative;">
+        <span style="position: absolute; left: 25px; top: 6px; width: 4px; height: 10px; border-radius: 2px; background: #33363D;"></span>
+      </span>
+      <span style="width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle, #F2EEE2 0 7px, #2A2D34 8px 15px, #0E0F11 16px 100%); box-shadow: inset 0 0 0 2px #33363D; animation: pcspin 1.6s linear infinite; position: relative;">
+        <span style="position: absolute; left: 25px; top: 6px; width: 4px; height: 10px; border-radius: 2px; background: #33363D;"></span>
+      </span>
+    </div>  </section>
+
+  <div style="display: flex; flex-direction: column; gap: 8px; padding: 26px 16px 0 16px;">
+    <h1 style="margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 17px; letter-spacing: 0.12em;">WELCOME BACK</h1>
+    <p style="margin: 0; font-size: 15px; line-height: 1.45; color: #A29F97;">Sign in with the account your tapes are saved to.</p>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px; padding: 22px 16px 0 16px;">
+    <a href="hf-accueil.dc.html" style="height: 52px; border-radius: 10px; background: #F4F2EC; box-shadow: 0 4px 0 #6E6B65; color: #141518; text-decoration: none; font-size: 16px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 12px;">
+      <span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #141518; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">G</span>
+      Continue with Google
+    </a>
+    <a href="hf-accueil.dc.html" style="height: 52px; border-radius: 10px; background: #172247; box-shadow: inset 0 0 0 1px #2B3B74, 0 4px 0 #0B1129; color: #E8E6E1; text-decoration: none; font-size: 16px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 12px;">
+      <span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #E8E6E1; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">D</span>
+      Continue with Discord
+    </a>  </div>
+
+  <div style="margin-top: auto; padding: 0 16px 18px 16px; display: flex; justify-content: center;">
+    <a href="pc-lancement.dc.html" style="height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 500;">New here? Open your first pack</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

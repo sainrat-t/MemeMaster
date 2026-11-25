@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Tape test — unfold, power on, play</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=DM+Sans:wght@400;500;700&family=VT323&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #141518;
+    --panel: #1F2126;
+    --line: #33363D;
+    --text: #E8E6E1;
+    --dim: #A29F97;
+    --osd: #F4F1D0;
+    --yellow: #FFD43B;
+    --rec: #FF453A;
+    --ink: #1D3BA8;
+    --paper: #F2EEE2;
+    --shell: rgba(61,123,255,0.75);
+    --theme: #C98F00;
+    --unfold: 560ms;
+    --crt-line: 130ms;
+    --crt-open: 170ms;
+    --shell-bg: linear-gradient(160deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 36%), var(--shell);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: 'DM Sans', system-ui, sans-serif; }
+  body { min-height: 100dvh; background: radial-gradient(120% 60% at 50% 0%, #26282E 0%, var(--bg) 60%); }
+  button { font: inherit; color: inherit; }
+
+  .app { max-width: 430px; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; padding: 0 16px; }
+
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding: 20px 0 8px; }
+  .brand { display: flex; flex-direction: column; gap: 2px; }
+  .brand h1 { margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 13px; letter-spacing: 0.18em; }
+  .brand span { white-space: nowrap; font-family: 'VT323', monospace; font-size: 18px; color: var(--rec); display: flex; align-items: center; gap: 6px; }
+  .brand span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--rec); box-shadow: 0 0 8px var(--rec); }
+  .speed { display: flex; padding: 3px; border-radius: 10px; background: #0E0F11; box-shadow: inset 0 0 0 1px var(--line); }
+  .speed button { height: 40px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--dim); font-family: 'Michroma', sans-serif; font-size: 11px; letter-spacing: 0.04em; cursor: pointer; }
+  .speed button[aria-pressed="true"] { background: linear-gradient(180deg, #ECE9E2, #B9B5AC); color: #141518; }
+
+  main.stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 0 8px; }
+
+  /* ---------- the device: two halves hinged in the middle (fold) ---------- */
+  .device {
+    position: relative; width: 268px; height: 491px;
+    transform: translateY(-123px);          /* closed: only the lower half is used, so lift it to stay centred */
+    transition: transform var(--unfold) cubic-bezier(0.3,0.7,0.2,1);
+    touch-action: none;
+  }
+  .device.open { transform: translateY(0); }
+  .device.pressed { transform: translateY(-123px) scale(0.97); transition-duration: 120ms; }
+
+  /* lower half: stays in place */
+  .base { position: absolute; left: 0; top: 245px; width: 268px; height: 246px; border-radius: 4px 4px 14px 14px; background: var(--shell-bg);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3), 0 22px 44px rgba(0,0,0,0.6); }
+  .base .glass { position: absolute; left: 14px; top: 0; width: 240px; height: 194px; background: #050506; }
+  /* Cassette-case hinge: two clear pivot pins on the side walls, at the fold line.
+     The lid's end tabs (ears) wrap around them and turn with the lid. */
+  .pin { position: absolute; z-index: 6; top: 245px; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 35% 32%, rgba(255,255,255,0.95) 0 2px, rgba(225,232,242,0.75) 3px, rgba(150,160,176,0.6) 7px);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.55), 0 1px 3px rgba(0,0,0,0.55); }
+  .pin.l { left: -6px; } .pin.r { right: -6px; }
+  /* the lid's end tabs: flat, pierced where the pin goes through, so they turn around it */
+  .ear { position: absolute; bottom: -15px; width: 14px; height: 32px; border-radius: 4px;
+    background: radial-gradient(circle at 50% 15px, rgba(0,0,0,0.35) 0 4px, rgba(255,255,255,0.6) 4.5px 5.5px, rgba(0,0,0,0) 6px),
+                linear-gradient(90deg, rgba(255,255,255,0.14), rgba(255,255,255,0.4) 45%, rgba(255,255,255,0.1)), var(--shell);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.55); }
+  .ear.l { left: -8px; } .ear.r { right: -8px; }
+  /* lid thickness: clear walls standing on the lid's free edge and sides, seen during the swing */
+  .wall { position: absolute; pointer-events: none;
+    background: linear-gradient(90deg, rgba(255,255,255,0.1), rgba(255,255,255,0.32) 50%, rgba(255,255,255,0.1)), var(--shell);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.55); }
+  .wall.top { left: 0; top: 0; width: 268px; height: 9px; transform-origin: 50% 0; transform: rotateX(90deg); }
+  .wall.side { top: 0; width: 9px; height: 245px; }
+  .wall.side.l { left: 0; transform-origin: 0 50%; transform: rotateY(-90deg); }
+  .wall.side.r { right: 0; transform-origin: 100% 50%; transform: rotateY(90deg); }
+  .strip { position: absolute; left: 14px; top: 204px; width: 240px; height: 30px; padding: 0 10px; border-radius: 3px; background: var(--paper); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .strip .t { font-family: 'Permanent Marker', cursive; font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .strip .c { flex: 0 0 auto; font-family: 'Michroma', sans-serif; font-size: 7px; letter-spacing: 0.1em; color: #4A4D55; }
+
+  /* upper half: the flap. Closed, it is folded down over the base (−180°). It unfolds up to 0°. */
+  .flap { position: absolute; z-index: 3; left: 0; top: 0; width: 268px; height: 245px; transform-origin: 50% 100%;
+    transform: perspective(1200px) rotateX(-180deg); transform-style: preserve-3d; pointer-events: none;
+    transition: transform var(--unfold) cubic-bezier(0.45,0,0.25,1); }
+  /* opening ends with a small snap past flat, like a case lid clicking open */
+  .device.open .flap { transform: perspective(1200px) rotateX(0deg); transition-timing-function: cubic-bezier(0.34,1.32,0.5,1); }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  /* inner side: the top half of the screen */
+  .face.inner { border-radius: 14px 14px 4px 4px; background: var(--shell-bg); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3); visibility: hidden; }
+  .face.inner .glass { position: absolute; left: 14px; top: 12px; width: 240px; height: 233px; background: #050506; }
+  .screw { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #DDD, #555); }
+  .face.inner .screw { top: 8px; } .face.inner .screw.l { left: 8px; } .face.inner .screw.r { right: 8px; }
+  /* outer side: what you see on the closed tape */
+  /* opaque under the tinted plastic, so the base's strip does not ghost through the closed tape */
+  .face.outer { transform: rotateX(180deg); border-radius: 14px;
+    background: linear-gradient(160deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 36%), linear-gradient(var(--shell), var(--shell)), #1A1C22;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.5), inset 0 0 0 4px rgba(255,255,255,0.08), inset 0 2px 0 rgba(255,255,255,0.55); }
+  /* the lid's flange rib near the hinge, with its two short end walls, as on a cassette case */
+  /* the lid's spine: a narrow, clearer band along the hinge, ending on a crease */
+  .spine { position: absolute; left: 0; right: 0; top: 0; height: 26px; border-radius: 14px 14px 0 0;
+    background: linear-gradient(180deg, rgba(255,255,255,0.26), rgba(255,255,255,0.08)); }
+  .rib { position: absolute; left: 10px; right: 10px; top: 26px; height: 3px; border-radius: 2px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.15)); box-shadow: 0 1px 0 rgba(0,0,0,0.3); }
+  .endwall { position: absolute; top: 4px; width: 3px; height: 25px; border-radius: 1px; background: linear-gradient(90deg, rgba(255,255,255,0.15), rgba(255,255,255,0.55), rgba(255,255,255,0.15)); }
+  .endwall.l { left: 10px; } .endwall.r { right: 10px; }
+  /* clear-plastic gloss over the label, so it reads as an insert under the lid */
+  .gloss { position: absolute; inset: 0; border-radius: 14px; pointer-events: none;
+    background: linear-gradient(112deg, rgba(255,255,255,0) 26%, rgba(255,255,255,0.2) 38%, rgba(255,255,255,0.05) 46%, rgba(255,255,255,0) 54%),
+                linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0) 16%); }
+  /* backface-visibility alone is not reliable across browsers: the visible side is also switched at 90° */
+  .flap.inner-side .face.inner { visibility: visible; }
+  .flap.inner-side .face.outer { visibility: hidden; }
+  .label { position: absolute; left: 16px; right: 16px; top: 36px; height: 108px; border-radius: 4px; overflow: hidden; background: var(--paper); box-shadow: 0 1px 2px rgba(0,0,0,0.35); display: flex; flex-direction: column; }
+  .label .head { height: 20px; flex: 0 0 auto; padding: 0 8px; display: flex; align-items: center; justify-content: space-between; background: var(--theme); font-family: 'Michroma', sans-serif; font-size: 7px; letter-spacing: 0.12em; color: #FFF; }
+  .label .body { flex: 1; padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; }
+  .label .title { font-family: 'Permanent Marker', cursive; font-size: 21px; line-height: 1.05; color: var(--ink); transform: rotate(-2deg); }
+  .label .meta { display: flex; justify-content: space-between; align-items: baseline; }
+  .label .meta .by { font-size: 11px; font-weight: 700; color: #4A4D55; }
+  .label .meta .dur { font-family: 'Permanent Marker', cursive; font-size: 14px; color: var(--ink); }
+  .window { position: absolute; left: 40px; right: 40px; top: 152px; height: 52px; border-radius: 8px; background: rgba(10,10,12,0.88); box-shadow: inset 0 2px 6px rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: space-around; }
+  .reel { width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; }
+  .reel .tapepack { border-radius: 50%; background: #3B2A20; display: flex; align-items: center; justify-content: center; transition: width 600ms ease, height 600ms ease; }
+  .reel svg { display: block; }
+  .device.spinning .reel svg { animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .face.outer .screw { bottom: 8px; } .face.outer .screw.l { left: 8px; } .face.outer .screw.r { right: 8px; }
+  .band-bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 32px; padding: 0 22px; border-radius: 0 0 14px 14px; background: rgba(0,0,0,0.28); display: flex; align-items: center; justify-content: space-between; }
+  .band-bottom .r { font-family: 'Michroma', sans-serif; font-size: 8px; letter-spacing: 0.16em; color: rgba(255,255,255,0.9); }
+  .band-bottom .tab { width: 22px; height: 12px; border-radius: 2px; background: var(--rec); transition: background 300ms; }
+  .device.watched .band-bottom .tab { background: #6E6B65; }
+
+  .open-btn { position: absolute; z-index: 5; left: 0; top: 245px; width: 268px; height: 246px; border: 0; border-radius: 14px; background: transparent; cursor: pointer; }
+  .open-btn:focus-visible { outline: 3px solid var(--yellow); outline-offset: 4px; }
+  .device.open .open-btn { display: none; }
+
+  /* ---------- the screen: one flat layer over both halves, shown only once the flap is flat ---------- */
+  .screen { position: absolute; z-index: 4; left: 14px; top: 12px; width: 240px; height: 427px; overflow: hidden; background: #050506; visibility: hidden; font-family: 'VT323', monospace; color: var(--osd); text-shadow: 0 0 4px rgba(244,241,208,0.6); }
+  .screen.visible { visibility: visible; }
+  .video { position: absolute; inset: 0; opacity: 0; transition: opacity 250ms ease-out; }
+  /* Slight crop: pushes YouTube's own title bar and logo outside the screen. */
+  .video iframe { position: absolute; left: -28px; top: -50px; width: 296px !important; height: 527px !important; border: 0; pointer-events: none; display: block; }
+  .video.on { opacity: 1; }
+  .thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; filter: saturate(0.75) contrast(1.1); transition: opacity 250ms ease-out; }
+  .thumb.on { opacity: 1; animation: jitter 180ms steps(2) infinite; }
+  @keyframes jitter { 0% { transform: translateX(0); } 50% { transform: translateX(-3px); } 100% { transform: translateX(2px); } }
+  .tracking { position: absolute; inset: 0; opacity: 0; transition: opacity 250ms ease-out; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 3px); }
+  .tracking.on { opacity: 1; }
+  .band { position: absolute; left: -10%; right: -10%; height: 16px; top: -20px;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,0.6) 0 2px, rgba(0,0,0,0.35) 2px 5px, rgba(255,255,255,0.22) 5px 9px);
+    animation: roll 1.4s linear infinite; }
+  .band.b2 { height: 7px; animation-duration: 0.9s; animation-delay: -0.4s; opacity: 0.7; }
+  .band.b3 { height: 24px; animation-duration: 2.1s; animation-delay: -1.2s; opacity: 0.5; }
+  @keyframes roll { from { top: -30px; } to { top: 110%; } }
+  .track-label { position: absolute; left: 0; right: 0; bottom: 70px; text-align: center; font-size: 22px; }
+  .blue { position: absolute; inset: 0; background: #1F3FD6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; opacity: 0; text-shadow: none; }
+  .blue.on { opacity: 1; }
+  .blue .big { font-size: 34px; line-height: 1; }
+  .blue .small { font-size: 21px; opacity: 0.85; }
+  .osd { position: absolute; inset: 0; opacity: 0; transition: opacity 250ms ease-out; pointer-events: none; }
+  .osd.on { opacity: 1; }
+  .sound { position: absolute; right: 14px; bottom: 12px; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(244,241,208,0.6); border-radius: 4px; background: rgba(0,0,0,0.45); color: var(--osd); display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; }
+  .panel { position: absolute; left: 14px; right: 14px; top: 96px; padding: 12px; background: rgba(5,5,6,0.86); border: 1px solid rgba(244,241,208,0.45); display: none; flex-direction: column; gap: 6px; font-size: 20px; }
+  .panel.on { display: flex; }
+  .panel .row { display: flex; justify-content: space-between; line-height: 1.1; }
+  .panel .row span:first-child { opacity: 0.75; }
+  .panel h2 { margin: 0; font-weight: 400; font-size: 20px; color: var(--yellow); }
+  .panel a { margin-top: 6px; min-height: 40px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--osd); color: var(--osd); text-decoration: none; }
+  .panel .by { font-family: 'DM Sans', sans-serif; font-size: 11px; text-shadow: none; color: rgba(244,241,208,0.75); }
+  .crt { position: absolute; inset: 0; background: #050506; opacity: 0; pointer-events: none; transition: background-color var(--crt-open) ease-in; }
+  .crt .beam { position: absolute; left: 50%; top: 50%; width: 0; height: 2px; transform: translate(-50%, -50%); background: var(--osd); box-shadow: 0 0 14px 3px rgba(244,241,208,0.85);
+    transition: width var(--crt-line) ease-out, height var(--crt-open) ease-in, opacity var(--crt-open) ease-in; }
+  .crt.black { opacity: 1; }
+  .crt.line { opacity: 1; } .crt.line .beam { width: 100%; }
+  .crt.reveal { opacity: 1; background-color: transparent; } .crt.reveal .beam { width: 100%; height: 100%; opacity: 0; }
+  .crt.off1 { opacity: 1; transition: none; } .crt.off1 .beam { width: 100%; height: 2px; opacity: 1; transition: height 120ms ease-in; }
+  .crt.off2 { opacity: 1; } .crt.off2 .beam { width: 0; height: 2px; opacity: 1; transition: width 110ms ease-in; }
+
+  .hint { position: absolute; left: -40px; right: -40px; top: 507px; margin: 0; text-align: center; font-size: 14px; color: var(--dim); transition: opacity 200ms; }
+  .hint strong { color: var(--text); font-weight: 500; }
+  .device.open .hint { opacity: 0; }
+
+  footer { padding: 6px 0 22px; display: flex; flex-direction: column; gap: 14px; }
+  .controls { display: flex; gap: 12px; visibility: hidden; opacity: 0; transition: opacity 200ms; }
+  .controls.on { visibility: visible; opacity: 1; }
+  .controls button { flex: 1; height: 50px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #ECE9E2, #B9B5AC); box-shadow: 0 4px 0 #6E6B65; color: #141518; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Michroma', sans-serif; font-size: 11px; letter-spacing: 0.12em; cursor: pointer; }
+  .controls button[aria-pressed="true"] { box-shadow: 0 1px 0 #6E6B65; transform: translateY(3px); }
+  form.load { display: flex; gap: 8px; align-items: flex-end; }
+  form.load label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); }
+  form.load input { height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: #0E0F11; color: var(--text); font: 14px 'DM Sans', sans-serif; }
+  form.load input:focus-visible { outline: 2px solid var(--yellow); outline-offset: 1px; }
+  form.load button { height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); font-family: 'Michroma', sans-serif; font-size: 11px; letter-spacing: 0.1em; cursor: pointer; }
+  .status { min-height: 18px; font-size: 12px; color: var(--dim); }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root { --unfold: 1ms; --crt-line: 1ms; --crt-open: 1ms; }
+    .thumb.on, .band, .device.spinning .reel svg { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>TAPE TEST</h1>
+      <span>UNFOLD · POWER ON · PLAY</span>
+    </div>
+    <div class="speed" role="group" aria-label="Opening speed">
+      <button type="button" id="speedBooster" aria-pressed="true">BOOSTER</button>
+      <button type="button" id="speedCollection" aria-pressed="false">COLLECTION</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="device" id="device">
+
+      <div class="base" aria-hidden="true">
+        <div class="glass"></div>
+        <div class="strip"><span class="t" id="stripTitle">mj we gotta go</span><span class="c" id="stripCode">R · HUMOR</span></div>
+      </div>
+
+      <div class="flap" id="flap" aria-hidden="true">
+        <span class="ear l"></span><span class="ear r"></span>
+        <span class="wall top"></span><span class="wall side l"></span><span class="wall side r"></span>
+        <div class="face inner">
+          <span class="screw l"></span><span class="screw r"></span>
+          <div class="glass"></div>
+        </div>
+        <div class="face outer">
+          <div class="spine"></div>
+          <span class="endwall l"></span><span class="endwall r"></span>
+          <div class="rib"></div>
+          <div class="label">
+            <div class="head"><span id="labelNum">MM-DV · #0731</span><span id="labelTheme">HUMOR</span></div>
+            <div class="body">
+              <span class="title" id="labelTitle">mj we gotta go</span>
+              <div class="meta"><span class="by" id="labelBy">@SidequestTre</span><span class="dur" id="labelDur">0:41</span></div>
+            </div>
+          </div>
+          <div class="window">
+            <div class="reel"><div class="tapepack" id="reelL" style="width:42px;height:42px;"><svg width="18" height="18" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#E8E6E1"></circle><circle cx="11" cy="11" r="3.5" fill="#141518"></circle><path d="M11 2v4M11 16v4M2 11h4M16 11h4" stroke="#141518" stroke-width="2.4"></path></svg></div></div>
+            <div class="reel"><div class="tapepack" id="reelR" style="width:24px;height:24px;"><svg width="18" height="18" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#E8E6E1"></circle><circle cx="11" cy="11" r="3.5" fill="#141518"></circle><path d="M11 2v4M11 16v4M2 11h4M16 11h4" stroke="#141518" stroke-width="2.4"></path></svg></div></div>
+          </div>
+          <span class="screw l"></span><span class="screw r"></span>
+          <div class="band-bottom"><span class="r" id="labelRarity">RARE</span><span class="tab"></span></div>
+          <div class="gloss"></div>
+        </div>
+      </div>
+      <span class="pin l" aria-hidden="true"></span><span class="pin r" aria-hidden="true"></span>
+
+      <div class="screen" id="screen">
+        <div class="video" id="video"><div id="player"></div></div>
+        <img class="thumb" id="thumb" alt="" src="https://i.ytimg.com/vi/RhDK9qe1TWs/hqdefault.jpg">
+        <div class="tracking" id="tracking" aria-hidden="true">
+          <div class="band"></div><div class="band b2"></div><div class="band b3"></div>
+          <div class="track-label">TRACKING</div>
+        </div>
+        <div class="blue" id="blue" aria-hidden="true">
+          <span class="big" id="blueNum">TAPE #0731</span>
+          <span class="small" id="blueRarity">RARE · HUMOR</span>
+        </div>
+        <div class="osd" id="osd">
+          <button type="button" class="sound" id="sound" aria-label="Mute">
+            <svg id="iconMuted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M11 5 6 9H3v6h3l5 4z"></path><path d="M22 9l-6 6"></path><path d="M16 9l6 6"></path></svg>
+            <svg id="iconSound" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.5 5.5a9 9 0 0 1 0 13"></path></svg>
+          </button>
+        </div>
+        <div class="panel" id="panel" aria-live="polite">
+          <h2>DISPLAY</h2>
+          <div class="row"><span>VIEWS</span><span id="pViews">6,950,037</span></div>
+          <div class="row"><span>LENGTH</span><span id="pLength">0:41</span></div>
+          <div class="row"><span>UPLOADED</span><span id="pDate">AUG 22 2026</span></div>
+          <div class="row"><span>RARITY</span><span id="pRarity">RARE</span></div>
+          <a id="pLink" href="https://www.youtube.com/shorts/RhDK9qe1TWs" target="_blank" rel="noopener">WATCH ON YOUTUBE <span aria-hidden="true">›</span></a>
+          <span class="by" id="pBy">by @SidequestTre</span>
+        </div>
+        <div class="crt" id="crt" aria-hidden="true"><div class="beam"></div></div>
+      </div>
+
+      <button type="button" class="open-btn" id="openBtn" aria-label="Play tape: mj we gotta go, rare"></button>
+      <p class="hint" id="hint"><strong>Tap the tape</strong> to unfold it.<br>Swipe down on the screen, or press Eject, to fold it back.</p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="controls" id="controls">
+      <button type="button" id="displayBtn" aria-pressed="false">DISPLAY</button>
+      <button type="button" id="ejectBtn"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><polygon points="12,4 21,14 3,14" fill="#141518"></polygon><rect x="3" y="17" width="18" height="3" fill="#141518"></rect></svg>EJECT</button>
+    </div>
+    <form class="load" id="loadForm">
+      <label for="urlInput">Try another Short
+        <input id="urlInput" type="url" inputmode="url" placeholder="https://youtube.com/shorts/…" autocomplete="off">
+      </label>
+      <button type="submit">LOAD</button>
+    </form>
+    <div class="status" id="status" role="status"></div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const device = $('device'), flap = $('flap'), screen = $('screen'), crt = $('crt'), blue = $('blue');
+  const tracking = $('tracking'), thumb = $('thumb'), video = $('video'), osd = $('osd'), panel = $('panel');
+  const controls = $('controls'), soundBtn = $('sound'), statusEl = $('status');
+
+  const SHELLS = {
+    common: 'rgba(120,124,132,0.82)', uncommon: 'rgba(214,219,226,0.5)', rare: 'rgba(61,123,255,0.75)',
+    super_rare: 'rgba(155,92,255,0.74)', ultra_rare: 'rgba(255,59,92,0.75)', legendary: 'rgba(214,170,70,0.9)', unknown: 'rgba(120,124,132,0.82)'
+  };
+  const RARITY_NAME = { common: 'COMMON', uncommon: 'UNCOMMON', rare: 'RARE', super_rare: 'SUPER RARE', ultra_rare: 'ULTRA RARE', legendary: 'LEGENDARY', unknown: 'UNRATED' };
+  const RARITY_CODE = { common: 'C', uncommon: 'UC', rare: 'R', super_rare: 'SR', ultra_rare: 'UR', legendary: 'L', unknown: '?' };
+  // Provisional view thresholds from SPEC_V1 §2.3.
+  function rarityFromViews(v) {
+    if (v == null) return 'unknown';
+    if (v >= 75e6) return 'legendary';
+    if (v >= 25e6) return 'ultra_rare';
+    if (v >= 8e6) return 'super_rare';
+    if (v >= 2e6) return 'rare';
+    if (v >= 5e5) return 'uncommon';
+    return 'common';
+  }
+
+  // Default tape: the Short provided for the test (metadata read from its public page on 21 Nov 2026).
+  let current = {
+    id: 'RhDK9qe1TWs', title: 'mj we gotta go', creator: '@SidequestTre', duration: '0:41',
+    date: 'AUG 22 2026', views: 6950037, theme: 'HUMOR', num: '0731'
+  };
+
+  // unfold: flap swing; chrome: how long tracking keeps covering the video after it starts,
+  // while YouTube's own start-up overlay fades.
+  const SPEEDS = {
+    booster:    { unfold: 560, line: 130, open: 170, blue: 320, minTrack: 500, chrome: 2400 },
+    collection: { unfold: 340, line: 80,  open: 110, blue: 0,   minTrack: 200, chrome: 2000 }
+  };
+  let speed = 'booster';
+  let state = 'closed';          // closed | opening | tracking | playing | closing
+  let player = null, playing = false, muted = false, trackingStart = 0, revealTimer = 0, playingAt = 0, soundFallback = 0;
+  let apiReady = false, pendingCreate = null;
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  function setSpeedVars() {
+    const t = SPEEDS[speed];
+    const root = document.documentElement.style;
+    root.setProperty('--unfold', t.unfold + 'ms');
+    root.setProperty('--crt-line', t.line + 'ms');
+    root.setProperty('--crt-open', t.open + 'ms');
+  }
+
+  function render() {
+    const r = rarityFromViews(current.views);
+    document.documentElement.style.setProperty('--shell', SHELLS[r]);
+    $('labelTitle').textContent = current.title;
+    $('stripTitle').textContent = current.title;
+    $('labelBy').textContent = current.creator;
+    $('labelDur').textContent = current.duration;
+    $('labelNum').textContent = 'MM-DV · #' + current.num;
+    $('labelTheme').textContent = current.theme;
+    $('labelRarity').textContent = RARITY_NAME[r];
+    $('stripCode').textContent = RARITY_CODE[r] + ' · ' + current.theme;
+    $('blueNum').textContent = 'TAPE #' + current.num;
+    $('blueRarity').textContent = RARITY_NAME[r] + ' · ' + current.theme;
+    $('pViews').textContent = current.views != null ? current.views.toLocaleString('en-US') : '—';
+    $('pLength').textContent = current.duration;
+    $('pDate').textContent = current.date || '—';
+    $('pRarity').textContent = RARITY_NAME[r];
+    $('pLink').href = 'https://www.youtube.com/shorts/' + current.id;
+    $('pBy').textContent = 'by ' + current.creator;
+    $('openBtn').setAttribute('aria-label', 'Play tape: ' + current.title + ', ' + RARITY_NAME[r].toLowerCase());
+    thumb.src = 'https://i.ytimg.com/vi/' + current.id + '/hqdefault.jpg';
+  }
+
+  // ---------- YouTube player ----------
+  window.onYouTubeIframeAPIReady = function () {
+    apiReady = true;
+    if (pendingCreate) { const id = pendingCreate; pendingCreate = null; createPlayer(id); }
+  };
+  function createPlayer(id) {
+    if (!apiReady) { pendingCreate = id; return; }
+    playing = false;
+    player = new YT.Player('player', {
+      width: 240, height: 427, videoId: id,
+      // No loop/playlist params: a one-video playlist makes YouTube draw previous/next buttons. Looping is done by hand below.
+      playerVars: { autoplay: 1, mute: muted ? 1 : 0, playsinline: 1, controls: 0, rel: 0, fs: 0, iv_load_policy: 3, disablekb: 1, modestbranding: 1, origin: location.origin },
+      events: {
+        onReady: (e) => {
+          // Sound on by default: the tap on the tape counts as the user gesture.
+          if (muted) e.target.mute(); else { e.target.unMute(); e.target.setVolume(100); }
+          e.target.playVideo();
+          // If the browser refuses autoplay with sound, fall back to muted so the video still starts.
+          clearTimeout(soundFallback);
+          soundFallback = setTimeout(() => {
+            if (!playing && player === e.target) {
+              muted = true; e.target.mute(); e.target.playVideo(); updateSoundIcon();
+              statusEl.textContent = 'The browser blocked sound on autoplay: tap the speaker to turn it on.';
+            }
+          }, 1500);
+        },
+        onStateChange: (e) => {
+          if (e.data === YT.PlayerState.PLAYING) onPlaying();
+          if (e.data === YT.PlayerState.ENDED) { e.target.seekTo(0, true); e.target.playVideo(); }
+        },
+        onError: () => { statusEl.textContent = 'This video cannot be embedded. The thumbnail stays on screen.'; }
+      }
+    });
+  }
+  function destroyPlayer() {
+    clearTimeout(soundFallback);
+    if (player && player.destroy) { try { player.destroy(); } catch (e) {} }
+    player = null; playing = false; pendingCreate = null;
+    video.innerHTML = '<div id="player"></div>';
+    video.classList.remove('on');
+  }
+  function onPlaying() {
+    if (!playing) playingAt = performance.now();
+    playing = true;
+    if (state === 'tracking') scheduleReveal();
+  }
+  function scheduleReveal() {
+    clearTimeout(revealTimer);
+    const t = SPEEDS[speed], now = performance.now();
+    const left = Math.max(0, trackingStart + t.minTrack - now, playingAt + t.chrome - now);
+    revealTimer = setTimeout(reveal, left);
+  }
+
+  // ---------- sequence: unfold, power on, play ----------
+  async function openTape() {
+    if (state !== 'closed') return;
+    state = 'opening';
+    statusEl.textContent = '';
+    setSpeedVars();
+    const t = SPEEDS[speed];
+    createPlayer(current.id);               // start loading right away; the screen layer is still hidden
+    device.classList.add('spinning');
+    device.classList.add('open');           // the flap unfolds upward and the device recentres
+    // The snap curve reaches 90° at about 15% of the duration (cubic-bezier(0.34,1.32,0.5,1)).
+    await wait(t.unfold * 0.15);
+    flap.classList.add('inner-side');       // past 90°: the inner side (top half of the screen) now faces us
+    device.classList.remove('spinning');
+    await wait(t.unfold * 0.85);
+    screen.classList.add('visible');        // flap is flat: one flat screen layer spans both halves
+    crt.className = 'crt black';
+    await wait(30);
+    crt.className = 'crt line';             // power on: a white line opens
+    await wait(t.line);
+    if (t.blue) blue.classList.add('on'); else { thumb.classList.add('on'); tracking.classList.add('on'); }
+    crt.className = 'crt reveal';           // the line opens to the full screen
+    await wait(t.open);
+    if (t.blue) {
+      await wait(t.blue);                   // blue screen: tape number and rarity
+      thumb.classList.add('on'); tracking.classList.add('on');
+      blue.classList.remove('on');
+    }
+    state = 'tracking';                     // tracking lasts as long as the video takes to load
+    trackingStart = performance.now();
+    if (playing) scheduleReveal();
+  }
+
+  function reveal() {
+    if (state !== 'tracking') return;
+    state = 'playing';
+    video.classList.add('on');
+    thumb.classList.remove('on');
+    tracking.classList.remove('on');
+    osd.classList.add('on');
+    controls.classList.add('on');
+    updateSoundIcon();
+  }
+
+  async function eject() {
+    if (state !== 'playing' && state !== 'tracking') return;
+    state = 'closing';
+    clearTimeout(revealTimer);
+    const t = SPEEDS[speed];
+    panel.classList.remove('on'); $('displayBtn').setAttribute('aria-pressed', 'false');
+    controls.classList.remove('on');
+    osd.classList.remove('on');
+    crt.className = 'crt off1';             // the picture collapses to a line
+    await wait(130);
+    crt.className = 'crt off2';             // then to a dot
+    await wait(120);
+    destroyPlayer();                        // free the iframe as soon as it is hidden
+    thumb.classList.remove('on'); tracking.classList.remove('on'); blue.classList.remove('on');
+    screen.classList.remove('visible');     // the black glass of both halves shows underneath
+    crt.className = 'crt';
+    device.classList.remove('open');        // the flap folds back down over the base
+    // The closing curve (cubic-bezier(0.45,0,0.25,1)) reaches 90° at about 39% of the duration.
+    await wait(t.unfold * 0.39);
+    flap.classList.remove('inner-side');    // past 90°: the label side faces us again
+    await wait(t.unfold * 0.61);
+    device.classList.add('watched');        // tab turns grey, tape has moved to the right reel
+    $('reelL').style.width = '24px'; $('reelL').style.height = '24px';
+    $('reelR').style.width = '42px'; $('reelR').style.height = '42px';
+    $('hint').innerHTML = '<strong>Tap the tape</strong> to play it again.<br>The tab is grey and the tape has moved to the right reel: watched.';
+    muted = false; updateSoundIcon();       // next tape starts with sound again
+    state = 'closed';
+  }
+
+  function updateSoundIcon() {
+    $('iconMuted').style.display = muted ? '' : 'none';
+    $('iconSound').style.display = muted ? 'none' : '';
+    soundBtn.setAttribute('aria-label', muted ? 'Turn sound on' : 'Mute');
+  }
+
+  // ---------- inputs ----------
+  $('openBtn').addEventListener('click', openTape);
+  $('openBtn').addEventListener('pointerdown', () => { if (state === 'closed') device.classList.add('pressed'); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => $('openBtn').addEventListener(ev, () => device.classList.remove('pressed')));
+  $('ejectBtn').addEventListener('click', eject);
+  $('displayBtn').addEventListener('click', () => {
+    if (state !== 'playing') return;
+    const on = !panel.classList.contains('on');
+    panel.classList.toggle('on', on);
+    $('displayBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  soundBtn.addEventListener('click', () => {
+    if (!player) return;
+    muted = !muted;
+    if (muted) player.mute(); else { player.unMute(); player.setVolume(100); }
+    updateSoundIcon();
+    statusEl.textContent = '';
+  });
+  // swipe down on the open device to fold it back
+  let startY = null;
+  device.addEventListener('pointerdown', (e) => { if (state === 'playing' && !e.target.closest('button,a')) startY = e.clientY; });
+  device.addEventListener('pointermove', (e) => { if (startY != null && e.clientY - startY > 90) { startY = null; eject(); } });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => device.addEventListener(ev, () => { startY = null; }));
+
+  function setSpeed(s) {
+    speed = s;
+    $('speedBooster').setAttribute('aria-pressed', s === 'booster' ? 'true' : 'false');
+    $('speedCollection').setAttribute('aria-pressed', s === 'collection' ? 'true' : 'false');
+  }
+  $('speedBooster').addEventListener('click', () => setSpeed('booster'));
+  $('speedCollection').addEventListener('click', () => setSpeed('collection'));
+
+  function parseId(url) {
+    const m = String(url).match(/(?:shorts\/|[?&]v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : (/^[A-Za-z0-9_-]{11}$/.test(url.trim()) ? url.trim() : null);
+  }
+  $('loadForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (state !== 'closed') { statusEl.textContent = 'Eject the tape first.'; return; }
+    const id = parseId($('urlInput').value);
+    if (!id) { statusEl.textContent = 'That does not look like a YouTube Short link.'; return; }
+    statusEl.textContent = 'Loading…';
+    let title = 'untitled tape', creator = '@unknown';
+    try {
+      const res = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/shorts/' + id));
+      if (!res.ok) throw new Error('oembed ' + res.status);
+      const data = await res.json();
+      title = String(data.title || title).toLowerCase();
+      const handle = String(data.author_url || '').match(/@[^/?#]+/);
+      creator = handle ? handle[0] : '@' + String(data.author_name || 'unknown').trim();
+    } catch (err) {
+      statusEl.textContent = 'Could not read this video’s details; it may not be embeddable.';
+    }
+    current = { id: id, title: title, creator: creator, duration: '--', date: '', views: null, theme: 'SHORT', num: String(Math.floor(1000 + Math.random() * 8999)) };
+    device.classList.remove('watched');
+    $('reelL').style.width = '42px'; $('reelL').style.height = '42px';
+    $('reelR').style.width = '24px'; $('reelR').style.height = '24px';
+    $('hint').innerHTML = '<strong>Tap the tape</strong> to unfold it.<br>Views and date come from our catalog, so they are blank for a pasted link.';
+    render();
+    if (statusEl.textContent === 'Loading…') statusEl.textContent = 'New tape loaded.';
+  });
+
+  render();
+  setSpeedVars();
+  updateSoundIcon();
+  const s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>

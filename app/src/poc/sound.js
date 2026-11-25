@@ -1,0 +1,1119 @@
+/**
+ * Procedural Web Audio API Foley Synthesizer
+ * Tactile 90s camcorder hardware clicks, plastic jewel-case snaps, reel spin,
+ * CRT power-on hum & rarity chimes — zero external audio dependencies.
+ */
+
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+    this._walkoutBus = null;
+  }
+
+  _ensure() {
+    if (!this.enabled) return null;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  setEnabled(val) {
+    this.enabled = Boolean(val);
+  }
+
+  /** Short plastic micro-switch click */
+  click(pitch = 1.0) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1100 * pitch, now);
+    osc.frequency.exponentialRampToValueAtTime(220 * pitch, now + 0.032);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.042);
+  }
+
+  /** Crisp polycarbonate latch release */
+  latchPop() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Mechanical transient burst
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.055), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.01));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2400, now);
+    filter.Q.setValueAtTime(2.2, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+    noise.connect(filter).connect(gain).connect(ctx.destination);
+    noise.start(now);
+
+    // Body resonance thump
+    const thump = ctx.createOscillator();
+    const tGain = ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(240, now);
+    thump.frequency.exponentialRampToValueAtTime(75, now + 0.09);
+    tGain.gain.setValueAtTime(0.22, now);
+    tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+    thump.connect(tGain).connect(ctx.destination);
+    thump.start(now);
+    thump.stop(now + 0.1);
+  }
+
+  /** Staggered cassette pop-out chime during booster unboxing */
+  tapePop(index = 0, rarityRank = 0) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const baseFreqs = [330, 392, 440, 523.25, 659.25];
+    const freq = baseFreqs[index % baseFreqs.length] * (1 + rarityRank * 0.05);
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = rarityRank >= 3 ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(freq * 0.85, now);
+    osc.frequency.exponentialRampToValueAtTime(freq, now + 0.06);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.24);
+  }
+
+  /** Celebratory chord when booster opens (scaled by best rarity) */
+  revealChord(rarityRank = 2, isGodPack = false) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = isGodPack
+      ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+      : rarityRank >= 4
+        ? [440, 554.37, 659.25, 880]
+        : rarityRank >= 2
+          ? [392, 493.88, 587.33]
+          : [330, 392, 493.88];
+
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = isGodPack ? 'sawtooth' : 'triangle';
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(isGodPack ? 2800 : 1900, now + i * 0.05);
+
+      const start = now + i * 0.055;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.085, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.72);
+
+      osc.connect(filter).connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.76);
+    });
+  }
+
+  /** Rising analog tension hum before a standard booster transmutes into a Gold God Pack */
+  godPackCharge() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc2.type = 'triangle';
+    osc.frequency.setValueAtTime(110, now);
+    osc.frequency.exponentialRampToValueAtTime(330, now + 0.56);
+    osc2.frequency.setValueAtTime(220, now);
+    osc2.frequency.exponentialRampToValueAtTime(659.25, now + 0.56);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(420, now);
+    filter.frequency.exponentialRampToValueAtTime(2600, now + 0.56);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.09, now + 0.48);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+    osc.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 0.62);
+    osc2.stop(now + 0.62);
+  }
+
+  /** Heavy 24K gold vault impact + luminous arpeggio when the God Pack case materializes */
+  godPackTransmute() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Deep sub-bass impact
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(145, now);
+    sub.frequency.exponentialRampToValueAtTime(44, now + 0.28);
+    subGain.gain.setValueAtTime(0.28, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+    sub.connect(subGain).connect(ctx.destination);
+    sub.start(now);
+    sub.stop(now + 0.36);
+
+    // Metallic gold shimmer arpeggio
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = i % 2 === 0 ? 'triangle' : 'sawtooth';
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(3200, now);
+
+      const start = now + i * 0.048;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.075, start + 0.022);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.92);
+
+      osc.connect(filter).connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.96);
+    });
+  }
+
+  /** Jewel-case lid swing open + mechanical stop snap */
+  lidOpen() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.click(1.25);
+    setTimeout(() => this.click(0.82), 260);
+
+    // Subtle plastic hinge friction whisper
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.24);
+    gain.gain.setValueAtTime(0.04, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  }
+
+  /** Jewel-case lid closing snap */
+  lidClose() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    this.latchPop();
+  }
+
+  /** Smooth plastic cassette sliding out of / into its Norelco jewel case */
+  tapeSlide(out = true) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(out ? 210 : 420, now);
+    osc.frequency.exponentialRampToValueAtTime(out ? 460 : 190, now + 0.16);
+    gain.gain.setValueAtTime(0.055, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.19);
+  }
+
+  /** Subtle whoosh when the extracted cassette flips 180° to its screen side */
+  tapeFlip() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(280, now);
+    osc.frequency.exponentialRampToValueAtTime(620, now + 0.12);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.24);
+    gain.gain.setValueAtTime(0.045, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  }
+
+  /** 90s CRT tube warm-up high-pitch sweep */
+  crtPowerOn() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(2400, now + 0.14);
+    gain.gain.setValueAtTime(0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.24);
+  }
+
+  /** CRT power-off collapse blip */
+  crtPowerOff() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1400, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.16);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+
+  /** Shards reward arpeggio */
+  shardsGain() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [587.33, 880, 1174.66].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const t = now + i * 0.055;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.09, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.2);
+    });
+  }
+
+  /** Cassette motor over-torque whine + plastic shell strain creak before reel rip */
+  recycleStrain() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Rising high-speed rewind motor whine
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(980, now + 0.34);
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(650, now);
+    filter.frequency.exponentialRampToValueAtTime(2200, now + 0.34);
+    filter.Q.setValueAtTime(3.2, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.075, now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+
+    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.38);
+
+    // Rapid tiny plastic stress clicks (corner screws popping loose)
+    [0.08, 0.16, 0.23, 0.29].forEach((offset, i) => {
+      const c = ctx.createOscillator();
+      const cg = ctx.createGain();
+      c.type = 'triangle';
+      c.frequency.setValueAtTime(950 + i * 180, now + offset);
+      c.frequency.exponentialRampToValueAtTime(260, now + offset + 0.025);
+      cg.gain.setValueAtTime(0.08, now + offset);
+      cg.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.03);
+      c.connect(cg).connect(ctx.destination);
+      c.start(now + offset);
+      c.stop(now + offset + 0.035);
+    });
+  }
+
+  /** Visceral plastic shell crack + magnetic tape ribbon ripping & unspooling out */
+  reelTear() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 1. Crisp polycarbonate crack + low punch
+    const thump = ctx.createOscillator();
+    const tGain = ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(210, now);
+    thump.frequency.exponentialRampToValueAtTime(52, now + 0.13);
+    tGain.gain.setValueAtTime(0.26, now);
+    tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    thump.connect(tGain).connect(ctx.destination);
+    thump.start(now);
+    thump.stop(now + 0.15);
+
+    // 2. Zippy magnetic ribbon unspooling rip (filtered modulated noise)
+    const len = Math.floor(ctx.sampleRate * 0.42);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const t = i / ctx.sampleRate;
+      const flutter = 0.65 + 0.35 * Math.sin(t * 95);
+      const env = t < 0.03 ? t / 0.03 : Math.exp(-(t - 0.03) * 6.5);
+      data[i] = (Math.random() * 2 - 1) * env * flutter;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1600, now);
+    filter.frequency.exponentialRampToValueAtTime(3400, now + 0.14);
+    filter.frequency.exponentialRampToValueAtTime(880, now + 0.4);
+    filter.Q.setValueAtTime(2.6, now);
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.24, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+    noise.connect(filter).connect(nGain).connect(ctx.destination);
+    noise.start(now);
+  }
+
+  /** Crisp magnetic tape snap + crystalline spool-shard fracture */
+  tapeSnap(rarityRank = 1) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Sharp snap transient
+    const len = Math.floor(ctx.sampleRate * 0.06);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.008));
+    }
+    const snap = ctx.createBufferSource();
+    snap.buffer = buf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(1800, now);
+    const sGain = ctx.createGain();
+    sGain.gain.setValueAtTime(0.24, now);
+    sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    snap.connect(hp).connect(sGain).connect(ctx.destination);
+    snap.start(now);
+
+    // Metallic crystalline shimmer chord when reel shatters into spool shards
+    const base = 740 * (1 + rarityRank * 0.05);
+    [base, base * 1.25, base * 1.5, base * 2.0].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      const t = now + i * 0.018;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.065, t);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.28);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.3);
+    });
+  }
+
+  /** Rapid magnetic harvest plinks as 3D spool shards fly into the Shards counter */
+  shardHarvest(rarityRank = 1) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const scale = [587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+    const count = Math.min(scale.length, 4 + Math.min(3, Math.floor(rarityRank / 2)));
+
+    for (let i = 0; i < count; i++) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const t = now + i * 0.048;
+      osc.frequency.setValueAtTime(scale[i], t);
+      osc.frequency.exponentialRampToValueAtTime(scale[i] * 1.08, t + 0.09);
+      gain.gain.setValueAtTime(0.085, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.18);
+    }
+  }
+
+  /** Silky vinyl peel & air swoop as a collector sticker flies in toward the jewel case */
+  stickerWhoosh(rarityRank = 0) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.16 + Math.min(4, rarityRank) * 0.025;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const u = i / len;
+      data[i] = (Math.random() * 2 - 1) * Math.sin(u * Math.PI);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(750 + rarityRank * 160, now);
+    bp.frequency.exponentialRampToValueAtTime(2600 + rarityRank * 280, now + dur);
+    bp.Q.setValueAtTime(1.9, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.08 + rarityRank * 0.01, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    noise.connect(bp).connect(gain).connect(ctx.destination);
+    noise.start(now);
+  }
+
+  /**
+   * Tactile vinyl sticker SLAP on polycarbonate jewel case + rarity-scaled shimmer/fanfare:
+   *  0 Common    -> crisp tactile vinyl thwack
+   *  1 Uncommon  -> crisp slap + bright emerald ping
+   *  2 Rare      -> punchy slap + 2-note metallic shimmer
+   *  3 Epic      -> deep slap + violet triad chord
+   *  4 Legendary -> heavy stamp + 24K gold arpeggio
+   *  5 Mythic    -> sub-bass impact + prismatic 5-note sparkle fanfare
+   */
+  stickerSlap(rarityRank = 0) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 1. Tactile vinyl-on-polycarbonate slap transient (crisp mid-high smack)
+    const slapLen = Math.floor(ctx.sampleRate * 0.048);
+    const slapBuf = ctx.createBuffer(1, slapLen, ctx.sampleRate);
+    const slapData = slapBuf.getChannelData(0);
+    for (let i = 0; i < slapLen; i++) {
+      slapData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.009));
+    }
+    const slapSrc = ctx.createBufferSource();
+    slapSrc.buffer = slapBuf;
+    const slapFilter = ctx.createBiquadFilter();
+    slapFilter.type = 'bandpass';
+    slapFilter.frequency.setValueAtTime(1900, now);
+    slapFilter.Q.setValueAtTime(1.5, now);
+    const slapGain = ctx.createGain();
+    slapGain.gain.setValueAtTime(0.24 + Math.min(5, rarityRank) * 0.03, now);
+    slapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+    slapSrc.connect(slapFilter).connect(slapGain).connect(ctx.destination);
+    slapSrc.start(now);
+
+    // 2. Polycarbonate case body thump (scales deeper & punchier with rarity)
+    const thump = ctx.createOscillator();
+    const tGain = ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(220 - rarityRank * 14, now);
+    thump.frequency.exponentialRampToValueAtTime(Math.max(46, 84 - rarityRank * 8), now + 0.1 + rarityRank * 0.015);
+    tGain.gain.setValueAtTime(0.18 + rarityRank * 0.025, now);
+    tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12 + rarityRank * 0.02);
+    thump.connect(tGain).connect(ctx.destination);
+    thump.start(now);
+    thump.stop(now + 0.14 + rarityRank * 0.02);
+
+    // 3. Rarity-tiered shimmer / fanfare chord
+    const chords = [
+      [],                                            // Common: pure tactile slap
+      [659.25],                                      // Uncommon: clean ping
+      [587.33, 880],                                 // Rare: bright fifth
+      [523.25, 659.25, 987.77],                      // Epic: shimmering triad
+      [523.25, 659.25, 783.99, 1046.5],              // Legendary: 24K gold fanfare
+      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568],// Mythic: prismatic showstopper
+    ];
+    const notes = chords[Math.min(chords.length - 1, Math.max(0, rarityRank))];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = rarityRank >= 4 ? 'triangle' : 'sine';
+      const start = now + 0.018 + i * (rarityRank >= 4 ? 0.042 : 0.032);
+      const decay = 0.24 + rarityRank * 0.075;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.08 + rarityRank * 0.006, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + decay);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + decay + 0.02);
+    });
+  }
+
+  /**
+   * Stage 1 (Bare Cassette Reveal): tactile shell pop + reel whirr + 7-tier rarity chime (Common -> Iconic).
+   */
+  cassetteReveal(rarityRank = 0) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const rk = Math.min(6, Math.max(0, rarityRank));
+
+    // 1. Crisp bare-cassette mechanical pop + subtle body thump
+    const thump = ctx.createOscillator();
+    const tGain = ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(200 + rk * 12, now);
+    thump.frequency.exponentialRampToValueAtTime(Math.max(54, 92 - rk * 5), now + 0.09 + rk * 0.015);
+    tGain.gain.setValueAtTime(0.14 + rk * 0.018, now);
+    tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11 + rk * 0.018);
+    thump.connect(tGain).connect(ctx.destination);
+    thump.start(now);
+    thump.stop(now + 0.13 + rk * 0.02);
+
+    // 2. Brief camcorder reel spin-up whirr on Rare+
+    if (rk >= 2) {
+      const whirr = ctx.createOscillator();
+      const wFilter = ctx.createBiquadFilter();
+      const wGain = ctx.createGain();
+      whirr.type = 'triangle';
+      whirr.frequency.setValueAtTime(260, now);
+      whirr.frequency.exponentialRampToValueAtTime(620 + rk * 120, now + 0.16 + rk * 0.02);
+      wFilter.type = 'bandpass';
+      wFilter.frequency.setValueAtTime(900 + rk * 180, now);
+      wFilter.Q.setValueAtTime(2.4, now);
+      wGain.gain.setValueAtTime(0.001, now);
+      wGain.gain.linearRampToValueAtTime(0.045 + rk * 0.006, now + 0.04);
+      wGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2 + rk * 0.02);
+      whirr.connect(wFilter).connect(wGain).connect(ctx.destination);
+      whirr.start(now);
+      whirr.stop(now + 0.24 + rk * 0.02);
+    }
+
+    // 3. 7-tier musical signature for the cassette shell rarity
+    const chords = [
+      [330],                                                // 0 Common: clean plastic blip
+      [392, 493.88],                                        // 1 Uncommon: bright emerald interval
+      [392, 523.25, 659.25],                                // 2 Rare: crisp cobalt triad
+      [440, 554.37, 659.25, 880],                           // 3 Epic: shimmering violet 4-note
+      [440, 554.37, 659.25, 880, 1108.73],                  // 4 Legendary: 24K golden arpeggio
+      [523.25, 659.25, 783.99, 987.77, 1318.5],             // 5 Mythic: crimson overdrive fanfare
+      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98],    // 6 Iconic: luminous pearl harmonic bloom
+    ];
+    const notes = chords[rk];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = rk >= 5 ? 'sawtooth' : rk >= 3 ? 'triangle' : 'sine';
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1600 + rk * 320, now);
+
+      const start = now + 0.02 + i * (rk >= 4 ? 0.052 : 0.038);
+      const decay = 0.22 + rk * 0.095;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(rk >= 5 ? 0.072 : 0.082, start + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + decay);
+
+      osc.connect(filter).connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + decay + 0.03);
+    });
+  }
+
+  /**
+   * Stage 2a (Jewel Case Approach): polycarbonate glide whoosh tailored to the case finish!
+   */
+  caseApproach(caseRank = 0, holoId = 'none') {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const rk = Math.min(5, Math.max(0, caseRank));
+    const dur = 0.18 + rk * 0.045;
+
+    // Air / polycarbonate slide sweep
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const u = i / len;
+      data[i] = (Math.random() * 2 - 1) * Math.sin(u * Math.PI);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(520 + rk * 120, now);
+    bp.frequency.exponentialRampToValueAtTime(1950 + rk * 340, now + dur);
+    bp.Q.setValueAtTime(1.8 + rk * 0.3, now);
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.065 + rk * 0.014, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    noise.connect(bp).connect(nGain).connect(ctx.destination);
+    noise.start(now);
+
+    // Finish-specific anticipation shimmer while the open case glides in
+    if (holoId === 'glitch') {
+      // Rapid cybernetic micro-chirps
+      [0.02, 0.09, 0.16, 0.22].forEach((off, idx) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(idx % 2 === 0 ? 1480 : 620, now + off);
+        osc.frequency.setValueAtTime(idx % 2 === 0 ? 2240 : 940, now + off + 0.022);
+        g.gain.setValueAtTime(0.045, now + off);
+        g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.045);
+        osc.connect(g).connect(ctx.destination);
+        osc.start(now + off);
+        osc.stop(now + off + 0.05);
+      });
+    } else if (rk >= 1) {
+      const shimmer = ctx.createOscillator();
+      const sGain = ctx.createGain();
+      shimmer.type = rk >= 4 ? 'triangle' : 'sine';
+      const startF = holoId === 'halloween' ? 220 : 480 + rk * 95;
+      const endF = holoId === 'halloween' ? 440 : 980 + rk * 220;
+      shimmer.frequency.setValueAtTime(startF, now);
+      shimmer.frequency.exponentialRampToValueAtTime(endF, now + dur);
+      sGain.gain.setValueAtTime(0.001, now);
+      sGain.gain.linearRampToValueAtTime(0.055 + rk * 0.008, now + dur * 0.45);
+      sGain.gain.exponentialRampToValueAtTime(0.001, now + dur + 0.05);
+      shimmer.connect(sGain).connect(ctx.destination);
+      shimmer.start(now);
+      shimmer.stop(now + dur + 0.06);
+    }
+  }
+
+  /**
+   * Stage 2b (Jewel Case Lid Slam-Close): authentic Norelco plastic clack + case-finish payoff!
+   *  0 Standard  -> crisp polycarbonate jewel-case snap
+   *  1 Foil      -> metallic snap + silver chrome ping
+   *  2 Prisma    -> crisp snap + prismatic iridescent triad
+   *  3 Event     -> weighty snap + thematic shimmer chord (Halloween / Winter)
+   *  4 Gold 24K  -> heavy solid-gold vault slam + radiant golden arpeggio
+   *  5 Glitch    -> sub-bass digital lock-in + cybernetic chromatic fanfare
+   */
+  caseClose(caseRank = 0, holoId = 'none') {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const rk = Math.min(5, Math.max(0, caseRank));
+
+    // 1. Crisp polycarbonate clamshell latch clack
+    const clackLen = Math.floor(ctx.sampleRate * 0.055);
+    const clackBuf = ctx.createBuffer(1, clackLen, ctx.sampleRate);
+    const clackData = clackBuf.getChannelData(0);
+    for (let i = 0; i < clackLen; i++) {
+      clackData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.009));
+    }
+    const clackSrc = ctx.createBufferSource();
+    clackSrc.buffer = clackBuf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2200 + rk * 180, now);
+    bp.Q.setValueAtTime(2.0, now);
+    const cGain = ctx.createGain();
+    cGain.gain.setValueAtTime(0.26 + rk * 0.025, now);
+    cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    clackSrc.connect(bp).connect(cGain).connect(ctx.destination);
+    clackSrc.start(now);
+
+    // 2. Shell resonance thump (heavier for Gold 24K & Glitch!)
+    const body = ctx.createOscillator();
+    const bGain = ctx.createGain();
+    body.type = 'sine';
+    body.frequency.setValueAtTime(240 - rk * 14, now);
+    body.frequency.exponentialRampToValueAtTime(Math.max(42, 82 - rk * 8), now + 0.1 + rk * 0.022);
+    bGain.gain.setValueAtTime(0.2 + rk * 0.028, now);
+    bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12 + rk * 0.028);
+    body.connect(bGain).connect(ctx.destination);
+    body.start(now);
+    body.stop(now + 0.15 + rk * 0.03);
+
+    // 3. Finish-scaled metallic / prismatic / cyber payoff
+    if (rk === 0) return;
+
+    const finishChords = {
+      1: [880, 1174.66],                                     // Foil: bright silver ping
+      2: [587.33, 739.99, 880, 1174.66],                     // Prisma / Neon: crystalline shimmer
+      3: holoId === 'halloween'
+        ? [329.63, 392, 493.88, 622.25]                      // Halloween: eerie minor-7th chime
+        : [659.25, 880, 1046.5, 1318.5],                     // Winter: icy crystal chime
+      4: [440, 554.37, 659.25, 880, 1108.73, 1318.5],        // Gold 24K: triumphant vault fanfare
+      5: [523.25, 783.99, 1046.5, 1244.51, 1567.98, 2093],   // Glitch 1-of-1: cyber hyper-arpeggio
+    };
+    const notes = finishChords[rk] || finishChords[1];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = holoId === 'glitch' ? (i % 2 === 0 ? 'sawtooth' : 'square') : rk >= 4 ? 'triangle' : 'sine';
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(holoId === 'glitch' ? 3200 : 2400, now);
+
+      const start = now + 0.016 + i * (holoId === 'glitch' ? 0.034 : 0.044);
+      const decay = 0.24 + rk * 0.09;
+      osc.frequency.setValueAtTime(freq, start);
+      if (holoId === 'glitch') {
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.04, start + 0.06);
+      }
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(holoId === 'glitch' ? 0.062 : 0.078, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + decay);
+
+      osc.connect(filter).connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + decay + 0.025);
+    });
+  }
+
+  _getWalkoutBus() {
+    const ctx = this._ensure();
+    if (!ctx) return null;
+    if (!this._walkoutBus) {
+      const bus = ctx.createGain();
+      bus.gain.setValueAtTime(1.0, ctx.currentTime);
+      bus.connect(ctx.destination);
+      this._walkoutBus = bus;
+    }
+    return { ctx, bus: this._walkoutBus };
+  }
+
+  /** Cleanly fades out and disconnects any running Walkout audio (riser, braams, crowd roar) on Skip */
+  stopWalkoutAudio() {
+    if (!this.ctx || !this._walkoutBus) return;
+    const bus = this._walkoutBus;
+    this._walkoutBus = null;
+    const now = this.ctx.currentTime;
+    try {
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setValueAtTime(Math.max(0.001, bus.gain.value), now);
+      bus.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+      setTimeout(() => {
+        try {
+          bus.disconnect();
+        } catch {
+          // ignore
+        }
+      }, 90);
+    } catch {
+      // ignore
+    }
+  }
+
+  /** Beat 0: Sudden analog tape-stop pitch plunge + room blackout sub-thump */
+  walkoutBlackout(rarityRank = 4, isGodPack = false) {
+    this.stopWalkoutAudio();
+    const out = this._getWalkoutBus();
+    if (!out) return;
+    const { ctx, bus } = out;
+    const now = ctx.currentTime;
+
+    // 1. Crisp relay breaker click
+    const clickOsc = ctx.createOscillator();
+    const clickGain = ctx.createGain();
+    clickOsc.type = 'square';
+    clickOsc.frequency.setValueAtTime(920, now);
+    clickOsc.frequency.exponentialRampToValueAtTime(110, now + 0.028);
+    clickGain.gain.setValueAtTime(0.11, now);
+    clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+    clickOsc.connect(clickGain).connect(bus);
+    clickOsc.start(now);
+    clickOsc.stop(now + 0.038);
+
+    // 2. Analog tape-stop motor power-down plunge
+    const tapeOsc = ctx.createOscillator();
+    const tapeFilter = ctx.createBiquadFilter();
+    const tapeGain = ctx.createGain();
+    tapeOsc.type = 'sawtooth';
+    tapeOsc.frequency.setValueAtTime(isGodPack ? 520 : 440, now);
+    tapeOsc.frequency.exponentialRampToValueAtTime(36, now + 0.36);
+    tapeFilter.type = 'lowpass';
+    tapeFilter.frequency.setValueAtTime(1600, now);
+    tapeFilter.frequency.exponentialRampToValueAtTime(140, now + 0.36);
+    tapeGain.gain.setValueAtTime(0.09, now);
+    tapeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+    tapeOsc.connect(tapeFilter).connect(tapeGain).connect(bus);
+    tapeOsc.start(now);
+    tapeOsc.stop(now + 0.4);
+
+    // 3. Deep sub-bass blackout heartbeat drop
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(118 + (rarityRank - 4) * 10, now + 0.02);
+    sub.frequency.exponentialRampToValueAtTime(34, now + 0.48);
+    subGain.gain.setValueAtTime(0.001, now);
+    subGain.gain.linearRampToValueAtTime(0.28, now + 0.03);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+    sub.connect(subGain).connect(bus);
+    sub.start(now);
+    sub.stop(now + 0.55);
+  }
+
+  /**
+   * FUT-style progressive clue lock impacts:
+   *  step 1 -> Tier Flare & 3D Silhouette Braam
+   *  step 2 -> Archetype Laser Wipe & Harmonic Fifth
+   *  step 3 -> Creator & High-RPM Reel Lock
+   */
+  walkoutClueHit(step = 1, rarityRank = 4, isGodPack = false) {
+    const out = this._getWalkoutBus();
+    if (!out) return;
+    const { ctx, bus } = out;
+    const now = ctx.currentTime;
+    const rk = Math.min(6, Math.max(4, rarityRank));
+
+    if (step === 1) {
+      // Deep stadium brass/braam swell + crystalline tier ping
+      const rootFreq = rk === 6 ? 146.83 : rk === 5 ? 130.81 : 110.0;
+      [-0.4, 0.4, 12.0].forEach((detune, idx) => {
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc.type = idx === 2 ? 'triangle' : 'sawtooth';
+        osc.frequency.setValueAtTime(idx === 2 ? rootFreq * 2 : rootFreq, now);
+        osc.detune.setValueAtTime(detune * 12, now);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(260, now);
+        filter.frequency.exponentialRampToValueAtTime(isGodPack || rk === 6 ? 2400 : 1650, now + 0.18);
+        filter.frequency.exponentialRampToValueAtTime(480, now + 0.85);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(idx === 2 ? 0.08 : 0.095, now + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.9);
+        osc.connect(filter).connect(gain).connect(bus);
+        osc.start(now);
+        osc.stop(now + 0.94);
+      });
+      return;
+    }
+
+    if (step === 2) {
+      // Laser wipe across top Archetype band + crisp aperture lock fifth
+      const sweepLen = Math.floor(ctx.sampleRate * 0.24);
+      const buf = ctx.createBuffer(1, sweepLen, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < sweepLen; i++) {
+        const u = i / sweepLen;
+        d[i] = (Math.random() * 2 - 1) * Math.sin(u * Math.PI);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(900, now);
+      bp.frequency.exponentialRampToValueAtTime(3400, now + 0.24);
+      bp.Q.setValueAtTime(3.2, now);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.12, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      src.connect(bp).connect(nGain).connect(bus);
+      src.start(now);
+
+      const base = rk === 6 ? 587.33 : rk === 5 ? 523.25 : 440;
+      [base, base * 1.5].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        const t = now + i * 0.045;
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.09, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + 0.42);
+        osc.connect(g).connect(bus);
+        osc.start(t);
+        osc.stop(t + 0.45);
+      });
+      return;
+    }
+
+    // step 3: Creator lock + high-speed camcorder reel whirr
+    const whirr = ctx.createOscillator();
+    const wf = ctx.createBiquadFilter();
+    const wg = ctx.createGain();
+    whirr.type = 'sawtooth';
+    whirr.frequency.setValueAtTime(220, now);
+    whirr.frequency.exponentialRampToValueAtTime(880 + (rk - 4) * 140, now + 0.28);
+    wf.type = 'bandpass';
+    wf.frequency.setValueAtTime(1200, now);
+    wf.Q.setValueAtTime(2.6, now);
+    wg.gain.setValueAtTime(0.001, now);
+    wg.gain.linearRampToValueAtTime(0.065, now + 0.04);
+    wg.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+    whirr.connect(wf).connect(wg).connect(bus);
+    whirr.start(now);
+    whirr.stop(now + 0.35);
+
+    const hi = rk === 6 ? 880 : rk === 5 ? 783.99 : 659.25;
+    [hi * 0.75, hi, hi * 1.25].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      const t = now + i * 0.038;
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.085, t + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.38);
+      osc.connect(g).connect(bus);
+      osc.start(t);
+      osc.stop(t + 0.42);
+    });
+  }
+
+  /** Tension riser leading into a crisp 100ms breath-of-silence right before the Walkout Climax! */
+  walkoutRiser(durationSec = 1.0, rarityRank = 4) {
+    const out = this._getWalkoutBus();
+    if (!out || durationSec <= 0.15) return;
+    const { ctx, bus } = out;
+    const now = ctx.currentTime;
+    const activeDur = Math.max(0.12, durationSec - 0.1);
+    const rk = Math.min(6, Math.max(4, rarityRank));
+
+    // Rising dual-oscillator analog sweep
+    [1, 1.5].forEach((mult, idx) => {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(130 * mult, now);
+      osc.frequency.exponentialRampToValueAtTime((520 + (rk - 4) * 140) * mult, now + activeDur);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(380, now);
+      filter.frequency.exponentialRampToValueAtTime(3400, now + activeDur);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.085 + (rk - 4) * 0.015, now + activeDur * 0.92);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + activeDur + 0.03);
+      osc.connect(filter).connect(gain).connect(bus);
+      osc.start(now);
+      osc.stop(now + activeDur + 0.05);
+    });
+  }
+
+  /**
+   * Beat 4 Climax Drop:
+   *  - Sub-bass stadium impact + triumphant rarity anthem chord
+   *  - Synthesized arena crowd roar for Iconic (Manifeste §6.2: "son de foule") & God Pack!
+   */
+  walkoutClimax(rarityRank = 4, isGodPack = false) {
+    const out = this._getWalkoutBus();
+    if (!out) return;
+    const { ctx, bus } = out;
+    const now = ctx.currentTime;
+    const rk = Math.min(6, Math.max(4, rarityRank));
+
+    // 1. Monumental sub-bass drop
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(155, now);
+    sub.frequency.exponentialRampToValueAtTime(38, now + 0.45);
+    subGain.gain.setValueAtTime(0.32, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+    sub.connect(subGain).connect(bus);
+    sub.start(now);
+    sub.stop(now + 0.66);
+
+    // 2. Triumphant stadium synth fanfare chord
+    const chords = {
+      4: [220, 440, 554.37, 659.25, 880, 1108.73],                     // Legendary: A Major 24K Gold
+      5: [261.63, 523.25, 659.25, 783.99, 987.77, 1318.5, 1567.98],    // Mythic: C Maj7 Prismatic
+      6: [293.66, 440, 587.33, 739.99, 880, 1174.66, 1479.98, 1760],   // Iconic: D Major Celestial Anthem
+    };
+    const notes = chords[rk] || chords[4];
+    const sustain = rk === 6 || isGodPack ? 1.85 : rk === 5 ? 1.35 : 1.05;
+
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = i < 2 ? 'sawtooth' : i % 2 === 0 ? 'triangle' : 'sawtooth';
+      osc.detune.setValueAtTime((i % 2 === 0 ? 1 : -1) * 5, now);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(rk === 6 || isGodPack ? 3800 : 2900, now);
+      filter.frequency.exponentialRampToValueAtTime(950, now + sustain);
+
+      const start = now + i * 0.028;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(i === 0 ? 0.09 : 0.068, start + 0.024);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + sustain);
+
+      osc.connect(filter).connect(gain).connect(bus);
+      osc.start(start);
+      osc.stop(start + sustain + 0.04);
+    });
+
+    // 3. Synthesized Stadium Crowd Roar (Iconic & God Pack — Manifeste §6.2)
+    if (rk >= 6 || isGodPack) {
+      const crowdDur = isGodPack && rk >= 6 ? 3.2 : 2.3;
+      const len = Math.floor(ctx.sampleRate * crowdDur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let pink = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        pink = 0.92 * pink + 0.08 * white;
+        const u = i / len;
+        // Swells in like a stadium erupting, holds, then tapers smoothly
+        const env = u < 0.14 ? Math.pow(u / 0.14, 0.7) : Math.pow(1 - (u - 0.14) / 0.86, 1.35);
+        const murmur = 0.82 + 0.18 * Math.sin(i * 0.0017) * Math.cos(i * 0.0009);
+        data[i] = (pink * 2.2 + white * 0.22) * env * murmur;
+      }
+
+      // Dual-formant vocal cheer bands (520Hz chest roar + 1380Hz stadium cheer)
+      [
+        { freq: 520, q: 1.1, vol: 0.16 },
+        { freq: 1380, q: 1.6, vol: 0.11 },
+      ].forEach(({ freq, q, vol }) => {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(freq, now);
+        bp.frequency.linearRampToValueAtTime(freq * 1.12, now + 0.45);
+        bp.Q.setValueAtTime(q, now);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(vol, now);
+        src.connect(bp).connect(g).connect(bus);
+        src.start(now);
+      });
+    }
+  }
+}
+
+export const sound = new SoundEngine();

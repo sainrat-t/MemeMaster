@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wireframe — opening</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Caveat:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F1F1F}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Inter', sans-serif; color: #1F1F1F;">
+  <header style="flex: none; height: 56px; padding: 0 8px 0 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #E6E6E6;">
+    <span style="display: flex; flex-direction: column;"><span style="font-size: 16px; font-weight: 700;">Opening 5-pack</span><span style="font-size: 12px; color: #5E5E5E;">Tape 2 / 5 · rarest last</span></span>
+    <a href="wf-recap.dc.html" style="min-height: 44px; padding: 0 8px; display: flex; align-items: center; font-size: 14px; font-weight: 600;">Reveal all</a>
+  </header>
+
+  <main style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px 16px 20px 16px;">
+    <div role="img" aria-label="3D opening scene placeholder" style="position: relative; flex: 1; min-height: 0; border-radius: 12px; border: 1.5px solid #BDBDBD; background: linear-gradient(to top right, rgba(0,0,0,0) calc(50% - 1px), #CFCFCF 50%, rgba(0,0,0,0) calc(50% + 1px)), linear-gradient(to top left, rgba(0,0,0,0) calc(50% - 1px), #CFCFCF 50%, rgba(0,0,0,0) calc(50% + 1px)), #F4F4F4; display: flex; align-items: center; justify-content: center;">
+      <span style="max-width: 250px; padding: 12px 14px; border-radius: 10px; background: #FFFFFF; border: 1px solid #D0D0D0; font-size: 13px; line-height: 1.5; text-align: center; color: #4A4A4A;">3D scene from the POC (web/): latch, lid, 5 cases rise, case opens, tape comes out</span>
+    </div>
+
+    <div role="group" aria-label="The 5 tapes of this pack" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;">
+      <sc-for list="{{slots}}" as="s" hint-placeholder-count="5">
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+          <span style="width: 100%; aspect-ratio: 2 / 3; box-sizing: border-box; border-radius: 6px; border: {{s.border}}; background: {{s.bg}}; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: #8A8A8A;">{{s.mark}}</span>
+          <span style="font-size: 11px; font-weight: 600; color: #5E5E5E;">{{s.tag}}</span>
+        </span>
+      </sc-for>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+      <a href="wf-cassette.dc.html" style="height: 48px; box-sizing: border-box; border-radius: 10px; border: 1.5px solid #1F1F1F; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; font-weight: 600;">Play this tape</a>
+      <a href="wf-walkout.dc.html" style="height: 48px; border-radius: 10px; background: #1F1F1F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; font-weight: 600;">Reveal next</a>
+    </div>
+  </main>
+
+  <span style="position: absolute; left: 20px; top: 84px; width: 250px; font-family: 'Caveat', cursive; font-size: 19px; line-height: 1.1; color: #2F6FED;">déjà conçu dans le POC · si une Legendary+ arrive → Walkout</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var done = { border: '1.5px solid #8A8A8A', bg: '#E6E6E6', mark: '', tag: 'NEW' };
+    var next = { border: '2px solid #1F1F1F', bg: '#FFFFFF', mark: '?', tag: 'NEXT' };
+    var hidden = { border: '1.5px solid #BDBDBD', bg: '#FFFFFF', mark: '?', tag: '' };
+    var slots = [
+      done,
+      Object.assign({}, done, { tag: 'DUP' }),
+      next,
+      Object.assign({}, hidden, { tag: '#4' }),
+      Object.assign({}, hidden, { tag: '#5' })
+    ];
+    return { slots: slots };
+  }
+}
+</script>
+</body>
+</html>

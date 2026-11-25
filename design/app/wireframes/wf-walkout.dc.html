@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wireframe — walkout</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Caveat:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; background: #2A2A2A; font-family: 'Inter', sans-serif; color: #FFFFFF;">
+  <div style="align-self: stretch; height: 56px; padding: 0 8px 0 16px; display: flex; align-items: center; justify-content: space-between;">
+    <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: #BDBDBD;">WALKOUT</span>
+    <a href="wf-recap.dc.html" style="min-height: 44px; padding: 0 10px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: #FFFFFF;">Skip</a>
+  </div>
+
+  <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;">
+    <span style="padding: 6px 14px; border-radius: 999px; border: 1.5px solid #8A8A8A; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: #D9D9D9;">1 · flash, sound cuts</span>
+    <div role="img" aria-label="Silhouette of the tape, face down" style="width: 190px; height: 278px; box-sizing: border-box; border-radius: 12px; border: 2px dashed #BDBDBD; display: flex; align-items: center; justify-content: center; text-align: center; padding: 18px; font-size: 13px; line-height: 1.5; color: #D9D9D9;">2 · gold silhouette, case face down · the Short plays muted behind it</div>
+    <span style="padding: 6px 14px; border-radius: 999px; border: 1.5px solid #8A8A8A; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: #D9D9D9;">3 · reveal: LEGENDARY + sound on</span>
+  </div>
+
+  <a href="wf-recap.dc.html" style="margin: 0 16px 28px 16px; align-self: stretch; height: 52px; border-radius: 10px; background: #FFFFFF; color: #1F1F1F; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 15px; font-weight: 600;">Continue</a>
+
+  <span style="position: absolute; left: 16px; bottom: 96px; width: 340px; font-family: 'Caveat', cursive; font-size: 19px; line-height: 1.15; color: #8FB4FF;">Legendary 3–4 s · Mythic 5–7 s · Iconic 8–10 s · God Pack 10–12 s · Skip après 2 s, jamais au 1er Iconic</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

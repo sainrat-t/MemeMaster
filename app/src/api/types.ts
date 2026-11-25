@@ -1,0 +1,378 @@
+export type RarityCode =
+  | 'common'
+  | 'uncommon'
+  | 'rare'
+  | 'epic'
+  | 'legendary'
+  | 'mythic'
+  | 'iconic';
+
+export type HoloVariantCode =
+  | 'none'
+  | 'holo_foil'
+  | 'holo_prismatic'
+  | 'holo_gold'
+  | 'holo_glitch';
+
+export type ArchetypeCode =
+  | 'humor'
+  | 'gaming'
+  | 'sports'
+  | 'science'
+  | 'animals'
+  | 'music'
+  | 'irl'
+  | 'culture'
+  | 'cooking';
+
+export interface UserPreferences {
+  fast_mode: boolean;
+  reduced_motion: boolean;
+  sound_enabled: boolean;
+  notifications_enabled: boolean;
+  timezone?: string | null;
+}
+
+export interface UserProfile {
+  id: string;
+  username: string | null;
+  is_guest: boolean;
+  shards_balance: number;
+  booster_charges: number;
+  bonus_boosters: number;
+  booster_fragments?: number;
+  tutorial_completed: boolean;
+  referral_code: string;
+  role: string;
+  login_streak?: number;
+  showcase_max_slots?: number;
+  pity?: {
+    epic: number;
+    legendary: number;
+    mythic: number;
+    iconic: number;
+  };
+  equipped_avatar_cosmetic?: string | null;
+  equipped_case_cosmetic?: string | null;
+  timezone?: string | null;
+  last_tape_report_seen_at?: string | null;
+  preferences?: UserPreferences;
+  created_at: string;
+}
+
+export interface AuthTokenResponse {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  expires_in: number;
+  user: UserProfile;
+}
+
+export interface ShortMeta {
+  video_id: string;
+  mm_dv_number?: string;
+  channel_id: string | null;
+  channel_title: string;
+  clean_title: string;
+  theme: string;
+  tag?: string | null;
+  status: string;
+  current_rarity: string;
+  view_count: number;
+  like_count: number;
+  comment_count: number;
+  engagement_rate: number;
+  duration_sec: number;
+  published_at: string | null;
+  erased_at?: string | null;
+  suspended_at?: string | null;
+  suspension_reason?: string | null;
+  needs_curation_review?: boolean;
+  copies_left?: number;
+  trade_only?: boolean;
+  embed_url: string;
+  thumbnail_url: string;
+  proposed_by_username?: string | null;
+}
+
+export interface CaseSticker {
+  id: string;
+  zone: string;
+  x: number;
+  y: number;
+  rot: number;
+  scale: number;
+}
+
+export interface StickerDropItem {
+  code: string;
+  name: string;
+  pool_type: 'permanent' | 'seasonal' | 'conditional' | string;
+  collection: 'permanent' | 'founder' | 'seasonal' | 'conditional' | string;
+  rarity: RarityCode | null;
+  drop_rate: number;
+  condition_code: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  recycle_bonus: number;
+  is_active: boolean;
+  is_live: boolean;
+}
+
+export interface UserCard {
+  id: string;
+  video_id: string;
+  rarity_at_pull: string;
+  current_rarity: string;
+  is_early_pull: boolean;
+  is_lost_media: boolean;
+  holo_variant: string;
+  stickers?: CaseSticker[];
+  edition_id: string | null;
+  edition_name: string | null;
+  serial_number: number | null;
+  edition_max_supply: number | null;
+  locked_by_trade_id: string | null;
+  is_recycled: boolean;
+  pulled_at: string;
+  watched_at?: string | null;
+  owner_rank?: number | null;
+  is_first_pull?: boolean;
+  traded_from_username?: string | null;
+  copies_left?: number;
+  erased_at?: string | null;
+  recycle_value_shards: number;
+  short: ShortMeta;
+}
+
+export interface BoosterStatus {
+  booster_charges: number;
+  max_charges: number;
+  bonus_boosters: number;
+  booster_fragments?: number;
+  fragments_per_booster?: number;
+  shards_balance: number;
+  recharge_interval_hours: number;
+  next_recharge_in_seconds: number;
+  global_booster_cost_shards: number;
+  theme_booster_cost_shards: number;
+  tutorial_completed: boolean;
+  pity?: {
+    epic: number;
+    legendary: number;
+    mythic: number;
+    iconic: number;
+    thresholds: {
+      epic: number;
+      legendary: number;
+      mythic: number;
+      iconic: number;
+    };
+  };
+  login_streak?: {
+    current_streak: number;
+    claimed_today: boolean;
+    next_reward_shards: number;
+  };
+  probabilities: Record<string, unknown>;
+}
+
+export interface BoosterOpening {
+  opening_id: string;
+  booster_type: string;
+  source: string;
+  is_god_pack: boolean;
+  opened_at: string;
+  cards: UserCard[];
+  remaining_booster_charges: number;
+  remaining_bonus_boosters: number;
+  remaining_shards_balance: number;
+  remaining_fragments?: number;
+  is_first_iconic?: boolean;
+  tutorial_pack_number?: number | null;
+}
+
+export interface ThemeStat {
+  theme: string;
+  display_name: string;
+  owned_unique: number;
+  total_active: number;
+  completion_pct: number;
+}
+
+export interface CollectionStats {
+  total_cards: number;
+  unique_shorts: number;
+  total_catalog_active: number;
+  collection_score: number;
+  by_rarity: Record<string, number>;
+  by_theme: ThemeStat[];
+  holo_count: number;
+  early_pull_count: number;
+  lost_media_count: number;
+}
+
+export interface QuestItem {
+  quest_code: string;
+  title: string;
+  description: string;
+  frequency: string;
+  period_key: string;
+  progress: number;
+  target: number;
+  reward_shards: number;
+  reward_boosters: number;
+  reward_fragments?: number;
+  completed: boolean;
+  claimed_at: string | null;
+}
+
+export interface AchievementItem {
+  code: string;
+  title: string;
+  description: string;
+  reward_shards: number;
+  reward_boosters: number;
+  unlocked: boolean;
+  unlocked_at: string | null;
+}
+
+export interface TradeItem {
+  id: string;
+  share_code: string;
+  initiator_user_id: string;
+  initiator_username?: string | null;
+  initiator_card_id: string;
+  initiator_card?: UserCard | null;
+  desired_video_id: string | null;
+  recipient_user_id: string | null;
+  recipient_username?: string | null;
+  recipient_card_id: string | null;
+  recipient_card?: UserCard | null;
+  required_rarity: string;
+  status: string;
+  is_featured?: boolean;
+  expires_at: string;
+  created_at: string;
+  completed_at: string | null;
+}
+
+export interface SubmissionItem {
+  id: string;
+  video_id: string;
+  submitted_url: string;
+  status: string;
+  rejection_reason: string | null;
+  reward_granted: boolean;
+  created_at: string;
+  processed_at: string | null;
+  submitted_by_username?: string | null;
+  vote_count?: number;
+  vote_threshold?: number;
+  user_has_voted?: boolean;
+  days_remaining?: number;
+  title_preview?: string | null;
+}
+
+export interface ShowcaseData {
+  username: string;
+  collection_score: number;
+  unique_shorts: number;
+  total_cards: number;
+  max_slots?: number;
+  slots: UserCard[];
+  wishlist?: ShortMeta[];
+  equipped_avatar_cosmetic?: string | null;
+  export_story_url: string;
+  export_og_url: string;
+}
+
+export interface HallOfFameEntry {
+  id: string;
+  username: string;
+  pull_type: 'iconic' | 'mythic' | 'god_pack' | 'serial_1';
+  card_title: string;
+  video_id: string;
+  rarity: string;
+  holo_variant: string;
+  serial_number: number | null;
+  edition_name: string | null;
+  pulled_at: string;
+}
+
+export interface ActiveEventData {
+  slug: string;
+  name: string;
+  sponsor_name: string | null;
+  max_supply: number;
+  minted_count: number;
+  starts_at: string;
+  ends_at: string;
+  rules: string[];
+  top_serials: Array<{
+    serial_number: number;
+    username: string;
+    card_title: string;
+    pulled_at: string;
+  }>;
+  user_already_owns_serial?: boolean;
+}
+
+export interface NotificationItem {
+  id: string;
+  kind: 'trade_offer' | 'early_pull' | 'recharge' | 'lost_media' | 'submission_votes' | 'event' | 'system';
+  title: string;
+  body: string;
+  link_path: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface HubPresenceUser {
+  user_id: string;
+  username: string;
+  room: string;
+  avatar_cosmetic: string;
+  showcase_card: {
+    video_id: string;
+    title: string;
+    rarity: string;
+    holo_variant: string;
+  } | null;
+  last_emote: string | null;
+  online_minutes_ago: number;
+}
+
+export interface HubOfferItem {
+  share_code: string;
+  username: string;
+  card_title: string;
+  video_id: string;
+  rarity: string;
+  holo_variant: string;
+  is_featured: boolean;
+  theme: string;
+}
+
+export interface CosmeticItem {
+  code: string;
+  name: string;
+  category: 'avatar' | 'case';
+  price_shards: number;
+  description: string;
+  preview_color: string;
+  owned?: boolean;
+  equipped?: boolean;
+}
+
+export interface PublicGameConfig {
+  themes: Array<{ code: string; display_name: string; color_hex: string; description: string }>;
+  tags: string[];
+  rarities: string[];
+  booster_probabilities: Record<string, unknown>;
+  holo_probabilities: Record<string, unknown>;
+  pity_thresholds: Record<string, number>;
+  economy: Record<string, unknown>;
+  social_limits: Record<string, unknown>;
+  feature_flags: Record<string, boolean>;
+}

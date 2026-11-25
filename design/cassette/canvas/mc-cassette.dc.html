@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tape — closed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&amp;family=DM+Sans:wght@400;500;700&amp;family=VT323&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: {{w}}px; height: {{h}}px; font-family: 'DM Sans', sans-serif; color: #E8E6E1;">
+  <div style="position: absolute; left: 0; top: 0; width: {{w}}px; height: {{h}}px; border-radius: {{rad}}px; background: {{shellBg}}; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3), 0 {{sh1}}px {{sh2}}px rgba(0,0,0,0.55); filter: {{filter}};">
+    <div aria-hidden="true" style="position: absolute; left: {{rx}}px; right: {{rx}}px; top: {{ry}}px; height: {{rh}}px; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0px, rgba(0,0,0,0.28) {{rl}}px, rgba(0,0,0,0) {{rl}}px, rgba(0,0,0,0) {{rg}}px);"></div>
+
+    <div style="position: absolute; left: {{lx}}px; right: {{lx}}px; top: {{ly}}px; height: {{lh}}px; border-radius: {{lr}}px; overflow: hidden; background: {{labelBg}}; box-shadow: 0 1px 2px rgba(0,0,0,0.35);">
+      <div style="height: {{hh}}px; padding: 0 {{hp}}px; display: flex; align-items: center; justify-content: space-between; background: {{themeColor}}; font-family: 'Michroma', sans-serif; font-size: {{hf}}px; letter-spacing: 0.12em; color: #FFFFFF;">
+        <sc-if value="{{full}}" hint-placeholder-val="{{ true }}"><span>MM-DV · #{{num}}</span><span>{{themeName}}</span></sc-if>
+      </div>
+      <div style="padding: {{bp}}px {{bp}}px 0 {{bp}}px; display: flex; flex-direction: column; gap: {{bgap}}px;">
+        <span style="font-family: 'Permanent Marker', cursive; font-size: {{tf}}px; line-height: 1.05; color: #1D3BA8; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">{{title}}</span>
+        <sc-if value="{{full}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <span style="font-size: {{cf}}px; font-weight: 700; color: #4A4D55;">{{creator}}</span>
+            <span style="font-family: 'Permanent Marker', cursive; font-size: {{df}}px; color: #1D3BA8;">{{duration}}</span>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+
+    <div style="position: absolute; left: {{wx}}px; right: {{wx}}px; top: {{wy}}px; height: {{wh}}px; border-radius: {{wr}}px; background: rgba(10,10,12,0.88); box-shadow: inset 0 2px 6px rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: space-around;">
+      <div aria-hidden="true" style="width: {{reelBox}}px; height: {{reelBox}}px; display: flex; align-items: center; justify-content: center;">
+        <div style="width: {{dL}}px; height: {{dL}}px; border-radius: 50%; background: #3B2A20; display: flex; align-items: center; justify-content: center;">
+          <div style="width: {{hub}}px; height: {{hub}}px; border-radius: 50%; background: #E8E6E1; display: flex; align-items: center; justify-content: center;"><div style="width: {{hole}}px; height: {{hole}}px; border-radius: 50%; background: #141518;"></div></div>
+        </div>
+      </div>
+      <div aria-hidden="true" style="width: {{reelBox}}px; height: {{reelBox}}px; display: flex; align-items: center; justify-content: center;">
+        <div style="width: {{dR}}px; height: {{dR}}px; border-radius: 50%; background: #3B2A20; display: flex; align-items: center; justify-content: center;">
+          <div style="width: {{hub}}px; height: {{hub}}px; border-radius: 50%; background: #E8E6E1; display: flex; align-items: center; justify-content: center;"><div style="width: {{hole}}px; height: {{hole}}px; border-radius: 50%; background: #141518;"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; height: {{bb}}px; box-sizing: border-box; padding: 0 {{bpx}}px; border-radius: 0 0 {{rad}}px {{rad}}px; background: rgba(0,0,0,0.28); display: flex; align-items: center; justify-content: space-between;">
+      <span style="font-family: 'Michroma', sans-serif; font-size: {{rf}}px; letter-spacing: 0.16em; color: rgba(255,255,255,0.9);">{{rarityText}}</span>
+      <span aria-hidden="true" style="width: {{tabW}}px; height: {{tabH}}px; border-radius: 2px; background: {{tabColor}};"></span>
+    </div>
+    <span aria-hidden="true" style="position: absolute; left: {{sc}}px; top: {{sc}}px; width: {{scw}}px; height: {{scw}}px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #DDDDDD, #555555);"></span>
+    <span aria-hidden="true" style="position: absolute; right: {{sc}}px; top: {{sc}}px; width: {{scw}}px; height: {{scw}}px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #DDDDDD, #555555);"></span>
+  </div>
+
+  <sc-if value="{{multi}}" hint-placeholder-val="{{ false }}">
+    <span style="position: absolute; right: {{cx}}px; top: {{cy}}px; padding: 0 {{cpx}}px; border-radius: {{cr}}px; background: #141518; color: #FFD43B; font-family: 'VT323', monospace; font-size: {{cfz}}px; line-height: 1.15; box-shadow: 0 0 0 1px rgba(255,212,59,0.7);">×{{count}}</span>
+  </sc-if>
+  <sc-if value="{{hasSerial}}" hint-placeholder-val="{{ false }}">
+    <span style="position: absolute; right: {{serX}}px; top: {{serY}}px; padding: 0 {{cpx}}px; border: 1.5px solid #C0392B; background: rgba(255,255,255,0.55); color: #C0392B; font-family: 'VT323', monospace; font-size: {{serF}}px; line-height: 1.1; transform: rotate(-8deg);">No. {{serial}}</span>
+  </sc-if>
+  <sc-if value="{{hasEarly}}" hint-placeholder-val="{{ false }}">
+    <span style="position: absolute; right: {{eX}}px; top: {{eY}}px; width: {{eD}}px; height: {{eD}}px; border-radius: 50%; background: #FFD43B; color: #141518; box-shadow: 0 1px 3px rgba(0,0,0,0.4); transform: rotate(10deg); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; text-align: center;">
+      <span style="font-size: {{eF}}px; font-weight: 700;">UPGRADED</span>
+      <span style="font-size: {{eF2}}px; font-weight: 500;">was {{earlyFrom}}</span>
+    </span>
+  </sc-if>
+  <sc-if value="{{lost}}" hint-placeholder-val="{{ false }}">
+    <span style="position: absolute; left: 0; right: 0; top: {{lostY}}px; text-align: center; font-family: 'Michroma', sans-serif; font-size: {{lostF}}px; letter-spacing: 0.14em; color: #E74C3C; transform: rotate(-14deg);"><span style="padding: 2px 8px; border: 2px solid #E74C3C; background: rgba(20,21,24,0.6);">ERASED</span></span>
+    <svg aria-hidden="true" width="{{spillW}}" height="{{spillH}}" viewBox="0 0 90 50" preserveAspectRatio="none" style="position: absolute; left: {{spillX}}px; top: {{spillY}}px; overflow: visible;"><path d="M10 0c0 14 22 8 18 22s-20 6-14 18 26 6 30-4 22-18 30-6" fill="none" stroke="#3B2A20" stroke-width="3" stroke-linecap="round"></path></svg>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":230,"min":80,"max":400},"tape":{"editor":null},"$preview":{"width":230,"height":336}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const SHELL = {
+      common: { c: 'rgba(120,124,132,0.82)', name: 'COMMON', code: 'C' },
+      uncommon: { c: 'rgba(214,219,226,0.5)', name: 'UNCOMMON', code: 'UC' },
+      rare: { c: 'rgba(61,123,255,0.75)', name: 'RARE', code: 'R' },
+      super_rare: { c: 'rgba(155,92,255,0.74)', name: 'SUPER RARE', code: 'SR' },
+      ultra_rare: { c: 'rgba(255,59,92,0.75)', name: 'ULTRA RARE', code: 'UR' },
+      legendary: { c: 'linear-gradient(135deg, #8C6A2E 0%, #F4DC97 40%, #A8823A 60%, #E9CB7E 100%)', name: 'LEGENDARY', code: 'L' }
+    };
+    const LABEL = {
+      none: '#F2EEE2',
+      foil: 'linear-gradient(115deg, #E9ECEF 0%, #FFFFFF 28%, #C9CED4 50%, #F4F6F8 70%, #D5D9DE 100%)',
+      prisma: 'linear-gradient(115deg, #FFD6E0 0%, #FFF3C4 25%, #D4FFE4 50%, #D6ECFF 75%, #EBD9FF 100%)',
+      gold: 'linear-gradient(115deg, #C9A24A 0%, #F6E3A1 30%, #B8892F 55%, #F2D88A 80%, #A87A22 100%)'
+    };
+    const THEME = {
+      animals: { c: '#2FA85A', n: 'ANIMALS' }, gaming: { c: '#7A4FE0', n: 'GAMING' }, humor: { c: '#C98F00', n: 'HUMOR' },
+      sports: { c: '#D63C3C', n: 'SPORTS' }, science: { c: '#1C8FA8', n: 'SCIENCE' }, arts: { c: '#C93D8C', n: 'ARTS' },
+      skills: { c: '#D06A12', n: 'SKILLS' }, culture: { c: '#4F5BD5', n: 'CULTURE' }
+    };
+    const DEF = { rarity: 'super_rare', holo: 'foil', theme: 'animals', title: 'cat meets the mirror!!', creator: '@whiskerlab', duration: '0:24', num: '0482', isNew: true, watched: 0, count: 1, early: '', serial: '', lost: false };
+    const t = Object.assign({}, DEF, this.props.tape || {});
+    const w = Number(this.props.w) || 230;
+    const s = w / 230;
+    const px = function (v, min) { return Math.max(min || 0, Math.round(v * s)); };
+    const compact = w < 150;
+    const sh = SHELL[t.rarity] || SHELL.common;
+    const th = THEME[t.theme] || THEME.humor;
+    const watched = Math.max(0, Math.min(1, Number(t.watched) || 0));
+    const h = Math.round(336 * s);
+    const ly = px(38), lh = px(152), lx = px(16);
+    const shellBg = 'linear-gradient(160deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 36%), ' + sh.c;
+    return {
+      w: w, h: h, rad: px(14, 6), sh1: px(18), sh2: px(36), shellBg: shellBg,
+      filter: t.lost ? 'grayscale(0.9) brightness(0.72)' : 'none',
+      rx: px(32), ry: px(10), rh: px(20), rl: Math.max(1, Math.round(2 * s)), rg: Math.max(3, Math.round(5 * s)),
+      lx: lx, ly: ly, lh: lh, lr: px(4, 2), labelBg: LABEL[t.holo] || LABEL.none,
+      hh: px(22, 8), hp: px(8, 3), hf: px(7, 5), themeColor: th.c, themeName: th.n, num: t.num,
+      bp: px(10, 4), bgap: px(6, 2), tf: px(20, 10), cf: px(11, 8), df: px(14, 9),
+      title: t.title, creator: t.creator, duration: t.duration, full: !compact,
+      wx: px(28), wy: px(204), wh: px(74), wr: px(8, 3), reelBox: px(56),
+      dL: px(2 * (14 + 12 * (1 - watched))), dR: px(2 * (14 + 12 * watched)), hub: px(20), hole: px(8, 3),
+      bb: px(46), bpx: px(16, 6), rf: px(8, 6), rarityText: compact ? sh.code : sh.name,
+      tabW: px(22), tabH: px(12, 5), tabColor: t.isNew ? '#FF453A' : '#6E6B65',
+      sc: px(8, 3), scw: px(8, 3),
+      multi: Number(t.count) > 1, count: t.count, cx: Math.round(-6 * s), cy: Math.round(-8 * s), cpx: px(6, 3), cr: px(4, 2), cfz: px(22, 14),
+      hasSerial: !!t.serial, serial: t.serial, serX: lx + px(6), serY: ly + lh - px(30), serF: px(18, 11),
+      hasEarly: !!t.early, earlyFrom: t.early, eX: Math.round(-8 * s), eY: ly + lh - px(40), eD: px(60, 30), eF: px(9, 6), eF2: px(9, 6),
+      lost: !!t.lost, lostY: ly + px(60), lostF: px(14, 8),
+      spillW: px(90), spillH: px(50), spillX: px(70), spillY: h - px(8)
+    };
+  }
+}
+</script>
+</body>
+</html>

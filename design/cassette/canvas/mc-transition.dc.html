@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mini-cassette — la transition</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&amp;family=DM+Sans:wght@400;500;700&amp;family=VT323&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#141518}
+</style>
+</helmet>
+<div style="width: 1600px; height: 980px; box-sizing: border-box; padding: 36px 48px; background: radial-gradient(70% 50% at 50% 45%, #23252B 0%, #141518 70%); color: #E8E6E1; font-family: 'DM Sans', sans-serif; display: flex; flex-direction: column;">
+
+  <header style="display: flex; align-items: flex-end; justify-content: space-between; gap: 40px;">
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <span style="display: flex; align-items: center; gap: 6px; font-family: 'VT323', monospace; font-size: 20px; color: #FF453A;"><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #FF453A; box-shadow: 0 0 8px #FF453A;"></span>REC · TRANSITION</span>
+      <h1 style="margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 30px; letter-spacing: 0.04em;">OUVRIR, ALLUMER, LIRE</h1>
+    </div>
+    <p style="margin: 0; max-width: 700px; font-size: 15px; line-height: 1.5; color: #A29F97;">La transition reprend les gestes d'un caméscope : le clapet se lève, l'écran s'allume, puis passe par l'écran bleu et le tracking. Ces étapes ont une vraie fonction : elles couvrent le chargement du lecteur YouTube, sans jamais d'écran noir.</p>
+  </header>
+
+  <div style="display: flex; gap: 60px; margin-top: 30px;">
+    <sc-for list="{{frames}}" as="f" hint-placeholder-count="6">
+      <div style="width: 200px; display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-family: 'VT323', monospace; font-size: 22px; line-height: 1; color: #FFD43B;">{{f.time}}</span>
+          <span style="font-family: 'Michroma', sans-serif; font-size: 10px; letter-spacing: 0.14em;">{{f.name}}</span>
+        </div>
+        <div style="position: relative; height: 400px; display: flex; align-items: flex-end; justify-content: center;">
+          <sc-if value="{{f.closed}}" hint-placeholder-val="{{ false }}">
+            <div style="position: relative; width: 180px; height: 263px; margin-bottom: 60px;">
+              <dc-import name="mc-cassette" w="{{ 180 }}" hint-size="180px,263px"></dc-import>
+              <span aria-hidden="true" style="position: absolute; left: 60px; top: 100px; width: 60px; height: 60px; box-sizing: border-box; border-radius: 50%; border: 3px solid #FFD43B; box-shadow: 0 0 0 8px rgba(255,212,59,0.18);"></span>
+            </div>
+          </sc-if>
+          <sc-if value="{{f.open}}" hint-placeholder-val="{{ true }}">
+            <dc-import name="mc-ouverte" w="{{ 200 }}" phase="{{f.phase}}" flap="{{f.flap}}" hint-size="200px,393px"></dc-import>
+          </sc-if>
+        </div>
+        <span style="font-size: 12.5px; line-height: 1.45; color: #B8B5AD;">{{f.text}}</span>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="margin-top: 26px; display: flex; flex-direction: column; gap: 8px;">
+    <div style="display: flex; height: 26px;">
+      <sc-for list="{{segments}}" as="g" hint-placeholder-count="5">
+        <div style="width: {{g.w}}px; height: 26px; box-sizing: border-box; margin-right: 2px; background: {{g.bg}}; display: flex; align-items: center; padding: 0 8px; font-family: 'VT323', monospace; font-size: 17px; color: {{g.ink}}; white-space: nowrap; overflow: hidden;">{{g.label}}</div>
+      </sc-for>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-family: 'VT323', monospace; font-size: 16px; color: #A29F97;">
+      <span>0 ms · tap</span><span>380</span><span>520</span><span>800</span><span>≈ 1 400 · iframe prête</span><span>lecture en boucle →</span>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 20px; margin-top: 22px;">
+    <sc-for list="{{notes}}" as="n" hint-placeholder-count="3">
+      <div style="flex: 1; padding: 14px 16px; border-radius: 10px; background: #1F2126; box-shadow: inset 0 0 0 1px #33363D; display: flex; flex-direction: column; gap: 6px;">
+        <span style="font-family: 'Michroma', sans-serif; font-size: 10px; letter-spacing: 0.16em; color: #FFD43B;">{{n.k}}</span>
+        <span style="font-size: 13px; line-height: 1.5; color: #D6D3CC;">{{n.v}}</span>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const open = function (time, name, phase, flap, text) { return { time: time, name: name, phase: phase, flap: flap, text: text, open: true, closed: false }; };
+    return {
+      frames: [
+        { time: '0 ms', name: 'TAP SUR L’ÉTUI', text: 'Vibration légère. Les bobines se mettent à tourner : la cassette est « chargée ».', open: false, closed: true, phase: 'off', flap: 0 },
+        open('0 → 380 ms', 'LE CLAPET SE LÈVE', 'off', -55, 'La cassette grandit jusqu’au plein écran pendant que le clapet pivote. Le lecteur reste masqué tant que le clapet n’a pas passé 90° (bug Safari iOS).'),
+        open('380 → 520 ms', 'MISE SOUS TENSION', 'line', -100, 'Une ligne blanche s’ouvre au centre, comme un vieux tube. Petit son mécanique.'),
+        open('520 → 800 ms', 'ÉCRAN BLEU', 'blue', -100, 'Numéro de cassette et rareté sur fond bleu : le moment de suspense, surtout au booster.'),
+        open('800 ms → prête', 'TRACKING', 'tracking', -100, 'La miniature YouTube s’affiche sous des bandes de tracking, le temps exact du chargement de l’iframe.'),
+        open('LECTURE', 'LE SHORT JOUE', 'play', -100, 'Le Short démarre muet, les bandes s’effacent, l’OSD apparaît : PLAY, compteur, date.')
+      ],
+      segments: [
+        { w: 179, label: 'CLAPET', bg: '#FFD43B', ink: '#141518' },
+        { w: 66, label: 'LIGNE', bg: '#F4F1D0', ink: '#141518' },
+        { w: 132, label: 'ÉCRAN BLEU', bg: '#1F3FD6', ink: '#F4F1D0' },
+        { w: 282, label: 'TRACKING · durée = chargement', bg: 'repeating-linear-gradient(90deg, #3A3D44 0px, #3A3D44 8px, #2A2C32 8px, #2A2C32 16px)', ink: '#E8E6E1' },
+        { w: 837, label: 'LECTURE', bg: '#2FA85A', ink: '#141518' }
+      ],
+      notes: [
+        { k: 'FERMETURE · EJECT', v: 'L’écran s’éteint en ligne, le clapet retombe, la cassette regagne sa place (≈ 350 ms). Les bobines ont avancé et la languette n’est plus rouge.' },
+        { k: 'DEUX VITESSES', v: 'Au booster, la séquence complète avec écran bleu (≈ 1,2 s). Dans la collection, une version courte sans écran bleu (≈ 500 ms), parce qu’on y ouvre souvent.' },
+        { k: 'VARIANTE RARE', v: 'Pour les Légendaires et les God Packs : la cassette est insérée dans un caméscope, avec le bruit du mécanisme. Réservé aux grands moments pour garder l’effet.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

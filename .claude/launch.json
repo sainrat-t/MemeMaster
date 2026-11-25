@@ -1,0 +1,89 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "cassette-proto",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4173",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "prototypes/cassette"
+      ],
+      "port": 4173
+    },
+    {
+      "name": "booster-poc",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4174",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "web"
+      ],
+      "port": 4174
+    },
+    {
+      "name": "app-wireframes",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4175",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "design/app"
+      ],
+      "port": 4175
+    },
+    {
+      "name": "stickers",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4176",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "design/stickers"
+      ],
+      "port": 4176
+    },
+    {
+      "name": "onboarding",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4177",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "design/onboarding"
+      ],
+      "port": 4177
+    },
+    {
+      "name": "tape-report",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4178",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "design/tape-report"
+      ],
+      "port": 4178
+    }
+  ]
+}

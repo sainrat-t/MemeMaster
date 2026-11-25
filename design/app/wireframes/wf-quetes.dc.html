@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wireframe — quests</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Caveat:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F1F1F}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Inter', sans-serif; color: #1F1F1F;">
+  <header style="flex: none; height: 56px; padding: 0 16px 0 4px; display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #E6E6E6;">
+    <a href="wf-accueil.dc.html" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1F1F1F;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <span style="font-size: 17px; font-weight: 700;">Quests</span>
+  </header>
+
+  <main style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 14px 16px 0 16px;">
+    <div role="group" aria-label="Quest type" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 3px; border-radius: 10px; background: #EFEFEF;">
+      <button type="button" aria-pressed="true" style="height: 40px; border: 0; border-radius: 8px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.15); font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: #1F1F1F;">Daily</button>
+      <button type="button" aria-pressed="false" style="height: 40px; border: 0; border-radius: 8px; background: transparent; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; color: #5E5E5E;">Weekly</button>
+      <button type="button" aria-pressed="false" style="height: 40px; border: 0; border-radius: 8px; background: transparent; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; color: #5E5E5E;">Achievements</button>
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #5E5E5E;"><span>3 quests · new ones at midnight</span><span>Resets in 14:02</span></div>
+
+    <sc-for list="{{quests}}" as="q" hint-placeholder-count="3">
+      <div style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; border: 1.5px solid #BDBDBD;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+          <span style="font-size: 15px; font-weight: 600;">{{q.label}}</span>
+          <span style="font-size: 14px; font-weight: 700;">{{q.reward}}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span aria-hidden="true" style="flex: 1; height: 8px; border-radius: 4px; background: #E6E6E6; overflow: hidden;"><span style="display: block; width: {{q.pct}}; height: 100%; background: #1F1F1F;"></span></span>
+          <span style="font-size: 13px; color: #5E5E5E;">{{q.progress}}</span>
+          <sc-if value="{{q.done}}" hint-placeholder-val="{{ false }}">
+            <button type="button" style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #1F1F1F; color: #FFFFFF; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600;">Claim</button>
+          </sc-if>
+        </div>
+      </div>
+    </sc-for>
+
+    <section aria-labelledby="wf-frag" style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 12px; background: #F4F4F4;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline;">
+        <h2 id="wf-frag" style="margin: 0; font-size: 14px; font-weight: 700;">Booster fragments</h2>
+        <span style="font-size: 13px; color: #5E5E5E;">3 / 5</span>
+      </div>
+      <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;">
+        <span style="height: 10px; border-radius: 3px; background: #1F1F1F;"></span><span style="height: 10px; border-radius: 3px; background: #1F1F1F;"></span><span style="height: 10px; border-radius: 3px; background: #1F1F1F;"></span><span style="height: 10px; border-radius: 3px; background: #D0D0D0;"></span><span style="height: 10px; border-radius: 3px; background: #D0D0D0;"></span>
+      </div>
+      <span style="font-size: 13px; color: #5E5E5E;">5 fragments = 1 free 5-pack</span>
+    </section>
+
+    <span style="font-family: 'Caveat', cursive; font-size: 19px; line-height: 1.1; color: #2F6FED;">Weekly et Achievements : même liste, autres objectifs (Premier God Pack, 10 Legendary…)</span>
+  </main>
+
+  <nav aria-label="Main" style="flex: none; height: 76px; box-sizing: border-box; padding: 8px 6px 16px 6px; border-top: 1px solid #E0E0E0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #FFFFFF;">
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+      <a href="{{n.href}}" aria-current="{{n.current}}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-decoration: none; color: {{n.fg}}; font-size: 11px; font-weight: 600; letter-spacing: 0.06em;">
+        <span aria-hidden="true" style="width: 22px; height: 22px; box-sizing: border-box; border: {{n.bw}} solid {{n.fg}}; border-radius: 6px;"></span>{{n.label}}
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var ACTIVE = 'HOME';
+    var nav = [['HOME', 'wf-accueil'], ['TAPES', 'wf-caddy'], ['SWAP', 'wf-swap'], ['CLUB', 'wf-club'], ['ME', 'wf-profil']].map(function (n) {
+      var on = n[0] === ACTIVE;
+      return { label: n[0], href: n[1] + '.dc.html', fg: on ? '#1F1F1F' : '#8A8A8A', bw: on ? '2px' : '1.5px', current: on ? 'page' : 'false' };
+    });
+    var quests = [
+      { label: 'Open 2 five-packs', progress: '1 / 2', pct: '50%', reward: '+75 Shards', done: false },
+      { label: 'Play a Gaming tape', progress: '0 / 1', pct: '0%', reward: '+40 Shards', done: false },
+      { label: 'Recycle a duplicate', progress: '1 / 1', pct: '100%', reward: '+1 fragment', done: true }
+    ];
+    return { nav: nav, quests: quests };
+  }
+}
+</script>
+</body>
+</html>

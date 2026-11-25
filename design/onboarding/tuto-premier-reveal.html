@@ -1,0 +1,720 @@
+<meta charset="utf-8">
+<title>First Tape et premier reveal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Michroma&family=Permanent+Marker&family=VT323&display=swap">
+<style>
+/* Layout: design spec in the POC language (web/styles.css). Sticker tracks first, then the storyboard as a row of phone frames with their notes. Single dark look on purpose: the app is dark. */
+:root {
+  --bg: #141518;
+  --bg-spot: #23201a;
+  --panel: #1c1e23;
+  --line: #33363d;
+  --line-soft: #26282f;
+  --text: #e8e6e1;
+  --dim: #a29f97;
+  --yellow: #ffd43b;
+  --lcd: #a8f07a;
+  --cream: #f2eee2;
+  --f-display: 'Michroma', 'Eurostile', 'Arial Black', sans-serif;
+  --f-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-lcd: 'VT323', ui-monospace, 'SFMono-Regular', monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(120% 34rem at 50% 0%, var(--bg-spot) 0%, var(--bg) 70%);
+  background-repeat: no-repeat;
+  color: var(--text);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-block: 44px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 56px;
+}
+.eyebrow { font-weight: 700; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); margin: 0 0 14px; }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(26px, 4.4vw, 42px); line-height: 1.15; margin: 0 0 14px; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-weight: 400; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; margin: 0; }
+h3 { font-size: 17px; margin: 0; line-height: 1.25; }
+.lead { margin: 0; max-width: 66ch; font-size: 17px; }
+.lead b { color: var(--yellow); }
+section { display: grid; gap: 20px; }
+.sec-head { display: grid; gap: 6px; }
+.sec-head p { margin: 0; color: var(--dim); max-width: 70ch; }
+code { font-family: var(--f-lcd); font-size: 17px; color: var(--lcd); line-height: 1; }
+
+/* sticker tracks */
+.tracks { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.stk-card { display: grid; gap: 14px; align-content: start; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); min-width: 0; }
+.stk-card.is-rec { border-color: var(--yellow); }
+.vis {
+  aspect-ratio: 260 / 200; max-width: 100%; border-radius: 6px; border: 1px solid var(--line);
+  background: linear-gradient(112deg, transparent 0 58%, rgba(255,255,255,.05) 58% 66%, transparent 66%), linear-gradient(135deg, #2b2e35, #1a1c21);
+  display: grid; place-items: center; padding: 10px;
+}
+.vis svg { width: 100%; height: 100%; overflow: visible; }
+.stk-body { display: grid; gap: 6px; min-width: 0; }
+.stk-body p { margin: 0; color: var(--dim); font-size: 14px; }
+.stk-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.meta span { font-size: 13px; color: var(--text); }
+.tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 3px; }
+.tag-rec { background: var(--yellow); color: #141518; }
+
+/* rules */
+.rules { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+table { width: 100%; border-collapse: collapse; min-width: 620px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+tr:last-child th, tr:last-child td { border-bottom: 0; }
+thead th { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line); }
+thead th .mini { display: block; width: 112px; margin-top: 8px; }
+tbody th { font-weight: 700; color: var(--dim); width: 16%; white-space: nowrap; }
+td b { color: var(--yellow); font-weight: 700; }
+.note { margin: 0; font-size: 14px; color: var(--dim); max-width: 80ch; }
+.note b { color: var(--text); }
+
+/* timeline */
+.timeline { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.timeline li { flex: 1 1 140px; min-width: 0; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); display: grid; gap: 2px; }
+.timeline .n { font-family: var(--f-lcd); font-size: 22px; line-height: 1; color: var(--lcd); }
+.timeline .k { font-size: 13px; color: var(--dim); }
+.timeline .is-key { border-color: var(--yellow); }
+.timeline .is-key .n { color: var(--yellow); }
+
+/* storyboard */
+.board { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 28px 20px; }
+.frame { margin: 0; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.phone { max-width: 300px; width: 100%; justify-self: center; }
+.phone svg { display: block; width: 100%; height: auto; border-radius: 22px; box-shadow: 0 0 0 1px var(--line), 0 18px 40px rgba(0,0,0,.45); }
+figcaption { display: grid; gap: 8px; }
+dl { margin: 0; display: grid; gap: 6px; }
+dl div { display: grid; grid-template-columns: 58px 1fr; gap: 8px; }
+dt { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding-top: 2px; }
+dd { margin: 0; font-size: 14px; }
+
+.copy { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.copy td:first-child { white-space: nowrap; color: var(--dim); }
+.copy td:nth-child(2) { font-weight: 700; color: var(--yellow); }
+.copy td:last-child { font-family: var(--f-lcd); font-size: 18px; color: var(--lcd); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="g-c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6F737B"/><stop offset=".45" stop-color="#8A8E96"/><stop offset="1" stop-color="#6F737B"/></linearGradient>
+  <linearGradient id="g-u" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#AEB3BC"/><stop offset=".45" stop-color="#D3D8E0"/><stop offset="1" stop-color="#AEB3BC"/></linearGradient>
+  <linearGradient id="g-r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2C5BC9"/><stop offset=".45" stop-color="#3D7BFF"/><stop offset="1" stop-color="#2C5BC9"/></linearGradient>
+  <linearGradient id="g-e" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6E3FCB"/><stop offset=".45" stop-color="#9B5CFF"/><stop offset="1" stop-color="#6E3FCB"/></linearGradient>
+  <linearGradient id="g-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8C6A2E"/><stop offset=".28" stop-color="#F4DC97"/><stop offset=".48" stop-color="#A8823A"/><stop offset=".66" stop-color="#FFF1B8"/><stop offset=".84" stop-color="#B88922"/><stop offset="1" stop-color="#8C6A2E"/></linearGradient>
+  <linearGradient id="g-rainbow" x1="0" y1="0" x2="1" y2=".4"><stop offset="0.00" stop-color="#FF9EBB"/><stop offset="0.11" stop-color="#FFE885"/><stop offset="0.22" stop-color="#9CFFCE"/><stop offset="0.33" stop-color="#9ED8FF"/><stop offset="0.44" stop-color="#D4A8FF"/><stop offset="0.56" stop-color="#FF9EBB"/><stop offset="0.67" stop-color="#FFE885"/><stop offset="0.78" stop-color="#9CFFCE"/><stop offset="0.89" stop-color="#9ED8FF"/><stop offset="1.00" stop-color="#D4A8FF"/></linearGradient>
+  <linearGradient id="g-prisma" x1="0" y1="0" x2="1" y2="1"><stop offset="0.00" stop-color="#FF2E5B"/><stop offset="0.17" stop-color="#FF2E5B"/><stop offset="0.17" stop-color="#FFB020"/><stop offset="0.33" stop-color="#FFB020"/><stop offset="0.33" stop-color="#FFF06A"/><stop offset="0.50" stop-color="#FFF06A"/><stop offset="0.50" stop-color="#2EE07A"/><stop offset="0.67" stop-color="#2EE07A"/><stop offset="0.67" stop-color="#2EA8FF"/><stop offset="0.83" stop-color="#2EA8FF"/><stop offset="0.83" stop-color="#8A5CFF"/><stop offset="1.00" stop-color="#8A5CFF"/></linearGradient>
+  <linearGradient id="g-gloss" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <clipPath id="c-tape"><rect width="120" height="160" rx="8"/></clipPath>
+  <g id="tape-d">
+    <g stroke="#000" stroke-opacity=".28" stroke-width="2"><line x1="22" y1="9" x2="98" y2="9"/><line x1="22" y1="14" x2="98" y2="14"/><line x1="22" y1="19" x2="98" y2="19"/></g>
+    <rect x="10" y="26" width="100" height="56" rx="3" fill="#F2EEE2"/>
+    <rect x="10" y="26" width="100" height="9" rx="2" fill="#1D2B5C"/>
+    <text x="14" y="33" font-size="5.4" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" letter-spacing=".6">MM-DV</text>
+    <rect x="22" y="90" width="76" height="30" rx="4" fill="#0B0F1E"/>
+    <circle cx="41" cy="105" r="9.5" fill="#3B2A1F"/><circle cx="41" cy="105" r="3.2" fill="#EDE6D6"/>
+    <circle cx="79" cy="105" r="7" fill="#3B2A1F"/><circle cx="79" cy="105" r="3.2" fill="#EDE6D6"/>
+    <rect y="134" width="120" height="26" fill="#000" fill-opacity=".22" clip-path="url(#c-tape)"/>
+    <rect x="100" y="144" width="11" height="6" rx="1" fill="#FF453A"/>
+  </g>
+  <g id="case-std">
+    <rect x="-9" y="-9" width="138" height="178" rx="7" fill="#DDE6F0" fill-opacity=".08" stroke="#DCE6F2" stroke-opacity=".65" stroke-width="2.2"/>
+    <rect x="-9" y="-9" width="11" height="178" rx="3" fill="#DCE6F2" fill-opacity=".14"/>
+    <rect x="86" y="-9" width="22" height="178" fill="url(#g-gloss)" opacity=".16" transform="skewX(-10)"/>
+    <path d="M10,-3 H44" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g id="case-foil"><use href="#case-std"/><rect x="-9" y="-9" width="138" height="178" rx="7" fill="url(#g-rainbow)" fill-opacity=".32"/><rect x="-9" y="-9" width="138" height="178" rx="7" fill="none" stroke="url(#g-rainbow)" stroke-width="3.5"/></g>
+  <g id="case-prisma"><use href="#case-std"/><rect x="-9" y="-9" width="138" height="178" rx="7" fill="url(#g-prisma)" fill-opacity=".26"/><rect x="-9" y="-9" width="138" height="178" rx="7" fill="none" stroke="url(#g-prisma)" stroke-width="3.5"/></g>
+  <g id="case-gold"><use href="#case-std"/><rect x="-9" y="-9" width="138" height="178" rx="7" fill="url(#g-gold)" fill-opacity=".22"/><rect x="-9" y="-9" width="138" height="178" rx="7" fill="none" stroke="url(#g-gold)" stroke-width="5"/></g>
+  <g id="case-glitch">
+    <rect x="-12" y="-9" width="138" height="178" rx="7" fill="none" stroke="#FF2E5B" stroke-width="2.5" opacity=".8"/>
+    <rect x="-6" y="-9" width="138" height="178" rx="7" fill="none" stroke="#2EA8FF" stroke-width="2.5" opacity=".8"/>
+    <rect x="-9" y="-9" width="138" height="178" rx="7" fill="#0E0F12" stroke="#3A3D45" stroke-width="2"/>
+    <rect x="-9" y="52" width="138" height="9" fill="#2A2C33"/><rect x="20" y="98" width="100" height="6" fill="#2A2C33"/>
+    <text x="60" y="104" font-size="70" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" text-anchor="middle">?</text>
+  </g>
+  <g id="stk-first" transform="scale(1)">
+    <defs><clipPath id="c-hv-u"><rect x="-114" y="-60" width="228" height="120" rx="7"/></clipPath>
+      <filter id="f-grain-u" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix type="saturate" values="0"/></filter></defs>
+    <g transform="rotate(-4)">
+      <rect x="-114" y="-60" width="228" height="120" rx="7" fill="#F4EFE1"/>
+      <g clip-path="url(#c-hv-u)">
+        <rect x="-114" y="-60" width="228" height="25" fill="#D62828"/>
+        <rect x="-114" y="-35" width="228" height="3" fill="#141518" opacity=".85"/>
+        <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain-u)" opacity=".13" style="mix-blend-mode:multiply"/>
+      </g>
+      <text x="-102" y="-42" font-size="11.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F4EFE1" letter-spacing="1.6">HOME VIDEO</text>
+      <text x="102" y="-41" font-size="17" font-family="VT323, ui-monospace, monospace" fill="#FFD43B" text-anchor="end">MM-DV</text>
+      <text x="-102" y="4" font-size="27" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" transform="rotate(-2)">My first tape!</text>
+      <line x1="-102" y1="20" x2="102" y2="20" stroke="#C9C1AC" stroke-width="1.5"/>
+      <text x="-102" y="43" font-size="9" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" font-weight="700" letter-spacing="1.5">DATE</text>
+      <text x="-72" y="45" font-size="16" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >24 Nov 2026</text>
+      <g font-family="'DM Sans', system-ui, sans-serif" font-weight="700" font-size="9" fill="#6B6E76" letter-spacing="1">
+        <rect x="36" y="33" width="11" height="11" fill="none" stroke="#6B6E76" stroke-width="1.5"/>
+        <path d="M37.5,38 L41,42 L50,29" fill="none" stroke="#1F3FAF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="50" y="42">SP</text>
+        <rect x="68" y="33" width="11" height="11" fill="none" stroke="#6B6E76" stroke-width="1.5"/><text x="82" y="42">LP</text>
+      </g>
+    </g></g>
+</defs></svg>
+<main class="page">
+  <header>
+    <p class="eyebrow">Onboarding · tuto v2 · 24/11/2026</p>
+    <h1>Le premier reveal guidé</h1>
+    <p class="lead">La toute première cassette du tuto s'arrête trois fois pour expliquer les trois étapes du reveal : <b>cassette</b>, <b>case</b>, <b>stickers</b>. Puis le joueur apprend à la lire : <b>OPEN CASE</b>, <b>PLAY SHORT</b>, <b>EJECT</b>. Elle reçoit un sticker que tout le monde a, une seule fois : <b>First Tape</b>. Day One passe au premier booster ouvert après le tuto.</p>
+  </header>
+
+  <section aria-labelledby="h-stk">
+    <div class="sec-head">
+      <h2 id="h-stk">Le sticker First Tape · piste A retenue</h2>
+      <p>Thibaut a retenu la piste A le 24/11/2026. B et C restent ici pour mémoire. Posé sur la première cassette de tous les comptes, pour toujours. Il reste modeste : pas d'or, l'or appartient à Day One. Les trois utilisent un effet de shader qui existe déjà.</p>
+    </div>
+    <div class="tracks">
+      
+  <article class="stk-card is-rec">
+    <div class="vis"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker A · Home Video">
+    <defs><clipPath id="c-hv-a"><rect x="-114" y="-60" width="228" height="120" rx="7"/></clipPath>
+      <filter id="f-grain-a" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix type="saturate" values="0"/></filter></defs>
+    <g transform="rotate(-4)">
+      <rect x="-114" y="-60" width="228" height="120" rx="7" fill="#F4EFE1"/>
+      <g clip-path="url(#c-hv-a)">
+        <rect x="-114" y="-60" width="228" height="25" fill="#D62828"/>
+        <rect x="-114" y="-35" width="228" height="3" fill="#141518" opacity=".85"/>
+        <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain-a)" opacity=".13" style="mix-blend-mode:multiply"/>
+      </g>
+      <text x="-102" y="-42" font-size="11.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F4EFE1" letter-spacing="1.6">HOME VIDEO</text>
+      <text x="102" y="-41" font-size="17" font-family="VT323, ui-monospace, monospace" fill="#FFD43B" text-anchor="end">MM-DV</text>
+      <text x="-102" y="4" font-size="27" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" transform="rotate(-2)">My first tape!</text>
+      <line x1="-102" y1="20" x2="102" y2="20" stroke="#C9C1AC" stroke-width="1.5"/>
+      <text x="-102" y="43" font-size="9" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" font-weight="700" letter-spacing="1.5">DATE</text>
+      <text x="-72" y="45" font-size="16" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >24 Nov 2026</text>
+      <g font-family="'DM Sans', system-ui, sans-serif" font-weight="700" font-size="9" fill="#6B6E76" letter-spacing="1">
+        <rect x="36" y="33" width="11" height="11" fill="none" stroke="#6B6E76" stroke-width="1.5"/>
+        <path d="M37.5,38 L41,42 L50,29" fill="none" stroke="#1F3FAF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="50" y="42">SP</text>
+        <rect x="68" y="33" width="11" height="11" fill="none" stroke="#6B6E76" stroke-width="1.5"/><text x="82" y="42">LP</text>
+      </g>
+    </g></svg></div>
+    <div class="stk-body">
+      <div class="stk-head"><h3>A · Home Video</h3><span class="tag tag-rec">Retenue</span></div>
+      <p class="meta"><code>first_tape</code><span>Papier mat (<code>matte</code>)</span></p>
+      <p>L'étiquette qu'on écrivait à la main sur ses cassettes de famille. La date est celle du tirage du joueur, écrite au feutre : chaque exemplaire est unique. Case SP cochée, comme sur les vraies étiquettes VHS.</p>
+    </div>
+  </article>
+      
+  <article class="stk-card">
+    <div class="vis"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker B · Scene 1, Take 1">
+    <defs><clipPath id="c-arm"><rect x="-104" y="-52" width="208" height="24" rx="3"/></clipPath></defs>
+    <g transform="rotate(3)">
+      <g transform="rotate(-9 -104 -28)"><rect x="-104" y="-52" width="208" height="24" rx="3" fill="#141518"/><g clip-path="url(#c-arm)"><polygon points="-104,-28 -90,-28 -76,-52 -90,-52" fill="#F2EEE2"/><polygon points="-76,-28 -62,-28 -48,-52 -62,-52" fill="#F2EEE2"/><polygon points="-48,-28 -34,-28 -20,-52 -34,-52" fill="#F2EEE2"/><polygon points="-20,-28 -6,-28 8,-52 -6,-52" fill="#F2EEE2"/><polygon points="8,-28 22,-28 36,-52 22,-52" fill="#F2EEE2"/><polygon points="36,-28 50,-28 64,-52 50,-52" fill="#F2EEE2"/><polygon points="64,-28 78,-28 92,-52 78,-52" fill="#F2EEE2"/><polygon points="92,-28 106,-28 120,-52 106,-52" fill="#F2EEE2"/></g></g>
+      <rect x="-104" y="-22" width="208" height="90" rx="4" fill="#141518"/>
+      <circle cx="-96" cy="-26" r="4.5" fill="#6B6E76"/>
+      <g stroke="#6B6E76" stroke-width="1.5"><line x1="-104" y1="8" x2="104" y2="8"/><line x1="-2" y1="-22" x2="-2" y2="8"/></g>
+      <text x="-96" y="-9" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif" fill="#9EA4B0" font-weight="700" letter-spacing="1.5">SCENE</text>
+      <text x="6" y="-9" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif" fill="#9EA4B0" font-weight="700" letter-spacing="1.5">TAKE</text>
+      <text x="-54" y="3" font-size="24" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#F2EEE2" >1</text>
+      <text x="46" y="3" font-size="24" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#F2EEE2" >1</text>
+      <text x="-96" y="24" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif" fill="#9EA4B0" font-weight="700" letter-spacing="1.5">ROLL</text>
+      <text x="-62" y="28" font-size="17" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#F2EEE2" >My first tape</text>
+      <text x="-96" y="54" font-size="8.5" font-family="'DM Sans', system-ui, sans-serif" fill="#9EA4B0" font-weight="700" letter-spacing="1.5">DATE</text>
+      <text x="-62" y="57" font-size="15" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#F2EEE2" >24.11.26</text>
+    </g></svg></div>
+    <div class="stk-body">
+      <div class="stk-head"><h3>B · Scene 1, Take 1</h3></div>
+      <p class="meta"><code>first_tape</code><span>Vinyle (<code>vinyl</code>)</span></p>
+      <p>Le clap de la première prise : le début du film, côté caméscope. Écriture à la craie, date du tirage. Plus graphique, moins intime.</p>
+    </div>
+  </article>
+      
+  <article class="stk-card">
+    <div class="vis"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker C · 1st Tape">
+    <path d="M-30,20 L-50,92 L-36,82 L-24,96 L-6,24 Z" fill="#2C5BC9" stroke="#F2EEE2" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M30,20 L50,92 L36,82 L24,96 L6,24 Z" fill="#2C5BC9" stroke="#F2EEE2" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="62.0,-22.0 53.7,-16.0 60.4,-8.2 51.0,-4.2 55.9,4.9 45.7,6.7 48.5,16.7 38.2,16.2 38.7,26.5 28.7,23.7 26.9,33.9 17.8,29.0 13.8,38.4 6.0,31.7 0.0,40.0 -6.0,31.7 -13.8,38.4 -17.8,29.0 -26.9,33.9 -28.7,23.7 -38.7,26.5 -38.2,16.2 -48.5,16.7 -45.7,6.7 -55.9,4.9 -51.0,-4.2 -60.4,-8.2 -53.7,-16.0 -62.0,-22.0 -53.7,-28.0 -60.4,-35.8 -51.0,-39.8 -55.9,-48.9 -45.7,-50.7 -48.5,-60.7 -38.2,-60.2 -38.7,-70.5 -28.7,-67.7 -26.9,-77.9 -17.8,-73.0 -13.8,-82.4 -6.0,-75.7 -0.0,-84.0 6.0,-75.7 13.8,-82.4 17.8,-73.0 26.9,-77.9 28.7,-67.7 38.7,-70.5 38.2,-60.2 48.5,-60.7 45.7,-50.7 55.9,-48.9 51.0,-39.8 60.4,-35.8 53.7,-28.0" fill="#3D7BFF" stroke="#F2EEE2" stroke-width="3" stroke-linejoin="round"/>
+    <circle cy="-22" r="41" fill="#F2EEE2"/>
+    <circle cy="-22" r="35" fill="none" stroke="#2C5BC9" stroke-width="2"/>
+    <text x="0" y="-20" font-size="23" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#1E3F99" text-anchor="middle">1ST</text>
+    <text x="0" y="-2" font-size="11" font-family="'DM Sans', system-ui, sans-serif" fill="#1E3F99" text-anchor="middle" font-weight="700" letter-spacing="3">TAPE</text></svg></div>
+    <div class="stk-body">
+      <div class="stk-head"><h3>C · 1st Tape</h3></div>
+      <p class="meta"><code>first_tape</code><span>Vinyle découpé (<code>diecut</code>)</span></p>
+      <p>La rosette bleue du premier prix. Lisible de loin, mais c'est une récompense : elle promet un mérite que le joueur n'a pas encore.</p>
+    </div>
+  </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-rules">
+    <div class="sec-head">
+      <h2 id="h-rules">First Tape et Day One</h2>
+      <p>Deux stickers conditionnels, posés à 100 % hors tirage, jamais sur la même cassette sauf un cas.</p>
+    </div>
+    <div class="rules">
+      <table>
+        <thead><tr><th scope="col"></th>
+          <th scope="col">First Tape <code>first_tape</code><svg class="mini" viewBox="-130 -100 260 200" aria-hidden="true">
+    <defs><clipPath id="c-hv-m"><rect x="-114" y="-60" width="228" height="120" rx="7"/></clipPath>
+      <filter id="f-grain-m" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix type="saturate" values="0"/></filter></defs>
+    <g transform="rotate(-4)">
+      <rect x="-114" y="-60" width="228" height="120" rx="7" fill="#F4EFE1"/>
+      <g clip-path="url(#c-hv-m)">
+        <rect x="-114" y="-60" width="228" height="25" fill="#D62828"/>
+        <rect x="-114" y="-35" width="228" height="3" fill="#141518" opacity=".85"/>
+        <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain-m)" opacity=".13" style="mix-blend-mode:multiply"/>
+      </g>
+      <text x="-102" y="-42" font-size="11.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F4EFE1" letter-spacing="1.6">HOME VIDEO</text>
+      <text x="102" y="-41" font-size="17" font-family="VT323, ui-monospace, monospace" fill="#FFD43B" text-anchor="end">MM-DV</text>
+      <text x="-102" y="4" font-size="27" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" transform="rotate(-2)">My first tape!</text>
+      <line x1="-102" y1="20" x2="102" y2="20" stroke="#C9C1AC" stroke-width="1.5"/>
+      <text x="-102" y="43" font-size="9" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" font-weight="700" letter-spacing="1.5">DATE</text>
+      <text x="-72" y="45" font-size="16" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >24 Nov 2026</text>
+      <g font-family="'DM Sans', system-ui, sans-serif" font-weight="700" font-size="9" fill="#6B6E76" letter-spacing="1">
+        <rect x="36" y="33" width="11" height="11" fill="none" stroke="#6B6E76" stroke-width="1.5"/>
+        <path d="M37.5,38 L41,42 L50,29" fill="none" stroke="#1F3FAF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="50" y="42">SP</text>
+        <rect x="68" y="33" width="11" height="11" fill="none" stroke="#6B6E76" stroke-width="1.5"/><text x="82" y="42">LP</text>
+      </g>
+    </g></svg></th>
+          <th scope="col">Day One <code>day_one</code><svg class="mini" viewBox="-130 -100 260 200" aria-hidden="true">
+    <rect x="-108" y="-40" width="216" height="80" rx="12" fill="#141518"/>
+    <rect x="-108" y="-40" width="216" height="80" rx="12" fill="none" stroke="url(#g-gold)" stroke-width="5"/>
+    <path d="M0.5,-11 H7.5 L2.5,-2.5 H7 L-4.5,11.5 L-1,1.5 H-6 Z" transform="translate(-68,-10) scale(1.05)" fill="url(#g-gold)"/>
+    <text x="-52" y="-10" font-size="22" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="url(#g-gold)" dominant-baseline="middle">DAY ONE</text>
+    <text x="0" y="16" font-size="15" font-family="'DM Sans', system-ui, sans-serif" fill="#F2EEE2" text-anchor="middle" dominant-baseline="middle" font-weight="700">FOUNDER EDITION</text></svg></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Qui</th><td>Tous les comptes, sans limite de date.</td><td>Les comptes créés pendant la fenêtre Founder (4 mois après le lancement).</td></tr>
+          <tr><th scope="row">Où</th><td>La <b>première cassette révélée</b> du tout premier booster du compte : le pack tuto n°1.</td><td>La <b>première cassette révélée</b> du premier booster ouvert <b>hors tuto</b>, une fois le tuto fini ou passé.</td></tr>
+          <tr><th scope="row">Quand on le voit</th><td>Pause 3 du premier reveal guidé.</td><td>Au reveal, avec une bulle unique : « Day One: only the first players get this one. »</td></tr>
+          <tr><th scope="row">Plafond</th><td colspan="2">Compte dans les 3 stickers de la case. Posé avant le tirage aléatoire, qui remplit les places restantes.</td></tr>
+          <tr><th scope="row">Recyclage</th><td colspan="2">Perdu avec la cassette, comme une finition (§4.3). La feuille de recyclage le dit avant de confirmer.</td></tr>
+          <tr><th scope="row">Échange</th><td colspan="2">Suit l'exemplaire.</td></tr>
+          <tr><th scope="row">Effet</th><td>Papier mat. La date du tirage est écrite au moment du tirage.</td><td>Dorure à chaud (inchangé).</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note"><b>Le cas où ils se croisent :</b> un joueur de la fenêtre Founder qui passe le tuto avant d'ouvrir un pack. Son premier booster est aussi son premier booster hors tuto : les deux stickers vont sur la même cassette.</p>
+  </section>
+
+  <section aria-labelledby="h-board">
+    <div class="sec-head">
+      <h2 id="h-board">Storyboard · étapes 1 et 2 du tuto</h2>
+      <p>Pack tuto n°1 : 2 Common, 2 Uncommon, 1 Rare Foil. La plus rare sort en dernier, donc la cassette guidée est une Common en case Standard. Chaque pause attend un tap. Une fois les trois étapes montrées, le joueur apprend à lire cette même cassette : OPEN CASE, PLAY SHORT, EJECT. SKIP reste là et termine tout le tuto.</p>
+    </div>
+    <ol class="timeline">
+      <li class="is-key"><span class="n">1</span><span class="k">Étape 1 · Common · 3 pauses, First Tape, puis lecture</span></li>
+      <li><span class="n">2</span><span class="k">Étape 2 · Common · rythme normal</span></li>
+      <li><span class="n">3</span><span class="k">Étape 2 · Uncommon · rythme normal</span></li>
+      <li><span class="n">4</span><span class="k">Étape 2 · Uncommon · rythme normal</span></li>
+      <li class="is-key"><span class="n">5</span><span class="k">Étape 2 · Rare Foil · « Told you »</span></li>
+    </ol>
+    <div class="board">
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Pause 1, la cassette">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/>
+    <text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >STEP 1/4 · YOUR FIRST TAPE</text>
+    <rect x="238" y="17" width="48" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/>
+    <text x="262" y="35" font-size="8.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP</text>
+    <rect x="14" y="54" width="62" height="4" rx="2" fill="#A8F07A"/><rect x="84" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="154" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="224" y="54" width="62" height="4" rx="2" fill="#33363D"/>
+    <rect x="14" y="68" width="86" height="22" rx="11" fill="#FFD43B" stroke="#FFD43B" stroke-width="1.5"/>
+    <text x="57" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700" letter-spacing=".8">1 · RARITY</text><rect x="107" y="68" width="86" height="22" rx="11" fill="none" stroke="#33363D" stroke-width="1.5"/>
+    <text x="150" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" text-anchor="middle" font-weight="700" letter-spacing=".8">2 · CASE</text><rect x="200" y="68" width="86" height="22" rx="11" fill="none" stroke="#33363D" stroke-width="1.5"/>
+    <text x="243" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" text-anchor="middle" font-weight="700" letter-spacing=".8">3 · STICKERS</text>
+    
+  <g transform="translate(90,118) scale(1)">
+    <rect width="120" height="160" rx="8" fill="url(#g-c)"/>
+    <use href="#tape-d"/>
+    <text x="15" y="49" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >Grandma rates</text><text x="15" y="62" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >gas snacks</text>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">COMMON</text>
+    
+    
+  </g><path d="M142,300 L150,291 L158,300 Z" fill="#FFD43B"/><rect x="23" y="300" width="254" height="52" rx="12" fill="#FFD43B"/>
+    <text x="150" y="322" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">Shell color = rarity.</text><text x="150" y="340" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">Seven levels. This one: Common.</text><text x="26" y="392" font-size="8" font-family="'DM Sans', system-ui, sans-serif" fill="#9EA4B0" font-weight="700" letter-spacing="2">7 RARITIES</text>
+  <rect x="26" y="400" width="30" height="38" rx="4" fill="url(#g-c)"/><text x="41" y="426" font-size="17" font-family="VT323, ui-monospace, monospace" fill="#F2EEE2" text-anchor="middle">C</text><rect x="22" y="396" width="38" height="46" rx="6" fill="none" stroke="#FFD43B" stroke-width="2.5"/><rect x="62" y="400" width="30" height="38" rx="4" fill="url(#g-u)"/><text x="77" y="426" font-size="17" font-family="VT323, ui-monospace, monospace" fill="#141518" text-anchor="middle">U</text><rect x="98" y="400" width="30" height="38" rx="4" fill="url(#g-r)"/><text x="113" y="426" font-size="17" font-family="VT323, ui-monospace, monospace" fill="#F2EEE2" text-anchor="middle">R</text><rect x="134" y="400" width="30" height="38" rx="4" fill="url(#g-e)"/><text x="149" y="426" font-size="17" font-family="VT323, ui-monospace, monospace" fill="#F2EEE2" text-anchor="middle">E</text><rect x="170" y="400" width="30" height="38" rx="4" fill="#0D0E11" stroke="#2A2C33"/><text x="185" y="426" font-size="18" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" text-anchor="middle">?</text><rect x="206" y="400" width="30" height="38" rx="4" fill="#0D0E11" stroke="#2A2C33"/><text x="221" y="426" font-size="18" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" text-anchor="middle">?</text><rect x="242" y="400" width="30" height="38" rx="4" fill="#0D0E11" stroke="#2A2C33"/><text x="257" y="426" font-size="18" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" text-anchor="middle">?</text>
+    <text x="150" y="560" font-size="10" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing="1.5">CASSETTE · COMMON</text>
+    <text x="150" y="590" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#6B6E76" text-anchor="middle">TAP TO CONTINUE</text>
+  </svg></div>
+    <figcaption>
+      <h3>Pause 1 · Cassette</h3>
+      <dl>
+        <div><dt>3D</dt><dd>La cassette nue tourne, la case reste cachée. Arrêt.</dd></div>
+        <div><dt>Calque</dt><dd>La bande des 7 coques, comme sur l'écran d'accueil : C, U, R, E visibles, trois « ? ». La coque du joueur est entourée.</dd></div>
+        <div><dt>Caché</dt><dd>Les coques Legendary, Mythic, Iconic.</dd></div>
+      </dl>
+    </figcaption>
+  </figure>
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Pause 2, le défilé de cases">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/>
+    <text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >STEP 1/4 · YOUR FIRST TAPE</text>
+    <rect x="238" y="17" width="48" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/>
+    <text x="262" y="35" font-size="8.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP</text>
+    <rect x="14" y="54" width="62" height="4" rx="2" fill="#A8F07A"/><rect x="84" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="154" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="224" y="54" width="62" height="4" rx="2" fill="#33363D"/>
+    <rect x="14" y="68" width="86" height="22" rx="11" fill="none" stroke="#2C4220" stroke-width="1.5"/>
+    <text x="57" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#A8F07A" text-anchor="middle" font-weight="700" letter-spacing=".8">1 · RARITY</text><rect x="107" y="68" width="86" height="22" rx="11" fill="#FFD43B" stroke="#FFD43B" stroke-width="1.5"/>
+    <text x="150" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700" letter-spacing=".8">2 · CASE</text><rect x="200" y="68" width="86" height="22" rx="11" fill="none" stroke="#33363D" stroke-width="1.5"/>
+    <text x="243" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" text-anchor="middle" font-weight="700" letter-spacing=".8">3 · STICKERS</text>
+    <ellipse cx="150" cy="240" rx="112" ry="92" fill="none" stroke="#3A3D45" stroke-width="1.5" stroke-dasharray="3 5"/><path d="M-4,-4 L3,0 L-4,4" fill="none" stroke="#9EA4B0" stroke-width="1.6" transform="translate(53.0,194.0) rotate(300)"/><path d="M-4,-4 L3,0 L-4,4" fill="none" stroke="#9EA4B0" stroke-width="1.6" transform="translate(150.0,148.0) rotate(360)"/><path d="M-4,-4 L3,0 L-4,4" fill="none" stroke="#9EA4B0" stroke-width="1.6" transform="translate(247.0,194.0) rotate(420)"/>
+  <g transform="translate(115,198) scale(0.58)">
+    <rect width="120" height="160" rx="8" fill="url(#g-c)"/>
+    <use href="#tape-d"/>
+    <text x="15" y="49" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >Grandma rates</text><text x="15" y="62" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >gas snacks</text>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">COMMON</text>
+    
+    
+  </g><g transform="translate(14.0,208.0) rotate(-8 24 32) scale(0.4)"><use href="#case-std"/></g>
+      <text x="38.0" y="286.0" font-size="7.5" font-family="'DM Sans', system-ui, sans-serif" fill="#9EA4B0" text-anchor="middle" font-weight="700" letter-spacing="1.5">STANDARD</text><g transform="translate(70.0,128.3) rotate(-4 24 32) scale(0.4)"><use href="#case-foil"/></g>
+      <text x="94.0" y="206.3" font-size="7.5" font-family="'DM Sans', system-ui, sans-serif" fill="#9EA4B0" text-anchor="middle" font-weight="700" letter-spacing="1.5">FOIL</text><g transform="translate(182.0,128.3) rotate(4 24 32) scale(0.4)"><use href="#case-prisma"/></g>
+      <text x="206.0" y="206.3" font-size="7.5" font-family="'DM Sans', system-ui, sans-serif" fill="#9EA4B0" text-anchor="middle" font-weight="700" letter-spacing="1.5">PRISMA</text><g transform="translate(238.0,208.0) rotate(8 24 32) scale(0.4)"><use href="#case-gold"/></g>
+      <text x="262.0" y="286.0" font-size="7.5" font-family="'DM Sans', system-ui, sans-serif" fill="#9EA4B0" text-anchor="middle" font-weight="700" letter-spacing="1.5">GOLD</text><g transform="translate(126.0,300.0) rotate(0 24 32) scale(0.4)"><use href="#case-glitch"/></g>
+      <text x="150.0" y="378.0" font-size="7.5" font-family="'DM Sans', system-ui, sans-serif" fill="#9EA4B0" text-anchor="middle" font-weight="700" letter-spacing="1.5">???</text><path d="M142,412 L150,403 L158,412 Z" fill="#FFD43B"/><rect x="23" y="412" width="254" height="52" rx="12" fill="#FFD43B"/>
+    <text x="150" y="434" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">The case is the finish.</text><text x="150" y="452" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">Some are rare.</text>
+    <text x="150" y="560" font-size="10" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing="1.5">CASE · ?</text>
+    <text x="150" y="590" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#6B6E76" text-anchor="middle">TAP TO CONTINUE</text>
+  </svg></div>
+    <figcaption>
+      <h3>Pause 2 · Le défilé</h3>
+      <dl>
+        <div><dt>3D</dt><dd>Des cases vides tournent autour de la cassette : Standard, Foil, Prisma, Gold, et une silhouette sombre « ? » pour Glitch. Elles ralentissent, s'écartent.</dd></div>
+        <div><dt>Calque</dt><dd>Le nom de chaque finition sous sa case.</dd></div>
+        <div><dt>Caché</dt><dd>Glitch, les finitions saisonnières.</dd></div>
+      </dl>
+    </figcaption>
+  </figure>
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Pause 2, la vraie case se referme">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/>
+    <text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >STEP 1/4 · YOUR FIRST TAPE</text>
+    <rect x="238" y="17" width="48" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/>
+    <text x="262" y="35" font-size="8.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP</text>
+    <rect x="14" y="54" width="62" height="4" rx="2" fill="#A8F07A"/><rect x="84" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="154" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="224" y="54" width="62" height="4" rx="2" fill="#33363D"/>
+    <rect x="14" y="68" width="86" height="22" rx="11" fill="none" stroke="#2C4220" stroke-width="1.5"/>
+    <text x="57" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#A8F07A" text-anchor="middle" font-weight="700" letter-spacing=".8">1 · RARITY</text><rect x="107" y="68" width="86" height="22" rx="11" fill="#FFD43B" stroke="#FFD43B" stroke-width="1.5"/>
+    <text x="150" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700" letter-spacing=".8">2 · CASE</text><rect x="200" y="68" width="86" height="22" rx="11" fill="none" stroke="#33363D" stroke-width="1.5"/>
+    <text x="243" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" text-anchor="middle" font-weight="700" letter-spacing=".8">3 · STICKERS</text>
+    
+  <g transform="translate(90,118) scale(1)">
+    <rect width="120" height="160" rx="8" fill="url(#g-c)"/>
+    <use href="#tape-d"/>
+    <text x="15" y="49" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >Grandma rates</text><text x="15" y="62" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >gas snacks</text>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">COMMON</text>
+    <use href="#case-std"/>
+    
+  </g><path d="M142,310 L150,301 L158,310 Z" fill="#FFD43B"/><rect x="23" y="310" width="254" height="52" rx="12" fill="#FFD43B"/>
+    <text x="150" y="332" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">Standard. Shiny cases</text><text x="150" y="350" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">start at Rare.</text><g transform="translate(26,410)">
+        <rect x="0" y="0" width="56" height="30" rx="4" fill="#23252B" stroke="#DCE6F2" stroke-opacity="0.6"/>
+        <text x="28" y="13" font-size="6.5" font-family="'DM Sans', system-ui, sans-serif" fill="#E8E6E1" text-anchor="middle" font-weight="700" letter-spacing="1">STANDARD</text>
+        <text x="28" y="24" font-size="6.5" font-family="'DM Sans', system-ui, sans-serif" fill="#A8F07A" text-anchor="middle" font-weight="700" letter-spacing=".8">ALL TAPES</text>
+        <rect x="64" y="0" width="56" height="30" rx="4" fill="#16171B" stroke="#2A2C33" stroke-opacity="1"/>
+        <text x="92" y="13" font-size="6.5" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" text-anchor="middle" font-weight="700" letter-spacing="1">FOIL</text>
+        <text x="92" y="24" font-size="6.5" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" text-anchor="middle" font-weight="700" letter-spacing=".8">RARE+</text>
+        <rect x="128" y="0" width="56" height="30" rx="4" fill="#16171B" stroke="#2A2C33" stroke-opacity="1"/>
+        <text x="156" y="13" font-size="6.5" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" text-anchor="middle" font-weight="700" letter-spacing="1">PRISMA</text>
+        <text x="156" y="24" font-size="6.5" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" text-anchor="middle" font-weight="700" letter-spacing=".8">EPIC+</text>
+        <rect x="192" y="0" width="56" height="30" rx="4" fill="#16171B" stroke="#2A2C33" stroke-opacity="1"/>
+        <text x="220" y="13" font-size="6.5" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" text-anchor="middle" font-weight="700" letter-spacing="1">GOLD</text>
+        <text x="220" y="24" font-size="6.5" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" text-anchor="middle" font-weight="700" letter-spacing=".8">LEGEND.+</text></g>
+    <text x="150" y="560" font-size="10" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing="1.5">CASE · STANDARD</text>
+    <text x="150" y="590" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#6B6E76" text-anchor="middle">TAP TO CONTINUE</text>
+  </svg></div>
+    <figcaption>
+      <h3>Pause 2 · La vraie case</h3>
+      <dl>
+        <div><dt>3D</dt><dd>La case Standard arrive et claque sur la cassette (approche + fermeture du reveal normal).</dd></div>
+        <div><dt>Calque</dt><dd>Une ligne de 4 finitions avec la rareté minimale de chacune. Standard est allumée. C'est la promesse que la cassette 5 tiendra.</dd></div>
+        
+      </dl>
+    </figcaption>
+  </figure>
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Pause 3, le sticker First Tape">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/>
+    <text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >STEP 1/4 · YOUR FIRST TAPE</text>
+    <rect x="238" y="17" width="48" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/>
+    <text x="262" y="35" font-size="8.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP</text>
+    <rect x="14" y="54" width="62" height="4" rx="2" fill="#A8F07A"/><rect x="84" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="154" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="224" y="54" width="62" height="4" rx="2" fill="#33363D"/>
+    <rect x="14" y="68" width="86" height="22" rx="11" fill="none" stroke="#2C4220" stroke-width="1.5"/>
+    <text x="57" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#A8F07A" text-anchor="middle" font-weight="700" letter-spacing=".8">1 · RARITY</text><rect x="107" y="68" width="86" height="22" rx="11" fill="none" stroke="#2C4220" stroke-width="1.5"/>
+    <text x="150" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#A8F07A" text-anchor="middle" font-weight="700" letter-spacing=".8">2 · CASE</text><rect x="200" y="68" width="86" height="22" rx="11" fill="#FFD43B" stroke="#FFD43B" stroke-width="1.5"/>
+    <text x="243" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700" letter-spacing=".8">3 · STICKERS</text>
+    
+  <g transform="translate(90,118) scale(1)">
+    <rect width="120" height="160" rx="8" fill="url(#g-c)"/>
+    <use href="#tape-d"/>
+    <text x="15" y="49" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >Grandma rates</text><text x="15" y="62" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >gas snacks</text>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">COMMON</text>
+    <use href="#case-std"/>
+    <rect x="2" y="96" width="46" height="34" rx="5" fill="none" stroke="#E8E6E1" stroke-opacity=".75" stroke-width="1.6" stroke-dasharray="4 3" transform="rotate(4 25 113)"/>
+  <rect x="68" y="122" width="46" height="34" rx="5" fill="none" stroke="#E8E6E1" stroke-opacity=".75" stroke-width="1.6" stroke-dasharray="4 3" transform="rotate(-3 91 139)"/><g transform="translate(92,22) rotate(-6) scale(.27)"><use href="#stk-first"/></g>
+  </g><path d="M142,316 L150,307 L158,316 Z" fill="#FFD43B"/><rect x="23" y="316" width="254" height="52" rx="12" fill="#FFD43B"/>
+    <text x="150" y="338" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">Stickers come last. This one</text><text x="150" y="356" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">marks your first tape.</text><g transform="translate(108,410)"><rect x="0" y="0" width="22" height="16" rx="3" fill="#F4EFE1"/><rect x="0" y="0" width="22" height="5" rx="2" fill="#D62828"/><rect x="30" y="0" width="22" height="16" rx="3" fill="none" stroke="#9EA4B0" stroke-dasharray="3 2"/><rect x="60" y="0" width="22" height="16" rx="3" fill="none" stroke="#9EA4B0" stroke-dasharray="3 2"/>
+      <text x="42" y="32" font-size="14" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" text-anchor="middle">STICKERS 1/3</text></g>
+    <text x="150" y="560" font-size="10" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing="1.5">+ STICKER · FIRST TAPE</text>
+    <text x="150" y="590" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#6B6E76" text-anchor="middle">TAP TO CONTINUE</text>
+  </svg></div>
+    <figcaption>
+      <h3>Pause 3 · First Tape</h3>
+      <dl>
+        <div><dt>3D</dt><dd>Le sticker se plaque. Deux emplacements vides en pointillé apparaissent sur la case, seulement pendant cette pause.</dd></div>
+        <div><dt>Calque</dt><dd>Compteur « STICKERS 1/3 ».</dd></div>
+        
+      </dl>
+    </figcaption>
+  </figure>
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Pause 3, la frise de stickers">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/>
+    <text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >STEP 1/4 · YOUR FIRST TAPE</text>
+    <rect x="238" y="17" width="48" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/>
+    <text x="262" y="35" font-size="8.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP</text>
+    <rect x="14" y="54" width="62" height="4" rx="2" fill="#A8F07A"/><rect x="84" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="154" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="224" y="54" width="62" height="4" rx="2" fill="#33363D"/>
+    <rect x="14" y="68" width="86" height="22" rx="11" fill="none" stroke="#2C4220" stroke-width="1.5"/>
+    <text x="57" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#A8F07A" text-anchor="middle" font-weight="700" letter-spacing=".8">1 · RARITY</text><rect x="107" y="68" width="86" height="22" rx="11" fill="none" stroke="#2C4220" stroke-width="1.5"/>
+    <text x="150" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#A8F07A" text-anchor="middle" font-weight="700" letter-spacing=".8">2 · CASE</text><rect x="200" y="68" width="86" height="22" rx="11" fill="#FFD43B" stroke="#FFD43B" stroke-width="1.5"/>
+    <text x="243" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700" letter-spacing=".8">3 · STICKERS</text>
+    
+  <g transform="translate(107,104) scale(0.72)">
+    <rect width="120" height="160" rx="8" fill="url(#g-c)"/>
+    <use href="#tape-d"/>
+    <text x="15" y="49" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >Grandma rates</text><text x="15" y="62" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >gas snacks</text>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">COMMON</text>
+    <use href="#case-std"/>
+    <rect x="2" y="96" width="46" height="34" rx="5" fill="none" stroke="#E8E6E1" stroke-opacity=".75" stroke-width="1.6" stroke-dasharray="4 3" transform="rotate(4 25 113)"/>
+  <rect x="68" y="122" width="46" height="34" rx="5" fill="none" stroke="#E8E6E1" stroke-opacity=".75" stroke-width="1.6" stroke-dasharray="4 3" transform="rotate(-3 91 139)"/><g transform="translate(92,22) rotate(-6) scale(.27)"><use href="#stk-first"/></g>
+  </g><rect x="0" y="282" width="300" height="104" fill="#17181C"/>
+  <text x="14" y="302" font-size="6.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#9EA4B0" letter-spacing="1.2">PERMANENT</text>
+    <g transform="translate(14,312)"><rect x="0" y="4" width="34" height="18" rx="2" fill="#FFD43B" stroke="#141518" stroke-width="1.2"/><text x="17" y="16" font-size="4.6" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#141518" text-anchor="middle">REWIND</text></g><circle cx="27" cy="352" r="3.5" fill="#9EA4B0"/><text x="34" y="355.5" font-size="10" font-family="VT323, ui-monospace, monospace" fill="#9EA4B0" >C</text><g transform="translate(52,312)"><rect x="0" y="5" width="34" height="16" rx="8" fill="#141518" stroke="#F4F1D0" stroke-width="1.2"/><circle cx="8" cy="13" r="3.6" fill="#FF453A"/><text x="22" y="16" font-size="6" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F4F1D0" text-anchor="middle">REC</text></g><circle cx="65" cy="352" r="3.5" fill="#9EA4B0"/><text x="72" y="355.5" font-size="10" font-family="VT323, ui-monospace, monospace" fill="#9EA4B0" >C</text><g transform="translate(90,312)"><path d="M17,1 L21,10 L31,10 L23,16 L26,25 L17,20 L8,25 L11,16 L3,10 L13,10 Z" fill="#26282E"/><text x="17" y="19" font-size="11" font-family="VT323, ui-monospace, monospace" fill="#5A5D66" text-anchor="middle">?</text></g><circle cx="103" cy="352" r="3.5" fill="#B27AFF"/><text x="110" y="355.5" font-size="10" font-family="VT323, ui-monospace, monospace" fill="#B27AFF" >E</text><text x="140" y="302" font-size="6.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#9EA4B0" letter-spacing="1.2">FOUNDER</text>
+    <g transform="translate(140,312)"><path d="M2,3 H32 V18 H12 L6,24 L7,18 H2 Z" fill="#fff" stroke="#141518" stroke-width="1.2"/><text x="17" y="14" font-size="7" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#E03131" text-anchor="middle">FIRST!</text></g><circle cx="153" cy="352" r="3.5" fill="#9EA4B0"/><text x="160" y="355.5" font-size="10" font-family="VT323, ui-monospace, monospace" fill="#9EA4B0" >C</text><g transform="translate(178,312)"><circle cx="17" cy="13" r="12" fill="#26282E"/><text x="17" y="18" font-size="13" font-family="VT323, ui-monospace, monospace" fill="#5A5D66" text-anchor="middle">?</text></g><circle cx="191" cy="352" r="3.5" fill="#FFD43B"/><text x="198" y="355.5" font-size="10" font-family="VT323, ui-monospace, monospace" fill="#FFD43B" >L</text><text x="230" y="302" font-size="6.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#9EA4B0" letter-spacing="1.2">SEASONAL</text>
+    <g transform="translate(230,312)"><rect x="1" y="4" width="32" height="18" rx="9" fill="#26282E"/><text x="17" y="18" font-size="13" font-family="VT323, ui-monospace, monospace" fill="#5A5D66" text-anchor="middle">?</text></g><text x="247" y="355.5" font-size="10" font-family="VT323, ui-monospace, monospace" fill="#6B6E76" text-anchor="middle">2,5 %</text>
+  <text x="150" y="376" font-size="7" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" text-anchor="middle" font-weight="700" letter-spacing="2">C · U · R · E · L · M</text><path d="M142,404 L150,395 L158,404 Z" fill="#FFD43B"/><rect x="23" y="404" width="254" height="52" rx="12" fill="#FFD43B"/>
+    <text x="150" y="426" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">Up to 3 per case.</text><text x="150" y="444" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">Sets and rarities vary.</text>
+    <text x="150" y="560" font-size="10" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing="1.5">+ STICKER · FIRST TAPE</text>
+    <text x="150" y="590" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#6B6E76" text-anchor="middle">TAP TO CONTINUE</text>
+  </svg></div>
+    <figcaption>
+      <h3>Pause 3 · La frise</h3>
+      <dl>
+        <div><dt>3D</dt><dd>La case recule. Une frise de stickers défile dessous, groupée par collection active : quelques stickers communs visibles, les plus rares en silhouette, une pastille de rareté sous chacun.</dd></div>
+        <div><dt>Calque</dt><dd>Le nom de chaque collection. N'affiche que les collections actives à ce moment (Founder pendant sa fenêtre, une saisonnière si elle tourne).</dd></div>
+        <div><dt>Caché</dt><dd>Le dessin des stickers rares, la liste complète.</dd></div>
+      </dl>
+    </figcaption>
+  </figure>
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Lecture, ouvrir la case">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/>
+    <text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >STEP 1/4 · YOUR FIRST TAPE</text>
+    <rect x="238" y="17" width="48" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/>
+    <text x="262" y="35" font-size="8.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP</text>
+    <rect x="14" y="54" width="62" height="4" rx="2" fill="#A8F07A"/><rect x="84" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="154" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="224" y="54" width="62" height="4" rx="2" fill="#33363D"/>
+    <rect x="14" y="68" width="86" height="22" rx="11" fill="none" stroke="#2C4220" stroke-width="1.5"/>
+    <text x="57" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#A8F07A" text-anchor="middle" font-weight="700" letter-spacing=".8">1 · RARITY</text><rect x="107" y="68" width="86" height="22" rx="11" fill="none" stroke="#2C4220" stroke-width="1.5"/>
+    <text x="150" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#A8F07A" text-anchor="middle" font-weight="700" letter-spacing=".8">2 · CASE</text><rect x="200" y="68" width="86" height="22" rx="11" fill="none" stroke="#2C4220" stroke-width="1.5"/>
+    <text x="243" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#A8F07A" text-anchor="middle" font-weight="700" letter-spacing=".8">3 · STICKERS</text>
+    
+  <g transform="translate(90,118) scale(1)">
+    <rect width="120" height="160" rx="8" fill="url(#g-c)"/>
+    <use href="#tape-d"/>
+    <text x="15" y="49" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >Grandma rates</text><text x="15" y="62" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >gas snacks</text>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">COMMON</text>
+    <use href="#case-std"/>
+    <g transform="translate(92,22) rotate(-6) scale(.27)"><use href="#stk-first"/></g>
+  </g><path d="M218,466 L226,475 L234,466 Z" fill="#FFD43B"/><rect x="75" y="432" width="150" height="34" rx="12" fill="#FFD43B"/>
+    <text x="150" y="454" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">Open the case.</text>
+  
+  <rect x="14" y="500" width="82" height="34" rx="7" fill="#23252B" stroke="#3A3D45"/>
+  
+  <text x="55" y="521" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing=".8">FLIP BACK</text>
+  
+  <rect x="104" y="500" width="58" height="34" rx="7" fill="#23252B" stroke="#3A3D45"/>
+  
+  <text x="133" y="521" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing=".8">LID</text>
+  <rect x="165" y="495" width="126" height="44" rx="10" fill="none" stroke="#FFD43B" stroke-width="2.5"/><rect x="161" y="491" width="134" height="52" rx="13" fill="none" stroke="#FFD43B" stroke-opacity=".3" stroke-width="2"/>
+  <rect x="170" y="500" width="116" height="34" rx="7" fill="#E3E0D8" stroke="#B9B5AC"/>
+  <path d="M184,512 L192,517 L184,522 Z" fill="#141518"/>
+  <text x="234" y="521" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#141518" text-anchor="middle" letter-spacing=".8">OPEN CASE</text>
+    
+    
+  </svg></div>
+    <figcaption>
+      <h3>Lecture 1 · Open case</h3>
+      <dl>
+        <div><dt>3D</dt><dd>Aucune pause de plus : les boutons d'inspection habituels apparaissent sous la cassette.</dd></div>
+        <div><dt>Calque</dt><dd>Projecteur et anneau qui pulse sur OPEN CASE. FLIP BACK et LID restent actifs mais ne sont pas enseignés.</dd></div>
+        
+      </dl>
+    </figcaption>
+  </figure>
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Lecture, lancer le Short">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/>
+    <text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >STEP 1/4 · YOUR FIRST TAPE</text>
+    <rect x="238" y="17" width="48" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/>
+    <text x="262" y="35" font-size="8.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP</text>
+    <rect x="14" y="54" width="62" height="4" rx="2" fill="#A8F07A"/><rect x="84" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="154" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="224" y="54" width="62" height="4" rx="2" fill="#33363D"/>
+    <rect x="14" y="68" width="86" height="22" rx="11" fill="none" stroke="#2C4220" stroke-width="1.5"/>
+    <text x="57" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#A8F07A" text-anchor="middle" font-weight="700" letter-spacing=".8">1 · RARITY</text><rect x="107" y="68" width="86" height="22" rx="11" fill="none" stroke="#2C4220" stroke-width="1.5"/>
+    <text x="150" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#A8F07A" text-anchor="middle" font-weight="700" letter-spacing=".8">2 · CASE</text><rect x="200" y="68" width="86" height="22" rx="11" fill="none" stroke="#2C4220" stroke-width="1.5"/>
+    <text x="243" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#A8F07A" text-anchor="middle" font-weight="700" letter-spacing=".8">3 · STICKERS</text>
+    <g transform="translate(62,128) rotate(-6 60 80) scale(.86)" opacity=".6"><use href="#case-std"/><g transform="translate(92,22) rotate(-6) scale(.27)"><use href="#stk-first"/></g></g>
+  <g transform="translate(104,112) rotate(5 60 80)">
+    <rect width="120" height="160" rx="8" fill="url(#g-c)"/>
+    <use href="#tape-d"/>
+    <text x="15" y="49" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >Grandma rates</text><text x="15" y="62" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >gas snacks</text>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">COMMON</text>
+    
+    
+  </g><path d="M206,472 L214,481 L222,472 Z" fill="#FFD43B"/><rect x="65" y="420" width="170" height="52" rx="12" fill="#FFD43B"/>
+    <text x="150" y="442" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">Press play.</text><text x="150" y="460" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">It's a real Short.</text>
+  
+  <rect x="14" y="500" width="110" height="34" rx="7" fill="#23252B" stroke="#3A3D45"/>
+  
+  <text x="69" y="521" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing=".8">IN CASE</text>
+  <rect x="127" y="495" width="164" height="44" rx="10" fill="none" stroke="#FFD43B" stroke-width="2.5"/><rect x="123" y="491" width="172" height="52" rx="13" fill="none" stroke="#FFD43B" stroke-opacity=".3" stroke-width="2"/>
+  <rect x="132" y="500" width="154" height="34" rx="7" fill="#E3E0D8" stroke="#B9B5AC"/>
+  <path d="M146,512 L154,517 L146,522 Z" fill="#141518"/>
+  <text x="215" y="521" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#141518" text-anchor="middle" letter-spacing=".8">PLAY SHORT</text>
+    
+    
+  </svg></div>
+    <figcaption>
+      <h3>Lecture 2 · Play short</h3>
+      <dl>
+        <div><dt>3D</dt><dd>La cassette sort de sa case (animation d'inspection existante).</dd></div>
+        <div><dt>Calque</dt><dd>Projecteur sur PLAY SHORT. La bulle porte le « aha » : c'est un vrai Short.</dd></div>
+        
+      </dl>
+    </figcaption>
+  </figure>
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Lecture, le caméscope puis EJECT">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/>
+    <text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >STEP 1/4 · YOUR FIRST TAPE</text>
+    <rect x="238" y="17" width="48" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/>
+    <text x="262" y="35" font-size="8.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP</text>
+    <rect x="14" y="54" width="62" height="4" rx="2" fill="#A8F07A"/><rect x="84" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="154" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="224" y="54" width="62" height="4" rx="2" fill="#33363D"/>
+    
+    <rect x="40" y="76" width="220" height="26" rx="4" fill="#16220F" stroke="#2C4220"/>
+    <text x="150" y="94" font-size="16" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" text-anchor="middle">FIRST WATCH! +5 SPOOLS</text>
+    <rect x="34" y="112" width="232" height="300" rx="14" fill="#1A1B1F" stroke="#33363D"/>
+    <defs><linearGradient id="g-vid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A4A6E"/><stop offset=".55" stop-color="#6E5A48"/><stop offset="1" stop-color="#22252C"/></linearGradient></defs>
+    <rect x="72" y="124" width="156" height="252" rx="6" fill="url(#g-vid)"/>
+    <ellipse cx="150" cy="300" rx="44" ry="20" fill="#000" opacity=".25"/>
+    <circle cx="150" cy="246" r="34" fill="#C9A27A" opacity=".75"/><circle cx="138" cy="240" r="4" fill="#22252C"/><circle cx="162" cy="240" r="4" fill="#22252C"/>
+    <text x="80" y="142" font-size="14" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >▶ PLAY  0:07</text>
+    <text x="220" y="142" font-size="12" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" text-anchor="end">TRACKING</text>
+    <rect x="72" y="380" width="156" height="22" fill="#0E0F12"/>
+    <text x="78" y="395" font-size="7" font-family="'DM Sans', system-ui, sans-serif" fill="#E8E6E1" font-weight="700">Grandma rates gas snacks</text>
+    <text x="222" y="395" font-size="12" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" text-anchor="end">C · FOOD</text><path d="M208,476 L216,485 L224,476 Z" fill="#FFD43B"/><rect x="55" y="424" width="190" height="52" rx="12" fill="#FFD43B"/>
+    <text x="150" y="446" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">Eject when you're done.</text><text x="150" y="464" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">Four tapes left.</text>
+  
+  <rect x="14" y="500" width="120" height="34" rx="7" fill="#23252B" stroke="#3A3D45"/>
+  
+  <text x="74" y="521" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing=".8">DISPLAY</text>
+  <rect x="137" y="495" width="154" height="44" rx="10" fill="none" stroke="#FFD43B" stroke-width="2.5"/><rect x="133" y="491" width="162" height="52" rx="13" fill="none" stroke="#FFD43B" stroke-opacity=".3" stroke-width="2"/>
+  <rect x="142" y="500" width="144" height="34" rx="7" fill="#E3E0D8" stroke="#B9B5AC"/>
+  
+  <text x="214" y="521" font-size="8" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#141518" text-anchor="middle" letter-spacing=".8">EJECT</text>
+    
+    
+  </svg></div>
+    <figcaption>
+      <h3>Lecture 3 · Eject</h3>
+      <dl>
+        <div><dt>3D</dt><dd>Le caméscope lit le Short, son activé. Si le navigateur bloque le son, une bulle « Tap for sound. » pointe le haut-parleur.</dd></div>
+        <div><dt>Calque</dt><dd>Le +5 Spools du premier visionnage s'affiche (toast existant). La bulle sur EJECT n'arrive qu'après une boucle complète du Short, ou 15 s, pour laisser regarder.</dd></div>
+        
+      </dl>
+    </figcaption>
+  </figure>
+  <figure class="frame">
+    <div class="phone">
+  <svg viewBox="0 0 300 620" role="img" aria-label="Cassette 5, la promesse tenue">
+    <rect width="300" height="620" rx="22" fill="#121316"/>
+    <rect x="14" y="18" width="196" height="26" rx="4" fill="#16220F" stroke="#2C4220"/>
+    <text x="23" y="36.5" font-size="15" font-family="VT323, ui-monospace, monospace" fill="#A8F07A" >STEP 2/4 · REVEAL THE REST</text>
+    <rect x="238" y="17" width="48" height="28" rx="6" fill="#23252B" stroke="#3A3D45"/>
+    <text x="262" y="35" font-size="8.5" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle">SKIP</text>
+    <rect x="14" y="54" width="62" height="4" rx="2" fill="#A8F07A"/><rect x="84" y="54" width="62" height="4" rx="2" fill="#A8F07A"/><rect x="154" y="54" width="62" height="4" rx="2" fill="#33363D"/><rect x="224" y="54" width="62" height="4" rx="2" fill="#33363D"/>
+    <rect x="14" y="68" width="86" height="22" rx="11" fill="none" stroke="#2C4220" stroke-width="1.5"/>
+    <text x="57" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#A8F07A" text-anchor="middle" font-weight="700" letter-spacing=".8">1 · RARITY</text><rect x="107" y="68" width="86" height="22" rx="11" fill="#FFD43B" stroke="#FFD43B" stroke-width="1.5"/>
+    <text x="150" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700" letter-spacing=".8">2 · CASE</text><rect x="200" y="68" width="86" height="22" rx="11" fill="none" stroke="#33363D" stroke-width="1.5"/>
+    <text x="243" y="83" font-size="9.5" font-family="'DM Sans', system-ui, sans-serif" fill="#6B6E76" text-anchor="middle" font-weight="700" letter-spacing=".8">3 · STICKERS</text>
+    <ellipse cx="150" cy="200" rx="110" ry="110" fill="#3D7BFF" opacity=".09"/>
+  <g transform="translate(90,118) scale(1)">
+    <rect width="120" height="160" rx="8" fill="url(#g-r)"/>
+    <use href="#tape-d"/>
+    <text x="15" y="49" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >Kickflip 12 stairs</text><text x="15" y="62" font-size="11.5" font-family="'Permanent Marker', 'Comic Sans MS', cursive" fill="#1F3FAF" >1st try</text>
+    <text x="9" y="151" font-size="7" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#F2EEE2" letter-spacing=".8">RARE · FOIL</text>
+    <use href="#case-foil"/>
+    
+  </g><path d="M78,123 L79.96,128.04 L85,130 L79.96,131.96 L78,137 L76.04,131.96 L71,130 L76.04,128.04 Z" fill="#FFF1B8"/><path d="M222,145 L223.4,148.6 L227,150 L223.4,151.4 L222,155 L220.6,151.4 L217,150 L220.6,148.6 Z" fill="#FFF1B8"/><path d="M70,245 L71.4,248.6 L75,250 L71.4,251.4 L70,255 L68.6,251.4 L65,250 L68.6,248.6 Z" fill="#FFF1B8"/><path d="M232,254 L234.24,259.76 L240,262 L234.24,264.24 L232,270 L229.76,264.24 L224,262 L229.76,259.76 Z" fill="#FFF1B8"/><path d="M150,96 L151.12,98.88 L154,100 L151.12,101.12 L150,104 L148.88,101.12 L146,100 L148.88,98.88 Z" fill="#FFF1B8"/><path d="M142,310 L150,301 L158,310 Z" fill="#FFD43B"/><rect x="65" y="310" width="170" height="34" rx="12" fill="#FFD43B"/>
+    <text x="150" y="332" font-size="13.5" font-family="'DM Sans', system-ui, sans-serif" fill="#141518" text-anchor="middle" font-weight="700">Told you: Foil.</text>
+    <text x="150" y="560" font-size="10" font-family="Michroma, 'Eurostile', 'Arial Black', sans-serif" fill="#E8E6E1" text-anchor="middle" letter-spacing="1.5">CASE · FOIL</text>
+    
+  </svg></div>
+    <figcaption>
+      <h3>Cassette 5 · La promesse</h3>
+      <dl>
+        <div><dt>3D</dt><dd>Étape 2. Retour au pack après EJECT, bulle sur REVEAL CASE 2/5 : « Four to go. The rarest is last. » Cassettes 2 à 4 : rythme normal, sans bulle. Cassette 5 : la Rare Foil, reveal normal.</dd></div>
+        <div><dt>Calque</dt><dd>Une bulle pendant la fermeture de la case, sans arrêt (pas de « tap to continue »).</dd></div>
+        
+      </dl>
+    </figcaption>
+  </figure></div>
+  </section>
+
+  <section aria-labelledby="h-copy">
+    <div class="sec-head">
+      <h2 id="h-copy">Texte de référence</h2>
+      <p>En anglais, 12 mots au plus par bulle. Une bulle à la fois.</p>
+    </div>
+    <div class="copy">
+      <table>
+        <thead><tr><th scope="col">Moment</th><th scope="col">Bulle</th><th scope="col">Bandeau bas</th></tr></thead>
+        <tbody>
+          <tr><td>Pause 1</td><td>Shell color = rarity. Seven levels. This one: Common.</td><td>CASSETTE · COMMON</td></tr>
+          <tr><td>Pause 2, défilé</td><td>The case is the finish. Some are rare.</td><td>CASE · ?</td></tr>
+          <tr><td>Pause 2, fermée</td><td>Standard. Shiny cases start at Rare.</td><td>CASE · STANDARD</td></tr>
+          <tr><td>Pause 3, sticker</td><td>Stickers come last. This one marks your first tape.</td><td>+ STICKER · FIRST TAPE</td></tr>
+          <tr><td>Pause 3, frise</td><td>Up to 3 per case. Sets and rarities vary.</td><td>+ STICKER · FIRST TAPE</td></tr>
+          <tr><td>Lecture 1</td><td>Open the case.</td><td>— (spot sur OPEN CASE)</td></tr>
+          <tr><td>Lecture 2</td><td>Press play. It's a real Short.</td><td>— (spot sur PLAY SHORT)</td></tr>
+          <tr><td>Lecture 3, son bloqué</td><td>Tap for sound.</td><td>— (spot sur le haut-parleur)</td></tr>
+          <tr><td>Lecture 3</td><td>Eject when you're done. Four tapes left.</td><td>— (spot sur EJECT)</td></tr>
+          <tr><td>Retour au pack</td><td>Four to go. The rarest is last.</td><td>— (spot sur REVEAL CASE 2/5)</td></tr>
+          <tr><td>Cassette 5</td><td>Told you: Foil.</td><td>CASE · FOIL</td></tr>
+          <tr><td>Day One (après le tuto)</td><td>Day One: only the first players get this one.</td><td>+ STICKER · DAY ONE</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>

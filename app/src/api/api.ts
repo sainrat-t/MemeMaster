@@ -1,0 +1,699 @@
+import { ApiError, apiRequest, clearStoredTokens, setStoredTokens } from './client';
+import {
+  FALLBACK_CONFIG,
+  FALLBACK_COSMETICS,
+  FALLBACK_EVENT,
+  FALLBACK_HALL_OF_FAME,
+  FALLBACK_HUB_OFFERS,
+  FALLBACK_HUB_PRESENCE,
+  FALLBACK_NOTIFICATIONS,
+  FALLBACK_PUBLIC_SUBMISSIONS,
+  markSimulated,
+} from './mockFallback';
+import type {
+  AchievementItem,
+  ActiveEventData,
+  AuthTokenResponse,
+  BoosterOpening,
+  BoosterStatus,
+  CollectionStats,
+  CosmeticItem,
+  HallOfFameEntry,
+  HubOfferItem,
+  HubPresenceUser,
+  NotificationItem,
+  PublicGameConfig,
+  QuestItem,
+  ShortMeta,
+  ShowcaseData,
+  StickerDropItem,
+  SubmissionItem,
+  TradeItem,
+  UserCard,
+  UserPreferences,
+  UserProfile,
+} from './types';
+
+function isMissingEndpoint(err: unknown): boolean {
+  return err instanceof ApiError && (err.status === 404 || err.status === 405 || err.status === 501);
+}
+
+export const api = {
+  // ---------------- Config ----------------
+  async getConfig(): Promise<PublicGameConfig> {
+    try {
+      return await apiRequest<PublicGameConfig>('/api/config', { skipAuthRefresh: true });
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('GET /api/config');
+        return FALLBACK_CONFIG;
+      }
+      throw err;
+    }
+  },
+
+  // ---------------- Auth ----------------
+  async startGuest(referralCode?: string): Promise<AuthTokenResponse> {
+    const res = await apiRequest<AuthTokenResponse>('/api/auth/guest', {
+      method: 'POST',
+      body: JSON.stringify({ referral_code: referralCode || null, device_info: navigator.userAgent.slice(0, 120) }),
+      skipAuthRefresh: true,
+    });
+    setStoredTokens(res.access_token, res.refresh_token);
+    return res;
+  },
+
+  async getMe(): Promise<UserProfile> {
+    return apiRequest<UserProfile>('/api/auth/me');
+  },
+
+  async getOAuthAuthorizeUrl(provider: 'google' | 'discord') {
+    return apiRequest<{ authorize_url: string; state: string; provider: string }>(
+      `/api/auth/oauth/${provider}/authorize`,
+    );
+  },
+
+  async completeOAuthMock(provider: 'google' | 'discord', mockUserId: string, mockEmail: string): Promise<AuthTokenResponse> {
+    const res = await apiRequest<AuthTokenResponse>(`/api/auth/oauth/${provider}/callback`, {
+      method: 'POST',
+      body: JSON.stringify({
+        mock_provider_user_id: mockUserId,
+        mock_email: mockEmail,
+        device_info: navigator.userAgent.slice(0, 120),
+      }),
+    });
+    setStoredTokens(res.access_token, res.refresh_token);
+    return res;
+  },
+
+  async setUsername(username: string): Promise<UserProfile> {
+    return apiRequest<UserProfile>('/api/auth/me/username', {
+      method: 'PATCH',
+      body: JSON.stringify({ username }),
+    });
+  },
+
+  async checkUsernameAvailable(username: string): Promise<{ available: boolean; reason?: string }> {
+    try {
+      return await apiRequest<{ available: boolean; reason?: string }>(
+        `/api/auth/username-available?username=${encodeURIComponent(username)}`,
+      );
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('username-available');
+        const valid = /^[a-zA-Z0-9_]{3,24}$/.test(username);
+        return { available: valid, reason: valid ? undefined : '3-24 letters, numbers, or underscore' };
+      }
+      throw err;
+    }
+  },
+
+  async completeTutorial(): Promise<UserProfile> {
+    return apiRequest<UserProfile>('/api/auth/tutorial/complete', { method: 'POST' });
+  },
+
+  async claimDailyLogin(): Promise<{ streak: number; reward_shards: number; already_claimed: boolean; shards_balance: number }> {
+    try {
+      return await apiRequest('/api/auth/daily-login', { method: 'POST' });
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('daily-login');
+        return { streak: 1, reward_shards: 50, already_claimed: true, shards_balance: 0 };
+      }
+      throw err;
+    }
+  },
+
+  async updatePreferences(prefs: Partial<UserPreferences>): Promise<UserPreferences> {
+    try {
+      return await apiRequest<UserPreferences>('/api/auth/me/preferences', {
+        method: 'PATCH',
+        body: JSON.stringify(prefs),
+      });
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('preferences');
+        const existing = JSON.parse(localStorage.getItem('mm_prefs') || '{}');
+        const merged = {
+          fast_mode: false,
+          reduced_motion: false,
+          sound_enabled: true,
+          notifications_enabled: true,
+          ...existing,
+          ...prefs,
+        };
+        localStorage.setItem('mm_prefs', JSON.stringify(merged));
+        return merged;
+      }
+      throw err;
+    }
+  },
+
+  async deleteAccount(): Promise<void> {
+    try {
+      await apiRequest('/api/auth/me', { method: 'DELETE' });
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('delete-account');
+      } else {
+        throw err;
+      }
+    }
+    clearStoredTokens();
+  },
+
+  async logout(): Promise<void> {
+    try {
+      await apiRequest('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // ignore logout network errors
+    }
+    clearStoredTokens();
+  },
+
+  // ---------------- Boosters & Economy ----------------
+  async getBoosterStatus(): Promise<BoosterStatus> {
+    return apiRequest<BoosterStatus>('/api/boosters/status');
+  },
+
+  async openBooster(
+    boosterType = 'global',
+    paymentMode: 'auto' | 'bonus' | 'recharge' | 'shards' | 'fragments' = 'auto',
+  ): Promise<BoosterOpening> {
+    return apiRequest<BoosterOpening>('/api/boosters/open', {
+      method: 'POST',
+      body: JSON.stringify({ booster_type: boosterType, payment_mode: paymentMode }),
+    });
+  },
+
+  async getStickerDropTable(): Promise<StickerDropItem[]> {
+    try {
+      return await apiRequest<StickerDropItem[]>('/api/boosters/stickers', { skipAuthRefresh: true });
+    } catch {
+      return [];
+    }
+  },
+
+  async getTutorialEligibleThemes(): Promise<string[]> {
+    try {
+      const res = await apiRequest<{ themes: string[] }>('/api/boosters/tutorial-themes', { skipAuthRefresh: true });
+      return Array.isArray(res.themes) ? res.themes : [];
+    } catch {
+      return [];
+    }
+  },
+
+  async getCosmetics(): Promise<CosmeticItem[]> {
+    try {
+      return await apiRequest<CosmeticItem[]>('/api/shop/cosmetics');
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('shop-cosmetics');
+        return FALLBACK_COSMETICS;
+      }
+      throw err;
+    }
+  },
+
+  async buyCosmetic(code: string): Promise<{ shards_balance: number; cosmetic: CosmeticItem }> {
+    return apiRequest(`/api/shop/cosmetics/${encodeURIComponent(code)}/buy`, { method: 'POST' });
+  },
+
+  async equipCosmetic(code: string): Promise<UserProfile> {
+    return apiRequest(`/api/shop/cosmetics/${encodeURIComponent(code)}/equip`, { method: 'POST' });
+  },
+
+  // ---------------- Inventory & Cards ----------------
+  async getInventory(params?: {
+    theme?: string;
+    rarity?: string;
+    holo_variant?: string;
+    early_pull_only?: boolean;
+    lost_media_only?: boolean;
+    duplicates_only?: boolean;
+    limit?: number;
+  }): Promise<UserCard[]> {
+    const qs = new URLSearchParams();
+    if (params?.theme) qs.set('theme', params.theme);
+    if (params?.rarity) qs.set('rarity', params.rarity);
+    if (params?.holo_variant) qs.set('holo_variant', params.holo_variant);
+    if (params?.early_pull_only) qs.set('early_pull_only', 'true');
+    if (params?.lost_media_only) qs.set('lost_media_only', 'true');
+    if (params?.duplicates_only) qs.set('duplicates_only', 'true');
+    qs.set('limit', String(params?.limit ?? 300));
+    return apiRequest<UserCard[]>(`/api/inventory?${qs.toString()}`);
+  },
+
+  async getInventoryStats(): Promise<CollectionStats> {
+    const raw = await apiRequest<{
+      total_cards_owned: number;
+      unique_cards_owned: number;
+      total_active_catalog: number;
+      collection_score: number;
+      holo_cards_count: number;
+      early_pull_count: number;
+      lost_media_count: number;
+      themes: CollectionStats['by_theme'];
+    }>('/api/inventory/stats');
+    return {
+      total_cards: raw.total_cards_owned,
+      unique_shorts: raw.unique_cards_owned,
+      total_catalog_active: raw.total_active_catalog,
+      collection_score: raw.collection_score,
+      by_rarity: {},
+      by_theme: raw.themes || [],
+      holo_count: raw.holo_cards_count,
+      early_pull_count: raw.early_pull_count,
+      lost_media_count: raw.lost_media_count,
+    };
+  },
+
+  async getCardDetail(cardId: string): Promise<UserCard & { trade_history?: Array<{ from_username: string; to_username: string; traded_at: string }> }> {
+    try {
+      return await apiRequest(`/api/cards/${encodeURIComponent(cardId)}`);
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        const inv = await api.getInventory({ limit: 500 });
+        const found = inv.find((c) => c.id === cardId);
+        if (!found) throw new ApiError(404, 'Card not found');
+        return found;
+      }
+      throw err;
+    }
+  },
+
+  async markCardWatched(cardId: string): Promise<{ shards_awarded: number; shards_balance: number; first_watch: boolean }> {
+    try {
+      return await apiRequest(`/api/cards/${encodeURIComponent(cardId)}/watch`, { method: 'POST' });
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('watch-reward');
+        return { shards_awarded: 0, shards_balance: 0, first_watch: false };
+      }
+      throw err;
+    }
+  },
+
+  async recycleCard(cardId: string): Promise<{ recycled_card_id: string; shards_awarded: number; new_shards_balance: number }> {
+    return apiRequest(`/api/cards/${encodeURIComponent(cardId)}/recycle`, { method: 'POST' });
+  },
+
+  async searchCatalog(q?: string, theme?: string): Promise<ShortMeta[]> {
+    try {
+      const qs = new URLSearchParams();
+      if (q) qs.set('q', q);
+      if (theme) qs.set('theme', theme);
+      return await apiRequest<ShortMeta[]>(`/api/catalog?${qs.toString()}`);
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('catalog-search');
+        return [];
+      }
+      throw err;
+    }
+  },
+
+  // ---------------- Quests & Achievements ----------------
+  async getQuests(): Promise<QuestItem[]> {
+    const raw = await apiRequest<
+      Array<{
+        code: string;
+        title: string;
+        description: string;
+        frequency: string;
+        period_key: string;
+        progress: number;
+        target: number;
+        completed: boolean;
+        claimed: boolean;
+        reward_shards: number;
+        reward_boosters: number;
+      }>
+    >('/api/quests');
+    return raw.map((q) => ({
+      quest_code: q.code,
+      title: q.title,
+      description: q.description,
+      frequency: q.frequency,
+      period_key: q.period_key,
+      progress: q.progress,
+      target: q.target,
+      reward_shards: q.reward_shards,
+      reward_boosters: q.reward_boosters,
+      completed: q.completed,
+      claimed_at: q.claimed ? 'claimed' : null,
+    }));
+  },
+
+  async claimQuest(questCode: string): Promise<{ quest_code: string; reward_shards: number; reward_boosters: number; new_shards_balance: number }> {
+    return apiRequest(`/api/quests/${encodeURIComponent(questCode)}/claim`, { method: 'POST' });
+  },
+
+  async rerollQuest(questCode: string): Promise<{ quests: QuestItem[]; new_shards_balance: number }> {
+    const res = await apiRequest<{
+      quests: Array<{
+        code: string;
+        title: string;
+        description: string;
+        frequency: string;
+        period_key: string;
+        progress: number;
+        target: number;
+        completed: boolean;
+        claimed: boolean;
+        reward_shards: number;
+        reward_boosters: number;
+      }>;
+      new_shards_balance: number;
+    }>(`/api/quests/${encodeURIComponent(questCode)}/reroll`, { method: 'POST' });
+    return {
+      new_shards_balance: res.new_shards_balance,
+      quests: res.quests.map((q) => ({
+        quest_code: q.code,
+        title: q.title,
+        description: q.description,
+        frequency: q.frequency,
+        period_key: q.period_key,
+        progress: q.progress,
+        target: q.target,
+        reward_shards: q.reward_shards,
+        reward_boosters: q.reward_boosters,
+        completed: q.completed,
+        claimed_at: q.claimed ? 'claimed' : null,
+      })),
+    };
+  },
+
+  async getAchievements(): Promise<AchievementItem[]> {
+    return apiRequest<AchievementItem[]>('/api/achievements');
+  },
+
+  // ---------------- Trades (SWAP) ----------------
+  async getTrades(): Promise<TradeItem[]> {
+    return apiRequest<TradeItem[]>('/api/trades');
+  },
+
+  async getTradeStatus(): Promise<{
+    daily_trades_used: number;
+    daily_trades_limit: number;
+    daily_bonus_available: boolean;
+    daily_bonus_shards: number;
+    daily_bonus_fragments: number;
+    feature_cost_shards: number;
+  }> {
+    try {
+      return await apiRequest('/api/trades/status');
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('trades-status');
+        return {
+          daily_trades_used: 0,
+          daily_trades_limit: 5,
+          daily_bonus_available: true,
+          daily_bonus_shards: 50,
+          daily_bonus_fragments: 1,
+          feature_cost_shards: 50,
+        };
+      }
+      throw err;
+    }
+  },
+
+  async createTrade(initiatorCardId: string, desiredVideoId?: string | null, featureOffer = false): Promise<TradeItem> {
+    return apiRequest<TradeItem>('/api/trades', {
+      method: 'POST',
+      body: JSON.stringify({
+        initiator_card_id: initiatorCardId,
+        desired_video_id: desiredVideoId || null,
+        is_featured: featureOffer,
+      }),
+    });
+  },
+
+  async featureTrade(shareCode: string): Promise<TradeItem> {
+    return apiRequest<TradeItem>(`/api/trades/${encodeURIComponent(shareCode)}/feature`, { method: 'POST' });
+  },
+
+  async getTradeByCode(shareCode: string): Promise<TradeItem> {
+    return apiRequest<TradeItem>(`/api/trades/${encodeURIComponent(shareCode)}`);
+  },
+
+  async proposeTrade(shareCode: string, recipientCardId: string): Promise<TradeItem> {
+    return apiRequest<TradeItem>(`/api/trades/${encodeURIComponent(shareCode)}/propose`, {
+      method: 'POST',
+      body: JSON.stringify({ recipient_card_id: recipientCardId }),
+    });
+  },
+
+  async acceptTrade(shareCode: string): Promise<TradeItem> {
+    return apiRequest<TradeItem>(`/api/trades/${encodeURIComponent(shareCode)}/accept`, { method: 'POST' });
+  },
+
+  async cancelTrade(shareCode: string): Promise<TradeItem> {
+    return apiRequest<TradeItem>(`/api/trades/${encodeURIComponent(shareCode)}/cancel`, { method: 'POST' });
+  },
+
+  async startMysteryTrade(cardId: string): Promise<{ status: 'queued' | 'matched'; received_card?: UserCard; message: string }> {
+    return apiRequest('/api/trades/mystery', {
+      method: 'POST',
+      body: JSON.stringify({ card_id: cardId }),
+    });
+  },
+
+  async getWishlist(): Promise<ShortMeta[]> {
+    try {
+      return await apiRequest<ShortMeta[]>('/api/wishlist');
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('wishlist');
+        return [];
+      }
+      throw err;
+    }
+  },
+
+  async addToWishlist(videoId: string): Promise<ShortMeta[]> {
+    return apiRequest<ShortMeta[]>(`/api/wishlist/${encodeURIComponent(videoId)}`, { method: 'POST' });
+  },
+
+  async removeFromWishlist(videoId: string): Promise<void> {
+    await apiRequest(`/api/wishlist/${encodeURIComponent(videoId)}`, { method: 'DELETE' });
+  },
+
+  // ---------------- Community (CLUB), Submissions, Votes, Hall of Fame & Videoclub Hub ----------------
+  async getPublicSubmissions(): Promise<SubmissionItem[]> {
+    try {
+      return await apiRequest<SubmissionItem[]>('/api/submissions/public');
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('submissions-public');
+        return FALLBACK_PUBLIC_SUBMISSIONS;
+      }
+      throw err;
+    }
+  },
+
+  async getMySubmissions(): Promise<SubmissionItem[]> {
+    return apiRequest<SubmissionItem[]>('/api/submissions/me');
+  },
+
+  async submitShort(url: string): Promise<SubmissionItem> {
+    return apiRequest<SubmissionItem>('/api/submissions', {
+      method: 'POST',
+      body: JSON.stringify({ url }),
+    });
+  },
+
+  async voteSubmission(submissionId: string): Promise<SubmissionItem> {
+    return apiRequest<SubmissionItem>(`/api/submissions/${encodeURIComponent(submissionId)}/vote`, { method: 'POST' });
+  },
+
+  async getHallOfFame(filter?: string): Promise<HallOfFameEntry[]> {
+    try {
+      const qs = filter && filter !== 'all' ? `?pull_type=${encodeURIComponent(filter)}` : '';
+      return await apiRequest<HallOfFameEntry[]>(`/api/hall-of-fame${qs}`);
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('hall-of-fame');
+        return filter && filter !== 'all'
+          ? FALLBACK_HALL_OF_FAME.filter((e) => e.pull_type === filter)
+          : FALLBACK_HALL_OF_FAME;
+      }
+      throw err;
+    }
+  },
+
+  async getHubPresence(room?: string): Promise<HubPresenceUser[]> {
+    try {
+      const qs = room && room !== 'all' ? `?room=${encodeURIComponent(room)}` : '';
+      return await apiRequest<HubPresenceUser[]>(`/api/hub/presence${qs}`);
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('hub-presence');
+        return room && room !== 'all'
+          ? FALLBACK_HUB_PRESENCE.filter((u) => u.room === room)
+          : FALLBACK_HUB_PRESENCE;
+      }
+      throw err;
+    }
+  },
+
+  async getHubOffers(room?: string): Promise<HubOfferItem[]> {
+    try {
+      const qs = room && room !== 'all' ? `?room=${encodeURIComponent(room)}` : '';
+      return await apiRequest<HubOfferItem[]>(`/api/hub/offers${qs}`);
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('hub-offers');
+        return room && room !== 'all'
+          ? FALLBACK_HUB_OFFERS.filter((o) => o.theme === room)
+          : FALLBACK_HUB_OFFERS;
+      }
+      throw err;
+    }
+  },
+
+  async sendHubEmote(emote: string, room: string): Promise<{ ok: boolean }> {
+    try {
+      return await apiRequest('/api/hub/emote', {
+        method: 'POST',
+        body: JSON.stringify({ emote, room }),
+      });
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('hub-emote');
+        return { ok: true };
+      }
+      throw err;
+    }
+  },
+
+  // ---------------- Events & Notifications ----------------
+  async getActiveEvent(slug?: string): Promise<ActiveEventData | null> {
+    try {
+      const path = slug ? `/api/events/${encodeURIComponent(slug)}` : '/api/events/active';
+      return await apiRequest<ActiveEventData | null>(path);
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('events');
+        return FALLBACK_EVENT;
+      }
+      throw err;
+    }
+  },
+
+  async getNotifications(): Promise<NotificationItem[]> {
+    try {
+      return await apiRequest<NotificationItem[]>('/api/notifications');
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('notifications');
+        return FALLBACK_NOTIFICATIONS;
+      }
+      throw err;
+    }
+  },
+
+  async markNotificationsRead(): Promise<void> {
+    try {
+      await apiRequest('/api/notifications/read-all', { method: 'POST' });
+    } catch (err) {
+      if (!isMissingEndpoint(err)) throw err;
+    }
+  },
+
+  // ---------------- Showcase & Referrals ----------------
+  async getShowcase(username: string): Promise<ShowcaseData> {
+    const raw = await apiRequest<{
+      username: string;
+      collection_score: number;
+      unique_cards_owned: number;
+      total_cards_owned: number;
+      max_slots?: number;
+      cards: UserCard[];
+      wishlist?: ShortMeta[];
+      equipped_avatar_cosmetic?: string | null;
+      story_export_url: string;
+      og_export_url: string;
+    }>(`/api/showcase/${encodeURIComponent(username)}`);
+    return {
+      username: raw.username,
+      collection_score: raw.collection_score,
+      unique_shorts: raw.unique_cards_owned,
+      total_cards: raw.total_cards_owned,
+      max_slots: raw.max_slots ?? 6,
+      slots: raw.cards || [],
+      wishlist: raw.wishlist || [],
+      equipped_avatar_cosmetic: raw.equipped_avatar_cosmetic,
+      export_story_url: raw.story_export_url,
+      export_og_url: raw.og_export_url,
+    };
+  },
+
+  async updateShowcase(cardIds: string[]): Promise<ShowcaseData> {
+    const raw = await apiRequest<{
+      username: string;
+      collection_score: number;
+      unique_cards_owned: number;
+      total_cards_owned: number;
+      max_slots?: number;
+      cards: UserCard[];
+      wishlist?: ShortMeta[];
+      story_export_url: string;
+      og_export_url: string;
+    }>('/api/showcase', {
+      method: 'PUT',
+      body: JSON.stringify({ card_ids: cardIds }),
+    });
+    return {
+      username: raw.username,
+      collection_score: raw.collection_score,
+      unique_shorts: raw.unique_cards_owned,
+      total_cards: raw.total_cards_owned,
+      max_slots: raw.max_slots ?? 6,
+      slots: raw.cards || [],
+      wishlist: raw.wishlist || [],
+      export_story_url: raw.story_export_url,
+      export_og_url: raw.og_export_url,
+    };
+  },
+
+  async buyShowcaseSlot(): Promise<{ showcase_max_slots: number; shards_balance: number }> {
+    return apiRequest('/api/showcase/slots/buy', { method: 'POST' });
+  },
+
+  async getMyReferrals(): Promise<{
+    referral_code: string;
+    share_url: string;
+    referred_by_user_id: string | null;
+    total_referrals: number;
+    rewarded_referrals: number;
+    monthly_rewarded_count: number;
+    monthly_limit: number;
+  }> {
+    const raw = await apiRequest<{
+      referral_code: string;
+      invite_url: string;
+      referred_by_user_id: string | null;
+      total_referrals: number;
+      rewarded_referrals_this_month: number;
+      monthly_limit: number;
+    }>('/api/referrals/me');
+    return {
+      referral_code: raw.referral_code,
+      share_url: raw.invite_url,
+      referred_by_user_id: raw.referred_by_user_id,
+      total_referrals: raw.total_referrals,
+      rewarded_referrals: raw.rewarded_referrals_this_month,
+      monthly_rewarded_count: raw.rewarded_referrals_this_month,
+      monthly_limit: raw.monthly_limit,
+    };
+  },
+
+  async applyReferral(code: string) {
+    return apiRequest('/api/referrals/apply', {
+      method: 'POST',
+      body: JSON.stringify({ referral_code: code }),
+    });
+  },
+};

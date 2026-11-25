@@ -1,0 +1,53 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "prototypes/cassette/index.html"
+        ],
+        "createdAt": "2026-11-21T13:06:09.873Z",
+        "reason": "Claude: the glows are the literal CRT beam, phosphor OSD text and REC LED of a 90s camcorder screen in this prototype, not decorative halos"
+      },
+      {
+        "rule": "layout-transition",
+        "value": "*",
+        "files": [
+          "prototypes/cassette/index.html"
+        ],
+        "createdAt": "2026-11-21T13:19:46.515Z",
+        "reason": "Claude: prototype-only; the tape grows once (230 to 268 px) and its flap/screen geometry depends on real size; production should switch to transform scale"
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "prototypes/cassette/index.html"
+        ],
+        "createdAt": "2026-11-21T13:19:46.735Z",
+        "reason": "Claude: the thumbnail starts at opacity 0 and fades in to 1 during the tracking stage; it is shown on screen"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "prototypes/cassette/index.html"
+        ],
+        "createdAt": "2026-11-21T13:19:46.791Z",
+        "reason": "Claude: the 22px coloured band is the printed header of the cassette label; text is vertically centred in it by flex"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "prototypes/cassette/index.html"
+        ],
+        "createdAt": "2026-11-21T13:19:46.847Z",
+        "reason": "Claude: the nested boxes draw a physical cassette (shell, label, window), not UI cards"
+      }
+    ]
+  }
+}

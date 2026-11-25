@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wireframe — my profile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Caveat:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F1F1F}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Inter', sans-serif; color: #1F1F1F;">
+  <header style="flex: none; height: 56px; padding: 0 4px 0 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #E6E6E6;">
+    <span style="font-size: 18px; font-weight: 700;">Me</span>
+    <a href="wf-reglages.dc.html" aria-label="Settings" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1F1F1F;"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg></a>
+  </header>
+
+  <main style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 14px; padding: 12px 16px 0 16px;">
+    <a href="wf-compte.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1.5px dashed #8A8A8A; display: flex; align-items: center; justify-content: space-between; text-decoration: none; font-size: 14px;"><span>Playing as a guest · <b>Save your tapes</b></span><span>›</span></a>
+
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <span aria-hidden="true" style="flex: none; width: 64px; height: 64px; border-radius: 50%; border: 1.5px solid #BDBDBD; background: #EFEFEF;"></span>
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 18px; font-weight: 700;">@tapehead</span><span style="font-size: 13px; color: #5E5E5E;">Navy caddy · since Nov 2026</span></span>
+      <button type="button" style="height: 40px; padding: 0 12px; border: 1.5px solid #1F1F1F; border-radius: 8px; background: #FFFFFF; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; color: #1F1F1F;">Share</button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+      <sc-for list="{{stats}}" as="s" hint-placeholder-count="3">
+        <div style="padding: 10px; border-radius: 10px; background: #EFEFEF; display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 18px; font-weight: 700;">{{s.v}}</span><span style="font-size: 12px; color: #5E5E5E;">{{s.k}}</span></div>
+      </sc-for>
+    </div>
+
+    <section aria-labelledby="wf-pr-show" style="display: flex; flex-direction: column; gap: 8px;">
+      <div style="display: flex; justify-content: space-between; align-items: center;"><h2 id="wf-pr-show" style="margin: 0; font-size: 14px; font-weight: 700;">Showcase</h2><a href="wf-vitrine.dc.html" style="min-height: 32px; display: flex; align-items: center; font-size: 13px; font-weight: 600;">Edit</a></div>
+      <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px;">
+        <sc-for list="{{slots}}" as="sl" hint-placeholder-count="6">
+          <span style="aspect-ratio: 2 / 3; box-sizing: border-box; border-radius: 5px; border: {{sl.border}}; background: {{sl.bg}};"></span>
+        </sc-for>
+      </div>
+    </section>
+
+    <section aria-labelledby="wf-pr-badges" style="display: flex; flex-direction: column; gap: 8px;">
+      <h2 id="wf-pr-badges" style="margin: 0; font-size: 14px; font-weight: 700;">Badges</h2>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;">
+        <sc-for list="{{badges}}" as="b" hint-placeholder-count="5">
+          <span style="display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;"><span aria-hidden="true" style="width: 40px; height: 40px; box-sizing: border-box; border-radius: 50%; border: {{b.border}};"></span><span style="font-size: 10px; line-height: 1.2; color: #5E5E5E;">{{b.label}}</span></span>
+        </sc-for>
+      </div>
+    </section>
+
+    <section aria-labelledby="wf-pr-comp" style="display: flex; flex-direction: column;">
+      <h2 id="wf-pr-comp" style="margin: 0 0 4px 0; font-size: 14px; font-weight: 700;">Completion</h2>
+      <sc-for list="{{arch}}" as="a" hint-placeholder-count="4">
+        <a href="wf-compartiment.dc.html" style="display: grid; grid-template-columns: 76px 1fr 56px; gap: 10px; align-items: center; min-height: 30px; text-decoration: none; font-size: 13px;">
+          <span>{{a.n}}</span>
+          <span aria-hidden="true" style="height: 6px; border-radius: 3px; background: #E6E6E6; overflow: hidden;"><span style="display: block; width: {{a.pct}}; height: 100%; background: #1F1F1F;"></span></span>
+          <span style="text-align: right; color: #5E5E5E;">{{a.v}}</span>
+        </a>
+      </sc-for>
+    </section>
+  </main>
+
+  <nav aria-label="Main" style="flex: none; height: 76px; box-sizing: border-box; padding: 8px 6px 16px 6px; border-top: 1px solid #E0E0E0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #FFFFFF; position: relative; z-index: 2;">
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+      <a href="{{n.href}}" aria-current="{{n.current}}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-decoration: none; color: {{n.fg}}; font-size: 11px; font-weight: 600; letter-spacing: 0.06em;">
+        <span aria-hidden="true" style="width: 22px; height: 22px; box-sizing: border-box; border: {{n.bw}} solid {{n.fg}}; border-radius: 6px;"></span>{{n.label}}
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var ACTIVE = 'ME';
+    var nav = [['HOME', 'wf-accueil'], ['TAPES', 'wf-caddy'], ['SWAP', 'wf-swap'], ['CLUB', 'wf-club'], ['ME', 'wf-profil']].map(function (n) {
+      var on = n[0] === ACTIVE;
+      return { label: n[0], href: n[1] + '.dc.html', fg: on ? '#1F1F1F' : '#8A8A8A', bw: on ? '2px' : '1.5px', current: on ? 'page' : 'false' };
+    });
+    var stats = [{ v: '214', k: 'Tapes' }, { v: '3 480', k: 'Score' }, { v: '12', k: 'Swaps' }];
+    var slots = [0, 1, 2, 3, 4, 5].map(function (i) { return i < 3 ? { border: '1.5px solid #8A8A8A', bg: '#E6E6E6' } : { border: '1.5px dashed #BDBDBD', bg: '#FFFFFF' }; });
+    var badges = [
+      { label: 'Early Pull', border: '2px solid #1F1F1F' },
+      { label: 'First swap', border: '2px solid #1F1F1F' },
+      { label: 'Discoverer', border: '1.5px dashed #BDBDBD' },
+      { label: 'First God Pack', border: '1.5px dashed #BDBDBD' },
+      { label: 'Archivist', border: '1.5px dashed #BDBDBD' }
+    ];
+    var arch = [
+      { n: 'Humor', pct: '11%', v: '42/380' },
+      { n: 'Gaming', pct: '5%', v: '19/410' },
+      { n: 'Sports', pct: '3%', v: '11/350' },
+      { n: 'Science', pct: '8%', v: '24/300' }
+    ];
+    return { nav: nav, stats: stats, slots: slots, badges: badges, arch: arch };
+  }
+}
+</script>
+</body>
+</html>

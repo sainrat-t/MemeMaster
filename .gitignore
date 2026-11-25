@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment & Secrets
+.env
+.env.local
+.env.production
+
+# Data & Exports
+exports/
+backups/
+*.db
+*.sqlite3
+pipeline/output/
+
+# OS & Editors
+.DS_Store
+.vscode/
+.idea/
+
+# Node / builds
+node_modules/
+dist/
+
+# Claude Code local settings
+.claude/settings.local.json

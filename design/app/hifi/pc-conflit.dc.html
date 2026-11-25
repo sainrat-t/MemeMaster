@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Two caddies found — pick one</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&amp;family=DM+Sans:wght@400;500;700&amp;family=VT323&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#E8E6E1}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; background: radial-gradient(115% 58% at 50% 0%, #26282E 0%, #141518 62%); font-family: 'DM Sans', sans-serif; color: #E8E6E1;">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 0 6px;">
+    <a href="pc-retour.dc.html" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;">
+      <span style="width: 34px; height: 34px; border-radius: 7px; background: #1F2126; box-shadow: inset 0 0 0 1px #33363D; display: flex; align-items: center; justify-content: center; color: #E8E6E1;">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+      </span>
+    </a>  </header>
+
+  <div style="display: flex; flex-direction: column; gap: 8px; padding: 18px 16px 0 16px;">
+    <h1 style="margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 16px; letter-spacing: 0.1em; line-height: 1.5;">WHICH CADDY DO YOU PLAY?</h1>
+    <p style="margin: 0; font-size: 15px; line-height: 1.45; color: #A29F97;">This Google account already has saved tapes. One phone, one caddy.</p>
+  </div>
+
+  <div role="radiogroup" aria-label="Caddy to play" style="display: flex; flex-direction: column; gap: 12px; padding: 18px 16px 0 16px;">
+    <sc-for list="{{options}}" as="o" hint-placeholder-count="2">
+      <button type="button" role="radio" aria-checked="{{o.checked}}" onClick="{{o.pick}}" style="padding: 14px; border: 0; border-radius: 12px; background: #1F2126; box-shadow: {{o.ring}}; color: #E8E6E1; text-align: left; cursor: pointer; display: flex; gap: 14px; align-items: flex-start; font-family: 'DM Sans', sans-serif;">
+        <span aria-hidden="true" style="position: relative; flex: none; width: 58px; height: 48px; margin-top: 2px;">
+          <span style="position: absolute; left: 0; right: 0; top: 8px; bottom: 0; box-sizing: border-box; border-radius: 4px; background: {{o.body}}; border: {{o.border}};"></span>
+          <span style="position: absolute; left: 0; right: 0; top: 17px; height: 4px; background: {{o.stripe}};"></span>
+          <span style="position: absolute; left: 21px; top: 0; width: 16px; height: 12px; border-radius: 2px; background: {{o.latch}};"></span>
+        </span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+          <span style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <span style="font-family: 'Michroma', sans-serif; font-size: 11px; letter-spacing: 0.1em;">{{o.title}}</span>
+            <span style="flex: none; width: 20px; height: 20px; border-radius: 50%; box-shadow: {{o.radioRing}}; display: flex; align-items: center; justify-content: center;"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{o.dot}};"></span></span>
+          </span>
+          <span style="align-self: flex-start; padding: 0 7px; border-radius: 3px; background: #1D2A1B; font-family: 'VT323', monospace; font-size: 18px; color: {{o.lcd}};">{{o.count}}</span>        </span>
+      </button>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{warn}}" hint-placeholder-val="{{ true }}">
+    <p role="note" style="margin: 14px 16px 0 16px; padding: 10px 12px; border-radius: 8px; background: rgba(255,184,77,0.08); box-shadow: inset 0 0 0 1px rgba(255,184,77,0.35); display: flex; gap: 10px; font-size: 14px; line-height: 1.4; color: #FFD9A0;">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFB84D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px;"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18v.5"></path></svg>
+      <span>Your 25 guest tapes can't move into @rewind_kid. Switch and they're gone for good.</span>
+    </p>
+  </sc-if>
+
+  <div style="margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding: 0 16px 14px 16px;">
+    <a href="{{ctaHref}}" style="height: 56px; border-radius: 10px; background: linear-gradient(180deg, #ECE9E2 0%, #B9B5AC 100%); box-shadow: 0 4px 0 #6E6B65, inset 0 1px 0 rgba(255,255,255,0.85); color: #141518; text-decoration: none; font-family: 'Michroma', sans-serif; font-size: 12px; letter-spacing: 0.12em; display: flex; align-items: center; justify-content: center;">{{cta}}</a>
+    <a href="pc-compte.dc.html" style="min-height: 44px; margin-top: 4px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 15px; font-weight: 500;">Save the 25 guest tapes to another account</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var pick = (this.state && this.state.pick) || 'saved';
+    var mk = (id, o) => Object.assign(o, {
+      checked: pick === id ? 'true' : 'false',
+      ring: pick === id ? 'inset 0 0 0 2px #FFD43B' : 'inset 0 0 0 1px #33363D',
+      radioRing: pick === id ? 'inset 0 0 0 2px #FFD43B' : 'inset 0 0 0 2px #4A4D55',
+      dot: pick === id ? '#FFD43B' : 'transparent',
+      pick: () => this.setState({ pick: id })
+    });
+    var options = [
+      mk('saved', {
+        title: '@REWIND_KID',
+        count: '212 TAPES · SAVED',
+        lcd: '#A8F07A',        body: 'linear-gradient(180deg, #22305E 0%, #131C3D 100%)',
+        border: '0',
+        stripe: 'linear-gradient(90deg, #E8402E 0 33%, #F2902A 33% 66%, #F5C83A 66% 100%)',
+        latch: '#D8322A'
+      }),
+      mk('guest', {
+        title: 'GUEST CADDY',
+        count: '25 TAPES · THIS PHONE ONLY',
+        lcd: '#FFB84D',        body: 'transparent',
+        border: '1.5px dashed #6F7CA8',
+        stripe: 'transparent',
+        latch: '#4A4D55'
+      })
+    ];
+    var saved = pick === 'saved';
+    return {
+      options: options,
+      warn: saved,
+      cta: saved ? 'SWITCH TO @REWIND_KID' : 'KEEP PLAYING AS GUEST',
+      ctaHref: 'hf-accueil.dc.html'
+    };
+  }
+}
+</script>
+</body>
+</html>

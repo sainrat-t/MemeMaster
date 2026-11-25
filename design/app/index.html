@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MemeMasters — écrans de l'app</title>
+<style>
+  :root { --bg: #ECECEA; --panel: #FFFFFF; --ink: #1F1F1F; --dim: #6B6B6B; --line: #DADAD6; --accent: #2F6FED; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, sans-serif; }
+  body.bare { background: #FFFFFF; }
+  .shell { display: flex; min-height: 100vh; }
+  nav.index { flex: none; width: 260px; padding: 20px 16px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; height: 100vh; position: sticky; top: 0; }
+  nav.index h1 { margin: 0 0 4px; font-size: 16px; }
+  nav.index p { margin: 0 0 16px; font-size: 12px; color: var(--dim); line-height: 1.4; }
+  nav.index h2 { margin: 16px 0 6px; font-size: 11px; letter-spacing: 0.12em; color: var(--dim); }
+  nav.index a { display: block; padding: 6px 8px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px; }
+  nav.index a[aria-current="page"] { background: var(--ink); color: #FFFFFF; }
+  nav.index a:hover { background: #F1F1EF; }
+  nav.index a[aria-current="page"]:hover { background: var(--ink); }
+  main.stage { flex: 1; min-width: 0; padding: 24px; overflow: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .caption { font-size: 13px; color: var(--dim); }
+  .frame { background: #FFFFFF; box-shadow: 0 10px 30px rgba(0,0,0,0.15); border-radius: 18px; overflow: hidden; }
+  body.bare .frame { box-shadow: none; border-radius: 0; }
+  .error { color: #B3261E; font-size: 14px; }
+  @media (max-width: 720px) { .shell { flex-direction: column; } nav.index { width: auto; height: auto; position: static; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="index" id="index" aria-label="Écrans">
+    <h1>Écrans de l'app</h1>
+    <p>Cliquer dans un écran suit ses liens, comme le mode Play du canvas.</p>
+  </nav>
+  <main class="stage">
+    <span class="caption" id="caption"></span>
+    <div class="frame" id="frame"></div>
+  </main>
+</div>
+<script src="./dc-lite.js"></script>
+<script>
+  var SCREENS = [
+    { group: 'HAUTE FIDÉLITÉ · Onboarding et compte', items: [['hifi/pc-lancement', 'Étape 0 · Premier lancement'], ['hifi/pc-tuto-1', 'Étape 1 · Premier pack'], ['hifi/pc-tuto-2', 'Étape 2 · Lire une cassette'], ['hifi/pc-tuto-3', 'Étape 3 · Recycler un doublon'], ['hifi/pc-compte', 'Étape 4 · Créer le compte'], ['hifi/pc-verrouille', 'Étape 4 · Compte créé'], ['hifi/pc-push', 'Étape 4 · Alertes de recharge'], ['hifi/pc-rappel', 'Rappel après un gros tirage'], ['hifi/pc-swap-verrou', 'SWAP verrouillé (invité)'], ['hifi/pc-retour', "J'ai déjà un compte"], ['hifi/pc-pris', 'Pseudo déjà pris'], ['hifi/pc-conflit', 'Deux caddies']] },
+    { group: 'HAUTE FIDÉLITÉ · HOME et boutique', items: [['hifi/hf-accueil', 'Accueil'], ['hifi/hf-quetes', 'Quêtes'], ['hifi/hf-notifs', 'Notifications'], ['hifi/hf-event', 'Événement'], ['hifi/hf-boutique', 'Boutique']] },
+    { group: 'HAUTE FIDÉLITÉ · TAPES', items: [['hifi/hf-caddy', 'Caddy'], ['hifi/hf-compartiment', 'Compartiment'], ['hifi/hf-cassette', 'Fiche cassette'], ['hifi/hf-recycler', 'Recycler']] },
+    { group: 'HAUTE FIDÉLITÉ · SWAP', items: [['hifi/hf-swap', 'Mes échanges'], ['hifi/hf-swap-offre', 'Nouvelle offre'], ['hifi/hf-swap-lien', "Lien d'échange"], ['hifi/hf-swap-recu', 'Offre reçue']] },
+    { group: 'HAUTE FIDÉLITÉ · CLUB', items: [['hifi/hf-club', 'Club'], ['hifi/hf-proposer', 'Proposer un Short'], ['hifi/hf-halloffame', 'Hall of Fame']] },
+    { group: 'HAUTE FIDÉLITÉ · ME', items: [['hifi/hf-profil', 'Mon profil'], ['hifi/hf-vitrine', 'Vitrine'], ['hifi/hf-joueur', "Profil d'un joueur"], ['hifi/hf-reglages', 'Réglages']] },
+    { group: 'Carte', items: [['wireframes/wf-carte', "Carte de l'app"]] },
+    { group: '1 · Entrée et compte', items: [['wireframes/wf-lancement', 'Premier lancement'], ['wireframes/wf-tuto', 'Tutoriel'], ['wireframes/wf-compte', 'Créer mon compte']] },
+    { group: '2 · Accueil (HOME)', items: [['wireframes/wf-accueil', 'Accueil'], ['wireframes/wf-quetes', 'Quêtes'], ['wireframes/wf-notifs', 'Notifications'], ['wireframes/wf-event', 'Événement']] },
+    { group: '3 · Ouvrir un booster', items: [['wireframes/wf-boutique', 'Boutique'], ['wireframes/wf-ouverture', 'Ouverture (réf. POC)'], ['wireframes/wf-walkout', 'Walkout'], ['wireframes/wf-recap', 'Récap du booster']] },
+    { group: '4 · Collection (TAPES)', items: [['wireframes/wf-caddy', 'Caddy'], ['wireframes/wf-compartiment', 'Compartiment'], ['wireframes/wf-cassette', 'Fiche cassette'], ['wireframes/wf-lecture', 'Lecture (réf. proto)'], ['wireframes/wf-recycler', 'Recycler']] },
+    { group: '5 · Échanges (SWAP)', items: [['wireframes/wf-swap', 'Mes échanges'], ['wireframes/wf-swap-offre', 'Nouvelle offre'], ['wireframes/wf-swap-lien', "Lien d'échange"], ['wireframes/wf-swap-recu', 'Offre reçue']] },
+    { group: '6 · Communauté (CLUB)', items: [['wireframes/wf-club', 'Club'], ['wireframes/wf-proposer', 'Proposer un Short'], ['wireframes/wf-halloffame', 'Hall of Fame']] },
+    { group: '7 · Profil (ME)', items: [['wireframes/wf-profil', 'Mon profil'], ['wireframes/wf-vitrine', 'Vitrine'], ['wireframes/wf-joueur', "Profil d'un joueur"], ['wireframes/wf-reglages', 'Réglages']] },
+    { group: 'Design retenu', items: [['reference/caddy-collection', 'Collection · Caddy'], ['reference/socle-poc', 'Socle visuel du POC']] }
+  ];
+
+  var params = new URLSearchParams(location.search);
+  var bare = params.get('bare') === '1';
+  var current = params.get('s') || 'hifi/hf-accueil';
+  var frame = document.getElementById('frame');
+  var caption = document.getElementById('caption');
+  var index = document.getElementById('index');
+
+  if (bare) {
+    document.body.classList.add('bare');
+    index.remove();
+    caption.remove();
+    document.querySelector('main.stage').style.padding = '0';
+  } else {
+    SCREENS.forEach(function (g) {
+      var h = document.createElement('h2');
+      h.textContent = g.group.toUpperCase();
+      index.appendChild(h);
+      g.items.forEach(function (it) {
+        var a = document.createElement('a');
+        a.href = '?s=' + it[0];
+        a.textContent = it[1];
+        a.dataset.screen = it[0];
+        index.appendChild(a);
+      });
+    });
+    index.addEventListener('click', function (e) {
+      var a = e.target.closest('a[data-screen]');
+      if (!a) return;
+      e.preventDefault();
+      go(a.dataset.screen, true);
+    });
+  }
+
+  function labelFor(path) {
+    for (var i = 0; i < SCREENS.length; i++) {
+      for (var j = 0; j < SCREENS[i].items.length; j++) {
+        if (SCREENS[i].items[j][0] === path) return SCREENS[i].items[j][1];
+      }
+    }
+    return path;
+  }
+
+  async function go(path, push) {
+    current = path;
+    if (push) history.pushState({ s: path }, '', '?s=' + path + (bare ? '&bare=1' : ''));
+    index.querySelectorAll('a[data-screen]').forEach(function (a) {
+      if (a.dataset.screen === path) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    try {
+      var size = await DCLite.render(path + '.dc.html', frame);
+      frame.style.width = size.width + 'px';
+      frame.style.height = size.height + 'px';
+      caption.textContent = labelFor(path) + ' · ' + path + '.dc.html';
+      document.title = labelFor(path) + ' — wireframes MemeMasters';
+    } catch (err) {
+      frame.innerHTML = '<p class="error"></p>';
+      frame.firstChild.textContent = String(err);
+    }
+  }
+
+  frame.addEventListener('click', function (e) {
+    var a = e.target.closest('a');
+    if (!a) return;
+    var href = a.getAttribute('href') || '';
+    if (/\.dc\.html$/.test(href)) {
+      e.preventDefault();
+      var dir = current.split('/').slice(0, -1).join('/');
+      go((dir ? dir + '/' : '') + href.replace(/\.dc\.html$/, ''), true);
+    } else if (href.charAt(0) === '#') {
+      e.preventDefault();
+    }
+  });
+
+  window.addEventListener('popstate', function () {
+    go(new URLSearchParams(location.search).get('s') || 'hifi/hf-accueil', false);
+  });
+
+  go(current, false);
+</script>
+</body>
+</html>

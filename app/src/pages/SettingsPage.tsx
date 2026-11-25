@@ -1,0 +1,368 @@
+import React, { useEffect, useId, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api } from '../api/api';
+import type { UserPreferences } from '../api/types';
+import { Key, KeyLink, LockIcon, ScreenHeader, SectionLabel, Sheet, TextButton, Toggle } from '../components/ui';
+import { useApp } from '../context/AppContext';
+import { usePwaInstall } from '../hooks/usePwaInstall';
+import { sound } from '../poc/sound.js';
+import s from './SettingsPage.module.css';
+
+type BooleanPrefKey = {
+  [K in keyof UserPreferences]-?: UserPreferences[K] extends boolean ? K : never;
+}[keyof UserPreferences];
+
+interface ReferralStatus {
+  referral_code: string;
+  share_url: string;
+  referred_by_user_id: string | null;
+  rewarded_referrals: number;
+  monthly_limit: number;
+}
+
+const DEV_TAPS = 7;
+
+function firmwareText(taps: number): string {
+  if (taps >= DEV_TAPS) return 'DEV MODE: JUST KIDDING';
+  if (taps >= 3) {
+    const left = DEV_TAPS - taps;
+    return `${left} ${left === 1 ? 'TAP' : 'TAPS'} FROM DEV MODE`;
+  }
+  return 'FIRMWARE v1.0';
+}
+
+/** Switch that cannot be flipped yet (unlockable setting). */
+function LockedSwitch({ label }: { label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked="false" aria-disabled="true" aria-label={`${label}, locked`} className={s.lockedSwitch}>
+      <span aria-hidden="true" className={s.lockedTrack}>
+        <span className={s.lockedKnob}>
+          <LockIcon size={11} />
+        </span>
+        <span className={s.lockedLed} />
+      </span>
+    </button>
+  );
+}
+
+export function SettingsPage() {
+  const navigate = useNavigate();
+  const { user, prefs, updatePrefs, logout, setUserDirect, showToast } = useApp();
+  const pwa = usePwaInstall();
+  const [pending, setPending] = useState<Partial<UserPreferences>>({});
+  const [referrals, setReferrals] = useState<ReferralStatus | null>(null);
+  const [fwTaps, setFwTaps] = useState(0);
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [codeBusy, setCodeBusy] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const codeTitleId = useId();
+  const deleteTitleId = useId();
+
+  const isGuest = !user || user.is_guest;
+  const userId = user?.id;
+
+  useEffect(() => {
+    if (!userId || isGuest) return;
+    api.getMyReferrals().then(setReferrals).catch(() => {});
+  }, [userId, isGuest]);
+
+  if (!user) return null;
+
+  const value = (k: BooleanPrefKey): boolean => Boolean(pending[k] ?? prefs[k]);
+
+  const setPref = async (k: BooleanPrefKey, next: boolean) => {
+    setPending((p) => ({ ...p, [k]: next }));
+    try {
+      if (k === 'notifications_enabled' && next && pwa.notificationPermission === 'default') {
+        await pwa.requestNotificationPermission();
+      }
+      await updatePrefs({ [k]: next });
+    } catch {
+      showToast('NOT SAVED');
+    } finally {
+      setPending((p) => {
+        const rest = { ...p };
+        delete rest[k];
+        return rest;
+      });
+    }
+  };
+
+  let notifHint: string | null = null;
+  if (value('notifications_enabled')) {
+    if (pwa.notificationPermission === 'denied') notifHint = 'Blocked in your browser settings.';
+    else if (pwa.pushRequiresInstall) notifHint = 'Add MemeMasters to your Home Screen first.';
+  }
+
+  const quickUnlocked = prefs.fast_mode;
+
+  const signOut = async () => {
+    setSigningOut(true);
+    try {
+      await logout();
+      navigate('/welcome', { replace: true });
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  const invite = async () => {
+    if (!referrals) return;
+    sound.click(1.0);
+    if (navigator.share) {
+      await navigator.share({ title: 'MemeMasters', url: referrals.share_url }).catch(() => {});
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(referrals.share_url);
+      showToast('LINK COPIED');
+    } catch {
+      showToast(referrals.share_url);
+    }
+  };
+
+  const applyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = code.trim().toUpperCase();
+    if (!clean || codeBusy) return;
+    setCodeBusy(true);
+    setCodeError(null);
+    try {
+      await api.applyReferral(clean);
+      setCodeOpen(false);
+      setCode('');
+      showToast('CODE APPLIED');
+      if (!isGuest) api.getMyReferrals().then(setReferrals).catch(() => {});
+    } catch (err) {
+      setCodeError(err instanceof Error ? err.message : 'CODE NOT VALID');
+    } finally {
+      setCodeBusy(false);
+    }
+  };
+
+  const deleteData = async () => {
+    setDeleting(true);
+    try {
+      await api.deleteAccount();
+      setDeleteOpen(false);
+      setUserDirect(null);
+      navigate('/welcome', { replace: true });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'NOT DELETED');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const canEnterCode = isGuest || (referrals !== null && !referrals.referred_by_user_id);
+  const bonusCapped = referrals !== null && referrals.monthly_limit > 0 && referrals.rewarded_referrals >= referrals.monthly_limit;
+
+  return (
+    <div className={s.screen}>
+      <ScreenHeader title="SETTINGS" backTo="/me" backLabel="Back to profile" />
+
+      <div className={s.body}>
+        <section aria-labelledby="rg-sound" className={s.group}>
+          <SectionLabel id="rg-sound">SOUND</SectionLabel>
+          <ul className={s.rows}>
+            <li className={s.row}>
+              <span className={s.rowText}>
+                <span className={s.rowLabel}>Sound effects</span>
+              </span>
+              <span className={s.switchSlot}>
+                <Toggle label="Sound effects" checked={value('sound_enabled')} onChange={(v) => void setPref('sound_enabled', v)} />
+              </span>
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="rg-play" className={s.group}>
+          <SectionLabel id="rg-play">GAMEPLAY</SectionLabel>
+          <ul className={s.rows}>
+            <li className={s.row}>
+              <span className={s.rowText}>
+                <span className={s.rowLabel}>
+                  Quick mode
+                  {!quickUnlocked && <span className={s.lockedTag}>LOCKED</span>}
+                </span>
+                <span className={s.rowHint}>Skip walkouts after 2 s.</span>
+              </span>
+              <span className={s.switchSlot}>
+                {quickUnlocked ? (
+                  <Toggle label="Quick mode" checked={value('fast_mode')} onChange={(v) => void setPref('fast_mode', v)} />
+                ) : (
+                  <LockedSwitch label="Quick mode" />
+                )}
+              </span>
+            </li>
+            <li className={s.row}>
+              <span className={s.rowText}>
+                <span className={s.rowLabel}>Reduce motion</span>
+              </span>
+              <span className={s.switchSlot}>
+                <Toggle label="Reduce motion" checked={value('reduced_motion')} onChange={(v) => void setPref('reduced_motion', v)} />
+              </span>
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="rg-notif" className={s.group}>
+          <SectionLabel id="rg-notif">NOTIFICATIONS</SectionLabel>
+          <ul className={s.rows}>
+            <li className={s.row}>
+              <span className={s.rowText}>
+                <span className={s.rowLabel}>Packs ready</span>
+                {notifHint && <span className={s.rowHint}>{notifHint}</span>}
+              </span>
+              <span className={s.switchSlot}>
+                <Toggle
+                  label="Packs ready"
+                  checked={value('notifications_enabled')}
+                  onChange={(v) => void setPref('notifications_enabled', v)}
+                />
+              </span>
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="rg-acc" className={s.group}>
+          <SectionLabel id="rg-acc">ACCOUNT</SectionLabel>
+          <div className={s.account}>
+            {isGuest ? (
+              <>
+                <span className={s.rowText}>
+                  <span className={s.rowLabel}>
+                    <span aria-hidden="true" className={s.dotAmber} />
+                    Not saved
+                  </span>
+                </span>
+                <KeyLink to="/account" state={{ from: 'settings' }} variant="navy" size="md">
+                  SAVE MY TAPES
+                </KeyLink>
+              </>
+            ) : (
+              <>
+                <span className={s.rowText}>
+                  <span className={s.rowLabel}>
+                    <span aria-hidden="true" className={s.dotGreen} />
+                    Saved
+                  </span>
+                  {user.username && <span className={s.accountLcd}>@{user.username}</span>}
+                </span>
+                <Key variant="dark" size="md" disabled={signingOut} onClick={() => void signOut()}>
+                  SIGN OUT
+                </Key>
+              </>
+            )}
+          </div>
+
+          {referrals && (
+            <button type="button" className={s.invite} onClick={() => void invite()}>
+              <span className={s.rowText}>
+                <span className={s.inviteTitle}>Invite friends</span>
+                <span className={s.inviteHint}>
+                  {bonusCapped ? 'Monthly invite bonus reached.' : 'When a friend makes their first swap, you get a bonus too.'}
+                </span>
+              </span>
+              <span className={s.code}>{referrals.referral_code}</span>
+            </button>
+          )}
+
+          {canEnterCode && (
+            <TextButton
+              className={s.minorLink}
+              onClick={() => {
+                sound.click(1.0);
+                setCodeError(null);
+                setCodeOpen(true);
+              }}
+            >
+              Enter a friend&apos;s code
+            </TextButton>
+          )}
+        </section>
+
+        {user.role === 'admin' && (
+          <KeyLink to="/admin/curation" variant="dark" size="sm" className={s.adminKey}>
+            CURATION DECK
+          </KeyLink>
+        )}
+
+        <div className={s.footer}>
+          <button
+            type="button"
+            className={[s.firmware, fwTaps >= 3 ? s.firmwareHot : ''].join(' ')}
+            aria-live="polite"
+            onClick={() => {
+              sound.click(fwTaps >= DEV_TAPS - 1 ? 1.3 : 1.0);
+              setFwTaps((t) => Math.min(t + 1, DEV_TAPS));
+            }}
+          >
+            {firmwareText(fwTaps)}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className={s.danger}
+          onClick={() => {
+            sound.click(0.9);
+            setDeleteOpen(true);
+          }}
+        >
+          Delete my data
+        </button>
+      </div>
+
+      <Sheet open={codeOpen} onClose={() => setCodeOpen(false)} labelledBy={codeTitleId}>
+        <form className={s.sheetForm} onSubmit={applyCode}>
+          <h2 id={codeTitleId} className={s.sheetTitle}>
+            FRIEND&apos;S CODE
+          </h2>
+          <input
+            className={s.codeInput}
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value.replace(/\s/g, ''));
+              setCodeError(null);
+            }}
+            aria-labelledby={codeTitleId}
+            aria-invalid={codeError ? true : undefined}
+            aria-describedby={codeError ? `${codeTitleId}-err` : undefined}
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={32}
+          />
+          {codeError && (
+            <p id={`${codeTitleId}-err`} role="alert" className={s.codeError}>
+              {codeError}
+            </p>
+          )}
+          <Key type="submit" variant="alu" size="lg" block disabled={!code.trim() || codeBusy}>
+            APPLY
+          </Key>
+        </form>
+      </Sheet>
+
+      <Sheet open={deleteOpen} onClose={() => setDeleteOpen(false)} labelledBy={deleteTitleId}>
+        <h2 id={deleteTitleId} className={s.sheetTitle}>
+          DELETE MY DATA?
+        </h2>
+        <p className={s.sheetText}>Your tapes, Spools and swaps are erased for good.</p>
+        <div className={s.sheetActions}>
+          <Key variant="dark" size="lg" block autoFocus onClick={() => setDeleteOpen(false)}>
+            CANCEL
+          </Key>
+          <Key variant="red" size="lg" block disabled={deleting} onClick={() => void deleteData()}>
+            DELETE
+          </Key>
+        </div>
+      </Sheet>
+    </div>
+  );
+}

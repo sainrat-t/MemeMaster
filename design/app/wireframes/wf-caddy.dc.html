@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wireframe — collection caddy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Caveat:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F1F1F}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; background: #FFFFFF; font-family: 'Inter', sans-serif; color: #1F1F1F;">
+  <header style="flex: none; height: 56px; padding: 0 4px 0 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #E6E6E6;">
+    <span style="display: flex; flex-direction: column;"><span style="font-size: 18px; font-weight: 700;">Tapes</span><span style="font-size: 12px; color: #5E5E5E;">214 tapes · score 3 480</span></span>
+    <div style="display: flex; align-items: center; gap: 2px;">
+      <span style="height: 30px; padding: 0 10px; border-radius: 6px; background: #EFEFEF; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;"><span aria-hidden="true" style="width: 8px; height: 8px; background: #1F1F1F; transform: rotate(45deg);"></span>1 240</span>
+      <a href="wf-notifs.dc.html" aria-label="Notifications" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;"><span aria-hidden="true" style="width: 20px; height: 20px; box-sizing: border-box; border: 1.5px solid #1F1F1F; border-radius: 50%;"></span></a>
+    </div>
+  </header>
+
+  <div style="flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 0 16px;">
+    <div style="display: flex; gap: 8px;">
+      <label for="wf-search" style="flex: 1; height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 10px; border: 1.5px solid #BDBDBD; display: flex; align-items: center; gap: 8px;">
+        <span aria-hidden="true" style="width: 14px; height: 14px; box-sizing: border-box; border: 1.5px solid #8A8A8A; border-radius: 50%;"></span>
+        <input id="wf-search" type="search" placeholder="Search a title or a creator" style="flex: 1; min-width: 0; border: 0; background: transparent; font-family: 'Inter', sans-serif; font-size: 14px; color: #1F1F1F;">
+      </label>
+      <button type="button" style="height: 44px; padding: 0 12px; border: 1.5px solid #BDBDBD; border-radius: 10px; background: #FFFFFF; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; color: #1F1F1F;">Rarest ▾</button>
+    </div>
+    <div role="group" aria-label="Filter" style="display: flex; gap: 6px; overflow: hidden;">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="5">
+        <button type="button" aria-pressed="{{c.on}}" style="flex: none; height: 36px; padding: 0 12px; border-radius: 999px; border: 1.5px solid #1F1F1F; background: {{c.bg}}; color: {{c.fg}}; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600;">{{c.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <main style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 0 16px;">
+    <sc-for list="{{bays}}" as="b" hint-placeholder-count="3">
+      <section style="flex: none; display: flex; flex-direction: column;">
+        <a href="wf-compartiment.dc.html" style="align-self: stretch; min-height: 32px; display: flex; align-items: flex-end; justify-content: space-between; text-decoration: none;">
+          <span style="padding: 5px 10px; border-radius: 6px 6px 0 0; background: #1F1F1F; color: #FFFFFF; font-size: 12px; font-weight: 700; letter-spacing: 0.1em;">{{b.name}}</span>
+          <span style="padding-bottom: 4px; font-size: 13px; color: #5E5E5E;">{{b.count}} ›</span>
+        </a>
+        <div style="height: 136px; box-sizing: border-box; padding: 8px 8px 0 8px; border-radius: 0 8px 0 0; border: 1.5px solid #8A8A8A; border-bottom: 0; background: #F4F4F4; display: flex; align-items: flex-end; gap: 5px;">
+          <sc-for list="{{b.spines}}" as="s" hint-placeholder-count="6">
+            <a href="wf-cassette.dc.html" aria-label="Open tape" style="flex: none; width: 36px; height: 122px; box-sizing: border-box; border-radius: 3px 3px 0 0; border: 1.5px solid #8A8A8A; border-bottom: 0; background: {{s}}; display: flex; justify-content: center; padding-top: 16px;">
+              <span aria-hidden="true" style="width: 18px; height: 72px; background: #FFFFFF; border: 1px solid #C8C8C8;"></span>
+            </a>
+          </sc-for>
+          <span role="img" aria-label="{{b.missingLabel}}" style="flex: 1; height: 122px; box-sizing: border-box; border: 1.5px dashed #A8A8A8; border-bottom: 0; border-radius: 3px 3px 0 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #6B6B6B;">{{b.missing}}</span>
+        </div>
+        <span aria-hidden="true" style="height: 10px; border-radius: 0 0 6px 6px; background: #8A8A8A;"></span>
+      </section>
+    </sc-for>
+  </main>
+
+  <nav aria-label="Main" style="flex: none; height: 76px; box-sizing: border-box; padding: 8px 6px 16px 6px; border-top: 1px solid #E0E0E0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #FFFFFF; position: relative; z-index: 2;">
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+      <a href="{{n.href}}" aria-current="{{n.current}}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-decoration: none; color: {{n.fg}}; font-size: 11px; font-weight: 600; letter-spacing: 0.06em;">
+        <span aria-hidden="true" style="width: 22px; height: 22px; box-sizing: border-box; border: {{n.bw}} solid {{n.fg}}; border-radius: 6px;"></span>{{n.label}}
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var ACTIVE = 'TAPES';
+    var nav = [['HOME', 'wf-accueil'], ['TAPES', 'wf-caddy'], ['SWAP', 'wf-swap'], ['CLUB', 'wf-club'], ['ME', 'wf-profil']].map(function (n) {
+      var on = n[0] === ACTIVE;
+      return { label: n[0], href: n[1] + '.dc.html', fg: on ? '#1F1F1F' : '#8A8A8A', bw: on ? '2px' : '1.5px', current: on ? 'page' : 'false' };
+    });
+    var chips = ['All', 'New', 'Duplicates', 'Lost Media', 'Numbered'].map(function (l, i) {
+      return { label: l, on: i === 0, bg: i === 0 ? '#1F1F1F' : '#FFFFFF', fg: i === 0 ? '#FFFFFF' : '#1F1F1F' };
+    });
+    var bays = [
+      { name: 'HUMOR', count: '42 / 380', missing: '+338', missingLabel: '338 humor tapes still to find', spines: ['#9A9A9A', '#B4B4B4', '#C8C8C8', '#D6D6D6', '#E4E4E4', '#E4E4E4'] },
+      { name: 'GAMING', count: '19 / 410', missing: '+391', missingLabel: '391 gaming tapes still to find', spines: ['#B4B4B4', '#C8C8C8', '#D6D6D6', '#E4E4E4', '#E4E4E4'] },
+      { name: 'SPORTS', count: '11 / 350', missing: '+339', missingLabel: '339 sports tapes still to find', spines: ['#C8C8C8', '#E4E4E4', '#E4E4E4'] }
+    ];
+    return { nav: nav, chips: chips, bays: bays };
+  }
+}
+</script>
+</body>
+</html>

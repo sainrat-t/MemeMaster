@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mini-cassette — les deux états</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&amp;family=DM+Sans:wght@400;500;700&amp;family=VT323&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#141518}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; padding: 36px 48px; background: radial-gradient(70% 60% at 50% 60%, #23252B 0%, #141518 70%); color: #E8E6E1; font-family: 'DM Sans', sans-serif; display: flex; flex-direction: column;">
+
+  <header style="display: flex; align-items: flex-end; justify-content: space-between; gap: 40px;">
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <span style="display: flex; align-items: center; gap: 6px; font-family: 'VT323', monospace; font-size: 20px; color: #FF453A;"><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: #FF453A; box-shadow: 0 0 8px #FF453A;"></span>REC · MINI-CASSETTE</span>
+      <h1 style="margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 30px; letter-spacing: 0.04em;">DEUX ÉTATS, DEUX RÔLES</h1>
+    </div>
+    <p style="margin: 0; max-width: 620px; font-size: 15px; line-height: 1.5; color: #A29F97;">L'étui sert à reconnaître et trier sans jamais lancer de vidéo, donc sans iframe dans les grilles. La vidéo sert à regarder : l'écran ne garde que des repères de caméscope qui ont un sens.</p>
+  </header>
+
+  <div style="display: flex; align-items: flex-start; margin-top: 26px;">
+
+    <div style="display: flex; flex-direction: column; gap: 14px; width: 644px; flex: 0 0 auto;">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <span style="font-family: 'Michroma', sans-serif; font-size: 11px; letter-spacing: 0.2em; color: #FFD43B;">1 · L'ÉTUI</span>
+        <span style="font-size: 20px; font-weight: 700;">« Je l'ai ? C'est quoi ? Je l'ai déjà vue ? »</span>
+      </div>
+      <div style="display: flex; gap: 24px; align-items: flex-start;">
+        <div style="position: relative; width: 300px; height: 438px; flex: 0 0 auto; margin-top: 6px;">
+          <dc-import name="mc-cassette" w="{{ 300 }}" hint-size="300px,438px"></dc-import>
+          <sc-for list="{{mEtui}}" as="k" hint-placeholder-count="8">
+            <span style="position: absolute; left: {{k.x}}px; top: {{k.y}}px; width: 24px; height: 24px; background: #FFD43B; color: #141518; font-family: 'VT323', monospace; font-size: 20px; display: flex; align-items: center; justify-content: center;">{{k.n}}</span>
+          </sc-for>
+        </div>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 10px;">
+          <sc-for list="{{etui}}" as="l" hint-placeholder-count="8">
+            <div style="display: flex; gap: 10px; align-items: flex-start;">
+              <span style="flex: 0 0 auto; width: 22px; height: 22px; background: #FFD43B; color: #141518; font-family: 'VT323', monospace; font-size: 19px; display: flex; align-items: center; justify-content: center;">{{l.n}}</span>
+              <div style="display: flex; flex-direction: column; gap: 1px;">
+                <span style="font-size: 14px; font-weight: 700;">{{l.k}}</span>
+                <span style="font-size: 12.5px; line-height: 1.4; color: #A29F97;">{{l.v}}</span>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+    <div aria-hidden="true" style="width: 56px; flex: 0 0 auto; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 220px;">
+      <span style="font-family: 'VT323', monospace; font-size: 20px; color: #FFD43B;">TAP</span>
+      <svg width="20" height="60" viewBox="0 0 20 60" fill="none" stroke="#FFD43B" stroke-width="2" stroke-linecap="round"><path d="M10 2v54"></path><path d="M3 48l7 8 7-8"></path></svg>
+      <span style="width: 1px; height: 60px; background: #33363D;"></span>
+      <svg width="20" height="60" viewBox="0 0 20 60" fill="none" stroke="#A29F97" stroke-width="2" stroke-linecap="round"><path d="M10 58V4"></path><path d="M3 12l7-8 7 8"></path></svg>
+      <span style="font-family: 'VT323', monospace; font-size: 20px; color: #A29F97;">EJECT</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 14px; flex: 1;">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <span style="font-family: 'Michroma', sans-serif; font-size: 11px; letter-spacing: 0.2em; color: #FFD43B;">2 · LA VIDÉO QUI JOUE</span>
+        <span style="font-size: 20px; font-weight: 700;">« Je regarde, puis je découvre les chiffres. »</span>
+      </div>
+      <div style="display: flex; gap: 24px; align-items: flex-start;">
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 300px; flex: 0 0 auto;">
+          <div style="position: relative; width: 300px; height: 590px;">
+            <dc-import name="mc-ouverte" w="{{ 300 }}" phase="play" flap="{{ -100 }}" hint-size="300px,590px"></dc-import>
+            <sc-for list="{{mVideo}}" as="k" hint-placeholder-count="5">
+              <span style="position: absolute; left: {{k.x}}px; top: {{k.y}}px; width: 24px; height: 24px; background: #FFD43B; color: #141518; font-family: 'VT323', monospace; font-size: 20px; display: flex; align-items: center; justify-content: center;">{{k.n}}</span>
+            </sc-for>
+          </div>
+          <div style="position: relative; display: flex; gap: 10px;">
+            <button type="button" style="flex: 1; height: 44px; border: none; border-radius: 8px; background: linear-gradient(180deg, #ECE9E2 0%, #B9B5AC 100%); box-shadow: 0 3px 0 #6E6B65; color: #141518; font-family: 'Michroma', sans-serif; font-size: 10px; letter-spacing: 0.12em; cursor: pointer;">DISPLAY</button>
+            <button type="button" style="flex: 1; height: 44px; border: none; border-radius: 8px; background: linear-gradient(180deg, #ECE9E2 0%, #B9B5AC 100%); box-shadow: 0 3px 0 #6E6B65; color: #141518; font-family: 'Michroma', sans-serif; font-size: 10px; letter-spacing: 0.12em; cursor: pointer;">EJECT</button>
+            <span style="position: absolute; left: -12px; top: -8px; width: 24px; height: 24px; background: #FFD43B; color: #141518; font-family: 'VT323', monospace; font-size: 20px; display: flex; align-items: center; justify-content: center;">5</span>
+            <span style="position: absolute; right: -12px; top: -8px; width: 24px; height: 24px; background: #FFD43B; color: #141518; font-family: 'VT323', monospace; font-size: 20px; display: flex; align-items: center; justify-content: center;">7</span>
+          </div>
+        </div>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 10px;">
+          <sc-for list="{{video}}" as="l" hint-placeholder-count="7">
+            <div style="display: flex; gap: 10px; align-items: flex-start;">
+              <span style="flex: 0 0 auto; width: 22px; height: 22px; background: #FFD43B; color: #141518; font-family: 'VT323', monospace; font-size: 19px; display: flex; align-items: center; justify-content: center;">{{l.n}}</span>
+              <div style="display: flex; flex-direction: column; gap: 1px;">
+                <span style="font-size: 14px; font-weight: 700;">{{l.k}}</span>
+                <span style="font-size: 12.5px; line-height: 1.4; color: #A29F97;">{{l.v}}</span>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      mEtui: [
+        { n: 1, x: -12, y: 300 }, { n: 2, x: 288, y: 52 }, { n: 3, x: 288, y: 112 }, { n: 4, x: 288, y: 204 },
+        { n: 5, x: -12, y: 150 }, { n: 6, x: -12, y: 52 }, { n: 7, x: 288, y: 300 }, { n: 8, x: 288, y: 404 }
+      ],
+      etui: [
+        { n: 1, k: 'Rareté → couleur de la coque', v: 'Fumé, cristal, bleu, violet, rouge, or. Lisible même en vignette de 60 px.' },
+        { n: 2, k: 'Thème → bandeau de l’étiquette', v: 'La couleur du bandeau suffit à trier une étagère par thème.' },
+        { n: 3, k: 'Titre au feutre', v: 'Le titre nettoyé par le Jury IA, écrit à la main : c’est la personnalité de la carte.' },
+        { n: 4, k: 'Créateur et durée', v: 'Le crédit du créateur est toujours visible, même fermé.' },
+        { n: 5, k: 'Finition holo → étiquette', v: 'Argent, nacre ou or : la finition se voit sans ouvrir.' },
+        { n: 6, k: 'Numéro de cassette', v: 'MM-DV #0482 : l’ordre dans la collection, utile pour compléter.' },
+        { n: 7, k: 'Bobines → déjà vue ?', v: 'La bande passe d’une bobine à l’autre après lecture. Pleine à gauche = jamais vue.' },
+        { n: 8, k: 'Languette → neuve', v: 'Rouge tant que la cassette n’a pas été lue. Les doublons, Early Pull et Lost Media ont leur propre marque.' }
+      ],
+      mVideo: [
+        { n: 1, x: 138, y: 250 }, { n: 2, x: 288, y: 66 }, { n: 3, x: -12, y: 500 }, { n: 4, x: 288, y: 470 }, { n: 6, x: -12, y: 548 }
+      ],
+      video: [
+        { n: 1, k: 'Le Short, seul élément animé', v: 'Plein écran 9:16, muet en boucle. Rien ne le recouvre au centre.' },
+        { n: 2, k: 'PLAY et compteur', v: 'Le compteur suit la vraie position de lecture : il remplace la barre de progression.' },
+        { n: 3, k: 'Date incrustée', v: 'La date de publication du Short, à la manière d’un caméscope.' },
+        { n: 4, k: 'Son', v: 'Un seul Short sonore à la fois, comme le veut la contrainte mobile.' },
+        { n: 5, k: 'DISPLAY → les chiffres', v: 'Vues, likes, commentaires, engagement et le lien officiel YouTube, à la demande.' },
+        { n: 6, k: 'Étiquette en bas', v: 'Le titre et la rareté restent visibles : on sait toujours quelle cassette joue.' },
+        { n: 7, k: 'EJECT', v: 'Referme la cassette. Glisser vers le bas fait la même chose.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mini-cassette — états de l'étui</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&amp;family=DM+Sans:wght@400;500;700&amp;family=VT323&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#141518}
+</style>
+</helmet>
+<div style="width: 1440px; height: 700px; box-sizing: border-box; padding: 36px 48px; background: radial-gradient(70% 60% at 50% 55%, #23252B 0%, #141518 70%); color: #E8E6E1; font-family: 'DM Sans', sans-serif; display: flex; flex-direction: column;">
+
+  <header style="display: flex; align-items: flex-end; justify-content: space-between; gap: 40px;">
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <span style="font-family: 'VT323', monospace; font-size: 20px; color: #FFD43B;">L'ÉTUI · 7 ÉTATS</span>
+      <h1 style="margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 26px; letter-spacing: 0.04em;">CE QUE L'ON LIT SANS OUVRIR</h1>
+    </div>
+    <p style="margin: 0; max-width: 640px; font-size: 14px; line-height: 1.5; color: #A29F97;">Tout ce qui change dans la vie d'une carte passe par des objets physiques de la cassette : languette, bobines, autocollant, tampon. Aucun badge d'interface n'est ajouté.</p>
+  </header>
+
+  <div style="display: flex; gap: 22px; margin-top: 34px;">
+    <sc-for list="{{tapes}}" as="t" hint-placeholder-count="7">
+      <div style="width: 170px; display: flex; flex-direction: column; gap: 16px;">
+        <div style="height: 270px; display: flex; align-items: flex-start;">
+          <dc-import name="mc-cassette" w="{{ 170 }}" tape="{{t.tape}}" hint-size="170px,248px"></dc-import>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <span style="font-family: 'Michroma', sans-serif; font-size: 10px; letter-spacing: 0.14em; color: #FFD43B;">{{t.name}}</span>
+          <span style="font-size: 12.5px; line-height: 1.45; color: #B8B5AD;">{{t.text}}</span>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      tapes: [
+        { name: 'NEUVE', text: 'Languette rouge, toute la bande sur la bobine de gauche : jamais lue.', tape: { rarity: 'common', holo: 'none', theme: 'humor', title: 'grandma rates gas snacks', creator: '@porchreviews', duration: '0:38', num: '1093', isNew: true, watched: 0 } },
+        { name: 'DÉJÀ VUE', text: 'Languette grise, la bande est passée à droite. On repère d’un coup d’œil ce qu’on n’a pas regardé.', tape: { rarity: 'uncommon', holo: 'none', theme: 'sports', title: 'kickflip 12 stairs 1st try', creator: '@concretejam', duration: '0:19', num: '0618', isNew: false, watched: 1 } },
+        { name: 'DOUBLON ×2', text: 'Le compteur ×2 indique un exemplaire en trop, disponible pour un échange 1v1 ou le recyclage.', tape: { rarity: 'rare', holo: 'none', theme: 'gaming', title: 'speedrun clips final boss', creator: '@framewalk', duration: '0:31', num: '0731', isNew: false, watched: 1, count: 2 } },
+        { name: 'EARLY PULL', text: 'Autocollant « upgraded » : tirée Commune, la vidéo a explosé et la coque est passée au violet.', tape: { rarity: 'super_rare', holo: 'foil', theme: 'science', title: 'liquid climbs out of glass', creator: '@smallphysics', duration: '0:33', num: '0917', isNew: false, watched: 1, early: 'C' } },
+        { name: 'SÉRIE NUMÉROTÉE', text: 'Tampon rouge numéroté sur l’étiquette nacrée, pour les éditions limitées et les drops sponsorisés.', tape: { rarity: 'ultra_rare', holo: 'prisma', theme: 'arts', title: 'one voice, 8 harmonies', creator: '@layeredvox', duration: '0:45', num: '2204', isNew: true, watched: 0, serial: '042/500' } },
+        { name: 'LÉGENDAIRE', text: 'Coque dorée et étiquette feuille d’or : l’objet le plus désirable de l’étagère.', tape: { rarity: 'legendary', holo: 'gold', theme: 'humor', title: 'the pigeon that refused to leave', creator: '@rooftoptapes', duration: '0:27', num: '0001', isNew: true, watched: 0 } },
+        { name: 'LOST MEDIA', text: 'Short supprimé : coque ternie, bande arrachée, tampon ERASED. La cassette reste dans la collection.', tape: { rarity: 'super_rare', holo: 'none', theme: 'culture', title: 'longest domino staircase', creator: '@tinyarchive', duration: '0:52', num: '0333', isNew: false, watched: 1, lost: true } }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

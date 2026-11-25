@@ -1,0 +1,153 @@
+export class StudioScene {
+  mode: string;
+  reducedMotion: boolean;
+  constructor(
+    canvas: HTMLCanvasElement,
+    opts?: { onTapObject?: ((mode: string) => void) | null },
+  );
+  showBooster(opts?: { boosterType?: string; isGodPack?: boolean; themeCount?: number; style?: string }): void;
+  playGodPackReveal(opts?: {
+    boosterType?: string;
+    themeCount?: number;
+    onCharge?: (() => void) | null;
+    onTransform?: (() => void) | null;
+  }): Promise<void>;
+  setBoosterZoom(zoom?: number): void;
+  spinBoosterShowcase(): void;
+  resetBoosterPose(): void;
+  playBoosterUnboxing(
+    tapes: unknown[],
+    opts?: {
+      isGodPack?: boolean;
+      onTapePop?: ((index: number) => void) | null;
+      onLatch?: (() => void) | null;
+      onReveal?: (() => void) | null;
+    },
+  ): Promise<void>;
+  triggerRarityBurst(glowHex: string, rank?: number): void;
+  showCassette(
+    tape: unknown,
+    opts?: { direction?: number; rarityGlow?: string; deferStickers?: boolean; hideCase?: boolean },
+  ): void;
+  playWalkoutReveal(
+    tape: unknown,
+    opts?: {
+      totalMs?: number;
+      isGodPack?: boolean;
+      deferStickers?: boolean;
+      onPhaseChange?:
+        | ((
+            phase: 'blackout' | 'tier' | 'archetype' | 'creator' | 'reveal',
+            info: {
+              rank: number;
+              rarity?: string;
+              glowHex?: string;
+              themeHex?: string;
+              riserSec?: number;
+            },
+          ) => void)
+        | null;
+    },
+  ): Promise<{ skipped: boolean; cancelled: boolean }>;
+  skipWalkoutReveal(): boolean;
+  playThreeStageReveal(opts?: {
+    fastMode?: boolean;
+    finalHold?: boolean;
+    startAtCase?: boolean;
+    guided?: {
+      staticMode?: boolean;
+      onStopEnter?: ((stop: 'A' | 'B' | 'C' | 'D' | 'E') => void) | null;
+      waitForAdvance: (stop: 'A' | 'B' | 'C' | 'D' | 'E') => Promise<'advance' | 'skip'>;
+    } | null;
+    onCassetteStage?: ((info: { rarity: string; name: string; rank: number; glowHex: string }) => void) | null;
+    onCaseApproach?: ((info: { holo: string; label: string; caseLabel: string; rank: number; glowHex: string }) => void) | null;
+    onCaseClose?: ((info: { holo: string; label: string; caseLabel: string; rank: number; glowHex: string }) => void) | null;
+    onStickerStage?:
+      | ((info: {
+          count: number;
+          decorativeCount?: number;
+          maxRank: number;
+          hasSerial?: boolean;
+          serial?: string | null;
+        }) => void)
+      | null;
+    onStickerEnter?:
+      | ((sticker: {
+          id: string;
+          name: string;
+          rarity: string;
+          rank: number;
+          glowHex: string;
+          isSerial?: boolean;
+          serial?: string | null;
+        }) => void)
+      | null;
+    onStickerSlap?:
+      | ((sticker: {
+          id: string;
+          name: string;
+          rarity: string;
+          rank: number;
+          glowHex: string;
+          isSerial?: boolean;
+          serial?: string | null;
+        }) => void)
+      | null;
+  }): Promise<void>;
+  skipActiveReveal(): boolean;
+  updateCassetteInPlace(tape: unknown, opts?: { rarityGlow?: string }): void;
+  resetCassettePose(): void;
+  flipCassetteBack(): void;
+  toggleLidPeek(): boolean;
+  extractCassetteFromCase(opts?: {
+    onLidOpen?: (() => void) | null;
+    onSlideOut?: (() => void) | null;
+  }): Promise<void>;
+  putCassetteInCase(opts?: {
+    onSlideIn?: (() => void) | null;
+    onLidClose?: (() => void) | null;
+  }): Promise<void>;
+  alignBareCassetteForPlayback(opts?: {
+    onFlip?: (() => void) | null;
+  }): Promise<void>;
+  returnFromPlaybackToBareCassette(
+    markWatched?: boolean,
+    opts?: { onFlipBack?: (() => void) | null },
+  ): Promise<void>;
+  playRecycleAnimation(opts?: {
+    rarityGlow?: string;
+    rarityRank?: number;
+    shardsAwarded?: number;
+    onLidOpen?: (() => void) | null;
+    onSlideOut?: (() => void) | null;
+    onStrain?: (() => void) | null;
+    onReelRip?: (() => void) | null;
+    onShatter?: (() => void) | null;
+    onHarvest?: (() => void) | null;
+  }): Promise<void>;
+  playStickerSlapAnimation(opts?: {
+    onStickerEnter?:
+      | ((sticker: {
+          id: string;
+          name: string;
+          rarity: string;
+          rank: number;
+          glowHex: string;
+          isSerial?: boolean;
+          serial?: string | null;
+        }) => void)
+      | null;
+    onStickerSlap?:
+      | ((sticker: {
+          id: string;
+          name: string;
+          rarity: string;
+          rank: number;
+          glowHex: string;
+          isSerial?: boolean;
+          serial?: string | null;
+        }) => void)
+      | null;
+  }): Promise<void>;
+  dispose(): void;
+}

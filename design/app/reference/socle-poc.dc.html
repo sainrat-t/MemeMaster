@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Socle visuel tiré du POC</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&amp;family=DM+Sans:wght@400;500;700&amp;family=VT323&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1330px; height: 760px; box-sizing: border-box; padding: 48px 56px; background: radial-gradient(115% 70% at 50% 0%, #26282E 0%, #141518 62%); color: #E8E6E1; font-family: 'DM Sans', sans-serif; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 56px;">
+
+  <section style="display: flex; flex-direction: column; gap: 22px;">
+    <h2 style="margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 11px; letter-spacing: 0.2em; color: #A29F97;">COULEURS</h2>
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <span style="font-size: 13px; color: #A29F97;">{{g.name}}</span>
+        <div style="display: flex; gap: 12px;">
+          <sc-for list="{{g.sw}}" as="s" hint-placeholder-count="4">
+            <div style="width: 76px; display: flex; flex-direction: column; gap: 5px;">
+              <span style="height: 52px; border-radius: 8px; background: {{s.c}}; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14);"></span>
+              <span style="font-size: 12px; font-weight: 500;">{{s.n}}</span>
+              <span style="font-family: 'VT323', monospace; font-size: 17px; line-height: 1; color: #A29F97;">{{s.h}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 26px;">
+    <h2 style="margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 11px; letter-spacing: 0.2em; color: #A29F97;">TYPOGRAPHIE</h2>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <span style="font-family: 'Michroma', sans-serif; font-size: 24px; letter-spacing: 0.18em;">MEMEMASTERS</span>
+      <span style="font-size: 13px; line-height: 1.45; color: #A29F97;">Michroma · titres, touches, onglets. Toujours en capitales, espacées de 0,14 à 0,2 em.</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <span style="align-self: flex-start; padding: 2px 14px; border-radius: 6px; background: #1D2A1B; box-shadow: inset 0 0 0 1px #0E150D, inset 0 3px 8px rgba(0,0,0,0.6); font-family: 'VT323', monospace; font-size: 40px; letter-spacing: 0.04em; color: #A8F07A;">READY 2/3</span>
+      <span style="font-size: 13px; line-height: 1.45; color: #A29F97;">VT323 · tout ce qui se compte : charges, minuteurs, Shards, progression.</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <span style="font-size: 20px; font-weight: 500;">Recycle 2 duplicates to earn Shards.</span>
+      <span style="font-size: 13px; line-height: 1.45; color: #A29F97;">DM Sans · texte courant, quêtes, descriptions.</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <span style="align-self: flex-start; padding: 8px 14px; border-radius: 3px; background: #F2EEE2; font-family: 'Permanent Marker', cursive; font-size: 26px; line-height: 1; color: #1D3BA8;">cat meets the mirror!!</span>
+      <span style="font-size: 13px; line-height: 1.45; color: #A29F97;">Permanent Marker · titres écrits à la main sur les étiquettes.</span>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 22px;">
+    <h2 style="margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 11px; letter-spacing: 0.2em; color: #A29F97;">COMPOSANTS</h2>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <button type="button" style="height: 52px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #ECE9E2 0%, #B9B5AC 100%); box-shadow: 0 4px 0 #6E6B65, inset 0 1px 0 rgba(255,255,255,0.85); color: #141518; font-family: 'Michroma', sans-serif; font-size: 13px; letter-spacing: 0.14em; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;">
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24"><polygon points="12,4 21,14 3,14" fill="#141518"></polygon><rect x="3" y="17" width="18" height="3" fill="#141518"></rect></svg>
+        EJECT A 5-PACK
+      </button>
+      <span style="font-size: 13px; color: #A29F97; margin-top: 4px;">Touche alu · action principale</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <div style="height: 48px; padding: 0 14px; border-radius: 6px; background: #1D2A1B; box-shadow: inset 0 0 0 1px #0E150D, inset 0 3px 8px rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: space-between; font-family: 'VT323', monospace; color: #A8F07A;">
+        <span style="font-size: 26px; letter-spacing: 0.04em;">READY 2/3</span>
+        <span style="font-size: 20px; color: #7FB85C;">NEXT 02:14</span>
+      </div>
+      <span style="font-size: 13px; color: #A29F97;">Afficheur LCD</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <span style="display: inline-flex; align-items: center; gap: 5px; font-family: 'VT323', monospace; font-size: 18px; line-height: 1; color: #FF453A;"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #FF453A; box-shadow: 0 0 8px #FF453A;"></span>REC</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 5px; background: #1D2A1B; box-shadow: inset 0 0 0 1px #0E150D, inset 0 2px 5px rgba(0,0,0,0.65); font-family: 'VT323', monospace; font-size: 22px; color: #A8F07A;"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24"><polygon points="12,2 20,9 12,22 4,9" fill="#A8F07A"></polygon></svg>1240</span>
+        <span style="display: inline-flex; padding: 2px; border-radius: 8px; background: #0E0F11; box-shadow: inset 0 0 0 1px #33363D;">
+          <span style="height: 28px; padding: 0 9px; border-radius: 6px; background: linear-gradient(180deg, #ECE9E2, #B9B5AC); color: #141518; font-family: 'Michroma', sans-serif; font-size: 9px; letter-spacing: 0.08em; display: flex; align-items: center;">NAVY</span>
+          <span style="height: 28px; padding: 0 9px; color: #A29F97; font-family: 'Michroma', sans-serif; font-size: 9px; letter-spacing: 0.08em; display: flex; align-items: center;">CRATE</span>
+        </span>
+      </div>
+      <span style="font-size: 13px; color: #A29F97;">Voyant REC, compteur de Shards, sélecteur</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <div style="padding: 10px 14px; border-radius: 10px; background: #1F2126; box-shadow: inset 0 0 0 1px #33363D; display: flex; align-items: center; gap: 10px;">
+        <span style="flex: 1; font-size: 14px; font-weight: 500;">Recycle 2 duplicates</span>
+        <span style="padding: 0 7px; border-radius: 3px; background: #1D2A1B; font-family: 'VT323', monospace; font-size: 20px; color: #A8F07A;">2/2</span>
+        <span style="height: 34px; padding: 0 11px; border-radius: 7px; background: linear-gradient(180deg, #ECE9E2, #B9B5AC); box-shadow: 0 3px 0 #6E6B65; color: #141518; font-family: 'Michroma', sans-serif; font-size: 9px; letter-spacing: 0.12em; display: flex; align-items: center;">CLAIM</span>
+      </div>
+      <span style="font-size: 13px; color: #A29F97;">Panneau et ligne de quête</span>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1330,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var groups = [
+      { name: 'Studio', sw: [
+        { c: '#141518', n: 'Fond', h: '#141518' },
+        { c: '#1F2126', n: 'Panneau', h: '#1F2126' },
+        { c: '#33363D', n: 'Trait', h: '#33363D' },
+        { c: '#E8E6E1', n: 'Texte', h: '#E8E6E1' }
+      ] },
+      { name: 'Afficheur et signaux', sw: [
+        { c: '#1D2A1B', n: 'LCD', h: '#1D2A1B' },
+        { c: '#A8F07A', n: 'Vert LCD', h: '#A8F07A' },
+        { c: '#FF453A', n: 'REC', h: '#FF453A' },
+        { c: '#FFD43B', n: 'Jaune', h: '#FFD43B' }
+      ] },
+      { name: 'Étiquette et caddy', sw: [
+        { c: '#F2EEE2', n: 'Papier', h: '#F2EEE2' },
+        { c: '#1D3BA8', n: 'Encre', h: '#1D3BA8' },
+        { c: '#162044', n: 'Navy', h: '#162044' },
+        { c: 'linear-gradient(180deg, #E8402E 0 33%, #F2902A 33% 66%, #F5C83A 66% 100%)', n: 'Bandes', h: '3 TONS' }
+      ] }
+    ];
+    return { groups: groups };
+  }
+}
+</script>
+</body>
+</html>

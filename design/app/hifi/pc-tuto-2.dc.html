@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tutorial step 2 — read a tape</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&amp;family=DM+Sans:wght@400;500;700&amp;family=VT323&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#E8E6E1}a:hover{color:#FFFFFF}
+@keyframes pcring{0%{transform:scale(1);opacity:0.9}100%{transform:scale(1.25);opacity:0}}
+@keyframes pcbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes pcfoil{0%{background-position:0% 0%}100%{background-position:0% 200%}}
+@keyframes pcpop{0%,60%{transform:scale(0.6);opacity:0}80%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; background: radial-gradient(115% 58% at 50% 0%, #26282E 0%, #141518 62%); font-family: 'DM Sans', sans-serif; color: #E8E6E1;">
+
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 520px; display: flex; justify-content: center; gap: 12px;">
+    <sc-for list="{{others}}" as="c" hint-placeholder-count="4">
+      <span style="position: relative; width: 64px; height: 92px; border-radius: 5px; background: {{c.shell}}; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3);">
+        <span style="position: absolute; left: 5px; right: 5px; top: 6px; height: 38px; border-radius: 2px; background: #F2EEE2; padding: 3px 4px; box-sizing: border-box; font-family: 'Permanent Marker', cursive; font-size: 7px; line-height: 1.05; color: #1D3BA8; overflow: hidden;">{{c.title}}</span>
+        <span style="position: absolute; left: 10px; right: 10px; top: 50px; height: 18px; border-radius: 2px; background: #0B1129;"></span>
+        <span style="position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-family: 'Michroma', sans-serif; font-size: 6px; letter-spacing: 0.1em; color: {{c.fg}};">{{c.name}}</span>
+      </span>
+    </sc-for>
+  </div>
+  <a href="pc-tuto-3.dc.html" aria-label="Play your Foil Rare tape, cat meets the mirror" style="position: absolute; left: 109px; top: 214px; width: 172px; height: 246px; border-radius: 8px; box-shadow: 0 0 0 9999px rgba(8,9,11,0.74); z-index: 2; text-decoration: none;">
+    <span aria-hidden="true" style="position: absolute; left: -8px; top: -8px; right: -8px; bottom: -8px; border-radius: 14px; box-shadow: 0 0 0 3px #FFD43B; animation: pcring 1.6s ease-out infinite;"></span>
+    <span aria-hidden="true" style="position: absolute; left: -8px; top: -8px; right: -8px; bottom: -8px; border-radius: 14px; box-shadow: 0 0 0 2px #FFD43B;"></span>
+    <span aria-hidden="true" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 8px; background: linear-gradient(135deg, #2C5BC9 0%, #3D7BFF 45%, #2C5BC9 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.4), 0 18px 30px rgba(0,0,0,0.55);">
+      <span style="position: absolute; left: 18px; right: 18px; top: 10px; height: 10px; background: repeating-linear-gradient(180deg, rgba(10,20,60,0.5) 0 1px, rgba(0,0,0,0) 1px 3px);"></span>
+      <span style="position: absolute; left: 10px; right: 10px; top: 28px; height: 104px; border-radius: 3px; background: linear-gradient(180deg, #E9ECEF 0%, #FFFFFF 18%, #C9CED4 36%, #F4F6F8 54%, #D5D9DE 72%, #FFFFFF 90%, #E9ECEF 100%); background-size: 100% 200%; animation: pcfoil 2.4s linear infinite; overflow: hidden;">
+        <span style="display: flex; justify-content: space-between; height: 14px; padding: 0 6px; align-items: center; background: #2C5BC9; font-family: 'Michroma', sans-serif; font-size: 5.5px; letter-spacing: 0.08em; color: #FFFFFF;"><span>MM-DV · #0731</span><span>ANIMALS</span></span>
+        <span style="display: block; padding: 6px 8px 0 8px; font-family: 'Permanent Marker', cursive; font-size: 15px; line-height: 1.05; color: #1D3BA8;">CAT MEETS THE MIRROR!!</span>
+        <span style="position: absolute; left: 8px; right: 8px; bottom: 6px; display: flex; justify-content: space-between; font-size: 7.5px; font-weight: 700; color: #2A2D34;"><span>@meowtown</span><span style="font-family: 'Permanent Marker', cursive; font-size: 9px; color: #1D3BA8;">0:21</span></span>
+      </span>
+      <span style="position: absolute; left: 22px; right: 22px; top: 144px; height: 54px; border-radius: 4px; background: #0B1129; box-shadow: inset 0 2px 6px rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: space-around;">
+        <span style="width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle, #F2EEE2 0 4px, #3A2A1E 5px 100%);"></span>
+        <span style="width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle, #F2EEE2 0 4px, #3A2A1E 5px 100%);"></span>
+      </span>
+      <span style="position: absolute; left: 0; right: 0; bottom: 0; height: 32px; border-radius: 0 0 8px 8px; background: rgba(10,25,80,0.45); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-family: 'Michroma', sans-serif; font-size: 7.5px; letter-spacing: 0.12em; color: #FFFFFF;"><span>RARE · FOIL</span><span style="width: 14px; height: 7px; border-radius: 1px; background: #FF453A;"></span></span>
+    </span>
+  </a>
+
+  <div style="position: absolute; left: 0; right: 0; top: 474px; z-index: 3; display: flex; justify-content: center;">
+    <span style="height: 30px; padding: 0 12px; border-radius: 5px; background: #1D2A1B; box-shadow: inset 0 0 0 1px #0E150D, 0 6px 14px rgba(0,0,0,0.5); display: flex; align-items: center; gap: 6px; font-family: 'VT323', monospace; font-size: 20px; color: #A8F07A; animation: pcpop 1.6s ease-out both;"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24"><polygon points="12,2 20,9 12,22 4,9" fill="#A8F07A"></polygon></svg>+5 FIRST WATCH</span>
+  </div>
+
+  <div role="note" style="position: absolute; left: 40px; right: 40px; top: 102px; z-index: 3; animation: pcbob 2.2s ease-in-out infinite;">
+    <div style="padding: 14px 16px; border-radius: 12px; background: #FFD43B; color: #141518; font-size: 17px; font-weight: 700; line-height: 1.3; text-align: center; box-shadow: 0 10px 24px rgba(0,0,0,0.5);">That one's Foil. Tap it and press play.</div>
+    <span aria-hidden="true" style="position: absolute; left: 50%; bottom: -9px; width: 18px; height: 18px; margin-left: -9px; background: #FFD43B; transform: rotate(45deg);"></span>
+  </div>
+
+  <header style="position: absolute; left: 0; right: 0; top: 0; z-index: 4; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 0 16px;">
+    <div style="display: flex; align-items: center; justify-content: space-between;">
+      <span style="height: 30px; padding: 0 10px; border-radius: 5px; background: #1D2A1B; box-shadow: inset 0 0 0 1px #0E150D; display: flex; align-items: center; font-family: 'VT323', monospace; font-size: 18px; letter-spacing: 0.04em; color: #A8F07A;">STEP 2/4 · READ A TAPE</span>
+      <a href="hf-accueil.dc.html" style="height: 44px; display: flex; align-items: center; text-decoration: none;">
+        <span style="height: 32px; padding: 0 12px; border-radius: 7px; background: #2A2D34; box-shadow: inset 0 0 0 1px #3F434C; font-family: 'Michroma', sans-serif; font-size: 9px; letter-spacing: 0.14em; color: #E8E6E1; display: flex; align-items: center;">SKIP</span>
+      </a>
+    </div>
+    <div role="progressbar" aria-label="Tutorial progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="2" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;">
+      <span style="height: 5px; border-radius: 3px; background: #7FB85C;"></span>
+      <span style="height: 5px; border-radius: 3px; background: #A8F07A; box-shadow: 0 0 6px #A8F07A;"></span>
+      <span style="height: 5px; border-radius: 3px; background: #33363D;"></span>
+      <span style="height: 5px; border-radius: 3px; background: #33363D;"></span>
+    </div>
+  </header></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var C = 'linear-gradient(90deg, #6F737B 0%, #8A8E96 45%, #6F737B 100%)';
+    var U = 'linear-gradient(90deg, #AEB3BC 0%, #D3D8E0 45%, #AEB3BC 100%)';
+    return {
+      others: [
+        { title: 'DAD TRIES THE DANCE', shell: U, fg: '#141518', name: 'UNCOMMON' },
+        { title: 'NPC LOGIC', shell: U, fg: '#141518', name: 'UNCOMMON' },
+        { title: 'GRANDMA RATES GAS SNACKS', shell: C, fg: '#FFFFFF', name: 'COMMON' },
+        { title: 'GOALIE GETS NUTMEGGED', shell: C, fg: '#FFFFFF', name: 'COMMON' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

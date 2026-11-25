@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Suggest a Short</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&amp;family=DM+Sans:wght@400;500;700&amp;family=VT323&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#E8E6E1}a:hover{color:#FFFFFF}
+@keyframes hfscan{0%{transform:translateY(-100%)}100%{transform:translateY(220px)}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; background: radial-gradient(115% 58% at 50% 0%, #26282E 0%, #141518 62%); font-family: 'DM Sans', sans-serif; color: #E8E6E1;">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px 0 6px;">
+    <div style="display: flex; align-items: center; gap: 4px;">
+      <a href="hf-club.dc.html" aria-label="Back to the club" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;">
+        <span style="width: 34px; height: 34px; border-radius: 7px; background: #1F2126; box-shadow: inset 0 0 0 1px #33363D; display: flex; align-items: center; justify-content: center; color: #E8E6E1;">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+        </span>
+      </a>
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <h1 style="margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 12.5px; letter-spacing: 0.06em;">SUGGEST A SHORT</h1>
+      </div>
+    </div>
+    <span role="img" aria-label="2 of 3 suggestions left today" style="height: 30px; padding: 0 9px; border-radius: 5px; background: #1D2A1B; box-shadow: inset 0 0 0 1px #0E150D, inset 0 2px 5px rgba(0,0,0,0.65); display: flex; align-items: center; font-family: 'VT323', monospace; font-size: 19px; color: #A8F07A;">2/3 TODAY</span>
+  </header>
+
+  <div style="display: flex; flex-direction: column; gap: 6px; padding: 16px 16px 0 16px;">
+    <label for="hf-url" style="font-size: 13px; font-weight: 500; color: #A29F97;">YouTube Short link</label>
+    <div style="display: flex; gap: 8px;">
+      <input id="hf-url" type="url" value="{{url}}" onChange="{{onUrl}}" inputmode="url" autocapitalize="none" spellcheck="false" aria-describedby="hf-url-status" style="flex: 1; min-width: 0; height: 50px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: 8px; background: #0E0F11; box-shadow: inset 0 0 0 1px #33363D, inset 0 2px 6px rgba(0,0,0,0.6); color: #E8E6E1; font-family: 'DM Sans', sans-serif; font-size: 15px; outline-color: #FFD43B;">
+      <button type="button" onClick="{{paste}}" style="flex: none; height: 50px; padding: 0 14px; border: 0; border-radius: 8px; background: #2A2D34; box-shadow: inset 0 0 0 1px #3F434C, 0 3px 0 #0E0F11; color: #E8E6E1; font-family: 'Michroma', sans-serif; font-size: 9px; letter-spacing: 0.14em; cursor: pointer;">PASTE</button>
+    </div>
+    <span id="hf-url-status" role="status" style="min-height: 20px; font-family: 'VT323', monospace; font-size: 18px; color: {{statusColor}};">{{status}}</span>
+  </div>
+
+  <section aria-label="Preview and automatic checks" style="display: flex; gap: 14px; padding: 6px 16px 0 16px;">
+    <span role="img" aria-label="Static preview of the Short" style="position: relative; flex: none; width: 112px; height: 199px; border-radius: 8px; background: linear-gradient(165deg, #3D7BFF 0%, #1B2952 55%, #0B1129 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18), 0 10px 18px rgba(0,0,0,0.45); overflow: hidden;">
+      <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 26px; background: linear-gradient(180deg, rgba(168,240,122,0) 0%, rgba(168,240,122,0.18) 100%); animation: hfscan 2.6s linear infinite;"></span>
+      <span aria-hidden="true" style="position: absolute; left: 42px; top: 82px; width: 0; height: 0; border-left: 26px solid rgba(255,255,255,0.88); border-top: 17px solid transparent; border-bottom: 17px solid transparent;"></span>
+      <span aria-hidden="true" style="position: absolute; left: 8px; top: 8px; font-family: 'VT323', monospace; font-size: 15px; color: #FFFFFF;">PREVIEW</span>
+      <span aria-hidden="true" style="position: absolute; right: 6px; bottom: 6px; padding: 0 4px; border-radius: 2px; background: rgba(0,0,0,0.65); font-family: 'VT323', monospace; font-size: 15px; color: #FFFFFF;">0:27</span>
+    </span>
+    <ul aria-label="Automatic checks" style="flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px;">
+      <sc-for list="{{checks}}" as="c" hint-placeholder-count="4">
+        <li style="display: flex; gap: 9px; align-items: flex-start;">
+          <span aria-hidden="true" style="flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: {{c.led}}; box-shadow: {{c.glow}};"></span>
+          <span style="display: flex; flex-direction: column; gap: 1px;">
+            <span style="font-size: 14px; font-weight: 500; line-height: 1.25;">{{c.label}}</span>
+            <span style="font-family: 'VT323', monospace; font-size: 17px; line-height: 1; color: {{c.stateColor}};">{{c.state}}</span>
+          </span>
+        </li>
+      </sc-for>
+    </ul>
+  </section>
+
+  <section aria-label="What happens next" style="margin: 14px 16px 0 16px; padding: 10px 12px; border-radius: 10px; background: #1F2126; box-shadow: inset 0 0 0 1px #33363D;">
+    <ol style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;">
+      <li style="display: flex; flex-direction: column; gap: 3px;">
+        <span style="height: 4px; border-radius: 2px; background: #A8F07A; box-shadow: 0 0 5px #A8F07A;"></span>
+        <span style="font-family: 'Michroma', sans-serif; font-size: 8px; letter-spacing: 0.12em;">1 · CHECKS</span>
+        <span style="font-family: 'VT323', monospace; font-size: 16px; color: #A8F07A;">INSTANT</span>
+      </li>
+      <li style="display: flex; flex-direction: column; gap: 3px;">
+        <span style="height: 4px; border-radius: 2px; background: #3A3D44;"></span>
+        <span style="font-family: 'Michroma', sans-serif; font-size: 8px; letter-spacing: 0.12em;">2 · VOTES</span>
+        <span style="font-family: 'VT323', monospace; font-size: 16px; color: #A29F97;">50 IN 7 DAYS</span>
+      </li>
+      <li style="display: flex; flex-direction: column; gap: 3px;">
+        <span style="height: 4px; border-radius: 2px; background: #3A3D44;"></span>
+        <span style="font-family: 'Michroma', sans-serif; font-size: 8px; letter-spacing: 0.12em;">3 · AI JURY</span>
+        <span style="font-family: 'VT323', monospace; font-size: 16px; color: #A29F97;">ORIGINALS ONLY</span>
+      </li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="hf-gets-in" style="margin: 12px 16px 0 16px; padding: 12px; border-radius: 10px; background: linear-gradient(180deg, #1B2952 0%, #131C3D 100%); box-shadow: inset 0 0 0 1px #2B3B74; display: flex; gap: 12px; align-items: center;">
+    <span aria-hidden="true" style="flex: none; width: 118px; padding: 8px 8px 7px 8px; box-sizing: border-box; border-radius: 3px; background: #F2EEE2; transform: rotate(-2deg); box-shadow: 0 3px 8px rgba(0,0,0,0.45); display: flex; flex-direction: column; gap: 3px;">
+      <span style="font-family: 'Michroma', sans-serif; font-size: 6px; letter-spacing: 0.14em; color: #4A4D55;">SUGGESTED BY</span>
+      <span style="font-family: 'Permanent Marker', cursive; font-size: 15px; line-height: 1; color: #1D3BA8;">@rewind_kid</span>
+      <span style="height: 1px; background: #C9C3B2;"></span>
+      <span style="font-family: 'VT323', monospace; font-size: 13px; line-height: 1; color: #4A4D55;">PRINTED ON THE TAPE</span>
+    </span>
+    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px;">
+      <h2 id="hf-gets-in" style="margin: 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 9px; letter-spacing: 0.16em; color: #C3CBE6;">IF IT GETS IN</h2>
+      <span style="font-size: 13px; line-height: 1.35;">1 free 5-pack</span>
+      <span style="font-size: 13px; line-height: 1.35; display: flex; align-items: center; gap: 5px;"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24"><polygon points="12,2 20,9 12,22 4,9" fill="#A8F07A"></polygon></svg>100 Shards</span>
+    </span>
+  </section>
+
+  <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 0 16px 16px 16px;">
+    <a href="hf-club.dc.html" style="height: 56px; border-radius: 10px; background: linear-gradient(180deg, #ECE9E2 0%, #B9B5AC 100%); box-shadow: 0 4px 0 #6E6B65, inset 0 1px 0 rgba(255,255,255,0.85); color: #141518; text-decoration: none; font-family: 'Michroma', sans-serif; font-size: 12.5px; letter-spacing: 0.14em; display: flex; align-items: center; justify-content: center; gap: 10px;">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#141518" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4.5 4.5L19 7"></path></svg>
+      SUBMIT FOR THE VOTE
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var st = this.state || {};
+    var url = st.url != null ? st.url : 'youtube.com/shorts/Xk3vQ9pL2aE';
+    var u = url.toLowerCase();
+    var OK = { led: '#A8F07A', glow: '0 0 6px #A8F07A', stateColor: '#A8F07A' };
+    var WAIT = { led: '#FFB84D', glow: '0 0 6px #FFB84D', stateColor: '#FFB84D' };
+    var IDLE = { led: '#3A3D44', glow: 'none', stateColor: '#A29F97' };
+    var empty = u.trim() === '';
+    var legend = u.indexOf('dqw4w9wgxcq') !== -1;
+    var long = !legend && u.indexOf('watch?v=') !== -1;
+    var c1 = empty ? Object.assign({ state: 'WAITING FOR A LINK' }, IDLE) : long ? Object.assign({ state: "TOO LONG FOR A MINI TAPE" }, WAIT) : Object.assign({ state: 'OK · 9:16' }, OK);
+    var c2 = empty ? Object.assign({ state: '—' }, IDLE) : legend ? Object.assign({ state: 'SEEN IT. EVERYONE HAS.' }, WAIT) : Object.assign({ state: 'OK · NEW TO US' }, OK);
+    var c3 = empty ? Object.assign({ state: '—' }, IDLE) : Object.assign({ state: 'OK' }, OK);
+    var c4 = Object.assign({ state: 'AI JURY, AFTER THE VOTE' }, empty ? IDLE : WAIT);
+    var checks = [
+      Object.assign({ label: 'Vertical Short' }, c1),
+      Object.assign({ label: 'Not in the catalog yet' }, c2),
+      Object.assign({ label: 'Creator allowed' }, c3),
+      Object.assign({ label: 'Original, no react or compilation' }, c4)
+    ];
+    var status = empty ? '' : legend ? '▶ NICE TRY. WE KNOW THAT ONE.' : long ? '✕ SHORTS ONLY, NOT FULL VIDEOS' : '▶ LINK READ · 3 OF 4 CHECKS PASSED';
+    var statusColor = legend || long ? '#FFB84D' : '#A8F07A';
+    return {
+      url: url,
+      checks: checks,
+      status: status,
+      statusColor: statusColor,
+      onUrl: (e) => this.setState({ url: e.target.value }),
+      paste: () => this.setState({ url: 'youtube.com/shorts/Xk3vQ9pL2aE' })
+    };
+  }
+}
+</script>
+</body>
+</html>

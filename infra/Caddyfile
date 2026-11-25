@@ -1,0 +1,38 @@
+{$CADDY_SITE_ADDRESS::80} {
+    encode gzip zstd
+
+    # API & OpenAPI documentation
+    handle /api/* {
+        reverse_proxy backend:8000
+    }
+
+    handle /docs* {
+        reverse_proxy backend:8000
+    }
+
+    handle /redoc* {
+        reverse_proxy backend:8000
+    }
+
+    handle /openapi.json {
+        reverse_proxy backend:8000
+    }
+
+    # Public trainer showcase profiles (/@username)
+    handle /@* {
+        reverse_proxy backend:8000
+    }
+
+    # Static showcase image exports (9:16 Story & 16:9 OG)
+    handle_path /exports/* {
+        root * /srv/exports
+        file_server
+    }
+
+    # Web front-end placeholder (to be replaced by React/Vite PWA)
+    handle {
+        root * /srv/web
+        try_files {path} /index.html
+        file_server
+    }
+}

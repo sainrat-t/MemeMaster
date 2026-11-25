@@ -1,0 +1,2973 @@
+/**
+ * True-to-Reference 3D Collector Norelco Jewel Case ("La Case") + Extractable Mini-Cassette
+ *
+ * Design Architecture:
+ *  - OUTER JEWEL CASE ("la case") = Explicit 3D finish/material (Standard, Foil, Prisma, Gold 24K,
+ *    Glitch 1-of-1, Halloween, Winter, Neon 90s) + Collector/Seasonal Stickers + Back J-Card.
+ *  - INNER MINI-CASSETTE = 7-Tier Rarity Shell Color (Common -> Iconic) + Handwritten Label
+ *    + 3D Spinning Reels + Embedded 9:16 Camcorder Screen on its back face.
+ */
+
+import * as THREE from 'three';
+import { RARITIES, STICKER_CATALOG, THEMES } from '../catalog.js';
+import {
+  ANIMATED_STICKER_IDS,
+  BESPOKE_3D_STICKER_IDS,
+  computeAnimatedStickerState,
+  createCaseStickerOverlayTexture,
+  createCaseStickerFxMaskTexture,
+  createGhostSlotsOverlayTexture,
+  createFoundersSeal3DAssets,
+  createFirstPressing3DAssets,
+  createOgVelvet3DAssets,
+  createPixelHeart3DAssets,
+  createSerialStampStickerTexture,
+  createSingleStickerTexture,
+  redrawSingleStickerTexture,
+  DEFAULT_STICKER_RENDER_SCALE,
+  resolveStickerTransform,
+  createFrontLabelTexture,
+  createCassetteBackScreenTexture,
+  createShellFooterTexture,
+  createSpineTexture,
+  createBackJCardTexture,
+} from './CassetteTextures.js';
+
+export const CASE_W = 2.28;
+export const CASE_H = 3.46;
+export const CASE_D = 0.46;
+const WALL_T = 0.048;
+
+const TAPE_W = 2.02;
+const TAPE_H = 3.04;
+const TAPE_D = 0.24;
+
+function addEdgeLines(mesh, opacity = 0.45, color = 0xffffff) {
+  const edges = new THREE.EdgesGeometry(mesh.geometry, 28);
+  const line = new THREE.LineSegments(
+    edges,
+    new THREE.LineBasicMaterial({
+      color,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+    }),
+  );
+  mesh.add(line);
+  return line;
+}
+
+const HOLO_SHADER_MODE = {
+  foil: 1.0,
+  prisma: 2.0,
+  gold: 3.0,
+  glitch: 4.0,
+  halloween: 5.0,
+  winter: 6.0,
+  neon90s: 7.0,
+};
+
+/**
+ * Dynamic holographic / chrome / 24K gold / glitch / seasonal reflection shader applied
+ * directly to the OUTER JEWEL CASE LID & BACK PLATE so every finish is unmistakable without text stickers!
+ */
+function createCaseHoloShader(holo) {
+  const mode = HOLO_SHADER_MODE[holo] || 1.0;
+
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uTilt: { value: new THREE.Vector2(0, 0) },
+      uTime: { value: 0 },
+      uMode: { value: mode },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec2 vUv;
+      uniform vec2 uTilt;
+      uniform float uTime;
+      uniform float uMode;
+
+      vec3 rainbow(float t) {
+        return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+      }
+
+      float hash(float n) {
+        return fract(sin(n) * 43758.5453123);
+      }
+
+      void main() {
+        float diag = vUv.x * 0.8 + vUv.y * 0.55;
+        float shift = uTilt.x * 0.72 - uTilt.y * 0.48 + sin(uTime * 0.85) * 0.05;
+
+        float sweep1 = exp(-pow((fract(diag + shift) - 0.5) * 5.2, 2.0));
+        float sweep2 = exp(-pow((fract(diag * 1.75 - shift * 0.9 + 0.32) - 0.5) * 7.2, 2.0)) * 0.52;
+        float spark = pow(max(0.0, sin(vUv.x * 55.0 + shift * 8.0) * sin(vUv.y * 85.0 - shift * 6.0)), 6.0) * 0.35;
+        float energy = clamp(sweep1 + sweep2 + spark, 0.0, 1.0);
+
+        float edge = max(
+          smoothstep(0.42, 0.5, abs(vUv.x - 0.5)),
+          smoothstep(0.44, 0.5, abs(vUv.y - 0.5))
+        );
+
+        vec3 col = vec3(1.0);
+        float alpha = 0.0;
+
+        if (uMode > 6.5) {
+          // 7: NEON 90s — Electric cyan/lime edge refraction
+          vec3 c1 = vec3(0.12, 1.0, 0.72);
+          vec3 c2 = vec3(0.0, 0.85, 1.0);
+          col = mix(c1, c2, 0.5 + 0.5 * sin(diag * 6.0 + shift * 4.0));
+          alpha = energy * 0.32 + edge * 0.36;
+        } else if (uMode > 5.5) {
+          // 6: WINTER — Crystalline frost sparkles & icy sheen
+          float iceSpark = pow(max(0.0, sin(vUv.x * 92.0 + shift * 10.0) * cos(vUv.y * 120.0 - shift * 8.0)), 8.0);
+          col = mix(vec3(0.72, 0.94, 1.0), vec3(1.0, 1.0, 1.0), iceSpark);
+          alpha = energy * 0.32 + iceSpark * 0.42 + edge * 0.3;
+        } else if (uMode > 4.5) {
+          // 5: HALLOWEEN — Eerie violet & pumpkin-orange edge mist
+          float pulse = 0.5 + 0.5 * sin(uTime * 2.0 + vUv.y * 5.0);
+          vec3 spooky = mix(vec3(0.58, 0.14, 1.0), vec3(1.0, 0.42, 0.05), pulse * 0.65);
+          col = spooky;
+          alpha = energy * 0.28 + edge * 0.44;
+        } else if (uMode > 3.5) {
+          // 4: GLITCH 1-OF-1 — Animated RGB scanlines, chromatic slice & neon cyber gleam
+          float row = floor(vUv.y * 28.0);
+          float tick = floor(uTime * 6.5);
+          float glitchBand = step(0.84, hash(row + tick * 13.7));
+          float scan = 0.5 + 0.5 * sin(vUv.y * 160.0 + uTime * 8.0);
+          float rShift = exp(-pow((fract(diag + shift + 0.045) - 0.5) * 5.0, 2.0));
+          float gShift = exp(-pow((fract(diag + shift) - 0.5) * 5.0, 2.0));
+          float bShift = exp(-pow((fract(diag + shift - 0.045) - 0.5) * 5.0, 2.0));
+          vec3 chroma = vec3(rShift * 1.15, gShift * 0.95, bShift * 1.25);
+          vec3 cyber = mix(vec3(0.0, 0.98, 0.86), vec3(1.0, 0.08, 0.56), hash(row + tick * 3.1));
+          col = mix(chroma, cyber, 0.48 + glitchBand * 0.52);
+          alpha = clamp(energy * 0.42 + glitchBand * 0.36 + scan * 0.07 + edge * 0.32, 0.0, 0.72);
+        } else if (uMode > 2.5) {
+          // 3: 24K GOLD — Liquid gold + warm prismatic gleam
+          vec3 gold = vec3(1.0, 0.86, 0.40);
+          vec3 prism = rainbow(diag * 1.2 + shift * 1.4);
+          col = mix(gold, prism, 0.25);
+          alpha = clamp(energy * 0.48 + edge * 0.22, 0.0, 0.66);
+        } else if (uMode > 1.5) {
+          // 2: PRISMA — Full holographic rainbow spectrum
+          col = rainbow(diag * 1.55 + shift * 1.45);
+          alpha = clamp(energy * 0.52 + edge * 0.2, 0.0, 0.68);
+        } else {
+          // 1: FOIL — Crisp silver chrome metallic sweep
+          col = vec3(0.92, 0.96, 1.0);
+          alpha = clamp(energy * 0.42 + edge * 0.18, 0.0, 0.58);
+        }
+
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+}
+
+/**
+ * Subtle animated pearlescent mother-of-pearl + 24K gold gleam applied directly
+ * to the Iconic ceramic white cassette shell so it feels unmistakable even in a Standard case.
+ */
+function createIconicPearlShader() {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTilt: { value: new THREE.Vector2(0, 0) },
+      uTime: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec2 vUv;
+      uniform vec2 uTilt;
+      uniform float uTime;
+
+      vec3 pearl(float t) {
+        return 0.65 + 0.35 * cos(6.28318 * (t + vec3(0.0, 0.28, 0.58)));
+      }
+
+      void main() {
+        float diag = vUv.x * 0.75 + vUv.y * 0.6;
+        float shift = uTilt.x * 0.65 - uTilt.y * 0.45 + uTime * 0.14;
+        float wave = exp(-pow((fract(diag + shift) - 0.5) * 4.2, 2.0));
+        float rim = max(
+          smoothstep(0.42, 0.5, abs(vUv.x - 0.5)),
+          smoothstep(0.45, 0.5, abs(vUv.y - 0.5))
+        );
+        vec3 gold = vec3(1.0, 0.88, 0.48);
+        vec3 irid = pearl(diag * 1.4 + shift * 1.1);
+        vec3 col = mix(irid, gold, 0.45 + rim * 0.4);
+        float alpha = clamp(wave * 0.24 + rim * 0.34, 0.0, 0.48);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+}
+
+/**
+ * Tilt-reactive 3D shader layered strictly over FX stickers (gloss, reflective, mirror lenses,
+ * holographic iridescence, phosphorescent pulse & Mythic glitter) via an RGB mask texture.
+ */
+function createStickerFxShader(fxMaskTex) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uMask: { value: fxMaskTex },
+      uTilt: { value: new THREE.Vector2(0, 0) },
+      uTime: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec2 vUv;
+      uniform sampler2D uMask;
+      uniform vec2 uTilt;
+      uniform float uTime;
+
+      vec3 rainbow(float t) {
+        return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+      }
+
+      void main() {
+        vec3 m = texture2D(uMask, vUv).rgb;
+        float glossMask = m.r;
+        float holoMask = m.g;
+        float glowMask = m.b;
+        if (glossMask + holoMask + glowMask < 0.02) discard;
+
+        float diag = vUv.x * 1.1 + vUv.y * 0.65;
+        float shift = uTilt.x * 1.15 - uTilt.y * 0.72 + uTime * 0.16;
+
+        // 1. Crisp metallic / gloss specular sweep
+        float sweep = exp(-pow((fract(diag * 1.35 + shift) - 0.5) * 6.5, 2.0));
+        vec3 glossCol = vec3(1.0, 0.98, 0.92) * sweep * glossMask * 0.46;
+
+        // 2. Rainbow prismatic / mirror iridescence
+        vec3 prism = rainbow(diag * 2.4 + shift * 1.9);
+        float holoWave = 0.35 + 0.65 * exp(-pow((fract(diag * 1.6 - shift * 0.85) - 0.5) * 4.5, 2.0));
+        vec3 holoCol = prism * holoWave * holoMask * 0.44;
+
+        // 3. Phosphorescent / LCD smooth glow pulse + glitter sparks ONLY on holo-glitter stickers
+        float pulse = 0.5 + 0.5 * sin(uTime * 2.4);
+        float glitterMask = smoothstep(0.45, 0.8, holoMask);
+        float spark = pow(max(0.0, sin(vUv.x * 135.0 + uTime * 2.8) * cos(vUv.y * 175.0 - uTime * 2.1)), 10.0) * glitterMask;
+        vec3 glowCol = mix(vec3(0.55, 1.0, 0.45), vec3(1.0, 0.96, 1.0), holoMask) * (pulse * 0.24 + spark * 0.85) * glowMask;
+
+        vec3 col = glossCol + holoCol + glowCol;
+        float alpha = clamp(length(col) * 0.88, 0.0, 0.82);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+}
+
+/**
+ * Displaces a subdivided PlaneGeometry along +Z using a normalized Float32 heightfield (0..1)
+ * so domed/embossed 3D stickers (wax seal, puffy resin heart) physically protrude off the lid.
+ */
+function displacePlaneGeometryFromHeight(geo, heightData, width, height, maxZ) {
+  const posAttr = geo.attributes.position;
+  const uvAttr = geo.attributes.uv;
+  for (let i = 0; i < posAttr.count; i++) {
+    const u = uvAttr.getX(i);
+    const v = uvAttr.getY(i);
+    const px = Math.max(0, Math.min(width - 1, Math.round(u * (width - 1))));
+    const py = Math.max(0, Math.min(height - 1, Math.round((1 - v) * (height - 1))));
+    const h = heightData[py * width + px] || 0;
+    posAttr.setZ(i, h * maxZ);
+  }
+  posAttr.needsUpdate = true;
+}
+
+/**
+ * Bespoke 3D Sticker #1 (`first_pressing` — Sillons irisés):
+ * Full-sticker 24K gold vinyl shader with vivid, non-washed-out rotating rainbow diffraction
+ * bow-tie cones & razor specular light blades strictly inside the concentric grooves.
+ */
+function createVinylGroovesShader(mapTex) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uMap: { value: mapTex },
+      uTilt: { value: new THREE.Vector2(0, 0) },
+      uTime: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec2 vUv;
+      uniform sampler2D uMap;
+      uniform vec2 uTilt;
+      uniform float uTime;
+
+      vec3 spectrum(float t) {
+        vec3 s = 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+        // High-saturation linear spectral diffraction colors (deep cyan, magenta, violet, emerald, gold)
+        return pow(clamp(s, 0.0, 1.0), vec3(1.85));
+      }
+
+      void main() {
+        vec4 tex = texture2D(uMap, vUv);
+        if (tex.a < 0.01) discard;
+
+        // Exact logical pixel coordinates centered on the 320x240 vinyl disc
+        vec2 p = vec2((vUv.x - 0.5) * 320.0, (vUv.y - 0.5) * 240.0);
+        float r = length(p);
+        float a = atan(p.y, p.x);
+
+        // Strictly inside the concentric vinyl grooves (r = 34..72), untouched center label & rim
+        float grooveMask = smoothstep(33.2, 35.0, r) * (1.0 - smoothstep(71.2, 73.2, r));
+        float rimRing = exp(-pow((r - 33.2) / 1.4, 2.0));
+
+        // Continuous rotation angle driven smoothly by 3D tilt (yaw + pitch) + gentle idle sweep
+        float rot = uTilt.x * 2.25 - uTilt.y * 1.15 + sin(uTime * 0.9) * 0.28;
+        float da = a - rot;
+
+        // 180-degree symmetric opposing diffraction cones (seamless across atan +/-PI!)
+        float cosA = abs(cos(da));
+        float sin2A = sin(2.0 * da);
+        float wideCone = pow(cosA, 2.0);
+        float sharpCone = pow(cosA, 46.0);
+        float sideCone = pow(abs(cos(da + 0.62)), 4.5) * 0.42;
+
+        // Crisp concentric vinyl micro-grooves modulation
+        float tracks = 0.68 + 0.32 * sin(r * 3.3);
+        float microTrack = 0.8 + 0.2 * sin(r * 8.4 + sin2A * 4.0);
+
+        // Full optical rainbow spectrum fanning across the bright belly of each bow-tie cone
+        vec3 rain1 = spectrum(sin2A * 1.15 + (r - 34.0) * 0.016 + uTilt.x * 0.25 + 0.42);
+        vec3 rain2 = spectrum(sin(2.0 * (da + 0.62)) * 1.05 + (r - 34.0) * 0.02 + 0.12);
+
+        // Slightly deeper brushed gold contrast off-axis so the rotating rainbow cones gleam vividly
+        vec3 baseGold = tex.rgb * mix(1.0, 0.66 + 0.28 * wideCone, grooveMask);
+
+        // Direct thin-film / diffraction rainbow reflection (preserves saturated cyan, blue, violet & magenta!)
+        vec3 grooveRainbow = mix(baseGold * (0.45 + 0.95 * rain1), rain1 * 0.95, 0.68) * tracks;
+        vec3 col = mix(baseGold, grooveRainbow, clamp(wideCone * 0.95, 0.0, 0.92) * grooveMask);
+
+        vec3 sideRainbow = mix(col * 0.65, rain2 * 0.85, 0.65) * tracks;
+        col = mix(col, sideRainbow, sideCone * grooveMask * 0.72);
+
+        // Razor-thin specular light-blade down the center axis of both cones (never washes out rainbow flanks!)
+        col += vec3(1.05, 0.98, 0.82) * sharpCone * grooveMask * microTrack * 0.58;
+        col += vec3(1.0, 0.88, 0.52) * rimRing * pow(cosA, 4.0) * 0.32;
+
+        gl_FragColor = vec4(col, tex.a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
+/**
+ * Bespoke 3D Sticker #2 (`og` — Flocage velours):
+ * Pixel-exact black flocked velvet "OG" letters with tactile electrostatic micro-pile grain,
+ * Charlie grazing fabric sheen, and a soft velvety highlight gliding with tilt — contrasted
+ * against gleaming metallic gold strokes.
+ */
+function createVelvetFlockShader(mapTex, maskTex) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uMap: { value: mapTex },
+      uMask: { value: maskTex },
+      uTilt: { value: new THREE.Vector2(0, 0) },
+      uTime: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vViewPos;
+      varying vec3 vNormal;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        vNormal = normalize(mat3(modelViewMatrix) * vec3(0.0, 0.0, 1.0));
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vViewPos;
+      varying vec3 vNormal;
+      uniform sampler2D uMap;
+      uniform sampler2D uMask;
+      uniform vec2 uTilt;
+      uniform float uTime;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      float velvetFlockGrain(vec2 p) {
+        float n1 = hash21(floor(p));
+        float n2 = hash21(floor(p * 0.5) + 19.7);
+        return n1 * 0.62 + n2 * 0.38;
+      }
+
+      void main() {
+        vec4 tex = texture2D(uMap, vUv);
+        if (tex.a < 0.01) discard;
+
+        vec3 m = texture2D(uMask, vUv).rgb;
+        float velvetMask = m.r;
+        float goldMask = m.g;
+        float innerCore = m.b;
+
+        vec3 V = normalize(vViewPos);
+        vec3 N = normalize(vNormal);
+        vec3 col = tex.rgb;
+
+        // 1. Plush jet-black velvet flock strictly inside the "OG" letter glyphs
+        if (velvetMask > 0.01) {
+          vec2 lx = vec2((vUv.x - 0.5) * 320.0, (vUv.y - 0.5) * 240.0);
+          // OG letters live centered around (0, +10) in Y-up logical coords
+          vec2 letterUv = vec2((lx.x + 98.0) / 196.0, (lx.y - 10.0 + 44.0) / 88.0);
+
+          // Focused soft velvety nap highlight gliding smoothly across the black letters with tilt
+          vec2 sheenPos = vec2(
+            0.46 + clamp(uTilt.x * 0.62 + sin(uTime * 0.72) * 0.06, -0.48, 0.48),
+            0.54 + clamp(-uTilt.y * 0.52, -0.42, 0.42)
+          );
+          vec2 d = (letterUv - sheenPos) * vec2(1.45, 2.05);
+          float softSheen = exp(-dot(d, d) * 4.8);
+
+          // Subtle velvet grazing rim-sheen (Charlie sheen + fuzzy flocked letter edge)
+          float ndotv = max(dot(N, V), 0.0);
+          float grazing = pow(1.0 - ndotv, 2.3);
+          float edgeFuzz = smoothstep(0.85, 0.16, innerCore);
+
+          // Tactile electrostatic velvet flock micro-fibers (visible fine suede grain)
+          float grain = velvetFlockGrain(vUv * vec2(480.0, 360.0));
+          float fiberMod = 0.52 + 0.96 * grain;
+
+          // Linear-calibrated obsidian jet-black base + silky charcoal-silver velvet nap glow
+          vec3 deepObsidian = vec3(0.0025, 0.0024, 0.0036);
+          vec3 velvetNapTint = vec3(0.068, 0.065, 0.084);
+          float sheenAmount = softSheen * 1.0 + grazing * 0.42 + edgeFuzz * (0.10 + softSheen * 0.28);
+          vec3 velvetCol = deepObsidian + velvetNapTint * sheenAmount * fiberMod;
+
+          // Subtle plush shadow crease right where the raised velvet flock meets the gold rim
+          velvetCol *= mix(0.68, 1.0, smoothstep(0.0, 0.32, innerCore));
+          col = mix(col, velvetCol, velvetMask);
+        }
+
+        // 2. Gleaming metallic gold contrast on the "OG" border & "SINCE DAY ONE" trim
+        if (goldMask > 0.01) {
+          float diag = vUv.x * 1.6 + vUv.y * 0.85;
+          float sweep = exp(-pow((fract(diag + uTilt.x * 0.85 - uTilt.y * 0.45 + uTime * 0.14) - 0.5) * 7.5, 2.0));
+          col += vec3(1.0, 0.91, 0.56) * sweep * goldMask * 0.65;
+        }
+
+        gl_FragColor = vec4(col, tex.a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
+/**
+ * Bespoke 3D Sticker #3 (`founders_seal` — Cire à cacheter):
+ * Real 3D displaced & normal-mapped glossy crimson sealing wax with deeply pressed embossed
+ * relief (FOUNDERS / F / laurel wreath / bolt), ruby subsurface scattering & wet lacquer clearcoat.
+ */
+function createWaxSealShader(mapTex, normalTex, maskTex) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uMap: { value: mapTex },
+      uNormalMap: { value: normalTex },
+      uMask: { value: maskTex },
+      uTilt: { value: new THREE.Vector2(0, 0) },
+      uTime: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vViewPos;
+      varying vec3 vTangent;
+      varying vec3 vBitangent;
+      varying vec3 vNormal;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        mat3 mvMat3 = mat3(modelViewMatrix);
+        vTangent = normalize(mvMat3 * vec3(1.0, 0.0, 0.0));
+        vBitangent = normalize(mvMat3 * vec3(0.0, 1.0, 0.0));
+        vNormal = normalize(mvMat3 * vec3(0.0, 0.0, 1.0));
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vViewPos;
+      varying vec3 vTangent;
+      varying vec3 vBitangent;
+      varying vec3 vNormal;
+      uniform sampler2D uMap;
+      uniform sampler2D uNormalMap;
+      uniform sampler2D uMask;
+      uniform vec2 uTilt;
+      uniform float uTime;
+
+      void main() {
+        vec4 tex = texture2D(uMap, vUv);
+        if (tex.a < 0.01) discard;
+
+        vec3 m = texture2D(uMask, vUv).rgb;
+        float waxMask = m.r;
+        float goldTrim = m.g;
+        float reliefElev = m.b;
+
+        vec3 V = normalize(vViewPos);
+        vec3 nLocal = normalize(texture2D(uNormalMap, vUv).rgb * 2.0 - 1.0);
+        vec3 N = normalize(vTangent * nLocal.x + vBitangent * nLocal.y + vNormal * nLocal.z);
+
+        // Studio lights in view space reacting naturally to 3D case rotation + subtle tilt motion
+        vec3 L1 = normalize(vec3(
+          -0.44 + clamp(uTilt.x * 0.42, -0.5, 0.5),
+          0.58 + clamp(-uTilt.y * 0.36, -0.45, 0.45),
+          0.74
+        ));
+        vec3 L2 = normalize(vec3(0.64, -0.28, 0.62));
+        vec3 H1 = normalize(L1 + V);
+        vec3 H2 = normalize(L2 + V);
+
+        vec3 col = tex.rgb;
+
+        if (waxMask > 0.01) {
+          // Sculpted embossed relief diffuse + warm translucent ruby wax SSS
+          float ndl1 = dot(N, L1);
+          float diff = clamp(ndl1 * 0.88 + 0.32, 0.14, 1.24);
+          float sss = pow(clamp(1.0 - abs(ndl1), 0.0, 1.0), 2.4) * 0.24;
+          float cavity = mix(0.80, 1.10, reliefElev);
+
+          vec3 waxCol = tex.rgb * diff * cavity + vec3(0.42, 0.025, 0.035) * sss;
+
+          // Dual-lobe glossy sealing-wax lacquer clearcoat specular
+          float nh1 = max(dot(N, H1), 0.0);
+          float specCrisp = pow(nh1, 105.0) * 1.65;
+          float specBroad = pow(nh1, 20.0) * 0.36;
+          float specFill = pow(max(dot(N, H2), 0.0), 46.0) * 0.44;
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2) * 0.34;
+
+          waxCol += vec3(1.0, 0.93, 0.91) * specCrisp
+                  + vec3(1.0, 0.64, 0.62) * specBroad
+                  + vec3(0.92, 0.96, 1.0) * (specFill + fresnel * 0.55);
+
+          col = mix(col, waxCol, waxMask);
+        }
+
+        // Subtle metallic gold gleam on the swallowtail ribbon edges
+        if (goldTrim > 0.01) {
+          float sweep = exp(-pow((fract(vUv.x * 1.5 + vUv.y * 0.9 + uTilt.x * 0.75 + uTime * 0.12) - 0.5) * 7.0, 2.0));
+          col += vec3(1.0, 0.90, 0.55) * sweep * goldTrim * 0.58;
+        }
+
+        gl_FragColor = vec4(col, tex.a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
+/**
+ * Bespoke 3D Sticker #4 (`pixel_heart` — Bombé / Résine bombée, reflet en relief):
+ * Real 3D displaced clear-epoxy puffy resin dome matching the exact pixel-heart silhouette,
+ * featuring curved studio softbox reflections, clear-resin lens parallax, Fresnel rim & caustics.
+ */
+function createPuffyResinShader(mapTex, normalTex, maskTex) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uMap: { value: mapTex },
+      uNormalMap: { value: normalTex },
+      uMask: { value: maskTex },
+      uTilt: { value: new THREE.Vector2(0, 0) },
+      uTime: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vViewPos;
+      varying vec3 vTangent;
+      varying vec3 vBitangent;
+      varying vec3 vNormal;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        mat3 mvMat3 = mat3(modelViewMatrix);
+        vTangent = normalize(mvMat3 * vec3(1.0, 0.0, 0.0));
+        vBitangent = normalize(mvMat3 * vec3(0.0, 1.0, 0.0));
+        vNormal = normalize(mvMat3 * vec3(0.0, 0.0, 1.0));
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vViewPos;
+      varying vec3 vTangent;
+      varying vec3 vBitangent;
+      varying vec3 vNormal;
+      uniform sampler2D uMap;
+      uniform sampler2D uNormalMap;
+      uniform sampler2D uMask;
+      uniform vec2 uTilt;
+      uniform float uTime;
+
+      void main() {
+        vec4 baseTex = texture2D(uMap, vUv);
+        if (baseTex.a < 0.01) discard;
+
+        vec3 m = texture2D(uMask, vUv).rgb;
+        float heartCore = m.g;
+        float domeH = m.b;
+
+        vec3 V = normalize(vViewPos);
+        vec3 nLocal = normalize(texture2D(uNormalMap, vUv).rgb * 2.0 - 1.0);
+        vec3 N = normalize(vTangent * nLocal.x + vBitangent * nLocal.y + vNormal * nLocal.z);
+
+        // Local-space view direction for subtle clear-epoxy lens refraction parallax
+        vec3 vLocal = normalize(vec3(dot(V, vTangent), dot(V, vBitangent), max(dot(V, vNormal), 0.15)));
+        vec2 refractUv = vUv - vLocal.xy * domeH * 0.022;
+        vec4 refractedTex = texture2D(uMap, refractUv);
+        vec3 artCol = mix(baseTex.rgb, refractedTex.rgb, refractedTex.a * heartCore * 0.85);
+
+        // Dual studio softbox lights curving naturally over the puffy 3D resin dome
+        vec3 L1 = normalize(vec3(
+          -0.46 + clamp(uTilt.x * 0.42, -0.5, 0.5),
+          0.56 + clamp(-uTilt.y * 0.38, -0.45, 0.45),
+          0.74
+        ));
+        vec3 L2 = normalize(vec3(0.62, -0.46, 0.62));
+        vec3 H1 = normalize(L1 + V);
+        vec3 H2 = normalize(L2 + V);
+
+        // Rich 3D puffy dome volume shading (vivid candy heart belly, deep sculpted lower-right meniscus)
+        float ndl1 = dot(N, L1);
+        float edgeDepth = mix(0.56, 1.04, smoothstep(0.0, 0.55, domeH));
+        float domeShade = mix(0.46, 1.06, clamp(ndl1 * 0.68 + 0.42, 0.0, 1.0)) * edgeDepth;
+
+        // Crisp, compact curved liquid-epoxy window reflection (zero milky washout across the red heart!)
+        float nh1 = max(dot(N, H1), 0.0);
+        float windowHighlight = smoothstep(0.962, 0.988, nh1) * 1.15;
+        float glossyPeak = pow(nh1, 150.0) * 1.35;
+        float rimBounce = pow(max(dot(N, H2), 0.0), 42.0) * 0.34;
+
+        // Steep curved meniscus Fresnel glass rim + warm ruby internal caustic glow
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+        vec3 caustic = vec3(0.95, 0.12, 0.32) * fresnel * heartCore * clamp(-nLocal.y * 0.85 + 0.3, 0.0, 1.0) * 0.55;
+
+        vec3 col = artCol * domeShade
+                 + caustic
+                 + vec3(1.0, 0.99, 1.0) * (windowHighlight + glossyPeak)
+                 + vec3(0.88, 0.95, 1.0) * (rimBounce + fresnel * 0.36);
+
+        gl_FragColor = vec4(col, baseTex.a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
+/**
+ * Progressive FUT-inspired 3D Walkout Shroud Shader layered over the bare cassette's front paper label.
+ * Unveils the cassette label in 3 distinct physical zones with glowing laser burn-edges:
+ *  - Zone 1 (`vUv.y >= 0.848`): Top Archetype / Theme Header Band (`uBandReveal`: 0 -> 1)
+ *  - Zone 2 (`vUv.y <= 0.185`): Bottom `@Creator` & Duration Row (`uCreatorReveal`: 0 -> 1)
+ *  - Zone 3 (`0.185 < vUv.y < 0.848`): Central Handwritten Short Title (`uTitleReveal`: 0 -> 1, preceded by `uCharge` cracks)
+ */
+function createWalkoutLabelVeilShader({
+  accentHex = '#FFD43B',
+  themeHex = '#C98F00',
+  isMythic = false,
+} = {}) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    uniforms: {
+      uTime: { value: 0 },
+      uTilt: { value: new THREE.Vector2(0, 0) },
+      uBandReveal: { value: 0 },
+      uCreatorReveal: { value: 0 },
+      uCharge: { value: 0 },
+      uTitleReveal: { value: 0 },
+      uAccentColor: { value: new THREE.Color(accentHex) },
+      uThemeColor: { value: new THREE.Color(themeHex) },
+      uRainbow: { value: isMythic ? 1.0 : 0.0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec2 vUv;
+      uniform float uTime;
+      uniform vec2 uTilt;
+      uniform float uBandReveal;
+      uniform float uCreatorReveal;
+      uniform float uCharge;
+      uniform float uTitleReveal;
+      uniform vec3 uAccentColor;
+      uniform vec3 uThemeColor;
+      uniform float uRainbow;
+
+      vec3 prismCol(float t) {
+        return 0.52 + 0.48 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+      }
+
+      void main() {
+        float y = vUv.y;
+        float x = vUv.x;
+
+        bool isTopBand = y >= 0.848;
+        bool isBotRow = y <= 0.185;
+
+        // Compute zone-specific reveal front (0 = sealed behind shroud, 1 = unveiled)
+        float alpha = 1.0;
+        vec3 burnGlow = vec3(0.0);
+
+        if (isTopBand) {
+          // Horizontal laser wipe left -> right across the Theme Header Band
+          float edgeDist = x - (uBandReveal * 1.16 - 0.08);
+          alpha = smoothstep(-0.045, 0.035, edgeDist);
+          float seam = exp(-pow(edgeDist / 0.042, 2.0)) * step(0.002, uBandReveal) * step(uBandReveal, 0.998);
+          burnGlow += mix(uThemeColor, vec3(1.0, 0.98, 0.9), 0.55) * seam * 2.6;
+        } else if (isBotRow) {
+          // Horizontal laser wipe left -> right across the @Creator & Duration row
+          float edgeDist = x - (uCreatorReveal * 1.16 - 0.08);
+          alpha = smoothstep(-0.045, 0.035, edgeDist);
+          float seam = exp(-pow(edgeDist / 0.042, 2.0)) * step(0.002, uCreatorReveal) * step(uCreatorReveal, 0.998);
+          vec3 cCol = uRainbow > 0.5 ? prismCol(x * 1.2 + uTime * 0.6) : uAccentColor;
+          burnGlow += mix(cCol, vec3(1.0, 0.98, 0.92), 0.52) * seam * 2.6;
+        } else {
+          // Central handwritten title vault: radial-elliptical shockwave split from center outward
+          vec2 d = (vUv - vec2(0.5, 0.515)) * vec2(1.08, 1.55);
+          float rad = length(d);
+          float front = uTitleReveal * 1.08;
+          float edgeDist = rad - front;
+          alpha = smoothstep(-0.06, 0.05, edgeDist);
+          float seam = exp(-pow(edgeDist / 0.055, 2.0)) * step(0.002, uTitleReveal) * step(uTitleReveal, 0.998);
+          vec3 tCol = uRainbow > 0.5 ? prismCol(rad * 1.8 - uTime * 0.8) : uAccentColor;
+          burnGlow += mix(tCol, vec3(1.0, 0.99, 0.94), 0.62) * seam * 3.1;
+        }
+
+        if (alpha < 0.004 && length(burnGlow) < 0.01) discard;
+
+        // Brushed obsidian-titanium metallic mystery plate
+        float diag = x * 0.85 + y * 0.55;
+        float sweep = exp(-pow((fract(diag + uTilt.x * 0.7 - uTilt.y * 0.45 + uTime * 0.16) - 0.5) * 5.2, 2.0));
+        float scan = 0.5 + 0.5 * sin(y * 190.0 - uTime * 5.5);
+        float micro = 0.5 + 0.5 * sin(x * 260.0 + y * 24.0);
+
+        vec3 baseDark = mix(vec3(0.032, 0.035, 0.046), vec3(0.085, 0.092, 0.12), sweep * 0.75 + micro * 0.14);
+        vec3 tintCol = uRainbow > 0.5 ? prismCol(diag * 1.3 + uTime * 0.25) : uAccentColor;
+
+        // Precision camcorder reticle & zone divider hairlines on the sealed plate
+        float border = max(
+          smoothstep(0.465, 0.495, abs(x - 0.5)),
+          smoothstep(0.455, 0.492, abs(y - 0.5))
+        );
+        float zoneLineTop = exp(-pow((y - 0.848) / 0.006, 2.0)) * (0.28 + 0.55 * step(0.01, uBandReveal));
+        float zoneLineBot = exp(-pow((y - 0.185) / 0.006, 2.0)) * (0.28 + 0.55 * step(0.01, uCreatorReveal));
+
+        // Center pulsing reticle ring + pre-climax energy charge
+        vec2 cUv = (vUv - vec2(0.5, 0.515)) * vec2(1.48, 1.0);
+        float cR = length(cUv);
+        float reticleRing = exp(-pow((cR - 0.155) / 0.008, 2.0)) * (0.32 + 0.48 * uCharge);
+        float crossH = exp(-pow(cUv.y / 0.004, 2.0)) * step(0.07, abs(cUv.x)) * step(abs(cUv.x), 0.22) * 0.28;
+        float chargeGlow = exp(-pow(cR / (0.26 + uCharge * 0.18), 2.0)) * uCharge * 0.85;
+        float centerSeam = exp(-pow(cUv.y / (0.006 + uCharge * 0.012), 2.0)) * smoothstep(0.42, 0.0, abs(cUv.x)) * uCharge * 1.35;
+
+        vec3 plateCol = baseDark
+          + tintCol * (sweep * 0.26 + scan * 0.025 + border * 0.42 + reticleRing + crossH)
+          + uThemeColor * zoneLineTop
+          + tintCol * zoneLineBot
+          + mix(tintCol, vec3(1.0, 0.98, 0.9), 0.45) * (chargeGlow + centerSeam);
+
+        vec3 outCol = plateCol * alpha + burnGlow;
+        float outAlpha = clamp(max(alpha, length(burnGlow) * 0.65), 0.0, 1.0);
+
+        gl_FragColor = vec4(outCol, outAlpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
+/**
+ * Sleek dark camcorder viewfinder veil covering the back 9:16 screen & bottom title strip
+ * during Walkout silhouette spins so back-facing camera angles never spoil the Short title early.
+ */
+function createWalkoutBackVeilShader(accentHex = '#FFD43B') {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    uniforms: {
+      uTime: { value: 0 },
+      uOpacity: { value: 1.0 },
+      uAccentColor: { value: new THREE.Color(accentHex) },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec2 vUv;
+      uniform float uTime;
+      uniform float uOpacity;
+      uniform vec3 uAccentColor;
+
+      void main() {
+        if (uOpacity <= 0.005) discard;
+        // Cover strictly the screen + bottom paper strip area (leaving the outer shell border gleaming!)
+        float inX = smoothstep(0.04, 0.055, vUv.x) * smoothstep(0.96, 0.945, vUv.x);
+        float inY = smoothstep(0.025, 0.04, vUv.y) * smoothstep(0.97, 0.955, vUv.y);
+        float mask = inX * inY;
+        if (mask < 0.01) discard;
+
+        float scan = 0.5 + 0.5 * sin(vUv.y * 220.0 + uTime * 6.0);
+        float pulseLine = exp(-pow((vUv.y - fract(uTime * 0.38)) / 0.025, 2.0));
+        vec3 col = vec3(0.024, 0.026, 0.034) + uAccentColor * (scan * 0.03 + pulseLine * 0.24);
+        gl_FragColor = vec4(col, mask * uOpacity);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
+export class Cassette3D {
+  constructor(tape, { compact = false, shelfMode = false, deferStickers = false, hideCase = false } = {}) {
+    this.tape = tape;
+    this.compact = compact;
+    this.shelfMode = shelfMode;
+    this.deferStickers = deferStickers;
+    this._revealMode = Boolean(hideCase);
+    this.root = new THREE.Group();
+    this.disposables = [];
+
+    // Articulation state
+    this.lidAngle = 0;
+    this.targetLidAngle = 0;
+    this.extractProgress = 0;
+    this.targetExtractProgress = 0;
+    this.flipAngle = 0;
+    this.targetFlipAngle = 0;
+    this.caseRetreat = 0;
+    this.targetCaseRetreat = 0;
+
+    this.spinSpeed = 0.35;
+    this.holoMaterials = [];
+    this.caseHousingGroup = null;
+    this.lidPivot = null;
+    this._lidCenterY = 0;
+    this._lidFrontZ = 0;
+    this.stickerPlane = null;
+    this.stickerFxPlane = null;
+    this.mechStickerPlane = null;
+    this.ghostSlotsPlane = null;
+    this.animatedStickers = [];
+    this.specialFxPlanes = [];
+    this._reducedMotion =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    this.slapGroup = null;
+    this._slapItems = [];
+    this._slapRings = [];
+    this._slapDisposables = [];
+    this.stageFxGroup = new THREE.Group();
+    this.root.add(this.stageFxGroup);
+    this._stageRings = [];
+    this.tapeGroup = null;
+    this.shellSubGroup = null;
+    this.leftReelGroup = null;
+    this.rightReelGroup = null;
+    this.leftTapePack = null;
+    this.rightTapePack = null;
+    this.writeTabMesh = null;
+    this.screwMeshes = [];
+    this.ribbonMainMesh = null;
+    this.ribbonTailMesh = null;
+    this.cassetteBodyMat = null;
+    this._baseShellColor = null;
+    this._baseShellEmissive = null;
+    this.shellEdgeLine = null;
+    this._baseEdgeColor = null;
+    this.pearlPlanes = [];
+    this.labelMesh = null;
+    this.footerMesh = null;
+    this.screenBackMesh = null;
+    this.walkoutLabelVeilMesh = null;
+    this.walkoutBackVeilMesh = null;
+    this._walkoutDisposables = [];
+
+    // Recycle tear state ('idle' | 'strain' | 'rip' | 'shatter')
+    this.recyclePhase = 'idle';
+    this.recycleProgress = 0;
+    this._recycleBaseLeftR = 0.285;
+    this._recycleBaseRightR = 0.17;
+
+    this._build();
+
+    if (hideCase && this.caseHousingGroup) {
+      this.caseHousingGroup.visible = false;
+    }
+  }
+
+  _track(item) {
+    this.disposables.push(item);
+    return item;
+  }
+
+  _build() {
+    const rarity = RARITIES[this.tape.rarity] || RARITIES.common;
+    const holo = this.tape.holo || 'none';
+    const isLost = Boolean(this.tape.lost);
+
+    // Explicit Case Finish flags (material & shader speak for themselves!)
+    const isGoldCase = holo === 'gold';
+    const isPrismaCase = holo === 'prisma';
+    const isFoilCase = holo === 'foil';
+    const isGlitchCase = holo === 'glitch';
+    const isHalloweenCase = holo === 'halloween';
+    const isWinterCase = holo === 'winter';
+    const isNeonCase = holo === 'neon90s';
+    const hasCaseHolo = holo !== 'none';
+
+    const hasStickers =
+      (Array.isArray(this.tape.stickers) && this.tape.stickers.length > 0) ||
+      Boolean(this.tape.serial) ||
+      Boolean(this.tape.earlyFrom) ||
+      isLost;
+
+    // -------------------------------------------------------------------------
+    // 1. OUTER JEWEL CASE MATERIALS ("LA CASE")
+    // -------------------------------------------------------------------------
+    let casePaneColorHex = '#F4F8FF';
+    let casePaneOpacity = 0.19;
+    let casePaneRoughness = 0.06;
+    let casePaneMetalness = 0.06;
+    let edgeColorHex = 0xffffff;
+
+    if (isGoldCase) {
+      casePaneColorHex = '#FFF1BE';
+      casePaneOpacity = 0.24;
+      casePaneMetalness = 0.38;
+      edgeColorHex = 0xffe88c;
+    } else if (isGlitchCase) {
+      casePaneColorHex = '#191D2B';
+      casePaneOpacity = 0.3;
+      casePaneMetalness = 0.48;
+      edgeColorHex = 0x00f5d4;
+    } else if (isHalloweenCase) {
+      casePaneColorHex = '#241430';
+      casePaneOpacity = 0.36;
+      casePaneRoughness = 0.12;
+      edgeColorHex = 0xff7b1c;
+    } else if (isWinterCase) {
+      casePaneColorHex = '#DDF7FF';
+      casePaneOpacity = 0.34;
+      casePaneRoughness = 0.24;
+      edgeColorHex = 0x9ce8ff;
+    } else if (isNeonCase) {
+      casePaneColorHex = '#38FFD2';
+      casePaneOpacity = 0.26;
+      casePaneRoughness = 0.08;
+      edgeColorHex = 0x52ff9a;
+    } else if (isPrismaCase) {
+      edgeColorHex = 0xf4d8ff;
+    } else if (isFoilCase) {
+      casePaneMetalness = 0.24;
+      edgeColorHex = 0xeef5ff;
+    }
+
+    if (isLost) {
+      casePaneColorHex = '#B5BAC4';
+      casePaneOpacity = Math.max(casePaneOpacity, 0.34);
+      casePaneRoughness = 0.38;
+    }
+
+    const casePaneMat = this._track(
+      new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(casePaneColorHex),
+        transparent: true,
+        opacity: casePaneOpacity,
+        roughness: casePaneRoughness,
+        metalness: casePaneMetalness,
+        clearcoat: isLost ? 0.25 : 1.0,
+        clearcoatRoughness: isLost ? 0.45 : isWinterCase ? 0.28 : 0.04,
+        reflectivity: 1.0,
+        ior: 1.49,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+
+    let caseRimMat;
+    if (isGoldCase) {
+      caseRimMat = new THREE.MeshPhysicalMaterial({
+        color: 0xe8c254,
+        roughness: 0.15,
+        metalness: 0.94,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
+      });
+    } else if (isGlitchCase) {
+      caseRimMat = new THREE.MeshPhysicalMaterial({
+        color: 0x1a1e2c,
+        emissive: 0x160926,
+        roughness: 0.18,
+        metalness: 0.88,
+        clearcoat: 1.0,
+      });
+    } else if (isHalloweenCase) {
+      caseRimMat = new THREE.MeshPhysicalMaterial({
+        color: 0x22122e,
+        emissive: 0x240b00,
+        roughness: 0.25,
+        metalness: 0.42,
+        clearcoat: 0.85,
+      });
+    } else if (isWinterCase) {
+      caseRimMat = new THREE.MeshPhysicalMaterial({
+        color: 0xd0f3ff,
+        transparent: true,
+        opacity: 0.72,
+        roughness: 0.26,
+        metalness: 0.18,
+        clearcoat: 0.9,
+        depthWrite: false,
+      });
+    } else if (isNeonCase) {
+      caseRimMat = new THREE.MeshPhysicalMaterial({
+        color: 0x18f0b8,
+        transparent: true,
+        opacity: 0.66,
+        roughness: 0.12,
+        metalness: 0.14,
+        clearcoat: 1.0,
+        depthWrite: false,
+      });
+    } else if (isFoilCase) {
+      caseRimMat = new THREE.MeshPhysicalMaterial({
+        color: 0xdce4ee,
+        transparent: true,
+        opacity: 0.72,
+        roughness: 0.1,
+        metalness: 0.82,
+        clearcoat: 1.0,
+        depthWrite: false,
+      });
+    } else {
+      caseRimMat = new THREE.MeshPhysicalMaterial({
+        color: isPrismaCase ? 0xf2e6ff : 0xeaf2ff,
+        transparent: true,
+        opacity: isPrismaCase ? 0.54 : 0.38,
+        roughness: isLost ? 0.34 : 0.08,
+        metalness: isPrismaCase ? 0.36 : 0.1,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.05,
+        depthWrite: false,
+      });
+    }
+    this._track(caseRimMat);
+
+    const caseHousingGroup = new THREE.Group();
+    this.caseHousingGroup = caseHousingGroup;
+    this.root.add(caseHousingGroup);
+
+    // -------------------------------------------------------------------------
+    // OUTER NORELCO JEWEL CASE — BACK TRAY
+    // -------------------------------------------------------------------------
+    const trayGroup = new THREE.Group();
+    caseHousingGroup.add(trayGroup);
+
+    const backPlateGeo = this._track(new THREE.BoxGeometry(CASE_W, CASE_H, WALL_T));
+    const backPlate = new THREE.Mesh(backPlateGeo, casePaneMat);
+    backPlate.position.z = -CASE_D / 2 + WALL_T / 2;
+    addEdgeLines(backPlate, hasCaseHolo ? 0.68 : 0.44, edgeColorHex);
+    trayGroup.add(backPlate);
+
+    const sideWallGeo = this._track(new THREE.BoxGeometry(WALL_T, CASE_H, CASE_D - WALL_T));
+    const leftWall = new THREE.Mesh(sideWallGeo, caseRimMat);
+    leftWall.position.set(-CASE_W / 2 + WALL_T / 2, 0, -WALL_T * 0.5);
+    addEdgeLines(leftWall, hasCaseHolo ? 0.75 : 0.5, edgeColorHex);
+    trayGroup.add(leftWall);
+
+    const rightWall = new THREE.Mesh(sideWallGeo, caseRimMat);
+    rightWall.position.set(CASE_W / 2 - WALL_T / 2, 0, -WALL_T * 0.5);
+    addEdgeLines(rightWall, hasCaseHolo ? 0.75 : 0.5, edgeColorHex);
+    trayGroup.add(rightWall);
+
+    const bottomWallGeo = this._track(new THREE.BoxGeometry(CASE_W - WALL_T * 2, WALL_T, CASE_D));
+    const bottomWall = new THREE.Mesh(bottomWallGeo, caseRimMat);
+    bottomWall.position.set(0, -CASE_H / 2 + WALL_T / 2, 0);
+    addEdgeLines(bottomWall, hasCaseHolo ? 0.78 : 0.52, edgeColorHex);
+    trayGroup.add(bottomWall);
+
+    const topWallGeo = this._track(new THREE.BoxGeometry(CASE_W - WALL_T * 2, WALL_T, CASE_D * 0.58));
+    const topWall = new THREE.Mesh(topWallGeo, caseRimMat);
+    topWall.position.set(0, CASE_H / 2 - WALL_T / 2, -CASE_D * 0.21);
+    addEdgeLines(topWall, 0.52, edgeColorHex);
+    trayGroup.add(topWall);
+
+    const pocketRibGeo = this._track(new THREE.BoxGeometry(CASE_W - WALL_T * 2.2, 0.04, 0.14));
+    const pocketRib = new THREE.Mesh(pocketRibGeo, caseRimMat);
+    pocketRib.position.set(0, -CASE_H / 2 + 0.52, -CASE_D / 2 + 0.11);
+    addEdgeLines(pocketRib, 0.4, edgeColorHex);
+    trayGroup.add(pocketRib);
+
+    const notchGeo = this._track(new THREE.BoxGeometry(0.032, 0.16, 0.12));
+    [-0.78, 0.78].forEach((nx) => {
+      const notch = new THREE.Mesh(notchGeo, caseRimMat);
+      notch.position.set(nx, -CASE_H / 2 + 0.12, -CASE_D / 2 + 0.1);
+      trayGroup.add(notch);
+    });
+
+    const hubPostGeo = this._track(new THREE.CylinderGeometry(0.14, 0.15, 0.16, 20, 1, true));
+    hubPostGeo.rotateX(Math.PI / 2);
+    [-0.44, 0.44].forEach((hx) => {
+      const post = new THREE.Mesh(hubPostGeo, caseRimMat);
+      post.position.set(hx, -0.66, -CASE_D / 2 + 0.12);
+      addEdgeLines(post, 0.4, edgeColorHex);
+      trayGroup.add(post);
+    });
+
+    const pinY = CASE_H / 2 - 0.18;
+    const pinZ = 0.04;
+    const pinGeo = this._track(new THREE.CylinderGeometry(0.055, 0.055, 0.1, 16));
+    pinGeo.rotateZ(Math.PI / 2);
+    [-1, 1].forEach((dir) => {
+      const pin = new THREE.Mesh(pinGeo, caseRimMat);
+      pin.position.set(dir * (CASE_W / 2 + 0.028), pinY, pinZ);
+      addEdgeLines(pin, 0.65, edgeColorHex);
+      trayGroup.add(pin);
+    });
+
+    // Back J-Card archival sticker (NO barcode, handwritten provenance box!)
+    // Skipped in shelfMode since the rear face is tucked inside the caddy shelf
+    if (!this.compact && !this.shelfMode) {
+      if (hasCaseHolo) {
+        const backHoloMat = this._track(createCaseHoloShader(holo));
+        this.holoMaterials.push(backHoloMat);
+        const backHoloGeo = this._track(new THREE.PlaneGeometry(CASE_W - 0.06, CASE_H - 0.06));
+        const backHolo = new THREE.Mesh(backHoloGeo, backHoloMat);
+        backHolo.rotation.y = Math.PI;
+        backHolo.position.z = -CASE_D / 2 - 0.002;
+        trayGroup.add(backHolo);
+      }
+
+      const backTex = this._track(createBackJCardTexture(this.tape));
+      const backCardGeo = this._track(new THREE.PlaneGeometry(CASE_W - 0.08, CASE_H - 0.08));
+      const backCardMat = this._track(
+        new THREE.MeshStandardMaterial({
+          map: backTex,
+          alphaTest: 0.5,
+          roughness: 0.94,
+          metalness: 0.0,
+          envMapIntensity: 0.35,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+        }),
+      );
+      const backCard = new THREE.Mesh(backCardGeo, backCardMat);
+      backCard.rotation.y = Math.PI;
+      backCard.position.z = -CASE_D / 2 - 0.007;
+      trayGroup.add(backCard);
+    }
+
+    if (!this.compact) {
+      const spineTex = this._track(createSpineTexture(this.tape));
+      // Pasted ON THE OUTSIDE of the case's left spine (below the hinge ear) so it stays 100% visible on EVERY case finish (including opaque Gold / Glitch / Halloween)!
+      const spineGeo = this._track(new THREE.PlaneGeometry(CASE_D - 0.14, CASE_H - 0.54));
+      const spineMat = this._track(
+        new THREE.MeshStandardMaterial({
+          map: spineTex,
+          alphaTest: 0.5,
+          roughness: isGoldCase || isFoilCase ? 0.32 : 0.78,
+          metalness: isGoldCase ? 0.52 : isFoilCase ? 0.42 : 0.04,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+        }),
+      );
+      const spine = new THREE.Mesh(spineGeo, spineMat);
+      spine.rotation.y = -Math.PI / 2;
+      spine.position.set(-CASE_W / 2 - 0.006, -0.16, -0.04);
+      trayGroup.add(spine);
+
+      // Animated holographic / chrome / 24K gold / glitch reflection sweep directly on the SPINE
+      // so rare jewel cases are unmistakably recognizable even when lined up on the library shelf!
+      if (hasCaseHolo) {
+        const spineHoloMat = this._track(createCaseHoloShader(holo));
+        this.holoMaterials.push(spineHoloMat);
+        const spineHoloGeo = this._track(new THREE.PlaneGeometry(CASE_D - 0.02, CASE_H - 0.06));
+        const spineHolo = new THREE.Mesh(spineHoloGeo, spineHoloMat);
+        spineHolo.rotation.y = -Math.PI / 2;
+        spineHolo.position.set(-CASE_W / 2 - 0.012, 0, -0.01);
+        trayGroup.add(spineHolo);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. HINGED JEWEL CASE FRONT LID (EXPLICIT FINISH SHADER + RANDOM STICKERS!)
+    // -------------------------------------------------------------------------
+    const lidPivot = new THREE.Group();
+    lidPivot.position.set(0, pinY, pinZ);
+    this.lidPivot = lidPivot;
+    caseHousingGroup.add(lidPivot);
+
+    const lidCenterY = -pinY;
+    const lidFrontZ = CASE_D / 2 - pinZ;
+    this._lidCenterY = lidCenterY;
+    this._lidFrontZ = lidFrontZ;
+
+    this.slapGroup = new THREE.Group();
+    lidPivot.add(this.slapGroup);
+
+    const lidFaceGeo = this._track(new THREE.BoxGeometry(CASE_W, CASE_H, WALL_T * 0.85));
+    const lidFace = new THREE.Mesh(lidFaceGeo, casePaneMat);
+    lidFace.position.set(0, lidCenterY, lidFrontZ);
+    addEdgeLines(lidFace, hasCaseHolo ? 0.82 : 0.54, edgeColorHex);
+    lidPivot.add(lidFace);
+
+    const lidCreaseGeo = this._track(new THREE.BoxGeometry(CASE_W - 0.14, 0.032, 0.04));
+    const lidCrease = new THREE.Mesh(lidCreaseGeo, caseRimMat);
+    lidCrease.position.set(0, lidCenterY + CASE_H / 2 - 0.32, lidFrontZ - 0.015);
+    lidPivot.add(lidCrease);
+
+    const lidLipDepth = 0.17;
+    const lidTopLip = new THREE.Mesh(
+      this._track(new THREE.BoxGeometry(CASE_W, WALL_T, lidLipDepth)),
+      caseRimMat,
+    );
+    lidTopLip.position.set(0, lidCenterY + CASE_H / 2 - WALL_T / 2, lidFrontZ - lidLipDepth / 2);
+    addEdgeLines(lidTopLip, 0.62, edgeColorHex);
+    lidPivot.add(lidTopLip);
+
+    const lidBottomLip = new THREE.Mesh(
+      this._track(new THREE.BoxGeometry(CASE_W, WALL_T * 1.1, lidLipDepth * 0.65)),
+      caseRimMat,
+    );
+    lidBottomLip.position.set(0, lidCenterY - CASE_H / 2 + WALL_T / 2, lidFrontZ - lidLipDepth * 0.32);
+    addEdgeLines(lidBottomLip, 0.58, edgeColorHex);
+    lidPivot.add(lidBottomLip);
+
+    const lidSideLipGeo = this._track(new THREE.BoxGeometry(WALL_T, CASE_H * 0.96, lidLipDepth));
+    [-1, 1].forEach((dir) => {
+      const lip = new THREE.Mesh(lidSideLipGeo, caseRimMat);
+      lip.position.set(dir * (CASE_W / 2 - WALL_T / 2), lidCenterY, lidFrontZ - lidLipDepth / 2);
+      addEdgeLines(lip, 0.58, edgeColorHex);
+      lidPivot.add(lip);
+    });
+
+    const earGeo = this._track(new THREE.BoxGeometry(WALL_T * 1.15, 0.38, 0.29));
+    [-1, 1].forEach((dir) => {
+      const ear = new THREE.Mesh(earGeo, caseRimMat);
+      ear.position.set(dir * (CASE_W / 2 + WALL_T * 0.3), 0.02, 0.07);
+      addEdgeLines(ear, 0.7, edgeColorHex);
+      lidPivot.add(ear);
+    });
+
+    // Dynamic Case Finish Shader (Foil / Prisma / Gold / Glitch / Event cases)
+    if (hasCaseHolo && !this.compact) {
+      const lidHoloMat = this._track(createCaseHoloShader(holo));
+      this.holoMaterials.push(lidHoloMat);
+      const lidHoloPlane = new THREE.Mesh(
+        this._track(new THREE.PlaneGeometry(CASE_W - 0.06, CASE_H - 0.06)),
+        lidHoloMat,
+      );
+      lidHoloPlane.position.set(0, lidCenterY, lidFrontZ + WALL_T * 0.45);
+      lidHoloPlane.renderOrder = 2;
+      lidPivot.add(lidHoloPlane);
+    }
+
+    // Collector / Seasonal / Mechanical Stickers pasted directly ON the outer lid
+    if (hasStickers && !this.compact) {
+      const stickerTex = this._track(
+        createCaseStickerOverlayTexture(this.tape, { skipAnimated: true, skipBespoke3D: true }),
+      );
+      const stickerMat = this._track(
+        new THREE.MeshStandardMaterial({
+          map: stickerTex,
+          transparent: true,
+          roughness: 0.36,
+          metalness: 0.14,
+          depthWrite: false,
+        }),
+      );
+      const stickerPlane = new THREE.Mesh(
+        this._track(new THREE.PlaneGeometry(CASE_W - 0.04, CASE_H - 0.04)),
+        stickerMat,
+      );
+      stickerPlane.position.set(0, lidCenterY, lidFrontZ + WALL_T * 0.52);
+      stickerPlane.renderOrder = 11;
+      stickerPlane.visible = !this.deferStickers;
+      this.stickerPlane = stickerPlane;
+      lidPivot.add(stickerPlane);
+
+      // Live animated stickers (rec blinking LED, loading LCD bar, 404 RGB glitch, seen_it lenticular blink)
+      const rawStickers = Array.isArray(this.tape.stickers) ? this.tape.stickers : [];
+      const globalScale = Number.isFinite(this.tape.stickerScaleMult)
+        ? this.tape.stickerScaleMult
+        : DEFAULT_STICKER_RENDER_SCALE;
+      const lidW = CASE_W - 0.04;
+      const lidH = CASE_H - 0.04;
+      let animIdx = 0;
+
+      for (const item of rawStickers) {
+        const id = typeof item === 'string' ? item : item.id;
+        if (!ANIMATED_STICKER_IDS.has(id) || !STICKER_CATALOG[id]) continue;
+
+        const tf = resolveStickerTransform(item, globalScale);
+        const w = (320 / 768) * lidW * tf.scale;
+        const h = (240 / 1152) * lidH * tf.scale;
+        const targetX = (tf.x / 768 - 0.5) * lidW;
+        const targetY = lidCenterY + (0.5 - tf.y / 1152) * lidH;
+        const initialState = computeAnimatedStickerState(id, 0, 0, this._reducedMotion);
+
+        const animTex = this._track(createSingleStickerTexture(id, initialState));
+        const animMat = this._track(
+          new THREE.MeshStandardMaterial({
+            map: animTex,
+            transparent: true,
+            roughness: 0.32,
+            metalness: 0.12,
+            depthWrite: false,
+          }),
+        );
+        const animGeo = this._track(new THREE.PlaneGeometry(w, h));
+        const animMesh = new THREE.Mesh(animGeo, animMat);
+        animMesh.position.set(targetX, targetY, lidFrontZ + WALL_T * 0.53 + animIdx * 0.002);
+        animMesh.rotation.z = -tf.rot;
+        animMesh.renderOrder = 12;
+        animMesh.visible = !this.deferStickers;
+        lidPivot.add(animMesh);
+
+        this.animatedStickers.push({
+          id,
+          mesh: animMesh,
+          tex: animTex,
+          lastState: initialState,
+        });
+        animIdx++;
+      }
+
+      // Tilt-reactive 3D FX overlay strictly masked onto gloss / holo / phospho / glitter stickers
+      const stickerFxMask = createCaseStickerFxMaskTexture(this.tape);
+      if (stickerFxMask) {
+        this._track(stickerFxMask);
+        const stickerFxMat = this._track(createStickerFxShader(stickerFxMask));
+        this.holoMaterials.push(stickerFxMat);
+        const stickerFxPlane = new THREE.Mesh(
+          this._track(new THREE.PlaneGeometry(CASE_W - 0.04, CASE_H - 0.04)),
+          stickerFxMat,
+        );
+        stickerFxPlane.position.set(0, lidCenterY, lidFrontZ + WALL_T * 0.56);
+        stickerFxPlane.renderOrder = 13;
+        stickerFxPlane.visible = !this.deferStickers;
+        this.stickerFxPlane = stickerFxPlane;
+        lidPivot.add(stickerFxPlane);
+      }
+
+      // Dedicated 3D material stickers:
+      //  - `first_pressing`: rotating iridescent rainbow diffraction in gold vinyl grooves
+      //  - `og`: pixel-exact black velvet flock letters with soft tilt-following nap sheen
+      //  - `founders_seal`: 3D displaced glossy crimson wax seal with embossed relief in the mass
+      //  - `pixel_heart`: 3D displaced domed clear-epoxy resin heart with curved specular relief
+      let bespokeIdx = 0;
+      for (const item of rawStickers) {
+        const id = typeof item === 'string' ? item : item.id;
+        if (!BESPOKE_3D_STICKER_IDS.has(id) || !STICKER_CATALOG[id]) continue;
+
+        const tf = resolveStickerTransform(item, globalScale);
+        const w = (320 / 768) * lidW * tf.scale;
+        const h = (240 / 1152) * lidH * tf.scale;
+        const targetX = (tf.x / 768 - 0.5) * lidW;
+        const targetY = lidCenterY + (0.5 - tf.y / 1152) * lidH;
+        const rotZ = -tf.rot;
+
+        let fxGeo = null;
+        let fxMat = null;
+
+        if (id === 'first_pressing') {
+          const assets = createFirstPressing3DAssets();
+          this._track(assets.map);
+          fxGeo = this._track(new THREE.PlaneGeometry(w, h));
+          fxMat = this._track(createVinylGroovesShader(assets.map));
+        } else if (id === 'og') {
+          const assets = createOgVelvet3DAssets();
+          this._track(assets.map);
+          this._track(assets.maskMap);
+          fxGeo = this._track(new THREE.PlaneGeometry(w, h));
+          fxMat = this._track(createVelvetFlockShader(assets.map, assets.maskMap));
+        } else if (id === 'founders_seal') {
+          const assets = createFoundersSeal3DAssets();
+          this._track(assets.map);
+          this._track(assets.normalMap);
+          this._track(assets.maskMap);
+          fxGeo = this._track(new THREE.PlaneGeometry(w, h, 56, 42));
+          displacePlaneGeometryFromHeight(
+            fxGeo,
+            assets.heightData,
+            assets.width,
+            assets.height,
+            Math.min(0.052, 0.028 * tf.scale),
+          );
+          fxMat = this._track(createWaxSealShader(assets.map, assets.normalMap, assets.maskMap));
+        } else if (id === 'pixel_heart') {
+          const assets = createPixelHeart3DAssets();
+          this._track(assets.map);
+          this._track(assets.normalMap);
+          this._track(assets.maskMap);
+          fxGeo = this._track(new THREE.PlaneGeometry(w, h, 48, 36));
+          displacePlaneGeometryFromHeight(
+            fxGeo,
+            assets.heightData,
+            assets.width,
+            assets.height,
+            Math.min(0.06, 0.034 * tf.scale),
+          );
+          fxMat = this._track(createPuffyResinShader(assets.map, assets.normalMap, assets.maskMap));
+        }
+
+        if (fxGeo && fxMat) {
+          this.holoMaterials.push(fxMat);
+          const fxMesh = new THREE.Mesh(fxGeo, fxMat);
+          fxMesh.position.set(targetX, targetY, lidFrontZ + WALL_T * 0.535 + bespokeIdx * 0.004);
+          fxMesh.rotation.z = rotZ;
+          fxMesh.renderOrder = 12;
+          fxMesh.visible = !this.deferStickers;
+          lidPivot.add(fxMesh);
+          this.specialFxPlanes.push(fxMesh);
+          bespokeIdx++;
+        }
+      }
+
+      // Mechanical-only overlay (early pull / erased; serial stamp slaps in Stage 3!) shown while stickers animate in
+      if (this.deferStickers && (Boolean(this.tape.earlyFrom) || isLost)) {
+        const mechTex = this._track(
+          createCaseStickerOverlayTexture(this.tape, { skipDecorative: true, skipSerial: true }),
+        );
+        const mechMat = this._track(
+          new THREE.MeshStandardMaterial({
+            map: mechTex,
+            transparent: true,
+            roughness: 0.36,
+            metalness: 0.14,
+            depthWrite: false,
+          }),
+        );
+        const mechPlane = new THREE.Mesh(
+          this._track(new THREE.PlaneGeometry(CASE_W - 0.04, CASE_H - 0.04)),
+          mechMat,
+        );
+        mechPlane.position.set(0, lidCenterY, lidFrontZ + WALL_T * 0.51);
+        mechPlane.renderOrder = 10;
+        this.mechStickerPlane = mechPlane;
+        lidPivot.add(mechPlane);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. EXTRACTABLE INNER MINI-CASSETTE (7-TIER RARITY SHELL COLOR!)
+    // -------------------------------------------------------------------------
+    const tapeGroup = new THREE.Group();
+    tapeGroup.position.set(0, -0.02, -0.015);
+    this.tapeGroup = tapeGroup;
+    this.root.add(tapeGroup);
+
+    // Separate shell sub-group so during recycling the gutted shell can recoil & drop
+    // while the torn-out 3D reels & unspooling magnetic ribbon remain front-and-center!
+    const shellSubGroup = new THREE.Group();
+    this.shellSubGroup = shellSubGroup;
+    tapeGroup.add(shellSubGroup);
+
+    const isLegendaryTape = rarity.id === 'legendary';
+    const isIconicTape = rarity.id === 'iconic';
+    const isMythicTape = rarity.id === 'mythic';
+
+    const shellColor = new THREE.Color(isLost ? '#5E6068' : rarity.shellHex);
+    const cassetteBodyMat = this._track(
+      new THREE.MeshPhysicalMaterial({
+        color: shellColor,
+        emissive: isIconicTape && !isLost ? 0x2c2416 : isMythicTape && !isLost ? 0x26040d : 0x000000,
+        transparent: !isLost && Boolean(rarity.transparent),
+        opacity: isLost ? 1.0 : (rarity.opacity ?? 0.92),
+        roughness: isIconicTape ? 0.1 : isLegendaryTape ? 0.2 : 0.24,
+        metalness: isLegendaryTape ? 0.86 : isIconicTape ? 0.22 : 0.08,
+        clearcoat: isIconicTape ? 1.0 : 0.72,
+        clearcoatRoughness: isIconicTape ? 0.04 : 0.2,
+      }),
+    );
+
+    const shellMesh = new THREE.Mesh(
+      this._track(new THREE.BoxGeometry(TAPE_W, TAPE_H, TAPE_D)),
+      cassetteBodyMat,
+    );
+    const shellEdgeLine = addEdgeLines(
+      shellMesh,
+      isIconicTape ? 0.85 : isLegendaryTape ? 0.42 : 0.26,
+      isIconicTape ? 0xf2c94c : isLegendaryTape ? 0xfff3c4 : 0xffffff,
+    );
+    this.cassetteBodyMat = cassetteBodyMat;
+    this._baseShellColor = shellColor.clone();
+    this._baseShellEmissive = cassetteBodyMat.emissive.clone();
+    this.shellEdgeLine = shellEdgeLine;
+    this._baseEdgeColor = shellEdgeLine.material.color.clone();
+    this._baseEdgeOpacity = shellEdgeLine.material.opacity;
+    shellSubGroup.add(shellMesh);
+
+    // Subtle animated pearlescent-gold sheen on Iconic ceramic shell (front + left spine edge!)
+    if (isIconicTape && !isLost && !this.compact) {
+      const pearlMat = this._track(createIconicPearlShader());
+      this.holoMaterials.push(pearlMat);
+      const pearlPlane = new THREE.Mesh(
+        this._track(new THREE.PlaneGeometry(TAPE_W - 0.02, TAPE_H - 0.02)),
+        pearlMat,
+      );
+      pearlPlane.position.z = TAPE_D / 2 + 0.002;
+      shellSubGroup.add(pearlPlane);
+
+      const pearlSpinePlane = new THREE.Mesh(
+        this._track(new THREE.PlaneGeometry(TAPE_D - 0.02, TAPE_H - 0.04)),
+        pearlMat,
+      );
+      pearlSpinePlane.rotation.y = -Math.PI / 2;
+      pearlSpinePlane.position.x = -TAPE_W / 2 - 0.002;
+      shellSubGroup.add(pearlSpinePlane);
+      this.pearlPlanes.push(pearlPlane, pearlSpinePlane);
+    }
+
+    // Subtle dark inner chassis core so translucent colored plastics show rich depth
+    const coreMesh = new THREE.Mesh(
+      this._track(new THREE.BoxGeometry(TAPE_W - 0.22, TAPE_H - 0.36, TAPE_D * 0.44)),
+      this._track(new THREE.MeshStandardMaterial({ color: 0x121318, roughness: 0.85 })),
+    );
+    coreMesh.position.z = -0.01;
+    shellSubGroup.add(coreMesh);
+
+    // Top horizontal molded grip ribs
+    const ribGeo = this._track(new THREE.BoxGeometry(TAPE_W * 0.68, 0.032, 0.02));
+    const ribMat = this._track(
+      new THREE.MeshStandardMaterial({
+        color: isIconicTape ? 0xd4ae48 : 0x101216,
+        roughness: isIconicTape ? 0.25 : 0.6,
+        metalness: isIconicTape ? 0.85 : 0.05,
+      }),
+    );
+    for (let i = 0; i < 4; i++) {
+      const rib = new THREE.Mesh(ribGeo, ribMat);
+      rib.position.set(0, TAPE_H / 2 - 0.11 - i * 0.06, TAPE_D / 2 + 0.004);
+      shellSubGroup.add(rib);
+    }
+
+    // 4 metallic corner screws (24K gold screws on Iconic!) — pop out during recycling!
+    const screwGeo = this._track(new THREE.CylinderGeometry(0.036, 0.036, 0.02, 12));
+    screwGeo.rotateX(Math.PI / 2);
+    const screwMat = this._track(
+      new THREE.MeshStandardMaterial({
+        color: isIconicTape ? 0xf2c94c : 0xc8ccd4,
+        roughness: 0.22,
+        metalness: 0.92,
+      }),
+    );
+    [
+      [-TAPE_W / 2 + 0.12, TAPE_H / 2 - 0.12, -1, 1],
+      [TAPE_W / 2 - 0.12, TAPE_H / 2 - 0.12, 1, 1],
+      [-TAPE_W / 2 + 0.12, -TAPE_H / 2 + 0.14, -1, -1],
+      [TAPE_W / 2 - 0.12, -TAPE_H / 2 + 0.14, 1, -1],
+    ].forEach(([sx, sy, dx, dy]) => {
+      const screw = new THREE.Mesh(screwGeo, screwMat);
+      screw.position.set(sx, sy, TAPE_D / 2 + 0.004);
+      screw.userData.basePos = new THREE.Vector3(sx, sy, TAPE_D / 2 + 0.004);
+      screw.userData.ejectDir = new THREE.Vector3(dx * 0.95, dy * 0.72, 1.35);
+      this.screwMeshes.push(screw);
+      tapeGroup.add(screw);
+    });
+
+    // Front archival paper label
+    const labelW = TAPE_W - 0.24;
+    const labelH = 1.3;
+    const labelTex = this._track(createFrontLabelTexture(this.tape));
+    const labelMesh = new THREE.Mesh(
+      this._track(new THREE.PlaneGeometry(labelW, labelH)),
+      this._track(new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.82, metalness: 0.02 })),
+    );
+    labelMesh.position.set(0, 0.44, TAPE_D / 2 + 0.008);
+    this.labelMesh = labelMesh;
+    shellSubGroup.add(labelMesh);
+
+    // Recessed Dark Tape Window + Empty Interior Spindle Sockets (revealed when reels are ripped!)
+    const winW = 1.46;
+    const winH = 0.68;
+    const winY = -0.66;
+    const winFrame = new THREE.Mesh(
+      this._track(new THREE.BoxGeometry(winW, winH, 0.04)),
+      this._track(new THREE.MeshStandardMaterial({ color: 0x0a0a0d, roughness: 0.4 })),
+    );
+    winFrame.position.set(0, winY, TAPE_D / 2 - 0.006);
+    shellSubGroup.add(winFrame);
+
+    const socketGeo = this._track(new THREE.CylinderGeometry(0.16, 0.16, 0.012, 20));
+    socketGeo.rotateX(Math.PI / 2);
+    const socketMat = this._track(new THREE.MeshBasicMaterial({ color: 0x040406 }));
+    const spindlePinGeo = this._track(new THREE.CylinderGeometry(0.032, 0.036, 0.04, 12));
+    spindlePinGeo.rotateX(Math.PI / 2);
+    const spindlePinMat = this._track(
+      new THREE.MeshStandardMaterial({ color: 0x7b808c, roughness: 0.3, metalness: 0.88 }),
+    );
+    [-0.44, 0.44].forEach((sx) => {
+      const sock = new THREE.Mesh(socketGeo, socketMat);
+      sock.position.set(sx, winY, TAPE_D / 2 + 0.009);
+      shellSubGroup.add(sock);
+      const pin = new THREE.Mesh(spindlePinGeo, spindlePinMat);
+      pin.position.set(sx, winY, TAPE_D / 2 + 0.006);
+      shellSubGroup.add(pin);
+    });
+
+    const buildReel = (xPos, initialRadius) => {
+      const reelGroup = new THREE.Group();
+      reelGroup.position.set(xPos, winY, TAPE_D / 2 + 0.01);
+      reelGroup.userData.basePos = new THREE.Vector3(xPos, winY, TAPE_D / 2 + 0.01);
+
+      const packGeo = this._track(new THREE.CylinderGeometry(1, 1, 0.022, 28));
+      packGeo.rotateX(Math.PI / 2);
+      const pack = new THREE.Mesh(
+        packGeo,
+        this._track(new THREE.MeshStandardMaterial({ color: 0x3b2a20, roughness: 0.65, metalness: 0.12 })),
+      );
+      pack.scale.set(initialRadius, initialRadius, 1);
+      pack.visible = !isLost;
+      reelGroup.add(pack);
+
+      const hubGeo = this._track(new THREE.CylinderGeometry(0.115, 0.115, 0.032, 20));
+      hubGeo.rotateX(Math.PI / 2);
+      reelGroup.add(
+        new THREE.Mesh(
+          hubGeo,
+          this._track(
+            new THREE.MeshStandardMaterial({
+              color: isIconicTape ? 0xf4d57b : 0xe8e6e1,
+              roughness: isIconicTape ? 0.25 : 0.45,
+              metalness: isIconicTape ? 0.82 : 0.05,
+            }),
+          ),
+        ),
+      );
+
+      const holeGeo = this._track(new THREE.CylinderGeometry(0.048, 0.048, 0.038, 16));
+      holeGeo.rotateX(Math.PI / 2);
+      const holeMat = this._track(new THREE.MeshBasicMaterial({ color: 0x121316 }));
+      reelGroup.add(new THREE.Mesh(holeGeo, holeMat));
+
+      const toothGeo = this._track(new THREE.BoxGeometry(0.022, 0.18, 0.036));
+      for (let t = 0; t < 2; t++) {
+        const tooth = new THREE.Mesh(toothGeo, holeMat);
+        tooth.rotation.z = (t * Math.PI) / 2;
+        reelGroup.add(tooth);
+      }
+
+      tapeGroup.add(reelGroup);
+      return { reelGroup, pack };
+    };
+
+    const watched = Boolean(this.tape.watched);
+    const initLeftR = watched ? 0.17 : 0.285;
+    const initRightR = watched ? 0.285 : 0.17;
+    this._recycleBaseLeftR = initLeftR;
+    this._recycleBaseRightR = initRightR;
+    const left = buildReel(-0.44, initLeftR);
+    const right = buildReel(0.44, initRightR);
+    this.leftReelGroup = left.reelGroup;
+    this.rightReelGroup = right.reelGroup;
+    this.leftTapePack = left.pack;
+    this.rightTapePack = right.pack;
+
+    // Dynamic 3D magnetic tape ribbon meshes (visible during recycling reel tear!)
+    if (!this.compact && !this.shelfMode) {
+      const createRibbon = (segments, emissiveHex) => {
+        const vertCount = (segments + 1) * 2;
+        const positions = new Float32Array(vertCount * 3);
+        const indices = [];
+        for (let i = 0; i < segments; i++) {
+          const a = i * 2;
+          const b = a + 1;
+          const c = a + 2;
+          const d = a + 3;
+          indices.push(a, b, c, b, d, c);
+        }
+        const geo = this._track(new THREE.BufferGeometry());
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setIndex(indices);
+        const mat = this._track(
+          new THREE.MeshPhysicalMaterial({
+            color: isLost ? 0x5c6270 : 0x2e1f18,
+            emissive: new THREE.Color(emissiveHex),
+            emissiveIntensity: 0.34,
+            roughness: 0.16,
+            metalness: 0.82,
+            clearcoat: 0.9,
+            side: THREE.DoubleSide,
+          }),
+        );
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.visible = false;
+        mesh.frustumCulled = false;
+        mesh.userData.segments = segments;
+        tapeGroup.add(mesh);
+        return mesh;
+      };
+      this.ribbonMainMesh = createRibbon(28, rarity.glowHex || '#FFD43B');
+      this.ribbonTailMesh = createRibbon(18, rarity.glowHex || '#FFD43B');
+    }
+
+    // Bottom cassette model stamp & physical write-protect tab (Red = NEW, Grey = WATCHED)
+    if (!this.compact) {
+      const footerTex = this._track(createShellFooterTexture(this.tape));
+      const footerMesh = new THREE.Mesh(
+        this._track(new THREE.PlaneGeometry(TAPE_W - 0.04, 0.34)),
+        this._track(new THREE.MeshBasicMaterial({ map: footerTex, transparent: true })),
+      );
+      footerMesh.position.set(0, -TAPE_H / 2 + 0.22, TAPE_D / 2 + 0.008);
+      this.footerMesh = footerMesh;
+      shellSubGroup.add(footerMesh);
+    }
+
+    const tabMat = this._track(
+      new THREE.MeshStandardMaterial({
+        color: this.tape.isNew && !watched ? 0xff453a : 0x6e6b65,
+        emissive: this.tape.isNew && !watched ? 0x55110d : 0x000000,
+        roughness: 0.35,
+      }),
+    );
+    this.writeTabMesh = new THREE.Mesh(this._track(new THREE.BoxGeometry(0.24, 0.12, 0.032)), tabMat);
+    this.writeTabMesh.position.set(TAPE_W / 2 - 0.26, -TAPE_H / 2 + 0.22, TAPE_D / 2 + 0.012);
+    shellSubGroup.add(this.writeTabMesh);
+
+    // BACK FACE OF INNER MINI-CASSETTE: EMBEDDED 9:16 CAMCORDER LCD VIDEO SCREEN!
+    if (!this.compact && !this.shelfMode) {
+      const screenBackTex = this._track(createCassetteBackScreenTexture(this.tape));
+      const screenBackMesh = new THREE.Mesh(
+        this._track(new THREE.PlaneGeometry(TAPE_W - 0.04, TAPE_H - 0.04)),
+        this._track(
+          new THREE.MeshPhysicalMaterial({
+            map: screenBackTex,
+            roughness: 0.14,
+            metalness: 0.12,
+            clearcoat: 0.9,
+            clearcoatRoughness: 0.08,
+          }),
+        ),
+      );
+      screenBackMesh.rotation.y = Math.PI;
+      screenBackMesh.position.z = -TAPE_D / 2 - 0.006;
+      this.screenBackMesh = screenBackMesh;
+      shellSubGroup.add(screenBackMesh);
+    }
+  }
+
+  setLidTarget(rad) {
+    this.targetLidAngle = rad;
+  }
+
+  setLidImmediate(rad) {
+    this.lidAngle = rad;
+    this.targetLidAngle = rad;
+    if (this.lidPivot) this.lidPivot.rotation.x = rad;
+  }
+
+  setExtractTarget(val) {
+    this.targetExtractProgress = THREE.MathUtils.clamp(val, 0, 1);
+  }
+
+  setExtractImmediate(val) {
+    const v = THREE.MathUtils.clamp(val, 0, 1);
+    this.extractProgress = v;
+    this.targetExtractProgress = v;
+  }
+
+  setFlipTarget(rad) {
+    this.targetFlipAngle = rad;
+  }
+
+  setCaseRetreatTarget(val) {
+    this.targetCaseRetreat = THREE.MathUtils.clamp(val, 0, 1);
+  }
+
+  setCaseRetreatImmediate(val) {
+    const v = THREE.MathUtils.clamp(val, 0, 1);
+    this.caseRetreat = v;
+    this.targetCaseRetreat = v;
+  }
+
+  setWatched(isWatched) {
+    this.tape.watched = Boolean(isWatched);
+    if (this.writeTabMesh) {
+      const mat = this.writeTabMesh.material;
+      if (isWatched || !this.tape.isNew) {
+        mat.color.setHex(0x6e6b65);
+        mat.emissive.setHex(0x000000);
+      } else {
+        mat.color.setHex(0xff453a);
+        mat.emissive.setHex(0x55110d);
+      }
+    }
+    this._targetLeftR = isWatched ? 0.17 : 0.285;
+    this._targetRightR = isWatched ? 0.285 : 0.17;
+  }
+
+  setSpinSpeed(speed) {
+    this.spinSpeed = speed;
+  }
+
+  /**
+   * Drives physical reel-tear & shell-discard recycling choreography.
+   * @param {'idle' | 'strain' | 'rip' | 'shatter'} phase
+   * @param {number} progress Normalized 0..1 progress within the current phase
+   */
+  setRecycleState(phase, progress = 0) {
+    this.recyclePhase = phase;
+    this.recycleProgress = THREE.MathUtils.clamp(progress, 0, 1);
+
+    if (phase === 'idle') {
+      if (this.shellSubGroup) {
+        this.shellSubGroup.position.set(0, 0, 0);
+        this.shellSubGroup.rotation.set(0, 0, 0);
+        this.shellSubGroup.scale.setScalar(1);
+        this.shellSubGroup.visible = true;
+      }
+      if (this.leftReelGroup && this.leftReelGroup.userData.basePos) {
+        this.leftReelGroup.position.copy(this.leftReelGroup.userData.basePos);
+        this.leftReelGroup.rotation.set(0, 0, this.leftReelGroup.rotation.z);
+        this.leftReelGroup.scale.setScalar(1);
+        this.leftReelGroup.visible = true;
+      }
+      if (this.rightReelGroup && this.rightReelGroup.userData.basePos) {
+        this.rightReelGroup.position.copy(this.rightReelGroup.userData.basePos);
+        this.rightReelGroup.rotation.set(0, 0, this.rightReelGroup.rotation.z);
+        this.rightReelGroup.scale.setScalar(1);
+        this.rightReelGroup.visible = true;
+      }
+      for (const screw of this.screwMeshes) {
+        if (screw.userData.basePos) screw.position.copy(screw.userData.basePos);
+        screw.rotation.set(0, 0, 0);
+        screw.visible = true;
+      }
+      if (this.ribbonMainMesh) this.ribbonMainMesh.visible = false;
+      if (this.ribbonTailMesh) this.ribbonTailMesh.visible = false;
+    }
+  }
+
+  /**
+   * Returns current world-space positions of the left reel, right reel, and ribbon center
+   * so StudioScene can shatter them into 3D spool & ribbon shards ("bouts de bobine") seamlessly.
+   */
+  getReelWorldPositions() {
+    this.root.updateMatrixWorld(true);
+    const left = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    if (this.leftReelGroup) this.leftReelGroup.getWorldPosition(left);
+    if (this.rightReelGroup) this.rightReelGroup.getWorldPosition(right);
+    const mid = left.clone().lerp(right, 0.5);
+    mid.y -= 0.22;
+    mid.z += 0.14;
+    return { left, right, mid };
+  }
+
+  _updateRibbonGeometry(mesh, pStart, pMid, pEnd, elapsed, halfWidth = 0.036, flutterAmp = 0.14) {
+    if (!mesh) return;
+    const segs = mesh.userData.segments || 20;
+    const posAttr = mesh.geometry.getAttribute('position');
+    const pt = new THREE.Vector3();
+    const nextPt = new THREE.Vector3();
+    const tangent = new THREE.Vector3();
+    const side = new THREE.Vector3();
+    const refUp = new THREE.Vector3(0, 0, 1);
+
+    const sample = (u, out) => {
+      const inv = 1 - u;
+      out.set(
+        inv * inv * pStart.x + 2 * inv * u * pMid.x + u * u * pEnd.x,
+        inv * inv * pStart.y + 2 * inv * u * pMid.y + u * u * pEnd.y,
+        inv * inv * pStart.z + 2 * inv * u * pMid.z + u * u * pEnd.z,
+      );
+      const env = Math.sin(u * Math.PI);
+      const wave1 = Math.sin(u * 13.0 - elapsed * 24.0) * flutterAmp * env;
+      const wave2 = Math.cos(u * 9.5 - elapsed * 19.0) * (flutterAmp * 0.7) * env;
+      out.x += wave2 * 0.45;
+      out.y += wave1 * 0.72;
+      out.z += wave2 * 0.85;
+    };
+
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      sample(u, pt);
+      sample(Math.min(1, u + 0.02), nextPt);
+      tangent.subVectors(nextPt, pt);
+      if (tangent.lengthSq() < 1e-6) tangent.set(1, 0, 0);
+      else tangent.normalize();
+
+      side.crossVectors(tangent, refUp);
+      if (side.lengthSq() < 1e-4) side.set(0, 1, 0);
+      else side.normalize();
+
+      // Twist the magnetic ribbon along its length so specular highlights shimmer
+      const twist = u * 5.2 + elapsed * 7.5;
+      const c = Math.cos(twist);
+      const s = Math.sin(twist);
+      const bx = side.x * c + refUp.x * s;
+      const by = side.y * c + refUp.y * s;
+      const bz = side.z * c + refUp.z * s;
+
+      posAttr.setXYZ(i * 2, pt.x - bx * halfWidth, pt.y - by * halfWidth, pt.z - bz * halfWidth);
+      posAttr.setXYZ(i * 2 + 1, pt.x + bx * halfWidth, pt.y + by * halfWidth, pt.z + bz * halfWidth);
+    }
+
+    posAttr.needsUpdate = true;
+    mesh.geometry.computeVertexNormals();
+  }
+
+  update(dt, elapsed, tiltX = 0, tiltY = 0) {
+    if (!this._revealMode) {
+      if (this.lidPivot) {
+        const diff = this.targetLidAngle - this.lidAngle;
+        if (Math.abs(diff) > 0.0008) this.lidAngle += diff * Math.min(1, dt * 10.5);
+        else this.lidAngle = this.targetLidAngle;
+        this.lidPivot.rotation.x = this.lidAngle;
+      }
+
+      const kSlide = Math.min(1, dt * 9.5);
+      this.extractProgress += (this.targetExtractProgress - this.extractProgress) * kSlide;
+      this.flipAngle += (this.targetFlipAngle - this.flipAngle) * Math.min(1, dt * 8.5);
+      this.caseRetreat += (this.targetCaseRetreat - this.caseRetreat) * Math.min(1, dt * 7.5);
+
+      if (this.tapeGroup) {
+        const pullOutArc = Math.sin(this.extractProgress * Math.PI) * 0.72;
+        let gx = 0;
+        let gy = -0.02 * (1 - this.extractProgress);
+        let gz = -0.015 * (1 - this.extractProgress) + pullOutArc;
+        let gRotZ = 0;
+
+        if (this.recyclePhase === 'strain') {
+          const p = this.recycleProgress;
+          const amp = p * p * 0.055;
+          gx += Math.sin(elapsed * 78) * amp;
+          gy += Math.cos(elapsed * 92) * amp * 0.75;
+          gz -= p * 0.09;
+          gRotZ = Math.sin(elapsed * 64) * p * 0.055;
+        }
+
+        this.tapeGroup.position.set(gx, gy, gz);
+        this.tapeGroup.rotation.set(0, this.flipAngle, gRotZ);
+        const s = 1 + this.extractProgress * 0.14;
+        this.tapeGroup.scale.setScalar(s);
+      }
+
+      if (this.caseHousingGroup) {
+        this.caseHousingGroup.position.set(0, -this.caseRetreat * 2.85, -this.caseRetreat * 2.1);
+        this.caseHousingGroup.rotation.set(this.caseRetreat * 0.28, 0, 0);
+        const cs = Math.max(0.62, 1 - this.caseRetreat * 0.34);
+        this.caseHousingGroup.scale.setScalar(cs);
+        this.caseHousingGroup.visible = this.caseRetreat < 0.96;
+      }
+    }
+
+    // Recycle physical deformation (over-torque -> screw pop + reel rip + shell discard -> shatter)
+    if (this.recyclePhase !== 'idle') {
+      const p = this.recycleProgress;
+
+      if (this.recyclePhase === 'strain') {
+        // Screws unscrew and jut outward under pressure
+        for (const screw of this.screwMeshes) {
+          const base = screw.userData.basePos;
+          if (!base) continue;
+          screw.position.set(base.x, base.y, base.z + p * 0.09);
+          screw.rotation.z += dt * (8 + p * 26);
+          screw.visible = true;
+        }
+        // Reels strain forward out of the window while over-spinning
+        const strainZ = p * p * 0.095;
+        if (this.leftReelGroup && this.leftReelGroup.userData.basePos) {
+          const lb = this.leftReelGroup.userData.basePos;
+          this.leftReelGroup.position.set(lb.x, lb.y, lb.z + strainZ);
+          this.leftReelGroup.rotation.z -= dt * (6 + p * 34);
+        }
+        if (this.rightReelGroup && this.rightReelGroup.userData.basePos) {
+          const rb = this.rightReelGroup.userData.basePos;
+          this.rightReelGroup.position.set(rb.x, rb.y, rb.z + strainZ);
+          this.rightReelGroup.rotation.z -= dt * (6 + p * 38);
+        }
+      } else if (this.recyclePhase === 'rip') {
+        // Snappy cubic ease-out for violent reel yank
+        const easeOut = 1 - Math.pow(1 - p, 3);
+        const overshoot = easeOut + Math.sin(p * Math.PI) * 0.08;
+
+        // 1. Corner screws shoot off radially
+        for (const screw of this.screwMeshes) {
+          const base = screw.userData.basePos;
+          const dir = screw.userData.ejectDir;
+          if (!base || !dir) continue;
+          screw.position.set(
+            base.x + dir.x * easeOut * 1.4,
+            base.y + dir.y * easeOut * 1.2 - p * p * 0.6,
+            base.z + 0.09 + dir.z * easeOut * 1.1,
+          );
+          screw.rotation.x += dt * 16;
+          screw.rotation.y += dt * 12;
+          screw.visible = p < 0.72;
+        }
+
+        // 2. Both 3D reels get RIPPED forward & upward out of the gutted cassette window!
+        if (this.leftReelGroup && this.leftReelGroup.userData.basePos) {
+          const lb = this.leftReelGroup.userData.basePos;
+          this.leftReelGroup.position.set(
+            lb.x - 0.24 * overshoot,
+            lb.y + 0.94 * overshoot,
+            lb.z + 1.38 * overshoot,
+          );
+          this.leftReelGroup.rotation.x = 0.48 * easeOut;
+          this.leftReelGroup.rotation.y = 0.52 * easeOut;
+          this.leftReelGroup.rotation.z -= dt * (28 - p * 8);
+          const reelScale = 1 + easeOut * 0.24;
+          this.leftReelGroup.scale.setScalar(reelScale);
+        }
+
+        if (this.rightReelGroup && this.rightReelGroup.userData.basePos) {
+          const rb = this.rightReelGroup.userData.basePos;
+          this.rightReelGroup.position.set(
+            rb.x + 0.26 * overshoot,
+            rb.y + 1.04 * overshoot,
+            rb.z + 1.46 * overshoot,
+          );
+          this.rightReelGroup.rotation.x = -0.36 * easeOut;
+          this.rightReelGroup.rotation.y = -0.48 * easeOut;
+          this.rightReelGroup.rotation.z += dt * (30 - p * 8);
+          const reelScale = 1 + easeOut * 0.24;
+          this.rightReelGroup.scale.setScalar(reelScale);
+        }
+
+        // Unspool tape pack radius slightly as ribbon pours out
+        if (this.leftTapePack && this.rightTapePack && !this.tape.lost) {
+          const lr = THREE.MathUtils.lerp(this._recycleBaseLeftR, 0.145, easeOut);
+          const rr = THREE.MathUtils.lerp(this._recycleBaseRightR, 0.145, easeOut);
+          this.leftTapePack.scale.set(lr, lr, 1);
+          this.rightTapePack.scale.set(rr, rr, 1);
+        }
+
+        // 3. Gutted cassette shell recoils backward & drops downward out of frame!
+        if (this.shellSubGroup) {
+          const dropT = Math.max(0, (p - 0.08) / 0.92);
+          const dropEase = dropT * dropT;
+          this.shellSubGroup.position.set(
+            0,
+            -dropEase * 2.65,
+            -0.38 * easeOut - dropEase * 1.45,
+          );
+          this.shellSubGroup.rotation.set(
+            -0.24 * easeOut - dropEase * 0.72,
+            0.16 * dropEase,
+            -0.22 * dropEase,
+          );
+          const shScale = Math.max(0.55, 1 - dropEase * 0.36);
+          this.shellSubGroup.scale.setScalar(shScale);
+          this.shellSubGroup.visible = dropT < 0.96;
+        }
+
+        // 4. Dynamic 3D magnetic ribbon whips between the two ripped reels & the gutted window!
+        if (this.ribbonMainMesh && this.leftReelGroup && this.rightReelGroup) {
+          this.ribbonMainMesh.visible = true;
+          const pL = this.leftReelGroup.position;
+          const pR = this.rightReelGroup.position;
+          const pMid = new THREE.Vector3(
+            (pL.x + pR.x) * 0.5 + Math.sin(elapsed * 18) * 0.12,
+            Math.min(pL.y, pR.y) - 0.56 - easeOut * 0.18,
+            Math.max(pL.z, pR.z) * 0.62 + 0.22,
+          );
+          this._updateRibbonGeometry(this.ribbonMainMesh, pL, pMid, pR, elapsed, 0.038, 0.14 * (0.4 + p));
+        }
+
+        if (this.ribbonTailMesh && this.shellSubGroup && this.leftReelGroup) {
+          this.ribbonTailMesh.visible = p < 0.88;
+          const winOrigin = new THREE.Vector3(
+            0,
+            -0.66 + this.shellSubGroup.position.y,
+            TAPE_D / 2 + 0.02 + this.shellSubGroup.position.z,
+          );
+          const pEnd = this.leftReelGroup.position.clone().lerp(this.rightReelGroup.position, 0.42);
+          const pMid = winOrigin.clone().lerp(pEnd, 0.5);
+          pMid.z += 0.35;
+          pMid.x += Math.cos(elapsed * 22) * 0.18;
+          this._updateRibbonGeometry(this.ribbonTailMesh, winOrigin, pMid, pEnd, elapsed + 1.4, 0.028, 0.18);
+        }
+      } else if (this.recyclePhase === 'shatter') {
+        // Reels & ribbons have shattered into StudioScene's 3D spool shards ("bouts de bobine")
+        if (this.leftReelGroup) this.leftReelGroup.visible = false;
+        if (this.rightReelGroup) this.rightReelGroup.visible = false;
+        if (this.ribbonMainMesh) this.ribbonMainMesh.visible = false;
+        if (this.ribbonTailMesh) this.ribbonTailMesh.visible = false;
+        for (const screw of this.screwMeshes) screw.visible = false;
+        if (this.shellSubGroup) this.shellSubGroup.visible = false;
+      }
+    } else {
+      if (this.leftReelGroup && this.rightReelGroup && this.spinSpeed !== 0 && !this.tape.lost) {
+        this.leftReelGroup.rotation.z -= dt * this.spinSpeed;
+        this.rightReelGroup.rotation.z -= dt * this.spinSpeed * 1.15;
+      }
+
+      if (this._targetLeftR && this.leftTapePack && this.rightTapePack) {
+        const l = THREE.MathUtils.lerp(this.leftTapePack.scale.x, this._targetLeftR, Math.min(1, dt * 4));
+        const r = THREE.MathUtils.lerp(this.rightTapePack.scale.x, this._targetRightR, Math.min(1, dt * 4));
+        this.leftTapePack.scale.set(l, l, 1);
+        this.rightTapePack.scale.set(r, r, 1);
+      }
+    }
+
+    for (const mat of this.holoMaterials) {
+      mat.uniforms.uTilt.value.set(tiltY, tiltX);
+      mat.uniforms.uTime.value = elapsed;
+    }
+
+    if (this.walkoutLabelVeilMesh?.visible) {
+      const u = this.walkoutLabelVeilMesh.material.uniforms;
+      u.uTilt.value.set(tiltY, tiltX);
+      u.uTime.value = elapsed;
+    }
+    if (this.walkoutBackVeilMesh?.visible) {
+      this.walkoutBackVeilMesh.material.uniforms.uTime.value = elapsed;
+    }
+
+    if (this.animatedStickers.length > 0) {
+      for (const entry of this.animatedStickers) {
+        if (!entry.mesh.visible) continue;
+        const nextState = computeAnimatedStickerState(entry.id, elapsed, tiltY, this._reducedMotion);
+        if (nextState !== entry.lastState) {
+          entry.lastState = nextState;
+          redrawSingleStickerTexture(entry.tex, entry.id, nextState);
+        }
+      }
+    }
+
+    if (this._slapItems.length > 0) {
+      for (const item of this._slapItems) {
+        if (!item.isAnimated || !item.mesh.visible) continue;
+        const effectiveYaw = tiltY + item.mesh.rotation.y;
+        const nextState = computeAnimatedStickerState(item.id, elapsed, effectiveYaw, this._reducedMotion);
+        if (nextState !== item.lastState) {
+          item.lastState = nextState;
+          redrawSingleStickerTexture(item.tex, item.id, nextState);
+        }
+      }
+    }
+
+    if (this._slapRings.length > 0) {
+      this._updateSlapRings(dt);
+    }
+    if (this._stageRings.length > 0) {
+      this._updateStageRings(dt);
+    }
+  }
+
+  /**
+   * Direct pose control for the 3-stage pack-opening reveal:
+   *  - Stage 1: bare cassette hero animation (caseHousingGroup completely hidden)
+   *  - Stage 2: open collector case arrives from behind & snaps its hinged lid shut over the cassette
+   */
+  setRevealPose({
+    tapePos = null,
+    tapeRot = null,
+    tapeScale = 1,
+    tapeVisible = true,
+    casePos = null,
+    caseRot = null,
+    caseScale = 1,
+    caseVisible = false,
+    lidAngle = 0,
+  } = {}) {
+    this._revealMode = true;
+    if (this.tapeGroup) {
+      this.tapeGroup.visible = tapeVisible;
+      if (tapePos) this.tapeGroup.position.set(tapePos[0], tapePos[1], tapePos[2]);
+      if (tapeRot) this.tapeGroup.rotation.set(tapeRot[0], tapeRot[1], tapeRot[2]);
+      this.tapeGroup.scale.setScalar(tapeScale);
+    }
+    if (this.caseHousingGroup) {
+      this.caseHousingGroup.visible = caseVisible;
+      if (casePos) this.caseHousingGroup.position.set(casePos[0], casePos[1], casePos[2]);
+      if (caseRot) this.caseHousingGroup.rotation.set(caseRot[0], caseRot[1], caseRot[2]);
+      this.caseHousingGroup.scale.setScalar(caseScale);
+    }
+    if (this.lidPivot) {
+      this.lidAngle = lidAngle;
+      this.targetLidAngle = lidAngle;
+      this.lidPivot.rotation.x = lidAngle;
+    }
+  }
+
+  /**
+   * Attaches the progressive 3D Walkout Shroud over the bare cassette's front label & rear screen
+   * and dims the shell into mystery silhouette until Beat 1 ignites its rarity material.
+   */
+  enableWalkoutVeil({ accentHex = '#FFD43B', themeHex = null, isMythic = false } = {}) {
+    this.clearWalkoutVeil();
+    if (!this.shellSubGroup) return;
+
+    const theme = THEMES[this.tape?.theme] || THEMES.humor;
+    const resolvedThemeHex = themeHex || theme.color || '#C98F00';
+
+    const labelW = TAPE_W - 0.24;
+    const labelH = 1.3;
+    const veilGeo = new THREE.PlaneGeometry(labelW + 0.008, labelH + 0.008);
+    const veilMat = createWalkoutLabelVeilShader({
+      accentHex,
+      themeHex: resolvedThemeHex,
+      isMythic,
+    });
+    const veilMesh = new THREE.Mesh(veilGeo, veilMat);
+    veilMesh.position.set(0, 0.44, TAPE_D / 2 + 0.012);
+    veilMesh.renderOrder = 9;
+    this.shellSubGroup.add(veilMesh);
+    this.walkoutLabelVeilMesh = veilMesh;
+    this._walkoutDisposables.push(veilGeo, veilMat);
+
+    if (this.screenBackMesh) {
+      const backGeo = new THREE.PlaneGeometry(TAPE_W - 0.04, TAPE_H - 0.04);
+      const backMat = createWalkoutBackVeilShader(accentHex);
+      const backMesh = new THREE.Mesh(backGeo, backMat);
+      backMesh.rotation.y = Math.PI;
+      backMesh.position.z = -TAPE_D / 2 - 0.01;
+      backMesh.renderOrder = 9;
+      this.shellSubGroup.add(backMesh);
+      this.walkoutBackVeilMesh = backMesh;
+      this._walkoutDisposables.push(backGeo, backMat);
+    }
+
+    this.setWalkoutVeilState({
+      shellReveal: 0,
+      footerReveal: 0,
+      bandReveal: 0,
+      creatorReveal: 0,
+      charge: 0,
+      titleReveal: 0,
+    });
+  }
+
+  /**
+   * Updates progressive 3D Walkout unveiling parameters (each normalized 0..1).
+   */
+  setWalkoutVeilState({
+    shellReveal = 1,
+    footerReveal = 1,
+    bandReveal = 0,
+    creatorReveal = 0,
+    charge = 0,
+    titleReveal = 0,
+  } = {}) {
+    const sr = THREE.MathUtils.clamp(shellReveal, 0, 1);
+    const fr = THREE.MathUtils.clamp(footerReveal, 0, 1);
+    const br = THREE.MathUtils.clamp(bandReveal, 0, 1);
+    const cr = THREE.MathUtils.clamp(creatorReveal, 0, 1);
+    const ch = THREE.MathUtils.clamp(charge, 0, 1);
+    const tr = THREE.MathUtils.clamp(titleReveal, 0, 1);
+
+    if (this.cassetteBodyMat && this._baseShellColor && this._baseShellEmissive) {
+      const darkObsidian = new THREE.Color(0x090a0e);
+      this.cassetteBodyMat.color.copy(darkObsidian).lerp(this._baseShellColor, sr);
+      this.cassetteBodyMat.emissive.copy(this._baseShellEmissive).multiplyScalar(sr);
+    }
+
+    if (this.shellEdgeLine && this._baseEdgeColor) {
+      const dimEdge = new THREE.Color(0x282b36);
+      this.shellEdgeLine.material.color.copy(dimEdge).lerp(this._baseEdgeColor, sr);
+      this.shellEdgeLine.material.opacity = THREE.MathUtils.lerp(0.22, this._baseEdgeOpacity ?? 0.45, sr);
+    }
+
+    for (const p of this.pearlPlanes) {
+      p.visible = sr > 0.05;
+    }
+
+    if (this.footerMesh?.material) {
+      this.footerMesh.visible = fr > 0.01;
+      this.footerMesh.material.opacity = fr;
+    }
+
+    if (this.walkoutLabelVeilMesh) {
+      const u = this.walkoutLabelVeilMesh.material.uniforms;
+      u.uBandReveal.value = br;
+      u.uCreatorReveal.value = cr;
+      u.uCharge.value = ch;
+      u.uTitleReveal.value = tr;
+      this.walkoutLabelVeilMesh.visible = tr < 0.998;
+    }
+
+    if (this.walkoutBackVeilMesh) {
+      const backOp = 1 - THREE.MathUtils.smoothstep(tr, 0.25, 0.95);
+      this.walkoutBackVeilMesh.material.uniforms.uOpacity.value = backOp;
+      this.walkoutBackVeilMesh.visible = backOp > 0.01;
+    }
+  }
+
+  /**
+   * Removes temporary Walkout shroud meshes and restores exact baseline cassette materials.
+   */
+  clearWalkoutVeil() {
+    if (this.walkoutLabelVeilMesh) {
+      this.shellSubGroup?.remove(this.walkoutLabelVeilMesh);
+      this.walkoutLabelVeilMesh = null;
+    }
+    if (this.walkoutBackVeilMesh) {
+      this.shellSubGroup?.remove(this.walkoutBackVeilMesh);
+      this.walkoutBackVeilMesh = null;
+    }
+    for (const d of this._walkoutDisposables) {
+      if (d && typeof d.dispose === 'function') d.dispose();
+    }
+    this._walkoutDisposables = [];
+
+    if (this.cassetteBodyMat && this._baseShellColor && this._baseShellEmissive) {
+      this.cassetteBodyMat.color.copy(this._baseShellColor);
+      this.cassetteBodyMat.emissive.copy(this._baseShellEmissive);
+    }
+    if (this.shellEdgeLine && this._baseEdgeColor) {
+      this.shellEdgeLine.material.color.copy(this._baseEdgeColor);
+      this.shellEdgeLine.material.opacity = this._baseEdgeOpacity ?? 0.45;
+    }
+    for (const p of this.pearlPlanes) {
+      p.visible = true;
+    }
+    if (this.footerMesh?.material) {
+      this.footerMesh.visible = true;
+      this.footerMesh.material.opacity = 1;
+    }
+  }
+
+  /**
+   * Releases reveal pose override and settles cleanly into standard closed-case inspection pose.
+   */
+  finishRevealPose() {
+    this.clearWalkoutVeil();
+    this._revealMode = false;
+    this.lidAngle = 0;
+    this.targetLidAngle = 0;
+    this.extractProgress = 0;
+    this.targetExtractProgress = 0;
+    this.flipAngle = 0;
+    this.targetFlipAngle = 0;
+    this.caseRetreat = 0;
+    this.targetCaseRetreat = 0;
+
+    if (this.tapeGroup) {
+      this.tapeGroup.visible = true;
+      this.tapeGroup.position.set(0, -0.02, -0.015);
+      this.tapeGroup.rotation.set(0, 0, 0);
+      this.tapeGroup.scale.setScalar(1);
+    }
+    if (this.caseHousingGroup) {
+      this.caseHousingGroup.visible = true;
+      this.caseHousingGroup.position.set(0, 0, 0);
+      this.caseHousingGroup.rotation.set(0, 0, 0);
+      this.caseHousingGroup.scale.setScalar(1);
+    }
+    if (this.lidPivot) {
+      this.lidPivot.rotation.x = 0;
+    }
+  }
+
+  /**
+   * Spawns 1..3 expanding 3D glowing aura rings around the cassette or closed case
+   * for Stage 1 (Cassette Rarity) and Stage 2 (Case Finish Snap-Close) impacts!
+   */
+  spawnStageHalo(
+    colorHex = '#FFD43B',
+    { ringCount = 1, maxRadius = 2.6, rainbow = false, zOffset = -0.28, colors = null } = {},
+  ) {
+    if (!this.stageFxGroup) return;
+    const palette = Array.isArray(colors) && colors.length > 0
+      ? colors
+      : rainbow
+        ? ['#00F5D4', '#FFD43B', '#FF006E']
+        : [colorHex, '#FFFFFF', colorHex];
+
+    for (let i = 0; i < ringCount; i++) {
+      const ringGeo = new THREE.RingGeometry(0.46, 0.56, 48);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(palette[i % palette.length]),
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.set(0, 0, zOffset + i * 0.025);
+      ring.scale.setScalar(0.45);
+      ring.renderOrder = 16;
+      ring.visible = false;
+      this.stageFxGroup.add(ring);
+
+      this._stageRings.push({
+        mesh: ring,
+        geo: ringGeo,
+        mat: ringMat,
+        age: -i * 0.085,
+        duration: 0.52 + i * 0.11,
+        maxScale: (maxRadius / 0.56) * (1 + i * 0.16),
+      });
+    }
+  }
+
+  _updateStageRings(dt) {
+    for (let i = this._stageRings.length - 1; i >= 0; i--) {
+      const r = this._stageRings[i];
+      r.age += dt;
+      if (r.age < 0) continue;
+      r.mesh.visible = true;
+      const u = THREE.MathUtils.clamp(r.age / r.duration, 0, 1);
+      const ease = 1 - Math.pow(1 - u, 3);
+      r.mesh.scale.setScalar(0.45 + ease * r.maxScale);
+      r.mat.opacity = Math.max(0, (1 - u) * (1 - u) * 0.88);
+      if (u >= 1) {
+        this.stageFxGroup?.remove(r.mesh);
+        r.geo.dispose();
+        r.mat.dispose();
+        this._stageRings.splice(i, 1);
+      }
+    }
+  }
+
+  _clearStageRings() {
+    for (const r of this._stageRings) {
+      this.stageFxGroup?.remove(r.mesh);
+      r.geo.dispose();
+      r.mat.dispose();
+    }
+    this._stageRings = [];
+  }
+
+  /**
+   * Prepares individual 3D peel-bendable sticker meshes for the drop slap-on animation.
+   * Sorted ascending by sticker rarity (Common -> Mythic) for escalating suspense!
+   */
+  prepareStickerSlap() {
+    this._clearSlapMeshes();
+    const rawStickers = Array.isArray(this.tape.stickers) ? this.tape.stickers : [];
+    const valid = rawStickers.filter((item) => {
+      const id = typeof item === 'string' ? item : item.id;
+      return Boolean(STICKER_CATALOG[id]);
+    });
+    const hasSerial = Boolean(this.tape.serial);
+    if ((valid.length === 0 && !hasSerial) || !this.slapGroup) return [];
+
+    // Hide static unified & live animated sticker layers while individual 3D stickers slap onto the case
+    if (this.stickerPlane) this.stickerPlane.visible = false;
+    if (this.stickerFxPlane) this.stickerFxPlane.visible = false;
+    for (const entry of this.animatedStickers) entry.mesh.visible = false;
+    for (const fxMesh of this.specialFxPlanes) fxMesh.visible = false;
+    if (this.mechStickerPlane) this.mechStickerPlane.visible = true;
+
+    const globalScale = Number.isFinite(this.tape.stickerScaleMult)
+      ? this.tape.stickerScaleMult
+      : DEFAULT_STICKER_RENDER_SCALE;
+    const lidW = CASE_W - 0.04;
+    const lidH = CASE_H - 0.04;
+    const baseZ = this._lidFrontZ + WALL_T * 0.55;
+
+    const entries = valid
+      .map((item) => {
+        const id = typeof item === 'string' ? item : item.id;
+        const def = STICKER_CATALOG[id];
+        const rMeta = RARITIES[def?.rarity] || RARITIES.common;
+        const tf = resolveStickerTransform(item, globalScale);
+        return { item, id, def, rMeta, tf, isSerial: false };
+      })
+      .sort((a, b) => (a.rMeta.rank ?? 0) - (b.rMeta.rank ?? 0));
+
+    // Append Limited Edition Serial Stamp as the grand finale (higher priority than regular stickers!)
+    if (hasSerial) {
+      entries.push({
+        item: null,
+        id: '__serial__',
+        def: { name: `No. ${this.tape.serial}` },
+        rMeta: { id: 'legendary', rank: 5, glowHex: '#FFD43B' },
+        tf: { x: 580, y: 1006, rot: -0.1, scale: 1 },
+        isSerial: true,
+      });
+    }
+
+    return entries.map((entry, idx) => {
+      const { id, def, rMeta, tf, isSerial } = entry;
+      const w = (320 / 768) * lidW * tf.scale;
+      const h = (240 / 1152) * lidH * tf.scale;
+      const targetX = (tf.x / 768 - 0.5) * lidW;
+      const targetY = this._lidCenterY + (0.5 - tf.y / 1152) * lidH;
+      const targetZ = baseZ + idx * 0.004;
+      const targetRotZ = -tf.rot;
+
+      const geo = new THREE.PlaneGeometry(w, h, 8, 2);
+      const basePositions = new Float32Array(geo.attributes.position.array);
+      const isAnimated = !isSerial && ANIMATED_STICKER_IDS.has(id);
+      const initialState = isAnimated ? computeAnimatedStickerState(id, 0, 0, this._reducedMotion) : null;
+      const tex = isSerial
+        ? createSerialStampStickerTexture(this.tape.serial, this.tape.holo || 'none')
+        : createSingleStickerTexture(id, initialState, { pulledAt: this.tape?.pulledAt });
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        transparent: true,
+        opacity: 1,
+        roughness: rMeta.rank >= 2 ? 0.2 : 0.42,
+        metalness: rMeta.rank >= 4 ? 0.45 : rMeta.rank >= 2 ? 0.2 : 0.04,
+        emissive: new THREE.Color(rMeta.glowHex),
+        emissiveIntensity: 0,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.visible = false;
+      mesh.renderOrder = 14;
+      mesh.position.set(targetX, targetY, targetZ);
+      mesh.rotation.z = targetRotZ;
+      this.slapGroup.add(mesh);
+
+      this._slapDisposables.push(geo, tex, mat);
+      const slapItem = {
+        id,
+        name: def.name,
+        rarity: rMeta.id,
+        rank: rMeta.rank ?? 0,
+        glowHex: rMeta.glowHex,
+        isSerial,
+        serial: isSerial ? this.tape.serial : null,
+        isAnimated,
+        tex,
+        lastState: initialState,
+        mesh,
+        geo,
+        mat,
+        basePositions,
+        width: w,
+        targetX,
+        targetY,
+        targetZ,
+        targetRotZ,
+      };
+      this._slapItems.push(slapItem);
+      return slapItem;
+    });
+  }
+
+  /**
+   * Updates one flying 3D sticker's pose, real-time vinyl-peel curl, and landing impact flash.
+   */
+  updateSlapItem(index, { x, y, z, rotX = 0, rotY = 0, rotZ = 0, scale = 1, bend = 0, opacity = 1, flash = 0, visible = true }) {
+    const item = this._slapItems[index];
+    if (!item) return;
+    item.mesh.visible = visible;
+    if (!visible) return;
+
+    item.mesh.position.set(x, y, z);
+    item.mesh.rotation.set(rotX, rotY, rotZ);
+    item.mesh.scale.setScalar(scale);
+    item.mat.opacity = opacity;
+    item.mat.emissiveIntensity = flash;
+
+    // Deform right edge upward along Z like a real peeled vinyl sticker slapping flat!
+    const posAttr = item.geo.attributes.position;
+    const base = item.basePositions;
+    const halfW = item.width * 0.5 || 0.5;
+    for (let i = 0; i < posAttr.count; i++) {
+      const bx = base[i * 3];
+      const by = base[i * 3 + 1];
+      const u = THREE.MathUtils.clamp((bx / halfW + 1) * 0.5, 0, 1);
+      const curl = bend > 0.001 ? Math.pow(Math.max(0, u - 0.12), 1.85) * bend * item.width * 0.42 : 0;
+      posAttr.setXYZ(i, bx, by, curl);
+    }
+    posAttr.needsUpdate = true;
+  }
+
+  /**
+   * Returns world-space coordinates of a slap target on the jewel case lid (for spawning impact sparks).
+   */
+  getSlapItemWorldPosition(index) {
+    const item = this._slapItems[index];
+    if (!item || !this.lidPivot) return new THREE.Vector3(0, 0, 0.3);
+    this.root.updateMatrixWorld(true);
+    const pt = new THREE.Vector3(item.targetX, item.targetY, item.targetZ + 0.05);
+    return this.lidPivot.localToWorld(pt);
+  }
+
+  /**
+   * Spawns 1..3 expanding 3D glowing impact shockwave rings right on the jewel case lid glass.
+   */
+  spawnLidShockwave(localX, localY, colorHex = '#FFD43B', { ringCount = 1, maxRadius = 0.72, rainbow = false } = {}) {
+    if (!this.slapGroup) return;
+    const palette = rainbow ? ['#FF4D79', '#FFD43B', '#00F5D4'] : [colorHex, '#FFFFFF', colorHex];
+
+    for (let i = 0; i < ringCount; i++) {
+      const ringGeo = new THREE.RingGeometry(0.14, 0.21, 36);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(palette[i % palette.length]),
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.set(localX, localY, this._lidFrontZ + WALL_T * 0.62 + i * 0.006);
+      ring.scale.setScalar(0.35);
+      ring.renderOrder = 15;
+      ring.visible = false;
+      this.slapGroup.add(ring);
+
+      this._slapRings.push({
+        mesh: ring,
+        geo: ringGeo,
+        mat: ringMat,
+        age: -i * 0.09,
+        duration: 0.44 + i * 0.1,
+        maxScale: (maxRadius / 0.21) * (1 + i * 0.22),
+      });
+    }
+  }
+
+  _updateSlapRings(dt) {
+    for (let i = this._slapRings.length - 1; i >= 0; i--) {
+      const r = this._slapRings[i];
+      r.age += dt;
+      if (r.age < 0) continue;
+      r.mesh.visible = true;
+      const u = THREE.MathUtils.clamp(r.age / r.duration, 0, 1);
+      const ease = 1 - Math.pow(1 - u, 3);
+      r.mesh.scale.setScalar(0.35 + ease * r.maxScale);
+      r.mat.opacity = Math.max(0, (1 - u) * (1 - u) * 0.92);
+      if (u >= 1) {
+        this.slapGroup?.remove(r.mesh);
+        r.geo.dispose();
+        r.mat.dispose();
+        this._slapRings.splice(i, 1);
+      }
+    }
+  }
+
+  /**
+   * Shows or hides 2 dashed empty sticker slots on free safe zones of the case lid
+   * (exclusively during Tutorial Pause D).
+   */
+  setGhostStickerSlotsVisible(visible) {
+    if (!this.lidPivot) return;
+    if (visible && !this.ghostSlotsPlane) {
+      const tex = this._track(createGhostSlotsOverlayTexture(this.tape));
+      const mat = this._track(
+        new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          opacity: 0.94,
+          depthWrite: false,
+        }),
+      );
+      const geo = this._track(new THREE.PlaneGeometry(CASE_W - 0.04, CASE_H - 0.04));
+      const plane = new THREE.Mesh(geo, mat);
+      plane.position.set(0, this._lidCenterY, this._lidFrontZ + WALL_T * 0.58);
+      plane.renderOrder = 14;
+      this.lidPivot.add(plane);
+      this.ghostSlotsPlane = plane;
+    }
+    if (this.ghostSlotsPlane) {
+      this.ghostSlotsPlane.visible = Boolean(visible);
+    }
+  }
+
+  /**
+   * Hands off seamlessly from flying 3D slap meshes to the unified lid sticker + tilt FX shader planes.
+   */
+  finishStickerSlap() {
+    if (this.stickerPlane) this.stickerPlane.visible = true;
+    if (this.stickerFxPlane) this.stickerFxPlane.visible = true;
+    for (const entry of this.animatedStickers) entry.mesh.visible = true;
+    for (const fxMesh of this.specialFxPlanes) fxMesh.visible = true;
+    if (this.mechStickerPlane) this.mechStickerPlane.visible = false;
+    this._clearSlapMeshes(false);
+  }
+
+  _clearSlapMeshes(clearRings = true) {
+    for (const item of this._slapItems) {
+      this.slapGroup?.remove(item.mesh);
+    }
+    this._slapItems = [];
+    for (const d of this._slapDisposables) {
+      if (d && typeof d.dispose === 'function') d.dispose();
+    }
+    this._slapDisposables = [];
+
+    if (clearRings) {
+      for (const r of this._slapRings) {
+        this.slapGroup?.remove(r.mesh);
+        r.geo.dispose();
+        r.mat.dispose();
+      }
+      this._slapRings = [];
+    }
+  }
+
+  dispose() {
+    this.clearWalkoutVeil();
+    this._clearSlapMeshes(true);
+    this._clearStageRings();
+    this.disposables.forEach((d) => {
+      if (d && typeof d.dispose === 'function') d.dispose();
+    });
+    this.disposables = [];
+  }
+}
+
+/**
+ * Builds a lightweight empty Norelco jewel case for the Tutorial Pause B Case Parade:
+ *  - 'none'   -> Standard clear crystal case
+ *  - 'foil'   -> Silver Chrome Foil
+ *  - 'prisma' -> Prismatic Holo
+ *  - 'gold'   -> 24K Gold Metal
+ *  - 'glitch' -> Dark silhouette marked "?" (never reveals the real Glitch finish!)
+ */
+export function createEmptyParadeCase(variant = 'none') {
+  const root = new THREE.Group();
+  const disposables = [];
+  const holoMaterials = [];
+  const track = (d) => {
+    disposables.push(d);
+    return d;
+  };
+
+  const isGlitchSilhouette = variant === 'glitch';
+  const isGold = variant === 'gold';
+  const isFoil = variant === 'foil';
+  const isPrisma = variant === 'prisma';
+  const hasHolo = isFoil || isPrisma || isGold;
+
+  if (isGlitchSilhouette) {
+    // Dark silhouette with chromatic red/cyan offset wireframes + glowing LCD "?"
+    const bodyGeo = track(new THREE.BoxGeometry(CASE_W, CASE_H, CASE_D));
+    const bodyMat = track(
+      new THREE.MeshStandardMaterial({
+        color: 0x0e0f12,
+        roughness: 0.72,
+        metalness: 0.2,
+      }),
+    );
+    const body = new THREE.Mesh(bodyGeo, bodyMat);
+    addEdgeLines(body, 0.75, 0x3a3d45);
+    root.add(body);
+
+    const wireGeo = track(new THREE.EdgesGeometry(bodyGeo, 28));
+    const redWire = new THREE.LineSegments(
+      wireGeo,
+      track(new THREE.LineBasicMaterial({ color: 0xff2e5b, transparent: true, opacity: 0.85 })),
+    );
+    redWire.position.set(-0.075, 0.015, 0.01);
+    root.add(redWire);
+
+    const cyanWire = new THREE.LineSegments(
+      wireGeo,
+      track(new THREE.LineBasicMaterial({ color: 0x2ea8ff, transparent: true, opacity: 0.85 })),
+    );
+    cyanWire.position.set(0.075, -0.015, 0.01);
+    root.add(cyanWire);
+
+    // Front dark glitch bars + green LCD "?"
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 384;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#0E0F12';
+    ctx.fillRect(0, 0, 256, 384);
+    ctx.fillStyle = '#24262E';
+    ctx.fillRect(0, 118, 256, 20);
+    ctx.fillRect(36, 224, 188, 12);
+    ctx.fillStyle = '#A8F07A';
+    ctx.font = '400 164px "VT323", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('?', 128, 198);
+
+    const qTex = track(new THREE.CanvasTexture(c));
+    qTex.colorSpace = THREE.SRGBColorSpace;
+    const qPlane = new THREE.Mesh(
+      track(new THREE.PlaneGeometry(CASE_W - 0.08, CASE_H - 0.08)),
+      track(new THREE.MeshBasicMaterial({ map: qTex, side: THREE.DoubleSide })),
+    );
+    qPlane.position.z = CASE_D / 2 + 0.008;
+    root.add(qPlane);
+  } else {
+    const paneHex = isGold ? '#FFF1BE' : isPrisma ? '#F4E8FF' : '#F4F8FF';
+    const edgeHex = isGold ? 0xffe88c : isPrisma ? 0xf4d8ff : isFoil ? 0xeef5ff : 0xdce6f2;
+    const paneMat = track(
+      new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(paneHex),
+        transparent: true,
+        opacity: isGold ? 0.34 : isFoil ? 0.3 : isPrisma ? 0.28 : 0.2,
+        roughness: 0.06,
+        metalness: isGold ? 0.48 : isFoil ? 0.32 : 0.08,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    const rimMat = track(
+      isGold
+        ? new THREE.MeshPhysicalMaterial({
+            color: 0xe8c254,
+            roughness: 0.14,
+            metalness: 0.94,
+            clearcoat: 1.0,
+          })
+        : isFoil
+          ? new THREE.MeshPhysicalMaterial({
+              color: 0xdce4ee,
+              transparent: true,
+              opacity: 0.82,
+              roughness: 0.1,
+              metalness: 0.85,
+              clearcoat: 1.0,
+              depthWrite: false,
+            })
+          : new THREE.MeshPhysicalMaterial({
+              color: isPrisma ? 0xf2e6ff : 0xeaf2ff,
+              transparent: true,
+              opacity: isPrisma ? 0.6 : 0.48,
+              roughness: 0.08,
+              metalness: isPrisma ? 0.42 : 0.12,
+              clearcoat: 1.0,
+              depthWrite: false,
+            }),
+    );
+
+    const shellGeo = track(new THREE.BoxGeometry(CASE_W, CASE_H, CASE_D));
+    const shell = new THREE.Mesh(shellGeo, paneMat);
+    addEdgeLines(shell, hasHolo ? 0.9 : 0.7, edgeHex);
+    root.add(shell);
+
+    // Side rails & bottom lip to read instantly as an empty jewel case
+    const sideGeo = track(new THREE.BoxGeometry(WALL_T * 1.4, CASE_H, CASE_D));
+    [-1, 1].forEach((dir) => {
+      const side = new THREE.Mesh(sideGeo, rimMat);
+      side.position.x = dir * (CASE_W / 2 - WALL_T * 0.7);
+      root.add(side);
+    });
+    const tbGeo = track(new THREE.BoxGeometry(CASE_W, WALL_T * 1.4, CASE_D));
+    [-1, 1].forEach((dir) => {
+      const bar = new THREE.Mesh(tbGeo, rimMat);
+      bar.position.y = dir * (CASE_H / 2 - WALL_T * 0.7);
+      root.add(bar);
+    });
+
+    if (hasHolo) {
+      const holoMat = track(createCaseHoloShader(variant));
+      holoMaterials.push(holoMat);
+      const planeGeo = track(new THREE.PlaneGeometry(CASE_W - 0.06, CASE_H - 0.06));
+      const frontHolo = new THREE.Mesh(planeGeo, holoMat);
+      frontHolo.position.z = CASE_D / 2 + 0.006;
+      frontHolo.renderOrder = 3;
+      root.add(frontHolo);
+      const backHolo = new THREE.Mesh(planeGeo, holoMat);
+      backHolo.rotation.y = Math.PI;
+      backHolo.position.z = -CASE_D / 2 - 0.006;
+      backHolo.renderOrder = 3;
+      root.add(backHolo);
+    }
+  }
+
+  // Crisp bottom label plaque below each empty parade case ("STANDARD", "FOIL", "PRISMA", "GOLD", "???")
+  const labelText =
+    variant === 'none'
+      ? 'STANDARD'
+      : variant === 'foil'
+        ? 'FOIL'
+        : variant === 'prisma'
+          ? 'PRISMA'
+          : variant === 'gold'
+            ? 'GOLD'
+            : '???';
+  const lc = document.createElement('canvas');
+  lc.width = 256;
+  lc.height = 64;
+  const lctx = lc.getContext('2d');
+  lctx.clearRect(0, 0, 256, 64);
+  lctx.fillStyle = isGold ? '#FFD43B' : isGlitchSilhouette ? '#A8F07A' : '#DCE6F2';
+  lctx.font = '700 28px "DM Sans", sans-serif';
+  lctx.textAlign = 'center';
+  lctx.textBaseline = 'middle';
+  lctx.fillText(labelText, 128, 32);
+  const labelTex = track(new THREE.CanvasTexture(lc));
+  labelTex.colorSpace = THREE.SRGBColorSpace;
+  const labelMesh = new THREE.Mesh(
+    track(new THREE.PlaneGeometry(2.15, 0.54)),
+    track(new THREE.MeshBasicMaterial({ map: labelTex, transparent: true, depthWrite: false })),
+  );
+  labelMesh.position.set(0, -CASE_H / 2 - 0.42, 0.05);
+  labelMesh.renderOrder = 12;
+  root.add(labelMesh);
+
+  return {
+    variant,
+    label: labelText,
+    root,
+    holoMaterials,
+    dispose() {
+      disposables.forEach((d) => {
+        if (d && typeof d.dispose === 'function') d.dispose();
+      });
+      disposables.length = 0;
+    },
+  };
+}

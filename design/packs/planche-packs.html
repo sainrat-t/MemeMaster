@@ -1,0 +1,1144 @@
+<meta charset="utf-8">
+<title>Packs thématiques MemeMasters</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Michroma&family=VT323&display=swap">
+<style>
+/* Layout: one dark hardware page (the app's own POC tokens), a shelf of caddies, then one sheet per pack, then gold, shop, rules. */
+:root {
+  color-scheme: dark;
+  --bg: #141518;
+  --bg-top: #26282e;
+  --panel: #1f2126;
+  --panel-deep: #0e0f11;
+  --line: #33363d;
+  --text: #e8e6e1;
+  --dim: #a29f97;
+  --lcd-bg: #1d2a1b;
+  --lcd: #a8f07a;
+  --yellow: #ffd43b;
+  --stripe: linear-gradient(90deg, #e8402e 0 33%, #f2902a 33% 66%, #f5c83a 66% 100%);
+  --f-display: 'Michroma', 'Arial Black', sans-serif;
+  --f-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --f-lcd: 'VT323', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  background: radial-gradient(1200px 600px at 50% -200px, var(--bg-top), var(--bg)) var(--bg);
+  color: var(--text);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+}
+h1, h2 { font-family: var(--f-display); font-weight: 400; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(22px, 4vw, 34px); letter-spacing: 0.04em; }
+h2 { font-size: 13px; letter-spacing: 0.16em; color: var(--dim); }
+p { margin: 0; }
+.lead { max-width: 64ch; color: var(--dim); }
+.stripe { height: 6px; border-radius: 2px; background: var(--stripe); width: 132px; }
+header { display: flex; flex-direction: column; gap: 14px; }
+section { display: flex; flex-direction: column; gap: 18px; }
+.secHead { display: flex; flex-direction: column; gap: 6px; }
+.secHead p { color: var(--dim); max-width: 70ch; }
+
+/* ---------- shelf: CSS 3D caddies ---------- */
+.shelf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 12px; }
+/* Global on its own row as the reference, then the 9 themes in a 3 x 3 grid. */
+@media (min-width: 620px) { .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); } .slot:first-child { grid-column: 1 / -1; } }
+@media (min-width: 620px) and (max-width: 899px) { .scene { zoom: 0.72; } }
+.slot { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.scene { width: 250px; height: 228px; perspective: 900px; display: grid; place-items: center; position: relative; }
+.scene::after {
+  content: ''; position: absolute; left: 50%; bottom: 22px; width: 210px; height: 26px; transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(0,0,0,0.55), transparent); z-index: 0;
+}
+.caddy {
+  --w: 196px; --h: 128px; --d: 150px; --seam: 59px;
+  position: relative; width: var(--w); height: var(--h);
+  transform-style: preserve-3d; transform: rotateX(-36deg) rotateY(-30deg); z-index: 1;
+  transition: transform 0.6s cubic-bezier(.2,.7,.2,1);
+}
+.slot:hover .caddy { transform: rotateX(-28deg) rotateY(-12deg); }
+@media (prefers-reduced-motion: reduce) { .caddy { transition: none; } }
+.face { position: absolute; overflow: hidden; outline: 1px solid rgba(255,255,255,0.14); outline-offset: -1px; }
+.front { left: 0; top: 0; width: var(--w); height: var(--h); transform: translateZ(calc(var(--d) / 2));
+  background: linear-gradient(180deg, var(--pk-body) 0%, var(--pk-deep) 100%); }
+.front .seam { position: absolute; left: 0; right: 0; top: var(--seam); height: 2px; background: rgba(0,0,0,0.35); }
+.front .plate { position: absolute; left: 4.6%; width: 90.8%; top: calc(var(--seam) + 8px); height: 54px; object-fit: fill; }
+.front .latch { position: absolute; left: 50%; width: 38px; height: 28px; top: calc(var(--seam) - 17px); transform: translateX(-50%);
+  background: var(--pk-accent); border-radius: 3px; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.25), 0 2px 4px rgba(0,0,0,0.4); }
+.front .latch::before { content: ''; position: absolute; left: 6px; right: 6px; top: 8px; height: 2px; background: var(--pk-trim);
+  box-shadow: 0 5px 0 var(--pk-trim), 0 10px 0 var(--pk-trim); opacity: 0.8; }
+.front .pillar { position: absolute; top: var(--seam); bottom: 0; width: 10px; background: var(--pk-trim); }
+.front .pillar.l { left: 0; } .front .pillar.r { right: 0; }
+.top { left: 0; top: calc((var(--h) - var(--d)) / 2); width: var(--w); height: var(--d);
+  transform: rotateX(90deg) translateZ(calc(var(--h) / 2)); background: var(--pk-body); }
+.top::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0)); }
+.top .art { position: absolute; left: 3.7%; width: 92.6%; top: 2.5%; height: 56%; object-fit: fill; }
+.top .win { position: absolute; left: 4.7%; width: 90.6%; top: 62%; height: 28%; border-radius: 2px;
+  background: linear-gradient(180deg, rgba(38,42,52,0.75), rgba(14,15,19,0.9));
+  box-shadow: inset 0 0 0 1px rgba(220,228,240,0.35); }
+.top .win i { position: absolute; top: 18%; bottom: 18%; width: 11%; border-radius: 2px; background: rgba(216,213,204,0.22); }
+.top .handle { position: absolute; left: 28%; width: 44%; top: 1%; height: 6px; border-radius: 2px; background: var(--pk-accent); opacity: 0.95; }
+.side { left: calc((var(--w) - var(--d)) / 2); top: 0; width: var(--d); height: var(--h);
+  transform: rotateY(90deg) translateZ(calc(var(--w) / 2)); background: var(--pk-deep); }
+.side::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,0.22); }
+.side .peek { position: absolute; left: 12px; right: 12px; top: calc(var(--seam) + 12px); bottom: 22px; border-radius: 2px;
+  background: repeating-linear-gradient(90deg, #1a1c22 0 22px, #262a34 22px 26px); box-shadow: inset 0 0 0 2px rgba(0,0,0,0.4); }
+.slotName { font-family: var(--f-display); font-size: 11px; letter-spacing: 0.14em; }
+.slotNote { font-size: 13px; color: var(--dim); text-align: center; max-width: 30ch; }
+
+/* ---------- sheets ---------- */
+.sheets { display: flex; flex-direction: column; gap: 20px; }
+.sheet {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px;
+  padding: 18px; border-radius: 12px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line);
+  position: relative; overflow: hidden;
+}
+.sheet::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--pk-stripe); }
+.sheet .visuals { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sheet img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.sheet .meta { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sheet h3 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 18px; letter-spacing: 0.08em; }
+.sheet .concept { color: var(--dim); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--f-lcd); font-size: 18px; line-height: 1; padding: 4px 7px 3px; border-radius: 3px; background: var(--lcd-bg); color: var(--lcd); }
+.tokens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 0; padding: 0; list-style: none; }
+.tokens li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sw { flex: none; width: 22px; height: 22px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18); }
+.tk { font-size: 12px; color: var(--dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hex { font-family: var(--f-lcd); font-size: 18px; line-height: 1; color: var(--text); margin-left: auto; }
+.copy { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 13px; }
+.copy dt { color: var(--dim); }
+.copy dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+
+/* ---------- gold ---------- */
+.gold { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.gold figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.gold img { width: 100%; height: auto; border-radius: 4px; display: block; }
+.gold figcaption { font-family: var(--f-display); font-size: 10px; letter-spacing: 0.14em; color: var(--dim); }
+
+/* ---------- shop mock ---------- */
+.shopRow { display: grid; grid-template-columns: minmax(0, 390px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.phone { background: var(--bg); border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line), 0 20px 50px rgba(0,0,0,0.5); padding: 18px 16px 22px; }
+.phoneTitle { font-family: var(--f-display); font-size: 13px; letter-spacing: 0.12em; margin-bottom: 14px; }
+.lbl { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 0 8px; }
+.lbl b { font-family: var(--f-display); font-weight: 400; font-size: 9px; letter-spacing: 0.16em; color: var(--dim); }
+.lbl span { font-size: 12px; color: var(--dim); }
+.global {
+  position: relative; padding: 16px 12px 12px; border-radius: 10px; overflow: hidden;
+  background: linear-gradient(180deg, #1b2952 0%, #131c3d 100%);
+  box-shadow: inset 0 0 0 1px #2b3b74, 0 10px 18px rgba(0,0,0,0.4); display: flex; align-items: center; gap: 12px;
+}
+.global::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--stripe); }
+.global .gt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pk { font-family: var(--f-display); font-size: 10px; letter-spacing: 0.12em; }
+.gsub { font-size: 13px; color: #c3cbe6; }
+.price { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 40px; padding: 0 12px; border-radius: 6px;
+  background: #1f2e5c; box-shadow: inset 0 0 0 1px #3a4d8f, 0 4px 0 #0b1129; font-family: var(--f-lcd); font-size: 24px; color: var(--text); }
+.themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tile {
+  position: relative; height: 54px; padding: 4px 8px 0 12px; border: 0; border-radius: 8px; overflow: hidden;
+  background: linear-gradient(180deg, var(--pk-body) 0%, var(--pk-deep) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 3px 0 color-mix(in srgb, var(--pk-deep) 55%, #000);
+  color: var(--pk-ink); display: flex; align-items: center; gap: 8px; cursor: pointer; text-align: left; font: inherit;
+}
+.tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.tile::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--pk-stripe); }
+.tile:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 1px 0 color-mix(in srgb, var(--pk-deep) 55%, #000); }
+.tile:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.tile:disabled { cursor: not-allowed; filter: saturate(0.2) brightness(0.75); }
+.tname { flex: 1; min-width: 0; font-family: var(--f-display); font-size: 8.5px; letter-spacing: 0.06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tprice { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 6px; border-radius: 4px;
+  background: var(--lcd-bg); font-family: var(--f-lcd); font-size: 19px; color: var(--lcd); }
+.toggle { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--dim); margin-top: 12px; }
+.toggle input { accent-color: var(--yellow); }
+
+/* ---------- rules ---------- */
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.rule { padding: 14px 16px; border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 6px; }
+.rule.wide { grid-column: 1 / -1; }
+.rule b { font-family: var(--f-display); font-weight: 400; font-size: 10px; letter-spacing: 0.14em; color: var(--yellow); }
+.rule p { font-size: 14px; color: var(--text); }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; color: var(--lcd); }
+
+@media (max-width: 760px) {
+  .sheet { grid-template-columns: minmax(0, 1fr); }
+  .shopRow { grid-template-columns: minmax(0, 1fr); }
+  .tokens { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="stripe" aria-hidden="true"></div>
+    <h1>Packs thématiques · v1</h1>
+    <p class="lead">Un coloris par archétype sur le même caddy 5-pack. La bande diagonale reste la signature de la marque, au même angle partout : ce qui change, c’est sa couleur, la forme de son bord et le motif de fond. Les cassettes à l’intérieur ne changent pas.</p>
+  </header>
+
+  <section>
+    <div class="secHead"><h2>LE RAYON</h2><p>Survolez un caddy pour le tourner.</p></div>
+    <div class="shelf" id="shelf"></div>
+  </section>
+
+  <section>
+    <div class="secHead"><h2>FICHES</h2><p>Couvercle (1024 × 475) et plaque avant (1024 × 314), aux proportions réelles des faces 3D. Les tokens viennent de <code>packThemes.js</code>.</p></div>
+    <div class="sheets" id="sheets"></div>
+  </section>
+
+  <section>
+    <div class="secHead"><h2>GOD PACK</h2><p>L’or remplace les couleurs du thème, mais le bord de bande et le motif restent : un God Pack Humor garde ses dents de scie et sa trame.</p></div>
+    <div class="gold" id="gold"></div>
+  </section>
+
+  <section>
+    <div class="secHead"><h2>BOUTIQUE</h2><p>Tuiles THEME PACKS de l’écran BOOSTER SHOP : fond au coloris du pack, bande de 4 px en haut, prix inchangé.</p></div>
+    <div class="shopRow">
+      <div class="phone">
+        <div class="phoneTitle">BOOSTER SHOP</div>
+        <div class="lbl"><b>WITH SPOOLS</b></div>
+        <div class="global">
+          <span class="gt"><span class="pk">GLOBAL 5-PACK</span><span class="gsub">All 9 archetypes, every rarity.</span></span>
+          <span class="price"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0 12 6 6 12 0 6Z" fill="#A8F07A"/></svg>250</span>
+        </div>
+        <div class="lbl"><b>THEME PACKS</b><span>Fill one compartment faster</span></div>
+        <div class="themes" id="tiles"></div>
+        <label class="toggle"><input type="checkbox" id="poor"> Pas assez de spools (état désactivé)</label>
+      </div>
+      <div class="rules" id="shopRules">
+        <div class="rule"><b>FOND</b><p><code>linear-gradient(180deg, body, bodyDeep)</code>, ombre de touche 3 px en <code>bodyDeep</code> assombri.</p></div>
+        <div class="rule"><b>BANDE</b><p>4 px en haut, les 3 couleurs <code>stripes</code> en tiers égaux, comme la carte Global.</p></div>
+        <div class="rule"><b>NOM</b><p>Couleur <code>inkMain</code>. Le nom reste écrit : le coloris seul ne suffit pas aux daltoniens.</p></div>
+        <div class="rule"><b>PRIX</b><p>Puce LCD verte inchangée sur tous les coloris.</p></div>
+        <div class="rule wide"><b>NOMBRE IMPAIR</b><p>Avec 9 thèmes, la dernière tuile prend toute la largeur : <code>.theme:last-child:nth-child(odd)</code> → <code>grid-column: 1 / -1</code>.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="secHead"><h2>RÈGLES</h2></div>
+    <div class="rules">
+      <div class="rule"><b>ZÉRO SPOILER</b><p>Le coloris habille le caddy seulement. Cassettes fumées, tranche neutre et lumières de révélation ne changent pas.</p></div>
+      <div class="rule"><b>THÈME ≠ RARETÉ</b><p>Une coque de cassette ne prend jamais une couleur de pack. La rareté se lit à la coque et au halo, le thème au caddy.</p></div>
+      <div class="rule"><b>FORME + COULEUR</b><p>Chaque pack se reconnaît aussi par le bord de sa bande et par son nom écrit.</p></div>
+      <div class="rule"><b>OPEN</b><p>Plaque avant : « PRESS LATCH TO OPEN ». EJECT reste réservé au caméscope.</p></div>
+    </div>
+  </section>
+</div>
+
+<script>
+/**
+ * MemeMasters — Pack colorways, one per archetype (design source of truth, v1 · 2026-11-23).
+ *
+ * Read with design/packs/CONSIGNES_PACKS.md. The reference drawing code is design/packs/packArt.js.
+ * Keys are the backend theme codes (backend/app/core/constants.py · ThemeCode). Legacy codes:
+ * 'arts' -> 'music', 'skills' -> 'irl' (same mapping as normalizeTheme in app/src/api/cardMapper.ts).
+ *
+ * Token roles (where each one goes on the 3D caddy and in the app):
+ *   body          caddy plastic (plasticMat), lid art + front plate background, shop tile top
+ *   bodyDeep      shop tile gradient bottom, darker plastic (optional)
+ *   trim          corner pillars, slot dividers, latch grip ridges (trimMat)
+ *   accent        latch clasp + carry handle (latchMat), front plate frame and band
+ *   plateBandInk  text inside the front plate accent band
+ *   stripes       the 3 diagonal bands, top to bottom (brand signature, same angle on every pack).
+ *                 Exception: profile 'tiger' uses stripes[1] as the tiger-stripe ink over one amber field.
+ *   inkMain       lid title
+ *   inkSub        lid small texts and lid border
+ *   profile       how the 3 bands are drawn (edge shape) — see packArt.js ('drip' adds drips under band 3)
+ *   motif         tone-on-tone background pattern — see packArt.js
+ *   motifInk      motif colour (alpha included)
+ *   glow          idle spotlight on the caddy in StudioScene.showBooster (never the reveal lights)
+ *   text          printed copy (lid + front plate)
+ */
+
+const PACK_STRIPE_ANGLE = -0.22; // radians, identical for every pack (from createBoosterLidTexture)
+
+const PACK_THEMES = {
+  // Global pack: unchanged colours, reference for the system.
+  global: {
+    code: 'global',
+    body: '#131B3D',
+    bodyDeep: '#0D1330',
+    trim: '#243366',
+    accent: '#FF453A',
+    plateBandInk: '#141518',
+    stripes: ['#FF453A', '#FF9F1C', '#FFD43B'],
+    inkMain: '#FFFFFF',
+    inkSub: '#C9CCE0',
+    profile: 'straight',
+    motif: null,
+    motifInk: null,
+    glow: '#4E8EFF',
+    text: {
+      code: 'MM-DV 60 · SP',
+      corner: 'ALL 9 THEMES', // build from config.themes.length in the app
+      title: '5-PACK',
+      tagline: '5 SEALED MYSTERY TAPES INSIDE',
+      plateTitle: 'CASSETTE · 5-PACK',
+      jp: 'カセット 5本入',
+    },
+  },
+
+  // Comic print: yolk yellow body, CMYK bands, Ben-Day dots.
+  humor: {
+    code: 'humor',
+    body: '#FFC72C',
+    bodyDeep: '#E5A50C',
+    trim: '#141518',
+    accent: '#FF3E8A',
+    plateBandInk: '#141518',
+    stripes: ['#FF3E8A', '#1FB0E8', '#141518'],
+    inkMain: '#141518',
+    inkSub: '#5E3D00',
+    profile: 'zigzag',
+    motif: 'halftone',
+    motifInk: 'rgba(170, 104, 0, 0.30)',
+    glow: '#FFD45E',
+    text: {
+      code: 'MM-HA 60 · LOL',
+      corner: '5-PACK',
+      title: 'HUMOR',
+      tagline: 'YOU WILL LAUGH. PROBABLY.',
+      plateTitle: 'HUMOR · 5-PACK',
+      jp: 'ユーモア 5本入',
+    },
+  },
+
+  // Arcade CRT: ultraviolet body, RGB sub-pixel bands, 8-bit staircase, scanlines.
+  gaming: {
+    code: 'gaming',
+    body: '#2B0F6B',
+    bodyDeep: '#1A0845',
+    trim: '#4A26A0',
+    accent: '#2BFF88',
+    plateBandInk: '#141518',
+    stripes: ['#FF2E63', '#2BFF88', '#2E9BFF'],
+    inkMain: '#FFFFFF',
+    inkSub: '#BCAEF0',
+    profile: 'pixel',
+    motif: 'scanlines',
+    motifInk: 'rgba(0, 0, 0, 0.30)',
+    glow: '#8F6BFF',
+    text: {
+      code: 'MM-GG 60 · 8-BIT',
+      corner: '5-PACK',
+      title: 'GAMING',
+      tagline: 'INSERT COIN. 5 LIVES.',
+      plateTitle: 'GAMING · 5-PACK',
+      jp: 'ゲーム 5本入',
+    },
+  },
+
+  // Track & jersey: crimson body, white / medal gold / black bands breaking into speed dashes.
+  sports: {
+    code: 'sports',
+    body: '#C8203A',
+    bodyDeep: '#96142A',
+    trim: '#141518',
+    accent: '#FFFFFF',
+    plateBandInk: '#C8203A',
+    stripes: ['#FFFFFF', '#FFB21E', '#141518'],
+    inkMain: '#FFFFFF',
+    inkSub: '#FFDDE2',
+    profile: 'dash',
+    motif: 'lanes',
+    motifInk: 'rgba(255, 255, 255, 0.14)',
+    glow: '#FF5A6A',
+    text: {
+      code: 'MM-GO 60 · MVP',
+      corner: '5-PACK',
+      title: 'SPORTS',
+      tagline: 'NO WARM-UP NEEDED.',
+      plateTitle: 'SPORTS · 5-PACK',
+      jp: 'スポーツ 5本入',
+    },
+  },
+
+  // Lab & oscilloscope: petrol teal body, acid lime / white / deep petrol sine bands, graph paper.
+  science: {
+    code: 'science',
+    body: '#0F6E82',
+    bodyDeep: '#0A4F5E',
+    trim: '#082A33',
+    accent: '#C8FF3D',
+    plateBandInk: '#082A33',
+    stripes: ['#C8FF3D', '#FFFFFF', '#082A33'],
+    inkMain: '#FFFFFF',
+    inkSub: '#CFF1F7',
+    profile: 'wave',
+    motif: 'grid',
+    motifInk: 'rgba(255, 255, 255, 0.10)',
+    glow: '#3FD8F0',
+    text: {
+      code: 'MM-LAB 60 · Hz',
+      corner: '5-PACK',
+      title: 'SCIENCE',
+      tagline: 'RESULTS MAY BE REPRODUCIBLE.',
+      plateTitle: 'SCIENCE · 5-PACK',
+      jp: 'サイエンス 5本入',
+    },
+  },
+
+  // Jungle: forest body, tiger amber / black blades / sand bands, paw prints.
+  animals: {
+    code: 'animals',
+    body: '#1D6A3C',
+    bodyDeep: '#134A29',
+    trim: '#0F2A18',
+    accent: '#F2992E',
+    plateBandInk: '#141518',
+    stripes: ['#F2992E', '#141518', '#F4E3B5'],
+    inkMain: '#FFFFFF',
+    inkSub: '#F4E3B5',
+    profile: 'tiger',
+    motif: 'paws',
+    motifInk: 'rgba(0, 0, 0, 0.14)',
+    glow: '#5FD68A',
+    text: {
+      code: 'MM-ZOO 60 · WILD',
+      corner: '5-PACK',
+      title: 'ANIMALS',
+      tagline: 'NO ANIMALS WERE REWOUND.',
+      plateTitle: 'ANIMALS · 5-PACK',
+      jp: 'アニマル 5本入',
+    },
+  },
+
+  // Vinyl & VU meter: magenta body, vinyl black / pink / yellow equaliser bars, record grooves.
+  music: {
+    code: 'music',
+    body: '#A8296F',
+    bodyDeep: '#7A1A50',
+    trim: '#141518',
+    accent: '#FFE45C',
+    plateBandInk: '#141518',
+    stripes: ['#141518', '#FF9BD0', '#FFE45C'],
+    inkMain: '#FFFFFF',
+    inkSub: '#FFD3EA',
+    profile: 'eq',
+    motif: 'grooves',
+    motifInk: 'rgba(0, 0, 0, 0.18)',
+    glow: '#FF5FB0',
+    text: {
+      code: 'MM-BPM 120 · HI-FI',
+      corner: '5-PACK',
+      title: 'MUSIC',
+      tagline: 'PLAY IT LOUD.',
+      plateTitle: 'MUSIC · 5-PACK',
+      jp: 'ミュージック 5本入',
+    },
+  },
+
+  // Toolbox: safety orange body, black / hazard tape / black bands with ruler ticks, pegboard.
+  irl: {
+    code: 'irl',
+    body: '#E0661A',
+    bodyDeep: '#B04E10',
+    trim: '#141518',
+    accent: '#FFD21F',
+    plateBandInk: '#141518',
+    stripes: ['#141518', '#FFD21F', '#141518'],
+    inkMain: '#141518',
+    inkSub: '#3F1D00',
+    profile: 'hazard',
+    motif: 'pegboard',
+    motifInk: 'rgba(0, 0, 0, 0.15)',
+    glow: '#FF9A3D',
+    text: {
+      code: 'MM-DIY 60 · PRO',
+      corner: '5-PACK',
+      title: 'IRL/DIY',
+      tagline: 'SOME ASSEMBLY REQUIRED.',
+      plateTitle: 'IRL/DIY · 5-PACK',
+      jp: '手作り 5本入',
+    },
+  },
+
+  // Archive & cinema: parchment body, indigo / cinema red / film-strip bands, ruled index card.
+  culture: {
+    code: 'culture',
+    body: '#EADCB9',
+    bodyDeep: '#D2C095',
+    trim: '#2E3699',
+    accent: '#E5484D',
+    plateBandInk: '#FFF6E0',
+    stripes: ['#3A44B5', '#E5484D', '#141518'],
+    inkMain: '#2E3699',
+    inkSub: '#5B5345',
+    profile: 'film',
+    motif: 'ruled',
+    motifInk: 'rgba(46, 54, 153, 0.16)',
+    glow: '#8C95FF',
+    text: {
+      code: 'MM-DOC 60 · LORE',
+      corner: '5-PACK',
+      title: 'CULTURE',
+      tagline: 'BASED ON TRUE STORIES.',
+      plateTitle: 'CULTURE · 5-PACK',
+      jp: 'カルチャー 5本入',
+    },
+  },
+
+  // New archetype (23/11/2026). Not in backend ThemeCode yet: needs code 'cooking' + a theme_definitions row.
+  cooking: {
+    // Retro kitchen: appliance mint body, ketchup / mustard / chocolate bands with drips, gingham cloth.
+    code: 'cooking',
+    body: '#79D1BE',
+    bodyDeep: '#58B6A2',
+    trim: '#3B2418',
+    accent: '#E23D2D',
+    plateBandInk: '#FFF6E3',
+    stripes: ['#E23D2D', '#FFC23D', '#3B2418'],
+    inkMain: '#3B2418',
+    inkSub: '#2A5446',
+    profile: 'drip',
+    motif: 'gingham',
+    motifInk: 'rgba(20, 84, 70, 0.11)',
+    glow: '#8FF0D6',
+    text: {
+      code: 'MM-YUM 60 · CHEF',
+      corner: '5-PACK',
+      title: 'COOKING',
+      tagline: 'SERVES 5. NO LEFTOVERS.',
+      plateTitle: 'COOKING · 5-PACK',
+      jp: '料理 5本入',
+    },
+},
+};
+
+/**
+ * God Pack: gold colours override the theme, but the theme keeps its band profile and motif,
+ * so a gold Humor pack still has zigzag bands and Ben-Day dots.
+ */
+const GOD_PACK_SKIN = {
+  body: '#261C0A',
+  bodyGradient: ['#1B160B', '#33260F', '#141008'],
+  bodyDeep: '#141008',
+  trim: '#F7DF91',
+  accent: '#FFD43B',
+  plateBandInk: '#141518',
+  stripes: ['#FFD43B', '#FFF3C4', '#FF9F1C'],
+  inkMain: '#FFFFFF',
+  inkSub: '#FFD43B',
+  motifInk: 'rgba(255, 212, 59, 0.12)',
+  glow: '#FFD43B',
+  metal: true, // keep the existing God Pack metalness / roughness values in BoosterCase3D
+};
+
+const LEGACY = { arts: 'music', skills: 'irl' };
+
+/** Resolve the colourway for a booster type ('global' or 'theme:<code>') and the God Pack flag. */
+function resolvePackSkin(boosterType = 'global', isGodPack = false) {
+  const raw = boosterType.startsWith('theme:') ? boosterType.slice(6) : 'global';
+  const code = LEGACY[raw] || raw;
+  const base = PACK_THEMES[code] || PACK_THEMES.global;
+  if (!isGodPack) return base;
+
+  const t = base.text;
+  const isTheme = base.code !== 'global';
+  return {
+    ...base,
+    ...GOD_PACK_SKIN,
+    code: base.code,
+    profile: base.profile,
+    motif: base.motif,
+    text: {
+      code: `${t.code.split(' · ')[0]} · GOLD MASTER`,
+      corner: 'GOD PACK',
+      title: 'GOD PACK',
+      tagline: isTheme ? `5 ${t.title} TAPES · EPIC OR BETTER` : '5 TAPES · EPIC OR BETTER',
+      plateTitle: isTheme ? `GOD PACK · ${t.title}` : 'MEMEMASTERS GOLD',
+      jp: 'ゴッドパック',
+    },
+  };
+}
+
+/**
+ * MemeMasters — reference Canvas2D drawing for themed pack art (v1 · 2026-11-23).
+ *
+ * Pure functions: they only need a 2D context and a skin from packThemes.js (PACK_THEMES[code]
+ * or resolvePackSkin()). Port them into CassetteTextures.js as createBoosterLidTexture /
+ * createBoosterFrontPlateTexture; the output is meant to match design/packs/planche-packs.html.
+ *
+ * Canvas sizes match the 3D planes they are mapped on, so nothing gets stretched:
+ *   lid art   PlaneGeometry(CADDY_W - 0.22, CADDY_D * 0.56) = 2.73 x 1.27  -> 1024 x 475
+ *   front     PlaneGeometry(CADDY_W - 0.28, baseH - 0.22)   = 2.67 x 0.82  -> 1024 x 314
+ * Fonts must be loaded before drawing: "Michroma" 400 and "DM Sans" 700.
+ */
+
+const LID_SIZE = { w: 1024, h: 475 };
+const PLATE_SIZE = { w: 1024, h: 314 };
+
+const ANGLE = -0.22; // same as PACK_STRIPE_ANGLE
+const BAND_H = 36; // each of the 3 bands
+const BLOCK_H = BAND_H * 3;
+const SPAN = 760; // half-length of the bands in the rotated frame (covers the canvas)
+
+/* ---------- small helpers ---------- */
+
+// Deterministic 0..1 noise so every render of a pack is identical.
+const hash = (n) => {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+
+function setFont(ctx, weight, size, family) {
+  ctx.font = `${weight} ${size}px "${family}"`;
+}
+
+// Writes text, shrinking the font until it fits maxW.
+function fitText(ctx, text, x, y, { weight = 400, size, family, maxW, spacing = 0 }) {
+  let s = size;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
+  setFont(ctx, weight, s, family);
+  while (s > 8 && ctx.measureText(text).width > maxW) {
+    s -= 2;
+    setFont(ctx, weight, s, family);
+  }
+  ctx.fillText(text, x, y);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+}
+
+function fillBackground(ctx, skin, w, h) {
+  if (skin.bodyGradient) {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, skin.bodyGradient[0]);
+    g.addColorStop(0.5, skin.bodyGradient[1]);
+    g.addColorStop(1, skin.bodyGradient[2]);
+    ctx.fillStyle = g;
+  } else {
+    ctx.fillStyle = skin.body;
+  }
+  ctx.fillRect(0, 0, w, h);
+}
+
+/* ---------- motifs: tone-on-tone background, drawn before the bands ---------- */
+
+function paw(ctx, x, y, s, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(s, s);
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 9, 7.5, 0, 0, Math.PI * 2);
+  [[-9.5, -4], [-3.6, -10], [3.6, -10], [9.5, -4]].forEach(([tx, ty]) => {
+    ctx.moveTo(tx + 3.8, ty);
+    ctx.arc(tx, ty, 3.8, 0, Math.PI * 2);
+  });
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawMotif(ctx, skin, w, h) {
+  if (!skin.motif) return;
+  ctx.save();
+  ctx.fillStyle = skin.motifInk;
+  ctx.strokeStyle = skin.motifInk;
+
+  switch (skin.motif) {
+    case 'halftone': {
+      // Ben-Day dots, biggest around a focus point above the bands on the right.
+      const fx = w * 0.8, fy = h * 0.32, reach = w * 0.42, step = 18;
+      for (let row = 0, y = 9; y < h + step; y += step, row++) {
+        for (let x = row % 2 ? step / 2 : 0; x < w + step; x += step) {
+          const t = 1 - Math.hypot(x - fx, y - fy) / reach;
+          if (t <= 0.04) continue;
+          ctx.beginPath();
+          ctx.arc(x, y, 1 + 6 * t, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      break;
+    }
+    case 'scanlines': {
+      for (let y = 0; y < h; y += 5) ctx.fillRect(0, y, w, 2);
+      break;
+    }
+    case 'lanes': {
+      // Running-track bend in the lower right.
+      ctx.lineWidth = 3;
+      for (let r = 200; r < 900; r += 46) {
+        ctx.beginPath();
+        ctx.arc(w + 80, h + 140, r, Math.PI, Math.PI * 1.5);
+        ctx.stroke();
+      }
+      break;
+    }
+    case 'grid': {
+      // Graph paper: thin 22 px cells, thicker line every 5 cells.
+      for (let i = 0, x = 0; x <= w; x += 22, i++) {
+        ctx.lineWidth = i % 5 === 0 ? 2 : 1;
+        ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, h); ctx.stroke();
+      }
+      for (let i = 0, y = 0; y <= h; y += 22, i++) {
+        ctx.lineWidth = i % 5 === 0 ? 2 : 1;
+        ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(w, y + 0.5); ctx.stroke();
+      }
+      break;
+    }
+    case 'paws': {
+      for (let i = 0; i < 22; i++) {
+        const x = 30 + hash(i) * (w - 60);
+        const y = 30 + hash(i + 50) * (h - 60);
+        paw(ctx, x, y, 1.2 + hash(i + 99) * 0.9, (hash(i + 7) - 0.5) * 1.4);
+      }
+      break;
+    }
+    case 'grooves': {
+      // Vinyl record peeking from the top right.
+      ctx.lineWidth = 1.6;
+      const cx = w * 0.88, cy = h * 0.22;
+      for (let r = 34; r < 560; r += 6) {
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.fill();
+      break;
+    }
+    case 'pegboard': {
+      for (let y = 17; y < h; y += 34) {
+        for (let x = 17; x < w; x += 34) {
+          ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      break;
+    }
+    case 'gingham': {
+      // Vichy tablecloth: translucent stripes both ways, darker where they cross.
+      const step = 26;
+      for (let x = 0; x < w; x += step) ctx.fillRect(x, 0, step / 2, h);
+      for (let y = 0; y < h; y += step) ctx.fillRect(0, y, w, step / 2);
+      break;
+    }
+    case 'ruled': {
+      // Index card: ruled lines + red margin.
+      ctx.lineWidth = 2;
+      for (let y = 60; y < h; y += 28) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(229, 72, 77, 0.38)';
+      ctx.beginPath(); ctx.moveTo(64, 0); ctx.lineTo(64, h); ctx.stroke();
+      break;
+    }
+    default:
+      break;
+  }
+  ctx.restore();
+}
+
+/* ---------- band profiles: the 3 diagonal bands, drawn in the rotated frame ---------- */
+
+// Band k spans y = -BLOCK_H/2 + k*BAND_H .. +BAND_H in the rotated frame.
+const bandTop = (k) => -BLOCK_H / 2 + k * BAND_H;
+
+// Fills the 3 bands between 4 parallel edges that share the same offset(x).
+function fillParallel(ctx, colors, offset, step) {
+  const x0 = Math.floor(-SPAN / step) * step;
+  const edge = (yBase) => {
+    const pts = [];
+    for (let x = x0; x <= SPAN + step; x += step) pts.push([x, yBase + offset(x)]);
+    return pts;
+  };
+  for (let k = 0; k < 3; k++) {
+    const top = edge(bandTop(k));
+    const bot = edge(bandTop(k) + BAND_H).reverse();
+    ctx.beginPath();
+    top.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    bot.forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.closePath();
+    ctx.fillStyle = colors[k];
+    // a hair of overlap so no seam shows between bands
+    ctx.strokeStyle = colors[k];
+    ctx.lineWidth = 1;
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+function straight(ctx, c) {
+  c.forEach((col, k) => {
+    ctx.fillStyle = col;
+    ctx.fillRect(-SPAN, bandTop(k), SPAN * 2, BAND_H + (k < 2 ? 0.5 : 0));
+  });
+}
+
+function zigzag(ctx, c) {
+  const P = 44, A = 9;
+  fillParallel(ctx, c, (x) => {
+    const u = (((x / P) % 1) + 1) % 1;
+    return A * (4 * Math.abs(u - 0.5) - 1);
+  }, P / 2);
+}
+
+function wave(ctx, c) {
+  fillParallel(ctx, c, (x) => 10 * Math.sin((x / 150) * Math.PI * 2), 6);
+}
+
+function dash(ctx, c) {
+  // Each band starts as short forward-leaning dashes on the left that lengthen, then runs solid.
+  const skew = 22;
+  c.forEach((col, k) => {
+    const y0 = bandTop(k), y1 = y0 + BAND_H;
+    ctx.fillStyle = col;
+    let x = -SPAN + k * 30, len = 16, gap = 26;
+    while (x < -120 + k * 40) {
+      ctx.beginPath();
+      ctx.moveTo(x + skew, y0); ctx.lineTo(x + len + skew, y0);
+      ctx.lineTo(x + len, y1); ctx.lineTo(x, y1);
+      ctx.closePath(); ctx.fill();
+      x += len + gap; len *= 1.55; gap *= 0.78;
+    }
+    ctx.beginPath();
+    ctx.moveTo(x + skew, y0); ctx.lineTo(SPAN, y0); ctx.lineTo(SPAN, y1); ctx.lineTo(x, y1);
+    ctx.closePath(); ctx.fill();
+  });
+}
+
+function tiger(ctx, c) {
+  // Pelt: bands 1-2 are one amber field crossed by tapered black stripes, band 3 is sand.
+  // Here stripes[1] is the stripe ink, not a band of its own.
+  const top = bandTop(0), seam = bandTop(2);
+  ctx.fillStyle = c[0];
+  ctx.fillRect(-SPAN, top, SPAN * 2, seam - top + 0.5);
+  ctx.fillStyle = c[2];
+  ctx.fillRect(-SPAN, seam, SPAN * 2, BAND_H);
+
+  // Tapered stroke from a base (wide) to a tip, bent sideways by `bend`.
+  const blade = (bx, by, tx, ty, w, bend) => {
+    const mx = (bx + tx) / 2 + bend, my = (by + ty) / 2;
+    ctx.beginPath();
+    ctx.moveTo(bx - w / 2, by);
+    ctx.quadraticCurveTo(mx - w / 3, my, tx, ty);
+    ctx.quadraticCurveTo(mx + w / 3, my, bx + w / 2, by);
+    ctx.closePath();
+    ctx.fill();
+  };
+  // Floating stripe, pointed at both ends.
+  const lens = (ax, ay, bx2, by2, w) => {
+    const mx = (ax + bx2) / 2, my = (ay + by2) / 2;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.quadraticCurveTo(mx - w, my, bx2, by2);
+    ctx.quadraticCurveTo(mx + w, my, ax, ay);
+    ctx.closePath();
+    ctx.fill();
+  };
+
+  ctx.fillStyle = c[1];
+  const field = seam - top;
+  for (let i = 0; i < 34; i++) {
+    const x = -SPAN + 20 + i * 46 + (hash(i) - 0.5) * 16;
+    const len = field * (0.45 + hash(i + 3) * 0.35);
+    const w = 14 + hash(i + 7) * 10;
+    if (i % 3 === 0) blade(x, top, x + 12, top + len, w, 6); // from the top edge
+    else if (i % 3 === 1) blade(x, seam, x - 10, seam - len, w, -6); // up from the sand seam
+    else lens(x - 6, top + field * 0.26, x + 10, top + field * 0.8, w * 0.7); // floating
+  }
+  // Seam line between pelt and sand.
+  ctx.fillRect(-SPAN, seam - 1.5, SPAN * 2, 3);
+}
+
+function eq(ctx, c) {
+  // Equaliser: bars grow up from the block bottom; colour by level (bottom band = low).
+  const bar = 20, gap = 6, seg = 7, segGap = 2;
+  const yBottom = BLOCK_H / 2;
+  for (let i = 0, x = -SPAN; x < SPAN; x += bar + gap, i++) {
+    const v = Math.min(1, Math.abs(Math.sin(i * 0.55) * 0.62 + Math.sin(i * 1.7 + 1) * 0.38));
+    const hgt = BLOCK_H * (0.24 + 0.76 * v);
+    for (let y = yBottom; y - seg >= yBottom - hgt - 0.1; y -= seg + segGap) {
+      const level = (yBottom - y) / BAND_H; // 0..3 from the bottom
+      ctx.fillStyle = c[2 - Math.min(2, Math.floor(level))];
+      ctx.fillRect(x, y - seg, bar, seg);
+    }
+    // peak-hold LED
+    ctx.fillStyle = c[0];
+    ctx.fillRect(x, yBottom - hgt - 12, bar, 4);
+  }
+}
+
+function hazard(ctx, c) {
+  straight(ctx, c);
+  // Caution-tape hatching inside the middle band.
+  const y0 = bandTop(1), y1 = y0 + BAND_H;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(-SPAN, y0, SPAN * 2, BAND_H); ctx.clip();
+  ctx.fillStyle = c[0];
+  for (let x = -SPAN - 40; x < SPAN + 40; x += 34) {
+    ctx.beginPath();
+    ctx.moveTo(x, y0); ctx.lineTo(x + 15, y0);
+    ctx.lineTo(x + 15 - BAND_H, y1); ctx.lineTo(x - BAND_H, y1);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  // Ruler ticks along the bottom edge of the last band.
+  const yb = bandTop(2) + BAND_H;
+  ctx.fillStyle = c[1];
+  for (let i = 0, x = -SPAN; x < SPAN; x += 10, i++) {
+    const len = i % 10 === 0 ? 18 : i % 5 === 0 ? 12 : 6;
+    ctx.fillRect(x, yb - len - 3, 2, len);
+  }
+}
+
+function film(ctx, c, holeColor) {
+  straight(ctx, c);
+  // Sprocket holes along both edges of the last band.
+  const y0 = bandTop(2);
+  ctx.fillStyle = holeColor;
+  for (let x = -SPAN; x < SPAN; x += 22) {
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(x, y0 + 5, 11, 8, 2);
+      ctx.roundRect(x, y0 + BAND_H - 13, 11, 8, 2);
+    } else {
+      ctx.rect(x, y0 + 5, 11, 8);
+      ctx.rect(x, y0 + BAND_H - 13, 11, 8);
+    }
+    ctx.fill();
+  }
+}
+
+// Sauce drips hanging from the last band, straight down in canvas space (gravity), glossy bulb.
+function drips(ctx, color, cx, cy, w, h) {
+  const cos = Math.cos(ANGLE), sin = Math.sin(ANGLE);
+  const yb = BLOCK_H / 2 - 1; // bottom edge of the last band, rotated frame
+  ctx.fillStyle = color;
+  for (let i = 0, x = -SPAN; x < SPAN; i++) {
+    x += 36 + hash(i + 401) * 56;
+    const px = cx + x * cos - yb * sin;
+    const py = cy + x * sin + yb * cos;
+    if (px < -20 || px > w + 20 || py > h + 20) continue;
+    const dw = 17 + hash(i + 409) * 11;
+    const len = 4 + hash(i + 419) ** 1.6 * 44;
+    const top = py - dw * 0.6;
+    ctx.beginPath();
+    ctx.moveTo(px - dw / 2 - 5, top);
+    ctx.quadraticCurveTo(px - dw / 2, top + 1, px - dw / 2, top + 9);
+    ctx.lineTo(px - dw / 2, py + len);
+    ctx.arc(px, py + len, dw / 2, Math.PI, 0, true);
+    ctx.lineTo(px + dw / 2, top + 9);
+    ctx.quadraticCurveTo(px + dw / 2, top + 1, px + dw / 2 + 5, top);
+    ctx.closePath();
+    ctx.fill();
+    if (len > 18) {
+      ctx.beginPath();
+      ctx.arc(px, py + len + 1, dw * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(px - dw * 0.2, py + len - dw * 0.12, dw * 0.14, dw * 0.24, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+// 8-bit staircase: drawn in canvas space on an 18 px pixel grid, a few stray pixels on the outer edges.
+function pixel(ctx, c, cx, cy, w, h) {
+  const cell = 18;
+  const cos = Math.cos(ANGLE), sin = Math.sin(ANGLE);
+  for (let y = 0, row = 0; y < h; y += cell, row++) {
+    for (let x = 0, col = 0; x < w; x += cell, col++) {
+      const dx = x + cell / 2 - cx, dy = y + cell / 2 - cy;
+      const yr = -dx * sin + dy * cos; // inverse rotation
+      let k = Math.floor((yr + BLOCK_H / 2) / BAND_H);
+      if (k < 0 || k > 2) {
+        const out = yr < 0 ? -BLOCK_H / 2 - yr : yr - BLOCK_H / 2; // distance outside the block
+        if (out > cell * 0.9 || hash(row * 131 + col) > 0.16) continue;
+        k = yr < 0 ? 0 : 2;
+      }
+      ctx.fillStyle = c[k];
+      ctx.fillRect(x, y, cell, cell);
+    }
+  }
+}
+
+function drawBands(ctx, skin, cx, cy, w, h) {
+  const c = skin.stripes;
+  if (skin.profile === 'pixel') {
+    pixel(ctx, c, cx, cy, w, h);
+    return;
+  }
+  if (skin.profile === 'drip') {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ANGLE);
+    straight(ctx, c);
+    ctx.restore();
+    drips(ctx, c[2], cx, cy, w, h);
+    return;
+  }
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(ANGLE);
+  switch (skin.profile) {
+    case 'zigzag': zigzag(ctx, c); break;
+    case 'wave': wave(ctx, c); break;
+    case 'dash': dash(ctx, c); break;
+    case 'tiger': tiger(ctx, c); break;
+    case 'eq': eq(ctx, c); break;
+    case 'hazard': hazard(ctx, c); break;
+    case 'film': film(ctx, c, skin.body); break;
+    default: straight(ctx, c);
+  }
+  ctx.restore();
+}
+
+/* ---------- the two textures ---------- */
+
+/** Lid art, 1024 x 475. */
+function drawLid(ctx, skin) {
+  const { w, h } = LID_SIZE;
+  const t = skin.text;
+  fillBackground(ctx, skin, w, h);
+  drawMotif(ctx, skin, w, h);
+  drawBands(ctx, skin, 512, 330, w, h);
+
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = skin.inkSub;
+  ctx.textAlign = 'left';
+  fitText(ctx, t.code, 40, 38, { size: 22, family: 'Michroma', maxW: 560 });
+  ctx.textAlign = 'right';
+  fitText(ctx, t.corner, 984, 38, { size: 22, family: 'Michroma', maxW: 360 });
+
+  ctx.fillStyle = skin.inkMain;
+  ctx.textAlign = 'left';
+  fitText(ctx, t.title, 36, 74, { size: 92, family: 'Michroma', maxW: 948 });
+
+  ctx.fillStyle = skin.inkSub;
+  fitText(ctx, t.tagline, 40, 186, { weight: 700, size: 24, family: 'DM Sans', maxW: 600, spacing: 1 });
+
+  ctx.strokeStyle = skin.inkSub;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(18, 18, w - 36, h - 36);
+}
+
+/** Front plate, 1024 x 314. */
+function drawFrontPlate(ctx, skin) {
+  const { w, h } = PLATE_SIZE;
+  const t = skin.text;
+  fillBackground(ctx, skin, w, h);
+  drawMotif(ctx, skin, w, h);
+
+  ctx.strokeStyle = skin.accent;
+  ctx.lineWidth = 7;
+  ctx.strokeRect(22, 22, w - 44, h - 44);
+
+  ctx.fillStyle = skin.inkMain;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  fitText(ctx, t.plateTitle, 512, 114, { size: 54, family: 'Michroma', maxW: 900 });
+
+  ctx.fillStyle = skin.accent;
+  ctx.fillRect(120, 192, 784, 52);
+  ctx.fillStyle = skin.plateBandInk;
+  fitText(ctx, `PRESS LATCH TO OPEN · ${t.jp}`, 512, 219, { weight: 700, size: 22, family: 'DM Sans', maxW: 750, spacing: 1 });
+}
+
+
+const CONCEPTS = {"global":["Global","Navy d’origine, inchangé. Référence du système."],"humor":["Humor","Impression BD : jaune, bandes CMJN, bord en dents de scie, trame Ben-Day."],"gaming":["Gaming","Borne d’arcade : ultraviolet, bandes RVB en escalier 8-bit, scanlines."],"sports":["Sports","Piste et maillot : rouge, blanc / or médaille / noir en traits de vitesse."],"science":["Science","Labo et oscilloscope : bleu pétrole, bandes sinusoïdales, papier millimétré."],"animals":["Animals","Jungle : vert forêt, bandes tigrées ambre / noir / sable, empreintes."],"music":["Music","Vinyle et VU-mètre : magenta, bandes en égaliseur, sillons de disque."],"irl":["IRL / DIY","Caisse à outils : orange sécurité, ruban de chantier, réglet, panneau perforé."],"culture":["Culture","Archives et cinéma : parchemin, indigo / rouge / pellicule, fiche lignée."],"cooking":["Cooking","Cuisine rétro : vert menthe d’électroménager, ketchup / moutarde / chocolat qui coule, nappe vichy."]};
+const ORDER = ['global', 'humor', 'gaming', 'sports', 'science', 'animals', 'music', 'irl', 'culture', 'cooking'];
+const TOKEN_ROLES = [
+  ['body', 'body · plastique'], ['bodyDeep', 'bodyDeep · dégradé'], ['trim', 'trim · piliers'], ['accent', 'accent · loquet, poignée'],
+  ['inkMain', 'inkMain · titre'], ['inkSub', 'inkSub · petits textes'], ['glow', 'glow · spot au repos'], ['plateBandInk', 'plateBandInk · bandeau'],
+];
+
+const stripeCss = (s) => 'linear-gradient(90deg, ' + s[0] + ' 0 33.4%, ' + s[1] + ' 33.4% 66.7%, ' + s[2] + ' 66.7% 100%)';
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function render(drawFn, size, skin) {
+  const c = document.createElement('canvas');
+  c.width = size.w; c.height = size.h;
+  drawFn(c.getContext('2d'), skin);
+  return c.toDataURL('image/png');
+}
+
+function vars(skin) {
+  return '--pk-body:' + skin.body + ';--pk-deep:' + skin.bodyDeep + ';--pk-trim:' + skin.trim + ';--pk-accent:' + skin.accent +
+    ';--pk-ink:' + skin.inkMain + ';--pk-stripe:' + stripeCss(skin.stripes);
+}
+
+async function main() {
+  await Promise.all([
+    document.fonts.load('92px "Michroma"'),
+    document.fonts.load('700 24px "DM Sans"'),
+    document.fonts.load('19px "VT323"'),
+  ]).catch(() => {});
+
+  const shelf = document.getElementById('shelf');
+  const sheets = document.getElementById('sheets');
+  const gold = document.getElementById('gold');
+  const tiles = document.getElementById('tiles');
+
+  for (const code of ORDER) {
+    const skin = PACK_THEMES[code];
+    const lid = render(drawLid, LID_SIZE, skin);
+    const plate = render(drawFrontPlate, PLATE_SIZE, skin);
+    const [name, concept] = CONCEPTS[code];
+
+    shelf.insertAdjacentHTML('beforeend',
+      '<div class="slot" style="' + vars(skin) + '">' +
+        '<div class="scene"><div class="caddy">' +
+          '<div class="face top"><img class="art" alt="" src="' + lid + '"><div class="win">' +
+            [8, 26, 44, 62, 80].map((l) => '<i style="left:' + l + '%"></i>').join('') + '</div><div class="handle"></div></div>' +
+          '<div class="face side"><div class="peek"></div></div>' +
+          '<div class="face front"><div class="seam"></div><span class="pillar l"></span><span class="pillar r"></span>' +
+            '<img class="plate" alt="" src="' + plate + '"><div class="latch"></div></div>' +
+        '</div></div>' +
+        '<span class="slotName">' + esc(name.toUpperCase()) + '</span>' +
+      '</div>');
+
+    const tokenItems = TOKEN_ROLES.map(([k, label]) =>
+      '<li><span class="sw" style="background:' + skin[k] + '"></span><span class="tk">' + esc(label) + '</span><span class="hex">' + skin[k].toUpperCase() + '</span></li>').join('') +
+      skin.stripes.map((s, i) =>
+      '<li><span class="sw" style="background:' + s + '"></span><span class="tk">stripes[' + i + '] · bande ' + (i + 1) + '</span><span class="hex">' + s.toUpperCase() + '</span></li>').join('');
+    const t = skin.text;
+    sheets.insertAdjacentHTML('beforeend',
+      '<article class="sheet" style="' + vars(skin) + '" aria-label="' + esc(name) + '">' +
+        '<div class="visuals"><img alt="Couvercle ' + esc(name) + '" src="' + lid + '"><img alt="Plaque avant ' + esc(name) + '" src="' + plate + '"></div>' +
+        '<div class="meta">' +
+          '<h3>' + esc(name.toUpperCase()) + '</h3>' +
+          '<p class="concept">' + esc(concept) + '</p>' +
+          '<div class="chips"><span class="chip">profile: ' + skin.profile + '</span><span class="chip">motif: ' + (skin.motif || 'aucun') + '</span></div>' +
+          '<ul class="tokens">' + tokenItems + '</ul>' +
+          '<dl class="copy">' +
+            '<dt>Code</dt><dd>' + esc(t.code) + '</dd>' +
+            '<dt>Coin</dt><dd>' + esc(t.corner) + '</dd>' +
+            '<dt>Titre</dt><dd>' + esc(t.title) + '</dd>' +
+            '<dt>Accroche</dt><dd>' + esc(t.tagline) + '</dd>' +
+            '<dt>Plaque</dt><dd>' + esc(t.plateTitle) + '</dd>' +
+            '<dt>Bandeau</dt><dd>PRESS LATCH TO OPEN · ' + esc(t.jp) + '</dd>' +
+          '</dl>' +
+        '</div>' +
+      '</article>');
+
+    const g = resolvePackSkin(code === 'global' ? 'global' : 'theme:' + code, true);
+    gold.insertAdjacentHTML('beforeend',
+      '<figure><img alt="God Pack ' + esc(name) + '" src="' + render(drawLid, LID_SIZE, g) + '"><figcaption>' + esc(name.toUpperCase()) + '</figcaption></figure>');
+
+    if (code !== 'global') {
+      tiles.insertAdjacentHTML('beforeend',
+        '<button type="button" class="tile" style="' + vars(skin) + '">' +
+          '<span class="tname">' + esc(t.title) + '</span>' +
+          '<span class="tprice"><svg width="9" height="9" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0 12 6 6 12 0 6Z" fill="#A8F07A"/></svg>320</span>' +
+        '</button>');
+    }
+  }
+
+  document.getElementById('poor').addEventListener('change', (e) => {
+    tiles.querySelectorAll('.tile').forEach((b) => { b.disabled = e.target.checked; });
+  });
+}
+
+main();
+</script>

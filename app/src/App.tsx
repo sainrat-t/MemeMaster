@@ -1,0 +1,163 @@
+import React, { Suspense } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { AppShell } from './components/AppShell';
+import { AppProvider, useApp } from './context/AppContext';
+import { AccountPage } from './pages/AccountPage';
+import { ClubHallOfFamePage } from './pages/ClubHallOfFamePage';
+import { ClubHubPage } from './pages/ClubHubPage';
+import { ClubSuggestPage } from './pages/ClubSuggestPage';
+import { ClubVotePage } from './pages/ClubVotePage';
+import { CompartmentPage } from './pages/CompartmentPage';
+import { CurationPage } from './pages/CurationPage';
+import { EventPage } from './pages/EventPage';
+import { HomePage } from './pages/HomePage';
+import { NotificationsPage } from './pages/NotificationsPage';
+import { OpenBoosterPage } from './pages/OpenBoosterPage';
+import { PlayerProfilePage } from './pages/PlayerProfilePage';
+import { ProfilePage } from './pages/ProfilePage';
+import { QuestsPage } from './pages/QuestsPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { ShowcaseEditPage } from './pages/ShowcaseEditPage';
+import { ShopPage } from './pages/ShopPage';
+import { SwapLinkPage } from './pages/SwapLinkPage';
+import { SwapNewPage } from './pages/SwapNewPage';
+import { SwapPage } from './pages/SwapPage';
+import { SwapReceivedPage } from './pages/SwapReceivedPage';
+import { TapeDetailPage } from './pages/TapeDetailPage';
+import { TapePlayPage } from './pages/TapePlayPage';
+import { TapesCaddyPage } from './pages/TapesCaddyPage';
+import { TutorialPage } from './pages/TutorialPage';
+import { WelcomePage } from './pages/WelcomePage';
+
+const LabPage = React.lazy(() => import('./pages/LabPage').then((m) => ({ default: m.LabPage })));
+const LAB_ENABLED =
+  (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env?.VITE_DISABLE_LAB !== 'true';
+
+const FULLSCREEN_PREFIXES = ['/welcome', '/tutorial', '/open', '/account', '/signin'];
+
+function HandleOrFallback() {
+  const { handle = '' } = useParams();
+  if (handle.startsWith('@')) {
+    return <PlayerProfilePage handleProp={handle} />;
+  }
+  return <Navigate to="/" replace />;
+}
+
+function AppRouter() {
+  const { pathname } = useLocation();
+  const { user, loadingAuth } = useApp();
+
+  // Hidden 3D Cassette & Case Lab for internal test phases (unlinked in app UI, code-split)
+  if (LAB_ENABLED && (pathname === '/lab' || pathname.startsWith('/lab/'))) {
+    return (
+      <Suspense
+        fallback={
+          <div className="mm-page" style={{ minHeight: '100dvh', justifyContent: 'center', alignItems: 'center' }}>
+            <span className="lcd-chip">BOOTING 3D LAB…</span>
+          </div>
+        }
+      >
+        <Routes>
+          <Route path="/lab" element={<LabPage />} />
+          <Route path="*" element={<Navigate to="/lab" replace />} />
+        </Routes>
+      </Suspense>
+    );
+  }
+
+  // Desktop-first Back-Office Video Curation Deck (renders full-width outside mobile AppShell)
+  if (pathname === '/curation' || pathname.startsWith('/admin/curation')) {
+    return (
+      <Routes>
+        <Route path="/curation" element={<Navigate to="/admin/curation" replace />} />
+        <Route path="/admin/curation" element={<CurationPage />} />
+        <Route path="*" element={<Navigate to="/admin/curation" replace />} />
+      </Routes>
+    );
+  }
+
+  if (loadingAuth) {
+    return (
+      <AppShell hideChrome>
+        <div className="mm-page" style={{ minHeight: '100dvh', justifyContent: 'center', alignItems: 'center' }}>
+          <span className="lcd-chip">POWERING ON CAMCORDER…</span>
+        </div>
+      </AppShell>
+    );
+  }
+
+  const isPublicRoute =
+    pathname === '/welcome' ||
+    pathname === '/account' ||
+    pathname.startsWith('/@') ||
+    pathname.startsWith('/t/') ||
+    pathname === '/club/hall-of-fame';
+
+  if (!user && !isPublicRoute) {
+    return <Navigate to="/welcome" replace />;
+  }
+
+  if (user && !user.tutorial_completed && pathname === '/') {
+    return <Navigate to="/tutorial" replace />;
+  }
+
+  const isPlayRoute = /^\/tape\/[^/]+\/play$/.test(pathname);
+  const hideChrome = isPlayRoute || FULLSCREEN_PREFIXES.some((p) => pathname.startsWith(p));
+  const noScroll = pathname.startsWith('/open');
+
+  return (
+    <AppShell hideChrome={hideChrome} noScroll={noScroll}>
+      <Routes>
+        {/* 1. Entry & Account */}
+        <Route path="/welcome" element={<WelcomePage />} />
+        <Route path="/tutorial" element={<TutorialPage />} />
+        <Route path="/account" element={<AccountPage />} />
+
+        {/* 2. Home & Booster */}
+        <Route path="/" element={<HomePage />} />
+        <Route path="/shop" element={<ShopPage />} />
+        <Route path="/open" element={<OpenBoosterPage />} />
+        <Route path="/quests" element={<QuestsPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/event/:slug" element={<EventPage />} />
+
+        {/* 3. Collection (TAPES) */}
+        <Route path="/tapes" element={<TapesCaddyPage />} />
+        <Route path="/tapes/:archetype" element={<CompartmentPage />} />
+        <Route path="/tape/:cardId" element={<TapeDetailPage />} />
+        <Route path="/tape/:cardId/play" element={<TapePlayPage />} />
+
+        {/* 4. Swaps (SWAP) */}
+        <Route path="/swap" element={<SwapPage />} />
+        <Route path="/swap/new" element={<SwapNewPage />} />
+        <Route path="/swap/:code" element={<SwapLinkPage />} />
+        <Route path="/t/:code" element={<SwapReceivedPage />} />
+
+        {/* 5. Community & Le Videoclub (CLUB) */}
+        <Route path="/club" element={<ClubHubPage />} />
+        <Route path="/club/vote" element={<ClubVotePage />} />
+        <Route path="/club/suggest" element={<ClubSuggestPage />} />
+        <Route path="/club/hall-of-fame" element={<ClubHallOfFamePage />} />
+
+        {/* 6. Profile (ME) */}
+        <Route path="/me" element={<ProfilePage />} />
+        <Route path="/me/showcase" element={<ShowcaseEditPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+
+        {/* Public @handle profile */}
+        <Route path="/:handle" element={<HandleOrFallback />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AppShell>
+  );
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <AppProvider>
+        <AppRouter />
+      </AppProvider>
+    </BrowserRouter>
+  );
+}

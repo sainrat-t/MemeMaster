@@ -1,0 +1,389 @@
+/* ME · profile (hf-profil). Tokens come from src/styles/tokens.css. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 10px 16px 24px 16px;
+}
+
+/* ---------- Identity ---------- */
+.identity {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 10px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1b2952 0%, var(--navy) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 22px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+.stripe {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 5px;
+  background: var(--stripe);
+}
+.caddyBtn {
+  flex: none;
+  width: 66px;
+  height: 66px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--navy-deep);
+  box-shadow: inset 0 0 0 1px var(--navy-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.caddyBtn:focus-visible,
+.shareBtn:focus-visible,
+.shelfLink:focus-visible,
+.compRow:focus-visible,
+.saveBanner:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+/* Caddy glyph (also used on public profiles) */
+.caddy {
+  position: relative;
+  display: block;
+  width: 46px;
+  height: 40px;
+  transform-origin: 50% 100%;
+}
+.caddyHandle {
+  position: absolute;
+  left: 15px;
+  top: 0;
+  width: 16px;
+  height: 8px;
+  border: 3px solid var(--red-tab);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+}
+.caddyBody {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 7px;
+  bottom: 0;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #2a3a72 0%, #172247 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.caddyStripe {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 14px;
+  height: 3px;
+  background: var(--stripe);
+}
+.caddyLatch {
+  position: absolute;
+  left: 17px;
+  top: 17px;
+  width: 12px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--red-tab);
+}
+.rattleA { animation: pf-rattle-a 0.5s ease-in-out 1; }
+.rattleB { animation: pf-rattle-b 0.5s ease-in-out 1; }
+@keyframes pf-rattle-a {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(-8deg); }
+  30% { transform: rotate(7deg); }
+  45% { transform: rotate(-5deg); }
+  60% { transform: rotate(4deg); }
+  75% { transform: rotate(-2deg); }
+}
+@keyframes pf-rattle-b {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(8deg); }
+  30% { transform: rotate(-7deg); }
+  45% { transform: rotate(5deg); }
+  60% { transform: rotate(-4deg); }
+  75% { transform: rotate(2deg); }
+}
+
+.idText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.handle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.idLine {
+  display: flex;
+  align-items: center;
+}
+.lcdLine {
+  font-family: var(--font-lcd);
+  font-size: 19px;
+  line-height: 1;
+  color: var(--lcd-green);
+}
+
+/* Guest: compact save banner in place of the collector number */
+.saveBanner {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-height: 44px;
+  margin: -6px 0;
+  color: var(--text);
+}
+.notSaved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--lcd-bg);
+  box-shadow: inset 0 0 0 1px var(--lcd-border);
+  font-family: var(--font-lcd);
+  font-size: 17px;
+  line-height: 1;
+  color: var(--amber);
+}
+.amberDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 6px var(--amber);
+}
+.saveCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.shareBtn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: #2a2d34;
+  box-shadow: inset 0 0 0 1px #3f434c, 0 3px 0 var(--panel-deep);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.shareBtn:active { transform: translateY(2px); box-shadow: inset 0 0 0 1px #3f434c, 0 1px 0 var(--panel-deep); }
+
+/* ---------- Stats ---------- */
+.stats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.stat {
+  height: 54px;
+  padding: 0 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.statValue {
+  font-size: 28px;
+  line-height: 0.9;
+  color: var(--lcd-green);
+}
+.statKey {
+  font-family: var(--font-display);
+  font-size: 7.5px;
+  letter-spacing: 0.14em;
+  color: var(--lcd-dim);
+}
+
+/* ---------- Sections ---------- */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sectionTight {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.baseline { align-items: baseline; }
+.labelCount {
+  font-family: var(--font-lcd);
+  font-size: 16px;
+  letter-spacing: 0;
+  color: var(--lcd-green);
+}
+.lcdText {
+  font-family: var(--font-lcd);
+  font-size: 17px;
+  line-height: 1;
+  color: var(--lcd-green);
+  text-align: right;
+}
+/* 36px kit key, hit area extended to 44px */
+.smallKey::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+/* ---------- Showcase shelf ---------- */
+.shelf {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr));
+  gap: 6px;
+}
+.shelfLink {
+  display: block;
+  border-radius: 6px;
+}
+.emptySlot {
+  aspect-ratio: 100 / 140;
+  border: 1.5px dashed var(--navy-line);
+  border-radius: 6px;
+}
+
+/* ---------- Badges ---------- */
+.badges {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px 6px;
+}
+.badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.badgeDisc {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-lcd);
+  font-size: 24px;
+  line-height: 1;
+}
+.badgeEarned {
+  background: #262a33;
+  color: var(--yellow);
+  animation: pf-glow 2.8s ease-in-out infinite;
+}
+@keyframes pf-glow {
+  0%, 100% { box-shadow: 0 0 0 2px var(--yellow), 0 0 6px rgba(255, 212, 59, 0.35); }
+  50% { box-shadow: 0 0 0 2px var(--yellow), 0 0 14px rgba(255, 212, 59, 0.7); }
+}
+.badgeHidden {
+  border: 1.5px dashed #4a4d55;
+  color: var(--lcd-dim);
+}
+.badgeLabel {
+  max-width: 56px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 6.5px;
+  line-height: 1.35;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.badgeLabelDim { color: var(--dim); }
+
+/* ---------- Completion by compartment ---------- */
+.openCaddy {
+  min-height: 44px;
+  padding: 0;
+  font-size: 13px;
+}
+.compList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.compRow {
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 62px;
+  align-items: center;
+  gap: 10px;
+  border-radius: 4px;
+}
+.compTab {
+  justify-self: start;
+  padding: 4px 7px 3px 7px;
+  border-radius: 3px 3px 0 0;
+  background: var(--red-tab);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 7.5px;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+.compBar {
+  display: block;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--lcd-bg);
+  box-shadow: inset 0 0 0 1px var(--lcd-border);
+  overflow: hidden;
+}
+.compFill {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--lcd-green) 0 4px, transparent 4px 6px);
+}
+.compValue {
+  justify-self: end;
+  font-family: var(--font-lcd);
+  font-size: 19px;
+  color: var(--lcd-green);
+}

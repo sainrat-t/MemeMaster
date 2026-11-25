@@ -1,0 +1,346 @@
+"""
+Sticker Drop & Safe-Zone Placement Engine (MANIFESTE_GAME_DESIGN.md §4.6).
+
+Supports three sticker pools stored in the `stickers` table:
+  - `permanent`: active all year, each rolled independently against its own `drop_rate` (default 1.5%).
+  - `seasonal`: active only when `is_active=True` and `now` falls within `[starts_at, ends_at]`,
+                rolled independently against its own `drop_rate`.
+  - `conditional`: granted automatically when a pull condition is met (e.g. `god_pack` -> `god_pull`).
+
+All stickers are capped at `STICKER_MAX_PER_CARD` (3) per case and assigned non-overlapping
+safe-zone placements matching `app/src/poc/scene/CassetteTextures.js` (768x1152 outer jewel-case lid).
+"""
+
+from __future__ import annotations
+
+import random
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Iterable
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.constants import (
+    DEFAULT_STICKERS,
+    STICKER_MAX_PER_CARD,
+    STICKER_METADATA_BY_CODE,
+    STICKER_SAFE_ZONES,
+    StickerPoolType,
+)
+from app.models.catalog import StickerDefinition
+from app.schemas import StickerDefinitionOut
+
+
+@dataclass(frozen=True)
+class StickerSpec:
+    code: str
+    name: str
+    pool_type: str
+    drop_rate: float
+    condition_code: str | None = None
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+    recycle_bonus: float = 0.0
+    is_active: bool = True
+
+
+def _ensure_utc(dt: datetime | None) -> datetime | None:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
+def default_sticker_specs() -> list[StickerSpec]:
+    return [
+        StickerSpec(
+            code=item["code"],
+            name=item["name"],
+            pool_type=item["pool_type"],
+            drop_rate=float(item["drop_rate"]),
+            condition_code=item.get("condition_code"),
+            starts_at=_ensure_utc(item.get("starts_at")),
+            ends_at=_ensure_utc(item.get("ends_at")),
+            recycle_bonus=float(item.get("recycle_bonus", 0.0)),
+            is_active=bool(item.get("is_active", True)),
+        )
+        for item in DEFAULT_STICKERS
+    ]
+
+
+async def load_sticker_specs(session: AsyncSession) -> list[StickerSpec]:
+    """Load sticker table rows from PostgreSQL, falling back to defaults if unseeded."""
+    rows = (
+        await session.execute(select(StickerDefinition).order_by(StickerDefinition.code.asc()))
+    ).scalars().all()
+    if not rows:
+        return default_sticker_specs()
+    return [
+        StickerSpec(
+            code=r.code,
+            name=r.name,
+            pool_type=r.pool_type,
+            drop_rate=float(r.drop_rate),
+            condition_code=r.condition_code,
+            starts_at=_ensure_utc(r.starts_at),
+            ends_at=_ensure_utc(r.ends_at),
+            recycle_bonus=float(r.recycle_bonus),
+            is_active=bool(r.is_active),
+        )
+        for r in rows
+    ]
+
+
+def is_sticker_eligible_at(spec: StickerSpec, now: datetime) -> bool:
+    if not spec.is_active:
+        return False
+    ref = _ensure_utc(now) or datetime.now(timezone.utc)
+    starts_at = _ensure_utc(spec.starts_at)
+    ends_at = _ensure_utc(spec.ends_at)
+
+    if spec.pool_type == StickerPoolType.SEASONAL.value:
+        # Seasonal stickers require an active window (at least one bound or explicit active period)
+        if starts_at is not None and ref < starts_at:
+            return False
+        if ends_at is not None and ref > ends_at:
+            return False
+        return spec.drop_rate > 0.0
+
+    if spec.pool_type == StickerPoolType.PERMANENT.value:
+        return spec.drop_rate > 0.0
+
+    if spec.pool_type == StickerPoolType.CONDITIONAL.value:
+        if starts_at is not None and ref < starts_at:
+            return False
+        if ends_at is not None and ref > ends_at:
+            return False
+        return bool(spec.condition_code)
+
+    return False
+
+
+def build_sticker_placements(
+    sticker_codes: list[str],
+    *,
+    reserve_serial: bool = False,
+    reserve_early: bool = False,
+    rng: random.Random | None = None,
+) -> list[dict]:
+    """Assign organic, well-spaced safe-zone coordinates matching CassetteTextures.js."""
+    if not sticker_codes:
+        return []
+    gen = rng or random.SystemRandom()
+
+    available_zones = [
+        z
+        for z in STICKER_SAFE_ZONES
+        if not (reserve_serial and z["id"] == "bottom_right")
+        and not (reserve_early and z["id"] == "mid_right")
+    ]
+    pool = list(available_zones)
+    gen.shuffle(pool)
+
+    # Prefer zones at least 290px apart so 2- and 3-sticker cases never collide at 1.55x scale
+    min_spacing_sq = 290 * 290
+    chosen_zones: list[dict] = []
+    remaining = list(pool)
+
+    for idx in range(len(sticker_codes)):
+        if not remaining:
+            chosen_zones.append(pool[idx % len(pool)])
+            continue
+        if not chosen_zones:
+            chosen = remaining.pop(0)
+        else:
+            well_spaced = [
+                z
+                for z in remaining
+                if all(
+                    (z["cx"] - cz["cx"]) ** 2 + (z["cy"] - cz["cy"]) ** 2 >= min_spacing_sq
+                    for cz in chosen_zones
+                )
+            ]
+            if well_spaced:
+                chosen = well_spaced[0]
+            else:
+                # Fallback: pick candidate maximizing nearest-neighbor distance
+                chosen = max(
+                    remaining,
+                    key=lambda z: min(
+                        (z["cx"] - cz["cx"]) ** 2 + (z["cy"] - cz["cy"]) ** 2
+                        for cz in chosen_zones
+                    ),
+                )
+            remaining.remove(chosen)
+        chosen_zones.append(chosen)
+
+    placements: list[dict] = []
+    for code, zone in zip(sticker_codes, chosen_zones):
+        dx = (gen.random() * 2.0 - 1.0) * zone["jx"]
+        dy = (gen.random() * 2.0 - 1.0) * zone["jy"]
+        rot = zone["rot_min"] + gen.random() * (zone["rot_max"] - zone["rot_min"])
+        scale = 0.92 + gen.random() * 0.16
+        placements.append(
+            {
+                "id": code,
+                "zone": zone["id"],
+                "x": int(round(zone["cx"] + dx)),
+                "y": int(round(zone["cy"] + dy)),
+                "rot": round(rot, 3),
+                "scale": round(scale, 3),
+            }
+        )
+    return placements
+
+
+def serialize_sticker_definition(
+    row: StickerDefinition,
+    now: datetime | None = None,
+) -> StickerDefinitionOut:
+    """Serialize a sticker row with collection, rarity tier, and live-window status."""
+    ref = _ensure_utc(now) or datetime.now(timezone.utc)
+    meta = STICKER_METADATA_BY_CODE.get(row.code)
+    collection = (
+        meta["collection"]
+        if meta and meta.get("collection")
+        else (
+            "permanent"
+            if row.pool_type == StickerPoolType.PERMANENT.value
+            else "seasonal"
+            if row.pool_type == StickerPoolType.SEASONAL.value
+            else "conditional"
+        )
+    )
+    rarity = meta.get("rarity") if meta else None
+
+    starts_at = _ensure_utc(row.starts_at)
+    ends_at = _ensure_utc(row.ends_at)
+    is_live = bool(row.is_active)
+    if is_live and starts_at is not None and ref < starts_at:
+        is_live = False
+    if is_live and ends_at is not None and ref > ends_at:
+        is_live = False
+
+    return StickerDefinitionOut(
+        code=row.code,
+        name=row.name,
+        pool_type=row.pool_type,
+        collection=collection,
+        rarity=rarity,
+        drop_rate=float(row.drop_rate),
+        condition_code=row.condition_code,
+        starts_at=row.starts_at,
+        ends_at=row.ends_at,
+        recycle_bonus=float(row.recycle_bonus),
+        is_active=bool(row.is_active),
+        is_live=is_live,
+    )
+
+
+def select_god_pack_sticker_indices(
+    card_count: int,
+    specs: Iterable[StickerSpec],
+    *,
+    now: datetime | None = None,
+    rng: random.Random | None = None,
+) -> set[int]:
+    """
+    Selects which card indices in a God Pack receive the `god_pack` conditional sticker (`god_pull`):
+      - 1 card chosen uniformly at random among the pack is GUARANTEED to receive it.
+      - Each of the remaining cards rolls independently against the sticker's `drop_rate`
+        (default 0.15 -> ~1.6 stickers per 5-card God Pack; 0.0 -> strictly 1 card).
+    Returns an empty set if no `god_pack` conditional sticker is currently eligible.
+    """
+    if card_count <= 0:
+        return set()
+
+    gen = rng or random.SystemRandom()
+    ref = _ensure_utc(now) or datetime.now(timezone.utc)
+
+    eligible_god_specs = [
+        spec
+        for spec in specs
+        if spec.pool_type == StickerPoolType.CONDITIONAL.value
+        and spec.condition_code == "god_pack"
+        and is_sticker_eligible_at(spec, ref)
+    ]
+    if not eligible_god_specs:
+        return set()
+
+    extra_rate = max(0.0, min(1.0, max(float(s.drop_rate) for s in eligible_god_specs)))
+    guaranteed_idx = gen.randrange(card_count)
+    selected = {guaranteed_idx}
+    if extra_rate > 0.0:
+        for idx in range(card_count):
+            if idx != guaranteed_idx and gen.random() < extra_rate:
+                selected.add(idx)
+    return selected
+
+
+def roll_stickers_for_card(
+    specs: Iterable[StickerSpec],
+    *,
+    is_god_pack: bool = False,
+    has_serial: bool = False,
+    has_early_pull: bool = False,
+    active_conditions: set[str] | None = None,
+    allow_random: bool = True,
+    now: datetime | None = None,
+    rng: random.Random | None = None,
+    max_stickers: int = STICKER_MAX_PER_CARD,
+) -> list[dict]:
+    """
+    Rolls case stickers for a single pulled cassette:
+      1. Evaluates active conditional stickers (e.g. `first_tape`, `day_one_founder`, `god_pack`).
+      2. If `allow_random` is True, independently rolls each eligible `permanent` and live `seasonal`
+         sticker against its own `drop_rate`.
+      3. Caps total stickers at `max_stickers` (preserving conditional stickers first).
+      4. Assigns persistent non-overlapping safe-zone placements.
+    """
+    gen = rng or random.SystemRandom()
+    ref = _ensure_utc(now) or datetime.now(timezone.utc)
+
+    conditions = set(active_conditions or ())
+    if is_god_pack:
+        conditions.add("god_pack")
+
+    conditional_hits: list[str] = []
+    random_hits: list[str] = []
+
+    for spec in specs:
+        if not is_sticker_eligible_at(spec, ref):
+            continue
+        if spec.pool_type == StickerPoolType.CONDITIONAL.value:
+            if spec.condition_code and spec.condition_code in conditions:
+                conditional_hits.append(spec.code)
+        elif allow_random and spec.pool_type in (
+            StickerPoolType.PERMANENT.value,
+            StickerPoolType.SEASONAL.value,
+        ):
+            if gen.random() < spec.drop_rate:
+                random_hits.append(spec.code)
+
+    # Deduplicate while keeping priority order (conditional first, then random)
+    selected: list[str] = []
+    seen: set[str] = set()
+    for code in conditional_hits:
+        if code not in seen and len(selected) < max_stickers:
+            seen.add(code)
+            selected.append(code)
+
+    remaining = max(0, max_stickers - len(selected))
+    if remaining > 0 and random_hits:
+        dedup_random = [c for c in random_hits if c not in seen]
+        if len(dedup_random) > remaining:
+            gen.shuffle(dedup_random)
+            dedup_random = dedup_random[:remaining]
+        selected.extend(dedup_random)
+
+    return build_sticker_placements(
+        selected,
+        reserve_serial=has_serial,
+        reserve_early=has_early_pull,
+        rng=gen,
+    )

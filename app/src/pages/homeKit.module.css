@@ -1,0 +1,120 @@
+/* Shared styles for the HOME-tab screens (see homeKit.tsx). */
+
+/* ---------- Header shards chip (44px hit area, 34px LCD) ---------- */
+.shardsHit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-decoration: none;
+  cursor: pointer;
+}
+.shardsHit:focus-visible {
+  outline: none;
+}
+.shardsHit:focus-visible .shardsChip {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+.shardsChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 5px;
+  background: var(--lcd-bg);
+  box-shadow: inset 0 0 0 1px var(--lcd-border), inset 0 2px 5px rgba(0, 0, 0, 0.65);
+  font-family: var(--font-lcd);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--lcd-green);
+  white-space: nowrap;
+}
+
+/* ---------- Mini caddy ---------- */
+.caddy {
+  position: relative;
+  flex: none;
+  display: block;
+  transform-origin: 50% 100%;
+}
+.caddyLatch { width: 54px; height: 48px; }
+.caddyLabel { width: 58px; height: 52px; }
+.caddyHandle {
+  position: absolute;
+  box-sizing: border-box;
+  border: 3px solid var(--red-tab);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+}
+.caddyLatch .caddyHandle { left: 18px; top: 0; width: 18px; height: 8px; }
+.caddyLabel .caddyHandle { left: 21px; top: 0; width: 16px; height: 10px; }
+.caddyBody {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #22305e 0%, #131c3d 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.caddyLatch .caddyBody { top: 7px; }
+.caddyLabel .caddyBody { top: 9px; }
+.caddyStripe {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--stripe);
+}
+.caddyLatch .caddyStripe { top: 16px; }
+.caddyLabel .caddyStripe { top: 19px; }
+.caddyMark { position: absolute; border-radius: 2px; }
+.caddyLatch .caddyMark { left: 20px; top: 22px; width: 14px; height: 13px; background: var(--red-tab); }
+.caddyLabel .caddyMark {
+  left: 10px;
+  right: 10px;
+  top: 30px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--red-tab);
+}
+.dim { opacity: 0.55; }
+.rattle { animation: hk-rattle 3.4s ease-in-out infinite; }
+@keyframes hk-rattle {
+  0%, 84%, 100% { transform: rotate(0deg); }
+  87% { transform: rotate(-4deg); }
+  90% { transform: rotate(3deg); }
+  93% { transform: rotate(-2deg); }
+  96% { transform: rotate(0deg); }
+}
+
+/* ---------- Red LIVE / EVENT tag ---------- */
+.liveTag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #f0473b 0%, #c92e24 100%);
+  box-shadow: 0 2px 0 #7a1712;
+  font-family: var(--font-display);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  color: #fff;
+  white-space: nowrap;
+}
+.liveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  animation: hk-blink 1s steps(1) infinite;
+}
+@keyframes hk-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.2; } }

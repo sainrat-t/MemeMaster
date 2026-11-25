@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wireframe — recycle</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Caveat:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F1F1F}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; background: #8F8F8F; font-family: 'Inter', sans-serif; color: #1F1F1F;">
+  <div aria-hidden="true" style="position: absolute; left: 123px; top: 96px; width: 144px; height: 210px; box-sizing: border-box; border-radius: 12px; border: 2px solid #6B6B6B; background: #A8A8A8;"></div>
+  <span style="position: absolute; left: 16px; top: 22px; width: 340px; font-family: 'Caveat', cursive; font-size: 20px; line-height: 1.1; color: #FFFFFF;">feuille par-dessus la fiche cassette · un échange garde 100 % de la valeur → on le propose ici</span>
+
+  <section role="dialog" aria-modal="true" aria-labelledby="wf-rec-title" style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 10px 16px 28px 16px; border-radius: 18px 18px 0 0; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px;">
+    <span aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #D0D0D0;"></span>
+    <h2 id="wf-rec-title" style="margin: 0; font-size: 20px; font-weight: 700;">Recycle this tape?</h2>
+    <div style="display: flex; gap: 12px; align-items: center;">
+      <span aria-hidden="true" style="flex: none; width: 52px; height: 76px; border-radius: 6px; border: 1.5px solid #8A8A8A; background: #F0F0F0;"></span>
+      <span style="display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 15px; font-weight: 600;">[Short title]</span><span style="font-size: 13px; color: #5E5E5E;">Rare · Foil · you have 2</span></span>
+    </div>
+    <div style="display: flex; flex-direction: column; border-radius: 10px; background: #F4F4F4; padding: 4px 12px;">
+      <sc-for list="{{calc}}" as="c" hint-placeholder-count="3">
+        <div style="display: flex; justify-content: space-between; min-height: 34px; align-items: center; font-size: 14px; border-bottom: {{c.line}};"><span style="color: #4A4A4A;">{{c.k}}</span><span style="font-weight: {{c.w}};">{{c.v}}</span></div>
+      </sc-for>
+    </div>
+    <p style="margin: 0; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #1F1F1F; font-size: 13px; line-height: 1.45;"><b>The Foil finish is lost for good.</b> It can't be moved to another tape.</p>
+    <a href="wf-swap-offre.dc.html" style="min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 600;">Swap it instead ›</a>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+      <a href="wf-cassette.dc.html" style="height: 52px; box-sizing: border-box; border-radius: 10px; border: 1.5px solid #1F1F1F; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 15px; font-weight: 600;">Keep it</a>
+      <a href="wf-caddy.dc.html" style="height: 52px; border-radius: 10px; background: #1F1F1F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 15px; font-weight: 600;">Recycle +75</a>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var calc = [
+      { k: 'Rare base', v: '50 Shards', w: '500', line: '1px solid #E2E2E2' },
+      { k: 'Foil finish', v: 'x1.5', w: '500', line: '1px solid #E2E2E2' },
+      { k: 'You get', v: '+75 Shards', w: '700', line: '0' }
+    ];
+    return { calc: calc };
+  }
+}
+</script>
+</body>
+</html>

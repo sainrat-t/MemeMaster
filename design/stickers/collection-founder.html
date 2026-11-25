@@ -1,0 +1,556 @@
+<meta charset="utf-8">
+<title>Stickers Founder MemeMasters</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Michroma&family=Permanent+Marker&family=VT323&display=swap">
+<style>
+/* Layout: same skeleton as collection-permanente.html (header, pool split, table grouped by rarity) plus a player-pace selector
+   that drives the "avant la fermeture" column. Single dark look on purpose: POC palette (web/styles.css), stickers live on dark cases. */
+:root {
+  --bg: #141518;
+  --bg-spot: #2a2619;
+  --panel: #1f2126;
+  --line: #33363d;
+  --line-soft: #262830;
+  --text: #e8e6e1;
+  --dim: #a29f97;
+  --yellow: #ffd43b;
+  --cream: #f2eee2;
+  --lcd-green: #a8f07a;
+  --f-display: 'Michroma', 'Eurostile', 'Arial Black', sans-serif;
+  --f-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-lcd: 'VT323', ui-monospace, 'SFMono-Regular', monospace;
+  --f-marker: 'Permanent Marker', 'Comic Sans MS', cursive;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(120% 36rem at 50% 0%, var(--bg-spot) 0%, var(--bg) 70%);
+  background-repeat: no-repeat;
+  color: var(--text);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-block: 44px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 36px;
+}
+
+/* header */
+.eyebrow { font-weight: 700; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); margin: 0 0 14px; display: flex; align-items: center; gap: 10px; }
+.eyebrow svg { width: 14px; height: 20px; flex: none; }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(26px, 4.6vw, 44px); line-height: 1.15; letter-spacing: .01em; margin: 0 0 14px; text-wrap: balance; }
+.lead { margin: 0; max-width: 64ch; color: var(--text); font-size: 17px; }
+.lead b { color: var(--yellow); font-weight: 700; }
+
+/* pool split */
+.pool { display: grid; gap: 14px; }
+.pool-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.pool h2, .pace h2, .notes h2 { font-family: var(--f-display); font-weight: 400; font-size: 14px; letter-spacing: .08em; margin: 0; text-transform: uppercase; }
+.pool-cap { font-size: 13px; color: var(--dim); margin: 0; }
+.dist { display: flex; height: 16px; border-radius: 3px; overflow: hidden; gap: 2px; background: var(--panel); }
+.dist .seg { background: var(--tc); min-width: 4px; flex-basis: 0; }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 24px; }
+.legend li { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; column-gap: 8px; min-width: 0; }
+.legend b { font-weight: 700; color: var(--tc); }
+.lg-n { font-family: var(--f-lcd); font-size: 19px; color: var(--text); font-variant-numeric: tabular-nums; }
+.lg-fx { grid-column: 2 / -1; font-size: 13px; color: var(--dim); }
+.tier-dot { width: 10px; height: 10px; border-radius: 2px; background: var(--tc); display: inline-block; flex: none; transform: translateY(-1px); }
+
+/* pace selector */
+.pace { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.pace-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.seg-ctl { display: flex; flex-wrap: wrap; gap: 6px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.seg-opt { position: relative; }
+.seg-opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg-opt span { display: grid; place-items: center; min-height: 44px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 4px; font-weight: 700; font-size: 14px; color: var(--text); text-align: center; line-height: 1.2; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.seg-opt small { display: block; font-weight: 500; font-size: 11px; color: var(--dim); }
+.seg-opt input:checked + span { background: var(--yellow); border-color: var(--yellow); color: #141518; }
+.seg-opt input:checked + span small { color: #141518; }
+.seg-opt input:focus-visible + span { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.seg-opt:hover input:not(:checked) + span { border-color: var(--dim); }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.tile { display: grid; gap: 2px; min-width: 0; }
+.tile dt { font-size: 13px; color: var(--dim); }
+.tile dd { margin: 0; font-family: var(--f-lcd); font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text); }
+.pace-cap { margin: 0; font-size: 13px; color: var(--dim); }
+
+.hint { margin: -14px 0 0; font-size: 13px; color: var(--dim); }
+
+/* table */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); text-align: left; padding: 0 12px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 16px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+.tier-row th { text-align: left; padding: 30px 12px 10px; border-bottom: 1px solid var(--line); font-family: var(--f-display); font-weight: 400; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--tc); }
+.tier-row th .tier-dot { margin-right: 10px; }
+.tier-meta { font-family: var(--f-body); font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--dim); margin-left: 14px; }
+.c-vis { width: 212px; padding-left: 0; }
+.vis {
+  width: 196px;
+  max-width: 100%;
+  aspect-ratio: 260 / 200;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(112deg, transparent 0 58%, rgba(255,255,255,.055) 58% 66%, transparent 66%),
+    linear-gradient(135deg, #2b2e35, #1a1c21);
+  display: grid;
+  place-items: center;
+  padding: 6px;
+}
+.c-name { min-width: 200px; }
+.nm { font-weight: 700; font-size: 17px; line-height: 1.25; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; }
+code { font-family: var(--f-lcd); font-size: 17px; color: var(--lcd-green); line-height: 1; }
+.st { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; line-height: 1.4; }
+.st-poc { color: var(--dim); border: 1px solid var(--line); }
+.st-new { color: #141518; background: var(--yellow); }
+.st-fx { color: var(--cream); border: 1px dashed var(--dim); }
+.desc { margin: 6px 0 0; font-size: 14px; color: var(--dim); max-width: 40ch; }
+.pill { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--tc); border: 1px solid var(--tc); background: color-mix(in srgb, var(--tc) 13%, transparent); padding: 3px 8px; border-radius: 3px; white-space: nowrap; }
+.c-fx { min-width: 170px; }
+.fx-name { font-weight: 700; font-size: 15px; }
+.fx-desc { font-size: 13px; color: var(--dim); max-width: 28ch; }
+.fx-code { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; }
+.fx-code code { font-size: 16px; }
+.c-drop { width: 140px; }
+.pct { font-family: var(--f-lcd); font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+.pct-word { color: var(--cream); }
+.rate-sub { font-size: 12px; color: var(--dim); margin-top: 4px; }
+.bar { margin-top: 6px; height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; min-width: 2px; background: var(--tc); border-radius: 3px; }
+.c-freq, .c-chance { width: 118px; white-space: nowrap; }
+.freq-k { display: block; font-size: 12px; color: var(--dim); }
+.c-freq b, .c-chance b { font-family: var(--f-lcd); font-weight: 400; font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+.b-word { color: var(--cream); }
+.c-chance b { color: var(--text); }
+
+/* stickers */
+.stk { width: 100%; perspective: 700px; touch-action: pan-y; }
+.stk svg {
+  display: block; width: 100%; height: auto; overflow: visible;
+  filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)) drop-shadow(0 8px 10px rgba(0,0,0,.25));
+  transform: rotateY(calc(var(--px, 0) * 16deg)) rotateX(calc(var(--py, 0) * -12deg)) scale(var(--sc, 1));
+  transition: transform .3s ease-out;
+}
+.stk.is-tilt svg { --sc: 1.05; transition: transform .08s linear; }
+.stk[data-id="day_one"] svg, .stk[data-id="first_pressing"] svg { filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(255,212,59,.22)); }
+.stk[data-id="numero_uno"] svg { filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)) drop-shadow(0 0 18px rgba(255,212,59,.35)); }
+.stk text { text-anchor: middle; dominant-baseline: central; }
+.stk .ta-s { text-anchor: start; }
+.t-mi { font-family: var(--f-display); }
+.t-dm { font-family: var(--f-body); }
+.t-vt { font-family: var(--f-lcd); }
+.t-pm { font-family: var(--f-marker); }
+
+.fx-sweep { animation: sweep 5.2s ease-in-out infinite; animation-delay: var(--d, 0s); transform: translateX(-300px); }
+@keyframes sweep { 0% { transform: translateX(-300px); } 55%, 100% { transform: translateX(300px); } }
+.fx-holo { animation: holo 7s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+@keyframes holo { from { transform: translateX(-130px); } to { transform: translateX(130px); } }
+.fx-ptr { transform: translateX(calc(var(--px, 0) * 110px)); transition: transform .3s ease-out; }
+.fx-osc, .fx-turn { transform-box: view-box; transform-origin: 0 0; }
+.fx-osc { animation: osc 6s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+@keyframes osc { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+.fx-turn { transform: rotate(calc(var(--px, 0) * 60deg)); transition: transform .3s ease-out; }
+.blink { animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.tw { animation: tw 1.9s ease-in-out infinite; }
+.tw-b { animation-delay: -.63s; }
+.tw-c { animation-delay: -1.26s; }
+@keyframes tw { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-sweep, .fx-holo, .fx-osc, .blink, .tw { animation: none; }
+  .fx-sweep { transform: translateX(-30px); }
+  .tw { opacity: .7; }
+  .stk svg, .fx-ptr, .fx-turn { transition: none; }
+}
+
+/* notes */
+.notes { display: grid; gap: 12px; max-width: 80ch; }
+.notes ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; color: var(--dim); font-size: 14px; }
+.notes b { color: var(--text); }
+.notes code { font-size: 16px; }
+
+:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* the 7-column table needs ~1100px; below that each row becomes a card */
+@media (max-width: 1080px) {
+  .tbl-wrap { overflow: visible; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table, tbody, tr, td, th { display: block; }
+  .tier-row th { padding: 26px 0 10px; }
+  .tier-meta { display: block; margin: 4px 0 0; }
+  tr.s-row {
+    display: grid;
+    grid-template-columns: 196px minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "vis name name" "vis rar rar" "vis fx fx" "drop freq chance";
+    column-gap: 18px;
+    row-gap: 8px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  tr.s-row td { border: 0; padding: 0; width: auto; min-width: 0; white-space: normal; }
+  .c-vis { grid-area: vis; align-self: start; }
+  .c-name { grid-area: name; }
+  .c-rar { grid-area: rar; }
+  .c-fx { grid-area: fx; }
+  .c-drop { grid-area: drop; }
+  .c-freq { grid-area: freq; align-self: end; }
+  .c-chance { grid-area: chance; align-self: end; }
+}
+@media (max-width: 760px) {
+  tr.s-row { grid-template-columns: 132px minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; }
+  .vis { width: 132px; }
+  .c-freq b, .c-chance b, .pct { font-size: 26px; }
+  .desc { font-size: 13px; }
+  .legend { grid-template-columns: minmax(0, 1fr); }
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .tile { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+  .tile dd { font-size: 32px; }
+}
+</style>
+
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="g-gloss" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="g-rainbow" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="#FF9EBB"/><stop offset="0.07" stop-color="#FFE885"/><stop offset="0.13" stop-color="#9CFFCE"/><stop offset="0.2" stop-color="#9ED8FF"/><stop offset="0.27" stop-color="#D4A8FF"/><stop offset="0.33" stop-color="#FF9EBB"/><stop offset="0.4" stop-color="#FFE885"/><stop offset="0.47" stop-color="#9CFFCE"/><stop offset="0.53" stop-color="#9ED8FF"/><stop offset="0.6" stop-color="#D4A8FF"/><stop offset="0.67" stop-color="#FF9EBB"/><stop offset="0.73" stop-color="#FFE885"/><stop offset="0.8" stop-color="#9CFFCE"/><stop offset="0.87" stop-color="#9ED8FF"/><stop offset="0.93" stop-color="#D4A8FF"/><stop offset="1" stop-color="#FF9EBB"/></linearGradient>
+  <linearGradient id="g-spectrum" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF2E5B"/><stop offset="0.09" stop-color="#FFB020"/><stop offset="0.18" stop-color="#FFF06A"/><stop offset="0.27" stop-color="#2EE07A"/><stop offset="0.36" stop-color="#2EA8FF"/><stop offset="0.45" stop-color="#8A5CFF"/><stop offset="0.55" stop-color="#FF2E5B"/><stop offset="0.64" stop-color="#FFB020"/><stop offset="0.73" stop-color="#FFF06A"/><stop offset="0.82" stop-color="#2EE07A"/><stop offset="0.91" stop-color="#2EA8FF"/><stop offset="1" stop-color="#8A5CFF"/></linearGradient>
+  <linearGradient id="g-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8C6A2E"/><stop offset=".28" stop-color="#F4DC97"/><stop offset=".48" stop-color="#A8823A"/><stop offset=".66" stop-color="#FFF1B8"/><stop offset=".84" stop-color="#B88922"/><stop offset="1" stop-color="#8C6A2E"/></linearGradient>
+  <pattern id="p-scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.6" fill="#000" opacity=".3"/></pattern>
+  <filter id="f-grain" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix type="saturate" values="0"/></filter>
+  <filter id="f-ink" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" seed="11" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.6 0 0 0 2.05" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>
+  <filter id="f-lcd" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="b"/><feFlood flood-color="#A8F07A" flood-opacity=".75"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="f-flock" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 -.24" result="s"/><feComposite in="s" in2="d" operator="in" result="s2"/><feMerge><feMergeNode in="d"/><feMergeNode in="s2"/></feMerge></filter>
+  <filter id="f-blur3" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="3"/></filter>
+  <filter id="f-blur6" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="6"/></filter>
+</defs></svg>
+
+<main class="page">
+  <header>
+    <p class="eyebrow"><svg viewBox="-8 -12 16 24" aria-hidden="true"><path d="M0.5,-11 H7.5 L2.5,-2.5 H7 L-4.5,11.5 L-1,1.5 H-6 Z" fill="#FFD43B"/></svg>MemeMasters · Stickers de case · Collection limitée · 23/11/2026</p>
+    <h1>Collection Founder</h1>
+    <p class="lead">Les 10 stickers des 4 premiers mois de l'app. <b>Day One est offert</b> à chaque compte créé pendant cette fenêtre, les <b>9 autres tombent dans les boosters</b>. À la fermeture, plus aucun ne tombe : ceux déjà collés sur une case restent la preuve d'avoir été là au début.</p>
+  </header>
+
+  <section class="pool" aria-labelledby="pool-title">
+    <div class="pool-head">
+      <h2 id="pool-title">Répartition des 9 stickers tirés</h2>
+      <p class="pool-cap">4,00&#8239;% par cassette au total. Barre à l'échelle ; Mythic élargi à 4&#8239;px pour rester visible.</p>
+    </div>
+    <div class="dist" role="img" aria-label="Common 2,55 %, Uncommon 0,9 %, Rare 0,35 %, Epic 0,14 %, Legendary 0,05 %, Mythic 0,01 %"><span class="seg" style="--tc:#9EA4B0;flex-grow:2.55" title="Common · 2,55 %"></span><span class="seg" style="--tc:#3FE08C;flex-grow:0.9" title="Uncommon · 0,9 %"></span><span class="seg" style="--tc:#4E8EFF;flex-grow:0.35" title="Rare · 0,35 %"></span><span class="seg" style="--tc:#B27AFF;flex-grow:0.14" title="Epic · 0,14 %"></span><span class="seg" style="--tc:#FFD43B;flex-grow:0.05" title="Legendary · 0,05 %"></span><span class="seg" style="--tc:#FF4D79;flex-grow:0.01" title="Mythic · 0,01 %"></span></div>
+    <ul class="legend"><li style="--tc:#9EA4B0"><span class="tier-dot"></span><b>Common</b><span class="lg-n">3 · 2,55&#8239;%</span><span class="lg-fx">Vinyle, Papier mat, Vinyle découpé</span></li><li style="--tc:#3FE08C"><span class="tier-dot"></span><b>Uncommon</b><span class="lg-n">2 · 0,90&#8239;%</span><span class="lg-fx">Rétroéclairé, Tampon encreur</span></li><li style="--tc:#4E8EFF"><span class="tier-dot"></span><b>Rare</b><span class="lg-n">1 · 0,35&#8239;%</span><span class="lg-fx">Flocage velours</span></li><li style="--tc:#B27AFF"><span class="tier-dot"></span><b>Epic</b><span class="lg-n">1 · 0,14&#8239;%</span><span class="lg-fx">Cire à cacheter</span></li><li style="--tc:#FFD43B"><span class="tier-dot"></span><b>Legendary</b><span class="lg-n">1 · 0,05&#8239;%</span><span class="lg-fx">Sillons irisés</span></li><li style="--tc:#FF4D79"><span class="tier-dot"></span><b>Mythic</b><span class="lg-n">1 · 0,01&#8239;%</span><span class="lg-fx">Or holo pailleté</span></li></ul>
+  </section>
+
+  <section class="pace" aria-labelledby="pace-title">
+    <div class="pace-head">
+      <h2 id="pace-title">Ce qu'un founder récupère en 4 mois</h2>
+      <fieldset class="seg-ctl"><legend class="defs">Rythme du joueur</legend><label class="seg-opt"><input type="radio" name="pace" id="pace-1" value="1"><span>1 booster / jour</span></label><label class="seg-opt"><input type="radio" name="pace" id="pace-3" value="3" checked><span>3 boosters / jour</span></label><label class="seg-opt"><input type="radio" name="pace" id="pace-6" value="6"><span>6 boosters / jour<small>recharge gratuite max</small></span></label></fieldset>
+    </div>
+    <dl class="tiles">
+      <div class="tile"><dt>Stickers Founder reçus</dt><dd id="st-exp">≈ 73</dd></div>
+      <div class="tile"><dt>Tout sauf Numero Uno</dt><dd id="st-nomyth">55&#8239;%</dd></div>
+      <div class="tile"><dt>Collection complète</dt><dd id="st-all">9,2&#8239;%</dd></div>
+    </dl>
+    <p class="pace-cap">Sur 122 jours, 5 cassettes par booster. Day One compté comme acquis. Les chances de la dernière colonne du tableau suivent ce réglage.</p>
+  </section>
+
+  <p class="hint">Survolez un sticker (ou glissez dessus au doigt) pour incliner la case et voir l'effet bouger.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th scope="col">Visuel</th><th scope="col">Sticker</th><th scope="col">Rareté</th><th scope="col">Effet</th><th scope="col">Taux / cassette</th><th scope="col">Fréquence ≈</th><th scope="col">Avant la fermeture</th></tr></thead>
+      <tbody><tr class="tier-row" style="--tc:#F2EEE2"><th colspan="7" scope="rowgroup"><span class="tier-dot"></span>Garanti<span class="tier-meta">1 sticker · hors tirage</span></th></tr><tr class="s-row" style="--tc:#F2EEE2">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="day_one"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Day One" style="--d:0s"><defs><mask id="m-day" maskUnits="userSpaceOnUse" x="-130" y="-100" width="260" height="200">
+        <rect x="-108" y="-40" width="216" height="80" rx="12" fill="none" stroke="#fff" stroke-width="5"/>
+        <path d="M0.5,-11 H7.5 L2.5,-2.5 H7 L-4.5,11.5 L-1,1.5 H-6 Z" transform="translate(-68,-10) scale(1.05)" fill="#fff"/>
+        <text class="t-mi ta-s" font-size="22" x="-52" y="-10" fill="#fff">DAY ONE</text>
+      </mask></defs>
+      <rect x="-108" y="-40" width="216" height="80" rx="12" fill="#141518"/>
+      <rect x="-108" y="-40" width="216" height="80" rx="12" fill="none" stroke="url(#g-gold)" stroke-width="5"/>
+      <path d="M0.5,-11 H7.5 L2.5,-2.5 H7 L-4.5,11.5 L-1,1.5 H-6 Z" transform="translate(-68,-10) scale(1.05)" fill="url(#g-gold)"/>
+      <text class="t-mi ta-s" font-size="22" x="-52" y="-10" fill="url(#g-gold)">DAY ONE</text>
+      <text class="t-dm" font-weight="700" font-size="15" y="16" fill="#F2EEE2">FOUNDER EDITION</text>
+      <g mask="url(#m-day)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity=".95" transform="skewX(-20)"/></g></g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Day One</div><div class="meta"><code>day_one</code><span class="st st-poc">Repris du code</span></div><p class="desc">Collé d'office sur la première cassette de chaque compte créé pendant la fenêtre.</p></td>
+      <td class="c-rar"><span class="pill">Garanti</span></td>
+      <td class="c-fx"><div class="fx-name">Dorure à chaud</div><div class="fx-desc">Feuille d'or, un reflet passe sur l'éclair et le texte.</div><div class="fx-code"><code>gold_foil</code></div></td>
+      <td class="c-drop"><div class="pct pct-word">Offert</div><div class="rate-sub">1re cassette du compte</div></td>
+      <td class="c-freq"><span class="freq-k">Reçu au</span><b class="b-word">1er booster</b></td>
+      <td class="c-chance"><span class="freq-k">Avant la fermeture</span><b>100&#8239;%</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#9EA4B0"><th colspan="7" scope="rowgroup"><span class="tier-dot"></span>Common<span class="tier-meta">3 stickers · 2,55&#8239;% par cassette</span></th></tr><tr class="s-row" style="--tc:#9EA4B0">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="first_comment"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker First!" style="--d:-0.83s"><path d="M-84,-54 H84 Q104,-54 104,-34 V8 Q104,28 84,28 H-30 L-64,58 L-58,28 H-84 Q-104,28 -104,8 V-34 Q-104,-54 -84,-54 Z" fill="#FFFFFF" stroke="#141518" stroke-width="5" stroke-linejoin="round"/>
+      <text class="t-pm" font-size="46" y="-16" fill="#E03131" transform="rotate(-4)">FIRST!</text>
+      <text class="t-dm" font-weight="700" font-size="11" letter-spacing="2.2" y="13" fill="#6B6E76">COMMENT #1 · 0:01</text>
+      <g transform="translate(94,-50)"><circle r="14" fill="#141518" stroke="#F2EEE2" stroke-width="2.5"/><path d="M0.5,-11 H7.5 L2.5,-2.5 H7 L-4.5,11.5 L-1,1.5 H-6 Z" transform="translate(0.4,0) scale(0.82)" fill="#FFD43B"/></g></svg></div></div></td>
+      <td class="c-name"><div class="nm">First!</div><div class="meta"><code>first_comment</code><span class="st st-new">Nouveau</span></div><p class="desc">Le premier commentaire sous la vidéo, posté à 0:01.</p></td>
+      <td class="c-rar"><span class="pill">Common</span></td>
+      <td class="c-fx"><div class="fx-name">Vinyle</div><div class="fx-desc">Vinyle imprimé, finition satinée.</div><div class="fx-code"><code>vinyl</code></div></td>
+      <td class="c-drop"><div class="pct">1,00&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:100%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>20</b></td>
+      <td class="c-chance"><span class="freq-k">Avant la fermeture</span><b class="ch" data-rate="1">&gt;&#8239;99&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#9EA4B0">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="early_bird"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Early Bird" style="--d:-1.66s"><defs><clipPath id="c-bird"><circle r="60"/></clipPath>
+        <linearGradient id="g-dawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6A2B"/><stop offset=".6" stop-color="#FFA94D"/><stop offset="1" stop-color="#FFD98A"/></linearGradient>
+        <path id="eb-bot" d="M-45,0 A45,45 0 0 0 45,0"/></defs>
+      <circle r="68" fill="#F2EEE2"/>
+      <g clip-path="url(#c-bird)">
+        <rect x="-60" y="-60" width="120" height="70" fill="url(#g-dawn)"/>
+        <g stroke="#FFF1B8" stroke-width="4" stroke-linecap="round" opacity=".85"><line x1="-33.83" y1="-4.31" x2="-52.62" y2="-11.15"/><line x1="-27.58" y1="-15.14" x2="-42.9" y2="-28"/><line x1="-18" y1="-23.18" x2="-28" y2="-40.5"/><line x1="-6.25" y1="-27.45" x2="-9.72" y2="-47.15"/><line x1="6.25" y1="-27.45" x2="9.72" y2="-47.15"/><line x1="18" y1="-23.18" x2="28" y2="-40.5"/><line x1="27.58" y1="-15.14" x2="42.9" y2="-28"/><line x1="33.83" y1="-4.31" x2="52.62" y2="-11.15"/></g>
+        <circle cy="8" r="30" fill="#FFF1B8"/>
+        <rect x="-60" y="8" width="120" height="52" fill="#141518"/>
+        <g fill="#141518">
+          <polygon points="-15,-8 -34,-16 -29,-1"/>
+          <ellipse cx="-2" cy="-6" rx="16" ry="11.5"/>
+          <circle cx="12" cy="-17" r="8.5"/>
+          <polygon points="19,-20 29,-16.5 19,-13"/>
+        </g>
+        <path d="M-6,5 V8 M2,5 V8" stroke="#141518" stroke-width="2.4"/>
+        <circle cx="14.5" cy="-19" r="1.8" fill="#F2EEE2"/>
+        <path d="M27,-16 q6,5 1,10 q-5,5 2,9" fill="none" stroke="#7A4A22" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain)" clip-path="url(#c-bird)" opacity="0.2" style="mix-blend-mode:multiply"/>
+      <circle r="60" fill="none" stroke="#141518" stroke-width="3"/>
+      <text class="t-mi" font-size="11" letter-spacing=".6" fill="#FFD43B"><textPath href="#eb-bot" startOffset="50%">EARLY BIRD</textPath></text>
+      <g transform="translate(50,-50)"><circle r="14" fill="#141518" stroke="#F2EEE2" stroke-width="2.5"/><path d="M0.5,-11 H7.5 L2.5,-2.5 H7 L-4.5,11.5 L-1,1.5 H-6 Z" transform="translate(0.4,0) scale(0.82)" fill="#FFD43B"/></g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Early Bird</div><div class="meta"><code>early_bird</code><span class="st st-new">Nouveau</span></div><p class="desc">L'oiseau du matin, une bande magnétique au bec.</p></td>
+      <td class="c-rar"><span class="pill">Common</span></td>
+      <td class="c-fx"><div class="fx-name">Papier mat</div><div class="fx-desc">Papier imprimé, grain visible.</div><div class="fx-code"><code>matte</code></div></td>
+      <td class="c-drop"><div class="pct">0,85&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:85%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>24</b></td>
+      <td class="c-chance"><span class="freq-k">Avant la fermeture</span><b class="ch" data-rate="0.85">&gt;&#8239;99&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#9EA4B0">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="grand_opening"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Grand Opening" style="--d:-2.49s"><g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="16" stroke-linejoin="round"><rect x="-108" y="-66" width="216" height="62" rx="6"/><path d="M-118,6 H-5 L-11,22 H-118 Z"/><path d="M5,6 H118 V22 H-1 Z"/><polygon points="-3,36 -18,2 -12,0 3,33"/><polygon points="3,36 18,2 12,0 -3,33"/><circle cx="-11" cy="47" r="9"/><circle cx="11" cy="47" r="9"/></g>
+      <rect x="-108" y="-66" width="216" height="62" rx="6" fill="#141518"/>
+      <rect x="-102" y="-60" width="204" height="50" rx="3" fill="none" stroke="#FFD43B" stroke-width="1.5"/>
+      <text class="t-dm" font-weight="700" font-size="12.5" letter-spacing="3.5" y="-47" fill="#FFD43B">★ GRAND ★</text>
+      <text class="t-mi" font-size="23" y="-24" fill="#F2EEE2">OPENING</text>
+      <path d="M-118,6 H-5 L-11,22 H-118 Z" fill="#E03131"/><path d="M5,6 H118 V22 H-1 Z" fill="#E03131"/>
+      <path d="M-118,18 H-9.5 L-11,22 H-118 Z" fill="#A61E1E"/><path d="M0.5,18 H118 V22 H-1 Z" fill="#A61E1E"/>
+      <g fill="#DCE3EE" stroke="#141518" stroke-width="2" stroke-linejoin="round"><polygon points="-3,36 -18,2 -12,0 3,33"/><polygon points="3,36 18,2 12,0 -3,33"/></g>
+      <path d="M-2,35 L-7,40 M2,35 L7,40" stroke="#141518" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="-11" cy="47" r="8" fill="none" stroke="#E03131" stroke-width="5"/>
+      <circle cx="11" cy="47" r="8" fill="none" stroke="#E03131" stroke-width="5"/>
+      <circle cy="34.5" r="2.6" fill="#141518"/>
+      <g transform="translate(102,-62)"><circle r="14" fill="#141518" stroke="#F2EEE2" stroke-width="2.5"/><path d="M0.5,-11 H7.5 L2.5,-2.5 H7 L-4.5,11.5 L-1,1.5 H-6 Z" transform="translate(0.4,0) scale(0.82)" fill="#FFD43B"/></g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Grand Opening</div><div class="meta"><code>grand_opening</code><span class="st st-new">Nouveau</span></div><p class="desc">Inauguration du vidéoclub, le ruban vient d'être coupé.</p></td>
+      <td class="c-rar"><span class="pill">Common</span></td>
+      <td class="c-fx"><div class="fx-name">Vinyle découpé</div><div class="fx-desc">Découpé à la forme, contour blanc.</div><div class="fx-code"><code>diecut</code></div></td>
+      <td class="c-drop"><div class="pct">0,70&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:70%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>29</b></td>
+      <td class="c-chance"><span class="freq-k">Avant la fermeture</span><b class="ch" data-rate="0.7">&gt;&#8239;99&#8239;%</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#3FE08C"><th colspan="7" scope="rowgroup"><span class="tier-dot"></span>Uncommon<span class="tier-meta">2 stickers · 0,90&#8239;% par cassette</span></th></tr><tr class="s-row" style="--tc:#3FE08C">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="beta_tester"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Beta Tester" style="--d:-3.32s"><defs><clipPath id="c-beta"><rect x="-112" y="-56" width="224" height="112" rx="8"/></clipPath></defs>
+      <rect x="-112" y="-56" width="224" height="112" rx="8" fill="#0A100A"/>
+      <rect x="-112" y="-56" width="224" height="22" fill="#F2EEE2" clip-path="url(#c-beta)"/>
+      <text class="t-dm ta-s" font-weight="700" font-size="10.5" letter-spacing="2" x="-100" y="-45" fill="#141518">BUILD 0.1 · BETA</text>
+      <g fill="none" stroke="#141518" stroke-width="1.6"><rect x="66" y="-49" width="8" height="8"/><rect x="80" y="-49" width="8" height="8"/><path d="M94,-49 l8,8 M102,-49 l-8,8"/></g>
+      <g filter="url(#f-lcd)">
+        <text class="t-vt ta-s" font-size="29" x="-100" y="-13" fill="#A8F07A">&gt; BETA_TESTER</text>
+        <text class="t-vt ta-s" font-size="21" x="-100" y="11" fill="#A8F07A">BUGS FOUND: 042</text>
+        <text class="t-vt ta-s" font-size="21" x="-100" y="33" fill="#A8F07A">&gt;</text>
+        <rect class="blink" x="-88" y="25" width="10" height="16" fill="#A8F07A"/>
+      </g>
+      <rect x="-112" y="-56" width="224" height="112" fill="url(#p-scan)" clip-path="url(#c-beta)"/>
+      <rect x="-112" y="-56" width="224" height="112" rx="8" fill="none" stroke="#F2EEE2" stroke-width="4"/>
+      <g transform="translate(96,40)"><circle r="14" fill="#141518" stroke="#F2EEE2" stroke-width="2.5"/><path d="M0.5,-11 H7.5 L2.5,-2.5 H7 L-4.5,11.5 L-1,1.5 H-6 Z" transform="translate(0.4,0) scale(0.82)" fill="#FFD43B"/></g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Beta Tester</div><div class="meta"><code>beta_tester</code><span class="st st-new">Nouveau</span></div><p class="desc">Terminal de la build 0.1, 42 bugs trouvés.</p></td>
+      <td class="c-rar"><span class="pill">Uncommon</span></td>
+      <td class="c-fx"><div class="fx-name">Rétroéclairé</div><div class="fx-desc">Écran vert lumineux, le curseur clignote.</div><div class="fx-code"><code>lcd</code></div></td>
+      <td class="c-drop"><div class="pct">0,50&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:50%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>40</b></td>
+      <td class="c-chance"><span class="freq-k">Avant la fermeture</span><b class="ch" data-rate="0.5">&gt;&#8239;99&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#3FE08C">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="first_in_line"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker First in Line" style="--d:-4.15s"><defs><clipPath id="c-tix"><path d="M-118,-46 H-76 A6,6 0 0 0 -64,-46 H118 V46 H-64 A6,6 0 0 0 -76,46 H-118 Z"/></clipPath></defs>
+      <path d="M-118,-46 H-76 A6,6 0 0 0 -64,-46 H118 V46 H-64 A6,6 0 0 0 -76,46 H-118 Z" fill="#F2EEE2"/>
+      <rect x="-118" y="-46" width="48" height="92" fill="#E03131" clip-path="url(#c-tix)"/>
+      <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain)" clip-path="url(#c-tix)" opacity="0.2" style="mix-blend-mode:multiply"/>
+      <line x1="-70" y1="-38" x2="-70" y2="38" stroke="#141518" stroke-width="2" stroke-dasharray="3 4"/>
+      <text class="t-dm" font-weight="700" font-size="11" letter-spacing="2.6" fill="#F2EEE2" transform="translate(-94,0) rotate(-90)">ADMIT ONE</text>
+      <text class="t-mi" font-size="24" x="27" y="-24" fill="#141518">FIRST</text>
+      <text class="t-mi" font-size="12.5" letter-spacing="2.5" x="27" y="-1" fill="#141518">IN LINE</text>
+      <g filter="url(#f-ink)" transform="translate(27,27) rotate(-7)">
+        <rect x="-54" y="-14" width="108" height="28" rx="2" fill="none" stroke="#C92A2A" stroke-width="3"/>
+        <text class="t-vt" font-size="27" fill="#C92A2A">N° 0001</text>
+      </g>
+      <path d="M-118,-46 H-76 A6,6 0 0 0 -64,-46 H118 V46 H-64 A6,6 0 0 0 -76,46 H-118 Z" fill="none" stroke="#141518" stroke-width="1.5" opacity=".3"/>
+      <g transform="translate(106,-44)"><circle r="14" fill="#141518" stroke="#F2EEE2" stroke-width="2.5"/><path d="M0.5,-11 H7.5 L2.5,-2.5 H7 L-4.5,11.5 L-1,1.5 H-6 Z" transform="translate(0.4,0) scale(0.82)" fill="#FFD43B"/></g></svg></div></div></td>
+      <td class="c-name"><div class="nm">First in Line</div><div class="meta"><code>first_in_line</code><span class="st st-new">Nouveau</span></div><p class="desc">Ticket d'entrée tamponné N° 0001.</p></td>
+      <td class="c-rar"><span class="pill">Uncommon</span></td>
+      <td class="c-fx"><div class="fx-name">Tampon encreur</div><div class="fx-desc">Encre irrégulière, le papier perce dans les manques.</div><div class="fx-code"><code>stamp</code></div></td>
+      <td class="c-drop"><div class="pct">0,40&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:40%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>50</b></td>
+      <td class="c-chance"><span class="freq-k">Avant la fermeture</span><b class="ch" data-rate="0.4">&gt;&#8239;99&#8239;%</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#4E8EFF"><th colspan="7" scope="rowgroup"><span class="tier-dot"></span>Rare<span class="tier-meta">1 sticker · 0,35&#8239;% par cassette</span></th></tr><tr class="s-row" style="--tc:#4E8EFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="og"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker OG" style="--d:-4.98s"><defs><clipPath id="c-og"><text class="t-mi" font-size="94" y="-10" >OG</text></clipPath>
+        <radialGradient id="g-velvet" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".55"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient></defs>
+      <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="20" stroke-linejoin="round"><text class="t-mi" font-size="94" y="-10" >OG</text><rect x="-76" y="34" width="152" height="26" rx="13"/></g>
+      <text class="t-mi" font-size="94" y="-10" fill="none" stroke="url(#g-gold)" stroke-width="7" stroke-linejoin="round">OG</text>
+      <text class="t-mi" font-size="94" y="-10" fill="#17161B" filter="url(#f-flock)">OG</text>
+      <g clip-path="url(#c-og)" style="mix-blend-mode:screen"><g class="fx-ptr"><ellipse cx="-24" cy="-30" rx="78" ry="30" fill="url(#g-velvet)" opacity=".6"/></g></g>
+      <rect x="-76" y="34" width="152" height="26" rx="13" fill="#141518" stroke="url(#g-gold)" stroke-width="2"/>
+      <path d="M0.5,-11 H7.5 L2.5,-2.5 H7 L-4.5,11.5 L-1,1.5 H-6 Z" transform="translate(-56,47) scale(0.55)" fill="#FFD43B"/>
+      <text class="t-dm" font-weight="700" font-size="11" letter-spacing="2.4" x="7" y="47" fill="#FFD43B">SINCE DAY ONE</text></svg></div></div></td>
+      <td class="c-name"><div class="nm">OG</div><div class="meta"><code>og</code><span class="st st-new">Nouveau</span></div><p class="desc">Lettres en velours cerclées d'or, « since day one ».</p></td>
+      <td class="c-rar"><span class="pill">Rare</span></td>
+      <td class="c-fx"><div class="fx-name">Flocage velours</div><div class="fx-desc">Lettres en velours noir, un reflet doux suit l'inclinaison.</div><div class="fx-code"><code>flock</code><span class="st st-fx">Effet à créer</span></div></td>
+      <td class="c-drop"><div class="pct">0,35&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:35%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>58</b></td>
+      <td class="c-chance"><span class="freq-k">Avant la fermeture</span><b class="ch" data-rate="0.35">&gt;&#8239;99&#8239;%</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#B27AFF"><th colspan="7" scope="rowgroup"><span class="tier-dot"></span>Epic<span class="tier-meta">1 sticker · 0,14&#8239;% par cassette</span></th></tr><tr class="s-row" style="--tc:#B27AFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="founders_seal"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Founders Seal" style="--d:-0.81s"><defs><clipPath id="c-seal"><path d="M61.69,0 L62.23,3.26 L61.4,6.45 L59.54,9.43 L57.48,12.22 L56.06,15.02 L55.58,18.06 L55.62,21.35 L55.37,24.65 L54.12,27.58 L51.75,29.88 L48.69,31.62 L45.58,33.12 L42.87,34.71 L40.63,36.58 L38.79,38.79 L37.41,41.55 L36.36,44.9 L34.91,48.05 L32.56,50.13 L29.83,51.67 L27.31,53.6 L24.77,55.63 L21.83,56.87 L18.54,57.06 L15.2,56.74 L12.07,56.79 L9.14,57.74 L6.25,59.43 L3.2,61.14 L0,62.01 L-3.23,61.66 L-6.33,60.27 L-9.25,58.43 L-12.04,56.63 L-14.73,54.98 L-17.32,53.3 L-19.75,51.46 L-22.16,49.76 L-24.95,48.97 L-28.65,49.63 L-33.21,51.14 L-37.61,51.76 L-40.65,50.2 L-42.11,46.76 L-42.68,42.68 L-43.22,38.91 L-44.3,35.87 L-46.26,33.61 L-49.05,31.85 L-52.18,30.13 L-54.96,28 L-56.88,25.32 L-57.89,22.22 L-58.33,18.95 L-58.54,15.68 L-58.58,12.45 L-58.22,9.22 L-57.23,6.01 L-55.74,2.92 L-54.31,0 L-53.61,-2.81 L-53.96,-5.67 L-55.04,-8.72 L-55.99,-11.9 L-55.99,-15 L-54.75,-17.79 L-52.67,-20.22 L-50.61,-22.53 L-49.24,-25.09 L-48.71,-28.12 L-48.6,-31.56 L-48.26,-35.07 L-47.29,-38.29 L-45.65,-41.11 L-43.61,-43.61 L-41.39,-45.97 L-38.98,-48.14 L-36.2,-49.82 L-32.93,-50.71 L-29.31,-50.77 L-25.71,-50.46 L-22.48,-50.5 L-19.75,-51.45 L-17.31,-53.27 L-14.82,-55.31 L-12.05,-56.68 L-9,-56.83 L-5.88,-55.93 L-2.87,-54.7 L0,-53.99 L2.84,-54.19 L5.79,-55.09 L8.89,-56.14 L12.08,-56.84 L15.29,-57.07 L18.53,-57.04 L21.86,-56.95 L25.23,-56.68 L28.44,-55.82 L31.16,-53.97 L33.19,-51.11 L34.69,-47.75 L36.11,-44.6 L37.99,-42.19 L40.51,-40.51 L43.38,-39.06 L45.95,-37.21 L47.61,-34.59 L48.24,-31.33 L48.28,-27.87 L48.4,-24.66 L49.09,-21.86 L50.4,-19.35 L52,-16.89 L53.51,-14.34 L54.89,-11.67 L56.36,-8.93 L58.14,-6.11 L60.1,-3.15 Z"/></clipPath>
+        <path id="fs-top" d="M-33,0 A33,33 0 0 1 33,0"/>
+        <radialGradient id="g-wax" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#E8474C"/><stop offset=".5" stop-color="#B5161D"/><stop offset="1" stop-color="#7A0B10"/></radialGradient>
+        <linearGradient id="g-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F06A6E"/><stop offset=".5" stop-color="#B5161D"/><stop offset="1" stop-color="#5E070B"/></linearGradient></defs>
+      <g transform="translate(0,-12)">
+        <g fill="#141518" stroke="url(#g-gold)" stroke-width="2" stroke-linejoin="round">
+          <path d="M-30,24 L-8,32 L-30,96 L-40,84 L-54,90 Z"/>
+          <path d="M30,24 L8,32 L30,96 L40,84 L54,90 Z"/>
+        </g>
+        <path d="M61.69,0 L62.23,3.26 L61.4,6.45 L59.54,9.43 L57.48,12.22 L56.06,15.02 L55.58,18.06 L55.62,21.35 L55.37,24.65 L54.12,27.58 L51.75,29.88 L48.69,31.62 L45.58,33.12 L42.87,34.71 L40.63,36.58 L38.79,38.79 L37.41,41.55 L36.36,44.9 L34.91,48.05 L32.56,50.13 L29.83,51.67 L27.31,53.6 L24.77,55.63 L21.83,56.87 L18.54,57.06 L15.2,56.74 L12.07,56.79 L9.14,57.74 L6.25,59.43 L3.2,61.14 L0,62.01 L-3.23,61.66 L-6.33,60.27 L-9.25,58.43 L-12.04,56.63 L-14.73,54.98 L-17.32,53.3 L-19.75,51.46 L-22.16,49.76 L-24.95,48.97 L-28.65,49.63 L-33.21,51.14 L-37.61,51.76 L-40.65,50.2 L-42.11,46.76 L-42.68,42.68 L-43.22,38.91 L-44.3,35.87 L-46.26,33.61 L-49.05,31.85 L-52.18,30.13 L-54.96,28 L-56.88,25.32 L-57.89,22.22 L-58.33,18.95 L-58.54,15.68 L-58.58,12.45 L-58.22,9.22 L-57.23,6.01 L-55.74,2.92 L-54.31,0 L-53.61,-2.81 L-53.96,-5.67 L-55.04,-8.72 L-55.99,-11.9 L-55.99,-15 L-54.75,-17.79 L-52.67,-20.22 L-50.61,-22.53 L-49.24,-25.09 L-48.71,-28.12 L-48.6,-31.56 L-48.26,-35.07 L-47.29,-38.29 L-45.65,-41.11 L-43.61,-43.61 L-41.39,-45.97 L-38.98,-48.14 L-36.2,-49.82 L-32.93,-50.71 L-29.31,-50.77 L-25.71,-50.46 L-22.48,-50.5 L-19.75,-51.45 L-17.31,-53.27 L-14.82,-55.31 L-12.05,-56.68 L-9,-56.83 L-5.88,-55.93 L-2.87,-54.7 L0,-53.99 L2.84,-54.19 L5.79,-55.09 L8.89,-56.14 L12.08,-56.84 L15.29,-57.07 L18.53,-57.04 L21.86,-56.95 L25.23,-56.68 L28.44,-55.82 L31.16,-53.97 L33.19,-51.11 L34.69,-47.75 L36.11,-44.6 L37.99,-42.19 L40.51,-40.51 L43.38,-39.06 L45.95,-37.21 L47.61,-34.59 L48.24,-31.33 L48.28,-27.87 L48.4,-24.66 L49.09,-21.86 L50.4,-19.35 L52,-16.89 L53.51,-14.34 L54.89,-11.67 L56.36,-8.93 L58.14,-6.11 L60.1,-3.15 Z" fill="url(#g-wax)"/>
+        <circle r="45" fill="#A9161C"/>
+        <circle r="45" fill="none" stroke="url(#g-rim)" stroke-width="3"/>
+        <g transform="translate(1.1,1.3)" fill="#5E080C"><text class="t-dm" font-weight="700" font-size="9.5" letter-spacing="3"><textPath href="#fs-top" startOffset="50%">FOUNDERS</textPath></text>
+        <text class="t-mi" font-size="30" y="-2">F</text><ellipse cx="-14.5" cy="25.11" rx="5.4" ry="2.4" transform="rotate(238 -14.5 25.11)"/><ellipse cx="-19.78" cy="21.21" rx="5.4" ry="2.4" transform="rotate(251 -19.78 21.21)"/><ellipse cx="-24.04" cy="16.22" rx="5.4" ry="2.4" transform="rotate(264 -24.04 16.22)"/><ellipse cx="-27.07" cy="10.39" rx="5.4" ry="2.4" transform="rotate(277 -27.07 10.39)"/><ellipse cx="-28.72" cy="4.04" rx="5.4" ry="2.4" transform="rotate(290 -28.72 4.04)"/><ellipse cx="14.5" cy="25.11" rx="5.4" ry="2.4" transform="rotate(122 14.5 25.11)"/><ellipse cx="19.78" cy="21.21" rx="5.4" ry="2.4" transform="rotate(109 19.78 21.21)"/><ellipse cx="24.04" cy="16.22" rx="5.4" ry="2.4" transform="rotate(96 24.04 16.22)"/><ellipse cx="27.07" cy="10.39" rx="5.4" ry="2.4" transform="rotate(83 27.07 10.39)"/><ellipse cx="28.72" cy="4.04" rx="5.4" ry="2.4" transform="rotate(70 28.72 4.04)"/>
+        <path d="M0.5,-11 H7.5 L2.5,-2.5 H7 L-4.5,11.5 L-1,1.5 H-6 Z" transform="translate(0.6,23) scale(.6)"/></g>
+        <g transform="translate(-.8,-.9)" fill="#F47A7E" opacity=".7"><text class="t-dm" font-weight="700" font-size="9.5" letter-spacing="3"><textPath href="#fs-top" startOffset="50%">FOUNDERS</textPath></text>
+        <text class="t-mi" font-size="30" y="-2">F</text><ellipse cx="-14.5" cy="25.11" rx="5.4" ry="2.4" transform="rotate(238 -14.5 25.11)"/><ellipse cx="-19.78" cy="21.21" rx="5.4" ry="2.4" transform="rotate(251 -19.78 21.21)"/><ellipse cx="-24.04" cy="16.22" rx="5.4" ry="2.4" transform="rotate(264 -24.04 16.22)"/><ellipse cx="-27.07" cy="10.39" rx="5.4" ry="2.4" transform="rotate(277 -27.07 10.39)"/><ellipse cx="-28.72" cy="4.04" rx="5.4" ry="2.4" transform="rotate(290 -28.72 4.04)"/><ellipse cx="14.5" cy="25.11" rx="5.4" ry="2.4" transform="rotate(122 14.5 25.11)"/><ellipse cx="19.78" cy="21.21" rx="5.4" ry="2.4" transform="rotate(109 19.78 21.21)"/><ellipse cx="24.04" cy="16.22" rx="5.4" ry="2.4" transform="rotate(96 24.04 16.22)"/><ellipse cx="27.07" cy="10.39" rx="5.4" ry="2.4" transform="rotate(83 27.07 10.39)"/><ellipse cx="28.72" cy="4.04" rx="5.4" ry="2.4" transform="rotate(70 28.72 4.04)"/>
+        <path d="M0.5,-11 H7.5 L2.5,-2.5 H7 L-4.5,11.5 L-1,1.5 H-6 Z" transform="translate(0.6,23) scale(.6)"/></g>
+        <g fill="#A9161C"><text class="t-dm" font-weight="700" font-size="9.5" letter-spacing="3"><textPath href="#fs-top" startOffset="50%">FOUNDERS</textPath></text>
+        <text class="t-mi" font-size="30" y="-2">F</text><ellipse cx="-14.5" cy="25.11" rx="5.4" ry="2.4" transform="rotate(238 -14.5 25.11)"/><ellipse cx="-19.78" cy="21.21" rx="5.4" ry="2.4" transform="rotate(251 -19.78 21.21)"/><ellipse cx="-24.04" cy="16.22" rx="5.4" ry="2.4" transform="rotate(264 -24.04 16.22)"/><ellipse cx="-27.07" cy="10.39" rx="5.4" ry="2.4" transform="rotate(277 -27.07 10.39)"/><ellipse cx="-28.72" cy="4.04" rx="5.4" ry="2.4" transform="rotate(290 -28.72 4.04)"/><ellipse cx="14.5" cy="25.11" rx="5.4" ry="2.4" transform="rotate(122 14.5 25.11)"/><ellipse cx="19.78" cy="21.21" rx="5.4" ry="2.4" transform="rotate(109 19.78 21.21)"/><ellipse cx="24.04" cy="16.22" rx="5.4" ry="2.4" transform="rotate(96 24.04 16.22)"/><ellipse cx="27.07" cy="10.39" rx="5.4" ry="2.4" transform="rotate(83 27.07 10.39)"/><ellipse cx="28.72" cy="4.04" rx="5.4" ry="2.4" transform="rotate(70 28.72 4.04)"/>
+        <path d="M0.5,-11 H7.5 L2.5,-2.5 H7 L-4.5,11.5 L-1,1.5 H-6 Z" transform="translate(0.6,23) scale(.6)"/></g>
+        <ellipse cx="-26" cy="-38" rx="15" ry="5.5" fill="#FFFFFF" opacity=".4" transform="rotate(-32 -26 -38)" filter="url(#f-blur3)"/>
+        <g clip-path="url(#c-seal)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity="0.4" transform="skewX(-20)"/></g></g>
+      </g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Founders Seal</div><div class="meta"><code>founders_seal</code><span class="st st-new">Nouveau</span></div><p class="desc">Sceau de cire rouge du club des fondateurs, sur deux rubans.</p></td>
+      <td class="c-rar"><span class="pill">Epic</span></td>
+      <td class="c-fx"><div class="fx-name">Cire à cacheter</div><div class="fx-desc">Cire brillante, motif pressé en relief dans la masse.</div><div class="fx-code"><code>wax</code><span class="st st-fx">Effet à créer</span></div></td>
+      <td class="c-drop"><div class="pct">0,14&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:14%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>143</b></td>
+      <td class="c-chance"><span class="freq-k">Avant la fermeture</span><b class="ch" data-rate="0.14">92&#8239;%</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#FFD43B"><th colspan="7" scope="rowgroup"><span class="tier-dot"></span>Legendary<span class="tier-meta">1 sticker · 0,05&#8239;% par cassette</span></th></tr><tr class="s-row" style="--tc:#FFD43B">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="first_pressing"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker First Pressing" style="--d:-1.64s"><defs><mask id="m-groove" maskUnits="userSpaceOnUse" x="-130" y="-100" width="260" height="200"><circle r="72" fill="#fff"/><circle r="34" fill="#000"/></mask></defs>
+      <circle r="74" fill="url(#g-gold)"/>
+      <g fill="none" stroke-width=".8"><circle r="36" stroke="#5E4209" stroke-opacity="0.32"/><circle r="38.3" stroke="#FFF1B8" stroke-opacity="0.22"/><circle r="40.6" stroke="#5E4209" stroke-opacity="0.32"/><circle r="42.9" stroke="#FFF1B8" stroke-opacity="0.22"/><circle r="45.2" stroke="#5E4209" stroke-opacity="0.32"/><circle r="47.5" stroke="#FFF1B8" stroke-opacity="0.22"/><circle r="49.8" stroke="#5E4209" stroke-opacity="0.32"/><circle r="52.1" stroke="#FFF1B8" stroke-opacity="0.22"/><circle r="54.4" stroke="#5E4209" stroke-opacity="0.32"/><circle r="56.7" stroke="#FFF1B8" stroke-opacity="0.22"/><circle r="59" stroke="#5E4209" stroke-opacity="0.32"/><circle r="61.3" stroke="#FFF1B8" stroke-opacity="0.22"/><circle r="63.6" stroke="#5E4209" stroke-opacity="0.32"/><circle r="65.9" stroke="#FFF1B8" stroke-opacity="0.22"/><circle r="68.2" stroke="#5E4209" stroke-opacity="0.32"/><circle r="70.5" stroke="#FFF1B8" stroke-opacity="0.22"/></g>
+      <g mask="url(#m-groove)" style="mix-blend-mode:overlay"><g class="fx-osc"><g class="fx-turn"><path d="M0,0 L-96,-30 L-96,30 Z M0,0 L96,-30 L96,30 Z" fill="url(#g-spectrum)" filter="url(#f-blur6)" opacity="0.95"/></g></g></g>
+      <g mask="url(#m-groove)" style="mix-blend-mode:screen"><g class="fx-osc"><g class="fx-turn"><path d="M0,0 L-96,-5 L-96,5 Z M0,0 L96,-5 L96,5 Z" fill="#FFFFFF" filter="url(#f-blur3)" opacity="0.65"/></g></g></g>
+      <circle r="74" fill="none" stroke="#5E4209" stroke-width="2"/>
+      <circle r="72.5" fill="none" stroke="#FFF1B8" stroke-width="1" opacity=".6"/>
+      <circle r="33" fill="#141518"/>
+      <circle r="33" fill="none" stroke="url(#g-gold)" stroke-width="2"/>
+      <text class="t-mi" font-size="16" y="-14" fill="url(#g-gold)">1ST</text>
+      <circle r="3" fill="#000000" stroke="#FFD43B" stroke-width=".8"/>
+      <text class="t-dm" font-weight="700" font-size="8" letter-spacing="1.6" y="12" fill="#F2EEE2">PRESSING</text>
+      <path d="M0.5,-11 H7.5 L2.5,-2.5 H7 L-4.5,11.5 L-1,1.5 H-6 Z" transform="translate(0.6,24) scale(0.42)" fill="#FFD43B"/></svg></div></div></td>
+      <td class="c-name"><div class="nm">First Pressing</div><div class="meta"><code>first_pressing</code><span class="st st-new">Nouveau</span></div><p class="desc">Disque d'or du premier pressage.</p></td>
+      <td class="c-rar"><span class="pill">Legendary</span></td>
+      <td class="c-fx"><div class="fx-name">Sillons irisés</div><div class="fx-desc">Un reflet arc-en-ciel tourne dans les sillons selon l'angle.</div><div class="fx-code"><code>grooves</code><span class="st st-fx">Effet à créer</span></div></td>
+      <td class="c-drop"><div class="pct">0,05&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:5%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>400</b></td>
+      <td class="c-chance"><span class="freq-k">Avant la fermeture</span><b class="ch" data-rate="0.05">60&#8239;%</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#FF4D79"><th colspan="7" scope="rowgroup"><span class="tier-dot"></span>Mythic<span class="tier-meta">1 sticker · 0,01&#8239;% par cassette</span></th></tr><tr class="s-row" style="--tc:#FF4D79">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="numero_uno"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Numero Uno" style="--d:-2.47s"><defs><clipPath id="c-uno"><rect x="-34" y="-84" width="32" height="88" rx="16"/>
+        <rect x="-46" y="-22" width="92" height="74" rx="24"/>
+        <rect x="-60" y="2" width="44" height="22" rx="11" transform="rotate(-18 -38 13)"/>
+        <rect x="-38" y="44" width="76" height="32" rx="5"/></clipPath></defs>
+      <g transform="rotate(-7) translate(4,-2)">
+        <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="22" stroke-linejoin="round"><rect x="-34" y="-84" width="32" height="88" rx="16"/>
+        <rect x="-46" y="-22" width="92" height="74" rx="24"/>
+        <rect x="-60" y="2" width="44" height="22" rx="11" transform="rotate(-18 -38 13)"/>
+        <rect x="-38" y="44" width="76" height="32" rx="5"/></g>
+        <g fill="#5E4209" stroke="#5E4209" stroke-width="7" stroke-linejoin="round"><rect x="-34" y="-84" width="32" height="88" rx="16"/>
+        <rect x="-46" y="-22" width="92" height="74" rx="24"/>
+        <rect x="-60" y="2" width="44" height="22" rx="11" transform="rotate(-18 -38 13)"/>
+        <rect x="-38" y="44" width="76" height="32" rx="5"/></g>
+        <rect x="-72" y="-92" width="134" height="174" fill="url(#g-gold)" clip-path="url(#c-uno)"/>
+        <rect x="-38" y="52" width="76" height="4" fill="#141518"/>
+        <g clip-path="url(#c-uno)" style="mix-blend-mode:multiply" opacity="0.45"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-160" width="800" height="320" fill="url(#g-rainbow)"/></g></g></g>
+        <!-- clip on each animated group: Chrome lets a composited opacity animation escape an ancestor's clip-path -->
+        <g class="tw tw-a" clip-path="url(#c-uno)"><circle cx="-56.65" cy="18.24" r="0.85" fill="#FFFFFF"/><circle cx="-32.51" cy="53.46" r="1.84" fill="#FFFFFF"/><circle cx="43.65" cy="-33.73" r="1.47" fill="#FFE885"/><circle cx="-4.88" cy="6.61" r="2.02" fill="#FFE885"/><circle cx="-26.75" cy="62.21" r="1.51" fill="#9CFFCE"/><circle cx="19.1" cy="-45.04" r="2.07" fill="#FFE885"/><circle cx="-29.77" cy="-56.37" r="0.75" fill="#FF9EBB"/><circle cx="-14.05" cy="40.58" r="1.6" fill="#FFFFFF"/><circle cx="11.76" cy="-10.19" r="0.97" fill="#FF9EBB"/><circle cx="-58.73" cy="33.98" r="0.84" fill="#FFFFFF"/><circle cx="-48.59" cy="-82.27" r="1.37" fill="#FFE885"/><circle cx="-35.8" cy="15.05" r="1.12" fill="#FFE885"/><circle cx="-34.19" cy="27.94" r="1.94" fill="#FFFFFF"/><circle cx="-28.7" cy="24.03" r="1.31" fill="#FFFFFF"/><circle cx="-9.33" cy="-19.44" r="1.24" fill="#FF9EBB"/><circle cx="-60.28" cy="-37.63" r="0.78" fill="#FFF1B8"/><circle cx="16.2" cy="61.16" r="2.19" fill="#FFFFFF"/><circle cx="-0.15" cy="63.76" r="1.27" fill="#9CFFCE"/><circle cx="31.88" cy="-23.25" r="1.86" fill="#FFFFFF"/><circle cx="-42.74" cy="15.02" r="1.75" fill="#FFE885"/><circle cx="-49.37" cy="-18.31" r="1.15" fill="#9CFFCE"/><circle cx="4.05" cy="-72.99" r="1.28" fill="#FFFFFF"/><circle cx="-47.62" cy="13.6" r="1.51" fill="#FFF1B8"/><circle cx="-20.39" cy="-44.37" r="0.8" fill="#9ED8FF"/><circle cx="36.91" cy="39.38" r="2.1" fill="#FFF1B8"/><circle cx="40.64" cy="12.73" r="0.87" fill="#9CFFCE"/><circle cx="-3.82" cy="11.06" r="1.9" fill="#FFE885"/><circle cx="-9.28" cy="47.03" r="1.46" fill="#9ED8FF"/><circle cx="26" cy="71.78" r="0.81" fill="#9ED8FF"/><circle cx="19.07" cy="-64.94" r="2.13" fill="#FFE885"/><circle cx="-2.98" cy="51.72" r="1.27" fill="#9ED8FF"/><circle cx="-11.17" cy="-57.86" r="1.2" fill="#FFF1B8"/><circle cx="25.21" cy="14.06" r="1.21" fill="#9ED8FF"/><circle cx="24.64" cy="-6.72" r="1.43" fill="#FF9EBB"/><circle cx="31.54" cy="-69.14" r="1.13" fill="#FFFFFF"/><circle cx="-20.4" cy="-5.89" r="1.08" fill="#FFE885"/><circle cx="-58.73" cy="-70.94" r="1.03" fill="#FFE885"/><path d="M-20,-66 L-18.32,-61.68 L-14,-60 L-18.32,-58.32 L-20,-54 L-21.68,-58.32 L-26,-60 L-21.68,-61.68 Z" fill="#FFFFFF"/><path d="M30,25 L31.4,28.6 L35,30 L31.4,31.4 L30,35 L28.6,31.4 L25,30 L28.6,28.6 Z" fill="#FFFFFF"/></g>
+        <g class="tw tw-b" clip-path="url(#c-uno)"><circle cx="-14.38" cy="-0.13" r="0.77" fill="#FFE885"/><circle cx="-39.81" cy="16.22" r="1.95" fill="#FFFFFF"/><circle cx="13" cy="57.57" r="0.98" fill="#FFFFFF"/><circle cx="-30.9" cy="-6.38" r="0.93" fill="#FFF1B8"/><circle cx="36.03" cy="-3.68" r="1.07" fill="#9CFFCE"/><circle cx="1.02" cy="-55.8" r="0.82" fill="#9CFFCE"/><circle cx="46.86" cy="-84.42" r="2.17" fill="#FF9EBB"/><circle cx="22.35" cy="18.23" r="0.95" fill="#9CFFCE"/><circle cx="-29.4" cy="-77.07" r="1.29" fill="#FF9EBB"/><circle cx="15.74" cy="-51.64" r="0.89" fill="#FFFFFF"/><circle cx="46.74" cy="-14.96" r="1.66" fill="#FF9EBB"/><circle cx="-6.37" cy="-54.49" r="1.65" fill="#FFF1B8"/><circle cx="-20.17" cy="28.58" r="1.03" fill="#FFFFFF"/><circle cx="-8.87" cy="-75.16" r="1.33" fill="#9CFFCE"/><circle cx="-60.39" cy="-28.83" r="1.42" fill="#FFFFFF"/><circle cx="38.39" cy="-58.34" r="1.74" fill="#FFE885"/><circle cx="0.43" cy="2.33" r="1.4" fill="#9CFFCE"/><circle cx="2.16" cy="-82.6" r="2.04" fill="#FF9EBB"/><circle cx="0.16" cy="-5.63" r="0.76" fill="#FFF1B8"/><circle cx="-43.12" cy="-64.48" r="1.75" fill="#FF9EBB"/><circle cx="38.37" cy="-36.62" r="1.2" fill="#FFF1B8"/><circle cx="-14.91" cy="-12.52" r="1.34" fill="#FFFFFF"/><circle cx="-36.07" cy="-19.85" r="1.49" fill="#FFFFFF"/><circle cx="-42.79" cy="-31.38" r="1.69" fill="#FFFFFF"/><circle cx="-57.98" cy="11.1" r="2.05" fill="#FFF1B8"/><circle cx="-49.33" cy="-75.83" r="1.09" fill="#FFFFFF"/><circle cx="10.43" cy="9.21" r="1.07" fill="#FFE885"/><circle cx="-11.5" cy="65.12" r="1.69" fill="#FFFFFF"/><circle cx="-54.68" cy="-65" r="1.55" fill="#9ED8FF"/><circle cx="-22.81" cy="-85.79" r="1.38" fill="#FF9EBB"/><circle cx="-13.72" cy="27.4" r="0.8" fill="#9CFFCE"/><circle cx="-46" cy="-58.16" r="1.2" fill="#FFE885"/><circle cx="0.85" cy="44.76" r="1.45" fill="#FFFFFF"/><circle cx="-16.37" cy="-67.98" r="1.17" fill="#9CFFCE"/><circle cx="-51.68" cy="35.73" r="1.93" fill="#FFFFFF"/><circle cx="34.23" cy="-1.73" r="1.11" fill="#FFFFFF"/><circle cx="-7.02" cy="-79.78" r="0.82" fill="#9ED8FF"/><path d="M24,-17 L25.96,-11.96 L31,-10 L25.96,-8.04 L24,-3 L22.04,-8.04 L17,-10 L22.04,-11.96 Z" fill="#FFFFFF"/><path d="M-30,36 L-28.88,38.88 L-26,40 L-28.88,41.12 L-30,44 L-31.12,41.12 L-34,40 L-31.12,38.88 Z" fill="#FFFFFF"/></g>
+        <g class="tw tw-c" clip-path="url(#c-uno)"><circle cx="6.14" cy="-67.03" r="2.03" fill="#9CFFCE"/><circle cx="-4.65" cy="-30.62" r="1.32" fill="#FFFFFF"/><circle cx="44.63" cy="-73.92" r="1.01" fill="#FFFFFF"/><circle cx="-55.1" cy="-41.05" r="1.09" fill="#FFFFFF"/><circle cx="0.2" cy="-9.23" r="1.25" fill="#FFE885"/><circle cx="-17.64" cy="50.95" r="1.13" fill="#9ED8FF"/><circle cx="15.6" cy="66.77" r="1.88" fill="#FF9EBB"/><circle cx="-20.81" cy="33.48" r="0.72" fill="#FFE885"/><circle cx="-15.96" cy="-69.19" r="1.79" fill="#FFFFFF"/><circle cx="-3.59" cy="73.4" r="1.18" fill="#FFFFFF"/><circle cx="9.66" cy="62.62" r="1.7" fill="#FFFFFF"/><circle cx="-7.85" cy="-12.71" r="1.05" fill="#FF9EBB"/><circle cx="-32.74" cy="40.84" r="2.16" fill="#FFF1B8"/><circle cx="-51.37" cy="42.35" r="2.16" fill="#FFFFFF"/><circle cx="31.51" cy="68.97" r="1.99" fill="#FFE885"/><circle cx="-21.48" cy="-72.66" r="1.25" fill="#FFF1B8"/><circle cx="-24.53" cy="31.29" r="1.77" fill="#9CFFCE"/><circle cx="-29.33" cy="53.55" r="1.51" fill="#FFF1B8"/><circle cx="-11.55" cy="-81.19" r="1.71" fill="#FFF1B8"/><circle cx="-14.84" cy="65.71" r="2.07" fill="#FFFFFF"/><circle cx="43.39" cy="25.22" r="1.56" fill="#9CFFCE"/><circle cx="-32.16" cy="2.93" r="1.54" fill="#9ED8FF"/><circle cx="13.44" cy="-47.21" r="0.94" fill="#FFE885"/><circle cx="-5.86" cy="-50.34" r="1.95" fill="#FF9EBB"/><circle cx="-11.96" cy="-51.64" r="1.68" fill="#FFE885"/><circle cx="-57.73" cy="-63.42" r="1.15" fill="#FFE885"/><circle cx="18.28" cy="-70.78" r="1.57" fill="#FF9EBB"/><circle cx="25.87" cy="-68.4" r="0.74" fill="#FF9EBB"/><circle cx="-48.24" cy="39.11" r="2.15" fill="#FFFFFF"/><circle cx="-14.04" cy="-79.26" r="0.91" fill="#FF9EBB"/><circle cx="16.7" cy="14.07" r="1.9" fill="#FFFFFF"/><circle cx="22.26" cy="-80.9" r="1.8" fill="#FFFFFF"/><circle cx="-44.55" cy="-81.5" r="1.96" fill="#FF9EBB"/><circle cx="-56.03" cy="71.79" r="0.77" fill="#FFFFFF"/><circle cx="7.49" cy="10.96" r="1.8" fill="#FFFFFF"/><circle cx="-50.2" cy="44.88" r="2.2" fill="#FFE885"/><path d="M-12,-35 L-10.6,-31.4 L-7,-30 L-10.6,-28.6 L-12,-25 L-13.4,-28.6 L-17,-30 L-13.4,-31.4 Z" fill="#FFFFFF"/><path d="M36,4 L37.12,6.88 L40,8 L37.12,9.12 L36,12 L34.88,9.12 L32,8 L34.88,6.88 Z" fill="#FFFFFF"/></g>
+        <g clip-path="url(#c-uno)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity="0.7" transform="skewX(-20)"/></g></g>
+        <text class="t-mi" font-size="34" x="3" y="13" fill="#141518" stroke="#141518" stroke-width="6" stroke-linejoin="round">#1</text>
+        <text class="t-mi" font-size="34" x="3" y="13" fill="#E03131">#1</text>
+      </g>
+      <path d="M-112,50 H112 L101,64 L112,78 H-112 L-101,64 Z" fill="#141518" stroke="#FFD43B" stroke-width="2" stroke-linejoin="round"/>
+      <text class="t-mi" font-size="13" letter-spacing="1.6" y="64" fill="#FFD43B">NUMERO UNO</text>
+      <g transform="translate(-90,-60)"><circle r="14" fill="#141518" stroke="#F2EEE2" stroke-width="2.5"/><path d="M0.5,-11 H7.5 L2.5,-2.5 H7 L-4.5,11.5 L-1,1.5 H-6 Z" transform="translate(0.4,0) scale(0.82)" fill="#FFD43B"/></g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Numero Uno</div><div class="meta"><code>numero_uno</code><span class="st st-new">Nouveau</span></div><p class="desc">La main en mousse #1 des tribunes, en or.</p></td>
+      <td class="c-rar"><span class="pill">Mythic</span></td>
+      <td class="c-fx"><div class="fx-name">Or holo pailleté</div><div class="fx-desc">Mousse dorée, holographique et pailletée.</div><div class="fx-code"><code>holo_glitter</code></div></td>
+      <td class="c-drop"><div class="pct">0,01&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:1%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>2&#8239;000</b></td>
+      <td class="c-chance"><span class="freq-k">Avant la fermeture</span><b class="ch" data-rate="0.01">17&#8239;%</b></td>
+    </tr></tbody>
+    </table>
+  </div>
+
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Règles proposées et branchement</h2>
+    <ul>
+      <li><b>Fenêtre</b> : 4 mois à partir du lancement (122 jours). Les 9 stickers tirés se branchent comme des saisonniers : lignes <code>seasonal</code> de la table <code>stickers</code>, avec <code>starts_at</code> et <code>ends_at</code> sur la fenêtre. Le tirage indépendant sur chaque cassette existe déjà.</li>
+      <li><b>Day One</b> : le sticker conditionnel <code>day_one</code> (condition <code>day_one_founder</code>) existe déjà, inactif. Reste à coder la condition proposée : la première cassette d'un compte créé pendant la fenêtre. Son éclair est redessiné en vecteur ; le code utilise l'emoji ⚡.</li>
+      <li><b>Taux</b> : même échelle que la collection permanente (Mythic à 0,01&#8239;%, comme Master Tape). Le pool Founder pèse 4,00&#8239;% par cassette contre 10&#8239;% pour la permanente : pendant la fenêtre, environ 2 stickers tirés sur 7 sont Founder.</li>
+      <li><b>Calcul des chances</b> : tirages indépendants sur chaque cassette. Le plafond de 3 stickers par case ne change rien en pratique : moins d'une case sur 10&#8239;000 recevrait un 4e sticker.</li>
+      <li><b>Effets</b> : 7 existent déjà dans le shader 3D (<code>vinyl</code>, <code>matte</code>, <code>diecut</code>, <code>lcd</code>, <code>stamp</code>, <code>gold_foil</code>, <code>holo_glitter</code>). 3 sont à créer : <code>flock</code>, <code>wax</code>, <code>grooves</code>.</li>
+      <li><b>Signature</b> : chaque sticker porte l'éclair doré de Day One, pour reconnaître la collection d'un coup d'œil sur une case.</li>
+      <li><b>À valider</b> : taux, durée et condition de Day One avec le game design ; les 9 tracés et les 3 nouveaux effets avec la scène 3D.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(() => {
+  const DAYS = 122, CPB = 5;
+  const RATES = [{"r":1,"m":false},{"r":0.85,"m":false},{"r":0.7,"m":false},{"r":0.5,"m":false},{"r":0.4,"m":false},{"r":0.35,"m":false},{"r":0.14,"m":false},{"r":0.05,"m":false},{"r":0.01,"m":true}];
+  const nb = '\u202f';
+  const fmt = (p) => p >= 0.995 ? '>' + nb + '99' + nb + '%' : p < 0.1 ? (p * 100).toFixed(1).replace('.', ',') + nb + '%' : Math.round(p * 100) + nb + '%';
+  const pw = (r, pace) => 1 - Math.pow(1 - r / 100, CPB * pace * DAYS);
+  const apply = (pace) => {
+    document.querySelectorAll('.ch').forEach((el) => { el.textContent = fmt(pw(parseFloat(el.dataset.rate), pace)); });
+    const total = RATES.reduce((a, x) => a + x.r, 0);
+    const noM = RATES.filter((x) => !x.m).reduce((a, x) => a * pw(x.r, pace), 1);
+    const all = RATES.reduce((a, x) => a * pw(x.r, pace), 1);
+    document.getElementById('st-exp').textContent = '≈ ' + Math.round(total / 100 * CPB * pace * DAYS);
+    document.getElementById('st-nomyth').textContent = fmt(noM);
+    document.getElementById('st-all').textContent = fmt(all);
+  };
+  document.querySelectorAll('input[name="pace"]').forEach((el) => el.addEventListener('change', () => apply(Number(el.value))));
+  const checked = document.querySelector('input[name="pace"]:checked');
+  if (checked) apply(Number(checked.value));
+
+  document.querySelectorAll('.stk').forEach((el) => {
+    const set = (e) => {
+      const r = el.getBoundingClientRect();
+      const px = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      const py = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      el.style.setProperty('--px', px.toFixed(3));
+      el.style.setProperty('--py', py.toFixed(3));
+      el.classList.add('is-tilt');
+    };
+    const reset = () => {
+      el.style.setProperty('--px', '0');
+      el.style.setProperty('--py', '0');
+      el.classList.remove('is-tilt');
+    };
+    el.addEventListener('pointermove', set);
+    el.addEventListener('pointerdown', set);
+    el.addEventListener('pointerleave', reset);
+    el.addEventListener('pointercancel', reset);
+  });
+})();
+</script>
