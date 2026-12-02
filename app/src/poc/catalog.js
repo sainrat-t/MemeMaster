@@ -22,7 +22,7 @@ export const RARITIES = {
     metallic: false,
     transparent: false,
     opacity: 1.0,
-    recycleBase: 10,
+    recycleBase: 5,
   },
   uncommon: {
     id: 'uncommon',
@@ -36,7 +36,7 @@ export const RARITIES = {
     metallic: false,
     transparent: true,
     opacity: 0.88,
-    recycleBase: 25,
+    recycleBase: 10,
   },
   rare: {
     id: 'rare',
@@ -50,7 +50,7 @@ export const RARITIES = {
     metallic: false,
     transparent: true,
     opacity: 0.9,
-    recycleBase: 60,
+    recycleBase: 25,
   },
   epic: {
     id: 'epic',
@@ -64,7 +64,7 @@ export const RARITIES = {
     metallic: false,
     transparent: true,
     opacity: 0.9,
-    recycleBase: 150,
+    recycleBase: 50,
   },
   legendary: {
     id: 'legendary',
@@ -78,7 +78,7 @@ export const RARITIES = {
     metallic: true,
     transparent: false,
     opacity: 1.0,
-    recycleBase: 400,
+    recycleBase: 125,
   },
   mythic: {
     id: 'mythic',
@@ -92,7 +92,7 @@ export const RARITIES = {
     metallic: false,
     transparent: true,
     opacity: 0.92,
-    recycleBase: 1000,
+    recycleBase: 500,
   },
   iconic: {
     id: 'iconic',
@@ -107,7 +107,7 @@ export const RARITIES = {
     pearlGold: true,
     transparent: false,
     opacity: 1.0,
-    recycleBase: 2500,
+    recycleBase: 1250,
   },
 };
 

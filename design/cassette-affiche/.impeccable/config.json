@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "design/cassette-affiche/index.html"
+        ],
+        "createdAt": "2026-12-01T22:39:16.610Z",
+        "reason": "Claude: remaining small text is inside the cassette/spine mocks, drawn at the real scale of the 3D textures and the app's 50x170 px spine to judge legibility honestly; board chrome raised to 11px"
+      },
+      {
+        "rule": "wide-tracking",
+        "value": "*",
+        "files": [
+          "design/cassette-affiche/index.html"
+        ],
+        "createdAt": "2026-12-01T22:39:16.658Z",
+        "reason": "Claude: tracking only on short uppercase Michroma labels reproducing the cassette textures and app chrome"
+      }
+    ]
+  }
+}

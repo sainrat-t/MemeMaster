@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { TriangleAlert } from 'lucide-react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/api';
 import { normalizeRarity } from '../api/cardMapper';
@@ -17,6 +18,8 @@ import {
   rarityBg,
 } from '../components/ui';
 import { useApp } from '../context/AppContext';
+import { trackEvent } from '../utils/analytics';
+import { getLastCopyBoxWarnings } from '../utils/boxSetGuard';
 import {
   LOW_TIME_S,
   PickTape,
@@ -153,7 +156,9 @@ export function SwapReceivedPage() {
   const isNewForMe = Boolean(isOpen && theirs && inventory.length > 0 && !ownedVideos.has(theirs.video_id));
   const onWishlist = Boolean(theirs && wishlist.some((w) => w.video_id === theirs.video_id));
 
-  const picked = isOpen ? eligible.find((g) => g.card.id === selectedId)?.card || null : null;
+  const pickedGroup = isOpen ? eligible.find((g) => g.card.id === selectedId) || null : null;
+  const picked = pickedGroup?.card || null;
+  const boxWarnings = getLastCopyBoxWarnings(picked, pickedGroup?.copies ?? 1);
   const given =
     picked ||
     (isMine ? trade.recipient_card || inventory.find((c) => c.id === trade.recipient_card_id) || null : null);
@@ -172,8 +177,31 @@ export function SwapReceivedPage() {
   const hasDuplicates = eligible.some((g) => g.copies > 1);
   const lean = Boolean(given) && (isOpen || waiting);
 
+  const emitBoxWarnChoice = (choice: 'confirmed' | 'cancelled') => {
+    if (!picked || boxWarnings.length === 0) return;
+    for (const bw of boxWarnings) {
+      const props = {
+        choice,
+        context: 'trade',
+        slug: bw.slug,
+        position: bw.position,
+        video_id: picked.video_id,
+      };
+      trackEvent('box_last_copy_warning', props);
+      api.trackBoxEvent('box_last_copy_warning', bw.slug, props);
+    }
+  };
+
+  const handlePickEligible = (nextId: string) => {
+    if (nextId !== selectedId && boxWarnings.length > 0) {
+      emitBoxWarnChoice('cancelled');
+    }
+    setSelectedId(nextId);
+  };
+
   const handlePropose = async () => {
     if (!picked) return;
+    emitBoxWarnChoice('confirmed');
     setBusy(true);
     try {
       await api.proposeTrade(trade.share_code, picked.id);
@@ -234,6 +262,9 @@ export function SwapReceivedPage() {
             )}
             {isNewForMe && <span className={st.newTag}>NEW FOR YOU</span>}
           </div>
+          {theirs?.is_lost_media && (theirs.copies_left ?? theirs.short.copies_left) != null && (
+            <span className={st.sideNote}>{theirs.copies_left ?? theirs.short.copies_left} COPIES LEFT</span>
+          )}
           {onWishlist && <span className={st.sideNote}>On your wishlist</span>}
         </div>
 
@@ -257,6 +288,9 @@ export function SwapReceivedPage() {
               </span>
             )}
           </div>
+          {given?.is_lost_media && (given.copies_left ?? given.short.copies_left) != null && (
+            <span className={st.sideNote}>{given.copies_left ?? given.short.copies_left} COPIES LEFT</span>
+          )}
         </div>
       </section>
 
@@ -275,7 +309,7 @@ export function SwapReceivedPage() {
                 compact
                 asRadio
                 selected={g.card.id === selectedId}
-                onPick={() => setSelectedId(g.card.id)}
+                onPick={() => handlePickEligible(g.card.id)}
               />
             ))}
           </div>
@@ -325,6 +359,17 @@ export function SwapReceivedPage() {
         </div>
       )}
 
+      {isOpen && boxWarnings.length > 0 && (
+        <div role="note" className={st.boxWarn}>
+          <TriangleAlert size={16} strokeWidth={2.2} className={st.boxWarnIcon} aria-hidden="true" />
+          <div className={st.boxWarnLines}>
+            {boxWarnings.map((bw) => (
+              <span key={`${bw.slug}-${bw.position}`}>{bw.line}</span>
+            ))}
+          </div>
+        </div>
+      )}
+
       {isOpen && <p className={st.note}>{who ? `${who} confirms last.` : 'They confirm last.'}</p>}
 
       {!isOpen && (
@@ -360,7 +405,15 @@ export function SwapReceivedPage() {
         )}
         {isOpen && (
           <div className={st.keys}>
-            <Key variant="dark" size="lg" className={st.decline} onClick={() => navigate('/swap')}>
+            <Key
+              variant="dark"
+              size="lg"
+              className={st.decline}
+              onClick={() => {
+                emitBoxWarnChoice('cancelled');
+                navigate('/swap');
+              }}
+            >
               DECLINE
             </Key>
             <Key

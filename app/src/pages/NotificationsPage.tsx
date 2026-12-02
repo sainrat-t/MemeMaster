@@ -22,6 +22,11 @@ const KIND: Record<Kind, { label: string; tone: string; icon: string }> = {
     tone: s.toneEvent,
     icon: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z',
   },
+  box_complete: {
+    label: 'BOX SET',
+    tone: s.toneEvent,
+    icon: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z',
+  },
   system: { label: 'SYSTEM', tone: s.toneClub, icon: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 7.5v.5' },
 };
 

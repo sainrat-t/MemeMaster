@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cassettes illustrées</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Michroma&family=Permanent+Marker&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Exploration 25/11/2026 — miniatures sur la cassette.
+   Images chargées en direct depuis i.ytimg.com (rien n'est stocké).
+   Seule vraie vidéo du repo : RhDK9qe1TWs. */
+:root {
+  --bg: #141518; --panel: #1d1f24; --line: rgba(255,255,255,.12);
+  --text: #f2eee2; --muted: #a9a59b;
+  --rec: #ff453a; --yellow: #ffd43b; --paper: #f2eee2; --ink: #1d3ba8;
+  --ok: #7bd88f; --warn: #ffd43b; --no: #ff6b5e;
+  --rarity-uncommon-bg: linear-gradient(90deg, #1a8f52 0%, #24b46a 45%, #1a8f52 100%);
+  --rarity-common-bg: linear-gradient(90deg, #6f737b 0%, #8a8e96 45%, #6f737b 100%);
+  --rarity-rare-bg: linear-gradient(90deg, #2c5bc9 0%, #3d7bff 45%, #2c5bc9 100%);
+  --rarity-epic-bg: linear-gradient(90deg, #6e3fcb 0%, #9b5cff 45%, #6e3fcb 100%);
+  --rarity-legendary-bg: linear-gradient(90deg, #8c6a2e 0%, #f4dc97 45%, #a8823a 70%, #e9cb7e 100%);
+  --rarity-mythic-bg: linear-gradient(90deg, #a31036 0%, #ff2e5b 45%, #ff6b9d 75%, #c9184a 100%);
+  --font-display: 'Michroma', sans-serif; --font-lcd: 'VT323', monospace;
+  --font-sans: 'DM Sans', system-ui, sans-serif; --font-marker: 'Permanent Marker', cursive;
+
+  --vid: 'RhDK9qe1TWs';
+  --hq: url('https://i.ytimg.com/vi/RhDK9qe1TWs/hqdefault.jpg');      /* officiel API, 480×360, bords floutés */
+  --oar: url('https://i.ytimg.com/vi/RhDK9qe1TWs/oardefault.jpg');    /* non documenté, 1080×1920 vertical */
+  --f0: url('https://i.ytimg.com/vi/RhDK9qe1TWs/frame0.jpg');         /* non documenté, 1re image */
+  --f1: url('https://i.ytimg.com/vi/RhDK9qe1TWs/hq1.jpg');            /* non documenté, ~25 % */
+  --f2: url('https://i.ytimg.com/vi/RhDK9qe1TWs/hq2.jpg');            /* ~50 % */
+  --f3: url('https://i.ytimg.com/vi/RhDK9qe1TWs/hq3.jpg');            /* ~75 % */
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 15px; line-height: 1.5; }
+main { max-width: 1120px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-family: var(--font-display); font-size: 20px; letter-spacing: .06em; margin: 0 0 6px; }
+h2 { font-family: var(--font-display); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--yellow); margin: 48px 0 6px; }
+.lead { color: var(--muted); max-width: 70ch; margin: 0; }
+.sub { color: var(--muted); font-size: 13px; margin: 0 0 18px; max-width: 75ch; }
+
+/* ---------- Cassette (copie du composant CassetteFace) ---------- */
+.face {
+  position: relative; width: 100%; aspect-ratio: 100/140; border-radius: 6px; overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.3), 0 10px 18px rgba(0,0,0,.45);
+  container-type: inline-size; cursor: pointer; isolation: isolate;
+}
+.face > *, .pic, .flip, .glitch, .snow, .tint, .rim { position: absolute; }
+.label { left: 6%; right: 6%; top: 6%; height: 42%; border-radius: 2px; padding: 5% 6%; background: var(--paper);
+  display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; z-index: 3; }
+.title { font-family: var(--font-marker); font-size: max(8px, 10.5cqi); line-height: 1.05; color: var(--ink);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.creator { font-size: max(7px, 7.5cqi); font-weight: 700; color: #33363d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.window { left: 14%; right: 14%; top: 54%; height: 20%; border-radius: 3px; background: #0b1129;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.8); display: flex; align-items: center; justify-content: space-around; z-index: 3; overflow: hidden; }
+.reel { width: 26%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--paper) 0 22%, #3a2a1e 26% 100%); position: relative; z-index: 2; }
+.foot { left: 8%; right: 8%; bottom: 5%; display: flex; align-items: center; justify-content: space-between;
+  font-family: var(--font-display); font-size: max(6px, 6.5cqi); letter-spacing: .1em; text-transform: uppercase; color: #141518; z-index: 3; }
+.tab { width: 10%; height: 4px; border-radius: 1px; background: #6e6b65; }
+.tab.new { background: var(--rec); }
+.epic .foot { color: #fff; }
+
+/* Image : recadrage central 9:16 d'une miniature 4:3 (hqdefault et hq1-3).
+   La bande nette fait 42,2 % de la largeur → background-size 237 %. */
+.pic { inset: 0; background-repeat: no-repeat; background-position: center; background-size: 237% auto; }
+.pic.vertical { background-size: cover; background-position: center 30%; }
+
+/* --- B. Étiquette photo --- */
+.v-label .label { padding: 0; justify-content: flex-end; background: var(--paper); }
+.v-label .label .pic { inset: 0 0 34% 0; }
+.v-label .label .strip { position: relative; padding: 4% 6% 5%; display: flex; flex-direction: column; gap: 1px; }
+.v-label .title { -webkit-line-clamp: 1; font-size: max(8px, 9.5cqi); }
+
+/* --- C. Coque fumée : l'image est « dans » la coque, teintée par la rareté --- */
+.v-shell .pic { z-index: 0; }
+.v-shell .tint { inset: 0; z-index: 1; background: var(--r); opacity: .5; mix-blend-mode: hard-light; }
+.v-shell .rim { inset: 0; z-index: 2; border-radius: 6px; box-shadow: inset 0 0 0 4cqi var(--rc), inset 0 0 0 calc(4cqi + 1px) rgba(255,255,255,.35); pointer-events: none; }
+.v-shell .label { top: auto; bottom: 13%; height: auto; padding: 4% 6%; gap: 2px; }
+.v-shell .title { -webkit-line-clamp: 1; font-size: max(8px, 9.5cqi); }
+.v-shell .window { display: none; }
+.v-shell .foot { bottom: 3.5%; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.v-shell .hubs { left: 18%; right: 18%; top: 34%; height: 18%; display: flex; justify-content: space-between; z-index: 2; }
+.v-shell .hubs span { height: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(242,238,226,.92) 0 20%, rgba(20,21,24,.0) 23% 58%, rgba(242,238,226,.55) 60% 64%, transparent 66%); }
+
+/* --- D. Fenêtre écran --- */
+.v-window .window { justify-content: center; background: #000; }
+.v-window .window .pic { inset: 0; background-size: 100% auto; background-position: center 35%; z-index: 0; }
+.v-window .window .pic.hq { background-size: 237% auto; }
+.v-window .window::after { content: ''; position: absolute; inset: 0; z-index: 1;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,.28) 0 1px, transparent 1px 3px); }
+.v-window .window .reel { display: none; }
+.lcd { position: absolute; left: 5%; top: 6%; z-index: 2; font-family: var(--font-lcd); font-size: max(9px, 9cqi); color: #fff; text-shadow: 0 0 4px rgba(0,0,0,.8); line-height: 1; }
+.lcd::before { content: '▶ '; }
+
+/* --- E. Boucle flipbook : 4 images qui s'enchaînent avec un « tracking » --- */
+.flip { inset: 0; }
+.flip .pic { opacity: 0; }
+.flip .pic.on { opacity: 1; }
+.glitch { inset: 0; z-index: 1; pointer-events: none; opacity: 0;
+  background: linear-gradient(to bottom, transparent 0 40%, rgba(255,255,255,.35) 41%, rgba(255,255,255,.08) 46%, transparent 47%),
+              repeating-linear-gradient(to bottom, rgba(0,0,0,.25) 0 1px, transparent 1px 3px); }
+.flip.tick .glitch { animation: track .22s steps(3) 1; }
+.flip.tick .pic.on { animation: jitter .22s steps(3) 1; }
+@keyframes track { 0% { opacity: 1; transform: translateY(-30%); } 100% { opacity: 0; transform: translateY(40%); } }
+@keyframes jitter { 0% { transform: translateX(3%); filter: saturate(1.6) contrast(1.2); } 50% { transform: translateX(-2%); } 100% { transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .flip.tick .glitch, .flip.tick .pic.on { animation: none; } }
+
+/* États */
+.unseen .pic { filter: blur(6px) grayscale(.6) brightness(.8); transform: scale(1.1); }
+.unseen .snow { inset: 0; z-index: 1; opacity: .35; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); mix-blend-mode: screen; }
+.erased .pic, .erased .tint { display: none; }
+.erased { background: #2a2b2f !important; }
+.erased .snow { inset: 0; z-index: 0; opacity: .6; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); filter: grayscale(1); }
+.stamp { left: 50%; top: 40%; z-index: 4; padding: 3px 7px; border: 2px solid #d62828; border-radius: 3px; color: #d62828; background: rgba(20,21,24,.5);
+  font-family: var(--font-display); font-size: max(8px, 9.5cqi); letter-spacing: .14em; transform: translate(-50%,-50%) rotate(-15deg); }
+
+/* ---------- Mise en page ---------- */
+.row { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 20px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.card .face { max-width: 170px; margin: 0 auto; }
+.card h3 { margin: 0; font-size: 14px; font-weight: 700; }
+.card p { margin: 0; font-size: 13px; color: var(--muted); }
+.tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; border: 1px solid currentColor; margin-right: 4px; white-space: nowrap; }
+.tag.ok { color: var(--ok); } .tag.warn { color: var(--warn); } .tag.no { color: var(--no); }
+
+.phone { width: 375px; max-width: 100%; background: #0f1013; border: 1px solid var(--line); border-radius: 22px; padding: 18px 16px; }
+.phone .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.phone .cap { font-family: var(--font-display); font-size: 10px; letter-spacing: .12em; color: var(--muted); margin: 0 0 12px; }
+.pair { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+.legend { flex: 1 1 280px; font-size: 13px; color: var(--muted); }
+.legend li { margin-bottom: 6px; }
+.legend b { color: var(--text); }
+
+.focus { display: flex; gap: 28px; flex-wrap: wrap; align-items: center; }
+.focus figure { margin: 0; }
+.focus .face { width: 260px; max-width: 100%; }
+figcaption { margin-top: 10px; font-size: 13px; color: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-display); font-size: 10px; letter-spacing: .1em; color: var(--muted); font-weight: 400; }
+td:first-child { color: var(--text); font-weight: 600; width: 30%; }
+code { font-family: var(--font-lcd); font-size: 15px; color: var(--yellow); }
+
+
+/* ---------- Dos de la cassette (repris de la texture 3D : écran 9:16, slider REC/SAVE, bande titre) ---------- */
+.flipper { perspective: 900px; width: 100%; aspect-ratio: 100/140; cursor: pointer; }
+.flipper .inner { position: relative; width: 100%; height: 100%; transition: transform .55s cubic-bezier(.3,.7,.2,1); transform-style: preserve-3d; }
+.flipper.back .inner { transform: rotateY(180deg); }
+.flipper .face { position: absolute; inset: 0; backface-visibility: hidden; }
+.flipper .rear { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) { .flipper .inner { transition: none; } }
+.rear .slider { left: 34%; right: 34%; top: 4%; height: 5%; border-radius: 3px; background: rgba(0,0,0,.35); z-index: 3; }
+.rear .slider::before { content: ''; position: absolute; left: 6%; top: 15%; bottom: 15%; width: 42%; border-radius: 2px; background: var(--paper); }
+.rear .slider::after { content: 'REC'; position: absolute; right: 8%; top: 50%; transform: translateY(-50%); font-family: var(--font-display); font-size: max(5px, 4.5cqi); color: var(--paper); letter-spacing: .08em; }
+.rear .screen { left: 6%; right: 6%; top: 12%; bottom: 13%; background: #07080a; border: 2px solid #2b2e36; border-radius: 2px; overflow: hidden; z-index: 2; }
+.rear .screen::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); z-index: 2; pointer-events: none; }
+.rear .screen .pic { inset: 0; }
+.rear .osd { position: absolute; left: 5%; top: 3%; z-index: 3; font-family: var(--font-lcd); font-size: max(9px, 10cqi); color: #fff; text-shadow: 0 0 4px rgba(0,0,0,.9); line-height: 1; }
+.rear .osd.r { left: auto; right: 5%; }
+.rear .strip { left: 6%; right: 6%; bottom: 4%; height: 7%; background: var(--paper); border-radius: 2px; z-index: 3; display: flex; align-items: center; padding: 0 5%;
+  font-family: var(--font-marker); font-size: max(7px, 7.5cqi); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rear.today .screen { display: flex; align-items: center; justify-content: center; }
+.rear.today .screen span { font-family: var(--font-lcd); font-size: max(9px, 10cqi); color: rgba(244,241,208,.36); }
+.rear.erased-r .screen { background: linear-gradient(#2447d8, #1834a8); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.rear.erased-r .screen span { font-family: var(--font-lcd); font-size: max(10px, 12cqi); color: var(--paper); position: relative; z-index: 3; }
+
+/* G. Transparence : l'image du dos se devine à travers la coque */
+.v-ghost .pic { z-index: 0; opacity: .5; mix-blend-mode: luminosity; filter: contrast(1.1); }
+.v-ghost .label, .v-ghost .window, .v-ghost .foot { z-index: 3; }
+.v-ghost .window { background: rgba(11,17,41,.45); }
+
+.toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin: 0 0 12px; }
+.toggle button { all: unset; cursor: pointer; padding: 5px 12px; font-family: var(--font-display); font-size: 9px; letter-spacing: .12em; color: var(--muted); }
+.toggle button[aria-pressed="true"] { background: var(--yellow); color: #141518; }
+.toggle button:focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; }
+.row3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 20px; }
+@media (max-width: 900px) { .row3 { grid-template-columns: 1fr; } }
+
+
+/* ---------- Caddy : maquette du survol 3D (tranches + une cassette qui sort) ---------- */
+.caddy { position: relative; width: 420px; max-width: 100%; background: #0f1013; border: 1px solid var(--line); border-radius: 18px; padding: 18px 16px 14px; }
+.caddy .cap { font-family: var(--font-display); font-size: 10px; letter-spacing: .12em; color: var(--muted); margin: 0 0 12px; }
+.bay { display: flex; gap: 3px; align-items: flex-end; padding: 14px 10px 10px; border-radius: 8px; background: #1a2340; box-shadow: inset 0 6px 14px rgba(0,0,0,.5); margin-top: 230px; overflow: visible; }
+.cspine { all: unset; position: relative; flex: none; width: 34px; height: 140px; border-radius: 3px 3px 1px 1px; cursor: pointer;
+  background: linear-gradient(90deg, rgba(255,255,255,.2), var(--rc) 25% 75%, rgba(0,0,0,.25)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); transition: opacity .2s, transform .2s; }
+.cspine:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.cspine.active { opacity: .15; transform: translateY(6px); }
+.cs-cap { position: absolute; top: 6px; left: 0; right: 0; text-align: center; font-family: var(--font-lcd); font-size: 12px; color: #fff; }
+.cs-title { position: absolute; left: 5px; right: 5px; top: 24px; bottom: 22px; background: var(--paper); border-radius: 2px; writing-mode: vertical-rl; transform: rotate(180deg);
+  font-family: var(--font-marker); font-size: 11px; color: var(--ink); display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-code { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; font-family: var(--font-display); font-size: 8px; color: #fff; }
+.cs-slot { flex: none; width: 40px; height: 140px; border: 1.5px dashed rgba(255,255,255,.25); border-radius: 3px; display: flex; align-items: center; justify-content: center; font-family: var(--font-lcd); font-size: 16px; color: var(--muted); }
+.peek { position: absolute; bottom: 150px; width: 150px; margin-left: -75px; pointer-events: none; opacity: 0; transition: opacity .15s; perspective: 700px; z-index: 5; }
+.peek.on { opacity: 1; }
+.peek-obj { position: relative; width: 150px; aspect-ratio: 228/346; transition: transform .35s cubic-bezier(.3,.7,.2,1); --T: 34px; }
+.peek-obj .inner { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(90deg); transition: transform .28s cubic-bezier(.3,.7,.2,1); }
+.peek-obj .face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 4px; cursor: default; }
+.peek-obj .front { transform: translateZ(calc(var(--T) / 2)); background: linear-gradient(90deg, var(--rc), color-mix(in srgb, var(--rc), #fff 25%) 45%, var(--rc)); }
+.peek-obj .jcard { transform: rotateY(180deg) translateZ(calc(var(--T) / 2)); background: var(--paper); padding: 7%; display: flex; flex-direction: column; gap: 6px; color: #141518; box-shadow: inset 0 0 0 3px var(--rc); }
+.peek-obj .edge.l { position: absolute; top: 0; height: 100%; width: var(--T); left: calc(var(--T) / -2); transform: rotateY(-90deg); background: linear-gradient(90deg, rgba(255,255,255,.2), var(--rc) 25% 75%, rgba(0,0,0,.25)); border-radius: 3px; }
+.peek-obj .edge.l .cs-title { top: 14%; bottom: 12%; }
+.peek-obj .jcard > * { position: relative; }
+.jc-photo { position: relative; height: 46%; border-radius: 2px; overflow: hidden; background: #000; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.jc-photo .pic { position: absolute; inset: 0; background-size: 237% auto; background-position: center 30%; filter: saturate(.9) contrast(1.05); }
+.jc-title { font-family: var(--font-marker); font-size: 11px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jc-rows { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.jc-rows div { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(14,16,20,.2); padding-bottom: 1px; }
+.jc-rows dt { font-family: var(--font-display); font-size: 6.5px; letter-spacing: .06em; align-self: center; }
+.jc-rows dd { margin: 0; font-weight: 700; font-size: 10px; }
+.jc-hand { margin-top: auto; font-family: var(--font-marker); font-size: 9px; color: #33363d; }
+.peek-pill { margin: 10px auto 0; width: max-content; padding: 2px 8px; border-radius: 99px; background: rgba(20,21,24,.85); font-family: var(--font-display); font-size: 8px; letter-spacing: .12em; color: var(--yellow); }
+@media (prefers-reduced-motion: reduce) { .peek-obj, .peek-obj .inner { transition: none; } }
+/* Dos variante « fenêtre » : la jaquette devient un cadre, l'écran de la cassette se voit à travers le boîtier */
+.peek .backscreen, .peek .jwin { display: none; }
+.peek.win .jcard:not(.jwin) { display: none; }
+.peek.win .backscreen, .peek.win .jwin { display: flex; }
+.peek-obj .backscreen { transform: rotateY(180deg) translateZ(calc(var(--T) / 2 - 6px)); background: linear-gradient(90deg, var(--rc), color-mix(in srgb, var(--rc), #fff 25%) 45%, var(--rc)); }
+.bs-screen { position: absolute !important; left: 10%; right: 10%; top: 17.5%; bottom: 16.5%; background: #07080a; border: 2px solid #2b2e36; overflow: hidden; }
+.bs-screen::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); }
+.bs-screen .pic { position: absolute; inset: 0; background-size: 237% auto; background-position: center 30%; }
+.bs-screen .osd { position: absolute; left: 6%; top: 3%; font-family: var(--font-lcd); font-size: 13px; color: #fff; text-shadow: 0 0 4px #000; z-index: 2; }
+.peek-obj .jwin { background: transparent; box-shadow: none; padding: 0; flex-direction: column; gap: 0;
+  -webkit-mask: linear-gradient(#000 0 0) top/100% 14% no-repeat, linear-gradient(#000 0 0) bottom/100% 18% no-repeat, linear-gradient(#000 0 0) left/10% 100% no-repeat, linear-gradient(#000 0 0) right/10% 100% no-repeat;
+          mask: linear-gradient(#000 0 0) top/100% 14% no-repeat, linear-gradient(#000 0 0) bottom/100% 18% no-repeat, linear-gradient(#000 0 0) left/10% 100% no-repeat, linear-gradient(#000 0 0) right/10% 100% no-repeat; }
+.peek-obj .jwin::before { content: ''; position: absolute; inset: 0; background: var(--paper); box-shadow: inset 0 0 0 3px var(--rc); z-index: -1; }
+.jw-head { height: 14%; display: flex; justify-content: space-between; align-items: center; padding: 0 8%; background: color-mix(in srgb, var(--rc), #000 10%); color: #fff; font-family: var(--font-display); font-size: 6px; letter-spacing: .08em; }
+.jw-hole { flex: 1; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); margin: 0 10%; background: linear-gradient(135deg, rgba(255,255,255,.18), transparent 40%); }
+.jw-foot { height: 18%; padding: 3% 8% 0; display: flex; flex-direction: column; gap: 1px; color: #141518; }
+.jw-stats { font-family: var(--font-display); font-size: 5.5px; letter-spacing: .06em; }
+.jw-foot .jc-hand { font-size: 8px; margin-top: 0; }
+
+.hint { font-family: var(--font-display); font-size: 9px; letter-spacing: .1em; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; margin: 10px 2px 0; }
+
+@media (max-width: 900px) { .row { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 520px) { .row { grid-template-columns: 1fr; } table { font-size: 12px; } th, td { padding: 8px 6px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cassettes illustrées</h1>
+  <p class="lead">Exploration : reconnaître le contenu d'une cassette d'un coup d'œil. Toutes les images viennent en direct de YouTube pour le Short <code>RhDK9qe1TWs</code>, le seul vrai ID du repo. Survole ou touche une cassette « boucle » pour la voir défiler.</p>
+
+  <h2>1 · Les pistes, même cassette Rare</h2>
+  <p class="sub">A est la cassette actuelle. B à E ajoutent l'image de la vidéo, de la plus discrète à la plus animée.</p>
+  <div class="row">
+    <div class="card">
+      <div class="face" style="background:var(--rarity-rare-bg)">
+        <div class="label"><span class="title">Your train is early</span><span class="creator">@creator</span></div>
+        <div class="window"><span class="reel"></span><span class="reel"></span></div>
+        <div class="foot"><span>Rare</span><span class="tab"></span></div>
+      </div>
+      <h3>A · Actuelle</h3>
+      <p>Titre seul. Toutes les cassettes d'une même rareté se ressemblent dans la grille.</p>
+    </div>
+
+    <div class="card">
+      <div class="face v-label" style="background:var(--rarity-rare-bg)">
+        <div class="label"><div class="pic" style="background-image:var(--hq)"></div><div class="strip"><span class="title">Your train is early</span><span class="creator">@creator</span></div></div>
+        <div class="window"><span class="reel"></span><span class="reel"></span></div>
+        <div class="foot"><span>Rare</span><span class="tab"></span></div>
+      </div>
+      <h3>B · Étiquette photo</h3>
+      <p>L'image est collée sur l'étiquette, comme une jaquette maison. Ne montre que le tiers central de la vidéo verticale.</p>
+      <div><span class="tag ok">image officielle</span></div>
+    </div>
+
+    <div class="card">
+      <div class="face v-shell" style="--r:var(--rarity-rare-bg);--rc:#2c5bc9;background:#000">
+        <div class="pic" style="background-image:var(--hq)"></div>
+        <div class="tint"></div><div class="rim"></div>
+        <div class="hubs"><span></span><span></span></div>
+        <div class="label"><span class="title">Your train is early</span><span class="creator">@creator</span></div>
+        <div class="foot"><span>Rare</span><span class="tab"></span></div>
+      </div>
+      <h3>C · Coque fumée</h3>
+      <p>La vidéo remplit la coque transparente, teintée par la rareté. Cadre et teinte gardent la rareté lisible.</p>
+      <div><span class="tag ok">image officielle</span></div>
+    </div>
+
+    <div class="card">
+      <div class="face v-window" style="background:var(--rarity-rare-bg)">
+        <div class="label"><span class="title">Your train is early</span><span class="creator">@creator</span></div>
+        <div class="window"><div class="flip" data-flip><div class="pic vertical on" style="background-image:var(--f0)"></div><div class="pic hq" style="background-image:var(--f1)"></div><div class="pic hq" style="background-image:var(--f2)"></div><div class="pic hq" style="background-image:var(--f3)"></div><div class="glitch"></div></div><span class="lcd">0:00</span></div>
+        <div class="foot"><span>Rare</span><span class="tab"></span></div>
+      </div>
+      <h3>D · Fenêtre écran</h3>
+      <p>La fenêtre des bobines devient un mini écran qui défile. Garde la cassette intacte, mais l'image est petite.</p>
+      <div><span class="tag warn">images non documentées</span></div>
+    </div>
+
+    <div class="card">
+      <div class="face v-shell" style="--r:var(--rarity-rare-bg);--rc:#2c5bc9;background:#000">
+        <div class="flip" data-flip><div class="pic vertical on" style="background-image:var(--f0)"></div><div class="pic" style="background-image:var(--f1)"></div><div class="pic" style="background-image:var(--f2)"></div><div class="pic" style="background-image:var(--f3)"></div><div class="glitch"></div></div>
+        <div class="tint"></div><div class="rim"></div>
+        <div class="hubs"><span></span><span></span></div>
+        <div class="label"><span class="title">Your train is early</span><span class="creator">@creator</span></div>
+        <div class="foot"><span>Rare</span><span class="tab"></span></div>
+      </div>
+      <h3>E · Coque + boucle</h3>
+      <p>C, avec 4 images de la vidéo (début, 25, 50, 75 %) enchaînées par un saut de tracking VHS. Effet « boucle » sans lecteur vidéo.</p>
+      <div><span class="tag warn">images non documentées</span></div>
+    </div>
+  </div>
+
+  <h2>2 · Dans une grille de faces (compartiment, vitrine, échanges)</h2>
+  <p class="sub">Piste C sur un écran de 375 px. Une seule vidéo disponible, donc la même image partout : en vrai, chaque case aurait la sienne, et c'est là que la reconnaissance se joue.</p>
+  <div class="pair">
+    <div class="phone">
+      <p class="cap">MY TAPES · 6</p>
+      <div class="grid">
+        <div class="face v-shell" style="--r:var(--rarity-rare-bg);--rc:#2c5bc9;background:#000"><div class="flip" data-flip data-hover><div class="pic vertical on" style="background-image:var(--f0)"></div><div class="pic" style="background-image:var(--f1)"></div><div class="pic" style="background-image:var(--f2)"></div><div class="pic" style="background-image:var(--f3)"></div><div class="glitch"></div></div><div class="tint"></div><div class="rim"></div><div class="hubs"><span></span><span></span></div><div class="label"><span class="title">Your train is early</span><span class="creator">@creator</span></div><div class="foot"><span>Rare</span><span class="tab"></span></div></div>
+        <div class="face v-shell epic" style="--r:var(--rarity-epic-bg);--rc:#6e3fcb;background:#000"><div class="flip" data-flip data-hover><div class="pic vertical on" style="background-image:var(--f0)"></div><div class="pic" style="background-image:var(--f1)"></div><div class="pic" style="background-image:var(--f2)"></div><div class="pic" style="background-image:var(--f3)"></div><div class="glitch"></div></div><div class="tint"></div><div class="rim"></div><div class="hubs"><span></span><span></span></div><div class="label"><span class="title">Your train is early</span><span class="creator">@creator</span></div><div class="foot"><span>Epic</span><span class="tab"></span></div></div>
+        <div class="face v-shell unseen" style="--r:var(--rarity-common-bg);--rc:#6f737b;background:#000"><div class="pic" style="background-image:var(--hq)"></div><div class="snow"></div><div class="tint"></div><div class="rim"></div><div class="hubs"><span></span><span></span></div><div class="label"><span class="title">Your train is early</span><span class="creator">@creator</span></div><div class="foot"><span>Common</span><span class="tab new"></span></div></div>
+        <div class="face v-shell" style="--r:var(--rarity-legendary-bg);--rc:#a8823a;background:#000"><div class="flip" data-flip data-hover><div class="pic vertical on" style="background-image:var(--f0)"></div><div class="pic" style="background-image:var(--f1)"></div><div class="pic" style="background-image:var(--f2)"></div><div class="pic" style="background-image:var(--f3)"></div><div class="glitch"></div></div><div class="tint"></div><div class="rim"></div><div class="hubs"><span></span><span></span></div><div class="label"><span class="title">Your train is early</span><span class="creator">@creator</span></div><div class="foot"><span>Legendary</span><span class="tab"></span></div></div>
+        <div class="face v-shell erased" style="--r:var(--rarity-rare-bg);--rc:#4a4c52"><div class="snow"></div><div class="rim"></div><div class="hubs"><span></span><span></span></div><div class="label" style="background:#f2eee2"></div><div class="stamp">ERASED</div><div class="foot"><span>Rare</span><span class="tab"></span></div></div>
+        <div class="face v-shell" style="--r:var(--rarity-mythic-bg);--rc:#c9184a;background:#000"><div class="flip" data-flip data-hover><div class="pic vertical on" style="background-image:var(--f0)"></div><div class="pic" style="background-image:var(--f1)"></div><div class="pic" style="background-image:var(--f2)"></div><div class="pic" style="background-image:var(--f3)"></div><div class="glitch"></div></div><div class="tint"></div><div class="rim"></div><div class="hubs"><span></span><span></span></div><div class="label"><span class="title">Your train is early</span><span class="creator">@creator</span></div><div class="foot"><span>Mythic</span><span class="tab"></span></div></div>
+      </div>
+    </div>
+    <ul class="legend">
+      <li><b>Au repos</b> : image fixe. La boucle ne joue qu'au survol ou au toucher, une cassette à la fois.</li>
+      <li><b>3e case, jamais vue</b> (onglet rouge) : image floutée sous la neige. Elle se révèle au premier visionnage, donc la collection « se développe » à mesure qu'on regarde. Idée de game design, à valider.</li>
+      <li><b>5e case, Lost Media</b> : plus aucune image YouTube (règle des 30 jours, §19). La neige remplace la vidéo : le contraste avec les cassettes illustrées rend la perte visible.</li>
+    </ul>
+  </div>
+
+  <h2>3 · Cassette sélectionnée, grand format</h2>
+  <p class="sub">À 260 px, la miniature officielle recadrée (202 px de large à la source) devient floue sur un écran retina. L'image verticale HD non documentée (1080×1920) reste nette.</p>
+  <div class="focus">
+    <figure><div class="face v-shell" style="--r:var(--rarity-rare-bg);--rc:#2c5bc9;background:#000"><div class="pic" style="background-image:var(--hq)"></div><div class="tint"></div><div class="rim"></div><div class="hubs"><span></span><span></span></div><div class="label"><span class="title">Your train is early</span><span class="creator">@creator</span></div><div class="foot"><span>Rare</span><span class="tab"></span></div></div><figcaption><code>hqdefault</code> recadrée · officielle</figcaption></figure>
+    <figure><div class="face v-shell" style="--r:var(--rarity-rare-bg);--rc:#2c5bc9;background:#000"><div class="pic vertical" style="background-image:var(--oar)"></div><div class="tint"></div><div class="rim"></div><div class="hubs"><span></span><span></span></div><div class="label"><span class="title">Your train is early</span><span class="creator">@creator</span></div><div class="foot"><span>Rare</span><span class="tab"></span></div></div><figcaption><code>oardefault</code> · non documentée</figcaption></figure>
+  </div>
+
+  <h2>4 · Au dos de la cassette</h2>
+  <p class="sub">La cassette 3D a déjà un écran 9:16 au dos : c'est là que la vidéo joue à l'ouverture. Au repos, il affiche un écran noir et « TAPE #num ». Ici, il montre l'image de la vidéo, comme une vidéo sur pause. Touche une cassette pour la retourner.</p>
+  <div class="row3">
+    <div class="card">
+      <div style="display:flex;gap:10px"><div style="flex:1"><div class="face rear today" style="background:var(--rarity-rare-bg)"><div class="slider"></div><div class="screen"><span>TAPE #0142</span></div><div class="strip">Your train is early</div></div></div><div style="flex:1"><div class="face rear " style="background:var(--rarity-rare-bg)"><div class="slider"></div><div class="screen"><div class="pic" style="background-image:var(--hq)"></div><span class="osd">❚❚</span><span class="osd r">0:14</span></div><div class="strip">Your train is early</div></div></div></div>
+      <h3>F · Écran du dos, avant / après</h3>
+      <p>Même cassette, même mise en page que la texture 3D. Seul l'écran change : la vidéo est « sur pause » au lieu d'un écran noir. La face avant ne bouge pas.</p>
+      <div><span class="tag ok">image officielle</span></div>
+    </div>
+    <div class="card">
+      <div style="max-width:170px;margin:0 auto;width:100%"><div class="flipper" data-flipper role="button" tabindex="0" aria-label="Retourner la cassette"><div class="inner"><div class="face " style="background:var(--rarity-rare-bg)"><div class="label"><span class="title">Your train is early</span><span class="creator">@creator</span></div><div class="window"><span class="reel"></span><span class="reel"></span></div><div class="foot"><span>Rare</span><span class="tab"></span></div></div><div class="face rear " style="background:var(--rarity-rare-bg)"><div class="slider"></div><div class="screen"><div class="pic" style="background-image:var(--hq)"></div><span class="osd">❚❚</span><span class="osd r">0:14</span></div><div class="strip">Your train is early</div></div></div></div></div>
+      <h3>F · Retourner</h3>
+      <p>Le bouton FLIP de la fiche cassette existe déjà : il suffit que le dos montre l'image.</p>
+    </div>
+    <div class="card">
+      <div class="face v-ghost" style="background:var(--rarity-rare-bg)"><div class="pic" style="background-image:var(--hq)"></div><div class="label"><span class="title">Your train is early</span><span class="creator">@creator</span></div><div class="window"><span class="reel"></span><span class="reel"></span></div><div class="foot"><span>Rare</span><span class="tab"></span></div></div>
+      <h3>G · Vue à travers la coque</h3>
+      <p>L'image est au dos, et on la devine en transparence autour de l'étiquette et dans la fenêtre. Un indice sur la face, l'image entière au dos.</p>
+      <div><span class="tag ok">image officielle</span></div>
+    </div>
+  </div>
+
+
+  <h2>5 · Caddy : le survol montre la face ou le dos</h2>
+  <p class="sub">Le caddy ne change pas : tranches rangées par compartiment, une seule cassette sort au survol. Seule différence : la position du curseur <i>sur la tranche</i>. Moitié gauche, elle pivote vers sa face (le 3/4 actuel). Moitié droite, elle pivote dans l'autre sens et montre son dos. Problème : la cassette est dans son boîtier, et la jaquette arrière cache l'écran du dos. Deux réponses, à comparer avec l'interrupteur : <b>IMPRIMÉE</b>, l'image est imprimée sur la jaquette ; <b>FENÊTRE</b>, la jaquette est découpée et l'écran se voit à travers le boîtier. Au milieu, elle passe par la tranche. Maquette CSS ; le vrai survol est en 3D (WebGL).</p>
+  <div class="pair">
+    <div class="caddy" data-caddy>
+      <div style="display:flex;justify-content:space-between;align-items:center"><p class="cap" style="margin:0">HUMOR · 8/40</p><div class="toggle" role="group" aria-label="Type de dos" style="margin:0"><button type="button" aria-pressed="true" data-jc="print">IMPRIMÉE</button><button type="button" aria-pressed="false" data-jc="window">FENÊTRE</button></div></div>
+      <div class="bay"><button type="button" class="cspine" data-i="0" style="--rc:#2c5bc9" aria-label="Your train is early"><span class="cs-cap">#142</span><span class="cs-title">Your train is early</span><span class="cs-code">R</span></button><button type="button" class="cspine" data-i="1" style="--rc:#6f737b" aria-label="Cat vs cucumber"><span class="cs-cap">#143</span><span class="cs-title">Cat vs cucumber</span><span class="cs-code">C</span></button><button type="button" class="cspine" data-i="2" style="--rc:#6e3fcb" aria-label="Gym fail compilation"><span class="cs-cap">#144</span><span class="cs-title">Gym fail compilation</span><span class="cs-code">E</span></button><button type="button" class="cspine" data-i="3" style="--rc:#1a8f52" aria-label="Grandma learns to rap"><span class="cs-cap">#145</span><span class="cs-title">Grandma learns to rap</span><span class="cs-code">U</span></button><button type="button" class="cspine" data-i="4" style="--rc:#a8823a" aria-label="The floor is lava"><span class="cs-cap">#146</span><span class="cs-title">The floor is lava</span><span class="cs-code">L</span></button><button type="button" class="cspine" data-i="5" style="--rc:#6f737b" aria-label="Dog opens fridge"><span class="cs-cap">#147</span><span class="cs-title">Dog opens fridge</span><span class="cs-code">C</span></button><button type="button" class="cspine" data-i="6" style="--rc:#c9184a" aria-label="Pigeon steals fries"><span class="cs-cap">#148</span><span class="cs-title">Pigeon steals fries</span><span class="cs-code">M</span></button><button type="button" class="cspine" data-i="7" style="--rc:#2c5bc9" aria-label="Toddler meets snow"><span class="cs-cap">#149</span><span class="cs-title">Toddler meets snow</span><span class="cs-code">R</span></button><span class="cs-slot">+32</span></div>
+      <div class="peek" aria-hidden="true">
+        <div class="peek-obj"><div class="inner">
+          <span class="edge l"><span class="cs-title" data-peek-title></span></span>
+          <div class="face front"><div class="label"><span class="title" data-peek-title></span><span class="creator">@creator</span></div><div class="window"><span class="reel"></span><span class="reel"></span></div><div class="foot"><span data-peek-rar></span><span class="tab"></span></div></div>
+          <div class="face backscreen"><div class="bs-screen"><div class="pic" style="background-image:var(--hq)"></div><span class="osd">❚❚</span></div></div><div class="face jcard jwin"><div class="jw-head"><span>MEMEMASTERS ARCHIVE</span><span>#144</span></div><div class="jw-hole"></div><div class="jw-foot"><span class="jc-title" data-peek-title></span><span class="jw-stats">2.4M VIEWS · 186K LIKES</span><span class="jc-hand">proposé par @pseudo</span></div></div><div class="face jcard"><div class="jc-photo"><div class="pic" style="background-image:var(--hq)"></div></div><div class="jc-title" data-peek-title></div><dl class="jc-rows"><div><dt>VIEWS</dt><dd>2.4M</dd></div><div><dt>LIKES</dt><dd>186K</dd></div><div><dt>RECYCLE</dt><dd>60</dd></div></dl><div class="jc-hand">proposé par @pseudo</div></div>
+        </div></div>
+        <div class="peek-pill"><span data-peek-side>FACE</span></div>
+      </div>
+      <div class="hint"><span>◀ FACE</span><span>la moitié de la tranche choisit le côté</span><span>DOS ▶</span></div>
+    </div>
+    <ul class="legend">
+      <li><b>Ce qui change</b> : une 2e pose pour le survol 3D, symétrique de l'actuelle autour de la tranche. La tranche reste le point de départ et d'arrivée, donc le passage face → dos est un simple pivot.</li>
+      <li><b>Le dos</b> : c'est la jaquette arrière qui existe déjà (stats, provenance). L'image s'y ajoute en haut, comme la photo au dos d'une VHS. En mode étagère, le dos n'est pas construit aujourd'hui : il faudrait le construire pour la cassette survolée seulement.</li>
+      <li><b>Balayer la rangée</b> : chaque cassette passe face → tranche → dos sous le curseur, comme quand on feuillette des disques.</li>
+      <li><b>Téléphone</b> : pas de survol dans le caddy, rien ne change. Le dos est déjà accessible avec FLIP sur la fiche de la cassette.</li>
+      <li><b>Lost Media</b> : jaquette sans photo ni stats, comme prévu au §19.3.</li>
+    </ul>
+  </div>
+
+  <h2>6 · Ce que YouTube permet</h2>
+  <p class="sub">Lu le 25/11/2026 sur les Required Minimum Functionality et les Developer Policies de l'API YouTube. Testé sur un seul Short.</p>
+  <table>
+    <thead><tr><th>Option</th><th>Statut</th><th>Pourquoi</th></tr></thead>
+    <tbody>
+      <tr><td>Miniature officielle <code>hqdefault</code> (480×360)</td><td><span class="tag ok">oui</span></td><td>C'est de la donnée API. Pour un Short, l'image est verticale au centre avec des bords floutés : on recadre le centre (202×360). Affichée en direct depuis <code>i.ytimg.com</code>, effacée avec le reste si la vidéo devient Lost Media. Il faut indiquer que YouTube est la source (le logo sur l'écran de lecture suffit sans doute, à confirmer).</td></tr>
+      <tr><td>Image verticale HD <code>oardefault</code> et images auto <code>frame0</code>, <code>hq1</code>, <code>hq2</code>, <code>hq3</code></td><td><span class="tag warn">possible, fragile</span></td><td>Elles existent et sont publiques, mais ne figurent pas dans l'API : YouTube peut les retirer sans prévenir. À utiliser seulement avec un repli automatique sur <code>hqdefault</code>. À vérifier sur plus de Shorts : les images auto peuvent être identiques sur certaines vidéos.</td></tr>
+      <tr><td>Vraie vidéo en boucle dans la grille</td><td><span class="tag no">non</span></td><td>Le lecteur doit faire au moins 200×200 px, un seul lecteur en lecture auto par écran, et rien ne doit le recouvrir : ni coque, ni étiquette. S'y ajoute la limite de 5 iframes de la SPEC.</td></tr>
+      <tr><td>Vraie vidéo muette sur la cassette sélectionnée seule</td><td><span class="tag warn">oui, sans habillage</span></td><td>Un seul lecteur, visible à plus de 50 %, d'au moins 200 px, sans rien par-dessus. C'est en pratique l'écran du caméscope ouvert, pas la cassette fermée.</td></tr>
+      <tr><td>GIF ou extrait vidéo fabriqué par nous</td><td><span class="tag no">non</span></td><td>Télécharger ou stocker le contenu audiovisuel est interdit sans accord écrit de YouTube (III.E.1).</td></tr>
+      <tr><td>Aperçus animés de YouTube (ceux du survol)</td><td><span class="tag no">non</span></td><td>URL signées et privées, pas une donnée de l'API.</td></tr>
+    </tbody>
+  </table>
+</main>
+<script>
+// Flipbook : 4 images enchaînées. data-hover = ne tourne qu'au survol / toucher.
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.querySelectorAll('[data-flip]').forEach((el) => {
+  const pics = [...el.querySelectorAll('.pic')];
+  let i = 0, timer = null;
+  const step = () => {
+    pics[i].classList.remove('on');
+    i = (i + 1) % pics.length;
+    pics[i].classList.add('on');
+    el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick');
+  };
+  const start = () => { if (!timer) timer = setInterval(step, reduce ? 1400 : 750); };
+  const stop = () => { clearInterval(timer); timer = null; };
+  if (el.hasAttribute('data-hover')) {
+    const face = el.closest('.face');
+    face.addEventListener('pointerenter', start);
+    face.addEventListener('pointerleave', stop);
+    face.addEventListener('touchstart', () => (timer ? stop() : start()), { passive: true });
+  } else start();
+});
+
+// Retourner une cassette (clic / Entrée / Espace) et tout le mur via l'interrupteur
+document.querySelectorAll('[data-flipper]').forEach((el) => {
+  const t = () => el.classList.toggle('back');
+  el.addEventListener('click', t);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t(); } });
+});
+document.querySelectorAll('.toggle button').forEach((b) => b.addEventListener('click', () => {
+  const back = b.dataset.side === 'back';
+  b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  [...document.querySelectorAll('[data-flipgrid] [data-flipper]')].forEach((f, i) => setTimeout(() => f.classList.toggle('back', back), reduce ? 0 : i * 60));
+}));
+
+// Caddy : position du curseur sur la tranche survolée → pose face 3/4, tranche, ou dos 3/4.
+document.querySelectorAll('[data-caddy]').forEach((caddy) => {
+  const peek = caddy.querySelector('.peek'), obj = peek.querySelector('.peek-obj'), inner = obj.querySelector('.inner');
+  const side = peek.querySelector('[data-peek-side]');
+  const FRONT = 42, BACK = 138, SPINE = 90;            // degrés ; 90 = vue de tranche (repos)
+  let cur = null;
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const pose = (deg, out) => { inner.style.transform = `rotateY(${deg}deg)`; obj.style.transform = out ? 'translateY(-14px) scale(1)' : 'translateY(0) scale(.92)'; };
+  caddy.querySelectorAll('.cspine').forEach((sp) => {
+    sp.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'touch') return;
+      if (cur) cur.classList.remove('active');
+      cur = sp; sp.classList.add('active');
+      const r = sp.getBoundingClientRect(), c = caddy.getBoundingClientRect();
+      peek.style.left = `${r.left - c.left + r.width / 2}px`;
+      peek.querySelectorAll('[data-peek-title]').forEach((n) => (n.textContent = sp.getAttribute('aria-label')));
+      peek.querySelector('[data-peek-rar]').textContent = sp.querySelector('.cs-code').textContent;
+      peek.style.setProperty('--rc', sp.style.getPropertyValue('--rc'));
+      peek.classList.add('on');
+      inner.style.transition = 'none'; pose(SPINE, false); void inner.offsetWidth; inner.style.transition = '';
+    });
+    sp.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch' || cur !== sp) return;
+      const r = sp.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      const t = smooth(Math.max(0, Math.min(1, (x - 0.3) / 0.4)));   // gauche 30 % = face, droite 30 % = dos
+      const deg = reduce ? (x < 0.5 ? FRONT : BACK) : FRONT + (BACK - FRONT) * t;
+      pose(deg, true);
+      side.textContent = deg < 75 ? 'FACE' : deg > 105 ? 'DOS' : 'TRANCHE';
+    });
+  });
+  caddy.querySelector('.bay').addEventListener('pointerleave', () => { if (cur) cur.classList.remove('active'); cur = null; pose(SPINE, false); peek.classList.remove('on'); });
+});
+
+document.querySelectorAll('[data-jc]').forEach((b) => b.addEventListener('click', () => {
+  const caddy = b.closest('[data-caddy]');
+  caddy.querySelectorAll('[data-jc]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  caddy.querySelector('.peek').classList.toggle('win', b.dataset.jc === 'window');
+}));
+</script>
+</body>
+</html>

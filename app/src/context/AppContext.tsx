@@ -1,8 +1,8 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api } from '../api/api';
 import { getStoredTokens } from '../api/client';
 import { FALLBACK_CONFIG } from '../api/mockFallback';
-import type { BoosterStatus, PublicGameConfig, UserPreferences, UserProfile } from '../api/types';
+import type { BoosterStatus, PublicGameConfig, TapeReportPending, UserPreferences, UserProfile } from '../api/types';
 import { sound } from '../poc/sound.js';
 
 interface AppContextValue {
@@ -11,10 +11,16 @@ interface AppContextValue {
   config: PublicGameConfig;
   boosterStatus: BoosterStatus | null;
   unreadCount: number;
+  pendingTapeReport: TapeReportPending | null;
+  activeTapeReport: TapeReportPending | null;
   prefs: UserPreferences;
   toastMessage: string | null;
   showToast: (msg: string) => void;
   refreshAll: () => Promise<void>;
+  refreshTapeReport: () => Promise<TapeReportPending | null>;
+  consumePendingTapeReport: (report?: TapeReportPending | null) => void;
+  markTapeReportSeen: (upTo?: string | null) => Promise<void>;
+  clearActiveTapeReport: () => void;
   startGuestSession: (referralCode?: string) => Promise<UserProfile>;
   setUserDirect: (u: UserProfile | null) => void;
   updatePrefs: (patch: Partial<UserPreferences>) => Promise<void>;
@@ -28,6 +34,15 @@ const DEFAULT_PREFS: UserPreferences = {
   notifications_enabled: true,
 };
 
+function detectBrowserTimezone(): string | null {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return tz && typeof tz === 'string' ? tz : null;
+  } catch {
+    return null;
+  }
+}
+
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -36,6 +51,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [config, setConfig] = useState<PublicGameConfig>(FALLBACK_CONFIG);
   const [boosterStatus, setBoosterStatus] = useState<BoosterStatus | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [pendingTapeReport, setPendingTapeReport] = useState<TapeReportPending | null>(null);
+  const [activeTapeReport, setActiveTapeReport] = useState<TapeReportPending | null>(null);
+  const tzSyncedRef = useRef<string | null>(null);
   const [prefs, setPrefs] = useState<UserPreferences>(() => {
     try {
       return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem('mm_prefs') || '{}') };
@@ -57,6 +75,48 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.classList.toggle('reduced-motion', prefs.reduced_motion);
   }, [prefs]);
 
+  const syncUserTimezone = useCallback((me: UserProfile) => {
+    const browserTz = detectBrowserTimezone();
+    if (!browserTz) return;
+    const syncKey = `${me.id}:${browserTz}`;
+    if (tzSyncedRef.current === syncKey) return;
+    if (me.timezone === browserTz || me.preferences?.timezone === browserTz) {
+      tzSyncedRef.current = syncKey;
+      return;
+    }
+    tzSyncedRef.current = syncKey;
+    api.updatePreferences({ timezone: browserTz }).catch(() => {});
+  }, []);
+
+  const refreshTapeReport = useCallback(async (): Promise<TapeReportPending | null> => {
+    try {
+      const report = await api.getPendingTapeReport();
+      setPendingTapeReport(report.has_pending && report.items.length > 0 ? report : null);
+      return report;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const consumePendingTapeReport = useCallback((report?: TapeReportPending | null) => {
+    setPendingTapeReport((prev) => {
+      const chosen = report ?? prev;
+      if (chosen && chosen.items.length > 0) {
+        setActiveTapeReport(chosen);
+      }
+      return null;
+    });
+  }, []);
+
+  const markTapeReportSeen = useCallback(async (upTo?: string | null) => {
+    setPendingTapeReport(null);
+    await api.markTapeReportSeen(upTo).catch(() => {});
+  }, []);
+
+  const clearActiveTapeReport = useCallback(() => {
+    setActiveTapeReport(null);
+  }, []);
+
   const refreshAll = useCallback(async () => {
     try {
       const [cfg, me] = await Promise.all([api.getConfig(), api.getMe()]);
@@ -65,17 +125,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (me.preferences) {
         setPrefs((p) => ({ ...p, ...me.preferences }));
       }
-      const [status, notifs] = await Promise.all([
+      syncUserTimezone(me);
+      const [status, notifs, report] = await Promise.all([
         api.getBoosterStatus(),
         api.getNotifications().catch(() => []),
+        me.tutorial_completed ? api.getPendingTapeReport().catch(() => null) : Promise.resolve(null),
       ]);
       setBoosterStatus(status);
       setUnreadCount(notifs.filter((n) => !n.is_read).length);
+      if (report && report.has_pending && report.items.length > 0) {
+        setPendingTapeReport(report);
+      } else {
+        setPendingTapeReport(null);
+      }
     } catch {
       setUser(null);
       setBoosterStatus(null);
+      setPendingTapeReport(null);
     }
-  }, []);
+  }, [syncUserTimezone]);
 
   useEffect(() => {
     let active = true;
@@ -94,10 +162,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const me = await api.getMe();
           if (active) {
             setUser(me);
-            const status = await api.getBoosterStatus();
-            if (active) setBoosterStatus(status);
-            const notifs = await api.getNotifications().catch(() => []);
-            if (active) setUnreadCount(notifs.filter((n) => !n.is_read).length);
+            syncUserTimezone(me);
+            const [status, notifs, report] = await Promise.all([
+              api.getBoosterStatus(),
+              api.getNotifications().catch(() => []),
+              me.tutorial_completed ? api.getPendingTapeReport().catch(() => null) : Promise.resolve(null),
+            ]);
+            if (active) {
+              setBoosterStatus(status);
+              setUnreadCount(notifs.filter((n) => !n.is_read).length);
+              setPendingTapeReport(report && report.has_pending && report.items.length > 0 ? report : null);
+            }
           }
         } catch {
           if (active) setUser(null);
@@ -116,17 +191,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [refreshAll]);
+  }, [refreshAll, syncUserTimezone]);
 
   const startGuestSession = useCallback(
     async (referralCode?: string) => {
       const res = await api.startGuest(referralCode);
       setUser(res.user);
+      syncUserTimezone(res.user);
       const status = await api.getBoosterStatus();
       setBoosterStatus(status);
       return res.user;
     },
-    [],
+    [syncUserTimezone],
   );
 
   const updatePrefs = useCallback(async (patch: Partial<UserPreferences>) => {
@@ -140,6 +216,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setBoosterStatus(null);
     setUnreadCount(0);
+    setPendingTapeReport(null);
+    setActiveTapeReport(null);
+    tzSyncedRef.current = null;
   }, []);
 
   return (
@@ -150,10 +229,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         config,
         boosterStatus,
         unreadCount,
+        pendingTapeReport,
+        activeTapeReport,
         prefs,
         toastMessage,
         showToast,
         refreshAll,
+        refreshTapeReport,
+        consumePendingTapeReport,
+        markTapeReportSeen,
+        clearActiveTapeReport,
         startGuestSession,
         setUserDirect: setUser,
         updatePrefs,

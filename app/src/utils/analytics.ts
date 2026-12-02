@@ -12,7 +12,19 @@ export type AnalyticsEventName =
   | 'tuto_pack2_theme'
   | 'tuto_complete'
   | 'push_optin'
-  | 'account_created';
+  | 'account_created'
+  | 'tape_report_shown'
+  | 'tape_report_item_view'
+  | 'tape_report_skip_all'
+  | 'tape_report_done'
+  | 'tape_report_push_open'
+  | 'lost_media_recycled'
+  | 'lost_media_traded'
+  | 'box_pin'
+  | 'box_unpin'
+  | 'box_track_acquired'
+  | 'box_milestone'
+  | 'box_last_copy_warning';
 
 export interface AnalyticsRecord {
   event: AnalyticsEventName;

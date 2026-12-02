@@ -2,6 +2,32 @@
 
 Historique chronologique des évolutions du bundle de documentation **ShortMasters** (du plus récent au plus ancien).
 
+## 2026-12-02 (session game design — prompt de pivot pour Antigravity)
+- **Thibaut lance le pivot dans le code maintenant**, en archivant le code Shorts pour ne rien perdre. Prompt : [`design/pivot-boxoffice/PROMPT_ANTIGRAVITY_PIVOT.md`](../design/pivot-boxoffice/PROMPT_ANTIGRAVITY_PIVOT.md). Lot 0 : commit de tout l'état actuel, tag `shorts-final` poussé sur origin, branche `pivot/box-office`, code obsolète rangé dans `archive/shorts/`, aucune table supprimée. Puis 7 lots : pool de films (avec un rapport sur les 3 questions de données bloquantes), cartes et tirage (avec les briefs cassette et stickers), affiche et Tape Report, Box-Office Hebdo, Ciné-Clubs, échanges, onboarding et quêtes.
+- **Décisions des planches reportées dans le manifeste** : affiche sur l'autocollant au dos de l'étui, couleurs de rayon par genre, visa et langue originale affichés sans effet (§1, §2.2, §2.3) ; **21 stickers** avec leurs noms affichés, familles Acquis, Paris, Surcharges et Jokers, et le **Lama copieur** (§5) ; collection Founder retirée avec `first_tape` et `day_one`, tampon `REPORTÉ` ajouté (§5.4) ; doublons ×N et fin du « vu / pas vu » (§7) ; trois points ajoutés au backlog (§20). SPEC_V1 alignée.
+
+## 2026-12-02 (session game design — refonte de SPEC_V1)
+- [`SPEC_V1.md`](./SPEC_V1.md) **refondu pour le pivot**, parties produit seulement (choix de Thibaut) : périmètre V1, cartes (exemplaire = film + case + stickers + tampons), algorithme de tirage, reveal, **écran d'affiche**, score et Tape Report, économie, archivage, social, et la carte des écrans existants (garder, adapter, nouveau, retirer). Les règles et barèmes restent dans le manifeste, auquel la spec renvoie (`M§`).
+- §5 devient **« Besoins techniques du pivot — à trancher par Antigravity »** : données films, calendrier (heure de Paris), modèle de données en besoins, intégrité du lock, barèmes en configuration, back-office du pool, mesures de playtest, contraintes front reconduites, éléments Shorts devenus obsolètes. Aucune décision d'architecture.
+- La version Shorts est archivée dans [`archive/SPEC_V1_shorts_2026-11-30.md`](./archive/SPEC_V1_shorts_2026-11-30.md).
+
+## 2026-12-02 (session game design — pivot Fantasy Box-Office, refonte du manifeste)
+- **Refonte complète** du [`MANIFESTE_GAME_DESIGN.md`](./MANIFESTE_GAME_DESIGN.md) pour le pivot : chaque cassette est un film à l'affiche en France, affiche hebdo de 5 films, lock mardi 17h, Tape Report mercredi 15h. La version Shorts est archivée dans [`archive/MANIFESTE_GAME_DESIGN_shorts_2026-11-30.md`](./archive/MANIFESTE_GAME_DESIGN_shorts_2026-11-30.md).
+- **Acté par Thibaut (01–02/12)** : salary cap abandonné ; pas de plafond sur les boosters achetés ; cases et stickers tirés indépendamment de la rareté et devenus du gameplay (tampons à part) ; système de case extensible ; Location reportée après la V1 ; rien d'affiché entre le lock et le Tape Report ; pool large d'environ 200 films (environ 20 entrées et 20 sorties par semaine) ; **score jetons × multi façon Balatro : un film vaut par ce qu'il apporte à l'affiche**.
+- **Propositions à valider ou à régler en playtest** : paliers de séances en jetons, valeurs de multi des cases, stickers et synergies, catalogue des 20 stickers de jeu, rareté = attente par quota de vague, montées de rareté par rang Top 20, slot nouveauté et tête de gondole, 2 boosters gratuits par jour, injection des nouveautés au lock, Ciné-Clubs en duels, archivage avec tampon `DERNIÈRE SÉANCE`.
+- **P0 ouverts** : source du Top 20 sans CBO, couverture d'api-cinema sur les petites salles, filtre des reprises et captations. Juridique à revoir : licence commerciale TMDB, droits des affiches.
+- Analyse et modèle : [`design/pivot-boxoffice/`](../design/pivot-boxoffice/NOTE_PIVOT_GAME_DESIGN.md).
+
+## 2026-11-30 (session game design — économie des Spools, recyclage)
+- **Constat** : avec les valeurs du code, recycler un pack entier rendait 531 Spools pour 250 (212 %) ; acheter puis tout recycler faisait gagner des Spools, et la simulation s'emballait dès J29 pour un joueur actif.
+- **Nouvelle règle de base** (§10.1, §10.5), validée par Thibaut : recycler un pack entier rend environ la moitié de son prix (51 %), toujours moins de 100 %.
+- **Barème d'une copie Standard** (§10.5) : Common 5, Uncommon 10, Rare 25, Epic 50, Legendary 125, Mythic 500, Iconic 1 250 (50, 25, 10, 5 et 2 copies pour un pack ; 1 Mythic = 2 packs, 1 Iconic = 5). Finitions et ×2,5 Lost Media inchangés.
+- **La routine du jour paie un pack** : 3 quêtes × 50 + **bonus de 50 quand les 3 sont encaissées le même jour** (remplace le fragment proposé au §20.2) + connexion 50.
+- **Pas de plafond d'achat de packs en Spools** : décision de Thibaut, contre la proposition d'un plafond à 3/jour. Le modèle montre que les achats convergent tant que le recyclage rend moins de 100 %.
+- **Craft** (§18.2) : formule inchangée (20 × recyclage), soit Rare 500, Epic 1 000, Legendary 2 500.
+- §10.4 remplacé par le bilan du modèle (3 profils sur un an) ; §7 et l'annexe A corrigés (85-90 % de la collection en environ un an pour un joueur actif, pas 90-95 % en 4-6 mois). Backlog §14 : recyclage groupé des doublons à concevoir.
+- Modèle et page : [`design/economy/`](../design/economy/README.md). Brief d'intégration : [`design/economy/PROMPT_ANTIGRAVITY_ECONOMIE.md`](../design/economy/PROMPT_ANTIGRAVITY_ECONOMIE.md).
+
 ## 2026-11-25 (session game design — quêtes et succès, proposition)
 - **Nouvelle section 20** du [`MANIFESTE_GAME_DESIGN.md`](./MANIFESTE_GAME_DESIGN.md), **en attente de validation** : elle remplace les quêtes et succès posés par défaut dans `backend/app/db/seed.py`.
 - **Quêtes du jour** (§20.2) : 6 quêtes, 3 tirées par joueur à minuit (heure locale) parmi celles qu'il peut faire ; chacune se finit avec les 3 packs gratuits d'une session. +50 Spools chacune, +1 fragment si les 3 sont finies. Reroll 20 Spools, 1/jour. Premier jour fixe, fini avec les packs bonus du tuto.

@@ -149,5 +149,60 @@ export class StudioScene {
         }) => void)
       | null;
   }): Promise<void>;
+  playReRecordAnimation(opts?: {
+    tape: unknown;
+    fromRarity: string;
+    toRarity: string;
+    earlyFrom?: string | null;
+    fastMode?: boolean;
+    reducedMotion?: boolean;
+    onStageChange?:
+      | ((info: {
+          stage: 'old' | 'rerecord' | 'stamp' | 'done';
+          banner: string;
+          passIndex?: number;
+          totalPasses?: number;
+          passRarity?: string;
+        }) => void)
+      | null;
+    onRecClick?: (() => void) | null;
+    onPassStart?:
+      | ((info: {
+          passIndex: number;
+          totalPasses: number;
+          fromRarity: string;
+          toRarity: string;
+        }) => void)
+      | null;
+    onPassReveal?:
+      | ((info: {
+          rarity: string;
+          name: string;
+          rank: number;
+          glowHex: string;
+          passIndex: number;
+          totalPasses: number;
+        }) => void)
+      | null;
+    onStampSlap?: ((kind: 'upgraded') => void) | null;
+  }): Promise<{ skipped: boolean; cancelled: boolean }>;
+  playErasedAnimation(opts?: {
+    tape: unknown;
+    erasedDate?: string;
+    copiesLeft?: number | null;
+    fastMode?: boolean;
+    reducedMotion?: boolean;
+    onStageChange?:
+      | ((info: {
+          stage: 'signal_lost' | 'erasing' | 'stamp' | 'done';
+          banner: string;
+        }) => void)
+      | null;
+    onSignalLost?: (() => void) | null;
+    onScreechStop?: (() => void) | null;
+    onEraserRub?: (() => void) | null;
+    onStampSlap?: ((kind: 'erased') => void) | null;
+  }): Promise<{ skipped: boolean; cancelled: boolean }>;
+  skipActiveTapeReport(): boolean;
   dispose(): void;
 }

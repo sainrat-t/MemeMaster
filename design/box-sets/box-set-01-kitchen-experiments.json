@@ -1,0 +1,28 @@
+{
+  "_comment": "Box set n°01, composé le 30/11/2026 par Claude Code pour tester la mécanique. Cassettes du catalogue de dev : ce ne seront pas celles de la V1 en prod. Recette et règles : PROMPT_ANTIGRAVITY_BOX_SETS.md.",
+  "slug": "kitchen-experiments",
+  "name": "KITCHEN EXPERIMENTS",
+  "subtitle": "Cooking · tests, versus, hacks",
+  "promise": "12 Shorts that test a food idea to find out if it works.",
+  "tracks": [
+    { "position": "A1", "rarity": "common",    "video_id": "F6Fr5KyVBBk", "channel": "Binging with Babish",       "title": "Regular Show's eggscellent challenge in real life!" },
+    { "position": "A2", "rarity": "common",    "video_id": "EP_naXVoh8E", "channel": "Guga Foods",                "title": "Coca Cola will Destroy EVERYTHING" },
+    { "position": "A3", "rarity": "common",    "video_id": "Vmv-ctR9BoQ", "channel": "Tasty",                     "title": "Microwave Your Eggs in Under 2 Minutes" },
+    { "position": "A4", "rarity": "common",    "video_id": "rHi9fq-S2TU", "channel": "Ethan Chlebowski",          "title": "Why I Stopped Using Ribeye for Cheesesteaks" },
+    { "position": "A5", "rarity": "uncommon",  "video_id": "gKRrnhLpz10", "channel": "FutureCanoe",               "title": "Following comment section Eggvice" },
+    { "position": "A6", "rarity": "uncommon",  "video_id": "G-wL2Qq8ST4", "channel": "mrnigelng",                 "title": "peanut butter in instant noodles" },
+    { "position": "B1", "rarity": "uncommon",  "video_id": "qQWhA9wBasE", "channel": "Andy Cooks",                "title": "Every way to cook salmon" },
+    { "position": "B2", "rarity": "uncommon",  "video_id": "uqFRy9njGWM", "channel": "NOT ANOTHER COOKING SHOW",  "title": "The Most Famous Fish Recipe in the World" },
+    { "position": "B3", "rarity": "rare",      "video_id": "mCqNU6NLOjk", "channel": "Ethan Chlebowski",          "title": "Is it actually cheaper to cook at home compared to ordering?" },
+    { "position": "B4", "rarity": "rare",      "video_id": "Lf-bM7YT1HQ", "channel": "FutureCanoe",               "title": "Rice Cooker Banana Bread" },
+    { "position": "B5", "rarity": "epic",      "video_id": "cKrFL4N8s9k", "channel": "Nick DiGiovanni",           "title": "1 Second vs 1 Hour Egg" },
+    { "position": "B6", "rarity": "legendary", "video_id": "lYhtV4zNyUg", "channel": "Joshua Weissman",           "title": "Testing Food Hacks", "keystone": true }
+  ],
+  "bonus": { "position": "BONUS", "rarity": "mythic", "video_id": "wfTISOEGVqQ", "channel": "Nick DiGiovanni", "title": "1 Second vs 1 Hour Chicken" },
+  "checks_30_11": {
+    "recipe": "4C · 4U · 2R · 1E · 1L + bonus Mythic : OK",
+    "status": "13/13 active",
+    "max_2_per_channel_bonus_included": "Ethan 2 · FutureCanoe 2 · Nick 2 (B5 + BONUS) · others 1 : OK",
+    "owned_at_compose_time": "16 players : 9 have at least 1 track, 2 have 6+, 0 complete, best 11/12 (guest dff7bae7…, missing A5)"
+  }
+}

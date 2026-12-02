@@ -10,10 +10,11 @@
  */
 
 import * as THREE from 'three';
-import { HOLO_META, RARITIES, STICKER_CATALOG, THEMES } from '../catalog.js';
+import { HOLO_META, RARITIES, RARITY_LIST, STICKER_CATALOG, THEMES } from '../catalog.js';
 import { BoosterCase3D } from './BoosterCase3D.js';
 import { resolvePackSkin } from '../packThemes.js';
 import { Cassette3D, createEmptyParadeCase } from './Cassette3D.js';
+import { formatErasedDateLabel } from './CassetteTextures.js';
 
 /**
  * Soft-edged 3D volumetric stadium spotlight cone shader (zero hard polygon silhouettes).
@@ -260,6 +261,7 @@ export class StudioScene {
     this._revealHoldCancel = null;
     this._revealToken = 0;
     this._slapAnim = null;
+    this._tapeReportAnim = null;
     this._godRevealAnim = null;
     this._godShakeX = 0;
     this._godShakeY = 0;
@@ -604,6 +606,77 @@ export class StudioScene {
     }
   }
 
+  _cancelTapeReportAnim(snapToEnd = false) {
+    if (!this._tapeReportAnim) {
+      return;
+    }
+    const anim = this._tapeReportAnim;
+    this._tapeReportAnim = null;
+
+    if (this.cassette) {
+      this.cassette.clearReRecordWipe();
+      this.cassette.clearEraserProp();
+      this.cassette.clearMechanicalStampSlap();
+      this.cassette.setBackScreenSignal(null);
+      if (snapToEnd) {
+        if (anim.type === 'rerecord') {
+          this.cassette.tape = {
+            ...this.cassette.tape,
+            rarity: anim.toRarity,
+            earlyFrom: anim.stampFrom,
+          };
+          this.cassette.applyShellRarity(anim.toRarity);
+          this.cassette.refreshCaseStickerOverlay({ skipUpgraded: false, skipErased: false });
+          this.cassette.setSpinSpeed(0.35);
+          this.raritySpot.color.set(anim.toMeta.glowHex);
+          this.raritySpot.intensity = 1.2;
+          anim.callbacks.onStageChange?.({
+            stage: 'done',
+            banner: `${anim.fromMeta.name} → ${anim.toMeta.name}`,
+          });
+        } else if (anim.type === 'erased') {
+          this.cassette.tape = {
+            ...this.cassette.tape,
+            lost: true,
+            title: '',
+            shortTitle: '',
+            creator: '',
+            duration: '',
+            erasedDate: anim.erasedDate,
+            copiesLeft: anim.copiesLeft,
+          };
+          this.cassette.setTapeDemagnetized(1);
+          this.cassette.setLabelEraseCover(1);
+          this.cassette.setLidImmediate(0);
+          this.cassette.setExtractImmediate(0);
+          this.cassette.setCaseRetreatImmediate(0);
+          this.cassette.setFlipTarget(0);
+          this.cassette.flipAngle = 0;
+          this.cassette.setSpinSpeed(0);
+          this.cassette.refreshCaseStickerOverlay({ skipUpgraded: false, skipErased: false });
+          this.raritySpot.color.set('#D62828');
+          this.raritySpot.intensity = 0.85;
+          anim.callbacks.onStageChange?.({
+            stage: 'done',
+            banner: anim.finalBanner,
+          });
+        }
+        this.targetRotX = 0.08;
+        this.targetRotY = -0.22;
+        this.targetZoom = 1.0;
+        this.targetStageOffsetY = 0.24;
+        this.mode = 'inspect';
+      }
+    }
+    anim.resolve?.({ skipped: snapToEnd, cancelled: !snapToEnd });
+  }
+
+  skipActiveTapeReport() {
+    if (!this._tapeReportAnim) return false;
+    this._cancelTapeReportAnim(true);
+    return true;
+  }
+
   _clearStage() {
     this._revealToken += 1;
     this._cancelWalkoutAnim(false);
@@ -611,6 +684,7 @@ export class StudioScene {
     this._cancelRecycleAnim();
     this._cancelRevealAnim(false);
     this._cancelSlapAnim();
+    this._cancelTapeReportAnim(false);
     this._clearCaseParade();
     this._clearReelShards();
     if (this.booster) {
@@ -622,6 +696,7 @@ export class StudioScene {
     if (this.cassette) {
       this._cancelRevealAnim(false);
       this._cancelSlapAnim();
+      this._cancelTapeReportAnim(false);
       this.stageRoot.remove(this.cassette.root);
       this.cassette.dispose();
       this.cassette = null;
@@ -917,6 +992,7 @@ export class StudioScene {
     if (this.cassette) {
       this._cancelRevealAnim(false);
       this._cancelSlapAnim();
+      this._cancelTapeReportAnim(false);
       this.stageRoot.remove(this.cassette.root);
       this.cassette.dispose();
       this.cassette = null;
@@ -2377,6 +2453,766 @@ export class StudioScene {
   }
 
   // ===========================================================================
+  // TAPE REPORT 3D ANIMATIONS: RE-RECORD (UPGRADE) & ERASED (LOST MEDIA) (§19.6)
+  // ===========================================================================
+
+  /**
+   * Plays the RE-RECORD rarity upgrade animation (~3s, +1s per extra level gained):
+   *  1. Cassette in its case at its previous rarity color (REC click)
+   *  2. VHS tracking scanlines + left-to-right recording-head color fill per level gained + reel spin + reveal FX
+   *  3. UPGRADED — was X mechanical stamp slaps onto the outer jewel case (with sticker-slap gesture)
+   *  4. Settles in inspect pose holding final banner `{OLD} → {NEW}`.
+   * Short version (fastMode / reducedMotion): smooth cross-fade to new rarity + stamp fade without gesture.
+   */
+  playReRecordAnimation({
+    tape,
+    fromRarity,
+    toRarity,
+    earlyFrom = null,
+    fastMode = false,
+    reducedMotion = false,
+    onStageChange = null,
+    onRecClick = null,
+    onPassStart = null,
+    onPassReveal = null,
+    onStampSlap = null,
+  } = {}) {
+    const orderedIds = RARITY_LIST.map((r) => r.id);
+    const fromId = RARITIES[fromRarity] ? fromRarity : 'common';
+    const toId = RARITIES[toRarity] ? toRarity : 'rare';
+    const fromIdx = Math.max(0, orderedIds.indexOf(fromId));
+    const toIdx = Math.max(fromIdx + 1, orderedIds.indexOf(toId));
+    const resolvedToId = orderedIds[Math.min(orderedIds.length - 1, toIdx)];
+    const fromMeta = RARITIES[fromId] || RARITIES.common;
+    const toMeta = RARITIES[resolvedToId] || RARITIES.rare;
+    const stampFrom = earlyFrom || tape?.earlyFrom || fromMeta.code;
+
+    // Build step-by-step rarity passes (e.g. common->uncommon, uncommon->rare)
+    const passes = [];
+    for (let i = fromIdx; i < Math.min(orderedIds.length - 1, toIdx); i++) {
+      passes.push({
+        fromId: orderedIds[i],
+        toId: orderedIds[i + 1],
+        fromMeta: RARITIES[orderedIds[i]],
+        toMeta: RARITIES[orderedIds[i + 1]],
+        started: false,
+        revealed: false,
+      });
+    }
+    if (passes.length === 0) {
+      passes.push({
+        fromId,
+        toId: resolvedToId,
+        fromMeta,
+        toMeta,
+        started: false,
+        revealed: false,
+      });
+    }
+
+    const shortMode = Boolean(fastMode || reducedMotion || this.reducedMotion);
+    const baseTape = {
+      ...(tape || {}),
+      rarity: fromId,
+      lost: false,
+      earlyFrom: stampFrom,
+    };
+
+    // Mount fresh closed cassette at starting rarity, hiding the UPGRADED stamp until Step 3
+    this._clearStage();
+    this.mode = 'tape_report';
+    this.cassette = new Cassette3D(baseTape, { skipUpgraded: true });
+    this.stageRoot.add(this.cassette.root);
+
+    this.swapProgress = 1;
+    this.isDragging = false;
+    this.velX = 0;
+    this.velY = 0;
+    this.rotX = 0.08;
+    this.rotY = -0.22;
+    this.targetRotX = 0.08;
+    this.targetRotY = -0.22;
+    this.zoomScale = 1.0;
+    this.targetZoom = 1.02;
+    this.stageOffsetY = 0.24;
+    this.targetStageOffsetY = 0.24;
+    this.raritySpot.color.set(fromMeta.glowHex);
+    this.raritySpot.intensity = 1.15;
+    this.resize();
+
+    const step1Dur = shortMode ? 0.0 : 0.65;
+    const passDur = shortMode ? 0.36 : passes.length === 1 ? 1.35 : 1.0;
+    const totalPassesDur = shortMode ? 0.36 : passes.length * passDur;
+    const stampDur = shortMode ? 0.22 : 0.96;
+
+    return new Promise((resolve) => {
+      this._tapeReportAnim = {
+        type: 'rerecord',
+        elapsed: 0,
+        shortMode,
+        fromRarity: fromId,
+        toRarity: resolvedToId,
+        fromMeta,
+        toMeta,
+        stampFrom,
+        passes,
+        step1Dur,
+        passDur,
+        tPassesStart: step1Dur,
+        tStampStart: step1Dur + totalPassesDur,
+        tEnd: step1Dur + totalPassesDur + stampDur,
+        flags: {
+          step1Fired: false,
+          shortFadeInit: false,
+          stampInit: false,
+          stampSlapped: false,
+        },
+        callbacks: { onStageChange, onRecClick, onPassStart, onPassReveal, onStampSlap },
+        resolve,
+      };
+    });
+  }
+
+  /**
+   * Plays the ERASED Lost Media animation (~4.7s):
+   *  1. Cassette starts front-facing, ejects & flips to its back face: the embedded 9:16 screen turns
+   *     to static snow -> blue NO SIGNAL (`SIGNAL LOST`)
+   *  2. Cassette flips back to front: reels screech stop, tape demagnetizes brown -> grey, 3D rubber
+   *     eraser wipes title to blank lines, then cassette re-seats into the closing case (`ERASING…`)
+   *  3. Diagonal red dated ERASED stamp slams onto the closed case (`+ STAMP · ERASED`)
+   *  4. Holds final banner `ERASED · {N} COPIES LEFT` in inspect pose.
+   * Short version (fastMode / reducedMotion): smooth cross-fade to erased state + stamp fade without gesture.
+   */
+  playErasedAnimation({
+    tape,
+    erasedDate = '',
+    copiesLeft = null,
+    fastMode = false,
+    reducedMotion = false,
+    onStageChange = null,
+    onSignalLost = null,
+    onScreechStop = null,
+    onEraserRub = null,
+    onStampSlap = null,
+  } = {}) {
+    const shortMode = Boolean(fastMode || reducedMotion || this.reducedMotion);
+    const resolvedDate = formatErasedDateLabel(erasedDate || tape?.erasedDate, tape?.erasedAt) || 'ERASED';
+    const finalBanner =
+      copiesLeft !== null && copiesLeft !== undefined ? `ERASED · ${copiesLeft} COPIES LEFT` : 'ERASED';
+    const rarityMeta = RARITIES[tape?.rarity] || RARITIES.rare;
+
+    // Start from pre-erased appearance (brown tape, label text if present, no ERASED stamp yet)
+    const preTape = {
+      ...(tape || {}),
+      lost: false,
+      erasedDate: resolvedDate,
+      copiesLeft,
+    };
+
+    this._clearStage();
+    this.mode = 'tape_report';
+    this.cassette = new Cassette3D(preTape, { skipErased: true });
+    this.stageRoot.add(this.cassette.root);
+
+    this.swapProgress = 1;
+    this.isDragging = false;
+    this.velX = 0;
+    this.velY = 0;
+    this.rotX = 0.06;
+    this.rotY = -0.18;
+    this.targetRotX = 0.06;
+    this.targetRotY = -0.18;
+    this.zoomScale = 1.0;
+    this.targetZoom = 1.0;
+    this.stageOffsetY = 0.22;
+    this.targetStageOffsetY = 0.22;
+    this.raritySpot.color.set(rarityMeta.glowHex);
+    this.raritySpot.intensity = 1.1;
+    this.resize();
+
+    return new Promise((resolve) => {
+      this._tapeReportAnim = {
+        type: 'erased',
+        elapsed: 0,
+        shortMode,
+        erasedDate: resolvedDate,
+        copiesLeft,
+        finalBanner,
+        rarityMeta,
+        tSignalEnd: shortMode ? 0.0 : 1.95,
+        tEraseEnd: shortMode ? 0.36 : 3.75,
+        tEnd: shortMode ? 0.58 : 4.75,
+        flags: {
+          signalStarted: false,
+          flipToBackStarted: false,
+          signalSoundFired: false,
+          eraseStarted: false,
+          eraserSoundFired: false,
+          reseatStarted: false,
+          stampInit: false,
+          stampSlapped: false,
+        },
+        callbacks: {
+          onStageChange,
+          onSignalLost,
+          onScreechStop,
+          onEraserRub,
+          onStampSlap,
+        },
+        resolve,
+      };
+    });
+  }
+
+  _stepTapeReportAnim(dt) {
+    const anim = this._tapeReportAnim;
+    if (!anim || !this.cassette) return;
+
+    anim.elapsed += dt;
+    const t = anim.elapsed;
+
+    if (anim.type === 'rerecord') {
+      this._stepReRecordAnim(anim, t);
+    } else if (anim.type === 'erased') {
+      this._stepErasedAnim(anim, t);
+    }
+  }
+
+  _stepReRecordAnim(anim, t) {
+    const { flags, callbacks, fromMeta, toMeta, passes } = anim;
+
+    // Short / Reduced-motion version (§19.6): smooth cross-fade + stamp fade without gesture
+    if (anim.shortMode) {
+      if (!flags.shortFadeInit) {
+        flags.shortFadeInit = true;
+        this.cassette.prepareMechanicalStampSlap('upgraded', { earlyFrom: anim.stampFrom });
+        callbacks.onStageChange?.({ stage: 'rerecord', banner: `${fromMeta.name} → ${toMeta.name}` });
+      }
+      if (t < anim.tStampStart) {
+        const u = THREE.MathUtils.clamp(t / Math.max(0.01, anim.tStampStart), 0, 1);
+        const cFrom = new THREE.Color(fromMeta.shellHex);
+        const cTo = new THREE.Color(toMeta.shellHex);
+        if (this.cassette.cassetteBodyMat) {
+          this.cassette.cassetteBodyMat.color.copy(cFrom).lerp(cTo, u);
+        }
+        this.raritySpot.color.copy(new THREE.Color(fromMeta.glowHex)).lerp(new THREE.Color(toMeta.glowHex), u);
+        return;
+      }
+
+      if (!flags.stampSlapped) {
+        flags.stampSlapped = true;
+        this.cassette.tape = { ...this.cassette.tape, rarity: anim.toRarity, earlyFrom: anim.stampFrom };
+        this.cassette.applyShellRarity(anim.toRarity);
+        callbacks.onPassReveal?.({
+          rarity: anim.toRarity,
+          name: toMeta.name,
+          rank: toMeta.rank,
+          glowHex: toMeta.glowHex,
+          passIndex: passes.length - 1,
+          totalPasses: passes.length,
+        });
+      }
+
+      const uStamp = THREE.MathUtils.clamp((t - anim.tStampStart) / Math.max(0.01, anim.tEnd - anim.tStampStart), 0, 1);
+      const item = this.cassette._mechSlapItem;
+      if (item) {
+        this.cassette.updateMechanicalStampSlap({
+          x: item.targetX,
+          y: item.targetY,
+          z: item.targetZ,
+          rotZ: item.targetRotZ,
+          scale: 1,
+          bend: 0,
+          opacity: uStamp,
+          flash: 0,
+          visible: true,
+        });
+      }
+      if (t >= anim.tEnd) {
+        this._finishReRecordAnim(anim);
+      }
+      return;
+    }
+
+    // --- FULL VERSION ---
+    // Step 1: Old rarity hold inside case
+    if (t < anim.tPassesStart) {
+      if (!flags.step1Fired) {
+        flags.step1Fired = true;
+        this.cassette.setSpinSpeed(0.4);
+        callbacks.onRecClick?.();
+        callbacks.onStageChange?.({ stage: 'old', banner: fromMeta.name });
+      }
+      const u = THREE.MathUtils.clamp(t / Math.max(0.01, anim.tPassesStart), 0, 1);
+      this.targetRotY = -0.22 + Math.sin(u * Math.PI) * 0.08;
+      this.targetRotX = 0.08;
+      return;
+    }
+
+    // Step 2: One recording-head color pass per rarity level gained
+    if (t < anim.tStampStart) {
+      const localT = t - anim.tPassesStart;
+      const passIdx = Math.min(passes.length - 1, Math.floor(localT / anim.passDur));
+      const pass = passes[passIdx];
+      const uPass = THREE.MathUtils.clamp((localT - passIdx * anim.passDur) / anim.passDur, 0, 1);
+
+      if (!pass.started) {
+        pass.started = true;
+        this.cassette.enableReRecordWipe(pass.fromId, pass.toId);
+        this.cassette.setSpinSpeed(12 + (pass.toMeta.rank ?? 1) * 3.2);
+        callbacks.onPassStart?.({
+          passIndex: passIdx,
+          totalPasses: passes.length,
+          fromRarity: pass.fromId,
+          toRarity: pass.toId,
+        });
+        callbacks.onStageChange?.({
+          stage: 'rerecord',
+          banner: `${fromMeta.name} → ${toMeta.name}`,
+          passIndex: passIdx,
+          totalPasses: passes.length,
+          passRarity: pass.toId,
+        });
+      }
+
+      if (uPass < 0.8) {
+        const wipeU = uPass / 0.8;
+        const easeWipe = wipeU < 0.5 ? 2 * wipeU * wipeU : 1 - Math.pow(-2 * wipeU + 2, 2) / 2;
+        this.cassette.setReRecordWipeState({
+          wipe: easeWipe,
+          tracking: 1.0 - wipeU * 0.25,
+          opacity: 1.0,
+        });
+        this.raritySpot.color
+          .copy(new THREE.Color(pass.fromMeta.glowHex))
+          .lerp(new THREE.Color(pass.toMeta.glowHex), easeWipe);
+        this.raritySpot.intensity = 1.3 + easeWipe * (0.6 + pass.toMeta.rank * 0.25);
+        this.targetRotY = -0.24 + Math.sin(wipeU * Math.PI) * 0.22;
+        this.targetRotX = 0.06 - Math.sin(wipeU * Math.PI) * 0.04;
+      } else {
+        if (!pass.revealed) {
+          pass.revealed = true;
+          this.cassette.clearReRecordWipe();
+          this.cassette.applyShellRarity(pass.toId);
+          this.cassette.setSpinSpeed(1.8 + pass.toMeta.rank * 0.5);
+
+          const rk = pass.toMeta.rank ?? 1;
+          this.raritySpot.color.set(pass.toMeta.glowHex);
+          this.raritySpot.intensity = 1.55 + rk * 0.45;
+          this.cassette.spawnStageHalo(pass.toMeta.glowHex, {
+            ringCount: rk >= 5 ? 3 : rk >= 3 ? 2 : 1,
+            maxRadius: 2.05 + rk * 0.28,
+            rainbow: rk >= 6,
+            zOffset: 0.24,
+          });
+          this._spawnParticles(pass.toMeta.glowHex, Math.min(165, 28 + rk * 24));
+          this.rotX += 0.03 + rk * 0.01;
+
+          callbacks.onPassReveal?.({
+            rarity: pass.toId,
+            name: pass.toMeta.name,
+            rank: rk,
+            glowHex: pass.toMeta.glowHex,
+            passIndex: passIdx,
+            totalPasses: passes.length,
+          });
+        }
+        const settleU = (uPass - 0.8) / 0.2;
+        this.cassette.setSpinSpeed(THREE.MathUtils.lerp(1.8 + pass.toMeta.rank * 0.5, 0.45, settleU));
+      }
+      return;
+    }
+
+    // Step 3: Mechanical UPGRADED — was X stamp slaps onto outer jewel case
+    if (!flags.stampInit) {
+      flags.stampInit = true;
+      // Ensure last pass completed even on large frame delta
+      for (const p of passes) {
+        if (!p.revealed) {
+          p.revealed = true;
+          this.cassette.clearReRecordWipe();
+          this.cassette.applyShellRarity(p.toId);
+        }
+      }
+      this.cassette.tape = { ...this.cassette.tape, rarity: anim.toRarity, earlyFrom: anim.stampFrom };
+      this.cassette.prepareMechanicalStampSlap('upgraded', { earlyFrom: anim.stampFrom });
+      this.targetRotX = 0.06;
+      this.targetRotY = -0.14;
+      this.targetZoom = 1.05;
+      callbacks.onStageChange?.({ stage: 'stamp', banner: '+ STAMP · UPGRADED' });
+    }
+
+    const stampDur = Math.max(0.01, anim.tEnd - anim.tStampStart);
+    const uStamp = THREE.MathUtils.clamp((t - anim.tStampStart) / stampDur, 0, 1);
+    const item = this.cassette._mechSlapItem;
+    if (item) {
+      if (uStamp < 0.38) {
+        // Swoop in from foreground right with vinyl curl
+        const u = uStamp / 0.38;
+        const ease = 1 - Math.pow(1 - u, 3);
+        this.cassette.updateMechanicalStampSlap({
+          x: THREE.MathUtils.lerp(item.targetX + 1.15, item.targetX + 0.16, ease),
+          y: THREE.MathUtils.lerp(item.targetY + 0.72, item.targetY + 0.12, ease),
+          z: THREE.MathUtils.lerp(item.targetZ + 2.1, item.targetZ + 1.35, ease),
+          rotX: (1 - ease) * 0.36,
+          rotY: (1 - ease) * 0.55,
+          rotZ: THREE.MathUtils.lerp(item.targetRotZ - 0.38, item.targetRotZ + 0.08, ease),
+          scale: THREE.MathUtils.lerp(1.38, 1.16, ease),
+          bend: 0.62 * (1 - ease * 0.2),
+          opacity: Math.min(1, u * 2.5),
+          flash: 0.18,
+          visible: true,
+        });
+      } else if (uStamp < 0.58) {
+        // Accelerating slap onto the case glass
+        const u = (uStamp - 0.38) / 0.2;
+        const accel = u * u * u;
+        this.cassette.updateMechanicalStampSlap({
+          x: THREE.MathUtils.lerp(item.targetX + 0.16, item.targetX, accel),
+          y: THREE.MathUtils.lerp(item.targetY + 0.12, item.targetY, accel),
+          z: THREE.MathUtils.lerp(item.targetZ + 1.35, item.targetZ, accel),
+          rotX: (1 - accel) * 0.14,
+          rotY: (1 - accel) * 0.2,
+          rotZ: item.targetRotZ,
+          scale: THREE.MathUtils.lerp(1.16, 1.0, accel),
+          bend: 0.55 * (1 - accel * 0.6),
+          opacity: 1,
+          flash: 0.22 + accel * 0.45,
+          visible: true,
+        });
+      } else {
+        if (!flags.stampSlapped) {
+          flags.stampSlapped = true;
+          this.rotX += 0.085;
+          this.rotY += 0.065;
+          this.zoomScale = Math.max(0.92, this.zoomScale - 0.025);
+          this.raritySpot.color.set('#2F8F4E');
+          this.raritySpot.intensity = 2.0;
+          this.cassette.spawnLidShockwave(item.targetX, item.targetY, '#2F8F4E', {
+            ringCount: 2,
+            maxRadius: 0.72,
+          });
+          const worldOrigin = this.cassette.getMechanicalStampWorldPosition();
+          this._spawnParticlesAt(worldOrigin, '#3FE08C', 44);
+          callbacks.onStampSlap?.('upgraded');
+        }
+        const uSettle = (uStamp - 0.58) / 0.42;
+        const pressBounce = 1 - Math.sin(Math.min(1, uSettle * 2.4) * Math.PI) * 0.06;
+        this.cassette.updateMechanicalStampSlap({
+          x: item.targetX,
+          y: item.targetY,
+          z: item.targetZ,
+          rotZ: item.targetRotZ,
+          scale: pressBounce,
+          bend: Math.max(0, 1 - uSettle * 3.5) * 0.28,
+          opacity: 1,
+          flash: Math.max(0, 1 - uSettle * 2.4) * 0.45,
+          visible: true,
+        });
+      }
+    }
+
+    if (t >= anim.tEnd) {
+      this._finishReRecordAnim(anim);
+    }
+  }
+
+  _finishReRecordAnim(anim) {
+    const done = anim.resolve;
+    this._tapeReportAnim = null;
+    if (this.cassette) {
+      this.cassette.clearReRecordWipe();
+      this.cassette.clearMechanicalStampSlap();
+      this.cassette.tape = {
+        ...this.cassette.tape,
+        rarity: anim.toRarity,
+        earlyFrom: anim.stampFrom,
+      };
+      this.cassette.refreshCaseStickerOverlay({ skipUpgraded: false, skipErased: false });
+      this.cassette.setSpinSpeed(0.35);
+    }
+    this.targetRotX = 0.08;
+    this.targetRotY = -0.22;
+    this.targetZoom = 1.0;
+    this.raritySpot.color.set(anim.toMeta.glowHex);
+    this.raritySpot.intensity = 1.2;
+    this.mode = 'inspect';
+    anim.callbacks.onStageChange?.({
+      stage: 'done',
+      banner: `${anim.fromMeta.name} → ${anim.toMeta.name}`,
+    });
+    done?.({ skipped: false, cancelled: false });
+  }
+
+  _stepErasedAnim(anim, t) {
+    const { flags, callbacks } = anim;
+
+    // Short / Reduced-motion version (§19.6): smooth cross-fade to erased state + stamp fade without gesture
+    if (anim.shortMode) {
+      if (!flags.eraseStarted) {
+        flags.eraseStarted = true;
+        this.cassette.setSpinSpeed(0);
+        this.cassette.prepareMechanicalStampSlap('erased', { erasedDate: anim.erasedDate });
+        callbacks.onStageChange?.({ stage: 'erasing', banner: 'ERASING…' });
+      }
+      if (t < anim.tEraseEnd) {
+        const u = THREE.MathUtils.clamp(t / Math.max(0.01, anim.tEraseEnd), 0, 1);
+        this.cassette.setTapeDemagnetized(u);
+        this.cassette.setLabelEraseCover(u);
+        return;
+      }
+      if (!flags.stampSlapped) {
+        flags.stampSlapped = true;
+        this.cassette.setTapeDemagnetized(1);
+        this.cassette.setLabelEraseCover(1);
+        callbacks.onStampSlap?.('erased');
+      }
+      const uStamp = THREE.MathUtils.clamp((t - anim.tEraseEnd) / Math.max(0.01, anim.tEnd - anim.tEraseEnd), 0, 1);
+      const item = this.cassette._mechSlapItem;
+      if (item) {
+        this.cassette.updateMechanicalStampSlap({
+          x: item.targetX,
+          y: item.targetY,
+          z: item.targetZ,
+          rotZ: item.targetRotZ,
+          scale: 1,
+          bend: 0,
+          opacity: uStamp,
+          flash: 0,
+          visible: true,
+        });
+      }
+      if (t >= anim.tEnd) {
+        this._finishErasedAnim(anim);
+      }
+      return;
+    }
+
+    // --- FULL VERSION (~5.8s) ---
+    // Step 1 (0.00 -> 1.95s): SIGNAL LOST — cassette starts front, flips to its embedded 9:16 back screen (snow -> blue NO SIGNAL)
+    if (t < anim.tSignalEnd) {
+      if (!flags.signalStarted) {
+        flags.signalStarted = true;
+        this.cassette.setSpinSpeed(1.0);
+        callbacks.onStageChange?.({ stage: 'signal_lost', banner: 'SIGNAL LOST' });
+      }
+
+      // Brief front-facing establishing beat (0.00 -> 0.24s), then eject & flip 180° to show the back screen
+      if (!flags.flipToBackStarted && t >= 0.24) {
+        flags.flipToBackStarted = true;
+        this.cassette.setLidTarget(-Math.PI * 0.65);
+        this.cassette.setCaseRetreatTarget(1);
+        this.cassette.setExtractTarget(0.92);
+        this.cassette.setFlipTarget(Math.PI);
+        this.targetRotX = 0.02;
+        this.targetRotY = 0.06;
+        this.targetZoom = 1.08;
+        this.targetStageOffsetY = 0.14;
+      }
+
+      if (t >= 0.36) {
+        if (!flags.signalSoundFired) {
+          flags.signalSoundFired = true;
+          callbacks.onSignalLost?.();
+        }
+        // 0.36 -> 0.96s: CRT static snow on embedded back screen
+        // 0.96 -> 1.24s: horizontal VHS tear wipe to blue NO SIGNAL
+        // 1.24 -> 1.95s: silent blue NO SIGNAL hold
+        const blueWipe = t < 0.96 ? 0 : Math.min(1, (t - 0.96) / 0.28);
+        this.cassette.setBackScreenSignal({
+          blueWipe,
+          timeSec: t,
+          showErasedMeta: false,
+          hideTitle: false,
+        });
+        if (blueWipe > 0.2) {
+          this.raritySpot.color.set('#2447D8');
+          this.raritySpot.intensity = 1.15;
+        }
+      }
+      return;
+    }
+
+    // Step 2 (1.95 -> 3.55s): ERASING… — flip back to front, screech stop, demagnetize tape brown->grey, 3D eraser rubs title
+    if (t < anim.tEraseEnd) {
+      if (!flags.eraseStarted) {
+        flags.eraseStarted = true;
+        this.cassette.setFlipTarget(0);
+        this.cassette.setSpinSpeed(0);
+        this.cassette.enableEraserProp();
+        this.targetStageOffsetY = 0.18;
+        this.targetZoom = 1.08;
+        this.targetRotX = 0.04;
+        this.targetRotY = -0.12;
+        this.raritySpot.color.set(anim.rarityMeta.glowHex);
+        this.raritySpot.intensity = 1.05;
+        // Tiny brake shudder on screech stop
+        this.rotY += 0.055;
+        callbacks.onScreechStop?.();
+        callbacks.onStageChange?.({ stage: 'erasing', banner: 'ERASING…' });
+        // Update rear embedded screen so it displays permanent blue NO SIGNAL + ERASED without title when flipped back
+        this.cassette.setBackScreenSignal({
+          blueWipe: 1,
+          timeSec: t,
+          showErasedMeta: true,
+          hideTitle: true,
+        });
+      }
+
+      const dur = anim.tEraseEnd - anim.tSignalEnd;
+      const u = THREE.MathUtils.clamp((t - anim.tSignalEnd) / dur, 0, 1);
+      if (!flags.eraserSoundFired && u >= 0.18) {
+        flags.eraserSoundFired = true;
+        callbacks.onEraserRub?.();
+      }
+      const cover = THREE.MathUtils.clamp((u - 0.16) / 0.62, 0, 1);
+      this.cassette.setTapeDemagnetized(THREE.MathUtils.clamp((u - 0.08) / 0.52, 0, 1));
+      this.cassette.setLabelEraseCover(cover);
+      this.cassette.setEraserState({ cover, time: t, visible: u >= 0.14 && u < 0.8 });
+
+      // Smoothly re-seat the erased bare cassette back into the closing jewel case before the stamp hits
+      if (u >= 0.8 && !flags.reseatStarted) {
+        flags.reseatStarted = true;
+        this.cassette.clearEraserProp();
+        this.cassette.setTapeDemagnetized(1);
+        this.cassette.setLabelEraseCover(1);
+        this.cassette.setExtractTarget(0);
+        this.cassette.setCaseRetreatTarget(0);
+        this.cassette.setLidTarget(0);
+        this.targetRotX = 0.06;
+        this.targetRotY = -0.16;
+        this.targetZoom = 1.03;
+        this.targetStageOffsetY = 0.22;
+      }
+      return;
+    }
+
+    // Step 3 (3.75 -> 4.75s): + STAMP · ERASED — red diagonal dated ERASED stamp slams onto closed case
+    if (!flags.stampInit) {
+      flags.stampInit = true;
+      this.cassette.clearEraserProp();
+      this.cassette.setTapeDemagnetized(1);
+      this.cassette.setLabelEraseCover(1);
+      this.cassette.setFlipTarget(0);
+      this.cassette.setExtractImmediate(0);
+      this.cassette.setCaseRetreatImmediate(0);
+      this.cassette.setLidImmediate(0);
+      this.cassette.prepareMechanicalStampSlap('erased', { erasedDate: anim.erasedDate });
+      this.targetRotX = 0.06;
+      this.targetRotY = -0.16;
+      this.targetZoom = 1.04;
+      this.targetStageOffsetY = 0.24;
+      callbacks.onStageChange?.({ stage: 'stamp', banner: '+ STAMP · ERASED' });
+    }
+
+    const stampDur = Math.max(0.01, anim.tEnd - anim.tEraseEnd);
+    const uStamp = THREE.MathUtils.clamp((t - anim.tEraseEnd) / stampDur, 0, 1);
+    const item = this.cassette._mechSlapItem;
+    if (item) {
+      if (uStamp < 0.34) {
+        const u = uStamp / 0.34;
+        const ease = 1 - Math.pow(1 - u, 3);
+        this.cassette.updateMechanicalStampSlap({
+          x: item.targetX,
+          y: item.targetY + (1 - ease) * 0.45,
+          z: THREE.MathUtils.lerp(item.targetZ + 2.4, item.targetZ + 1.3, ease),
+          rotX: (1 - ease) * -0.18,
+          rotY: 0,
+          rotZ: item.targetRotZ + (1 - ease) * 0.14,
+          scale: THREE.MathUtils.lerp(1.42, 1.18, ease),
+          bend: 0,
+          opacity: Math.min(1, u * 3),
+          flash: 0.15,
+          visible: true,
+        });
+      } else if (uStamp < 0.54) {
+        // Hard perpendicular rubber-stamp slam!
+        const u = (uStamp - 0.34) / 0.2;
+        const accel = u * u * u;
+        this.cassette.updateMechanicalStampSlap({
+          x: item.targetX,
+          y: item.targetY,
+          z: THREE.MathUtils.lerp(item.targetZ + 1.3, item.targetZ, accel),
+          rotX: 0,
+          rotY: 0,
+          rotZ: item.targetRotZ,
+          scale: THREE.MathUtils.lerp(1.18, 1.0, accel),
+          bend: 0,
+          opacity: 1,
+          flash: 0.2 + accel * 0.65,
+          visible: true,
+        });
+      } else {
+        if (!flags.stampSlapped) {
+          flags.stampSlapped = true;
+          this.rotX += 0.11;
+          this.rotY -= 0.04;
+          this.zoomScale = Math.max(0.9, this.zoomScale - 0.035);
+          this.raritySpot.color.set('#D62828');
+          this.raritySpot.intensity = 2.2;
+          this.cassette.spawnLidShockwave(item.targetX, item.targetY, '#D62828', {
+            ringCount: 2,
+            maxRadius: 0.92,
+          });
+          const worldOrigin = this.cassette.getMechanicalStampWorldPosition();
+          this._spawnParticlesAt(worldOrigin, '#FF5A52', 42);
+          callbacks.onStampSlap?.('erased');
+        }
+        const uSettle = (uStamp - 0.54) / 0.46;
+        const pressBounce = 1 - Math.sin(Math.min(1, uSettle * 2.5) * Math.PI) * 0.07;
+        this.cassette.updateMechanicalStampSlap({
+          x: item.targetX,
+          y: item.targetY,
+          z: item.targetZ,
+          rotZ: item.targetRotZ,
+          scale: pressBounce,
+          bend: 0,
+          opacity: 1,
+          flash: Math.max(0, 1 - uSettle * 2.6) * 0.5,
+          visible: true,
+        });
+      }
+    }
+
+    if (t >= anim.tEnd) {
+      this._finishErasedAnim(anim);
+    }
+  }
+
+  _finishErasedAnim(anim) {
+    const done = anim.resolve;
+    this._tapeReportAnim = null;
+    if (this.cassette) {
+      this.cassette.clearEraserProp();
+      this.cassette.clearMechanicalStampSlap();
+      this.cassette.setBackScreenSignal(null);
+      this.cassette.tape = {
+        ...this.cassette.tape,
+        lost: true,
+        title: '',
+        shortTitle: '',
+        creator: '',
+        duration: '',
+        erasedDate: anim.erasedDate,
+        copiesLeft: anim.copiesLeft,
+      };
+      this.cassette.setTapeDemagnetized(1);
+      this.cassette.setLabelEraseCover(1);
+      this.cassette.setSpinSpeed(0);
+      this.cassette.refreshCaseStickerOverlay({ skipUpgraded: false, skipErased: false });
+    }
+    this.targetRotX = 0.08;
+    this.targetRotY = -0.22;
+    this.targetZoom = 1.0;
+    this.targetStageOffsetY = 0.24;
+    this.raritySpot.color.set('#D62828');
+    this.raritySpot.intensity = 0.9;
+    this.mode = 'inspect';
+    anim.callbacks.onStageChange?.({ stage: 'done', banner: anim.finalBanner });
+    done?.({ skipped: false, cancelled: false });
+  }
+
+  // ===========================================================================
   // FUT-INSPIRED 3D PROGRESSIVE WALKOUT CINEMATIC (LEGENDARY / MYTHIC / ICONIC)
   // ===========================================================================
 
@@ -3325,6 +4161,9 @@ export class StudioScene {
     }
     if (this._slapAnim) {
       this._stepSlapAnim(dt);
+    }
+    if (this._tapeReportAnim) {
+      this._stepTapeReportAnim(dt);
     }
 
     // Update active 3D entity

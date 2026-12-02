@@ -71,39 +71,67 @@ export function formatDuration(sec: number): string {
   return `${m}:${String(rem).padStart(2, '0')}`;
 }
 
+export function formatErasedDate(erasedAt?: string | null): string {
+  if (!erasedAt) return '';
+  const d = new Date(erasedAt);
+  if (Number.isNaN(d.getTime())) return String(erasedAt).toUpperCase();
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  const month = months[d.getUTCMonth()] || 'NOV';
+  return `${day} ${month} ${d.getUTCFullYear()}`;
+}
+
+export function resolveMmDvNumber(mmDvNumber?: string | null, videoId = ''): string {
+  if (mmDvNumber) {
+    const digits = mmDvNumber.replace(/\D/g, '');
+    if (digits) return digits.padStart(4, '0');
+  }
+  const hashNum = Array.from(videoId).reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 9999, 100);
+  return String(hashNum).padStart(4, '0');
+}
+
 /**
  * Converts a backend UserCard into the exact tape object consumed by
- * web/src/scene/Cassette3D.js & CassetteTextures.js without modifying the 3D models.
+ * app/src/poc/scene/Cassette3D.js & CassetteTextures.js.
  */
 export function userCardToPocTape(card: UserCard, extra?: { isNew?: boolean; isDup?: boolean }) {
   const rarity = normalizeRarity(card.current_rarity);
   const pullRarity = normalizeRarity(card.rarity_at_pull);
   const theme = normalizeTheme(card.short.theme);
   const holoInfo = HOLO_LABELS[card.holo_variant] || HOLO_LABELS.none;
-  const pubDate = card.short.published_at
+  const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media');
+  const pubDate = !isLost && card.short.published_at
     ? new Date(card.short.published_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }).toUpperCase()
-    : 'NOV 2026';
+    : '';
+  const pulledDate = card.pulled_at ? formatErasedDate(card.pulled_at) : '';
+  const erasedDate = isLost ? formatErasedDate(card.short.erased_at) || 'ERASED' : '';
 
-  const hashNum = Array.from(card.video_id).reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 9999, 100);
+  const num = resolveMmDvNumber(card.short.mm_dv_number, card.video_id);
   const serialStr = card.serial_number
     ? `${String(card.serial_number).padStart(3, '0')}${card.edition_max_supply ? `/${card.edition_max_supply}` : ''}`
     : '';
   const earlyFrom = card.is_early_pull ? RARITY_LABELS[pullRarity]?.code || 'C' : '';
   const persistedStickers = Array.isArray(card.stickers) ? card.stickers : [];
+  const rawCreator = (card.short.channel_title || '').trim();
+  const creator = isLost || !rawCreator ? '' : rawCreator.startsWith('@') ? rawCreator : `@${rawCreator}`;
 
   return {
     cardId: card.id,
     videoId: card.video_id,
-    num: String(hashNum).padStart(4, '0'),
-    title: card.short.clean_title,
-    shortTitle: card.short.clean_title,
-    creator: card.short.channel_title.startsWith('@') ? card.short.channel_title : `@${card.short.channel_title}`,
-    duration: formatDuration(card.short.duration_sec),
+    num,
+    title: isLost ? '' : card.short.clean_title,
+    shortTitle: isLost ? '' : card.short.clean_title,
+    creator,
+    duration: isLost ? '' : formatDuration(card.short.duration_sec),
     date: pubDate,
     pulledAt: card.pulled_at,
-    views: card.short.view_count,
-    likes: card.short.like_count,
-    engagement: `${(card.short.engagement_rate * 100).toFixed(1)}%`,
+    pulledDate,
+    erasedAt: card.short.erased_at ?? null,
+    erasedDate,
+    copiesLeft: card.short.copies_left ?? null,
+    views: isLost ? 0 : card.short.view_count,
+    likes: isLost ? 0 : card.short.like_count,
+    engagement: isLost ? '' : `${(card.short.engagement_rate * 100).toFixed(1)}%`,
     theme,
     tag: card.short.tag || '#trend',
     rarity,
@@ -115,7 +143,7 @@ export function userCardToPocTape(card: UserCard, extra?: { isNew?: boolean; isD
     revealed: true,
     earlyFrom,
     serial: serialStr,
-    lost: card.is_lost_media,
+    lost: isLost,
     proposedBy: card.short.proposed_by_username ? `@${card.short.proposed_by_username}` : '',
     tradedFrom: card.traded_from_username ? `@${card.traded_from_username}` : '',
     recycleValue: card.recycle_value_shards,

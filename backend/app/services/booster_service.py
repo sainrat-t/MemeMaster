@@ -38,7 +38,14 @@ from app.models.catalog import ShortCatalog, SpecialEdition, SpecialEditionShort
 from app.models.game import BoosterOpening, UserCard
 from app.models.social import HallOfFameEntry, Notification
 from app.models.user import User
-from app.schemas import BoosterOpeningOut, BoosterStatusOut
+from app.schemas import BoosterOpeningOut, BoosterStatusOut, BoxTrackPullOut
+from app.services.box_set_service import (
+    get_pinned_box_and_candidates,
+    get_user_card_box_tracks_map,
+    increment_packs_since_pin,
+    recompute_user_box_progress,
+    record_box_analytics,
+)
 from app.services.card_presenter import serialize_user_card
 from app.services.quest_service import record_quest_progress, unlock_achievement
 from app.services.sticker_service import (
@@ -52,6 +59,7 @@ from app.services.sticker_service import (
 class DrawnSlot:
     rarity: str
     holo_variant: str
+    is_box_slot: bool = False
 
 
 @dataclass
@@ -123,6 +131,8 @@ class BoosterRngEngine:
     def roll_booster(
         self,
         pity_counters: dict[str, int] | None = None,
+        *,
+        select_box_slot: bool = False,
     ) -> BoosterRollResult:
         cards_count = int(self.booster_probs.get("cards_per_booster", 5))
         god_pack_chance = float(self.booster_probs.get("god_pack_chance", 0.0015))
@@ -147,9 +157,18 @@ class BoosterRngEngine:
                 if not any(RARITY_RANK.get(r, 0) >= min_rank for r in rarities):
                     rarities[-1] = guaranteed_rarity
 
+        # Box Set §1.3: choose 1 slot uniformly at random BEFORE ascending rarity sort
+        box_slot_idx: int | None = (
+            self.rng.randrange(len(rarities)) if (select_box_slot and rarities) else None
+        )
+
         slots = [
-            DrawnSlot(rarity=r, holo_variant=self.roll_holo_for_rarity(r, is_god_pack=is_god_pack))
-            for r in rarities
+            DrawnSlot(
+                rarity=r,
+                holo_variant=self.roll_holo_for_rarity(r, is_god_pack=is_god_pack),
+                is_box_slot=(idx == box_slot_idx),
+            )
+            for idx, r in enumerate(rarities)
         ]
         # Manifeste §6.1: sort ascending so rarest card is ALWAYS last
         slots.sort(key=lambda s: RARITY_RANK.get(s.rarity, 0))
@@ -526,6 +545,9 @@ async def open_booster_atomic(
                 )
 
     # 4. Execute Manifeste probabilistic draw (or scripted tutorial pack #1 / #2)
+    box_sets_cfg = configs.get("box_sets", DEFAULT_GAME_CONFIGS["box_sets"])
+    pinned_slot_enabled = bool(box_sets_cfg.get("pinned_slot_enabled", True))
+
     engine = BoosterRngEngine(
         booster_probs=booster_probs,
         holo_probs=holo_probs,
@@ -535,6 +557,22 @@ async def open_booster_atomic(
     is_tutorial_pack_1 = (not user.tutorial_completed) and (total_openings == 0) and (owned_count == 0)
     is_tutorial_pack_2 = (not user.tutorial_completed) and (total_openings == 1)
     tutorial_pack_number: int | None = 1 if is_tutorial_pack_1 else 2 if is_tutorial_pack_2 else None
+    is_tutorial_pack = is_tutorial_pack_1 or is_tutorial_pack_2 or (source == BoosterSource.TUTORIAL.value)
+
+    # Snapshot player's pre-pack owned non-recycled videos (used for box slot eligibility & new-track detection)
+    pre_pack_owned_vids = set(
+        (
+            await session.execute(
+                select(func.distinct(UserCard.video_id)).where(
+                    UserCard.user_id == user.id,
+                    UserCard.is_recycled.is_(False),
+                )
+            )
+        ).scalars().all()
+    )
+
+    if not is_tutorial_pack:
+        await increment_packs_since_pin(session, user_id=user.id)
 
     if is_tutorial_pack_1:
         roll = engine.roll_tutorial_pack_1()
@@ -547,7 +585,8 @@ async def open_booster_atomic(
                 "legendary": user.pity_legendary,
                 "mythic": user.pity_mythic,
                 "iconic": user.pity_iconic,
-            }
+            },
+            select_box_slot=pinned_slot_enabled,
         )
 
     # 5. Pick distinct active Shorts per slot (zero intra-booster duplicates)
@@ -584,23 +623,45 @@ async def open_booster_atomic(
     minted_editions_in_pack: set[uuid.UUID] = set()
     created_cards: list[tuple[UserCard, ShortCatalog]] = []
 
-    for slot in roll.slots:
-        chosen_short: ShortCatalog | None = None
-        for candidate_rarity in _adjacent_rarities(slot.rarity):
-            stmt = select(ShortCatalog).where(
-                ShortCatalog.status == ShortStatus.ACTIVE.value,
-                ShortCatalog.is_dev_simulation.is_(False),
-                ShortCatalog.current_rarity == candidate_rarity,
-            )
-            if target_theme is not None:
-                stmt = stmt.where(ShortCatalog.theme == target_theme)
-            if picked_video_ids:
-                stmt = stmt.where(ShortCatalog.video_id.notin_(picked_video_ids))
+    # Process the pinned-box slot first (if present) so it always gets first pick among eligible
+    # unowned tracks of its drawn rarity without being stolen by another slot in the same pack.
+    ordered_slots = sorted(roll.slots, key=lambda s: 0 if s.is_box_slot else 1)
 
-            pool = (await session.execute(stmt)).scalars().all()
-            if pool:
-                chosen_short = picker.choice(pool)
-                break
+    for slot in ordered_slots:
+        chosen_short: ShortCatalog | None = None
+        card_source = "tutorial" if is_tutorial_pack else "pack"
+        card_box_set_id: uuid.UUID | None = None
+
+        if slot.is_box_slot and pinned_slot_enabled and not is_tutorial_pack:
+            pinned_box, box_candidates = await get_pinned_box_and_candidates(
+                session,
+                user_id=user.id,
+                target_rarity=slot.rarity,
+                owned_video_ids=pre_pack_owned_vids,
+                target_theme=target_theme,
+                excluded_video_ids=picked_video_ids,
+            )
+            if pinned_box is not None and box_candidates:
+                chosen_short = picker.choice(box_candidates)
+                card_source = "box_slot"
+                card_box_set_id = pinned_box.id
+
+        if chosen_short is None:
+            for candidate_rarity in _adjacent_rarities(slot.rarity):
+                stmt = select(ShortCatalog).where(
+                    ShortCatalog.status == ShortStatus.ACTIVE.value,
+                    ShortCatalog.is_dev_simulation.is_(False),
+                    ShortCatalog.current_rarity == candidate_rarity,
+                )
+                if target_theme is not None:
+                    stmt = stmt.where(ShortCatalog.theme == target_theme)
+                if picked_video_ids:
+                    stmt = stmt.where(ShortCatalog.video_id.notin_(picked_video_ids))
+
+                pool = (await session.execute(stmt)).scalars().all()
+                if pool:
+                    chosen_short = picker.choice(pool)
+                    break
 
         if chosen_short is None:
             raise HTTPException(
@@ -642,6 +703,8 @@ async def open_booster_atomic(
             serial_number=serial_number,
             owner_rank=owner_rank,
             pulled_at=now,
+            acquisition_source=card_source,
+            box_slot_box_set_id=card_box_set_id,
         )
         card.short = chosen_short
         card.edition = edition_obj
@@ -752,7 +815,7 @@ async def open_booster_atomic(
                 )
             )
 
-    # 6. Log booster_openings audit record
+    # 6. Log booster_openings audit record (includes box_slot source + box_set_id for test measurement)
     cards_summary = [
         {
             "card_id": str(c.id),
@@ -763,6 +826,8 @@ async def open_booster_atomic(
             "edition_id": str(c.edition_id) if c.edition_id else None,
             "serial_number": c.serial_number,
             "theme": s.theme,
+            "source": c.acquisition_source or ("tutorial" if is_tutorial_pack else "pack"),
+            "box_set_id": str(c.box_slot_box_set_id) if c.box_slot_box_set_id else None,
         }
         for c, s in created_cards
     ]
@@ -818,6 +883,63 @@ async def open_booster_atomic(
     if has_holo:
         await unlock_achievement(session, user, "first_holo")
 
+    # 8. Recompute Box Set progression & pay one-time milestones in the SAME transaction (§1.2, §2.4)
+    progress_by_box, box_rewards = await recompute_user_box_progress(
+        session,
+        user=user,
+        trigger_source="pack",
+        allow_rewards=True,
+        now=now,
+    )
+
+    # Identify newly acquired box tracks & emit box_track_acquired analytics (§2.5, §2.6)
+    new_box_track_by_video: dict[str, BoxTrackPullOut] = {}
+    for c, _s in created_cards:
+        if c.video_id in pre_pack_owned_vids:
+            continue
+        matching_entries: list[tuple[bool, uuid.UUID, BoxTrackPullOut]] = []
+        for b_id, info in progress_by_box.items():
+            box_obj = info["box"]
+            for t in info["tracks"]:
+                if t.video_id == c.video_id:
+                    pull_out = BoxTrackPullOut(
+                        slug=box_obj.slug,
+                        name=box_obj.name,
+                        position=t.position,
+                        owned=info["owned"],
+                        counted=info["counted"],
+                    )
+                    matching_entries.append((bool(info["pinned"]), b_id, pull_out))
+                    await record_box_analytics(
+                        session,
+                        user_id=user.id,
+                        box_set_id=b_id,
+                        event_name="box_track_acquired",
+                        payload={
+                            "slug": box_obj.slug,
+                            "position": t.position,
+                            "video_id": c.video_id,
+                            "source": c.acquisition_source or "pack",
+                            "box_slot_box_set_id": str(c.box_slot_box_set_id) if c.box_slot_box_set_id else None,
+                            "owned": info["owned"],
+                            "counted": info["counted"],
+                        },
+                        now=now,
+                    )
+        if matching_entries:
+            # Prefer the pinned box (or the box that drove box_slot) for the card's primary recap pill
+            matching_entries.sort(
+                key=lambda item: (
+                    0 if (c.box_slot_box_set_id and item[1] == c.box_slot_box_set_id) else 1,
+                    0 if item[0] else 1,
+                )
+            )
+            new_box_track_by_video[c.video_id] = matching_entries[0][2]
+
+    box_tracks_map = await get_user_card_box_tracks_map(
+        session, user_id=user.id, video_ids=[c.video_id for c, _ in created_cards]
+    )
+
     await session.commit()
 
     return BoosterOpeningOut(
@@ -826,11 +948,21 @@ async def open_booster_atomic(
         source=source,
         is_god_pack=roll.is_god_pack,
         opened_at=now,
-        cards=[serialize_user_card(c, s, eco) for c, s in created_cards],
+        cards=[
+            serialize_user_card(
+                c,
+                s,
+                eco,
+                box_track=new_box_track_by_video.get(c.video_id),
+                box_tracks=box_tracks_map.get(c.video_id, []),
+            )
+            for c, s in created_cards
+        ],
         remaining_booster_charges=user.booster_charges,
         remaining_bonus_boosters=user.bonus_boosters,
         remaining_shards_balance=user.shards_balance,
         remaining_fragments=user.booster_fragments,
         is_first_iconic=is_first_iconic,
         tutorial_pack_number=tutorial_pack_number,
+        box_rewards=box_rewards,
     )

@@ -27,10 +27,16 @@ import {
   DEFAULT_STICKER_RENDER_SCALE,
   resolveStickerTransform,
   createFrontLabelTexture,
+  redrawFrontLabelTexture,
   createCassetteBackScreenTexture,
+  redrawCassetteBackScreenTexture,
   createShellFooterTexture,
   createSpineTexture,
   createBackJCardTexture,
+  createUpgradedStampTexture,
+  createErasedStampTexture,
+  UPGRADED_STAMP_POS,
+  ERASED_STAMP_POS,
 } from './CassetteTextures.js';
 
 export const CASE_W = 2.28;
@@ -887,12 +893,79 @@ function createWalkoutBackVeilShader(accentHex = '#FFD43B') {
   });
 }
 
+/**
+ * Recording-head horizontal color wipe + VHS tracking scanlines shader
+ * used during RE-RECORD (Tape Report rarity upgrade animation, §19.6).
+ */
+function createReRecordWipeShader(oldHex, newHex) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uOldColor: { value: new THREE.Color(oldHex) },
+      uNewColor: { value: new THREE.Color(newHex) },
+      uWipe: { value: 0.0 },
+      uTracking: { value: 1.0 },
+      uTime: { value: 0.0 },
+      uOpacity: { value: 1.0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uOldColor;
+      uniform vec3 uNewColor;
+      uniform float uWipe;
+      uniform float uTracking;
+      uniform float uTime;
+      uniform float uOpacity;
+      varying vec2 vUv;
+
+      void main() {
+        // Left-to-right recording head color fill (covers shell smoothly behind head)
+        float behindHead = 1.0 - smoothstep(uWipe - 0.025, uWipe + 0.012, vUv.x);
+
+        // Luminous vertical recording-head laser seam
+        float dist = abs(vUv.x - uWipe);
+        float headCore = exp(-pow(dist / 0.012, 2.0));
+        float headHalo = exp(-pow(dist / 0.065, 2.0)) * 0.42;
+        float headActive = smoothstep(0.0, 0.06, uWipe) * (1.0 - smoothstep(0.94, 1.0, uWipe));
+
+        // VHS horizontal tracking lines with subtle cyan/pink chroma fringe
+        float bar1 = exp(-pow(fract(vUv.y - uTime * 1.15) - 0.16, 2.0) / 0.00055);
+        float bar2 = exp(-pow(fract(vUv.y + uTime * 0.85) - 0.54, 2.0) / 0.00045);
+        float bar3 = exp(-pow(fract(vUv.y - uTime * 1.65) - 0.82, 2.0) / 0.0007);
+        float trackingMask = clamp(bar1 + bar2 * 0.8 + bar3 * 0.9, 0.0, 1.0) * uTracking;
+        float cyanFringe = exp(-pow(fract(vUv.y - uTime * 1.15 + 0.014) - 0.16, 2.0) / 0.0003) * uTracking;
+        float pinkFringe = exp(-pow(fract(vUv.y - uTime * 1.65 - 0.014) - 0.82, 2.0) / 0.0003) * uTracking;
+
+        vec3 col = mix(uOldColor, uNewColor, behindHead);
+        col = mix(col, vec3(1.0), (headCore * 0.92 + headHalo) * headActive);
+        col += vec3(1.0) * trackingMask * 0.65;
+        col += vec3(0.55, 0.85, 1.0) * cyanFringe * 0.55;
+        col += vec3(1.0, 0.58, 0.74) * pinkFringe * 0.52;
+
+        float alpha = max(behindHead * 0.92, max((headCore + headHalo) * headActive, trackingMask * 0.72 + (cyanFringe + pinkFringe) * 0.5));
+        gl_FragColor = vec4(col, clamp(alpha * uOpacity, 0.0, 1.0));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
 export class Cassette3D {
-  constructor(tape, { compact = false, shelfMode = false, deferStickers = false, hideCase = false } = {}) {
+  constructor(tape, { compact = false, shelfMode = false, deferStickers = false, hideCase = false, skipUpgraded = false, skipErased = false } = {}) {
     this.tape = tape;
     this.compact = compact;
     this.shelfMode = shelfMode;
     this.deferStickers = deferStickers;
+    this._skipUpgraded = Boolean(skipUpgraded);
+    this._skipErased = Boolean(skipErased);
     this._revealMode = Boolean(hideCase);
     this.root = new THREE.Group();
     this.disposables = [];
@@ -946,8 +1019,18 @@ export class Cassette3D {
     this._baseEdgeColor = null;
     this.pearlPlanes = [];
     this.labelMesh = null;
+    this.labelTex = null;
+    this._lastEraseCover = -1;
     this.footerMesh = null;
     this.screenBackMesh = null;
+    this.spineMesh = null;
+    this.backJCardMesh = null;
+    this._reRecordWipeMesh = null;
+    this._reRecordDisposables = [];
+    this._eraserGroup = null;
+    this._eraserDisposables = [];
+    this._mechSlapItem = null;
+    this._mechSlapDisposables = [];
     this.walkoutLabelVeilMesh = null;
     this.walkoutBackVeilMesh = null;
     this._walkoutDisposables = [];
@@ -1032,12 +1115,7 @@ export class Cassette3D {
       edgeColorHex = 0xeef5ff;
     }
 
-    if (isLost) {
-      casePaneColorHex = '#B5BAC4';
-      casePaneOpacity = Math.max(casePaneOpacity, 0.34);
-      casePaneRoughness = 0.38;
-    }
-
+    // Lost Media KEEPS its case finish & stickers intact (§19.3) — only the red ERASED stamp marks it.
     const casePaneMat = this._track(
       new THREE.MeshPhysicalMaterial({
         color: new THREE.Color(casePaneColorHex),
@@ -1045,8 +1123,8 @@ export class Cassette3D {
         opacity: casePaneOpacity,
         roughness: casePaneRoughness,
         metalness: casePaneMetalness,
-        clearcoat: isLost ? 0.25 : 1.0,
-        clearcoatRoughness: isLost ? 0.45 : isWinterCase ? 0.28 : 0.04,
+        clearcoat: 1.0,
+        clearcoatRoughness: isWinterCase ? 0.28 : 0.04,
         reflectivity: 1.0,
         ior: 1.49,
         side: THREE.DoubleSide,
@@ -1224,6 +1302,7 @@ export class Cassette3D {
       const backCard = new THREE.Mesh(backCardGeo, backCardMat);
       backCard.rotation.y = Math.PI;
       backCard.position.z = -CASE_D / 2 - 0.007;
+      this.backJCardMesh = backCard;
       trayGroup.add(backCard);
     }
 
@@ -1244,6 +1323,7 @@ export class Cassette3D {
       const spine = new THREE.Mesh(spineGeo, spineMat);
       spine.rotation.y = -Math.PI / 2;
       spine.position.set(-CASE_W / 2 - 0.006, -0.16, -0.04);
+      this.spineMesh = spine;
       trayGroup.add(spine);
 
       // Animated holographic / chrome / 24K gold / glitch reflection sweep directly on the SPINE
@@ -1335,7 +1415,12 @@ export class Cassette3D {
     // Collector / Seasonal / Mechanical Stickers pasted directly ON the outer lid
     if (hasStickers && !this.compact) {
       const stickerTex = this._track(
-        createCaseStickerOverlayTexture(this.tape, { skipAnimated: true, skipBespoke3D: true }),
+        createCaseStickerOverlayTexture(this.tape, {
+          skipAnimated: true,
+          skipBespoke3D: true,
+          skipUpgraded: this._skipUpgraded,
+          skipErased: this._skipErased,
+        }),
       );
       const stickerMat = this._track(
         new THREE.MeshStandardMaterial({
@@ -1537,13 +1622,14 @@ export class Cassette3D {
     const isIconicTape = rarity.id === 'iconic';
     const isMythicTape = rarity.id === 'mythic';
 
-    const shellColor = new THREE.Color(isLost ? '#5E6068' : rarity.shellHex);
+    // Lost Media KEEPS its fixed rarity shell color (§19.3)
+    const shellColor = new THREE.Color(rarity.shellHex);
     const cassetteBodyMat = this._track(
       new THREE.MeshPhysicalMaterial({
         color: shellColor,
-        emissive: isIconicTape && !isLost ? 0x2c2416 : isMythicTape && !isLost ? 0x26040d : 0x000000,
-        transparent: !isLost && Boolean(rarity.transparent),
-        opacity: isLost ? 1.0 : (rarity.opacity ?? 0.92),
+        emissive: isIconicTape ? 0x2c2416 : isMythicTape ? 0x26040d : 0x000000,
+        transparent: Boolean(rarity.transparent),
+        opacity: rarity.opacity ?? 0.92,
         roughness: isIconicTape ? 0.1 : isLegendaryTape ? 0.2 : 0.24,
         metalness: isLegendaryTape ? 0.86 : isIconicTape ? 0.22 : 0.08,
         clearcoat: isIconicTape ? 1.0 : 0.72,
@@ -1569,7 +1655,7 @@ export class Cassette3D {
     shellSubGroup.add(shellMesh);
 
     // Subtle animated pearlescent-gold sheen on Iconic ceramic shell (front + left spine edge!)
-    if (isIconicTape && !isLost && !this.compact) {
+    if (isIconicTape && !this.compact) {
       const pearlMat = this._track(createIconicPearlShader());
       this.holoMaterials.push(pearlMat);
       const pearlPlane = new THREE.Mesh(
@@ -1640,6 +1726,7 @@ export class Cassette3D {
     const labelW = TAPE_W - 0.24;
     const labelH = 1.3;
     const labelTex = this._track(createFrontLabelTexture(this.tape));
+    this.labelTex = labelTex;
     const labelMesh = new THREE.Mesh(
       this._track(new THREE.PlaneGeometry(labelW, labelH)),
       this._track(new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.82, metalness: 0.02 })),
@@ -1683,12 +1770,19 @@ export class Cassette3D {
 
       const packGeo = this._track(new THREE.CylinderGeometry(1, 1, 0.022, 28));
       packGeo.rotateX(Math.PI / 2);
+      // Brown magnetic oxide normally; demagnetized grey (#7C7873) when erased (§19.6)
       const pack = new THREE.Mesh(
         packGeo,
-        this._track(new THREE.MeshStandardMaterial({ color: 0x3b2a20, roughness: 0.65, metalness: 0.12 })),
+        this._track(
+          new THREE.MeshStandardMaterial({
+            color: isLost ? 0x7c7873 : 0x3b2a20,
+            roughness: isLost ? 0.78 : 0.65,
+            metalness: isLost ? 0.04 : 0.12,
+          }),
+        ),
       );
       pack.scale.set(initialRadius, initialRadius, 1);
-      pack.visible = !isLost;
+      pack.visible = true;
       reelGroup.add(pack);
 
       const hubGeo = this._track(new THREE.CylinderGeometry(0.115, 0.115, 0.032, 20));
@@ -1798,6 +1892,8 @@ export class Cassette3D {
     // BACK FACE OF INNER MINI-CASSETTE: EMBEDDED 9:16 CAMCORDER LCD VIDEO SCREEN!
     if (!this.compact && !this.shelfMode) {
       const screenBackTex = this._track(createCassetteBackScreenTexture(this.tape));
+      this.screenBackTex = screenBackTex;
+      this._backScreenSignalActive = false;
       const screenBackMesh = new THREE.Mesh(
         this._track(new THREE.PlaneGeometry(TAPE_W - 0.04, TAPE_H - 0.04)),
         this._track(
@@ -2185,6 +2281,9 @@ export class Cassette3D {
     }
     if (this.walkoutBackVeilMesh?.visible) {
       this.walkoutBackVeilMesh.material.uniforms.uTime.value = elapsed;
+    }
+    if (this._reRecordWipeMesh?.visible) {
+      this._reRecordWipeMesh.material.uniforms.uTime.value = elapsed;
     }
 
     if (this.animatedStickers.length > 0) {
@@ -2760,8 +2859,381 @@ export class Cassette3D {
     }
   }
 
+  // ===========================================================================
+  // TAPE REPORT 3D PRIMITIVES: RE-RECORD WIPE, ERASED RUBBER/DEMAG/SLIDER & STAMPS
+  // ===========================================================================
+
+  /**
+   * Smoothly demagnetizes the tape packs inside the cassette window from brown oxide (#3B2A20)
+   * to erased grey (#7C7873) during ERASED Step 2 (§19.6).
+   */
+  setTapeDemagnetized(progress = 1) {
+    const t = THREE.MathUtils.clamp(progress, 0, 1);
+    const brown = new THREE.Color(0x3b2a20);
+    const grey = new THREE.Color(0x7c7873);
+    const col = brown.lerp(grey, t);
+    for (const pack of [this.leftTapePack, this.rightTapePack]) {
+      if (!pack?.material) continue;
+      pack.visible = true;
+      pack.material.color.copy(col);
+      pack.material.roughness = THREE.MathUtils.lerp(0.65, 0.78, t);
+      pack.material.metalness = THREE.MathUtils.lerp(0.12, 0.04, t);
+    }
+  }
+
+  /**
+   * Progressively wipes handwritten text off the front paper label while preserving ruled lines.
+   */
+  setLabelEraseCover(cover = 0) {
+    const clamped = THREE.MathUtils.clamp(cover, 0, 1);
+    if (Math.abs(clamped - this._lastEraseCover) < 0.015 && clamped !== 0 && clamped !== 1) return;
+    this._lastEraseCover = clamped;
+    if (this.labelTex) {
+      redrawFrontLabelTexture(this.labelTex, this.tape, clamped);
+    }
+  }
+
+  /**
+   * Drives live CRT static snow -> blue NO SIGNAL directly inside the embedded 9:16 screen
+   * on the back face of the inner cassette (pass null to restore permanent static back screen).
+   */
+  setBackScreenSignal(signalState = null) {
+    if (!this.screenBackTex || !this.screenBackMesh?.material) return;
+    redrawCassetteBackScreenTexture(this.screenBackTex, this.tape, signalState);
+    const active = Boolean(signalState);
+    if (active !== this._backScreenSignalActive) {
+      this._backScreenSignalActive = active;
+      const mat = this.screenBackMesh.material;
+      if (active) {
+        mat.emissiveMap = this.screenBackTex;
+        mat.emissive.setHex(0xffffff);
+        mat.emissiveIntensity = 0.28;
+      } else {
+        mat.emissiveMap = null;
+        mat.emissive.setHex(0x000000);
+        mat.emissiveIntensity = 0;
+      }
+      mat.needsUpdate = true;
+    }
+  }
+
+  /**
+   * Updates the cassette shell material, edges, footer, back screen, spine, and J-card
+   * in-place to a new rarity tier during RE-RECORD passes.
+   */
+  applyShellRarity(rarityId) {
+    const rarity = RARITIES[rarityId] || RARITIES.common;
+    this.tape = { ...this.tape, rarity: rarity.id };
+    const isLegendary = rarity.id === 'legendary';
+    const isIconic = rarity.id === 'iconic';
+    const isMythic = rarity.id === 'mythic';
+
+    if (this.cassetteBodyMat) {
+      const nextCol = new THREE.Color(rarity.shellHex);
+      this.cassetteBodyMat.color.copy(nextCol);
+      this.cassetteBodyMat.emissive.setHex(isIconic ? 0x2c2416 : isMythic ? 0x26040d : 0x000000);
+      this.cassetteBodyMat.transparent = Boolean(rarity.transparent);
+      this.cassetteBodyMat.opacity = rarity.opacity ?? 0.92;
+      this.cassetteBodyMat.roughness = isIconic ? 0.1 : isLegendary ? 0.2 : 0.24;
+      this.cassetteBodyMat.metalness = isLegendary ? 0.86 : isIconic ? 0.22 : 0.08;
+      this.cassetteBodyMat.clearcoat = isIconic ? 1.0 : 0.72;
+      this.cassetteBodyMat.clearcoatRoughness = isIconic ? 0.04 : 0.2;
+      this.cassetteBodyMat.needsUpdate = true;
+      this._baseShellColor = nextCol.clone();
+      this._baseShellEmissive = this.cassetteBodyMat.emissive.clone();
+    }
+
+    if (this.shellEdgeLine?.material) {
+      this.shellEdgeLine.material.color.setHex(isIconic ? 0xf2c94c : isLegendary ? 0xfff3c4 : 0xffffff);
+      this.shellEdgeLine.material.opacity = isIconic ? 0.85 : isLegendary ? 0.42 : 0.26;
+      this._baseEdgeColor = this.shellEdgeLine.material.color.clone();
+      this._baseEdgeOpacity = this.shellEdgeLine.material.opacity;
+    }
+
+    if (this.footerMesh?.material) {
+      const nextFooter = this._track(createShellFooterTexture(this.tape));
+      this.footerMesh.material.map = nextFooter;
+      this.footerMesh.material.needsUpdate = true;
+    }
+    if (this.screenBackMesh?.material) {
+      const nextBack = this._track(createCassetteBackScreenTexture(this.tape));
+      this.screenBackTex = nextBack;
+      this._backScreenSignalActive = false;
+      this.screenBackMesh.material.map = nextBack;
+      this.screenBackMesh.material.emissiveMap = null;
+      this.screenBackMesh.material.emissive.setHex(0x000000);
+      this.screenBackMesh.material.emissiveIntensity = 0;
+      this.screenBackMesh.material.needsUpdate = true;
+    }
+    if (this.spineMesh?.material) {
+      const nextSpine = this._track(createSpineTexture(this.tape));
+      this.spineMesh.material.map = nextSpine;
+      this.spineMesh.material.needsUpdate = true;
+    }
+    if (this.backJCardMesh?.material) {
+      const nextJCard = this._track(createBackJCardTexture(this.tape));
+      this.backJCardMesh.material.map = nextJCard;
+      this.backJCardMesh.material.needsUpdate = true;
+    }
+  }
+
+  /**
+   * Refreshes the permanent case sticker overlay (e.g. revealing UPGRADED or ERASED after slap)
+   * and updates the J-card, spine, and back screen for permanent erased state.
+   */
+  refreshCaseStickerOverlay({ skipUpgraded = false, skipErased = false } = {}) {
+    this._skipUpgraded = Boolean(skipUpgraded);
+    this._skipErased = Boolean(skipErased);
+    if (this.compact || !this.lidPivot) return;
+
+    const stickerTex = this._track(
+      createCaseStickerOverlayTexture(this.tape, {
+        skipAnimated: true,
+        skipBespoke3D: true,
+        skipUpgraded: this._skipUpgraded,
+        skipErased: this._skipErased,
+      }),
+    );
+
+    if (!this.stickerPlane) {
+      const stickerMat = this._track(
+        new THREE.MeshStandardMaterial({
+          map: stickerTex,
+          transparent: true,
+          roughness: 0.36,
+          metalness: 0.14,
+          depthWrite: false,
+        }),
+      );
+      const stickerPlane = new THREE.Mesh(
+        this._track(new THREE.PlaneGeometry(CASE_W - 0.04, CASE_H - 0.04)),
+        stickerMat,
+      );
+      stickerPlane.position.set(0, this._lidCenterY, this._lidFrontZ + WALL_T * 0.52);
+      stickerPlane.renderOrder = 11;
+      this.stickerPlane = stickerPlane;
+      this.lidPivot.add(stickerPlane);
+    } else {
+      this.stickerPlane.material.map = stickerTex;
+      this.stickerPlane.material.needsUpdate = true;
+      this.stickerPlane.visible = true;
+    }
+
+    if (this.backJCardMesh?.material) {
+      const nextJCard = this._track(createBackJCardTexture(this.tape));
+      this.backJCardMesh.material.map = nextJCard;
+      this.backJCardMesh.material.needsUpdate = true;
+    }
+    if (this.spineMesh?.material) {
+      const nextSpine = this._track(createSpineTexture(this.tape));
+      this.spineMesh.material.map = nextSpine;
+      this.spineMesh.material.needsUpdate = true;
+    }
+    if (this.screenBackMesh?.material) {
+      const nextBack = this._track(createCassetteBackScreenTexture(this.tape));
+      this.screenBackTex = nextBack;
+      this._backScreenSignalActive = false;
+      this.screenBackMesh.material.map = nextBack;
+      this.screenBackMesh.material.emissiveMap = null;
+      this.screenBackMesh.material.emissive.setHex(0x000000);
+      this.screenBackMesh.material.emissiveIntensity = 0;
+      this.screenBackMesh.material.needsUpdate = true;
+    }
+  }
+
+  /**
+   * Attaches the recording-head wipe + tracking-lines overlay on the cassette shell for RE-RECORD.
+   */
+  enableReRecordWipe(fromRarityId, toRarityId) {
+    this.clearReRecordWipe();
+    if (!this.shellSubGroup) return;
+    const fromMeta = RARITIES[fromRarityId] || RARITIES.common;
+    const toMeta = RARITIES[toRarityId] || RARITIES.rare;
+    const geo = new THREE.PlaneGeometry(TAPE_W + 0.015, TAPE_H + 0.015);
+    const mat = createReRecordWipeShader(fromMeta.shellHex, toMeta.shellHex);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(0, 0, TAPE_D / 2 + 0.006);
+    mesh.renderOrder = 6;
+    this.shellSubGroup.add(mesh);
+    this._reRecordWipeMesh = mesh;
+    this._reRecordDisposables.push(geo, mat);
+  }
+
+  setReRecordWipeState({ wipe = 0, tracking = 1, opacity = 1, fromHex = null, toHex = null } = {}) {
+    if (!this._reRecordWipeMesh) return;
+    const u = this._reRecordWipeMesh.material.uniforms;
+    u.uWipe.value = THREE.MathUtils.clamp(wipe, 0, 1);
+    u.uTracking.value = THREE.MathUtils.clamp(tracking, 0, 1);
+    u.uOpacity.value = THREE.MathUtils.clamp(opacity, 0, 1);
+    if (fromHex) u.uOldColor.value.set(fromHex);
+    if (toHex) u.uNewColor.value.set(toHex);
+  }
+
+  clearReRecordWipe() {
+    if (this._reRecordWipeMesh) {
+      this.shellSubGroup?.remove(this._reRecordWipeMesh);
+      this._reRecordWipeMesh = null;
+    }
+    for (const d of this._reRecordDisposables) {
+      if (d && typeof d.dispose === 'function') d.dispose();
+    }
+    this._reRecordDisposables = [];
+  }
+
+  /**
+   * Attaches the stylized 3D pink/blue rubber eraser prop that rubs the handwritten title off the label.
+   */
+  enableEraserProp() {
+    this.clearEraserProp();
+    if (!this.shellSubGroup) return;
+    const group = new THREE.Group();
+    const pinkGeo = new THREE.BoxGeometry(0.32, 0.22, 0.14);
+    const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf2a5b5, roughness: 0.72, metalness: 0.02 });
+    const pinkMesh = new THREE.Mesh(pinkGeo, pinkMat);
+    pinkMesh.position.x = -0.16;
+
+    const blueGeo = new THREE.BoxGeometry(0.38, 0.23, 0.15);
+    const blueMat = new THREE.MeshStandardMaterial({ color: 0x2c5bc9, roughness: 0.55, metalness: 0.06 });
+    const blueMesh = new THREE.Mesh(blueGeo, blueMat);
+    blueMesh.position.x = 0.18;
+
+    group.add(pinkMesh, blueMesh);
+    group.rotation.set(0.18, -0.12, -0.38);
+    group.position.set(-0.78, 0.44, TAPE_D / 2 + 0.15);
+    group.renderOrder = 15;
+    this.shellSubGroup.add(group);
+    this._eraserGroup = group;
+    this._eraserDisposables.push(pinkGeo, pinkMat, blueGeo, blueMat);
+  }
+
+  setEraserState({ cover = 0, time = 0, visible = true } = {}) {
+    if (!this._eraserGroup) return;
+    this._eraserGroup.visible = Boolean(visible);
+    if (!visible) return;
+    const c = THREE.MathUtils.clamp(cover, 0, 1);
+    // Sweep left-to-right across the label while scrubbing diagonally up and down
+    const x = THREE.MathUtils.lerp(-0.72, 0.88, c);
+    const scrubY = Math.sin(time * 24) * 0.28;
+    const pressZ = TAPE_D / 2 + 0.11 + Math.abs(Math.cos(time * 24)) * 0.03;
+    this._eraserGroup.position.set(x, 0.42 + scrubY, pressZ);
+    this._eraserGroup.rotation.z = -0.38 + Math.sin(time * 24) * 0.16;
+  }
+
+  clearEraserProp() {
+    if (this._eraserGroup) {
+      this.shellSubGroup?.remove(this._eraserGroup);
+      this._eraserGroup = null;
+    }
+    for (const d of this._eraserDisposables) {
+      if (d && typeof d.dispose === 'function') d.dispose();
+    }
+    this._eraserDisposables = [];
+  }
+
+  /**
+   * Prepares a single 3D flying mechanical stamp mesh ('upgraded' | 'erased') for the case lid slap.
+   */
+  prepareMechanicalStampSlap(kind = 'upgraded', { earlyFrom = 'C', erasedDate = '' } = {}) {
+    this.clearMechanicalStampSlap();
+    if (!this.slapGroup) return null;
+
+    const isErased = kind === 'erased';
+    const lidW = CASE_W - 0.04;
+    const lidH = CASE_H - 0.04;
+    const pos = isErased ? ERASED_STAMP_POS : UPGRADED_STAMP_POS;
+    const w = ((isErased ? 560 : 360) / 768) * lidW;
+    const h = ((isErased ? 240 : 180) / 1152) * lidH;
+    const targetX = (pos.x / 768 - 0.5) * lidW;
+    const targetY = this._lidCenterY + (0.5 - pos.y / 1152) * lidH;
+    const targetZ = this._lidFrontZ + WALL_T * 0.58;
+    const targetRotZ = -pos.rot;
+
+    const geo = new THREE.PlaneGeometry(w, h, 8, 2);
+    const basePositions = new Float32Array(geo.attributes.position.array);
+    const tex = isErased ? createErasedStampTexture(erasedDate) : createUpgradedStampTexture(earlyFrom);
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 1,
+      roughness: 0.42,
+      metalness: 0.06,
+      emissive: new THREE.Color(isErased ? '#D62828' : '#2F8F4E'),
+      emissiveIntensity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.visible = false;
+    mesh.renderOrder = 16;
+    mesh.position.set(targetX, targetY, targetZ);
+    mesh.rotation.z = targetRotZ;
+    this.slapGroup.add(mesh);
+
+    this._mechSlapDisposables.push(geo, tex, mat);
+    this._mechSlapItem = {
+      kind,
+      mesh,
+      geo,
+      mat,
+      basePositions,
+      width: w,
+      targetX,
+      targetY,
+      targetZ,
+      targetRotZ,
+      glowHex: isErased ? '#D62828' : '#2F8F4E',
+    };
+    return this._mechSlapItem;
+  }
+
+  updateMechanicalStampSlap({ x, y, z, rotX = 0, rotY = 0, rotZ = 0, scale = 1, bend = 0, opacity = 1, flash = 0, visible = true }) {
+    const item = this._mechSlapItem;
+    if (!item) return;
+    item.mesh.visible = visible;
+    if (!visible) return;
+    item.mesh.position.set(x, y, z);
+    item.mesh.rotation.set(rotX, rotY, rotZ);
+    item.mesh.scale.setScalar(scale);
+    item.mat.opacity = opacity;
+    item.mat.emissiveIntensity = flash;
+
+    const posAttr = item.geo.attributes.position;
+    const base = item.basePositions;
+    const halfW = item.width * 0.5 || 0.5;
+    for (let i = 0; i < posAttr.count; i++) {
+      const bx = base[i * 3];
+      const by = base[i * 3 + 1];
+      const u = THREE.MathUtils.clamp((bx / halfW + 1) * 0.5, 0, 1);
+      const curl = bend > 0.001 ? Math.pow(Math.max(0, u - 0.12), 1.85) * bend * item.width * 0.36 : 0;
+      posAttr.setXYZ(i, bx, by, curl);
+    }
+    posAttr.needsUpdate = true;
+  }
+
+  getMechanicalStampWorldPosition() {
+    const item = this._mechSlapItem;
+    if (!item || !this.lidPivot) return new THREE.Vector3(0, 0, 0.3);
+    this.root.updateMatrixWorld(true);
+    const pt = new THREE.Vector3(item.targetX, item.targetY, item.targetZ + 0.05);
+    return this.lidPivot.localToWorld(pt);
+  }
+
+  clearMechanicalStampSlap() {
+    if (this._mechSlapItem) {
+      this.slapGroup?.remove(this._mechSlapItem.mesh);
+      this._mechSlapItem = null;
+    }
+    for (const d of this._mechSlapDisposables) {
+      if (d && typeof d.dispose === 'function') d.dispose();
+    }
+    this._mechSlapDisposables = [];
+  }
+
   dispose() {
     this.clearWalkoutVeil();
+    this.clearReRecordWipe();
+    this.clearEraserProp();
+    this.clearMechanicalStampSlap();
     this._clearSlapMeshes(true);
     this._clearStageRings();
     this.disposables.forEach((d) => {

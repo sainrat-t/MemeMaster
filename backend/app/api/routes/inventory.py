@@ -7,7 +7,7 @@ import uuid
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, get_current_user_optional
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas import CollectionStatsOut, RecycleCardResponse, ShortMetaOut, UserCardOut
@@ -107,9 +107,13 @@ async def search_catalog(
     )
 
 
+@router.get("/catalog/shorts/{video_id}", response_model=ShortMetaOut)
 @router.get("/catalog/{video_id}", response_model=ShortMetaOut)
 async def get_catalog_short(
     video_id: str,
+    user: User | None = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db),
 ) -> ShortMetaOut:
-    return await get_catalog_short_detail(db, video_id=video_id)
+    return await get_catalog_short_detail(
+        db, video_id=video_id, user_id=user.id if user else None
+    )

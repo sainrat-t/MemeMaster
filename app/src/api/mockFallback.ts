@@ -6,12 +6,16 @@
 
 import type {
   ActiveEventData,
+  BoxSetDetail,
+  BoxSetSummary,
   CosmeticItem,
   HallOfFameEntry,
   HubOfferItem,
   HubPresenceUser,
   NotificationItem,
   PublicGameConfig,
+  QuestsData,
+  ShortMeta,
   SubmissionItem,
 } from './types';
 
@@ -60,6 +64,7 @@ export const FALLBACK_CONFIG: PublicGameConfig = {
     theme_booster_cost_shards: 320,
     fragments_per_booster: 5,
     quest_reroll_cost_shards: 20,
+    daily_set_bonus_shards: 50,
     showcase_slot_cost_shards: 500,
     showcase_base_slots: 6,
     showcase_max_slots: 8,
@@ -224,3 +229,184 @@ export const FALLBACK_COSMETICS: CosmeticItem[] = [
   { code: 'case_crt_scanline', name: 'CRT Scanline Case', category: 'case', price_shards: 800, description: 'Retro phosphor frame overlay for showcase.', preview_color: '#A8F07A' },
   { code: 'case_gold_vault', name: 'Vault 24K Frame', category: 'case', price_shards: 2500, description: 'Prestigious collector trim for your profile.', preview_color: '#E7C256' },
 ];
+
+export const FALLBACK_QUESTS: QuestsData = {
+  quests: [
+    {
+      quest_code: 'daily_open_2_boosters',
+      title: 'Pack Ripper',
+      description: 'Open 2 boosters today',
+      frequency: 'daily',
+      period_key: new Date().toISOString().slice(0, 10),
+      progress: 0,
+      target: 2,
+      reward_shards: 50,
+      reward_boosters: 0,
+      completed: false,
+      claimed_at: null,
+    },
+    {
+      quest_code: 'daily_pull_gaming',
+      title: 'Gamer Pull',
+      description: 'Pull 1 Gaming card today',
+      frequency: 'daily',
+      period_key: new Date().toISOString().slice(0, 10),
+      progress: 0,
+      target: 1,
+      reward_shards: 50,
+      reward_boosters: 0,
+      completed: false,
+      claimed_at: null,
+    },
+    {
+      quest_code: 'daily_recycle_2_cards',
+      title: 'Shard Alchemist',
+      description: 'Recycle 2 cards today',
+      frequency: 'daily',
+      period_key: new Date().toISOString().slice(0, 10),
+      progress: 0,
+      target: 2,
+      reward_shards: 50,
+      reward_boosters: 0,
+      completed: false,
+      claimed_at: null,
+    },
+  ],
+  daily_bonus: {
+    claimed: 0,
+    target: 3,
+    reward_shards: 50,
+    granted: false,
+  },
+};
+
+// Offline fallback for Box Set #01 (design/box-sets/box-set-01-kitchen-experiments.json)
+const OFFLINE_PIN_KEY = 'mm_offline_box_pin';
+
+function readOfflinePin(): string | null {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage.getItem(OFFLINE_PIN_KEY) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setOfflineBoxPin(slug: string | null): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    if (slug) localStorage.setItem(OFFLINE_PIN_KEY, slug);
+    else localStorage.removeItem(OFFLINE_PIN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function makeMockBoxShort(videoId: string, channel: string, title: string, rarity: string): ShortMeta {
+  return {
+    video_id: videoId,
+    channel_id: null,
+    channel_title: channel,
+    clean_title: title,
+    theme: 'cooking',
+    tag: null,
+    status: 'active',
+    current_rarity: rarity,
+    view_count: 1_000_000,
+    like_count: 80_000,
+    comment_count: 1_200,
+    engagement_rate: 0.08,
+    duration_sec: 42,
+    published_at: '2026-06-01T00:00:00Z',
+    copies_left: 0,
+    trade_only: false,
+    embed_url: `https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1&controls=0&rel=0`,
+    thumbnail_url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+  };
+}
+
+const KITCHEN_EXPERIMENTS_RAW_TRACKS: Array<{
+  position: string;
+  rarity: string;
+  video_id: string;
+  channel: string;
+  title: string;
+  is_bonus?: boolean;
+  is_keystone?: boolean;
+}> = [
+  { position: 'A1', rarity: 'common', video_id: 'F6Fr5KyVBBk', channel: 'Binging with Babish', title: "Regular Show's eggscellent challenge in real life!" },
+  { position: 'A2', rarity: 'common', video_id: 'EP_naXVoh8E', channel: 'Guga Foods', title: 'Coca Cola will Destroy EVERYTHING' },
+  { position: 'A3', rarity: 'common', video_id: 'Vmv-ctR9BoQ', channel: 'Tasty', title: 'Microwave Your Eggs in Under 2 Minutes' },
+  { position: 'A4', rarity: 'common', video_id: 'rHi9fq-S2TU', channel: 'Ethan Chlebowski', title: 'Why I Stopped Using Ribeye for Cheesesteaks' },
+  { position: 'A5', rarity: 'uncommon', video_id: 'gKRrnhLpz10', channel: 'FutureCanoe', title: 'Following comment section Eggvice' },
+  { position: 'A6', rarity: 'uncommon', video_id: 'G-wL2Qq8ST4', channel: 'mrnigelng', title: 'peanut butter in instant noodles' },
+  { position: 'B1', rarity: 'uncommon', video_id: 'qQWhA9wBasE', channel: 'Andy Cooks', title: 'Every way to cook salmon' },
+  { position: 'B2', rarity: 'uncommon', video_id: 'uqFRy9njGWM', channel: 'NOT ANOTHER COOKING SHOW', title: 'The Most Famous Fish Recipe in the World' },
+  { position: 'B3', rarity: 'rare', video_id: 'mCqNU6NLOjk', channel: 'Ethan Chlebowski', title: 'Is it actually cheaper to cook at home compared to ordering?' },
+  { position: 'B4', rarity: 'rare', video_id: 'Lf-bM7YT1HQ', channel: 'FutureCanoe', title: 'Rice Cooker Banana Bread' },
+  { position: 'B5', rarity: 'epic', video_id: 'cKrFL4N8s9k', channel: 'Nick DiGiovanni', title: '1 Second vs 1 Hour Egg' },
+  { position: 'B6', rarity: 'legendary', video_id: 'lYhtV4zNyUg', channel: 'Joshua Weissman', title: 'Testing Food Hacks', is_keystone: true },
+  { position: 'BONUS', rarity: 'mythic', video_id: 'wfTISOEGVqQ', channel: 'Nick DiGiovanni', title: '1 Second vs 1 Hour Chicken', is_bonus: true },
+];
+
+export function getFallbackBoxSets(): BoxSetSummary[] {
+  const pinnedSlug = readOfflinePin();
+  return [
+    {
+      id: 'box-01-kitchen-experiments',
+      slug: 'kitchen-experiments',
+      name: 'KITCHEN EXPERIMENTS',
+      subtitle: 'Cooking · tests, versus, hacks',
+      promise: '12 Shorts that test a food idea to find out if it works.',
+      published_at: '2026-11-30T00:00:00Z',
+      owned: 0,
+      counted: 12,
+      completed_at: null,
+      pinned: pinnedSlug === 'kitchen-experiments',
+      milestones_paid: [],
+      half_threshold: 6,
+      half_reward_shards: 50,
+      complete_reward_shards: 300,
+    },
+  ];
+}
+
+export function getFallbackBoxSetDetail(slug: string): BoxSetDetail | null {
+  const summary = getFallbackBoxSets().find((b) => b.slug === slug);
+  if (!summary) return null;
+  return {
+    ...summary,
+    tracks: KITCHEN_EXPERIMENTS_RAW_TRACKS.map((t) => ({
+      position: t.position,
+      is_bonus: Boolean(t.is_bonus),
+      is_keystone: Boolean(t.is_keystone),
+      rarity_at_publish: t.rarity,
+      current_rarity: t.rarity,
+      owned: false,
+      card_id: null,
+      holo_variant: null,
+      serial_number: null,
+      is_new: false,
+      erased: false,
+      suspended: false,
+      short: makeMockBoxShort(t.video_id, t.channel, t.title, t.rarity),
+    })),
+  };
+}
+
+export function getFallbackBoxShort(videoId: string): ShortMeta | null {
+  const found = KITCHEN_EXPERIMENTS_RAW_TRACKS.find((t) => t.video_id === videoId);
+  if (!found) return null;
+  const pinned = readOfflinePin() === 'kitchen-experiments';
+  return {
+    ...makeMockBoxShort(found.video_id, found.channel, found.title, found.rarity),
+    box_tracks: [
+      {
+        slug: 'kitchen-experiments',
+        name: 'KITCHEN EXPERIMENTS',
+        position: found.position,
+        pinned,
+        owned: false,
+      },
+    ],
+  };
+}

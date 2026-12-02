@@ -1,6 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
-import { ARCHETYPE_META, formatCount, formatDuration, normalizeRarity, normalizeTheme, RARITY_LABELS } from '../api/cardMapper';
+import {
+  ARCHETYPE_META,
+  formatCount,
+  formatDuration,
+  formatErasedDate,
+  normalizeRarity,
+  normalizeTheme,
+  RARITY_LABELS,
+  resolveMmDvNumber,
+} from '../api/cardMapper';
 import type { UserCard } from '../api/types';
 import { sound } from '../poc/sound.js';
 
@@ -93,10 +102,15 @@ export function CamcorderPlayer({
   const rarityInfo = RARITY_LABELS[rarity] || RARITY_LABELS.common;
   const theme = normalizeTheme(card.short.theme);
   const themeInfo = ARCHETYPE_META[theme] || ARCHETYPE_META.humor;
+  const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media');
+  const isSuspended = !isLost && card.short.status === 'suspended';
+  const isNoSignal = isLost || isSuspended;
+  const erasedDate = isLost ? formatErasedDate(card.short.erased_at) : '';
+  const mmDvLabel = `MM-DV #${resolveMmDvNumber(card.short.mm_dv_number, card.video_id)}`;
 
   useEffect(() => {
     sound.crtPowerOn();
-    if (!watchedCalledRef.current && onFirstWatch) {
+    if (!isNoSignal && !watchedCalledRef.current && onFirstWatch) {
       watchedCalledRef.current = true;
       onFirstWatch();
     }
@@ -110,12 +124,23 @@ export function CamcorderPlayer({
     ejectPromptFiredRef.current = false;
     onSoundBlockedRef.current?.(false);
 
-    const scheduleEjectReady = () => {
+    const scheduleEjectReady = (delayMs = 15000) => {
       window.clearTimeout(ejectReadyTimer);
       ejectReadyTimer = window.setTimeout(() => {
         if (!cancelled) fireEjectPrompt();
-      }, 15000);
+      }, delayMs);
     };
+
+    // Lost Media & Suspended tapes NEVER load the YouTube IFrame API or any thumbnail (§19.3 / brief §2.4)
+    if (isNoSignal) {
+      setTrackingVisible(false);
+      setUnavailable(false);
+      scheduleEjectReady(1200);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(ejectReadyTimer);
+      };
+    }
 
     const isDemoFakeId = card.video_id.startsWith('DM');
     if (isDemoFakeId) {
@@ -262,7 +287,7 @@ export function CamcorderPlayer({
       }
       playerRef.current = null;
     };
-  }, [card.video_id, onFirstWatch]);
+  }, [card.video_id, isNoSignal, onFirstWatch]);
 
   const toggleSound = () => {
     sound.click(1.05);
@@ -285,58 +310,67 @@ export function CamcorderPlayer({
     <div className="cam-player" aria-label="Camcorder tape playback">
       <div className="cam-frame">
         <div className="cam-screen">
-          <img
-            className="cam-thumb"
-            src={card.short.thumbnail_url || `https://i.ytimg.com/vi/${card.video_id}/hqdefault.jpg`}
-            alt={card.short.clean_title}
-          />
-          <div className="cam-iframe-wrap" ref={hostRef} />
-
-          {trackingVisible && (
-            <div className="cam-tracking" aria-hidden="true">
-              <span className="cam-tracking-label">TRACKING</span>
+          {isNoSignal ? (
+            <div className="cam-no-signal" role="status" aria-live="polite">
+              <span className="cam-no-signal-play">▶ PLAY&nbsp;&nbsp;0:00</span>
+              <div className="cam-no-signal-center">
+                <span className="cam-no-signal-title">NO SIGNAL</span>
+                {isLost && <span className="cam-no-signal-erased">ERASED</span>}
+                {isLost && erasedDate && <span className="cam-no-signal-date">{erasedDate}</span>}
+              </div>
             </div>
-          )}
+          ) : (
+            <>
+              <img
+                className="cam-thumb"
+                src={card.short.thumbnail_url || `https://i.ytimg.com/vi/${card.video_id}/hqdefault.jpg`}
+                alt={card.short.clean_title}
+              />
+              <div className="cam-iframe-wrap" ref={hostRef} />
 
-          {unavailable && !trackingVisible && (
-            <div
-              style={{
-                position: 'absolute',
-                inset: 0,
-                background: 'rgba(10,12,16,0.72)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: 16,
-                textAlign: 'center',
-                gap: 6,
-                zIndex: 5,
-              }}
-            >
-              <span style={{ fontFamily: 'var(--font-display)', fontSize: 11, letterSpacing: '0.12em' }}>
-                {card.is_lost_media ? 'ERASED · LOST MEDIA' : 'SHORT · 9:16 PREVIEW'}
-              </span>
-              <span className="dim-text">
-                {card.is_lost_media
-                  ? 'Original YouTube Short is no longer available — preserved in your archive.'
-                  : 'Playback unavailable offline or for placeholder ID.'}
-              </span>
-            </div>
-          )}
+              {trackingVisible && (
+                <div className="cam-tracking" aria-hidden="true">
+                  <span className="cam-tracking-label">TRACKING</span>
+                </div>
+              )}
 
-          <div className="cam-osd">
-            <button
-              type="button"
-              className="cam-sound-btn"
-              data-tuto-target="cam-sound"
-              onClick={toggleSound}
-              aria-label={muted ? 'Unmute Short' : 'Mute Short'}
-              aria-pressed={!muted}
-            >
-              {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-            </button>
-          </div>
+              {unavailable && !trackingVisible && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    background: 'rgba(10,12,16,0.72)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: 16,
+                    textAlign: 'center',
+                    gap: 6,
+                    zIndex: 5,
+                  }}
+                >
+                  <span style={{ fontFamily: 'var(--font-display)', fontSize: 11, letterSpacing: '0.12em' }}>
+                    SHORT · 9:16 PREVIEW
+                  </span>
+                  <span className="dim-text">Playback unavailable offline or for placeholder ID.</span>
+                </div>
+              )}
+
+              <div className="cam-osd">
+                <button
+                  type="button"
+                  className="cam-sound-btn"
+                  data-tuto-target="cam-sound"
+                  onClick={toggleSound}
+                  aria-label={muted ? 'Unmute Short' : 'Mute Short'}
+                  aria-pressed={!muted}
+                >
+                  {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+                </button>
+              </div>
+            </>
+          )}
 
           {displayOpen && (
             <div className="cam-display-panel" aria-live="polite">
@@ -344,49 +378,86 @@ export function CamcorderPlayer({
                 <span>DISPLAY</span>
                 <span>{rarityInfo.name.toUpperCase()}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>VIEWS</span>
-                <span>{formatCount(card.short.view_count)}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>LIKES</span>
-                <span>{formatCount(card.short.like_count)}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>LENGTH</span>
-                <span>{formatDuration(card.short.duration_sec)}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>CREATOR</span>
-                <span>{card.short.channel_title}</span>
-              </div>
-              {card.owner_rank && (
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>PULL RANK</span>
-                  <span>#{card.owner_rank}</span>
-                </div>
+              {isLost ? (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>STATUS</span>
+                    <span>ERASED</span>
+                  </div>
+                  {erasedDate && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>DATE</span>
+                      <span>{erasedDate}</span>
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>COPIES LEFT</span>
+                    <span>
+                      {card.short.copies_left !== null && card.short.copies_left !== undefined
+                        ? card.short.copies_left
+                        : '—'}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>ARCHETYPE</span>
+                    <span>{themeInfo.short}</span>
+                  </div>
+                  {card.owner_rank && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>PULL RANK</span>
+                      <span>#{card.owner_rank}</span>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>VIEWS</span>
+                    <span>{formatCount(card.short.view_count)}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>LIKES</span>
+                    <span>{formatCount(card.short.like_count)}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>LENGTH</span>
+                    <span>{formatDuration(card.short.duration_sec)}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>CREATOR</span>
+                    <span>{card.short.channel_title}</span>
+                  </div>
+                  {card.owner_rank && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>PULL RANK</span>
+                      <span>#{card.owner_rank}</span>
+                    </div>
+                  )}
+                  <a
+                    href={`https://www.youtube.com/shorts/${card.video_id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      marginTop: 'auto',
+                      padding: '8px 10px',
+                      borderRadius: 6,
+                      border: '1px solid var(--lcd-green)',
+                      textAlign: 'center',
+                      fontSize: 18,
+                    }}
+                  >
+                    WATCH ON YOUTUBE &rsaquo;
+                  </a>
+                </>
               )}
-              <a
-                href={`https://www.youtube.com/shorts/${card.video_id}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  marginTop: 'auto',
-                  padding: '8px 10px',
-                  borderRadius: 6,
-                  border: '1px solid var(--lcd-green)',
-                  textAlign: 'center',
-                  fontSize: 18,
-                }}
-              >
-                WATCH ON YOUTUBE &rsaquo;
-              </a>
             </div>
           )}
         </div>
 
-        <div className="cam-strip">
-          <span className="cam-strip-title">{card.short.clean_title}</span>
+        <div className={`cam-strip${isLost ? ' erased' : ''}`}>
+          <span className={isLost ? 'cam-strip-mmdv' : 'cam-strip-title'}>
+            {isLost ? mmDvLabel : card.short.clean_title}
+          </span>
           <span className="cam-strip-grade">
             {rarityInfo.code} · {themeInfo.short}
           </span>

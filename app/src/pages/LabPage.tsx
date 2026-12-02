@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Layers, Play, Recycle, RotateCcw, Shuffle, Sparkles, Sticker, Volume2, VolumeX } from 'lucide-react';
+import { Disc3, Eraser, Layers, Play, Recycle, RotateCcw, Shuffle, Sparkles, Sticker, Volume2, VolumeX } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { UserCard } from '../api/types';
 import { CamcorderPlayer } from '../components/CamcorderPlayer';
@@ -53,6 +53,8 @@ interface LabTape {
   earlyFrom: string;
   serial: string;
   lost: boolean;
+  erasedDate: string;
+  copiesLeft: number;
   proposedBy: string;
   tradedFrom: string;
   stickers: LabSticker[];
@@ -133,6 +135,8 @@ function createInitialLabTape(): LabTape {
     earlyFrom: '',
     serial: '',
     lost: false,
+    erasedDate: '30 NOV 2026',
+    copiesLeft: 47,
     proposedBy: '@Thibaut',
     tradedFrom: '',
     stickers: buildStickerPlacements(['rewind', 'llama', 'master_tape'], {
@@ -177,21 +181,24 @@ function labTapeToUserCard(tape: LabTape): UserCard {
     recycle_value_shards: tape.recycleValue,
     short: {
       video_id: tape.videoId,
+      mm_dv_number: `MM-DV #${tape.num}`,
       channel_id: null,
-      channel_title: tape.creator,
-      clean_title: tape.title,
+      channel_title: tape.lost ? '' : tape.creator,
+      clean_title: tape.lost ? '' : tape.title,
       theme: tape.theme,
       tag: tape.tag || null,
       status: tape.lost ? 'lost_media' : 'active',
       current_rarity: tape.rarity,
-      view_count: tape.views,
-      like_count: tape.likes,
-      comment_count: 14200,
-      engagement_rate: 11.7,
-      duration_sec: 41,
-      published_at: '2026-08-22T12:00:00Z',
-      embed_url: `https://www.youtube.com/embed/${tape.videoId}`,
-      thumbnail_url: `https://i.ytimg.com/vi/${tape.videoId}/hqdefault.jpg`,
+      view_count: tape.lost ? 0 : tape.views,
+      like_count: tape.lost ? 0 : tape.likes,
+      comment_count: tape.lost ? 0 : 14200,
+      engagement_rate: tape.lost ? 0 : 0.117,
+      duration_sec: tape.lost ? 0 : 41,
+      published_at: tape.lost ? null : '2026-08-22T12:00:00Z',
+      erased_at: tape.lost ? tape.erasedDate : null,
+      copies_left: tape.copiesLeft,
+      embed_url: tape.lost ? '' : `https://www.youtube.com/embed/${tape.videoId}`,
+      thumbnail_url: tape.lost ? '' : `https://i.ytimg.com/vi/${tape.videoId}/hqdefault.jpg`,
       proposed_by_username: tape.proposedBy || null,
     },
   };
@@ -214,6 +221,12 @@ export function LabPage() {
   const [recycling, setRecycling] = useState(false);
   const [slapping, setSlapping] = useState(false);
   const [revealing, setRevealing] = useState(false);
+  const [tapeReportFx, setTapeReportFx] = useState<'rerecord' | 'erased' | null>(null);
+  const [tapeReportBanner, setTapeReportBanner] = useState<{ text: string; color: string; hold: boolean } | null>(null);
+  const [reRecordFrom, setReRecordFrom] = useState<string>('common');
+  const [labReducedMotion, setLabReducedMotion] = useState<boolean>(() =>
+    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+  );
   const [walkoutDemo, setWalkoutDemo] = useState<{
     card: UserCard;
     pocTape: LabTape;
@@ -245,7 +258,7 @@ export function LabPage() {
   const harvestTimerRef = useRef<number | undefined>(undefined);
   const stickerPopTimerRef = useRef<number | undefined>(undefined);
   const recyclingRef = useRef(false);
-  recyclingRef.current = recycling || slapping || revealing || Boolean(walkoutDemo);
+  recyclingRef.current = recycling || slapping || revealing || Boolean(walkoutDemo) || Boolean(tapeReportFx);
 
   const tapeRef = useRef(tape);
   tapeRef.current = tape;
@@ -296,12 +309,16 @@ export function LabPage() {
   );
 
   const buildSceneTape = useCallback(
-    (src: LabTape): LabTape => ({
-      ...src,
-      title: src.title || 'untitled tape',
-      shortTitle: (src.title || 'untitled tape').slice(0, 22),
-      creator: src.creator || '@creator',
-    }),
+    (src: LabTape, opts?: { keepTitleForErase?: boolean }): LabTape => {
+      const hideYt = src.lost && !opts?.keepTitleForErase;
+      return {
+        ...src,
+        title: hideYt ? '' : src.title || 'untitled tape',
+        shortTitle: hideYt ? '' : (src.title || 'untitled tape').slice(0, 22),
+        creator: hideYt ? '' : src.creator || '@creator',
+        duration: hideYt ? '' : src.duration,
+      };
+    },
     [],
   );
 
@@ -602,7 +619,7 @@ export function LabPage() {
 
   const handleWalkoutDemo = useCallback(() => {
     const scene = stageRef.current?.scene;
-    if (!scene || inspectStage === 'transitioning' || playing || recycling || slapping || revealing || walkoutDemo) {
+    if (!scene || inspectStage === 'transitioning' || playing || recycling || slapping || revealing || walkoutDemo || tapeReportFx) {
       return;
     }
 
@@ -626,7 +643,116 @@ export function LabPage() {
     setInspectStage('transitioning');
     setLidOpen(false);
     setWalkoutDemo({ card, pocTape, isGodPack: godWalkoutMode });
-  }, [buildSceneTape, godWalkoutMode, inspectStage, playing, recycling, revealing, slapping, walkoutDemo]);
+  }, [buildSceneTape, godWalkoutMode, inspectStage, playing, recycling, revealing, slapping, tapeReportFx, walkoutDemo]);
+
+  const handleReRecordDemo = useCallback(async () => {
+    const scene = stageRef.current?.scene;
+    if (!scene || inspectStage === 'transitioning' || playing || recycling || slapping || revealing || walkoutDemo || tapeReportFx) {
+      return;
+    }
+    const current = tapeRef.current;
+    const orderedIds = RARITY_ITEMS.map((r) => r.id);
+    const curIdx = Math.max(0, orderedIds.indexOf(current.rarity));
+    let fromId = reRecordFrom;
+    let toId = current.rarity;
+    if (orderedIds.indexOf(fromId) >= curIdx) {
+      // Auto-pick a clean multi-level jump (Common -> Rare) if current rarity is Common or <= fromRarity
+      if (curIdx === 0) {
+        fromId = 'common';
+        toId = 'rare';
+      } else {
+        fromId = orderedIds[Math.max(0, curIdx - 2)];
+      }
+    }
+    const fromMeta = RARITY_MAP[fromId] || RARITY_MAP.common;
+    const toMeta = RARITY_MAP[toId] || RARITY_MAP.rare;
+    const stampFrom = current.earlyFrom || fromMeta.code;
+
+    setTapeReportFx('rerecord');
+    setInspectStage('transitioning');
+    setLidOpen(false);
+    setTapeReportBanner({ text: fromMeta.name, color: fromMeta.glowHex, hold: false });
+
+    await scene.playReRecordAnimation({
+      tape: buildSceneTape(current),
+      fromRarity: fromId,
+      toRarity: toId,
+      earlyFrom: stampFrom,
+      reducedMotion: labReducedMotion,
+      onRecClick: () => sound.recClick(),
+      onPassStart: ({ passIndex, toRarity: passTo }) => {
+        const pm = RARITY_MAP[passTo] || toMeta;
+        sound.reRecordPass(passIndex, pm.rank);
+      },
+      onPassReveal: ({ rank }) => {
+        sound.cassetteReveal(rank);
+      },
+      onStampSlap: () => {
+        sound.stampSlap('upgraded');
+      },
+      onStageChange: ({ stage, banner }) => {
+        const color =
+          stage === 'old'
+            ? fromMeta.glowHex
+            : stage === 'stamp'
+              ? '#3FE08C'
+              : toMeta.glowHex;
+        setTapeReportBanner({ text: banner, color, hold: stage === 'done' });
+      },
+    });
+
+    setEarlyEnabled(true);
+    setEarlyFromValue(stampFrom);
+    updateTape((prev) => ({
+      ...prev,
+      rarity: toId,
+      earlyFrom: stampFrom,
+      lost: false,
+    }));
+    setInspectStage('in_case');
+    setTapeReportFx(null);
+    window.clearTimeout(stickerPopTimerRef.current);
+    stickerPopTimerRef.current = window.setTimeout(() => setTapeReportBanner(null), 2200);
+  }, [buildSceneTape, inspectStage, labReducedMotion, playing, reRecordFrom, recycling, revealing, slapping, tapeReportFx, updateTape, walkoutDemo]);
+
+  const handleErasedDemo = useCallback(async () => {
+    const scene = stageRef.current?.scene;
+    if (!scene || inspectStage === 'transitioning' || playing || recycling || slapping || revealing || walkoutDemo || tapeReportFx) {
+      return;
+    }
+    const current = tapeRef.current;
+
+    setTapeReportFx('erased');
+    setInspectStage('transitioning');
+    setLidOpen(false);
+    setTapeReportBanner({ text: 'SIGNAL LOST', color: '#4E8EFF', hold: false });
+
+    await scene.playErasedAnimation({
+      tape: buildSceneTape(current, { keepTitleForErase: true }),
+      erasedDate: current.erasedDate || '30 NOV 2026',
+      copiesLeft: current.copiesLeft,
+      reducedMotion: labReducedMotion,
+      onSignalLost: () => sound.tapeStaticSnow(0.54),
+      onScreechStop: () => sound.tapeScreechStop(),
+      onEraserRub: () => sound.eraserRub(4),
+      onStampSlap: () => sound.stampSlap('erased'),
+      onStageChange: ({ stage, banner }) => {
+        const color =
+          stage === 'signal_lost'
+            ? '#4E8EFF'
+            : stage === 'stamp' || stage === 'done'
+              ? '#FF5A52'
+              : '#E8E6E1';
+        setTapeReportBanner({ text: banner, color, hold: stage === 'done' });
+      },
+    });
+
+    updateTape((prev) => ({ ...prev, lost: true }));
+    setInspectStage('in_case');
+    setTapeReportFx(null);
+    window.clearTimeout(stickerPopTimerRef.current);
+    stickerPopTimerRef.current = window.setTimeout(() => setTapeReportBanner(null), 2600);
+  }, [buildSceneTape, inspectStage, labReducedMotion, playing, recycling, revealing, slapping, tapeReportFx, updateTape, walkoutDemo]);
 
   // Keyboard shortcuts (Escape / Enter / Space) outside form fields
   useEffect(() => {
@@ -943,7 +1069,9 @@ export function LabPage() {
             onReady={handleStageReady}
             onTapObject={(mode) => {
               if (walkoutDemo || mode === 'walkout') return;
-              if (revealing || mode === 'revealing') {
+              if (tapeReportFx || mode === 'tape_report') {
+                stageRef.current?.scene?.skipActiveTapeReport();
+              } else if (revealing || mode === 'revealing') {
                 stageRef.current?.scene?.skipActiveReveal();
               } else {
                 void handleExtractOrPlay();
@@ -952,7 +1080,18 @@ export function LabPage() {
           />
 
           <div className="stage-footer-bar lab-footer-bar">
-            {harvestBurst ? (
+            {tapeReportBanner ? (
+              <div className="stage-reveal-footer" aria-live="polite">
+                <div
+                  key={tapeReportBanner.text}
+                  className="stage-callout-pill"
+                  style={{ '--harvest-color': tapeReportBanner.color } as React.CSSProperties}
+                >
+                  {tapeReportBanner.text}
+                </div>
+                {tapeReportFx && <span className="stage-skip-hint">Tap 3D view to skip</span>}
+              </div>
+            ) : harvestBurst ? (
               <div
                 key={harvestBurst.id}
                 className="stage-callout-pill"
@@ -1015,7 +1154,7 @@ export function LabPage() {
                 </button>
                 <button
                   type="button"
-                  disabled={inspectStage === 'transitioning' || recycling || slapping || revealing}
+                  disabled={inspectStage === 'transitioning' || recycling || slapping || revealing || Boolean(tapeReportFx)}
                   title="Preview 3-stage pack-opening reveal (Cassette → Case → Stickers)"
                   onClick={() => {
                     void handleRevealDemo();
@@ -1026,7 +1165,30 @@ export function LabPage() {
                 </button>
                 <button
                   type="button"
-                  disabled={inspectStage === 'transitioning' || recycling || slapping || revealing || tape.stickers.length === 0}
+                  disabled={inspectStage === 'transitioning' || recycling || slapping || revealing || Boolean(tapeReportFx)}
+                  title="Preview Tape Report RE-RECORD rarity upgrade animation (§19.6)"
+                  onClick={() => {
+                    void handleReRecordDemo();
+                  }}
+                >
+                  <Disc3 size={12} />
+                  {tapeReportFx === 'rerecord' ? 'RE-RECORDING…' : 'RE-RECORD FX'}
+                </button>
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={inspectStage === 'transitioning' || recycling || slapping || revealing || Boolean(tapeReportFx)}
+                  title="Preview Tape Report ERASED Lost Media animation (§19.6)"
+                  onClick={() => {
+                    void handleErasedDemo();
+                  }}
+                >
+                  <Eraser size={12} />
+                  {tapeReportFx === 'erased' ? 'ERASING…' : 'ERASED FX'}
+                </button>
+                <button
+                  type="button"
+                  disabled={inspectStage === 'transitioning' || recycling || slapping || revealing || Boolean(tapeReportFx) || tape.stickers.length === 0}
                   title="Preview 3D rarity-scaled sticker slap-on animation"
                   onClick={() => {
                     void handleSlapDemo();
@@ -1038,7 +1200,7 @@ export function LabPage() {
                 <button
                   type="button"
                   className="danger"
-                  disabled={inspectStage === 'transitioning' || recycling || slapping || revealing}
+                  disabled={inspectStage === 'transitioning' || recycling || slapping || revealing || Boolean(tapeReportFx)}
                   title="Preview 3D reel-rip & spool recycling animation"
                   onClick={() => {
                     void handleRecycleDemo();
@@ -1227,7 +1389,21 @@ export function LabPage() {
 
           {/* 4. Collector & Mechanical States */}
           <fieldset className="lab-section">
-            <legend className="lab-legend">4 · ÉTATS &amp; TAMPONS</legend>
+            <div className="lab-section-head">
+              <legend className="lab-legend">4 · ÉTATS &amp; TAMPONS</legend>
+              <button
+                type="button"
+                className={`lab-mini-btn${labReducedMotion ? ' accent' : ''}`}
+                aria-pressed={labReducedMotion}
+                title="Test short reduced-motion version of RE-RECORD & ERASED"
+                onClick={() => {
+                  sound.click(1.06);
+                  setLabReducedMotion((v) => !v);
+                }}
+              >
+                REDUCE MOTION: {labReducedMotion ? 'ON' : 'OFF'}
+              </button>
+            </div>
             <div className="lab-toggles-row">
               <button
                 type="button"
@@ -1325,6 +1501,53 @@ export function LabPage() {
                     if (serialEnabled) {
                       updateTape((prev) => ({ ...prev, serial: val.trim() }));
                     }
+                  }}
+                />
+              </label>
+            </div>
+
+            <div className="lab-inline-fields">
+              <label className="lab-field">
+                <span>RE-RECORD FROM</span>
+                <select
+                  value={reRecordFrom}
+                  onChange={(e) => {
+                    sound.click(1.0);
+                    setReRecordFrom(e.target.value);
+                  }}
+                >
+                  {RARITY_ITEMS.slice(0, -1).map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.code} · {r.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="lab-field">
+                <span>ERASED DATE</span>
+                <input
+                  type="text"
+                  maxLength={16}
+                  placeholder="30 NOV 2026"
+                  value={tape.erasedDate}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    updateTape((prev) => ({ ...prev, erasedDate: val }));
+                  }}
+                />
+              </label>
+
+              <label className="lab-field">
+                <span>COPIES LEFT</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={999999}
+                  value={tape.copiesLeft}
+                  onChange={(e) => {
+                    const n = Math.max(0, Number.parseInt(e.target.value || '0', 10) || 0);
+                    updateTape((prev) => ({ ...prev, copiesLeft: n }));
                   }}
                 />
               </label>

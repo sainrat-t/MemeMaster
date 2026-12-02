@@ -1,3 +1,11 @@
+from app.models.box_set import (
+    BoxAnalyticsEvent,
+    BoxSet,
+    BoxSetTrack,
+    UserBoxMilestoneReward,
+    UserBoxPin,
+    UserBoxProgress,
+)
 from app.models.catalog import (
     CardChangeLog,
     CatalogRefreshRun,
@@ -18,6 +26,7 @@ from app.models.game import (
     Trade,
     UserAchievement,
     UserCard,
+    UserDailyQuestBonus,
     UserQuest,
 )
 from app.models.social import (
@@ -38,6 +47,9 @@ from app.models.user import OAuthAccount, Referral, RefreshToken, User
 __all__ = [
     "Achievement",
     "BoosterOpening",
+    "BoxAnalyticsEvent",
+    "BoxSet",
+    "BoxSetTrack",
     "CardChangeLog",
     "CardTradeHistory",
     "CatalogRefreshRun",
@@ -65,8 +77,12 @@ __all__ = [
     "Trade",
     "User",
     "UserAchievement",
+    "UserBoxMilestoneReward",
+    "UserBoxPin",
+    "UserBoxProgress",
     "UserCard",
     "UserCosmetic",
+    "UserDailyQuestBonus",
     "UserLostMediaArchive",
     "UserQuest",
     "WishlistEntry",

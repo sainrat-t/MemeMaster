@@ -2682,106 +2682,201 @@ export function createSerialStampStickerTexture(serial, holo = 'none') {
   return configureTexture(canvas, true);
 }
 
+export const UPGRADED_STAMP_POS = { x: 564, y: 816, rot: -0.157 };
+export const ERASED_STAMP_POS = { x: 384, y: 584, rot: -0.279 };
+
+export function formatErasedDateLabel(erasedDate, erasedAt) {
+  if (erasedDate && typeof erasedDate === 'string' && erasedDate.trim()) {
+    return erasedDate.trim().toUpperCase();
+  }
+  if (erasedAt) {
+    const d = new Date(erasedAt);
+    if (!Number.isNaN(d.getTime())) {
+      const day = String(d.getUTCDate()).padStart(2, '0');
+      const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+      return `${day} ${months[d.getUTCMonth()] || 'NOV'} ${d.getUTCFullYear()}`;
+    }
+  }
+  return '';
+}
+
+function drawUpgradedStamp(ctx, earlyFrom) {
+  const UP_INK = '#2F8F4E';
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.42)';
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = 'rgba(242, 238, 226, 0.96)';
+  ctx.beginPath();
+  ctx.roundRect(-146, -54, 292, 108, 10);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.strokeStyle = UP_INK;
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.roundRect(-146, -54, 292, 108, 10);
+  ctx.stroke();
+
+  ctx.lineWidth = 2.6;
+  ctx.strokeRect(-134, -42, 268, 84);
+
+  ctx.fillStyle = UP_INK;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '400 26px "Michroma", sans-serif';
+  ctx.fillText('UPGRADED', 0, -14);
+  ctx.font = '400 40px "VT323", monospace';
+  ctx.fillText(`— was ${earlyFrom}`, 0, 22);
+  ctx.restore();
+}
+
+function drawErasedStamp(ctx, erasedDate) {
+  const RED = '#D62828';
+  ctx.save();
+  ctx.fillStyle = 'rgba(20, 21, 24, 0.24)';
+  ctx.beginPath();
+  ctx.roundRect(-248, -94, 496, 188, 14);
+  ctx.fill();
+
+  ctx.strokeStyle = RED;
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.roundRect(-248, -94, 496, 188, 14);
+  ctx.stroke();
+
+  ctx.lineWidth = 4;
+  ctx.strokeRect(-228, -74, 456, 148);
+
+  ctx.fillStyle = RED;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '400 66px "Michroma", sans-serif';
+  ctx.fillText('ERASED', 0, erasedDate ? -14 : 4);
+
+  if (erasedDate) {
+    ctx.font = '400 44px "VT323", monospace';
+    ctx.fillText(erasedDate, 0, 48);
+  }
+  ctx.restore();
+}
+
+/**
+ * Standalone mechanical stamp textures for 3D slap-on animations (RE-RECORD & ERASED).
+ */
+export function createUpgradedStampTexture(earlyFrom = 'C') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 360;
+  canvas.height = 180;
+  const draw = (ctx) => {
+    ctx.clearRect(0, 0, 360, 180);
+    ctx.save();
+    ctx.translate(180, 90);
+    drawUpgradedStamp(ctx, earlyFrom);
+    ctx.restore();
+  };
+  draw(canvas.getContext('2d'));
+  const tex = configureTexture(canvas, true);
+  redrawWhenFontsReady(canvas, tex, draw);
+  return tex;
+}
+
+export function createErasedStampTexture(erasedDate = '') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 560;
+  canvas.height = 240;
+  const label = formatErasedDateLabel(erasedDate, null);
+  const draw = (ctx) => {
+    ctx.clearRect(0, 0, 560, 240);
+    ctx.save();
+    ctx.translate(280, 120);
+    drawErasedStamp(ctx, label);
+    ctx.restore();
+  };
+  draw(canvas.getContext('2d'));
+  const tex = configureTexture(canvas, true);
+  redrawWhenFontsReady(canvas, tex, draw);
+  return tex;
+}
+
 /**
  * Generates the transparent high-DPI sticker layer pasted directly onto the OUTER 3D JEWEL CASE LID.
  * Strictly respects user decisions:
  *   - NO redundant case finish text stickers ("FOIL CASE", "PRISMA", "GOLD EDITION") — 3D material is explicit!
  *   - Random/seasonal/retro stickers placed in safe zones with randomized jitter & rotation
- *   - Mechanical stamps: Serial ("No. 042/500"), Early Pull ("UPGRADED was C"), Lost Media ("ERASED" + scratches)
+ *   - Mechanical stamps: Serial ("No. 042/500"), Early Pull ("UPGRADED — was C"), Lost Media ("ERASED" + date)
  */
 export function createCaseStickerOverlayTexture(
   tape,
-  { skipDecorative = false, skipAnimated = false, skipBespoke3D = false, skipSerial = false } = {},
+  {
+    skipDecorative = false,
+    skipAnimated = false,
+    skipBespoke3D = false,
+    skipSerial = false,
+    skipUpgraded = false,
+    skipErased = false,
+  } = {},
 ) {
   const canvas = document.createElement('canvas');
   canvas.width = 768;
   canvas.height = 1152;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 768, 1152);
-
   const holo = tape.holo || 'none';
   const globalScale = Number.isFinite(tape.stickerScaleMult)
     ? tape.stickerScaleMult
     : DEFAULT_STICKER_RENDER_SCALE;
+  const erasedDate = formatErasedDateLabel(tape.erasedDate, tape.erasedAt);
 
-  // 1. Collector / Seasonal / Retro Stickers placed in safe zones
-  const stickers = skipDecorative ? [] : Array.isArray(tape.stickers) ? tape.stickers : [];
-  for (const item of stickers) {
-    const id = typeof item === 'string' ? item : item.id;
-    if (!STICKER_CATALOG[id]) continue;
-    if (skipAnimated && ANIMATED_STICKER_IDS.has(id)) continue;
-    if (skipBespoke3D && BESPOKE_3D_STICKER_IDS.has(id)) continue;
-    const { x, y, rot, scale } = resolveStickerTransform(item, globalScale);
+  const draw = (ctx) => {
+    ctx.clearRect(0, 0, 768, 1152);
 
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rot);
-    ctx.scale(scale, scale);
-    drawCollectorSticker(ctx, id, null, { pulledAt: tape?.pulledAt });
-    ctx.restore();
-  }
+    // 1. Collector / Seasonal / Retro Stickers placed in safe zones
+    const stickers = skipDecorative ? [] : Array.isArray(tape.stickers) ? tape.stickers : [];
+    for (const item of stickers) {
+      const id = typeof item === 'string' ? item : item.id;
+      if (!STICKER_CATALOG[id]) continue;
+      if (skipAnimated && ANIMATED_STICKER_IDS.has(id)) continue;
+      if (skipBespoke3D && BESPOKE_3D_STICKER_IDS.has(id)) continue;
+      const { x, y, rot, scale } = resolveStickerTransform(item, globalScale);
 
-  // 2. Limited Serial collector stamp ("No. 042/500") pasted ON THE CASE (bottom-right safe slot)
-  if (tape.serial && !skipSerial) {
-    ctx.save();
-    ctx.translate(580, 1006);
-    ctx.rotate(-0.1);
-    drawSerialStampSticker(ctx, tape.serial, holo);
-    ctx.restore();
-  }
-
-  // 3. Early Pull round yellow sticker ("UPGRADED was C") pasted ON THE CASE (mid-right safe margin)
-  if (tape.earlyFrom) {
-    ctx.save();
-    ctx.translate(642, 824);
-    ctx.rotate(0.14);
-    ctx.beginPath();
-    ctx.arc(0, 0, 72, 0, Math.PI * 2);
-    ctx.fillStyle = '#FFD43B';
-    ctx.shadowColor = 'rgba(0,0,0,0.45)';
-    ctx.shadowBlur = 12;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = '#141518';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.fillStyle = '#141518';
-    ctx.font = '700 20px "DM Sans", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('UPGRADED', 0, -13);
-    ctx.font = '500 19px "DM Sans", sans-serif';
-    ctx.fillText(`was ${tape.earlyFrom}`, 0, 15);
-    ctx.restore();
-  }
-
-  // 4. Lost Media ("ERASED") red stamp + weathered scratches ON THE CASE
-  if (tape.lost) {
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
-    ctx.lineWidth = 3;
-    for (let i = 0; i < 9; i++) {
-      ctx.beginPath();
-      ctx.moveTo(54 + i * 76, 130 + (i % 3) * 190);
-      ctx.lineTo(175 + i * 68, 285 + (i % 2) * 260);
-      ctx.stroke();
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.scale(scale, scale);
+      drawCollectorSticker(ctx, id, null, { pulledAt: tape?.pulledAt });
+      ctx.restore();
     }
-    ctx.translate(384, 540);
-    ctx.rotate(-0.22);
-    ctx.fillStyle = 'rgba(20, 21, 24, 0.84)';
-    ctx.fillRect(-200, -56, 400, 112);
-    ctx.strokeStyle = '#E74C3C';
-    ctx.lineWidth = 8;
-    ctx.strokeRect(-200, -56, 400, 112);
-    ctx.fillStyle = '#E74C3C';
-    ctx.font = '400 58px "Michroma", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('ERASED', 0, 2);
-    ctx.restore();
-  }
 
-  return configureTexture(canvas, true);
+    // 2. Limited Serial collector stamp ("No. 042/500") pasted ON THE CASE (bottom-right safe slot)
+    if (tape.serial && !skipSerial) {
+      ctx.save();
+      ctx.translate(580, 1006);
+      ctx.rotate(-0.1);
+      drawSerialStampSticker(ctx, tape.serial, holo);
+      ctx.restore();
+    }
+
+    // 3. Early Pull mechanical stamp ("UPGRADED — was X") pasted ON THE CASE (§3.2bis / §19.6)
+    if (tape.earlyFrom && !skipUpgraded) {
+      ctx.save();
+      ctx.translate(UPGRADED_STAMP_POS.x, UPGRADED_STAMP_POS.y);
+      ctx.rotate(UPGRADED_STAMP_POS.rot);
+      drawUpgradedStamp(ctx, tape.earlyFrom);
+      ctx.restore();
+    }
+
+    // 4. Lost Media ("ERASED" + date) diagonal red mechanical stamp ON THE CASE (§19.3 / §19.6)
+    if (tape.lost && !skipErased) {
+      ctx.save();
+      ctx.translate(ERASED_STAMP_POS.x, ERASED_STAMP_POS.y);
+      ctx.rotate(ERASED_STAMP_POS.rot);
+      drawErasedStamp(ctx, erasedDate);
+      ctx.restore();
+    }
+  };
+
+  draw(canvas.getContext('2d'));
+  const tex = configureTexture(canvas, true);
+  redrawWhenFontsReady(canvas, tex, draw);
+  return tex;
 }
 
 /**
@@ -3760,73 +3855,308 @@ export function createPixelHeart3DAssets() {
   };
 }
 
+function paintFrontLabel(ctx, tape, eraseCover = 0) {
+  const theme = THEMES[tape.theme] || THEMES.humor;
+  const themeInk = getContrastInk(theme.color);
+  const cover = tape.lost ? 1 : Math.max(0, Math.min(1, eraseCover));
+
+  // Warm 90s matte archival cassette paper
+  ctx.fillStyle = '#F2EEE2';
+  ctx.fillRect(0, 0, 768, 512);
+
+  // Top theme header band (WCAG-optimal ink: dark on light themes like Cooking, white on dark themes)
+  ctx.fillStyle = theme.color;
+  ctx.fillRect(0, 0, 768, 76);
+
+  ctx.fillStyle = themeInk;
+  ctx.font = '400 24px "Michroma", sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(`MM-DV · #${tape.num}`, 28, 39);
+
+  ctx.textAlign = 'right';
+  ctx.fillText(theme.name, 740, 39);
+
+  // Handwritten title + creator + duration (hidden completely once erased!)
+  if (cover < 0.995) {
+    if (tape.title) {
+      ctx.save();
+      ctx.translate(38, 148);
+      ctx.rotate(-0.022);
+      ctx.fillStyle = '#1D3BA8';
+      ctx.font = '400 66px "Permanent Marker", cursive';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      drawWrappedText(ctx, tape.title.toUpperCase(), 0, 0, 680, 74, 3);
+      ctx.restore();
+    }
+
+    if (tape.creator) {
+      ctx.fillStyle = '#3C3F47';
+      ctx.font = '700 32px "DM Sans", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(tape.creator, 34, 462);
+    }
+
+    if (tape.duration) {
+      ctx.fillStyle = '#1D3BA8';
+      ctx.font = '400 42px "Permanent Marker", cursive';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(tape.duration, 734, 464);
+    }
+
+    // Progressive chalky rubber-eraser wipe during ERASED Step 2 (left -> right jagged edge)
+    if (cover > 0.005) {
+      const edgeX = 24 + 724 * cover;
+      ctx.save();
+      ctx.fillStyle = '#F2EEE2';
+      ctx.beginPath();
+      ctx.moveTo(0, 76);
+      ctx.lineTo(edgeX, 76);
+      for (let y = 104; y <= 512; y += 34) {
+        const jag = ((y / 34) % 2 === 0 ? 18 : -16) * Math.sin(cover * Math.PI);
+        ctx.lineTo(edgeX + jag, y);
+      }
+      ctx.lineTo(0, 512);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle dry-rub paper smudges along the eraser trail
+      ctx.strokeStyle = 'rgba(205, 196, 178, 0.55)';
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(40, 190);
+      ctx.lineTo(Math.max(48, edgeX - 36), 178);
+      ctx.moveTo(56, 286);
+      ctx.lineTo(Math.max(64, edgeX - 58), 296);
+      ctx.moveTo(44, 428);
+      ctx.lineTo(Math.max(52, edgeX - 42), 438);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Horizontal ruled lines ALWAYS stay printed on the archival paper (even on an erased blank label!)
+  ctx.strokeStyle = cover >= 0.995 ? 'rgba(130, 122, 106, 0.34)' : 'rgba(29, 59, 168, 0.12)';
+  ctx.lineWidth = 2.2;
+  for (let y = 148; y < 480; y += 54) {
+    ctx.beginPath();
+    ctx.moveTo(28, y);
+    ctx.lineTo(740, y);
+    ctx.stroke();
+  }
+}
+
 /**
  * Generates the authentic 90s handwritten paper label on the INNER MINI-CASSETTE.
  * Clean archival paper — ZERO clutter, ZERO "Proposé par" (which lives handwritten on the back J-card only!).
+ * On an erased (Lost Media) tape, only the theme band, MM-DV number, and blank ruled lines remain (§19.3).
  */
-export function createFrontLabelTexture(tape) {
+export function createFrontLabelTexture(tape, { eraseCover = 0 } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = 768;
   canvas.height = 512;
-  const theme = THEMES[tape.theme] || THEMES.humor;
-  const themeInk = getContrastInk(theme.color);
 
-  const draw = (ctx) => {
-    // Warm 90s matte archival cassette paper
-    ctx.fillStyle = '#F2EEE2';
-    ctx.fillRect(0, 0, 768, 512);
-
-    // Subtle horizontal ruled lines like a blank camcorder tape sticker
-    ctx.strokeStyle = 'rgba(29, 59, 168, 0.09)';
-    ctx.lineWidth = 2;
-    for (let y = 148; y < 480; y += 54) {
-      ctx.beginPath();
-      ctx.moveTo(28, y);
-      ctx.lineTo(740, y);
-      ctx.stroke();
-    }
-
-    // Top theme header band (WCAG-optimal ink: dark on light themes like Cooking, white on dark themes)
-    ctx.fillStyle = theme.color;
-    ctx.fillRect(0, 0, 768, 76);
-
-    ctx.fillStyle = themeInk;
-    ctx.font = '400 24px "Michroma", sans-serif';
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    ctx.fillText(`MM-DV · #${tape.num}`, 28, 39);
-
-    ctx.textAlign = 'right';
-    ctx.fillText(theme.name, 740, 39);
-
-    // Handwritten title in Permanent Marker blue ink
-    ctx.save();
-    ctx.translate(38, 148);
-    ctx.rotate(-0.022);
-    ctx.fillStyle = '#1D3BA8';
-    ctx.font = '400 66px "Permanent Marker", cursive';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    drawWrappedText(ctx, tape.title.toUpperCase(), 0, 0, 680, 74, 3);
-    ctx.restore();
-
-    // Bottom metadata row: Creator + Duration
-    ctx.fillStyle = '#3C3F47';
-    ctx.font = '700 32px "DM Sans", system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText(tape.creator, 34, 462);
-
-    ctx.fillStyle = '#1D3BA8';
-    ctx.font = '400 42px "Permanent Marker", cursive';
-    ctx.textAlign = 'right';
-    ctx.fillText(tape.duration, 734, 464);
-  };
-
+  const draw = (ctx) => paintFrontLabel(ctx, tape, eraseCover);
   draw(canvas.getContext('2d'));
   const tex = configureTexture(canvas, true);
   redrawWhenFontsReady(canvas, tex, draw);
   return tex;
+}
+
+export function redrawFrontLabelTexture(tex, tape, eraseCover = 0) {
+  if (!tex?.image) return;
+  const ctx = tex.image.getContext('2d');
+  if (!ctx) return;
+  paintFrontLabel(ctx, tape, eraseCover);
+  tex.needsUpdate = true;
+}
+
+function paintCassetteBackScreen(ctx, tape, signalState = null) {
+  const rarity = RARITIES[tape.rarity] || RARITIES.common;
+  const theme = THEMES[tape.theme] || THEMES.humor;
+  const isLost = Boolean(tape.lost);
+  const erasedDate = formatErasedDateLabel(tape.erasedDate, tape.erasedAt);
+
+  // Lost Media KEEPS its fixed rarity shell color (§19.3)
+  if (rarity.id === 'legendary') {
+    const g = ctx.createLinearGradient(0, 0, 640, 960);
+    g.addColorStop(0, '#8C6A2E');
+    g.addColorStop(0.4, '#F4DC97');
+    g.addColorStop(0.65, '#A8823A');
+    g.addColorStop(1, '#E9CB7E');
+    ctx.fillStyle = g;
+  } else if (rarity.id === 'iconic') {
+    const g = ctx.createLinearGradient(0, 0, 640, 960);
+    g.addColorStop(0, '#FFFFFF');
+    g.addColorStop(0.45, '#F2EBDC');
+    g.addColorStop(1, '#E5D6B5');
+    ctx.fillStyle = g;
+  } else if (rarity.id === 'mythic') {
+    const g = ctx.createLinearGradient(0, 0, 640, 960);
+    g.addColorStop(0, '#A31036');
+    g.addColorStop(0.5, '#FF2E5B');
+    g.addColorStop(1, '#C9184A');
+    ctx.fillStyle = g;
+  } else {
+    ctx.fillStyle = rarity.shellHex;
+  }
+  ctx.fillRect(0, 0, 640, 960);
+
+  const shade = ctx.createLinearGradient(0, 0, 640, 960);
+  shade.addColorStop(0, 'rgba(255,255,255,0.2)');
+  shade.addColorStop(0.4, 'rgba(0,0,0,0.06)');
+  shade.addColorStop(1, 'rgba(0,0,0,0.28)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, 640, 960);
+
+  // Embedded 9:16 screen viewport framed cleanly in the cassette's rarity shell color
+  const scrX = 36;
+  const scrY = 36;
+  const scrW = 568;
+  const scrH = 806;
+
+  if (signalState) {
+    const wipe = Math.max(0, Math.min(1, signalState.blueWipe ?? 0));
+    const timeSec = signalState.timeSec ?? 0;
+
+    // 1. CRT static snow in the un-wiped upper zone
+    ctx.fillStyle = '#1E2028';
+    ctx.fillRect(scrX, scrY, scrW, scrH);
+
+    const snowH = Math.ceil(scrH * (1 - wipe));
+    if (snowH > 0) {
+      let seed = Math.floor(timeSec * 48) * 1664525 + 1013904223;
+      const nextRand = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+        return (seed >>> 0) / 4294967296;
+      };
+      // Subtle rolling VHS horizontal noise bands
+      for (let b = 0; b < 5; b++) {
+        const by = scrY + nextRand() * Math.max(1, snowH - 22);
+        const bh = 6 + nextRand() * 18;
+        ctx.fillStyle = `rgba(225, 228, 236, ${0.06 + nextRand() * 0.12})`;
+        ctx.fillRect(scrX, by, scrW, bh);
+      }
+      // Crisp CRT snow grain
+      for (let i = 0; i < 680; i++) {
+        const g = Math.floor(95 + nextRand() * 160);
+        const sx = scrX + nextRand() * (scrW - 10);
+        const sy = scrY + nextRand() * snowH;
+        const sw = 3 + nextRand() * 12;
+        const sh = 2 + nextRand() * 3.5;
+        ctx.fillStyle = `rgb(${g},${g},${g})`;
+        ctx.fillRect(sx, sy, sw, sh);
+      }
+    }
+
+    // 2. Blue NO SIGNAL screen rolling cleanly into the embedded 9:16 screen
+    if (wipe > 0.005) {
+      const blueTop = scrY + Math.floor(scrH * (1 - wipe));
+      const blueH = scrY + scrH - blueTop;
+      const blueGrad = ctx.createLinearGradient(0, blueTop, 0, scrY + scrH);
+      blueGrad.addColorStop(0, '#2447D8');
+      blueGrad.addColorStop(1, '#1834A8');
+      ctx.fillStyle = blueGrad;
+      ctx.fillRect(scrX, blueTop, scrW, blueH);
+
+      // CRT scanlines on the blue screen
+      ctx.fillStyle = 'rgba(0,0,0,0.14)';
+      for (let y = blueTop + 4; y < scrY + scrH - 2; y += 8) {
+        ctx.fillRect(scrX + 2, y, scrW - 4, 2);
+      }
+
+      // White VHS tear bar at the transition line
+      if (wipe < 0.995) {
+        ctx.fillStyle = 'rgba(232, 230, 225, 0.82)';
+        ctx.fillRect(scrX, Math.max(scrY, blueTop - 5), scrW, 10);
+      }
+
+      if (wipe > 0.32) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (wipe - 0.32) / 0.28);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#F2EEE2';
+        ctx.font = '400 78px "VT323", monospace';
+        ctx.fillText('NO SIGNAL', 320, scrY + scrH * 0.44);
+        if (signalState.showErasedMeta) {
+          ctx.font = '400 22px "Michroma", sans-serif';
+          ctx.fillText('ERASED', 320, scrY + scrH * 0.56);
+          if (erasedDate) {
+            ctx.font = '400 36px "VT323", monospace';
+            ctx.fillText(erasedDate, 320, scrY + scrH * 0.64);
+          }
+        }
+        ctx.restore();
+      }
+    }
+  } else {
+    if (isLost) {
+      const blueGrad = ctx.createLinearGradient(0, scrY, 0, scrY + scrH);
+      blueGrad.addColorStop(0, '#2447D8');
+      blueGrad.addColorStop(1, '#1834A8');
+      ctx.fillStyle = blueGrad;
+    } else {
+      ctx.fillStyle = '#07080A';
+    }
+    ctx.fillRect(scrX, scrY, scrW, scrH);
+
+    ctx.fillStyle = isLost ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.025)';
+    for (let y = scrY + 4; y < scrY + scrH - 4; y += 8) {
+      ctx.fillRect(scrX + 2, y, scrW - 4, 2);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (isLost) {
+      ctx.fillStyle = '#F2EEE2';
+      ctx.font = '400 72px "VT323", monospace';
+      ctx.fillText('NO SIGNAL', 320, scrY + scrH * 0.44);
+      ctx.font = '400 22px "Michroma", sans-serif';
+      ctx.fillText('ERASED', 320, scrY + scrH * 0.56);
+      if (erasedDate) {
+        ctx.font = '400 36px "VT323", monospace';
+        ctx.fillText(erasedDate, 320, scrY + scrH * 0.64);
+      }
+    } else {
+      ctx.fillStyle = 'rgba(244, 241, 208, 0.36)';
+      ctx.font = '400 34px "VT323", monospace';
+      ctx.fillText(`TAPE #${tape.num}`, 320, scrY + scrH * 0.5);
+    }
+  }
+
+  ctx.strokeStyle = rarity.id === 'iconic' ? '#C9A24A' : '#2B2E36';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(scrX, scrY, scrW, scrH);
+
+  // Archival paper strip on the cassette back bezel (NEVER shows YouTube title when erased!)
+  const hideTitle = isLost || Boolean(signalState?.hideTitle) || !String(tape.title || '').trim();
+  ctx.fillStyle = '#F2EEE2';
+  ctx.fillRect(36, 862, 568, 66);
+  if (hideTitle) {
+    ctx.fillStyle = '#141518';
+    ctx.font = '400 32px "VT323", monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`MM-DV #${tape.num}`, 54, 896);
+  } else {
+    ctx.fillStyle = '#1D3BA8';
+    ctx.font = '400 32px "Permanent Marker", cursive';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    let t = (tape.title || '').toUpperCase();
+    if (t.length > 20) t = t.slice(0, 19) + '…';
+    ctx.fillText(t, 54, 896);
+  }
+
+  ctx.fillStyle = '#4A4D55';
+  ctx.font = '400 16px "Michroma", sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(`${rarity.code} · ${theme.name}`, 586, 896);
 }
 
 /**
@@ -3837,82 +4167,25 @@ export function createCassetteBackScreenTexture(tape) {
   const canvas = document.createElement('canvas');
   canvas.width = 640;
   canvas.height = 960;
-  const rarity = RARITIES[tape.rarity] || RARITIES.common;
-  const theme = THEMES[tape.theme] || THEMES.humor;
 
-  const draw = (ctx) => {
-    if (tape.lost) {
-      ctx.fillStyle = '#5E6068';
-    } else if (rarity.id === 'legendary') {
-      const g = ctx.createLinearGradient(0, 0, 640, 960);
-      g.addColorStop(0, '#8C6A2E');
-      g.addColorStop(0.4, '#F4DC97');
-      g.addColorStop(0.65, '#A8823A');
-      g.addColorStop(1, '#E9CB7E');
-      ctx.fillStyle = g;
-    } else if (rarity.id === 'iconic') {
-      const g = ctx.createLinearGradient(0, 0, 640, 960);
-      g.addColorStop(0, '#FFFFFF');
-      g.addColorStop(0.45, '#F2EBDC');
-      g.addColorStop(1, '#E5D6B5');
-      ctx.fillStyle = g;
-    } else if (rarity.id === 'mythic') {
-      const g = ctx.createLinearGradient(0, 0, 640, 960);
-      g.addColorStop(0, '#A31036');
-      g.addColorStop(0.5, '#FF2E5B');
-      g.addColorStop(1, '#C9184A');
-      ctx.fillStyle = g;
-    } else {
-      ctx.fillStyle = rarity.shellHex;
-    }
-    ctx.fillRect(0, 0, 640, 960);
-
-    const shade = ctx.createLinearGradient(0, 0, 640, 960);
-    shade.addColorStop(0, 'rgba(255,255,255,0.2)');
-    shade.addColorStop(0.4, 'rgba(0,0,0,0.06)');
-    shade.addColorStop(1, 'rgba(0,0,0,0.28)');
-    ctx.fillStyle = shade;
-    ctx.fillRect(0, 0, 640, 960);
-
-    // Clean dark glass 9:16 screen viewport (matching minimalist flat player — no extra bezel clutter!)
-    ctx.fillStyle = '#07080A';
-    ctx.fillRect(36, 36, 568, 806);
-    ctx.strokeStyle = rarity.id === 'iconic' ? '#C9A24A' : '#2B2E36';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(36, 36, 568, 806);
-
-    ctx.fillStyle = 'rgba(255,255,255,0.025)';
-    for (let y = 40; y < 840; y += 6) {
-      ctx.fillRect(38, y, 564, 2);
-    }
-
-    ctx.fillStyle = 'rgba(244, 241, 208, 0.36)';
-    ctx.font = '400 34px "VT323", monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`TAPE #${tape.num}`, 320, 440);
-
-    // Pure archival paper title strip on the cassette back bezel
-    ctx.fillStyle = '#F2EEE2';
-    ctx.fillRect(36, 862, 568, 66);
-    ctx.fillStyle = '#1D3BA8';
-    ctx.font = '400 32px "Permanent Marker", cursive';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    let t = tape.title.toUpperCase();
-    if (t.length > 20) t = t.slice(0, 19) + '…';
-    ctx.fillText(t, 54, 896);
-
-    ctx.fillStyle = '#4A4D55';
-    ctx.font = '400 16px "Michroma", sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(`${rarity.code} · ${theme.name}`, 586, 896);
-  };
+  const draw = (ctx) => paintCassetteBackScreen(ctx, tape, null);
 
   draw(canvas.getContext('2d'));
   const tex = configureTexture(canvas, true);
   redrawWhenFontsReady(canvas, tex, draw);
   return tex;
+}
+
+/**
+ * Updates the inner cassette's embedded 9:16 back screen in-place (used during ERASED Step 1
+ * to play live CRT static snow -> blue NO SIGNAL directly inside the cassette's back monitor).
+ */
+export function redrawCassetteBackScreenTexture(tex, tape, signalState = null) {
+  if (!tex?.image) return;
+  const ctx = tex.image.getContext('2d');
+  if (!ctx) return;
+  paintCassetteBackScreen(ctx, tape, signalState);
+  tex.needsUpdate = true;
 }
 
 /**
@@ -4060,7 +4333,7 @@ export function createSpineTexture(tape) {
     ctx.stroke();
   }
 
-  // Bottom rarity color cap (metallic/pearl richness for top rarities)
+  // Bottom rarity color cap (metallic/pearl richness for top rarities — Lost Media KEEPS its fixed rarity color!)
   if (rarity.id === 'legendary') {
     const g = ctx.createLinearGradient(8, 868, 152, 1016);
     g.addColorStop(0, '#9E7622');
@@ -4074,7 +4347,7 @@ export function createSpineTexture(tape) {
     g.addColorStop(1, '#C41645');
     ctx.fillStyle = g;
   } else {
-    ctx.fillStyle = isLost ? '#5E6068' : rarity.shellHex;
+    ctx.fillStyle = rarity.shellHex;
   }
   ctx.fillRect(8, 868, 144, 148);
   if (rarity.id === 'iconic') {
@@ -4088,18 +4361,24 @@ export function createSpineTexture(tape) {
   ctx.rotate(-Math.PI / 2);
 
   // Bottom cap: rarity code
-  ctx.fillStyle = rarity.lightShell && !isLost ? '#141518' : '#FFFFFF';
+  ctx.fillStyle = rarity.lightShell ? '#141518' : '#FFFFFF';
   ctx.font = '400 32px "Michroma", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(rarity.code, -430, 0);
 
-  // Center: handwritten title
-  ctx.fillStyle = titleColor;
-  ctx.font = '400 46px "Permanent Marker", cursive';
-  let shortTitle = tape.title.toUpperCase();
-  if (shortTitle.length > 21) shortTitle = shortTitle.slice(0, 20) + '…';
-  ctx.fillText(shortTitle, 4, 4);
+  // Center: handwritten title (or stark red ERASED for Lost Media — NEVER cites title!)
+  if (isLost) {
+    ctx.fillStyle = '#D62828';
+    ctx.font = '400 40px "Michroma", sans-serif';
+    ctx.fillText('ERASED', 4, 2);
+  } else {
+    ctx.fillStyle = titleColor;
+    ctx.font = '400 46px "Permanent Marker", cursive';
+    let shortTitle = (tape.title || '').toUpperCase();
+    if (shortTitle.length > 21) shortTitle = shortTitle.slice(0, 20) + '…';
+    ctx.fillText(shortTitle, 4, 4);
+  }
 
   // Top cap: tape number (shifted slightly to clear NEW pip)
   ctx.fillStyle = getContrastInk(theme.color);
@@ -4172,22 +4451,47 @@ export function createBackJCardTexture(tape) {
   ctx.font = '400 32px "VT323", monospace';
   ctx.fillText(`#${tape.num}`, 686, 104);
 
-  // Handwritten title + Creator
-  ctx.fillStyle = '#0D216B';
-  ctx.font = '400 46px "Permanent Marker", cursive';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  drawWrappedText(ctx, tape.title.toUpperCase(), 80, 178, 608, 52, 2);
+  const isLost = Boolean(tape.lost);
+  const erasedDate = formatErasedDateLabel(tape.erasedDate, tape.erasedAt);
+  const pulledDate = formatErasedDateLabel(tape.pulledDate, tape.pulledAt);
 
-  ctx.fillStyle = '#111318';
-  ctx.font = '700 24px "DM Sans", sans-serif';
-  ctx.fillText(`CREATOR  ${tape.creator}`, 80, 294);
-  if (tape.date) {
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#1A1D24';
-    ctx.font = '400 25px "VT323", monospace';
-    ctx.fillText(tape.date, 688, 294);
+  if (isLost) {
+    // Lost Media J-card: ZERO YouTube title, creator, upload date, or stats (§19.3)
+    ctx.fillStyle = '#D62828';
+    ctx.font = '400 48px "Michroma", sans-serif';
     ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('ERASED', 80, 186);
+
+    ctx.fillStyle = '#141518';
+    ctx.font = '400 30px "VT323", monospace';
+    ctx.fillText(erasedDate ? `ERASED ${erasedDate}` : 'LOST MEDIA ARCHIVE', 80, 256);
+
+    if (tape.copiesLeft !== null && tape.copiesLeft !== undefined) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#141518';
+      ctx.font = '400 32px "VT323", monospace';
+      ctx.fillText(`${tape.copiesLeft} COPIES LEFT`, 688, 256);
+      ctx.textAlign = 'left';
+    }
+  } else {
+    // Handwritten title + Creator
+    ctx.fillStyle = '#0D216B';
+    ctx.font = '400 46px "Permanent Marker", cursive';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    drawWrappedText(ctx, (tape.title || '').toUpperCase(), 80, 178, 608, 52, 2);
+
+    ctx.fillStyle = '#111318';
+    ctx.font = '700 24px "DM Sans", sans-serif';
+    ctx.fillText(`CREATOR  ${tape.creator}`, 80, 294);
+    if (tape.date) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#1A1D24';
+      ctx.font = '400 25px "VT323", monospace';
+      ctx.fillText(tape.date, 688, 294);
+      ctx.textAlign = 'left';
+    }
   }
 
   ctx.strokeStyle = '#0D0E12';
@@ -4202,15 +4506,30 @@ export function createBackJCardTexture(tape) {
     .map((s) => STICKER_CATALOG[typeof s === 'string' ? s : s.id]?.name)
     .filter(Boolean);
 
-  const rows = [
-    ['TAPE RARITY', rarity.name + (tape.earlyFrom ? ` (WAS ${tape.earlyFrom})` : '')],
-    ['CASE FINISH', holo.caseLabel + (tape.serial ? ` · #${tape.serial}` : '')],
-    ['STICKERS', stickerNames.length ? stickerNames.join(', ') : 'NONE (MINT)'],
-    ['TOTAL VIEWS', tape.views ? tape.views.toLocaleString('en-US') : '—'],
-    ['LIKES · ENG.', `${tape.likes ? tape.likes.toLocaleString('en-US') : '—'} · ${tape.engagement || '—'}`],
-    ['RUNTIME', tape.duration || '—'],
-    ['RECYCLE VALUE', `${tape.recycleValue} SPOOLS`],
-  ];
+  const rows = isLost
+    ? [
+        ['TAPE RARITY', rarity.name + (tape.earlyFrom ? ` (WAS ${tape.earlyFrom})` : '')],
+        ['CASE FINISH', holo.caseLabel + (tape.serial ? ` · #${tape.serial}` : '')],
+        ['STICKERS', stickerNames.length ? stickerNames.join(', ') : 'NONE (MINT)'],
+        ['STATUS', erasedDate ? `ERASED ${erasedDate}` : 'ERASED'],
+        [
+          'COPIES LEFT',
+          tape.copiesLeft !== null && tape.copiesLeft !== undefined
+            ? `${tape.copiesLeft} COPIES LEFT`
+            : '—',
+        ],
+        ['PULLED', pulledDate || '—'],
+        ['RECYCLE VALUE', `${tape.recycleValue} SPOOLS`],
+      ]
+    : [
+        ['TAPE RARITY', rarity.name + (tape.earlyFrom ? ` (WAS ${tape.earlyFrom})` : '')],
+        ['CASE FINISH', holo.caseLabel + (tape.serial ? ` · #${tape.serial}` : '')],
+        ['STICKERS', stickerNames.length ? stickerNames.join(', ') : 'NONE (MINT)'],
+        ['TOTAL VIEWS', tape.views ? tape.views.toLocaleString('en-US') : '—'],
+        ['LIKES · ENG.', `${tape.likes ? tape.likes.toLocaleString('en-US') : '—'} · ${tape.engagement || '—'}`],
+        ['RUNTIME', tape.duration || '—'],
+        ['RECYCLE VALUE', `${tape.recycleValue} SPOOLS`],
+      ];
 
   let y = 364;
   rows.forEach(([k, v]) => {
@@ -4338,11 +4657,15 @@ export function createBackJCardTexture(tape) {
   ctx.font = '400 21px "VT323", monospace';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(`MM-${tape.num}-${(tape.videoId || 'SHORT').toUpperCase().slice(0, 6)}`, 80, 1052);
+  ctx.fillText(
+    isLost ? `MM-DV #${tape.num}` : `MM-${tape.num}-${(tape.videoId || 'SHORT').toUpperCase().slice(0, 6)}`,
+    80,
+    1052,
+  );
 
   ctx.textAlign = 'right';
   ctx.font = '700 15px "DM Sans", sans-serif';
-  ctx.fillText('EJECT TAPE TO PLAY · OFFICIAL YT EMBED', 688, 1055);
+  ctx.fillText(isLost ? 'ARCHIVED · NO SIGNAL' : 'EJECT TAPE TO PLAY · OFFICIAL YT EMBED', 688, 1055);
 
   ctx.restore();
   };

@@ -27,6 +27,10 @@ from app.models.catalog import ShortCatalog
 from app.models.game import ShowcaseSlot, Trade, UserCard
 from app.models.social import CardTradeHistory, MysteryTradeEntry, Notification
 from app.models.user import User
+from app.services.box_set_service import (
+    recompute_user_box_progress,
+    record_box_analytics,
+)
 from app.services.card_presenter import serialize_user_card
 from app.services.quest_service import record_quest_progress, unlock_achievement
 from app.services.tape_report_service import (
@@ -419,11 +423,39 @@ async def accept_trade_atomic(
     init_name = init_user.username or f"player_{str(init_user.id)[:6]}"
     recip_name = recip_user.username or f"player_{str(recip_user.id)[:6]}"
 
+    # Snapshot whether received video was new to each participant before swapping ownership
+    init_had_recip_video = int(
+        (
+            await session.execute(
+                select(func.count(UserCard.id)).where(
+                    UserCard.user_id == init_user.id,
+                    UserCard.video_id == recip_card.video_id,
+                    UserCard.is_recycled.is_(False),
+                )
+            )
+        ).scalar()
+        or 0
+    ) > 0
+    recip_had_init_video = int(
+        (
+            await session.execute(
+                select(func.count(UserCard.id)).where(
+                    UserCard.user_id == recip_user.id,
+                    UserCard.video_id == init_card.video_id,
+                    UserCard.is_recycled.is_(False),
+                )
+            )
+        ).scalar()
+        or 0
+    ) > 0
+
     # Atomic ownership swap + provenance history + unlock + remove from stale showcases
     init_card.user_id = trade.recipient_user_id
     recip_card.user_id = trade.initiator_user_id
     init_card.traded_from_username = init_name
     recip_card.traded_from_username = recip_name
+    init_card.acquisition_source = "trade"
+    recip_card.acquisition_source = "trade"
     init_card.locked_by_trade_id = None
     recip_card.locked_by_trade_id = None
 
@@ -488,6 +520,39 @@ async def accept_trade_atomic(
         await record_lost_media_ownership_and_badges(
             session, user_ids=[recip_user.id], video_id=init_card.video_id, now=now
         )
+
+    # Box Sets (§1.2 & §2.4): recompute progress & milestones for BOTH participants in the same transaction
+    await session.flush()
+    for participant, received_vid, already_owned in (
+        (init_user, recip_card.video_id, init_had_recip_video),
+        (recip_user, init_card.video_id, recip_had_init_video),
+    ):
+        prog_map, _ = await recompute_user_box_progress(
+            session,
+            user=participant,
+            trigger_source="trade",
+            allow_rewards=True,
+            now=now,
+        )
+        if not already_owned:
+            for b_id, info in prog_map.items():
+                for t in info["tracks"]:
+                    if t.video_id == received_vid:
+                        await record_box_analytics(
+                            session,
+                            user_id=participant.id,
+                            box_set_id=b_id,
+                            event_name="box_track_acquired",
+                            payload={
+                                "slug": info["box"].slug,
+                                "position": t.position,
+                                "video_id": received_vid,
+                                "source": "trade",
+                                "owned": info["owned"],
+                                "counted": info["counted"],
+                            },
+                            now=now,
+                        )
 
     await session.commit()
     await session.refresh(trade)
@@ -562,10 +627,37 @@ async def start_mystery_trade_atomic(
     me_name = me.username or f"player_{str(me.id)[:6]}"
     other_name = other.username or f"player_{str(other.id)[:6]}"
 
+    me_had_other_video = int(
+        (
+            await session.execute(
+                select(func.count(UserCard.id)).where(
+                    UserCard.user_id == me.id,
+                    UserCard.video_id == other_card.video_id,
+                    UserCard.is_recycled.is_(False),
+                )
+            )
+        ).scalar()
+        or 0
+    ) > 0
+    other_had_my_video = int(
+        (
+            await session.execute(
+                select(func.count(UserCard.id)).where(
+                    UserCard.user_id == other.id,
+                    UserCard.video_id == my_card.video_id,
+                    UserCard.is_recycled.is_(False),
+                )
+            )
+        ).scalar()
+        or 0
+    ) > 0
+
     my_card.user_id = other.id
     other_card.user_id = me.id
     my_card.traded_from_username = me_name
     other_card.traded_from_username = other_name
+    my_card.acquisition_source = "trade"
+    other_card.acquisition_source = "trade"
     my_card.locked_by_trade_id = None
     other_card.locked_by_trade_id = None
     match.matched_at = now
@@ -595,6 +687,38 @@ async def start_mystery_trade_atomic(
             link_path=f"/tape/{my_card.id}",
         )
     )
+
+    await session.flush()
+    for participant, received_vid, already_owned in (
+        (me, other_card.video_id, me_had_other_video),
+        (other, my_card.video_id, other_had_my_video),
+    ):
+        prog_map, _ = await recompute_user_box_progress(
+            session,
+            user=participant,
+            trigger_source="trade",
+            allow_rewards=True,
+            now=now,
+        )
+        if not already_owned:
+            for b_id, info in prog_map.items():
+                for t in info["tracks"]:
+                    if t.video_id == received_vid:
+                        await record_box_analytics(
+                            session,
+                            user_id=participant.id,
+                            box_set_id=b_id,
+                            event_name="box_track_acquired",
+                            payload={
+                                "slug": info["box"].slug,
+                                "position": t.position,
+                                "video_id": received_vid,
+                                "source": "trade",
+                                "owned": info["owned"],
+                                "counted": info["counted"],
+                            },
+                            now=now,
+                        )
 
     await session.commit()
     await session.refresh(other_card)

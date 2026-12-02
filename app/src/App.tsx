@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from '
 import { AppShell } from './components/AppShell';
 import { AppProvider, useApp } from './context/AppContext';
 import { AccountPage } from './pages/AccountPage';
+import { BoxSetPage } from './pages/BoxSetPage';
 import { ClubHallOfFamePage } from './pages/ClubHallOfFamePage';
 import { ClubHubPage } from './pages/ClubHubPage';
 import { ClubSuggestPage } from './pages/ClubSuggestPage';
@@ -11,6 +12,7 @@ import { CompartmentPage } from './pages/CompartmentPage';
 import { CurationPage } from './pages/CurationPage';
 import { EventPage } from './pages/EventPage';
 import { HomePage } from './pages/HomePage';
+import { LibraryTapePage } from './pages/LibraryTapePage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { OpenBoosterPage } from './pages/OpenBoosterPage';
 import { PlayerProfilePage } from './pages/PlayerProfilePage';
@@ -25,6 +27,7 @@ import { SwapPage } from './pages/SwapPage';
 import { SwapReceivedPage } from './pages/SwapReceivedPage';
 import { TapeDetailPage } from './pages/TapeDetailPage';
 import { TapePlayPage } from './pages/TapePlayPage';
+import { TapeReportPage } from './pages/TapeReportPage';
 import { TapesCaddyPage } from './pages/TapesCaddyPage';
 import { TutorialPage } from './pages/TutorialPage';
 import { WelcomePage } from './pages/WelcomePage';
@@ -33,7 +36,7 @@ const LabPage = React.lazy(() => import('./pages/LabPage').then((m) => ({ defaul
 const LAB_ENABLED =
   (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env?.VITE_DISABLE_LAB !== 'true';
 
-const FULLSCREEN_PREFIXES = ['/welcome', '/tutorial', '/open', '/account', '/signin'];
+const FULLSCREEN_PREFIXES = ['/welcome', '/tutorial', '/open', '/tape-report', '/account', '/signin'];
 
 function HandleOrFallback() {
   const { handle = '' } = useParams();
@@ -44,8 +47,8 @@ function HandleOrFallback() {
 }
 
 function AppRouter() {
-  const { pathname } = useLocation();
-  const { user, loadingAuth } = useApp();
+  const { pathname, search } = useLocation();
+  const { user, loadingAuth, pendingTapeReport } = useApp();
 
   // Hidden 3D Cassette & Case Lab for internal test phases (unlinked in app UI, code-split)
   if (LAB_ENABLED && (pathname === '/lab' || pathname.startsWith('/lab/'))) {
@@ -91,6 +94,7 @@ function AppRouter() {
     pathname === '/account' ||
     pathname.startsWith('/@') ||
     pathname.startsWith('/t/') ||
+    pathname.startsWith('/library/') ||
     pathname === '/club/hall-of-fame';
 
   if (!user && !isPublicRoute) {
@@ -101,9 +105,21 @@ function AppRouter() {
     return <Navigate to="/tutorial" replace />;
   }
 
+  // Tape Report launches once before HOME whenever a catalog refresh changed the player's tapes (§19.5)
+  // Deep links (/t/, /swap/, /@handle, /library/, /tape/, /open) are NEVER interrupted.
+  if (
+    user &&
+    user.tutorial_completed &&
+    pathname === '/' &&
+    pendingTapeReport?.has_pending &&
+    pendingTapeReport.items.length > 0
+  ) {
+    return <Navigate to={`/tape-report${search || ''}`} replace />;
+  }
+
   const isPlayRoute = /^\/tape\/[^/]+\/play$/.test(pathname);
   const hideChrome = isPlayRoute || FULLSCREEN_PREFIXES.some((p) => pathname.startsWith(p));
-  const noScroll = pathname.startsWith('/open');
+  const noScroll = pathname.startsWith('/open') || pathname.startsWith('/tape-report');
 
   return (
     <AppShell hideChrome={hideChrome} noScroll={noScroll}>
@@ -115,6 +131,7 @@ function AppRouter() {
 
         {/* 2. Home & Booster */}
         <Route path="/" element={<HomePage />} />
+        <Route path="/tape-report" element={<TapeReportPage />} />
         <Route path="/shop" element={<ShopPage />} />
         <Route path="/open" element={<OpenBoosterPage />} />
         <Route path="/quests" element={<QuestsPage />} />
@@ -123,9 +140,11 @@ function AppRouter() {
 
         {/* 3. Collection (TAPES) */}
         <Route path="/tapes" element={<TapesCaddyPage />} />
+        <Route path="/box/:slug" element={<BoxSetPage />} />
         <Route path="/tapes/:archetype" element={<CompartmentPage />} />
         <Route path="/tape/:cardId" element={<TapeDetailPage />} />
         <Route path="/tape/:cardId/play" element={<TapePlayPage />} />
+        <Route path="/library/:videoId" element={<LibraryTapePage />} />
 
         {/* 4. Swaps (SWAP) */}
         <Route path="/swap" element={<SwapPage />} />

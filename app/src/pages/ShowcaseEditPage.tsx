@@ -55,7 +55,7 @@ function rarestFirst(a: UserCard, b: UserCard): number {
 }
 
 function tapeLabel(c: UserCard): string {
-  const parts = [c.short.clean_title, rarityName(c.current_rarity)];
+  const parts = [c.is_lost_media ? 'Erased tape' : c.short.clean_title, rarityName(c.current_rarity)];
   if (c.holo_variant && c.holo_variant !== 'none') parts.push(finishName(c.holo_variant));
   if (c.serial_number) parts.push(`numbered ${c.serial_number}`);
   return parts.join(', ');

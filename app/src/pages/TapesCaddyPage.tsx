@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Search, X } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
 import { ARCHETYPE_META, normalizeTheme, rarityRank } from '../api/cardMapper';
-import type { CollectionStats, UserCard } from '../api/types';
+import type { BoxSetSummary, CollectionStats, UserCard } from '../api/types';
 import { CaddyHoverOverlay3D, CaddySpineRow, type HoveredSpineTarget } from '../components/CaddyShelf3D';
-import { Key, LcdPanel } from '../components/ui';
+import { Key, LcdPanel, SectionLabel } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { sound } from '../poc/sound.js';
 import { hasSeenPostTutoHint, markPostTutoHintSeen, POST_TUTO_HINT_COPY } from '../utils/postTutoHints';
@@ -44,9 +44,11 @@ function chaosRank(id: string, seed: number) {
  */
 export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolean } = {}) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, prefs } = useApp();
   const [cards, setCards] = useState<UserCard[]>([]);
   const [stats, setStats] = useState<CollectionStats | null>(null);
+  const [boxSets, setBoxSets] = useState<BoxSetSummary[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [dupHintOpen, setDupHintOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
@@ -87,10 +89,15 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
 
   const load = useCallback(() => {
     setStatus('loading');
-    Promise.all([api.getInventory({ limit: 500 }), api.getInventoryStats().catch(() => null)])
-      .then(([inv, st]) => {
+    Promise.all([
+      api.getInventory({ limit: 500 }),
+      api.getInventoryStats().catch(() => null),
+      api.getBoxSets().catch(() => [] as BoxSetSummary[]),
+    ])
+      .then(([inv, st, boxes]) => {
         setCards(inv.filter((c) => !c.is_recycled));
         setStats(st);
+        setBoxSets(boxes);
         setStatus('ready');
       })
       .catch(() => setStatus('error'));
@@ -99,6 +106,12 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (location.hash === '#box-sets' && status === 'ready') {
+      document.getElementById('box-sets')?.scrollIntoView({ behavior: prefs.reduced_motion ? 'auto' : 'smooth' });
+    }
+  }, [location.hash, status, prefs.reduced_motion]);
 
   const dupVideoIds = useMemo(() => {
     const counts = new Map<string, number>();
@@ -295,7 +308,53 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
           </Key>
         </LcdPanel>
       ) : (
-        <div className={s.bays}>
+        <>
+          {!tutorialMode && boxSets.length > 0 && (
+            <section id="box-sets" className={s.boxSets} aria-labelledby="caddy-box-sets">
+              <SectionLabel id="caddy-box-sets">BOX SETS</SectionLabel>
+              <ul className={s.boxList}>
+                {boxSets.map((box) => {
+                  const segs = Math.max(1, box.counted || 12);
+                  return (
+                    <li key={box.slug}>
+                      <Link
+                        to={`/box/${box.slug}`}
+                        className={s.boxRow}
+                        onClick={() => sound.click(1.0)}
+                      >
+                        <div className={s.boxTop}>
+                          <span className={s.boxName}>{box.name}</span>
+                          <span className={s.boxBadges}>
+                            {box.pinned && <span className={s.boxPinned}>PINNED</span>}
+                            {box.completed_at && <span className={s.boxComplete}>★ COMPLETE</span>}
+                          </span>
+                        </div>
+                        <div className={s.boxBottom}>
+                          <span className={s.boxCount}>
+                            {String(box.owned).padStart(2, '0')}/{box.counted}
+                          </span>
+                          <div
+                            className={s.boxSegments}
+                            style={{ gridTemplateColumns: `repeat(${segs}, minmax(0, 1fr))` }}
+                            aria-hidden="true"
+                          >
+                            {Array.from({ length: segs }, (_, i) => (
+                              <span
+                                key={i}
+                                className={[s.boxSeg, i < box.owned ? s.boxSegOn : ''].join(' ')}
+                              />
+                            ))}
+                          </div>
+                          <ChevronRight size={13} strokeWidth={2.6} aria-hidden="true" className={s.boxChev} />
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+          <div className={s.bays}>
           {bays.map(({ arch, bayCards, owned, total: archTotal, missing }) => {
             const countLabel = archTotal ? `${String(owned).padStart(3, '0')}/${archTotal}` : '';
             return (
@@ -353,6 +412,7 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
           })}
           {status === 'ready' && bays.length === 0 && <p className={s.empty}>NO TAPE ON THIS SHELF</p>}
         </div>
+        </>
       )}
 
       {/* Single shared WebGL 3D hover peek across all compartments */}

@@ -1,0 +1,1120 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stickers de jeu Fantasy Box-Office</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,700&family=DM+Serif+Display:ital@0;1&family=Michroma&family=Permanent+Marker&family=VT323&display=swap">
+<style>
+/* Layout: one column like the two earlier sticker boards — header, family grammar, rates + pace selector, table grouped
+   by rarity, variable-text templates, reveal mockup, stamps, notes. Single dark look on purpose: the POC palette
+   (web/styles.css) with a velvet-red spotlight; stickers live on dark jewel cases. */
+:root {
+  --bg: #141518;
+  --bg-spot: #2c1719;
+  --panel: #1f2126;
+  --line: #33363d;
+  --line-soft: #262830;
+  --text: #e8e6e1;
+  --dim: #a29f97;
+  --yellow: #ffd43b;
+  --cream: #f2eee2;
+  --lcd-green: #a8f07a;
+  --sil-fill: #1b1d22;
+  --f-display: 'Michroma', 'Eurostile', 'Arial Black', sans-serif;
+  --f-poster: 'Bebas Neue', 'Oswald', 'Arial Narrow', sans-serif;
+  --f-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-serif: 'DM Serif Display', Georgia, 'Times New Roman', serif;
+  --f-lcd: 'VT323', ui-monospace, 'SFMono-Regular', monospace;
+  --f-marker: 'Permanent Marker', 'Comic Sans MS', cursive;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(120% 38rem at 50% 0%, var(--bg-spot) 0%, var(--bg) 70%);
+  background-repeat: no-repeat;
+  color: var(--text);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.page {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding-block: 44px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 48px;
+}
+section { display: grid; gap: 16px; min-width: 0; }
+
+/* header */
+.eyebrow { font-weight: 700; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); margin: 0 0 14px; }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(26px, 4.6vw, 44px); line-height: 1.15; letter-spacing: .01em; margin: 0 0 14px; text-wrap: balance; }
+.lead { margin: 0; max-width: 66ch; font-size: 17px; }
+.lead b { color: var(--yellow); font-weight: 700; }
+h2 { font-family: var(--f-display); font-weight: 400; font-size: 14px; letter-spacing: .08em; margin: 0; text-transform: uppercase; text-wrap: balance; }
+.sec-cap { margin: -8px 0 0; font-size: 14px; color: var(--dim); max-width: 72ch; }
+
+/* families */
+.fams { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.fam-card { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 16px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.fam-sil { color: var(--dim); }
+.fam-sil svg { display: block; width: 100%; max-width: 220px; height: auto; margin: 0 auto; }
+.fam-body { display: grid; gap: 6px; min-width: 0; }
+.fam-card h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-family: var(--f-display); font-weight: 400; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+.fam-card h3 svg { width: 22px; height: 14px; flex: none; }
+.fam-n { margin-left: auto; font-family: var(--f-lcd); font-size: 22px; color: var(--dim); }
+.fam-shape { margin: 0; font-weight: 700; font-size: 14px; }
+.fam-shape span { font-weight: 400; color: var(--dim); }
+.fam-read { margin: 0; font-size: 14px; color: var(--dim); }
+.fam-members { margin: 0; font-size: 13px; color: var(--text); }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 24px; }
+.legend li { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; column-gap: 8px; min-width: 0; }
+.legend b { font-weight: 700; color: var(--tc); }
+.lg-n { font-family: var(--f-lcd); font-size: 19px; font-variant-numeric: tabular-nums; }
+.lg-fx { grid-column: 2 / -1; font-size: 13px; color: var(--dim); }
+.tier-dot { width: 10px; height: 10px; border-radius: 2px; background: var(--tc); display: inline-block; flex: none; transform: translateY(-1px); }
+h3.sub { margin: 8px 0 0; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+
+/* pool + pace */
+.dist { display: flex; height: 16px; border-radius: 3px; overflow: hidden; gap: 2px; background: var(--panel); }
+.dist .seg { background: var(--tc); min-width: 4px; flex-basis: 0; }
+.pace-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.seg-ctl { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; padding: 3px; gap: 3px; margin: 0; background: var(--panel); }
+.seg-opt { position: relative; cursor: pointer; }
+.seg-opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg-opt span { display: grid; padding: 6px 14px; border-radius: 4px; font-weight: 700; font-size: 14px; line-height: 1.25; text-align: center; }
+.seg-opt small { font-weight: 400; font-size: 11px; color: var(--dim); }
+.seg-opt input:checked + span { background: var(--yellow); color: #141518; }
+.seg-opt input:checked + span small { color: #3d3a2e; }
+.seg-opt input:focus-visible + span { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.tile { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--panel); display: grid; gap: 2px; }
+.tile dt { font-size: 13px; color: var(--dim); }
+.tile dd { margin: 0; font-family: var(--f-lcd); font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.tile dd.dd-sm { font-size: 26px; line-height: 1.15; }
+.hint { margin: 0; font-size: 13px; color: var(--dim); }
+
+/* table */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); text-align: left; padding: 0 12px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 16px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+.tier-row th { text-align: left; padding: 30px 12px 10px; border-bottom: 1px solid var(--line); font-family: var(--f-display); font-weight: 400; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--tc); }
+.tier-row th .tier-dot { margin-right: 10px; }
+.tier-meta { font-family: var(--f-body); font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--dim); margin-left: 14px; }
+.c-vis { width: 196px; padding-left: 0; }
+.vis {
+  width: 180px; max-width: 100%; aspect-ratio: 260 / 200; border-radius: 6px; border: 1px solid var(--line);
+  background: linear-gradient(112deg, transparent 0 58%, rgba(255,255,255,.055) 58% 66%, transparent 66%), linear-gradient(135deg, #2b2e35, #1a1c21);
+  display: grid; place-items: center; padding: 6px;
+}
+.vis-sm { width: 168px; }
+.c-name { min-width: 200px; }
+.nm { font-weight: 700; font-size: 17px; line-height: 1.25; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; }
+code { font-family: var(--f-lcd); font-size: 17px; color: var(--lcd-green); line-height: 1; }
+.fam { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--cream); border: 1px solid var(--line); border-radius: 3px; padding: 2px 7px 2px 5px; line-height: 1.4; }
+.fam svg { width: 18px; height: 12px; }
+.st { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; line-height: 1.4; white-space: nowrap; }
+.st-new { color: #141518; background: var(--yellow); }
+.st-param { color: var(--yellow); border: 1px solid color-mix(in srgb, var(--yellow) 55%, transparent); }
+.st-fx { color: #141518; background: var(--lcd-green); }
+.desc { margin: 6px 0 0; font-size: 13.5px; color: var(--dim); max-width: 40ch; }
+.c-rule { min-width: 220px; }
+.rule { margin: 0; font-size: 15px; font-weight: 500; max-width: 34ch; }
+.rule var { font-style: normal; color: var(--yellow); border-bottom: 1px dashed currentColor; }
+.syn { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.syn-chip { font-size: 12px; color: var(--dim); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+.syn-chip b { color: var(--text); font-weight: 700; margin-left: 6px; }
+.c-fx { min-width: 150px; }
+.fx-name { font-weight: 700; font-size: 15px; }
+.fx-desc { font-size: 13px; color: var(--dim); max-width: 26ch; }
+.fx-code { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 4px; }
+.c-drop { width: 120px; }
+.pct { font-family: var(--f-lcd); font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bar { margin-top: 6px; height: 6px; background: var(--panel); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; min-width: 2px; background: var(--tc); border-radius: 3px; }
+.c-freq, .c-chance { width: 112px; white-space: nowrap; }
+.freq-k { display: block; font-size: 12px; color: var(--dim); white-space: normal; }
+.c-freq b, .c-chance b { font-family: var(--f-lcd); font-weight: 400; font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
+
+/* stickers */
+.stk { width: 100%; perspective: 700px; touch-action: pan-y; }
+.stk svg {
+  display: block; width: 100%; height: auto; overflow: visible;
+  filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)) drop-shadow(0 8px 10px rgba(0,0,0,.25));
+  transform: rotateY(calc(var(--px, 0) * 16deg)) rotateX(calc(var(--py, 0) * -12deg)) scale(var(--sc, 1));
+  transition: transform .3s ease-out;
+}
+.stk.is-tilt svg { --sc: 1.05; transition: transform .08s linear; }
+.stk[data-id="prime_time"] svg { filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)) drop-shadow(0 0 12px rgba(255,106,26,.5)); }
+.stk[data-id="copie_zero"] svg { filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(255,212,59,.25)); }
+.stk[data-id="marquee_cameo"] svg { filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(255,233,168,.25)); }
+.stk[data-id="carte_blanche"] svg { filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)) drop-shadow(0 0 16px rgba(212,168,255,.35)); }
+.stk text { text-anchor: middle; dominant-baseline: central; }
+.stk .ta-s { text-anchor: start; }
+.stk .ta-e { text-anchor: end; }
+.t-mi { font-family: var(--f-display); }
+.t-dm { font-family: var(--f-body); }
+.t-vt { font-family: var(--f-lcd); }
+.t-pm { font-family: var(--f-marker); }
+.t-bb { font-family: var(--f-poster); }
+.t-si { font-family: var(--f-serif); font-style: italic; }
+
+.fx-sweep { animation: sweep 5.2s ease-in-out infinite; animation-delay: var(--d, 0s); transform: translateX(-300px); }
+@keyframes sweep { 0% { transform: translateX(-300px); } 55%, 100% { transform: translateX(300px); } }
+.fx-holo { animation: holo 7s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+@keyframes holo { from { transform: translateX(-130px); } to { transform: translateX(130px); } }
+.fx-ptr { transform: translateX(calc(var(--px, 0) * 110px)); transition: transform .3s ease-out; }
+.rp { animation: rp 1.8s ease-out infinite; opacity: .15; }
+.rp-2 { animation-delay: .3s; }
+.rp-3 { animation-delay: .6s; }
+@keyframes rp { 0% { opacity: .15; } 25% { opacity: 1; } 60%, 100% { opacity: .15; } }
+.bl-a { animation: bla 1s steps(1) infinite; }
+.bl-b { animation: blb 1s steps(1) infinite; }
+@keyframes bla { 0% { opacity: 1; } 50% { opacity: .12; } }
+@keyframes blb { 0% { opacity: .12; } 50% { opacity: 1; } }
+.gl-c { animation: glc 2.8s steps(1) infinite; transform: translate(-2px, 0); }
+.gl-m { animation: glm 2.8s steps(1) infinite; transform: translate(2px, 0); }
+.gl-slice { animation: gls 2.8s steps(1) infinite; opacity: 0; }
+@keyframes glc { 0% { transform: translate(-2px,0); } 62% { transform: translate(-7px,2px); } 66% { transform: translate(-2px,-1px); } 70% { transform: translate(-2px,0); } }
+@keyframes glm { 0% { transform: translate(2px,0); } 62% { transform: translate(6px,-2px); } 66% { transform: translate(2px,1px); } 70% { transform: translate(2px,0); } }
+@keyframes gls { 0% { opacity: 0; transform: translateY(0); } 62% { opacity: 1; transform: translateY(-14px); } 66% { opacity: 1; transform: translateY(6px); } 70% { opacity: 0; } }
+.lz-a { animation: lza 5s infinite; }
+.lz-b { animation: lzb 5s infinite; opacity: 0; }
+@keyframes lza { 0%, 78%, 100% { opacity: 1; } 80%, 96% { opacity: 0; } }
+@keyframes lzb { 0%, 78%, 100% { opacity: 0; } 80%, 96% { opacity: 1; } }
+.stk.is-tilt .lz-a, .stk.is-tilt .lz-b { animation: none; }
+.stk.tilt-r .lz-a { opacity: 0; }
+.stk.tilt-r .lz-b { opacity: 1; }
+.tw { animation: tw 1.9s ease-in-out infinite; }
+.tw-b { animation-delay: -.63s; }
+.tw-c { animation-delay: -1.26s; }
+@keyframes tw { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+
+/* templates */
+.tpls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.tpl { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.tpl h3 { margin: 0; font-size: 16px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.tpl-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tpl-row li { display: grid; gap: 6px; justify-items: center; font-size: 12px; color: var(--dim); text-align: center; min-width: 0; }
+.tpl-row .vis { width: 100%; }
+.tpl-rule { margin: 0; font-size: 13.5px; color: var(--dim); }
+
+/* reveal mockup */
+.rv { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.phone { width: 100%; max-width: 340px; aspect-ratio: 340 / 640; border-radius: 34px; border: 6px solid #2a2c32; background: radial-gradient(90% 60% at 50% 38%, #24262c, #0b0c0e 80%); position: relative; overflow: hidden; }
+.rv-scene { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr auto; padding: 26px 18px 16px; gap: 14px; }
+.rv-scene[hidden] { display: none !important; }
+.rv-case { width: 84%; justify-self: center; align-self: center; height: auto; filter: drop-shadow(0 18px 28px rgba(0,0,0,.6)) drop-shadow(0 0 22px color-mix(in srgb, var(--tc) 35%, transparent)); transform: none !important; }
+.rv-case text { font-family: var(--f-poster); }
+.rv-pill { border: 1.5px solid var(--tc); border-radius: 14px; background: rgba(12,13,16,.9); padding: 10px 14px; display: grid; gap: 4px; box-shadow: 0 0 24px color-mix(in srgb, var(--tc) 30%, transparent); }
+.rv-head { display: flex; align-items: center; gap: 7px; font-family: var(--f-display); font-size: 10.5px; letter-spacing: .08em; color: var(--tc); }
+.rv-head svg { width: 20px; height: 13px; flex: none; }
+.rv-val { margin: 0; font-size: 14px; line-height: 1.35; }
+.rv-val b { font-family: var(--f-lcd); font-weight: 400; font-size: 27px; line-height: 1; color: var(--yellow); margin-right: 4px; vertical-align: -2px; }
+.rv-extra { margin: 0; font-size: 12.5px; color: var(--dim); }
+.rv-scene.play .slap { animation: slap .7s cubic-bezier(.2,.9,.3,1.25) both; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes slap { 0% { transform: scale(2.3) rotate(12deg); opacity: 0; } 55% { transform: scale(.94) rotate(-1deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+.rv-scene.play .rv-pill { animation: pill .45s .6s ease-out both; }
+@keyframes pill { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+.rv-side { display: grid; gap: 14px; min-width: 0; }
+.rv-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.rv-tab { display: inline-flex; align-items: center; gap: 7px; font: 700 14px/1 var(--f-body); color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 9px 14px; cursor: pointer; }
+.rv-tab svg { width: 20px; height: 13px; }
+.rv-tab[aria-pressed="true"] { background: var(--yellow); color: #141518; border-color: var(--yellow); }
+.rv-tab:hover { border-color: var(--dim); }
+.rv-notes { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; color: var(--dim); max-width: 60ch; }
+.rv-notes b { color: var(--text); }
+
+/* llama */
+.ll { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: start; }
+.ll-vis { display: grid; gap: 10px; }
+.ll-vis .vis { width: 260px; }
+.ll-vis .desc b { color: var(--text); }
+.ll-opts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ll-opt { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.ll-opt.is-reco { border-color: var(--yellow); }
+.ll-opt.is-off { opacity: .55; }
+.st-off { color: var(--dim); border: 1px solid var(--line); }
+.rule-note { margin: 4px 0 0; font-size: 12.5px; color: var(--dim); max-width: 36ch; }
+.ll-opt .rule { max-width: none; }
+.ll-opt .desc { max-width: none; margin: 0; }
+.pill { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--tc); border: 1px solid var(--tc); background: color-mix(in srgb, var(--tc) 13%, transparent); padding: 2px 8px; border-radius: 3px; white-space: nowrap; }
+
+/* stamps */
+.stamps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.stamp { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: center; border: 1px dashed var(--line); border-radius: 8px; padding: 12px; min-width: 0; }
+.stamp .vis { width: 150px; }
+.stamp-body { min-width: 0; }
+.stamp-when { margin: 4px 0 0; font-size: 13.5px; }
+.no-effect { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cream); border: 1px solid var(--line); border-radius: 3px; padding: 3px 8px; justify-self: start; }
+
+/* notes */
+.notes ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; color: var(--dim); font-size: 14px; max-width: 82ch; }
+.notes b { color: var(--text); }
+.notes code { font-size: 16px; }
+
+:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-sweep, .fx-holo, .rp, .bl-a, .bl-b, .gl-c, .gl-m, .gl-slice, .lz-a, .lz-b, .tw, .rv-scene.play .slap, .rv-scene.play .rv-pill { animation: none; }
+  .fx-sweep { transform: translateX(-30px); }
+  .rp, .bl-a, .bl-b { opacity: 1; }
+  .tw { opacity: .7; }
+  .stk svg, .fx-ptr { transition: none; }
+}
+@media (max-width: 1000px) {
+  .fams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stamps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ll { grid-template-columns: minmax(0, 1fr); }
+  .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .tbl-wrap { overflow: visible; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table, tbody, tr, td, th { display: block; }
+  .tier-row th { padding: 26px 0 10px; }
+  .tier-meta { display: block; margin: 4px 0 0; }
+  tr.s-row { display: grid; grid-template-columns: 128px minmax(0, 1fr); grid-template-areas: "vis name" "rule rule" "fx fx" "drop freq" "chance chance"; column-gap: 14px; row-gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--line-soft); }
+  tr.s-row td { border: 0; padding: 0; width: auto; min-width: 0; }
+  .c-vis { grid-area: vis; align-self: start; }
+  .vis { width: 128px; }
+  .c-name { grid-area: name; }
+  .c-rule { grid-area: rule; }
+  .c-fx { grid-area: fx; }
+  .c-drop { grid-area: drop; }
+  .c-freq { grid-area: freq; }
+  .c-chance { grid-area: chance; }
+  .fams, .tpls, .stamps, .tiles, .legend, .ll, .ll-opts { grid-template-columns: minmax(0, 1fr); }
+  .ll-vis .vis { width: 220px; }
+  .rv { grid-template-columns: minmax(0, 1fr); }
+  .phone { justify-self: center; }
+  .stamp { grid-template-columns: 120px minmax(0, 1fr); }
+  .stamp .vis { width: 120px; }
+  .tpl-row { grid-template-columns: minmax(0, 1fr); }
+  .tpl-row .vis { width: 200px; }
+}
+</style>
+
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="g-gloss" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="g-rainbow" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="#FF9EBB"/><stop offset="0.07" stop-color="#FFE885"/><stop offset="0.13" stop-color="#9CFFCE"/><stop offset="0.2" stop-color="#9ED8FF"/><stop offset="0.27" stop-color="#D4A8FF"/><stop offset="0.33" stop-color="#FF9EBB"/><stop offset="0.4" stop-color="#FFE885"/><stop offset="0.47" stop-color="#9CFFCE"/><stop offset="0.53" stop-color="#9ED8FF"/><stop offset="0.6" stop-color="#D4A8FF"/><stop offset="0.67" stop-color="#FF9EBB"/><stop offset="0.73" stop-color="#FFE885"/><stop offset="0.8" stop-color="#9CFFCE"/><stop offset="0.87" stop-color="#9ED8FF"/><stop offset="0.93" stop-color="#D4A8FF"/><stop offset="1" stop-color="#FF9EBB"/></linearGradient>
+  <linearGradient id="g-spectrum" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9EBB"/><stop offset="0.25" stop-color="#FFE885"/><stop offset="0.5" stop-color="#9CFFCE"/><stop offset="0.75" stop-color="#9ED8FF"/><stop offset="1" stop-color="#D4A8FF"/></linearGradient>
+  <linearGradient id="g-clap" gradientUnits="userSpaceOnUse" x1="-100" y1="0" x2="100" y2="0"><stop offset="0" stop-color="#FF9EBB"/><stop offset="0.2" stop-color="#FFE885"/><stop offset="0.4" stop-color="#9CFFCE"/><stop offset="0.6" stop-color="#9ED8FF"/><stop offset="0.8" stop-color="#D4A8FF"/><stop offset="1" stop-color="#FF9EBB"/></linearGradient>
+  <linearGradient id="g-mirror" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#141518" stop-opacity="0"/><stop offset=".38" stop-color="#141518" stop-opacity="0"/><stop offset=".45" stop-color="#9ED8FF" stop-opacity=".75"/><stop offset=".5" stop-color="#F4F6F9" stop-opacity=".9"/><stop offset=".55" stop-color="#FF9EBB" stop-opacity=".7"/><stop offset=".62" stop-color="#141518" stop-opacity="0"/><stop offset="1" stop-color="#141518" stop-opacity="0"/></linearGradient>
+  <linearGradient id="g-silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4F6F9"/><stop offset=".35" stop-color="#C9D0DA"/><stop offset=".55" stop-color="#F7F8FA"/><stop offset=".8" stop-color="#B8C0CC"/><stop offset="1" stop-color="#EEF1F5"/></linearGradient>
+  <linearGradient id="g-chrome" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B9C1CE"/><stop offset=".22" stop-color="#FFFFFF"/><stop offset=".4" stop-color="#C3CAD5"/><stop offset=".58" stop-color="#F4F6F9"/><stop offset=".78" stop-color="#AEB6C3"/><stop offset="1" stop-color="#F1F3F6"/></linearGradient>
+  <linearGradient id="g-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8C6A2E"/><stop offset=".28" stop-color="#F4DC97"/><stop offset=".48" stop-color="#A8823A"/><stop offset=".66" stop-color="#FFF1B8"/><stop offset=".84" stop-color="#B88922"/><stop offset="1" stop-color="#8C6A2E"/></linearGradient>
+  <linearGradient id="g-pearl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6FB"/><stop offset=".5" stop-color="#F3F7FF"/><stop offset="1" stop-color="#F7FFF8"/></linearGradient>
+  <linearGradient id="g-vinyl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient>
+  <linearGradient id="g-blood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3A0006" stop-opacity=".55"/></linearGradient>
+  <linearGradient id="g-navet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7B2D8E"/><stop offset=".38" stop-color="#9A4BB0"/><stop offset=".52" stop-color="#F4EEF6"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+  <linearGradient id="g-cyan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0F2D63"/><stop offset=".5" stop-color="#1B4A93"/><stop offset="1" stop-color="#123A78"/></linearGradient>
+  <radialGradient id="g-lightbox" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#FFFDF5"/><stop offset=".7" stop-color="#FFF6DC"/><stop offset="1" stop-color="#F6DFA0"/></radialGradient>
+  <radialGradient id="g-puffy" cx=".32" cy=".26" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></radialGradient>
+  <pattern id="p-lenti" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="1.3" height="4" fill="#000" opacity=".07"/></pattern>
+  <pattern id="p-scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.6" fill="#000" opacity=".3"/></pattern>
+  <filter id="f-grain" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix type="saturate" values="0"/></filter>
+  <filter id="f-ink" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" seed="11" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.6 0 0 0 2.05" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>
+  <filter id="f-ink-soft" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="3" seed="23" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.2 0 0 0 2.1" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>
+  <filter id="f-flock" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 -.24" result="s"/><feComposite in="s" in2="d" operator="in" result="s2"/><feMerge><feMergeNode in="d"/><feMergeNode in="s2"/></feMerge></filter>
+  <filter id="f-lcd" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="b"/><feFlood flood-color="#A8F07A" flood-opacity=".75"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="f-bulb" x="-130" y="-100" width="260" height="200" filterUnits="userSpaceOnUse"><feGaussianBlur in="SourceGraphic" stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <linearGradient id="g-poster" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0C1B2E"/><stop offset=".55" stop-color="#1E4B66"/><stop offset=".82" stop-color="#C77A45"/><stop offset="1" stop-color="#E9A45E"/></linearGradient>
+  <linearGradient id="g-beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFF1C2" stop-opacity=".55"/><stop offset="1" stop-color="#FFF1C2" stop-opacity="0"/></linearGradient>
+</defs></svg>
+
+<main class="page">
+  <header>
+    <p class="eyebrow">Fantasy Box-Office · Stickers de case · v1 · décembre 2026</p>
+    <h1>Planche des stickers de jeu</h1>
+    <p class="lead">Les 21 stickers qui font monter le multi de toute l'affiche. <b>La forme dit la famille, la finition dit la rareté.</b> Aucun chiffre sur le visuel : la règle exacte s'affiche dans l'app, et on peut rééquilibrer sans toucher aux assets 3D.</p>
+  </header>
+
+  <section aria-labelledby="fam-title">
+    <h2 id="fam-title">Grammaire des familles</h2>
+    <p class="sec-cap">Une silhouette par famille, quel que soit l'objet. Sur la case, le joueur sait de quelle sorte de sticker il s'agit avant d'avoir lu un mot.</p>
+    <ul class="fams"><li class="fam-card">
+      <div class="fam-sil"><svg viewBox="-130 -70 260 140" aria-hidden="true"><path d="M-106,-46 H112 V46 H-106 Q-112,46 -112,40 V10 A10,10 0 0 0 -112,-10 V-40 Q-112,-46 -106,-46 Z" fill="var(--sil-fill)" stroke="currentColor" stroke-width="3"/><line x1="48" y1="-40" x2="48" y2="40" stroke="currentColor" stroke-width="4" stroke-dasharray="3.5 5" stroke-linecap="round"/></svg></div>
+      <div class="fam-body">
+        <h3><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="1" y="1.5" width="20" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="15" y1="3" x2="15" y2="11" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1.4 1.6"/></svg>Acquis<span class="fam-n">3</span></h3>
+        <p class="fam-shape">Rectangle perforé · <span>Inconditionnel dans le manifeste</span></p>
+        <p class="fam-read">Un ticket, un badge, une pellicule : c'est payé d'avance, le bonus tombe chaque semaine.</p>
+        <p class="fam-members">Talon de ticket · Laissez-passer · Copie zéro</p>
+      </div>
+    </li><li class="fam-card">
+      <div class="fam-sil"><svg viewBox="-130 -70 260 140" aria-hidden="true"><circle r="62" fill="var(--sil-fill)" stroke="currentColor" stroke-width="3"/><circle r="46" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></div>
+      <div class="fam-body">
+        <h3><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="11" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="7" r="3.4" fill="none" stroke="currentColor" stroke-width="1"/></svg>Pari<span class="fam-n">8</span></h3>
+        <p class="fam-shape">Sceau rond · <span>Conditionnel dans le manifeste</span></p>
+        <p class="fam-read">Un tampon, une médaille, une cocarde : il se valide (ou non) au Tape Report, selon la semaine du film.</p>
+        <p class="fam-members">Première séance · Non-stop · Prolongation · Presse unanime · Bouche-à-oreille · Toujours à l'affiche · Navet d'or · Outsider</p>
+      </div>
+    </li><li class="fam-card">
+      <div class="fam-sil"><svg viewBox="-130 -70 260 140" aria-hidden="true"><path d="M-106,-32 H106 L118,-20 V20 L106,32 H-106 L-118,20 V-20 Z" fill="var(--sil-fill)" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg></div>
+      <div class="fam-body">
+        <h3><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M3,3.5 H19 L21,5.5 V8.5 L19,10.5 H3 L1,8.5 V5.5 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Surcharge<span class="fam-n">8</span></h3>
+        <p class="fam-shape">Bandeau à pans coupés</p>
+        <p class="fam-read">Le bandeau qu'on colle sur une affiche : il ajoute une mention au film, donc un trait pour une synergie.</p>
+        <p class="fam-members">Visa tricolore · Import US · Âmes sensibles · Version longue · VOSTF · Caméo · Art et Essai · Un film de…</p>
+      </div>
+    </li><li class="fam-card">
+      <div class="fam-sil"><svg viewBox="-130 -70 260 140" aria-hidden="true"><g transform="translate(-58,4) scale(.55)"><rect x="-92" y="-14" width="184" height="72" rx="6" fill="var(--sil-fill)" stroke="currentColor" stroke-width="5"/><g transform="rotate(-8 -92 -18)"><rect x="-92" y="-38" width="184" height="18" rx="3" fill="var(--sil-fill)" stroke="currentColor" stroke-width="5"/></g></g><g transform="translate(62,0) scale(.62)"><path d="M-44.07,-58.42 L-35.88,-58.42 L-35.88,-41 L-29.72,-41 L-29.72,-58.42 L-21.52,-58.42 L-21.52,-8.2 Q-21.52,-5.13 -18.45,-5.13 L44.07,-5.13 Q52.27,-5.13 52.27,3.07 L52.27,11.27 L46.12,11.27 L46.12,3.07 L35.88,3.07 L35.88,58.42 L23.57,58.42 L23.57,29.72 L-21.52,29.72 L-21.52,58.42 L-33.82,58.42 L-33.82,29.72 Q-39.97,29.72 -39.97,23.57 L-39.97,-27.67 L-52.27,-27.67 L-52.27,-39.97 L-44.07,-39.97 Z" fill="var(--sil-fill)" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/></g></svg></div>
+      <div class="fam-body">
+        <h3><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="2" y="6" width="18" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2,5 L19,1.6 L19.6,4 L2.6,7.3 Z" fill="currentColor"/></svg>Joker<span class="fam-n">2</span></h3>
+        <p class="fam-shape">Découpe à la silhouette</p>
+        <p class="fam-read">La seule famille sans forme géométrique : découpée au contour du sujet (clap, lama). Elle tord une règle du jeu.</p>
+        <p class="fam-members">Lama copieur · Carte blanche</p>
+      </div>
+    </li></ul>
+    <h3 class="sub">Finition par rareté</h3>
+    <ul class="legend"><li style="--tc:#9EA4B0"><span class="tier-dot"></span><b>Common</b><span class="lg-n">5 · 5,40&#8239;%</span><span class="lg-fx">Papier mat, Vinyle, Vinyle découpé, Papier fluo, Tampon encreur</span></li><li style="--tc:#3FE08C"><span class="tier-dot"></span><b>Uncommon</b><span class="lg-n">5 · 2,60&#8239;%</span><span class="lg-fx">Vinyle, Bombé, Vinyle découpé, Tampon encreur, Rétroéclairé</span></li><li style="--tc:#4E8EFF"><span class="tier-dot"></span><b>Rare</b><span class="lg-n">4 · 1,30&#8239;%</span><span class="lg-fx">Réfléchissant, Vinyle brillant, Miroir, Glitch</span></li><li style="--tc:#B27AFF"><span class="tier-dot"></span><b>Epic</b><span class="lg-n">4 · 0,54&#8239;%</span><span class="lg-fx">Irisé, Phosphorescent, Lenticulaire, Flocage velours</span></li><li style="--tc:#FFD43B"><span class="tier-dot"></span><b>Legendary</b><span class="lg-n">2 · 0,15&#8239;%</span><span class="lg-fx">Argent irisé, Dorure à chaud</span></li><li style="--tc:#FF4D79"><span class="tier-dot"></span><b>Mythic</b><span class="lg-n">1 · 0,01&#8239;%</span><span class="lg-fx">Holo pailleté</span></li></ul>
+  </section>
+
+  <section aria-labelledby="pool-title">
+    <div class="pace-head">
+      <h2 id="pool-title">Taux de drop</h2>
+      <fieldset class="seg-ctl"><legend class="defs">Rythme du joueur</legend><label class="seg-opt"><input type="radio" name="pace" id="pace-2" value="2"><span>2 boosters / jour<small>les 2 gratuits</small></span></label><label class="seg-opt"><input type="radio" name="pace" id="pace-3" value="3" checked><span>3 boosters / jour<small>avec celui de la routine</small></span></label></fieldset>
+    </div>
+    <div class="dist" role="img" aria-label="Common 5,4 %, Uncommon 2,6 %, Rare 1,3 %, Epic 0,54 %, Legendary 0,15 %, Mythic 0,01 %"><span class="seg" style="--tc:#9EA4B0;flex-grow:5.4" title="Common · 5,4 %"></span><span class="seg" style="--tc:#3FE08C;flex-grow:2.6" title="Uncommon · 2,6 %"></span><span class="seg" style="--tc:#4E8EFF;flex-grow:1.3" title="Rare · 1,3 %"></span><span class="seg" style="--tc:#B27AFF;flex-grow:0.54" title="Epic · 0,54 %"></span><span class="seg" style="--tc:#FFD43B;flex-grow:0.15" title="Legendary · 0,15 %"></span><span class="seg" style="--tc:#FF4D79;flex-grow:0.01" title="Mythic · 0,01 %"></span></div>
+    <dl class="tiles">
+      <div class="tile"><dt>Stickers reçus par semaine</dt><dd id="st-week">≈&#8239;11</dd></div>
+      <div class="tile"><dt>Au moins un Epic ou mieux dans la semaine</dt><dd id="st-epic">52&#8239;%</dd></div>
+      <div class="tile"><dt>Un ×1,5 multi (Copie zéro ou Carte blanche)</dt><dd id="st-x" class="dd-sm">≈&#8239;1 toutes les 14 semaines</dd></div>
+    </dl>
+    <p class="hint">10,00&#8239;% par carte, chaque sticker tiré indépendamment sur chaque carte, 5 cartes par booster. La dernière colonne suit le rythme choisi. Survolez un sticker (ou glissez dessus au doigt) pour incliner la case.</p>
+  </section>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th scope="col">Visuel</th><th scope="col">Sticker</th><th scope="col">Règle dans l'app</th><th scope="col">Finition</th><th scope="col">Taux / carte</th><th scope="col">Fréquence ≈</th><th scope="col">Par semaine</th></tr></thead>
+      <tbody><tr class="tier-row" style="--tc:#9EA4B0"><th colspan="7" scope="rowgroup"><span class="tier-dot"></span>Common<span class="tier-meta">5 stickers · 5,40&#8239;% par carte</span></th></tr><tr class="s-row" style="--tc:#9EA4B0">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="ticket_stub"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Talon de ticket" style="--d:-0.83s"><defs><mask id="m-tk-1" maskUnits="userSpaceOnUse" x="-130" y="-100" width="260" height="200"><path d="M-106,-46 L112,-46 L112,-46 L107,-39.43 L112,-32.86 L107,-26.29 L112,-19.71 L107,-13.14 L112,-6.57 L107,0 L112,6.57 L107,13.14 L112,19.71 L107,26.29 L112,32.86 L107,39.43 L112,46 L-106,46 Q-112,46 -112,40 V10 A10,10 0 0 0 -112,-10 V-40 Q-112,-46 -106,-46 Z" fill="#fff"/><circle cx="48" cy="-40" r="1.8" fill="#000"/><circle cx="48" cy="-32" r="1.8" fill="#000"/><circle cx="48" cy="-24" r="1.8" fill="#000"/><circle cx="48" cy="-16" r="1.8" fill="#000"/><circle cx="48" cy="-8" r="1.8" fill="#000"/><circle cx="48" cy="0" r="1.8" fill="#000"/><circle cx="48" cy="8" r="1.8" fill="#000"/><circle cx="48" cy="16" r="1.8" fill="#000"/><circle cx="48" cy="24" r="1.8" fill="#000"/><circle cx="48" cy="32" r="1.8" fill="#000"/><circle cx="48" cy="40" r="1.8" fill="#000"/></mask><clipPath id="c-tk-1"><path d="M-106,-46 L112,-46 L112,-46 L107,-39.43 L112,-32.86 L107,-26.29 L112,-19.71 L107,-13.14 L112,-6.57 L107,0 L112,6.57 L107,13.14 L112,19.71 L107,26.29 L112,32.86 L107,39.43 L112,46 L-106,46 Q-112,46 -112,40 V10 A10,10 0 0 0 -112,-10 V-40 Q-112,-46 -106,-46 Z"/></clipPath></defs>
+      <g mask="url(#m-tk-1)">
+        <path d="M-106,-46 L112,-46 L112,-46 L107,-39.43 L112,-32.86 L107,-26.29 L112,-19.71 L107,-13.14 L112,-6.57 L107,0 L112,6.57 L107,13.14 L112,19.71 L107,26.29 L112,32.86 L107,39.43 L112,46 L-106,46 Q-112,46 -112,40 V10 A10,10 0 0 0 -112,-10 V-40 Q-112,-46 -106,-46 Z" fill="#F6B6C4"/>
+        <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain)" clip-path="url(#c-tk-1)" opacity="0.24" style="mix-blend-mode:multiply"/>
+        <rect x="-100" y="-36" width="138" height="72" rx="3" fill="none" stroke="#7A1631" stroke-width="1.6"/>
+        <text class="t-dm" font-weight="700" font-size="9.5" letter-spacing="3.2" x="-31" y="-24" fill="#7A1631">CINÉMA</text>
+        <text class="t-bb" font-size="44" letter-spacing="1" x="-31" y="3" fill="#7A1631">ENTRÉE</text>
+        <text class="t-dm" font-weight="700" font-size="7" letter-spacing="1.5" x="-31" y="27" fill="#7A1631">CONSERVEZ CE TALON</text>
+        <text class="t-bb" font-size="24" letter-spacing="2.5" fill="#7A1631" transform="translate(78,0) rotate(-90)">ADMIS</text>
+      </g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Talon de ticket</div><div class="meta"><code>ticket_stub</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="1" y="1.5" width="20" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="15" y1="3" x2="15" y2="11" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1.4 1.6"/></svg>Acquis</span></div><p class="desc">Le talon qu'on garde après la séance : l'entrée est payée, le bonus est acquis.</p></td>
+      <td class="c-rule"><p class="rule">+0,1 multi à l'affiche.</p></td>
+      <td class="c-fx"><div class="fx-name">Papier mat</div><div class="fx-desc">Papier imprimé, grain visible.</div><div class="fx-code"><code>matte</code></div></td>
+      <td class="c-drop"><div class="pct">1,30&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:100%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>16</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="1.3">75&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#9EA4B0">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="premiere_seance"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Première séance" style="--d:-1.66s"><defs><clipPath id="c-ps-2"><path d="M0,-68 L0,-68 L8.54,-59.39 L19.16,-65.25 L24.92,-54.58 L36.76,-57.21 L39.29,-45.34 L51.39,-44.53 L50.48,-32.44 L61.85,-28.25 L57.57,-16.9 L67.31,-9.68 L60,0 L67.31,9.68 L57.57,16.9 L61.85,28.25 L50.48,32.44 L51.39,44.53 L39.29,45.34 L36.76,57.21 L24.92,54.58 L19.16,65.25 L8.54,59.39 L0,68 L-8.54,59.39 L-19.16,65.25 L-24.92,54.58 L-36.76,57.21 L-39.29,45.34 L-51.39,44.53 L-50.48,32.44 L-61.85,28.25 L-57.57,16.9 L-67.31,9.68 L-60,0 L-67.31,-9.68 L-57.57,-16.9 L-61.85,-28.25 L-50.48,-32.44 L-51.39,-44.53 L-39.29,-45.34 L-36.76,-57.21 L-24.92,-54.58 L-19.16,-65.25 L-8.54,-59.39 Z"/></clipPath></defs>
+      <path d="M0,-68 L0,-68 L8.54,-59.39 L19.16,-65.25 L24.92,-54.58 L36.76,-57.21 L39.29,-45.34 L51.39,-44.53 L50.48,-32.44 L61.85,-28.25 L57.57,-16.9 L67.31,-9.68 L60,0 L67.31,9.68 L57.57,16.9 L61.85,28.25 L50.48,32.44 L51.39,44.53 L39.29,45.34 L36.76,57.21 L24.92,54.58 L19.16,65.25 L8.54,59.39 L0,68 L-8.54,59.39 L-19.16,65.25 L-24.92,54.58 L-36.76,57.21 L-39.29,45.34 L-51.39,44.53 L-50.48,32.44 L-61.85,28.25 L-57.57,16.9 L-67.31,9.68 L-60,0 L-67.31,-9.68 L-57.57,-16.9 L-61.85,-28.25 L-50.48,-32.44 L-51.39,-44.53 L-39.29,-45.34 L-36.76,-57.21 L-24.92,-54.58 L-19.16,-65.25 L-8.54,-59.39 Z" fill="#E0242F"/>
+      <circle r="50" fill="#FFF3E0"/>
+      <circle r="45" fill="none" stroke="#E0242F" stroke-width="2"/>
+      <text class="t-mi" font-size="9.5" y="-18" fill="#E0242F">PREMIÈRE</text>
+      <text class="t-bb" font-size="34" letter-spacing="1" y="4" fill="#1A0E08">SÉANCE</text>
+      <text class="t-dm" font-weight="700" font-size="8" letter-spacing="2.4" y="26" fill="#E0242F">MERCREDI</text>
+      <path d="M0,-68 L0,-68 L8.54,-59.39 L19.16,-65.25 L24.92,-54.58 L36.76,-57.21 L39.29,-45.34 L51.39,-44.53 L50.48,-32.44 L61.85,-28.25 L57.57,-16.9 L67.31,-9.68 L60,0 L67.31,9.68 L57.57,16.9 L61.85,28.25 L50.48,32.44 L51.39,44.53 L39.29,45.34 L36.76,57.21 L24.92,54.58 L19.16,65.25 L8.54,59.39 L0,68 L-8.54,59.39 L-19.16,65.25 L-24.92,54.58 L-36.76,57.21 L-39.29,45.34 L-51.39,44.53 L-50.48,32.44 L-61.85,28.25 L-57.57,16.9 L-67.31,9.68 L-60,0 L-67.31,-9.68 L-57.57,-16.9 L-61.85,-28.25 L-50.48,-32.44 L-51.39,-44.53 L-39.29,-45.34 L-36.76,-57.21 L-24.92,-54.58 L-19.16,-65.25 L-8.54,-59.39 Z" fill="url(#g-vinyl)" clip-path="url(#c-ps-2)"/></svg></div></div></td>
+      <td class="c-name"><div class="nm">Première séance</div><div class="meta"><code>premiere_seance</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="11" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="7" r="3.4" fill="none" stroke="currentColor" stroke-width="1"/></svg>Pari</span></div><p class="desc">Pastille rouge des sorties du mercredi, le jour où les films arrivent en salle.</p></td>
+      <td class="c-rule"><p class="rule">+0,2 multi si ce film joue sa semaine de sortie.</p></td>
+      <td class="c-fx"><div class="fx-name">Vinyle</div><div class="fx-desc">Vinyle imprimé, finition satinée.</div><div class="fx-code"><code>vinyl</code></div></td>
+      <td class="c-drop"><div class="pct">1,15&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:88.46%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>18</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="1.15">70&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#9EA4B0">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="visa_cnc"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Visa tricolore" style="--d:-2.49s"><defs><clipPath id="c-vi-3"><path d="M-104,-32 H104 L116,-20 V20 L104,32 H-104 L-116,20 V-20 Z"/></clipPath></defs>
+      <path d="M-104,-32 H104 L116,-20 V20 L104,32 H-104 L-116,20 V-20 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="16" stroke-linejoin="round"/>
+      <path d="M-104,-32 H104 L116,-20 V20 L104,32 H-104 L-116,20 V-20 Z" fill="#F5F2EA"/>
+      <g clip-path="url(#c-vi-3)"><rect x="-116" y="-40" width="13" height="80" fill="#1D4FA0"/><rect x="-90" y="-40" width="13" height="80" fill="#E03A3E"/></g>
+      <line x1="-77" y1="-32" x2="-77" y2="32" stroke="#141518" stroke-width="1.5"/>
+      <text class="t-dm" font-weight="700" font-size="9" letter-spacing="2.4" x="20" y="-15" fill="#1D4FA0">VISA D'EXPLOITATION</text>
+      <text class="t-bb" font-size="30" letter-spacing="1" x="20" y="8" fill="#141518">FILM FRANÇAIS</text>
+      <path d="M-104,-32 H104 L116,-20 V20 L104,32 H-104 L-116,20 V-20 Z" fill="none" stroke="#141518" stroke-width="2"/></svg></div></div></td>
+      <td class="c-name"><div class="nm">Visa tricolore</div><div class="meta"><code>visa_cnc</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M3,3.5 H19 L21,5.5 V8.5 L19,10.5 H3 L1,8.5 V5.5 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Surcharge</span></div><p class="desc">Bandeau tricolore de visa d'exploitation, sans numéro ni logo officiel.</p></td>
+      <td class="c-rule"><p class="rule">Ce film compte aussi comme français.</p><div class="syn"><span class="syn-chip">Exception Culturelle<b>+1,0</b></span><span class="syn-chip">Tour du Monde<b>+0,8</b></span></div></td>
+      <td class="c-fx"><div class="fx-name">Vinyle découpé</div><div class="fx-desc">Découpé à la forme, contour blanc.</div><div class="fx-code"><code>diecut</code></div></td>
+      <td class="c-drop"><div class="pct">1,05&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:80.77%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>19</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="1.05">67&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#9EA4B0">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="prime_time"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Non-stop" style="--d:-3.32s"><defs><path id="ptt-4" d="M-50.5,0 A50.5,50.5 0 0 1 50.5,0"/><path id="ptb-4" d="M-50.5,0 A50.5,50.5 0 0 0 50.5,0"/></defs>
+      <circle r="68" fill="#FF6A1A"/>
+      <circle r="62" fill="none" stroke="#1A0E08" stroke-width="2.5"/>
+      <circle r="40" fill="#FFF3E0" stroke="#1A0E08" stroke-width="3"/>
+      <g stroke="#1A0E08" stroke-linecap="round"><line x1="29" y1="0" x2="37" y2="0" stroke-width="3.2"/><line x1="28.15" y1="16.25" x2="32.04" y2="18.5" stroke-width="1.8"/><line x1="16.25" y1="28.15" x2="18.5" y2="32.04" stroke-width="1.8"/><line x1="0" y1="29" x2="0" y2="37" stroke-width="3.2"/><line x1="-16.25" y1="28.15" x2="-18.5" y2="32.04" stroke-width="1.8"/><line x1="-28.15" y1="16.25" x2="-32.04" y2="18.5" stroke-width="1.8"/><line x1="-29" y1="0" x2="-37" y2="0" stroke-width="3.2"/><line x1="-28.15" y1="-16.25" x2="-32.04" y2="-18.5" stroke-width="1.8"/><line x1="-16.25" y1="-28.15" x2="-18.5" y2="-32.04" stroke-width="1.8"/><line x1="0" y1="-29" x2="0" y2="-37" stroke-width="3.2"/><line x1="16.25" y1="-28.15" x2="18.5" y2="-32.04" stroke-width="1.8"/><line x1="28.15" y1="-16.25" x2="32.04" y2="-18.5" stroke-width="1.8"/>
+        <line x1="0" y1="0" x2="-15" y2="-10" stroke-width="4.5"/>
+        <line x1="0" y1="0" x2="0" y2="-28" stroke-width="3"/>
+      </g>
+      <g><line x1="0" y1="7" x2="0" y2="-32" stroke="#E0242F" stroke-width="1.6" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="8s" repeatCount="indefinite"/></g>
+      <circle r="3.2" fill="#1A0E08"/>
+      <text class="t-dm" font-weight="700" font-size="11.5" letter-spacing="3" fill="#1A0E08"><textPath href="#ptt-4" startOffset="50%">SÉANCES</textPath></text>
+      <text class="t-dm" font-weight="700" font-size="11.5" letter-spacing="3" fill="#1A0E08"><textPath href="#ptb-4" startOffset="50%">NON-STOP</textPath></text>
+      <circle cx="-50.5" cy="0" r="2.6" fill="#1A0E08"/><circle cx="50.5" cy="0" r="2.6" fill="#1A0E08"/></svg></div></div></td>
+      <td class="c-name"><div class="nm">Non-stop</div><div class="meta"><code>prime_time</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="11" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="7" r="3.4" fill="none" stroke="currentColor" stroke-width="1"/></svg>Pari</span></div><p class="desc">Pastille fluo en forme d’horloge de hall, la trotteuse ne s’arrête jamais.</p></td>
+      <td class="c-rule"><p class="rule">+0,2 multi si ce film fait en moyenne 4,5 séances ou plus par salle et par jour.</p></td>
+      <td class="c-fx"><div class="fx-name">Papier fluo</div><div class="fx-desc">Orange fluorescent, ressort sur toutes les cases.</div><div class="fx-code"><code>fluo</code><span class="st st-fx">Animation à créer</span></div></td>
+      <td class="c-drop"><div class="pct">1,00&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:76.92%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>20</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="1">65&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#9EA4B0">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="prolongation"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Prolongation" style="--d:-4.15s"><defs><path id="plt-5" d="M-54.5,0 A54.5,54.5 0 0 1 54.5,0"/><path id="plb-5" d="M-54.5,0 A54.5,54.5 0 0 0 54.5,0"/><clipPath id="c-pl-5"><circle r="70"/></clipPath></defs>
+      <g transform="rotate(-8)">
+        <circle r="70" fill="#F2EEE2"/>
+        <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain)" clip-path="url(#c-pl-5)" opacity="0.2" style="mix-blend-mode:multiply"/>
+        <g filter="url(#f-ink-soft)" fill="#2346B0">
+          <circle r="62" fill="none" stroke="#2346B0" stroke-width="5"/>
+          <circle r="47" fill="none" stroke="#2346B0" stroke-width="2"/>
+          <text class="t-dm" font-weight="700" font-size="11" letter-spacing="2.4"><textPath href="#plt-5" startOffset="50%">À LA DEMANDE</textPath></text>
+          <text class="t-dm" font-weight="700" font-size="11" letter-spacing="2.4"><textPath href="#plb-5" startOffset="50%">GÉNÉRALE</textPath></text>
+          <rect x="-66" y="-16" width="132" height="32"/>
+          <text class="t-mi" font-size="13" y="1" fill="#F2EEE2">PROLONGÉ</text>
+        </g>
+      </g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Prolongation</div><div class="meta"><code>prolongation</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="11" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="7" r="3.4" fill="none" stroke="currentColor" stroke-width="1"/></svg>Pari</span></div><p class="desc">Tampon bleu du gérant : prolongé à la demande générale.</p></td>
+      <td class="c-rule"><p class="rule">+0,3 multi si ce film a plus de séances que la semaine d'avant.</p></td>
+      <td class="c-fx"><div class="fx-name">Tampon encreur</div><div class="fx-desc">Encre irrégulière, le papier perce dans les manques.</div><div class="fx-code"><code>stamp</code></div></td>
+      <td class="c-drop"><div class="pct">0,90&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:69.23%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>23</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.9">61&#8239;%</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#3FE08C"><th colspan="7" scope="rowgroup"><span class="tier-dot"></span>Uncommon<span class="tier-meta">5 stickers · 2,60&#8239;% par carte</span></th></tr><tr class="s-row" style="--tc:#3FE08C">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="version_us"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Import US" style="--d:-4.98s"><defs><clipPath id="c-us-6"><path d="M-104,-32 H104 L116,-20 V20 L104,32 H-104 L-116,20 V-20 Z"/></clipPath></defs>
+      <path d="M-104,-32 H104 L116,-20 V20 L104,32 H-104 L-116,20 V-20 Z" fill="#F5F2EA"/>
+      <g clip-path="url(#c-us-6)">
+        <rect x="-116" y="-40" width="232" height="14" fill="#C8102E"/>
+        <rect x="-116" y="26" width="232" height="14" fill="#C8102E"/>
+        <rect x="-116" y="-40" width="60" height="80" fill="#1B2A5C"/>
+        <g fill="#F5F2EA"><path d="M-102,-21 L-102,-21 L-100.77,-17.7 L-97.24,-17.55 L-100,-15.35 L-99.06,-11.95 L-102,-13.9 L-104.94,-11.95 L-104,-15.35 L-106.76,-17.55 L-103.23,-17.7 Z"/><path d="M-86,-21 L-86,-21 L-84.77,-17.7 L-81.24,-17.55 L-84,-15.35 L-83.06,-11.95 L-86,-13.9 L-88.94,-11.95 L-88,-15.35 L-90.76,-17.55 L-87.23,-17.7 Z"/><path d="M-70,-21 L-70,-21 L-68.77,-17.7 L-65.24,-17.55 L-68,-15.35 L-67.06,-11.95 L-70,-13.9 L-72.94,-11.95 L-72,-15.35 L-74.76,-17.55 L-71.23,-17.7 Z"/><path d="M-94,-5 L-94,-5 L-92.77,-1.7 L-89.24,-1.55 L-92,0.65 L-91.06,4.05 L-94,2.1 L-96.94,4.05 L-96,0.65 L-98.76,-1.55 L-95.23,-1.7 Z"/><path d="M-78,-5 L-78,-5 L-76.77,-1.7 L-73.24,-1.55 L-76,0.65 L-75.06,4.05 L-78,2.1 L-80.94,4.05 L-80,0.65 L-82.76,-1.55 L-79.23,-1.7 Z"/><path d="M-102,11 L-102,11 L-100.77,14.3 L-97.24,14.45 L-100,16.65 L-99.06,20.05 L-102,18.1 L-104.94,20.05 L-104,16.65 L-106.76,14.45 L-103.23,14.3 Z"/><path d="M-86,11 L-86,11 L-84.77,14.3 L-81.24,14.45 L-84,16.65 L-83.06,20.05 L-86,18.1 L-88.94,20.05 L-88,16.65 L-90.76,14.45 L-87.23,14.3 Z"/><path d="M-70,11 L-70,11 L-68.77,14.3 L-65.24,14.45 L-68,16.65 L-67.06,20.05 L-70,18.1 L-72.94,20.05 L-72,16.65 L-74.76,14.45 L-71.23,14.3 Z"/></g>
+        <rect x="-120" y="-40" width="240" height="80" fill="url(#g-vinyl)"/>
+      </g>
+      <text class="t-bb" font-size="31" letter-spacing="1.5" x="30" y="-5" fill="#1B2A5C">MADE IN USA</text>
+      <text class="t-vt" font-size="16" letter-spacing="1.5" x="30" y="14" fill="#C8102E">NTSC · IMPORT</text>
+      <path d="M-104,-32 H104 L116,-20 V20 L104,32 H-104 L-116,20 V-20 Z" fill="none" stroke="#1B2A5C" stroke-width="2.5"/></svg></div></div></td>
+      <td class="c-name"><div class="nm">Import US</div><div class="meta"><code>version_us</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M3,3.5 H19 L21,5.5 V8.5 L19,10.5 H3 L1,8.5 V5.5 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Surcharge</span></div><p class="desc">Bandeau de cassette d'import : bannière étoilée et standard NTSC.</p></td>
+      <td class="c-rule"><p class="rule">Ce film compte aussi comme américain.</p><div class="syn"><span class="syn-chip">Nuit US<b>+0,3</b></span><span class="syn-chip">Tour du Monde<b>+0,8</b></span></div></td>
+      <td class="c-fx"><div class="fx-name">Vinyle</div><div class="fx-desc">Vinyle imprimé, finition satinée.</div><div class="fx-code"><code>vinyl</code></div></td>
+      <td class="c-drop"><div class="pct">0,62&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:47.69%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>33</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.62">48&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#3FE08C">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="sceau_critique"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Presse unanime" style="--d:-0.81s"><defs><path id="sct-7" d="M-56,0 A56,56 0 0 1 56,0"/><path id="scb-7" d="M-56,0 A56,56 0 0 0 56,0"/><clipPath id="c-sc-7"><circle r="61"/><circle cx="60" cy="0" r="9"/><circle cx="57.96" cy="15.53" r="9"/><circle cx="51.96" cy="30" r="9"/><circle cx="42.43" cy="42.43" r="9"/><circle cx="30" cy="51.96" r="9"/><circle cx="15.53" cy="57.96" r="9"/><circle cx="0" cy="60" r="9"/><circle cx="-15.53" cy="57.96" r="9"/><circle cx="-30" cy="51.96" r="9"/><circle cx="-42.43" cy="42.43" r="9"/><circle cx="-51.96" cy="30" r="9"/><circle cx="-57.96" cy="15.53" r="9"/><circle cx="-60" cy="0" r="9"/><circle cx="-57.96" cy="-15.53" r="9"/><circle cx="-51.96" cy="-30" r="9"/><circle cx="-42.43" cy="-42.43" r="9"/><circle cx="-30" cy="-51.96" r="9"/><circle cx="-15.53" cy="-57.96" r="9"/><circle cx="0" cy="-60" r="9"/><circle cx="15.53" cy="-57.96" r="9"/><circle cx="30" cy="-51.96" r="9"/><circle cx="42.43" cy="-42.43" r="9"/><circle cx="51.96" cy="-30" r="9"/><circle cx="57.96" cy="-15.53" r="9"/></clipPath></defs>
+      <g fill="#7A1730"><circle r="61"/><circle cx="60" cy="0" r="9"/><circle cx="57.96" cy="15.53" r="9"/><circle cx="51.96" cy="30" r="9"/><circle cx="42.43" cy="42.43" r="9"/><circle cx="30" cy="51.96" r="9"/><circle cx="15.53" cy="57.96" r="9"/><circle cx="0" cy="60" r="9"/><circle cx="-15.53" cy="57.96" r="9"/><circle cx="-30" cy="51.96" r="9"/><circle cx="-42.43" cy="42.43" r="9"/><circle cx="-51.96" cy="30" r="9"/><circle cx="-57.96" cy="15.53" r="9"/><circle cx="-60" cy="0" r="9"/><circle cx="-57.96" cy="-15.53" r="9"/><circle cx="-51.96" cy="-30" r="9"/><circle cx="-42.43" cy="-42.43" r="9"/><circle cx="-30" cy="-51.96" r="9"/><circle cx="-15.53" cy="-57.96" r="9"/><circle cx="0" cy="-60" r="9"/><circle cx="15.53" cy="-57.96" r="9"/><circle cx="30" cy="-51.96" r="9"/><circle cx="42.43" cy="-42.43" r="9"/><circle cx="51.96" cy="-30" r="9"/><circle cx="57.96" cy="-15.53" r="9"/></g>
+      <circle r="47" fill="#F3E6C8"/>
+      <circle r="43" fill="none" stroke="#7A1730" stroke-width="1.4"/>
+      <text class="t-dm" font-weight="700" font-size="9.5" letter-spacing="2.6" fill="#F3E6C8"><textPath href="#sct-7" startOffset="50%">LA PRESSE</textPath></text>
+      <text class="t-dm" font-weight="700" font-size="9.5" letter-spacing="2.6" fill="#F3E6C8"><textPath href="#scb-7" startOffset="50%">EST UNANIME</textPath></text>
+      <g transform="translate(4,-8)">
+        <path d="M-20,14 C-12,-2 4,-20 24,-28 C18,-12 4,4 -14,15 Z" fill="#7A1730"/>
+        <path d="M-18,13 C-4,-2 8,-14 20,-24" fill="none" stroke="#F3E6C8" stroke-width="1.2"/>
+        <path d="M-20,14 L-26,22" stroke="#1A0E08" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+      <g fill="#C8901A"><path d="M-22,23 L-22,23 L-20.77,26.3 L-17.24,26.45 L-20,28.65 L-19.06,32.05 L-22,30.1 L-24.94,32.05 L-24,28.65 L-26.76,26.45 L-23.23,26.3 Z"/><path d="M-11,23 L-11,23 L-9.77,26.3 L-6.24,26.45 L-9,28.65 L-8.06,32.05 L-11,30.1 L-13.94,32.05 L-13,28.65 L-15.76,26.45 L-12.23,26.3 Z"/><path d="M0,23 L0,23 L1.23,26.3 L4.76,26.45 L2,28.65 L2.94,32.05 L0,30.1 L-2.94,32.05 L-2,28.65 L-4.76,26.45 L-1.23,26.3 Z"/><path d="M11,23 L11,23 L12.23,26.3 L15.76,26.45 L13,28.65 L13.94,32.05 L11,30.1 L8.06,32.05 L9,28.65 L6.24,26.45 L9.77,26.3 Z"/><path d="M22,23 L22,23 L23.23,26.3 L26.76,26.45 L24,28.65 L24.94,32.05 L22,30.1 L19.06,32.05 L20,28.65 L17.24,26.45 L20.77,26.3 Z"/></g>
+      <rect x="-75" y="-75" width="150" height="150" fill="url(#g-puffy)" clip-path="url(#c-sc-7)"/></svg></div></div></td>
+      <td class="c-name"><div class="nm">Presse unanime</div><div class="meta"><code>sceau_critique</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="11" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="7" r="3.4" fill="none" stroke="currentColor" stroke-width="1"/></svg>Pari</span></div><p class="desc">Rosette de critique avec plume et étoiles, la phrase des affiches qui marchent.</p></td>
+      <td class="c-rule"><p class="rule">+0,3 multi si ce film a un Score Critique de 75 ou plus.</p></td>
+      <td class="c-fx"><div class="fx-name">Bombé</div><div class="fx-desc">Résine bombée, reflet en relief.</div><div class="fx-code"><code>puffy</code></div></td>
+      <td class="c-drop"><div class="pct">0,56&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:43.08%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>36</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.56">45&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#3FE08C">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="frisson"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Âmes sensibles" style="--d:-1.64s"><defs><clipPath id="c-fr-8"><path d="M-104,-26 H104 L114,-16 V16 L104,26 H-104 L-114,16 V-16 Z"/><path d="M-80,22 C-80,36.1 -79.4,46 -74,46 C-68.6,46 -68,36.1 -68,22 Z M-35,22 C-35,31.15 -34.5,37 -30,37 C-25.5,37 -25,31.15 -25,22 Z M21,22 C21,39.4 21.7,52 28,52 C34.3,52 35,39.4 35,22 Z M73,22 C73,32.25 73.5,39 78,39 C82.5,39 83,32.25 83,22 Z"/></clipPath></defs>
+      <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round"><path d="M-104,-26 H104 L114,-16 V16 L104,26 H-104 L-114,16 V-16 Z"/><path d="M-80,22 C-80,36.1 -79.4,46 -74,46 C-68.6,46 -68,36.1 -68,22 Z M-35,22 C-35,31.15 -34.5,37 -30,37 C-25.5,37 -25,31.15 -25,22 Z M21,22 C21,39.4 21.7,52 28,52 C34.3,52 35,39.4 35,22 Z M73,22 C73,32.25 73.5,39 78,39 C82.5,39 83,32.25 83,22 Z"/></g>
+      <g fill="#B0101E"><path d="M-104,-26 H104 L114,-16 V16 L104,26 H-104 L-114,16 V-16 Z"/><path d="M-80,22 C-80,36.1 -79.4,46 -74,46 C-68.6,46 -68,36.1 -68,22 Z M-35,22 C-35,31.15 -34.5,37 -30,37 C-25.5,37 -25,31.15 -25,22 Z M21,22 C21,39.4 21.7,52 28,52 C34.3,52 35,39.4 35,22 Z M73,22 C73,32.25 73.5,39 78,39 C82.5,39 83,32.25 83,22 Z"/></g>
+      <rect x="-120" y="-30" width="240" height="90" fill="url(#g-blood)" clip-path="url(#c-fr-8)"/>
+      <text class="t-bb" font-size="31" letter-spacing="1.5" y="-5" fill="#130507">ÂMES SENSIBLES</text>
+      <text class="t-dm" font-weight="700" font-size="8.5" letter-spacing="4" y="15" fill="#F7E6D6">S'ABSTENIR</text></svg></div></div></td>
+      <td class="c-name"><div class="nm">Âmes sensibles</div><div class="meta"><code>frisson</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M3,3.5 H19 L21,5.5 V8.5 L19,10.5 H3 L1,8.5 V5.5 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Surcharge</span></div><p class="desc">Bandeau d'affiche d'horreur, découpé le long des coulures.</p></td>
+      <td class="c-rule"><p class="rule">Ce film compte aussi comme film d'horreur.</p><div class="syn"><span class="syn-chip">Trio de genre<b>+0,3</b></span><span class="syn-chip">Quinte de genre<b>+1,0</b></span></div></td>
+      <td class="c-fx"><div class="fx-name">Vinyle découpé</div><div class="fx-desc">Découpé à la forme, contour blanc.</div><div class="fx-code"><code>diecut</code></div></td>
+      <td class="c-drop"><div class="pct">0,52&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:40%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>39</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.52">42&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#3FE08C">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="director_cut"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Version longue" style="--d:-2.47s"><defs><clipPath id="c-dc-9"><path d="M-114,-28 H114 L124,-18 V18 L114,28 H-114 L-124,18 V-18 Z"/></clipPath></defs>
+      <path d="M-114,-28 H114 L124,-18 V18 L114,28 H-114 L-124,18 V-18 Z" fill="#D6BC8E"/>
+      <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain)" clip-path="url(#c-dc-9)" opacity="0.32" style="mix-blend-mode:multiply"/>
+      <g filter="url(#f-ink-soft)">
+        <path d="M-108,-20 H108 L115,-13 V13 L108,20 H-108 L-115,13 V-13 Z" fill="none" stroke="#1E1812" stroke-width="3"/>
+        <path d="M-106,0 L-95,-8 V8 Z M106,0 L95,-8 V8 Z" fill="#1E1812"/>
+        <text class="t-bb" font-size="29" letter-spacing="1.2" y="1" fill="#1E1812">VERSION LONGUE</text>
+      </g>
+      <path d="M-114,-28 H114 L124,-18 V18 L114,28 H-114 L-124,18 V-18 Z" fill="none" stroke="#A88B5C" stroke-width="1.2"/></svg></div></div></td>
+      <td class="c-name"><div class="nm">Version longue</div><div class="meta"><code>director_cut</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M3,3.5 H19 L21,5.5 V8.5 L19,10.5 H3 L1,8.5 V5.5 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Surcharge</span></div><p class="desc">Bandeau kraft tamponné, le plus long de la collection.</p></td>
+      <td class="c-rule"><p class="rule">+45 min à la durée de ce film.</p><div class="syn"><span class="syn-chip">Marathon<b>+0,3</b></span></div></td>
+      <td class="c-fx"><div class="fx-name">Tampon encreur</div><div class="fx-desc">Encre irrégulière, le papier perce dans les manques.</div><div class="fx-code"><code>stamp</code></div></td>
+      <td class="c-drop"><div class="pct">0,48&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:36.92%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>42</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.48">40&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#3FE08C">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="echo"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Bouche-à-oreille" style="--d:-3.3s"><defs><path id="ect-10" d="M-47,0 A47,47 0 0 1 47,0"/><path id="ecb-10" d="M-47,0 A47,47 0 0 0 47,0"/></defs>
+      <circle r="66" fill="#1D2A1B" stroke="#0E150D" stroke-width="5"/>
+      <circle r="58" fill="none" stroke="#2C3F29" stroke-width="2"/>
+      <g filter="url(#f-lcd)">
+        <text class="t-vt" font-size="17" letter-spacing="1" fill="#A8F07A"><textPath href="#ect-10" startOffset="50%">BOUCHE-À-OREILLE</textPath></text>
+        <g fill="#A8F07A"><rect x="-45.6" y="7" width="3.4" height="3.4"/><rect x="-42.2" y="7" width="3.4" height="3.4"/><rect x="-32" y="7" width="3.4" height="3.4"/><rect x="-28.6" y="7" width="3.4" height="3.4"/><rect x="-49" y="10.4" width="3.4" height="3.4"/><rect x="-45.6" y="10.4" width="3.4" height="3.4"/><rect x="-42.2" y="10.4" width="3.4" height="3.4"/><rect x="-38.8" y="10.4" width="3.4" height="3.4"/><rect x="-35.4" y="10.4" width="3.4" height="3.4"/><rect x="-32" y="10.4" width="3.4" height="3.4"/><rect x="-28.6" y="10.4" width="3.4" height="3.4"/><rect x="-25.2" y="10.4" width="3.4" height="3.4"/><rect x="-45.6" y="13.8" width="3.4" height="3.4"/><rect x="-42.2" y="13.8" width="3.4" height="3.4"/><rect x="-38.8" y="13.8" width="3.4" height="3.4"/><rect x="-35.4" y="13.8" width="3.4" height="3.4"/><rect x="-32" y="13.8" width="3.4" height="3.4"/><rect x="-28.6" y="13.8" width="3.4" height="3.4"/><rect x="-42.2" y="17.2" width="3.4" height="3.4"/><rect x="-38.8" y="17.2" width="3.4" height="3.4"/><rect x="-35.4" y="17.2" width="3.4" height="3.4"/><rect x="-32" y="17.2" width="3.4" height="3.4"/></g>
+        <g fill="none" stroke="#A8F07A" stroke-width="3" stroke-linecap="round">
+          <path class="rp rp-1" d="M-13.64,7.64 A9,9 0 0 1 -13.64,20.36"/><path class="rp rp-2" d="M-7.98,1.98 A17,17 0 0 1 -7.98,26.02"/><path class="rp rp-3" d="M-2.32,-3.68 A25,25 0 0 1 -2.32,31.68"/>
+          <path d="M26,0 C26,-12 46,-12 46,3 C46,14 37,16 37,25 C37,33 29,33 27,28"/>
+          <path d="M33,3 C33,-3 40,-3 40,4"/>
+        </g>
+      </g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Bouche-à-oreille</div><div class="meta"><code>echo</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="11" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="7" r="3.4" fill="none" stroke="currentColor" stroke-width="1"/></svg>Pari</span></div><p class="desc">Écran LCD : une bouche, des ondes, une oreille. Les ondes partent en boucle.</p></td>
+      <td class="c-rule"><p class="rule">Ajoute en jetons 20 % de ce que ce film a fait la semaine d'avant.</p></td>
+      <td class="c-fx"><div class="fx-name">Rétroéclairé</div><div class="fx-desc">Écran LCD vert, lumineux.</div><div class="fx-code"><code>lcd</code><span class="st st-fx">Animation à créer</span></div></td>
+      <td class="c-drop"><div class="pct">0,42&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:32.31%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>48</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.42">36&#8239;%</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#4E8EFF"><th colspan="7" scope="rowgroup"><span class="tier-dot"></span>Rare<span class="tier-meta">4 stickers · 1,30&#8239;% par carte</span></th></tr><tr class="s-row" style="--tc:#4E8EFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="increvable"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Toujours à l'affiche" style="--d:-4.13s"><defs><path id="tat-11" d="M-50,0 A50,50 0 0 1 50,0"/><path id="tab-11" d="M-50,0 A50,50 0 0 0 50,0"/><clipPath id="c-ta-11"><circle r="66"/></clipPath></defs>
+      <circle r="66" fill="#1E4FA3"/>
+      <g fill="#FFFFFF" opacity=".2" clip-path="url(#c-ta-11)"><circle cx="-59.5" cy="-64" r="1.7"/><circle cx="-50.5" cy="-64" r="1.7"/><circle cx="-41.5" cy="-64" r="1.7"/><circle cx="-32.5" cy="-64" r="1.7"/><circle cx="-23.5" cy="-64" r="1.7"/><circle cx="-14.5" cy="-64" r="1.7"/><circle cx="-5.5" cy="-64" r="1.7"/><circle cx="3.5" cy="-64" r="1.7"/><circle cx="12.5" cy="-64" r="1.7"/><circle cx="21.5" cy="-64" r="1.7"/><circle cx="30.5" cy="-64" r="1.7"/><circle cx="39.5" cy="-64" r="1.7"/><circle cx="48.5" cy="-64" r="1.7"/><circle cx="57.5" cy="-64" r="1.7"/><circle cx="66.5" cy="-64" r="1.7"/><circle cx="-59.5" cy="-55" r="1.7"/><circle cx="-50.5" cy="-55" r="1.7"/><circle cx="-41.5" cy="-55" r="1.7"/><circle cx="-32.5" cy="-55" r="1.7"/><circle cx="-23.5" cy="-55" r="1.7"/><circle cx="-14.5" cy="-55" r="1.7"/><circle cx="-5.5" cy="-55" r="1.7"/><circle cx="3.5" cy="-55" r="1.7"/><circle cx="12.5" cy="-55" r="1.7"/><circle cx="21.5" cy="-55" r="1.7"/><circle cx="30.5" cy="-55" r="1.7"/><circle cx="39.5" cy="-55" r="1.7"/><circle cx="48.5" cy="-55" r="1.7"/><circle cx="57.5" cy="-55" r="1.7"/><circle cx="66.5" cy="-55" r="1.7"/><circle cx="-59.5" cy="-46" r="1.7"/><circle cx="-50.5" cy="-46" r="1.7"/><circle cx="-41.5" cy="-46" r="1.7"/><circle cx="-32.5" cy="-46" r="1.7"/><circle cx="-23.5" cy="-46" r="1.7"/><circle cx="-14.5" cy="-46" r="1.7"/><circle cx="-5.5" cy="-46" r="1.7"/><circle cx="3.5" cy="-46" r="1.7"/><circle cx="12.5" cy="-46" r="1.7"/><circle cx="21.5" cy="-46" r="1.7"/><circle cx="30.5" cy="-46" r="1.7"/><circle cx="39.5" cy="-46" r="1.7"/><circle cx="48.5" cy="-46" r="1.7"/><circle cx="57.5" cy="-46" r="1.7"/><circle cx="66.5" cy="-46" r="1.7"/><circle cx="-59.5" cy="-37" r="1.7"/><circle cx="-50.5" cy="-37" r="1.7"/><circle cx="-41.5" cy="-37" r="1.7"/><circle cx="-32.5" cy="-37" r="1.7"/><circle cx="-23.5" cy="-37" r="1.7"/><circle cx="-14.5" cy="-37" r="1.7"/><circle cx="-5.5" cy="-37" r="1.7"/><circle cx="3.5" cy="-37" r="1.7"/><circle cx="12.5" cy="-37" r="1.7"/><circle cx="21.5" cy="-37" r="1.7"/><circle cx="30.5" cy="-37" r="1.7"/><circle cx="39.5" cy="-37" r="1.7"/><circle cx="48.5" cy="-37" r="1.7"/><circle cx="57.5" cy="-37" r="1.7"/><circle cx="66.5" cy="-37" r="1.7"/><circle cx="-59.5" cy="-28" r="1.7"/><circle cx="-50.5" cy="-28" r="1.7"/><circle cx="-41.5" cy="-28" r="1.7"/><circle cx="-32.5" cy="-28" r="1.7"/><circle cx="-23.5" cy="-28" r="1.7"/><circle cx="-14.5" cy="-28" r="1.7"/><circle cx="-5.5" cy="-28" r="1.7"/><circle cx="3.5" cy="-28" r="1.7"/><circle cx="12.5" cy="-28" r="1.7"/><circle cx="21.5" cy="-28" r="1.7"/><circle cx="30.5" cy="-28" r="1.7"/><circle cx="39.5" cy="-28" r="1.7"/><circle cx="48.5" cy="-28" r="1.7"/><circle cx="57.5" cy="-28" r="1.7"/><circle cx="66.5" cy="-28" r="1.7"/><circle cx="-59.5" cy="-19" r="1.7"/><circle cx="-50.5" cy="-19" r="1.7"/><circle cx="-41.5" cy="-19" r="1.7"/><circle cx="-32.5" cy="-19" r="1.7"/><circle cx="-23.5" cy="-19" r="1.7"/><circle cx="-14.5" cy="-19" r="1.7"/><circle cx="-5.5" cy="-19" r="1.7"/><circle cx="3.5" cy="-19" r="1.7"/><circle cx="12.5" cy="-19" r="1.7"/><circle cx="21.5" cy="-19" r="1.7"/><circle cx="30.5" cy="-19" r="1.7"/><circle cx="39.5" cy="-19" r="1.7"/><circle cx="48.5" cy="-19" r="1.7"/><circle cx="57.5" cy="-19" r="1.7"/><circle cx="66.5" cy="-19" r="1.7"/><circle cx="-59.5" cy="-10" r="1.7"/><circle cx="-50.5" cy="-10" r="1.7"/><circle cx="-41.5" cy="-10" r="1.7"/><circle cx="-32.5" cy="-10" r="1.7"/><circle cx="-23.5" cy="-10" r="1.7"/><circle cx="-14.5" cy="-10" r="1.7"/><circle cx="-5.5" cy="-10" r="1.7"/><circle cx="3.5" cy="-10" r="1.7"/><circle cx="12.5" cy="-10" r="1.7"/><circle cx="21.5" cy="-10" r="1.7"/><circle cx="30.5" cy="-10" r="1.7"/><circle cx="39.5" cy="-10" r="1.7"/><circle cx="48.5" cy="-10" r="1.7"/><circle cx="57.5" cy="-10" r="1.7"/><circle cx="66.5" cy="-10" r="1.7"/><circle cx="-59.5" cy="-1" r="1.7"/><circle cx="-50.5" cy="-1" r="1.7"/><circle cx="-41.5" cy="-1" r="1.7"/><circle cx="-32.5" cy="-1" r="1.7"/><circle cx="-23.5" cy="-1" r="1.7"/><circle cx="-14.5" cy="-1" r="1.7"/><circle cx="-5.5" cy="-1" r="1.7"/><circle cx="3.5" cy="-1" r="1.7"/><circle cx="12.5" cy="-1" r="1.7"/><circle cx="21.5" cy="-1" r="1.7"/><circle cx="30.5" cy="-1" r="1.7"/><circle cx="39.5" cy="-1" r="1.7"/><circle cx="48.5" cy="-1" r="1.7"/><circle cx="57.5" cy="-1" r="1.7"/><circle cx="66.5" cy="-1" r="1.7"/><circle cx="-59.5" cy="8" r="1.7"/><circle cx="-50.5" cy="8" r="1.7"/><circle cx="-41.5" cy="8" r="1.7"/><circle cx="-32.5" cy="8" r="1.7"/><circle cx="-23.5" cy="8" r="1.7"/><circle cx="-14.5" cy="8" r="1.7"/><circle cx="-5.5" cy="8" r="1.7"/><circle cx="3.5" cy="8" r="1.7"/><circle cx="12.5" cy="8" r="1.7"/><circle cx="21.5" cy="8" r="1.7"/><circle cx="30.5" cy="8" r="1.7"/><circle cx="39.5" cy="8" r="1.7"/><circle cx="48.5" cy="8" r="1.7"/><circle cx="57.5" cy="8" r="1.7"/><circle cx="66.5" cy="8" r="1.7"/><circle cx="-59.5" cy="17" r="1.7"/><circle cx="-50.5" cy="17" r="1.7"/><circle cx="-41.5" cy="17" r="1.7"/><circle cx="-32.5" cy="17" r="1.7"/><circle cx="-23.5" cy="17" r="1.7"/><circle cx="-14.5" cy="17" r="1.7"/><circle cx="-5.5" cy="17" r="1.7"/><circle cx="3.5" cy="17" r="1.7"/><circle cx="12.5" cy="17" r="1.7"/><circle cx="21.5" cy="17" r="1.7"/><circle cx="30.5" cy="17" r="1.7"/><circle cx="39.5" cy="17" r="1.7"/><circle cx="48.5" cy="17" r="1.7"/><circle cx="57.5" cy="17" r="1.7"/><circle cx="66.5" cy="17" r="1.7"/><circle cx="-59.5" cy="26" r="1.7"/><circle cx="-50.5" cy="26" r="1.7"/><circle cx="-41.5" cy="26" r="1.7"/><circle cx="-32.5" cy="26" r="1.7"/><circle cx="-23.5" cy="26" r="1.7"/><circle cx="-14.5" cy="26" r="1.7"/><circle cx="-5.5" cy="26" r="1.7"/><circle cx="3.5" cy="26" r="1.7"/><circle cx="12.5" cy="26" r="1.7"/><circle cx="21.5" cy="26" r="1.7"/><circle cx="30.5" cy="26" r="1.7"/><circle cx="39.5" cy="26" r="1.7"/><circle cx="48.5" cy="26" r="1.7"/><circle cx="57.5" cy="26" r="1.7"/><circle cx="66.5" cy="26" r="1.7"/><circle cx="-59.5" cy="35" r="1.7"/><circle cx="-50.5" cy="35" r="1.7"/><circle cx="-41.5" cy="35" r="1.7"/><circle cx="-32.5" cy="35" r="1.7"/><circle cx="-23.5" cy="35" r="1.7"/><circle cx="-14.5" cy="35" r="1.7"/><circle cx="-5.5" cy="35" r="1.7"/><circle cx="3.5" cy="35" r="1.7"/><circle cx="12.5" cy="35" r="1.7"/><circle cx="21.5" cy="35" r="1.7"/><circle cx="30.5" cy="35" r="1.7"/><circle cx="39.5" cy="35" r="1.7"/><circle cx="48.5" cy="35" r="1.7"/><circle cx="57.5" cy="35" r="1.7"/><circle cx="66.5" cy="35" r="1.7"/><circle cx="-59.5" cy="44" r="1.7"/><circle cx="-50.5" cy="44" r="1.7"/><circle cx="-41.5" cy="44" r="1.7"/><circle cx="-32.5" cy="44" r="1.7"/><circle cx="-23.5" cy="44" r="1.7"/><circle cx="-14.5" cy="44" r="1.7"/><circle cx="-5.5" cy="44" r="1.7"/><circle cx="3.5" cy="44" r="1.7"/><circle cx="12.5" cy="44" r="1.7"/><circle cx="21.5" cy="44" r="1.7"/><circle cx="30.5" cy="44" r="1.7"/><circle cx="39.5" cy="44" r="1.7"/><circle cx="48.5" cy="44" r="1.7"/><circle cx="57.5" cy="44" r="1.7"/><circle cx="66.5" cy="44" r="1.7"/><circle cx="-59.5" cy="53" r="1.7"/><circle cx="-50.5" cy="53" r="1.7"/><circle cx="-41.5" cy="53" r="1.7"/><circle cx="-32.5" cy="53" r="1.7"/><circle cx="-23.5" cy="53" r="1.7"/><circle cx="-14.5" cy="53" r="1.7"/><circle cx="-5.5" cy="53" r="1.7"/><circle cx="3.5" cy="53" r="1.7"/><circle cx="12.5" cy="53" r="1.7"/><circle cx="21.5" cy="53" r="1.7"/><circle cx="30.5" cy="53" r="1.7"/><circle cx="39.5" cy="53" r="1.7"/><circle cx="48.5" cy="53" r="1.7"/><circle cx="57.5" cy="53" r="1.7"/><circle cx="66.5" cy="53" r="1.7"/><circle cx="-59.5" cy="62" r="1.7"/><circle cx="-50.5" cy="62" r="1.7"/><circle cx="-41.5" cy="62" r="1.7"/><circle cx="-32.5" cy="62" r="1.7"/><circle cx="-23.5" cy="62" r="1.7"/><circle cx="-14.5" cy="62" r="1.7"/><circle cx="-5.5" cy="62" r="1.7"/><circle cx="3.5" cy="62" r="1.7"/><circle cx="12.5" cy="62" r="1.7"/><circle cx="21.5" cy="62" r="1.7"/><circle cx="30.5" cy="62" r="1.7"/><circle cx="39.5" cy="62" r="1.7"/><circle cx="48.5" cy="62" r="1.7"/><circle cx="57.5" cy="62" r="1.7"/><circle cx="66.5" cy="62" r="1.7"/></g>
+      <g clip-path="url(#c-ta-11)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity="0.75" transform="skewX(-20)"/></g></g>
+      <circle r="60" fill="none" stroke="#FFFFFF" stroke-width="3.5"/>
+      <circle r="40" fill="none" stroke="#FFFFFF" stroke-width="1.5"/>
+      <text class="t-bb" font-size="18" letter-spacing="3" fill="#FFFFFF"><textPath href="#tat-11" startOffset="50%">TOUJOURS</textPath></text>
+      <text class="t-bb" font-size="18" letter-spacing="3" fill="#FFFFFF"><textPath href="#tab-11" startOffset="50%">À L'AFFICHE</textPath></text>
+      <g transform="translate(2,4) rotate(-6)">
+        <rect x="-10" y="-20" width="30" height="36" rx="2" fill="#AFC2E6"/>
+        <rect x="-14" y="-22" width="30" height="36" rx="2" fill="#DCE5F5"/>
+        <rect x="-18" y="-24" width="30" height="36" rx="2" fill="#FFFFFF"/>
+        <path d="M-16,-24 H10 A2,2 0 0 1 12,-22 V-15 H-18 V-22 A2,2 0 0 1 -16,-24 Z" fill="#E0242F"/>
+        <circle cx="-10" cy="-24" r="2" fill="#141518"/><circle cx="4" cy="-24" r="2" fill="#141518"/>
+        <path d="M-3,0 C-7,-6 -13,-6 -13,0 C-13,6 -7,6 -3,0 C1,-6 7,-6 7,0 C7,6 1,6 -3,0 Z" fill="none" stroke="#1E4FA3" stroke-width="2.6"/>
+      </g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Toujours à l'affiche</div><div class="meta"><code>increvable</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="11" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="7" r="3.4" fill="none" stroke="currentColor" stroke-width="1"/></svg>Pari</span></div><p class="desc">Panneau rond réfléchissant, éphéméride sans date et signe infini.</p></td>
+      <td class="c-rule"><p class="rule">+0,3 multi si ce film est en semaine 3 ou 4, +0,5 à partir de la semaine 5.</p></td>
+      <td class="c-fx"><div class="fx-name">Réfléchissant</div><div class="fx-desc">Micro-prismes de panneau routier, reflet vif.</div><div class="fx-code"><code>reflective</code></div></td>
+      <td class="c-drop"><div class="pct">0,40&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:30.77%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>50</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.4">34&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#4E8EFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="plaisir_coupable"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Navet d'or" style="--d:-4.96s"><defs><path id="nvt-12" d="M-43,0 A43,43 0 0 1 43,0"/><path id="nvb-12" d="M-43,0 A43,43 0 0 0 43,0"/><clipPath id="c-nv-12"><circle cy="-10" r="56"/></clipPath></defs>
+      <path d="M-28,24 L-6,24 L-18,76 L-26,66 L-36,74 Z" fill="#6B2D8C"/><path d="M-17,24 L-27,70" stroke="#F4EEF6" stroke-width="4"/><path d="M28,24 L6,24 L18,76 L26,66 L36,74 Z" fill="#6B2D8C"/><path d="M17,24 L27,70" stroke="#F4EEF6" stroke-width="4"/>
+      <circle cy="-10" r="56" fill="#D6A21E"/>
+      <circle cy="-10" r="50" fill="none" stroke="#9C7414" stroke-width="2.5"/>
+      <circle cy="-10" r="36" fill="#E9B934"/>
+      <g transform="translate(0,-10)">
+        <text class="t-dm" font-weight="700" font-size="9" letter-spacing="2" fill="#5C430B"><textPath href="#nvt-12" startOffset="50%">NAVET D'OR</textPath></text>
+        <text class="t-dm" font-weight="700" font-size="9" letter-spacing="1.6" fill="#5C430B"><textPath href="#nvb-12" startOffset="50%">PRIX DU PUBLIC</textPath></text>
+        <g transform="translate(0,4)">
+          <path d="M0,-12 C-6,-22 -16,-26 -14,-32 C-6,-31 -2,-24 0,-14 Z M0,-12 C2,-24 6,-30 12,-32 C14,-25 8,-18 1,-12 Z M0,-12 C-1,-21 0,-28 2,-34 C5,-27 3,-20 1,-12 Z" fill="#3E8E3E"/>
+          <path d="M0,-14 C14,-14 20,-2 13,10 C9,15 4,18 0,26 C-4,18 -9,15 -13,10 C-20,-2 -14,-14 0,-14 Z" fill="url(#g-navet)"/>
+          <path d="M0,26 L0,31" stroke="#C9B9CF" stroke-width="1.5"/>
+        </g>
+      </g>
+      <g clip-path="url(#c-nv-12)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity="0.7" transform="skewX(-20)"/></g></g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Navet d'or</div><div class="meta"><code>plaisir_coupable</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="11" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="7" r="3.4" fill="none" stroke="currentColor" stroke-width="1"/></svg>Pari</span></div><p class="desc">Médaille en toc : un navet sur fausse dorure imprimée, ruban du prix du public.</p></td>
+      <td class="c-rule"><p class="rule">+0,5 multi si ce film a un Score Critique sous 50 et entre dans le Top 20.</p></td>
+      <td class="c-fx"><div class="fx-name">Vinyle brillant</div><div class="fx-desc">Un reflet balaie la surface.</div><div class="fx-code"><code>gloss</code></div></td>
+      <td class="c-drop"><div class="pct">0,34&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:26.15%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>59</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.34">30&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#4E8EFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="outsider"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Outsider" style="--d:-0.79s"><defs><clipPath id="c-ou-13"><path d="M-3,-28 L3,-22 C13,-20 20,-8 20,6 L20,24 L-14,24 C-14,14 -9,8 -3,4 C-9,4 -15,2 -19,-3 L-21,-9 C-19,-13 -13,-13 -9,-11 C-7,-17 -5,-22 -3,-28 Z" transform="translate(0,-10)"/></clipPath></defs>
+      <path d="M-28,24 L-6,24 L-16,78 L-25,68 L-36,76 Z" fill="#1E6B47"/><path d="M-17,24 L-26,72" stroke="#E9D9A6" stroke-width="3.5"/><path d="M28,24 L6,24 L16,78 L25,68 L36,76 Z" fill="#1E6B47"/><path d="M17,24 L26,72" stroke="#E9D9A6" stroke-width="3.5"/>
+      <path d="M37,-10 L64,-10 L63.03,1.11 L36.44,-3.58 Z" fill="#2E8E5F"/><path d="M36.44,-3.58 L63.03,1.11 L60.14,11.89 L34.77,2.65 Z" fill="#1E6B47"/><path d="M34.77,2.65 L60.14,11.89 L55.43,22 L32.04,8.5 Z" fill="#2E8E5F"/><path d="M32.04,8.5 L55.43,22 L49.03,31.14 L28.34,13.78 Z" fill="#1E6B47"/><path d="M28.34,13.78 L49.03,31.14 L41.14,39.03 L23.78,18.34 Z" fill="#2E8E5F"/><path d="M23.78,18.34 L41.14,39.03 L32,45.43 L18.5,22.04 Z" fill="#1E6B47"/><path d="M18.5,22.04 L32,45.43 L21.89,50.14 L12.65,24.77 Z" fill="#2E8E5F"/><path d="M12.65,24.77 L21.89,50.14 L11.11,53.03 L6.42,26.44 Z" fill="#1E6B47"/><path d="M6.42,26.44 L11.11,53.03 L0,54 L0,27 Z" fill="#2E8E5F"/><path d="M0,27 L0,54 L-11.11,53.03 L-6.42,26.44 Z" fill="#1E6B47"/><path d="M-6.42,26.44 L-11.11,53.03 L-21.89,50.14 L-12.65,24.77 Z" fill="#2E8E5F"/><path d="M-12.65,24.77 L-21.89,50.14 L-32,45.43 L-18.5,22.04 Z" fill="#1E6B47"/><path d="M-18.5,22.04 L-32,45.43 L-41.14,39.03 L-23.78,18.34 Z" fill="#2E8E5F"/><path d="M-23.78,18.34 L-41.14,39.03 L-49.03,31.14 L-28.34,13.78 Z" fill="#1E6B47"/><path d="M-28.34,13.78 L-49.03,31.14 L-55.43,22 L-32.04,8.5 Z" fill="#2E8E5F"/><path d="M-32.04,8.5 L-55.43,22 L-60.14,11.89 L-34.77,2.65 Z" fill="#1E6B47"/><path d="M-34.77,2.65 L-60.14,11.89 L-63.03,1.11 L-36.44,-3.58 Z" fill="#2E8E5F"/><path d="M-36.44,-3.58 L-63.03,1.11 L-64,-10 L-37,-10 Z" fill="#1E6B47"/><path d="M-37,-10 L-64,-10 L-63.03,-21.11 L-36.44,-16.42 Z" fill="#2E8E5F"/><path d="M-36.44,-16.42 L-63.03,-21.11 L-60.14,-31.89 L-34.77,-22.65 Z" fill="#1E6B47"/><path d="M-34.77,-22.65 L-60.14,-31.89 L-55.43,-42 L-32.04,-28.5 Z" fill="#2E8E5F"/><path d="M-32.04,-28.5 L-55.43,-42 L-49.03,-51.14 L-28.34,-33.78 Z" fill="#1E6B47"/><path d="M-28.34,-33.78 L-49.03,-51.14 L-41.14,-59.03 L-23.78,-38.34 Z" fill="#2E8E5F"/><path d="M-23.78,-38.34 L-41.14,-59.03 L-32,-65.43 L-18.5,-42.04 Z" fill="#1E6B47"/><path d="M-18.5,-42.04 L-32,-65.43 L-21.89,-70.14 L-12.65,-44.77 Z" fill="#2E8E5F"/><path d="M-12.65,-44.77 L-21.89,-70.14 L-11.11,-73.03 L-6.42,-46.44 Z" fill="#1E6B47"/><path d="M-6.42,-46.44 L-11.11,-73.03 L0,-74 L0,-47 Z" fill="#2E8E5F"/><path d="M0,-47 L0,-74 L11.11,-73.03 L6.42,-46.44 Z" fill="#1E6B47"/><path d="M6.42,-46.44 L11.11,-73.03 L21.89,-70.14 L12.65,-44.77 Z" fill="#2E8E5F"/><path d="M12.65,-44.77 L21.89,-70.14 L32,-65.43 L18.5,-42.04 Z" fill="#1E6B47"/><path d="M18.5,-42.04 L32,-65.43 L41.14,-59.03 L23.78,-38.34 Z" fill="#2E8E5F"/><path d="M23.78,-38.34 L41.14,-59.03 L49.03,-51.14 L28.34,-33.78 Z" fill="#1E6B47"/><path d="M28.34,-33.78 L49.03,-51.14 L55.43,-42 L32.04,-28.5 Z" fill="#2E8E5F"/><path d="M32.04,-28.5 L55.43,-42 L60.14,-31.89 L34.77,-22.65 Z" fill="#1E6B47"/><path d="M34.77,-22.65 L60.14,-31.89 L63.03,-21.11 L36.44,-16.42 Z" fill="#2E8E5F"/><path d="M36.44,-16.42 L63.03,-21.11 L64,-10 L37,-10 Z" fill="#1E6B47"/>
+      <circle cy="-10" r="64" fill="none" stroke="#14452E" stroke-width="1.5"/>
+      <circle cy="-10" r="38" fill="#141518" stroke="#E9D9A6" stroke-width="3"/>
+      <path d="M-3,-28 L3,-22 C13,-20 20,-8 20,6 L20,24 L-14,24 C-14,14 -9,8 -3,4 C-9,4 -15,2 -19,-3 L-21,-9 C-19,-13 -13,-13 -9,-11 C-7,-17 -5,-22 -3,-28 Z" transform="translate(0,-10)" fill="#2A2D35"/>
+      <g clip-path="url(#c-ou-13)"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-70" width="800" height="120" fill="url(#g-mirror)"/></g></g></g>
+      <path d="M-3,-28 L3,-22 C13,-20 20,-8 20,6 L20,24 L-14,24 C-14,14 -9,8 -3,4 C-9,4 -15,2 -19,-3 L-21,-9 C-19,-13 -13,-13 -9,-11 C-7,-17 -5,-22 -3,-28 Z" transform="translate(0,-10)" fill="none" stroke="#E9D9A6" stroke-width="1.2"/>
+      <circle cx="-2" cy="-22" r="1.7" fill="#141518"/>
+      <g transform="translate(0,47)"><path d="M-45,-10 H45 L50,-5 V5 L45,10 H-45 L-50,5 V-5 Z" fill="#141518" stroke="#E9D9A6" stroke-width="1.5"/><text class="t-mi" font-size="9.5" letter-spacing="1" fill="#E9D9A6">OUTSIDER</text></g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Outsider</div><div class="meta"><code>outsider</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="11" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="7" r="3.4" fill="none" stroke="currentColor" stroke-width="1"/></svg>Pari</span></div><p class="desc">Cocarde de course verte, le cheval noir en miroir.</p></td>
+      <td class="c-rule"><p class="rule">+0,5 multi si ce film, tiré Common ou Uncommon, entre dans le Top 20.</p></td>
+      <td class="c-fx"><div class="fx-name">Miroir</div><div class="fx-desc">Seule la silhouette reflète, en arc-en-ciel.</div><div class="fx-code"><code>mirror</code></div></td>
+      <td class="c-drop"><div class="pct">0,30&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:23.08%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>67</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.3">27&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#4E8EFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="passeport"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker VOSTF" style="--d:-1.62s"><defs><clipPath id="c-vo-14"><path d="M-108,-30 H108 L118,-20 V20 L108,30 H-108 L-118,20 V-20 Z"/></clipPath></defs>
+      <path d="M-108,-30 H108 L118,-20 V20 L108,30 H-108 L-118,20 V-20 Z" fill="#0B0C10"/>
+      <g class="gl-c"><text class="t-mi" font-size="21" letter-spacing="3" y="-9" fill="#00F5D4">VOSTF</text></g>
+      <g class="gl-m"><text class="t-mi" font-size="21" letter-spacing="3" y="-9" fill="#FF006E">VOSTF</text></g>
+      <text class="t-mi" font-size="21" letter-spacing="3" y="-9" fill="#F2EEE2">VOSTF</text>
+      <text class="t-dm" font-weight="700" font-style="italic" font-size="11.5" y="15" fill="#FFF27A" stroke="#0B0C10" stroke-width="3" paint-order="stroke">— Et toi, tu viens d'où ?</text>
+      <g class="gl-slice" clip-path="url(#c-vo-14)"><rect x="-120" y="-2" width="240" height="6" fill="#00F5D4" opacity=".35"/></g>
+      <rect x="-120" y="-32" width="240" height="64" fill="url(#p-scan)" clip-path="url(#c-vo-14)"/>
+      <path d="M-108,-30 H108 L118,-20 V20 L108,30 H-108 L-118,20 V-20 Z" fill="none" stroke="#F2EEE2" stroke-width="2.5"/></svg></div></div></td>
+      <td class="c-name"><div class="nm">VOSTF</div><div class="meta"><code>passeport</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M3,3.5 H19 L21,5.5 V8.5 L19,10.5 H3 L1,8.5 V5.5 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Surcharge</span></div><p class="desc">Bas d'écran noir et sous-titre jaune ; le titre décroche comme une piste désynchronisée.</p></td>
+      <td class="c-rule"><p class="rule">Ce film compte aussi pour un pays absent du reste de l'affiche.</p><div class="syn"><span class="syn-chip">Tour du Monde<b>+0,8</b></span></div></td>
+      <td class="c-fx"><div class="fx-name">Glitch</div><div class="fx-desc">Décalage RVB et lignes de balayage.</div><div class="fx-code"><code>glitch</code><span class="st st-fx">Animation à créer</span></div></td>
+      <td class="c-drop"><div class="pct">0,26&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:20%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>77</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.26">24&#8239;%</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#B27AFF"><th colspan="7" scope="rowgroup"><span class="tier-dot"></span>Epic<span class="tier-meta">4 stickers · 0,54&#8239;% par carte</span></th></tr><tr class="s-row" style="--tc:#B27AFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="immunite_cut"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Laissez-passer" style="--d:-2.45s"><defs><mask id="m-lp-15" maskUnits="userSpaceOnUse" x="-130" y="-100" width="260" height="200"><rect x="-104" y="-68" width="208" height="136" rx="10" fill="#fff"/><rect x="-96" y="-51.5" width="7" height="7" rx="1.5" fill="#000"/><rect x="89" y="-51.5" width="7" height="7" rx="1.5" fill="#000"/><rect x="-96" y="-37.8" width="7" height="7" rx="1.5" fill="#000"/><rect x="89" y="-37.8" width="7" height="7" rx="1.5" fill="#000"/><rect x="-96" y="-24.1" width="7" height="7" rx="1.5" fill="#000"/><rect x="89" y="-24.1" width="7" height="7" rx="1.5" fill="#000"/><rect x="-96" y="-10.4" width="7" height="7" rx="1.5" fill="#000"/><rect x="89" y="-10.4" width="7" height="7" rx="1.5" fill="#000"/><rect x="-96" y="3.3" width="7" height="7" rx="1.5" fill="#000"/><rect x="89" y="3.3" width="7" height="7" rx="1.5" fill="#000"/><rect x="-96" y="17" width="7" height="7" rx="1.5" fill="#000"/><rect x="89" y="17" width="7" height="7" rx="1.5" fill="#000"/><rect x="-96" y="30.7" width="7" height="7" rx="1.5" fill="#000"/><rect x="89" y="30.7" width="7" height="7" rx="1.5" fill="#000"/><rect x="-96" y="44.4" width="7" height="7" rx="1.5" fill="#000"/><rect x="89" y="44.4" width="7" height="7" rx="1.5" fill="#000"/><rect x="-20" y="-60" width="40" height="9" rx="4.5" fill="#000"/></mask>
+        <clipPath id="c-lp-15"><rect x="-104" y="-68" width="208" height="136" rx="10"/></clipPath><clipPath id="c-lps-15"><circle cx="58" cy="36" r="15"/></clipPath></defs>
+      <g mask="url(#m-lp-15)">
+        <rect x="-104" y="-68" width="208" height="136" rx="10" fill="url(#g-silver)"/>
+        <g clip-path="url(#c-lp-15)" style="mix-blend-mode:multiply" opacity="0.55"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-160" width="800" height="320" fill="url(#g-rainbow)"/></g></g></g>
+        <rect x="-82" y="-44" width="164" height="22" fill="#141518"/>
+        <text class="t-mi" font-size="10" letter-spacing=".6" y="-33" fill="#E8ECF2">LAISSEZ-PASSER</text>
+        <text class="t-bb" font-size="40" letter-spacing="2" x="-22" y="3" fill="#1B2230">ACCÈS</text>
+        <text class="t-dm" font-weight="700" font-size="8.5" letter-spacing="2.4" x="-22" y="29" fill="#1B2230">TOUTES SALLES</text>
+        <text class="t-dm" font-weight="700" font-size="8.5" letter-spacing="2.4" x="-22" y="43" fill="#1B2230">TOUTES SÉANCES</text>
+        <circle cx="58" cy="36" r="15" fill="url(#g-silver)"/>
+        <g clip-path="url(#c-lps-15)" style="mix-blend-mode:normal" opacity="1"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-160" width="800" height="320" fill="url(#g-rainbow)"/></g></g></g>
+        <circle cx="58" cy="36" r="9" fill="none" stroke="#FFFFFF" stroke-width="1" opacity=".75"/>
+        <path d="M58,30 L58,30 L59.47,33.98 L63.71,34.15 L60.38,36.77 L61.53,40.85 L58,38.5 L54.47,40.85 L55.62,36.77 L52.29,34.15 L56.53,33.98 Z" fill="#FFFFFF" opacity=".9"/>
+        <g clip-path="url(#c-lp-15)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity="0.6" transform="skewX(-20)"/></g></g>
+      </g>
+      <circle cx="58" cy="36" r="15" fill="none" stroke="#4B5260" stroke-width="1.2"/>
+      <rect x="-104" y="-68" width="208" height="136" rx="10" fill="none" stroke="#4B5260" stroke-width="2"/></svg></div></div></td>
+      <td class="c-name"><div class="nm">Laissez-passer</div><div class="meta"><code>immunite_cut</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="1" y="1.5" width="20" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="15" y1="3" x2="15" y2="11" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1.4 1.6"/></svg>Acquis</span></div><p class="desc">Badge argent percé pour le cordon, perforations de pellicule et sceau holographique.</p></td>
+      <td class="c-rule"><p class="rule">+0,3 multi à l'affiche. Hors du Top 20, ce film marque quand même +50 jetons.</p></td>
+      <td class="c-fx"><div class="fx-name">Irisé</div><div class="fx-desc">L'arc-en-ciel glisse selon l'inclinaison.</div><div class="fx-code"><code>holo</code></div></td>
+      <td class="c-drop"><div class="pct">0,17&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:13.08%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>118</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.17">16&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#B27AFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="marquee_cameo"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Caméo" style="--d:-3.28s"><path d="M-108,-46 H108 L120,-34 V34 L108,46 H-108 L-120,34 V-34 Z" fill="#1E1712"/>
+      <path d="M-104,-40 H104 L114,-30 V30 L104,40 H-104 L-114,30 V-30 Z" fill="none" stroke="#C9A24A" stroke-width="1.5"/>
+      <g fill="#5A4A28"><circle cx="-102" cy="-35" r="3.6"/><circle cx="-102" cy="35" r="3.6"/><circle cx="-89.25" cy="-35" r="3.6"/><circle cx="-89.25" cy="35" r="3.6"/><circle cx="-76.5" cy="-35" r="3.6"/><circle cx="-76.5" cy="35" r="3.6"/><circle cx="-63.75" cy="-35" r="3.6"/><circle cx="-63.75" cy="35" r="3.6"/><circle cx="-51" cy="-35" r="3.6"/><circle cx="-51" cy="35" r="3.6"/><circle cx="-38.25" cy="-35" r="3.6"/><circle cx="-38.25" cy="35" r="3.6"/><circle cx="-25.5" cy="-35" r="3.6"/><circle cx="-25.5" cy="35" r="3.6"/><circle cx="-12.75" cy="-35" r="3.6"/><circle cx="-12.75" cy="35" r="3.6"/><circle cx="0" cy="-35" r="3.6"/><circle cx="0" cy="35" r="3.6"/><circle cx="12.75" cy="-35" r="3.6"/><circle cx="12.75" cy="35" r="3.6"/><circle cx="25.5" cy="-35" r="3.6"/><circle cx="25.5" cy="35" r="3.6"/><circle cx="38.25" cy="-35" r="3.6"/><circle cx="38.25" cy="35" r="3.6"/><circle cx="51" cy="-35" r="3.6"/><circle cx="51" cy="35" r="3.6"/><circle cx="63.75" cy="-35" r="3.6"/><circle cx="63.75" cy="35" r="3.6"/><circle cx="76.5" cy="-35" r="3.6"/><circle cx="76.5" cy="35" r="3.6"/><circle cx="89.25" cy="-35" r="3.6"/><circle cx="89.25" cy="35" r="3.6"/><circle cx="102" cy="-35" r="3.6"/><circle cx="102" cy="35" r="3.6"/></g>
+      <g fill="#FFE9A8" filter="url(#f-bulb)"><circle class="bl bl-a" cx="-102" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-102" cy="35" r="3.3"/><circle class="bl bl-b" cx="-89.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-89.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="-76.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-76.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="-63.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-63.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="-51" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-51" cy="35" r="3.3"/><circle class="bl bl-b" cx="-38.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-38.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="-25.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-25.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="-12.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-12.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="0" cy="-35" r="3.3"/><circle class="bl bl-a" cx="0" cy="35" r="3.3"/><circle class="bl bl-b" cx="12.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="12.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="25.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="25.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="38.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="38.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="51" cy="-35" r="3.3"/><circle class="bl bl-a" cx="51" cy="35" r="3.3"/><circle class="bl bl-b" cx="63.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="63.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="76.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="76.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="89.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="89.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="102" cy="-35" r="3.3"/><circle class="bl bl-a" cx="102" cy="35" r="3.3"/></g>
+      <text class="t-mi" font-size="8" letter-spacing="3" y="-20" fill="#FFE9A8">AVEC</text>
+      <rect x="-102" y="-12" width="204" height="30" rx="2" fill="url(#g-lightbox)"/>
+      <line x1="-102" y1="-9" x2="102" y2="-9" stroke="#CFC6AE" stroke-width="1"/><line x1="-102" y1="15" x2="102" y2="15" stroke="#CFC6AE" stroke-width="1"/>
+      <text class="t-bb" font-size="30" letter-spacing=".5" y="4" fill="#141518">OMAR SY</text>
+      <path d="M-108,-46 H108 L120,-34 V34 L108,46 H-108 L-120,34 V-34 Z" fill="none" stroke="#C9A24A" stroke-width="3"/></svg></div></div></td>
+      <td class="c-name"><div class="nm">Caméo</div><div class="meta"><code>marquee_cameo</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M3,3.5 H19 L21,5.5 V8.5 L19,10.5 H3 L1,8.5 V5.5 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Surcharge</span><span class="st st-param">Texte variable</span></div><p class="desc">Lettres de marquise sur caisson lumineux, ampoules en chenillard. Le nom change à chaque exemplaire.</p></td>
+      <td class="c-rule"><p class="rule">Ce film compte aussi <var>acteur</var> à son casting.</p><div class="syn"><span class="syn-chip">Cycle Acteur<b>+0,6</b></span></div></td>
+      <td class="c-fx"><div class="fx-name">Phosphorescent</div><div class="fx-desc">Brille dans le noir, la lueur pulse.</div><div class="fx-code"><code>phospho</code><span class="st st-fx">Animation à créer</span></div></td>
+      <td class="c-drop"><div class="pct">0,14&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:10.77%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>143</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.14">14&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#B27AFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="label_art_essai"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Art et Essai" style="--d:-4.11s"><defs><clipPath id="c-ae-17"><path d="M-104,-34 H104 L116,-22 V22 L104,34 H-104 L-116,22 V-22 Z"/></clipPath></defs>
+      <path d="M-104,-34 H104 L116,-22 V22 L104,34 H-104 L-116,22 V-22 Z" fill="#F3EEDF"/>
+      <path d="M-99,-26 H99 L108,-17 V17 L99,26 H-99 L-108,17 V-17 Z" fill="none" stroke="#1A1712" stroke-width="1.2"/>
+      <path d="M-97,-22 H97 L104,-15 V15 L97,22 H-97 L-104,15 V-15 Z" fill="none" stroke="#1A1712" stroke-width=".6"/>
+      <g class="lz-a"><text class="t-si" font-size="31" y="1" fill="#1A1712">Art et Essai</text></g>
+      <g class="lz-b"><g transform="translate(-52,-2) scale(.6)"><g fill="#8A5A2B">
+    <path d="M-26,-4 H14 L20,-10 L24,-22 L28,-23 L30,-30 L32,-23 L34,-24 L36,-16 L28,-12 L24,2 L18,8 H-26 Z"/>
+    <path d="M-26,-2 L-34,8 L-30,9 L-24,2 Z"/>
+    <rect x="-22" y="8" width="4" height="8"/><rect x="-14" y="8" width="4" height="8"/><rect x="6" y="8" width="4" height="8"/><rect x="13" y="8" width="4" height="8"/>
+    <rect x="-32" y="16" width="58" height="4"/>
+  </g>
+  <g fill="#1A1712"><circle cx="-26" cy="23" r="3.6"/><circle cx="-8" cy="23" r="3.6"/><circle cx="8" cy="23" r="3.6"/><circle cx="21" cy="23" r="3.6"/></g>
+  <circle cx="30" cy="-19" r="1.3" fill="#1A1712"/></g><text class="t-si" font-size="16" x="24" y="1" fill="#1A1712">Art et Essai</text></g>
+      <rect x="-120" y="-40" width="240" height="80" fill="url(#p-lenti)" clip-path="url(#c-ae-17)"/>
+      <g clip-path="url(#c-ae-17)" style="mix-blend-mode:multiply" opacity="0.22"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-160" width="800" height="320" fill="url(#g-rainbow)"/></g></g></g>
+      <path d="M-104,-34 H104 L116,-22 V22 L104,34 H-104 L-116,22 V-22 Z" fill="none" stroke="#1A1712" stroke-width="2.2"/></svg></div></div></td>
+      <td class="c-name"><div class="nm">Art et Essai</div><div class="meta"><code>label_art_essai</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M3,3.5 H19 L21,5.5 V8.5 L19,10.5 H3 L1,8.5 V5.5 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Surcharge</span></div><p class="desc">Bandeau crème en serif italique. En inclinant la case, un cheval de Troie apparaît.</p></td>
+      <td class="c-rule"><p class="rule">Ce film compte aussi comme petite sortie (moins de 300 copies).</p><div class="syn"><span class="syn-chip">Circuit Indé<b>+0,6</b></span></div></td>
+      <td class="c-fx"><div class="fx-name">Lenticulaire</div><div class="fx-desc">Deux images selon l'angle.</div><div class="fx-code"><code>lenticular</code><span class="st st-fx">Animation à créer</span></div></td>
+      <td class="c-drop"><div class="pct">0,12&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:9.23%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>167</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.12">12&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#B27AFF">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="llama"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Lama copieur" style="--d:-4.94s"><defs><clipPath id="c-ll-18"><path d="M-44.07,-58.42 L-35.88,-58.42 L-35.88,-41 L-29.72,-41 L-29.72,-58.42 L-21.52,-58.42 L-21.52,-8.2 Q-21.52,-5.13 -18.45,-5.13 L44.07,-5.13 Q52.27,-5.13 52.27,3.07 L52.27,11.27 L46.12,11.27 L46.12,3.07 L35.88,3.07 L35.88,58.42 L23.57,58.42 L23.57,29.72 L-21.52,29.72 L-21.52,58.42 L-33.82,58.42 L-33.82,29.72 Q-39.97,29.72 -39.97,23.57 L-39.97,-27.67 L-52.27,-27.67 L-52.27,-39.97 L-44.07,-39.97 Z" transform="translate(10,9)"/></clipPath>
+        <linearGradient id="g-velvet-18" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#C9B8FF" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+      <g transform="translate(-13,-11)">
+        <path d="M-44.07,-58.42 L-35.88,-58.42 L-35.88,-41 L-29.72,-41 L-29.72,-58.42 L-21.52,-58.42 L-21.52,-8.2 Q-21.52,-5.13 -18.45,-5.13 L44.07,-5.13 Q52.27,-5.13 52.27,3.07 L52.27,11.27 L46.12,11.27 L46.12,3.07 L35.88,3.07 L35.88,58.42 L23.57,58.42 L23.57,29.72 L-21.52,29.72 L-21.52,58.42 L-33.82,58.42 L-33.82,29.72 Q-39.97,29.72 -39.97,23.57 L-39.97,-27.67 L-52.27,-27.67 L-52.27,-39.97 L-44.07,-39.97 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M-44.07,-58.42 L-35.88,-58.42 L-35.88,-41 L-29.72,-41 L-29.72,-58.42 L-21.52,-58.42 L-21.52,-8.2 Q-21.52,-5.13 -18.45,-5.13 L44.07,-5.13 Q52.27,-5.13 52.27,3.07 L52.27,11.27 L46.12,11.27 L46.12,3.07 L35.88,3.07 L35.88,58.42 L23.57,58.42 L23.57,29.72 L-21.52,29.72 L-21.52,58.42 L-33.82,58.42 L-33.82,29.72 Q-39.97,29.72 -39.97,23.57 L-39.97,-27.67 L-52.27,-27.67 L-52.27,-39.97 L-44.07,-39.97 Z" fill="#4A4D57" filter="url(#f-flock)"/>
+      </g>
+      <g transform="translate(10,9)">
+        <path d="M-44.07,-58.42 L-35.88,-58.42 L-35.88,-41 L-29.72,-41 L-29.72,-58.42 L-21.52,-58.42 L-21.52,-8.2 Q-21.52,-5.13 -18.45,-5.13 L44.07,-5.13 Q52.27,-5.13 52.27,3.07 L52.27,11.27 L46.12,11.27 L46.12,3.07 L35.88,3.07 L35.88,58.42 L23.57,58.42 L23.57,29.72 L-21.52,29.72 L-21.52,58.42 L-33.82,58.42 L-33.82,29.72 Q-39.97,29.72 -39.97,23.57 L-39.97,-27.67 L-52.27,-27.67 L-52.27,-39.97 L-44.07,-39.97 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M-44.07,-58.42 L-35.88,-58.42 L-35.88,-41 L-29.72,-41 L-29.72,-58.42 L-21.52,-58.42 L-21.52,-8.2 Q-21.52,-5.13 -18.45,-5.13 L44.07,-5.13 Q52.27,-5.13 52.27,3.07 L52.27,11.27 L46.12,11.27 L46.12,3.07 L35.88,3.07 L35.88,58.42 L23.57,58.42 L23.57,29.72 L-21.52,29.72 L-21.52,58.42 L-33.82,58.42 L-33.82,29.72 Q-39.97,29.72 -39.97,23.57 L-39.97,-27.67 L-52.27,-27.67 L-52.27,-39.97 L-44.07,-39.97 Z" fill="#0D0E11" filter="url(#f-flock)"/>
+      </g>
+      <g clip-path="url(#c-ll-18)"><g class="fx-ptr"><g class="fx-holo"><rect x="-80" y="-70" width="120" height="160" fill="url(#g-velvet-18)" transform="skewX(-14)"/></g></g></g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Lama copieur</div><div class="meta"><code>llama</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="2" y="6" width="18" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2,5 L19,1.6 L19.6,4 L2.6,7.3 Z" fill="currentColor"/></svg>Joker</span></div><p class="desc">Le lama de la collection permanente, en velours noir, et sa copie carbone grise derrière lui.</p></td>
+      <td class="c-rule"><p class="rule">Copie sur ce film l'effet du meilleur sticker d'un autre film de ton affiche.</p><p class="rule-note">Meilleur : celui qui rapporte le plus ici, calculé au Tape Report. Ne copie ni un autre lama ni Carte blanche.</p></td>
+      <td class="c-fx"><div class="fx-name">Flocage velours</div><div class="fx-desc">Velours noir mat, un reflet doux suit le doigt.</div><div class="fx-code"><code>flock</code></div></td>
+      <td class="c-drop"><div class="pct">0,11&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:8.46%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>182</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.11">11&#8239;%</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#FFD43B"><th colspan="7" scope="rowgroup"><span class="tier-dot"></span>Legendary<span class="tier-meta">2 stickers · 0,15&#8239;% par carte</span></th></tr><tr class="s-row" style="--tc:#FFD43B">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="cyanotype_auteur"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Un film de…" style="--d:-0.77s"><defs><clipPath id="c-cy-19"><path d="M-108,-31.92 L-99,-32.02 L-90,-30.49 L-81,-30.81 L-72,-33.85 L-63,-30.26 L-54,-33.24 L-45,-29.33 L-36,-34.53 L-27,-34.66 L-18,-32.86 L-9,-30.46 L0,-31.99 L9,-34.68 L18,-30.48 L27,-31.77 L36,-29.08 L45,-29.72 L54,-34.19 L63,-33.71 L72,-30.05 L81,-30.56 L90,-30.86 L99,-34.04 L108,-29.97 L108,-24 L109.22,-16 L110.8,-8 L108.03,0 L109.03,8 L106.87,16 L106.97,24 L108,34.67 L99,33.48 L90,29.34 L81,32.17 L72,31.45 L63,34.88 L54,29.11 L45,30.91 L36,30.71 L27,29.31 L18,32.93 L9,30.17 L0,33.69 L-9,30.27 L-18,32.89 L-27,31.02 L-36,33.56 L-45,33.99 L-54,30.97 L-63,33.41 L-72,31.51 L-81,31.88 L-90,32.22 L-99,30.51 L-108,33.63 L-105.47,24 L-105.13,16 L-107.03,8 L-110.17,0 L-106.87,-8 L-108.68,-16 L-105.61,-24 Z"/></clipPath><clipPath id="c-cyn-19"><text class="t-si" font-size="22.19" x="28" y="8" textLength="150" lengthAdjust="spacingAndGlyphs">Justine Triet</text></clipPath>
+        <mask id="m-reel-19" maskUnits="userSpaceOnUse" x="-130" y="-100" width="260" height="200"><circle cx="-78" cy="0" r="22" fill="#fff"/><circle cx="-78" cy="-12" r="5.5" fill="#000"/><circle cx="-66.59" cy="-3.71" r="5.5" fill="#000"/><circle cx="-70.95" cy="9.71" r="5.5" fill="#000"/><circle cx="-85.05" cy="9.71" r="5.5" fill="#000"/><circle cx="-89.41" cy="-3.71" r="5.5" fill="#000"/><circle cx="-78" cy="0" r="3.5" fill="#000"/></mask></defs>
+      <path d="M-108,-42 H108 L120,-30 V30 L108,42 H-108 L-120,30 V-30 Z" fill="#EFE9DA"/>
+      <path d="M-108,-31.92 L-99,-32.02 L-90,-30.49 L-81,-30.81 L-72,-33.85 L-63,-30.26 L-54,-33.24 L-45,-29.33 L-36,-34.53 L-27,-34.66 L-18,-32.86 L-9,-30.46 L0,-31.99 L9,-34.68 L18,-30.48 L27,-31.77 L36,-29.08 L45,-29.72 L54,-34.19 L63,-33.71 L72,-30.05 L81,-30.56 L90,-30.86 L99,-34.04 L108,-29.97 L108,-24 L109.22,-16 L110.8,-8 L108.03,0 L109.03,8 L106.87,16 L106.97,24 L108,34.67 L99,33.48 L90,29.34 L81,32.17 L72,31.45 L63,34.88 L54,29.11 L45,30.91 L36,30.71 L27,29.31 L18,32.93 L9,30.17 L0,33.69 L-9,30.27 L-18,32.89 L-27,31.02 L-36,33.56 L-45,33.99 L-54,30.97 L-63,33.41 L-72,31.51 L-81,31.88 L-90,32.22 L-99,30.51 L-108,33.63 L-105.47,24 L-105.13,16 L-107.03,8 L-110.17,0 L-106.87,-8 L-108.68,-16 L-105.61,-24 Z" fill="url(#g-cyan)"/>
+      <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain)" clip-path="url(#c-cy-19)" opacity="0.4" style="mix-blend-mode:multiply"/>
+      <g mask="url(#m-reel-19)"><circle cx="-78" cy="0" r="22" fill="#FFFFFF" opacity=".82"/></g>
+      <path d="M-62,15 C-50,24 -46,30 -38,30" fill="none" stroke="#FFFFFF" stroke-width="5" opacity=".55"/>
+      <text class="t-dm" font-weight="700" font-size="8" letter-spacing="3.2" x="28" y="-15" fill="#E8F0FF">UN FILM DE</text>
+      <text class="t-si" font-size="22.19" x="28" y="8" textLength="150" lengthAdjust="spacingAndGlyphs" fill="url(#g-chrome)">Justine Triet</text>
+      <g clip-path="url(#c-cyn-19)" style="mix-blend-mode:multiply" opacity="0.7"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-160" width="800" height="320" fill="url(#g-rainbow)"/></g></g></g>
+      <g clip-path="url(#c-cyn-19)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity="0.9" transform="skewX(-20)"/></g></g>
+      <path d="M-108,-42 H108 L120,-30 V30 L108,42 H-108 L-120,30 V-30 Z" fill="none" stroke="#B9B09A" stroke-width="1.5"/></svg></div></div></td>
+      <td class="c-name"><div class="nm">Un film de…</div><div class="meta"><code>cyanotype_auteur</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M3,3.5 H19 L21,5.5 V8.5 L19,10.5 H3 L1,8.5 V5.5 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Surcharge</span><span class="st st-param">Texte variable</span></div><p class="desc">Tirage cyanotype au pinceau, photogramme de bobine, nom du réalisateur en argent.</p></td>
+      <td class="c-rule"><p class="rule">Ce film compte aussi comme réalisé par <var>réalisateur</var>.</p><div class="syn"><span class="syn-chip">Double Réal<b>+0,6</b></span></div></td>
+      <td class="c-fx"><div class="fx-name">Argent irisé</div><div class="fx-desc">Sur le nom seulement : argent miroir, reflets arc-en-ciel.</div><div class="fx-code"><code>chrome_holo</code></div></td>
+      <td class="c-drop"><div class="pct">0,09&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:6.92%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>223</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.09">9,0&#8239;%</b></td>
+    </tr><tr class="s-row" style="--tc:#FFD43B">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="copie_zero"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Copie zéro" style="--d:-1.6s"><defs><mask id="m-cz-20" maskUnits="userSpaceOnUse" x="-130" y="-100" width="260" height="200"><rect x="-120" y="-48" width="240" height="96" rx="3" fill="#fff"/><rect x="-112" y="-42" width="9" height="8" rx="1.6" fill="#000"/><rect x="-112" y="34" width="9" height="8" rx="1.6" fill="#000"/><rect x="-96" y="-42" width="9" height="8" rx="1.6" fill="#000"/><rect x="-96" y="34" width="9" height="8" rx="1.6" fill="#000"/><rect x="-80" y="-42" width="9" height="8" rx="1.6" fill="#000"/><rect x="-80" y="34" width="9" height="8" rx="1.6" fill="#000"/><rect x="-64" y="-42" width="9" height="8" rx="1.6" fill="#000"/><rect x="-64" y="34" width="9" height="8" rx="1.6" fill="#000"/><rect x="-48" y="-42" width="9" height="8" rx="1.6" fill="#000"/><rect x="-48" y="34" width="9" height="8" rx="1.6" fill="#000"/><rect x="-32" y="-42" width="9" height="8" rx="1.6" fill="#000"/><rect x="-32" y="34" width="9" height="8" rx="1.6" fill="#000"/><rect x="-16" y="-42" width="9" height="8" rx="1.6" fill="#000"/><rect x="-16" y="34" width="9" height="8" rx="1.6" fill="#000"/><rect x="0" y="-42" width="9" height="8" rx="1.6" fill="#000"/><rect x="0" y="34" width="9" height="8" rx="1.6" fill="#000"/><rect x="16" y="-42" width="9" height="8" rx="1.6" fill="#000"/><rect x="16" y="34" width="9" height="8" rx="1.6" fill="#000"/><rect x="32" y="-42" width="9" height="8" rx="1.6" fill="#000"/><rect x="32" y="34" width="9" height="8" rx="1.6" fill="#000"/><rect x="48" y="-42" width="9" height="8" rx="1.6" fill="#000"/><rect x="48" y="34" width="9" height="8" rx="1.6" fill="#000"/><rect x="64" y="-42" width="9" height="8" rx="1.6" fill="#000"/><rect x="64" y="34" width="9" height="8" rx="1.6" fill="#000"/><rect x="80" y="-42" width="9" height="8" rx="1.6" fill="#000"/><rect x="80" y="34" width="9" height="8" rx="1.6" fill="#000"/><rect x="96" y="-42" width="9" height="8" rx="1.6" fill="#000"/><rect x="96" y="34" width="9" height="8" rx="1.6" fill="#000"/></mask></defs>
+      <g transform="rotate(-4)">
+        <g mask="url(#m-cz-20)">
+          <rect x="-120" y="-48" width="240" height="96" rx="3" fill="url(#g-gold)"/>
+          <rect x="-102" y="-26" width="62" height="52" rx="3" fill="#2B1F08" stroke="#FFF1B8" stroke-width="1" stroke-opacity=".6"/><rect x="-31" y="-26" width="62" height="52" rx="3" fill="#2B1F08" stroke="#FFF1B8" stroke-width="1" stroke-opacity=".6"/><rect x="40" y="-26" width="62" height="52" rx="3" fill="#2B1F08" stroke="#FFF1B8" stroke-width="1" stroke-opacity=".6"/>
+          <g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity=".85" transform="skewX(-20)"/></g>
+        </g>
+        <rect x="-120" y="-48" width="240" height="96" rx="3" fill="none" stroke="#5E4209" stroke-width="1.5"/>
+        <text class="t-mi" font-size="9.5" x="-71" y="1" fill="url(#g-gold)">COPIE</text>
+        <path d="M0,-17 L0,-17 L4.11,-5.66 L16.17,-5.25 L6.66,2.16 L9.99,13.75 L0,7 L-9.99,13.75 L-6.66,2.16 L-16.17,-5.25 L-4.11,-5.66 Z" fill="url(#g-gold)"/>
+        <text class="t-mi" font-size="9.5" x="71" y="1" fill="url(#g-gold)">ZÉRO</text>
+      </g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Copie zéro</div><div class="meta"><code>copie_zero</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="1" y="1.5" width="20" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="15" y1="3" x2="15" y2="11" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1.4 1.6"/></svg>Acquis</span></div><p class="desc">Bande de pellicule à la feuille d'or : la première copie validée.</p></td>
+      <td class="c-rule"><p class="rule">×1,5 multi à l'affiche.</p></td>
+      <td class="c-fx"><div class="fx-name">Dorure à chaud</div><div class="fx-desc">Feuille d'or, reflet métallique.</div><div class="fx-code"><code>gold_foil</code></div></td>
+      <td class="c-drop"><div class="pct">0,06&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:4.62%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>334</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.06">6,1&#8239;%</b></td>
+    </tr></tbody><tbody><tr class="tier-row" style="--tc:#FF4D79"><th colspan="7" scope="rowgroup"><span class="tier-dot"></span>Mythic<span class="tier-meta">1 sticker · 0,01&#8239;% par carte</span></th></tr><tr class="s-row" style="--tc:#FF4D79">
+      <td class="c-vis"><div class="vis"><div class="stk" data-id="carte_blanche"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Carte blanche" style="--d:-2.43s"><defs><clipPath id="c-cb-21"><rect x="-100" y="-10" width="200" height="76" rx="6"/></clipPath>
+        <clipPath id="c-cbt-21"><rect x="-100" y="-46" width="200" height="20" rx="3"/></clipPath><clipPath id="c-cbl-21"><rect x="-100" y="-24" width="200" height="14" rx="3"/></clipPath></defs>
+      <g transform="translate(0,2) rotate(-3)">
+        <rect x="-100" y="-10" width="200" height="76" rx="6" fill="url(#g-pearl)"/>
+        <g clip-path="url(#c-cb-21)" style="mix-blend-mode:multiply" opacity="0.9"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-160" width="800" height="320" fill="url(#g-rainbow)"/></g></g></g>
+        <g class="tw tw-a" clip-path="url(#c-cb-21)"><circle cx="-77.63" cy="-0.11" r="0.86" fill="#FFFFFF"/><circle cx="-41.7" cy="11.88" r="1.4" fill="#FFFFFF"/><circle cx="57.86" cy="47.13" r="1.27" fill="#FF9EBB"/><circle cx="-43.47" cy="45.83" r="1.05" fill="#9ED8FF"/><circle cx="33.76" cy="-4.56" r="1.64" fill="#9CFFCE"/><circle cx="-3.33" cy="34.58" r="1.97" fill="#FF9EBB"/><circle cx="26.03" cy="28.38" r="1.69" fill="#FF9EBB"/><circle cx="61.9" cy="-4.42" r="1.33" fill="#FFFFFF"/><circle cx="57.49" cy="-3.65" r="1.74" fill="#FFFFFF"/><circle cx="46.6" cy="11.24" r="1.9" fill="#FFE885"/><circle cx="69.45" cy="18.34" r="1.31" fill="#FFFFFF"/><circle cx="49.93" cy="16.81" r="1.52" fill="#9ED8FF"/><circle cx="-42.66" cy="34.03" r="1.04" fill="#9CFFCE"/><circle cx="57.5" cy="34.54" r="1.13" fill="#FFE885"/><circle cx="-45.65" cy="5.97" r="0.84" fill="#FF9EBB"/><circle cx="-29.03" cy="38.08" r="0.7" fill="#FFE885"/><circle cx="19.03" cy="24.17" r="1.28" fill="#9ED8FF"/><circle cx="-14.31" cy="59.09" r="1.18" fill="#9ED8FF"/><circle cx="-45.07" cy="40.85" r="1.15" fill="#FFE885"/><circle cx="-27.68" cy="60.22" r="1.23" fill="#FFFFFF"/><circle cx="70.22" cy="51.45" r="1.16" fill="#FFE885"/><circle cx="-25.55" cy="50.19" r="1.52" fill="#FFE885"/><circle cx="73.33" cy="41.94" r="1.03" fill="#FFFFFF"/><circle cx="94.23" cy="33.18" r="0.91" fill="#FFFFFF"/><circle cx="44.52" cy="42.3" r="1.15" fill="#9ED8FF"/><circle cx="-42.02" cy="-3.44" r="1.6" fill="#FF9EBB"/><circle cx="27.6" cy="14.33" r="2.03" fill="#FFFFFF"/><circle cx="65.86" cy="4.69" r="2.03" fill="#9ED8FF"/><circle cx="-30.54" cy="49.65" r="1.23" fill="#FF9EBB"/><circle cx="33.44" cy="59.14" r="1.46" fill="#9CFFCE"/><path d="M-80,1 L-78.6,4.6 L-75,6 L-78.6,7.4 L-80,11 L-81.4,7.4 L-85,6 L-81.4,4.6 Z" fill="#FFFFFF"/><path d="M70,52 L71.12,54.88 L74,56 L71.12,57.12 L70,60 L68.88,57.12 L66,56 L68.88,54.88 Z" fill="#FFFFFF"/></g>
+        <g class="tw tw-b" clip-path="url(#c-cb-21)"><circle cx="14.51" cy="49.6" r="2.02" fill="#9CFFCE"/><circle cx="-55.82" cy="44.92" r="1.76" fill="#FFE885"/><circle cx="-71.63" cy="14.24" r="0.84" fill="#FFFFFF"/><circle cx="2.67" cy="41.32" r="0.84" fill="#FFFFFF"/><circle cx="-46.07" cy="3.78" r="0.74" fill="#FFFFFF"/><circle cx="-28.27" cy="-0.81" r="1.77" fill="#FFE885"/><circle cx="33.24" cy="5.61" r="1.31" fill="#FFFFFF"/><circle cx="-13.42" cy="3.89" r="1.89" fill="#9CFFCE"/><circle cx="41.62" cy="37.93" r="1.41" fill="#FFFFFF"/><circle cx="81.1" cy="45.9" r="1.27" fill="#FFFFFF"/><circle cx="93.36" cy="60.92" r="1.99" fill="#FFFFFF"/><circle cx="43.38" cy="36.07" r="1.22" fill="#FF9EBB"/><circle cx="43.3" cy="-5.88" r="0.97" fill="#FFFFFF"/><circle cx="3.4" cy="-4.85" r="1.77" fill="#9CFFCE"/><circle cx="-87.54" cy="44.09" r="1.1" fill="#FFE885"/><circle cx="24.63" cy="9.59" r="1.09" fill="#FFFFFF"/><circle cx="85.66" cy="50.27" r="1.53" fill="#9ED8FF"/><circle cx="43.66" cy="21.52" r="0.83" fill="#FFFFFF"/><circle cx="-62.83" cy="25.18" r="0.96" fill="#FF9EBB"/><circle cx="-34.17" cy="-2.92" r="0.82" fill="#FF9EBB"/><circle cx="68.31" cy="52.82" r="1.23" fill="#FFFFFF"/><circle cx="-83.15" cy="-3.13" r="1.09" fill="#9ED8FF"/><circle cx="93.08" cy="21.24" r="1.6" fill="#FFE885"/><circle cx="74.42" cy="12.8" r="1.61" fill="#9CFFCE"/><circle cx="35.8" cy="5.55" r="1.79" fill="#FFE885"/><circle cx="79.88" cy="47.05" r="1.06" fill="#9CFFCE"/><circle cx="-35.29" cy="8.98" r="1.33" fill="#FFFFFF"/><circle cx="-50.2" cy="25.38" r="1.57" fill="#FFFFFF"/><circle cx="-26.38" cy="14.33" r="0.73" fill="#FF9EBB"/><circle cx="-8.39" cy="20.65" r="1.37" fill="#FF9EBB"/><path d="M88,2 L89.68,6.32 L94,8 L89.68,9.68 L88,14 L86.32,9.68 L82,8 L86.32,6.32 Z" fill="#FFFFFF"/><path d="M-30,54 L-28.88,56.88 L-26,58 L-28.88,59.12 L-30,62 L-31.12,59.12 L-34,58 L-31.12,56.88 Z" fill="#FFFFFF"/></g>
+        <g class="tw tw-c" clip-path="url(#c-cb-21)"><circle cx="-78.14" cy="33.02" r="0.97" fill="#FFFFFF"/><circle cx="-67.37" cy="10.93" r="0.95" fill="#FFFFFF"/><circle cx="-43.9" cy="21.05" r="1.5" fill="#FFFFFF"/><circle cx="-75.91" cy="22.73" r="1.1" fill="#9ED8FF"/><circle cx="-52.11" cy="55.68" r="2.06" fill="#9ED8FF"/><circle cx="78.52" cy="-3.22" r="0.81" fill="#FFE885"/><circle cx="-80.51" cy="31.58" r="0.7" fill="#9CFFCE"/><circle cx="8.87" cy="58.54" r="1.72" fill="#9ED8FF"/><circle cx="23.94" cy="1.26" r="1.48" fill="#9CFFCE"/><circle cx="45.15" cy="28.84" r="1.74" fill="#FFFFFF"/><circle cx="28.63" cy="41.61" r="1.07" fill="#9ED8FF"/><circle cx="-19.95" cy="40.44" r="1.92" fill="#9CFFCE"/><circle cx="-85.04" cy="22.67" r="1.14" fill="#FFFFFF"/><circle cx="82.57" cy="37.04" r="1.12" fill="#FFFFFF"/><circle cx="57.94" cy="26.65" r="1.47" fill="#FFFFFF"/><circle cx="-36.36" cy="58.31" r="0.92" fill="#FFE885"/><circle cx="25.83" cy="57.21" r="1.94" fill="#FFE885"/><circle cx="93.76" cy="19.39" r="1.2" fill="#FF9EBB"/><circle cx="31.76" cy="58.97" r="0.79" fill="#FFFFFF"/><circle cx="20.61" cy="4.46" r="1.74" fill="#FFFFFF"/><circle cx="45.37" cy="43.29" r="1.6" fill="#FF9EBB"/><circle cx="6.66" cy="54.7" r="1.41" fill="#FFFFFF"/><circle cx="20.39" cy="48.31" r="1.3" fill="#FFE885"/><circle cx="-57.16" cy="-5.6" r="2.07" fill="#FFFFFF"/><circle cx="86.32" cy="1.21" r="0.83" fill="#FFFFFF"/><circle cx="-45.88" cy="43.37" r="1.69" fill="#9ED8FF"/><circle cx="-63.97" cy="26.71" r="0.93" fill="#FFFFFF"/><circle cx="9.17" cy="39.59" r="1.84" fill="#FFFFFF"/><circle cx="-94.62" cy="45.9" r="1.17" fill="#9ED8FF"/><circle cx="69.96" cy="60.09" r="1.74" fill="#FFFFFF"/><path d="M10,36 L11.12,38.88 L14,40 L11.12,41.12 L10,44 L8.88,41.12 L6,40 L8.88,38.88 Z" fill="#FFFFFF"/><path d="M-92,40 L-90.88,42.88 L-88,44 L-90.88,45.12 L-92,48 L-93.12,45.12 L-96,44 L-93.12,42.88 Z" fill="#FFFFFF"/></g>
+        <g clip-path="url(#c-cb-21)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity="0.6" transform="skewX(-20)"/></g></g>
+        <rect x="-100" y="-10" width="200" height="76" rx="6" fill="none" stroke="#2A2D35" stroke-width="2"/>
+        <text class="t-mi" font-size="12" y="6" fill="#2A2D35">CARTE BLANCHE</text>
+        <text class="t-dm ta-s" font-weight="700" font-size="7.5" letter-spacing="1.2" x="-90" y="28" fill="#6B6E76">RÉAL.</text><line x1="-60" y1="32" x2="-6" y2="32" stroke="#9AA0AA" stroke-width="1.2"/><text class="t-dm ta-s" font-weight="700" font-size="7.5" letter-spacing="1.2" x="6" y="28" fill="#6B6E76">PROD.</text><line x1="36" y1="32" x2="90" y2="32" stroke="#9AA0AA" stroke-width="1.2"/>
+        <text class="t-dm ta-s" font-weight="700" font-size="7.5" letter-spacing="1.2" x="-90" y="50" fill="#6B6E76">SCÈNE</text><line x1="-60" y1="54" x2="-6" y2="54" stroke="#9AA0AA" stroke-width="1.2"/><text class="t-dm ta-s" font-weight="700" font-size="7.5" letter-spacing="1.2" x="6" y="50" fill="#6B6E76">PRISE</text><line x1="36" y1="54" x2="90" y2="54" stroke="#9AA0AA" stroke-width="1.2"/>
+        <rect x="-100" y="-24" width="200" height="14" rx="3" fill="#141518"/><g clip-path="url(#c-cbl-21)"><path d="M-96,-10 L-84,-24 L-72,-24 L-84,-10 Z" fill="url(#g-clap)"/><path d="M-71,-10 L-59,-24 L-47,-24 L-59,-10 Z" fill="url(#g-clap)"/><path d="M-46,-10 L-34,-24 L-22,-24 L-34,-10 Z" fill="url(#g-clap)"/><path d="M-21,-10 L-9,-24 L3,-24 L-9,-10 Z" fill="url(#g-clap)"/><path d="M4,-10 L16,-24 L28,-24 L16,-10 Z" fill="url(#g-clap)"/><path d="M29,-10 L41,-24 L53,-24 L41,-10 Z" fill="url(#g-clap)"/><path d="M54,-10 L66,-24 L78,-24 L66,-10 Z" fill="url(#g-clap)"/><path d="M79,-10 L91,-24 L103,-24 L91,-10 Z" fill="url(#g-clap)"/></g>
+        <g transform="rotate(-7 -100 -26)"><rect x="-100" y="-46" width="200" height="20" rx="3" fill="#141518"/><g clip-path="url(#c-cbt-21)"><path d="M-96,-26 L-84,-46 L-72,-46 L-84,-26 Z" fill="url(#g-clap)"/><path d="M-71,-26 L-59,-46 L-47,-46 L-59,-26 Z" fill="url(#g-clap)"/><path d="M-46,-26 L-34,-46 L-22,-46 L-34,-26 Z" fill="url(#g-clap)"/><path d="M-21,-26 L-9,-46 L3,-46 L-9,-26 Z" fill="url(#g-clap)"/><path d="M4,-26 L16,-46 L28,-46 L16,-26 Z" fill="url(#g-clap)"/><path d="M29,-26 L41,-46 L53,-46 L41,-26 Z" fill="url(#g-clap)"/><path d="M54,-26 L66,-46 L78,-46 L66,-26 Z" fill="url(#g-clap)"/><path d="M79,-26 L91,-46 L103,-46 L91,-26 Z" fill="url(#g-clap)"/></g></g>
+        <circle cx="-95" cy="-25" r="3.2" fill="#C9CED6" stroke="#141518" stroke-width="1.2"/>
+      </g></svg></div></div></td>
+      <td class="c-name"><div class="nm">Carte blanche</div><div class="meta"><code>carte_blanche</code><span class="fam"><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="2" y="6" width="18" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2,5 L19,1.6 L19.6,4 L2.6,7.3 Z" fill="currentColor"/></svg>Joker</span></div><p class="desc">Clap nacré, bandes holographiques, tous les champs laissés vides.</p></td>
+      <td class="c-rule"><p class="rule">Compte comme n'importe quel trait pour chaque synergie, et ×1,5 multi à l'affiche.</p><div class="syn"><span class="syn-chip">Toutes</span></div></td>
+      <td class="c-fx"><div class="fx-name">Holo pailleté</div><div class="fx-desc">Holographique et pailleté, scintille en continu.</div><div class="fx-code"><code>holo_glitter</code></div></td>
+      <td class="c-drop"><div class="pct">0,01&#8239;%</div><div class="bar" aria-hidden="true"><i style="width:0.77%"></i></div></td>
+      <td class="c-freq"><span class="freq-k">1 booster sur</span><b>2&#8239;000</b></td>
+      <td class="c-chance"><span class="freq-k">Au moins 1 par semaine</span><b class="ch" data-rate="0.01">1,0&#8239;%</b></td>
+    </tr></tbody>
+    </table>
+  </div>
+
+  <section aria-labelledby="ll-title">
+    <h2 id="ll-title">Le lama, deuxième Joker</h2>
+    <p class="sec-cap">Il revient de la collection permanente et rejoint Carte blanche dans la famille Joker. Pouvoir retenu le 2 décembre : Lama copieur, Epic, 0,11 % par carte. Il devient le 21e sticker ; son taux est pris sur la part Epic, la densité reste à 10 % par carte.</p>
+    <div class="ll">
+    <div class="ll-vis"><div class="vis"><div class="stk" data-id="llama"><svg viewBox="-130 -100 260 200" role="img" aria-label="Sticker Lama" style="--d:-3.24s"><defs><clipPath id="c-ll-28"><path d="M-44.07,-58.42 L-35.88,-58.42 L-35.88,-41 L-29.72,-41 L-29.72,-58.42 L-21.52,-58.42 L-21.52,-8.2 Q-21.52,-5.13 -18.45,-5.13 L44.07,-5.13 Q52.27,-5.13 52.27,3.07 L52.27,11.27 L46.12,11.27 L46.12,3.07 L35.88,3.07 L35.88,58.42 L23.57,58.42 L23.57,29.72 L-21.52,29.72 L-21.52,58.42 L-33.82,58.42 L-33.82,29.72 Q-39.97,29.72 -39.97,23.57 L-39.97,-27.67 L-52.27,-27.67 L-52.27,-39.97 L-44.07,-39.97 Z" transform="translate(10,9)"/></clipPath>
+        <linearGradient id="g-velvet-28" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#C9B8FF" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+      <g transform="translate(-13,-11)">
+        <path d="M-44.07,-58.42 L-35.88,-58.42 L-35.88,-41 L-29.72,-41 L-29.72,-58.42 L-21.52,-58.42 L-21.52,-8.2 Q-21.52,-5.13 -18.45,-5.13 L44.07,-5.13 Q52.27,-5.13 52.27,3.07 L52.27,11.27 L46.12,11.27 L46.12,3.07 L35.88,3.07 L35.88,58.42 L23.57,58.42 L23.57,29.72 L-21.52,29.72 L-21.52,58.42 L-33.82,58.42 L-33.82,29.72 Q-39.97,29.72 -39.97,23.57 L-39.97,-27.67 L-52.27,-27.67 L-52.27,-39.97 L-44.07,-39.97 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M-44.07,-58.42 L-35.88,-58.42 L-35.88,-41 L-29.72,-41 L-29.72,-58.42 L-21.52,-58.42 L-21.52,-8.2 Q-21.52,-5.13 -18.45,-5.13 L44.07,-5.13 Q52.27,-5.13 52.27,3.07 L52.27,11.27 L46.12,11.27 L46.12,3.07 L35.88,3.07 L35.88,58.42 L23.57,58.42 L23.57,29.72 L-21.52,29.72 L-21.52,58.42 L-33.82,58.42 L-33.82,29.72 Q-39.97,29.72 -39.97,23.57 L-39.97,-27.67 L-52.27,-27.67 L-52.27,-39.97 L-44.07,-39.97 Z" fill="#4A4D57" filter="url(#f-flock)"/>
+      </g>
+      <g transform="translate(10,9)">
+        <path d="M-44.07,-58.42 L-35.88,-58.42 L-35.88,-41 L-29.72,-41 L-29.72,-58.42 L-21.52,-58.42 L-21.52,-8.2 Q-21.52,-5.13 -18.45,-5.13 L44.07,-5.13 Q52.27,-5.13 52.27,3.07 L52.27,11.27 L46.12,11.27 L46.12,3.07 L35.88,3.07 L35.88,58.42 L23.57,58.42 L23.57,29.72 L-21.52,29.72 L-21.52,58.42 L-33.82,58.42 L-33.82,29.72 Q-39.97,29.72 -39.97,23.57 L-39.97,-27.67 L-52.27,-27.67 L-52.27,-39.97 L-44.07,-39.97 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M-44.07,-58.42 L-35.88,-58.42 L-35.88,-41 L-29.72,-41 L-29.72,-58.42 L-21.52,-58.42 L-21.52,-8.2 Q-21.52,-5.13 -18.45,-5.13 L44.07,-5.13 Q52.27,-5.13 52.27,3.07 L52.27,11.27 L46.12,11.27 L46.12,3.07 L35.88,3.07 L35.88,58.42 L23.57,58.42 L23.57,29.72 L-21.52,29.72 L-21.52,58.42 L-33.82,58.42 L-33.82,29.72 Q-39.97,29.72 -39.97,23.57 L-39.97,-27.67 L-52.27,-27.67 L-52.27,-39.97 L-44.07,-39.97 Z" fill="#0D0E11" filter="url(#f-flock)"/>
+      </g>
+      <g clip-path="url(#c-ll-28)"><g class="fx-ptr"><g class="fx-holo"><rect x="-80" y="-70" width="120" height="160" fill="url(#g-velvet-28)" transform="skewX(-14)"/></g></g></g></svg></div></div>
+      <p class="desc">La silhouette de la collection permanente, inchangée, passée en <b>flocage velours</b> noir (<code>flock</code>, déjà dans le shader) avec son contour blanc. Derrière lui, sa copie carbone en velours gris : le pouvoir se lit sans un mot. La découpe suit les deux silhouettes.</p></div>
+    <ol class="ll-opts"><li class="ll-opt is-reco" style="--tc:#B27AFF">
+        <div class="nm">Lama copieur<span class="st st-new">Retenu</span><span class="pill">Epic</span></div>
+        <p class="rule">Copie sur ce film l'effet du meilleur sticker d'un autre film de ton affiche.</p>
+        <p class="desc">Le joker de Balatro qui copie son voisin. Il double n'importe quel sticker, donc chaque reveal devient une piste de combo : un lama à côté d'une Copie zéro, c'est ×1,5 deux fois. Ne copie ni un autre lama ni Carte blanche.</p>
+      </li><li class="ll-opt is-off" style="--tc:#4E8EFF">
+        <div class="nm">L'intrus<span class="st st-off">Écarté</span><span class="pill">Rare</span></div>
+        <p class="rule">+0,6 multi si ce film ne partage ni genre ni pays avec les 4 autres films de ton affiche.</p>
+        <p class="desc">Le lama au milieu du troupeau de vaches. Il paie le film qui ne colle à rien, en tension avec les synergies. Se lit au lock.</p>
+      </li><li class="ll-opt is-off" style="--tc:#4E8EFF">
+        <div class="nm">Mascotte<span class="st st-off">Écarté</span><span class="pill">Rare</span></div>
+        <p class="rule">+0,1 multi par autre sticker posé sur ton affiche.</p>
+        <p class="desc">La mascotte du vidéoclub, collée partout. Elle grandit avec la collection de stickers : de +0,3 en début de partie à plus de +1 sur une affiche chargée.</p>
+      </li><li class="ll-opt is-off" style="--tc:#4E8EFF">
+        <div class="nm">Têtu<span class="st st-off">Écarté</span><span class="pill">Rare</span></div>
+        <p class="rule">+0,1 multi par semaine consécutive où ce film est sur ton affiche.</p>
+        <p class="desc">Un lama ne bouge pas. Il récompense la fidélité à un film, jusqu'à son archivage. Demande de compter les semaines alignées par exemplaire.</p>
+      </li></ol>
+  </div>
+  </section>
+
+  <section aria-labelledby="tpl-title">
+    <h2 id="tpl-title">Gabarits à texte variable</h2>
+    <p class="sec-cap">Le nom est pioché au tirage parmi les films du Top 20 actif et stocké sur l'exemplaire. Le visuel est un gabarit : seul le texte change.</p>
+    <div class="tpls"><div class="tpl">
+    <h3>Caméo <code>marquee_cameo</code></h3>
+    <ul class="tpl-row"><li><div class="vis vis-sm"><div class="stk" data-id="marquee_cameo"><svg viewBox="-130 -100 260 200" role="img" aria-label="Caméo OMAR SY" style="--d:-3.26s"><path d="M-108,-46 H108 L120,-34 V34 L108,46 H-108 L-120,34 V-34 Z" fill="#1E1712"/>
+      <path d="M-104,-40 H104 L114,-30 V30 L104,40 H-104 L-114,30 V-30 Z" fill="none" stroke="#C9A24A" stroke-width="1.5"/>
+      <g fill="#5A4A28"><circle cx="-102" cy="-35" r="3.6"/><circle cx="-102" cy="35" r="3.6"/><circle cx="-89.25" cy="-35" r="3.6"/><circle cx="-89.25" cy="35" r="3.6"/><circle cx="-76.5" cy="-35" r="3.6"/><circle cx="-76.5" cy="35" r="3.6"/><circle cx="-63.75" cy="-35" r="3.6"/><circle cx="-63.75" cy="35" r="3.6"/><circle cx="-51" cy="-35" r="3.6"/><circle cx="-51" cy="35" r="3.6"/><circle cx="-38.25" cy="-35" r="3.6"/><circle cx="-38.25" cy="35" r="3.6"/><circle cx="-25.5" cy="-35" r="3.6"/><circle cx="-25.5" cy="35" r="3.6"/><circle cx="-12.75" cy="-35" r="3.6"/><circle cx="-12.75" cy="35" r="3.6"/><circle cx="0" cy="-35" r="3.6"/><circle cx="0" cy="35" r="3.6"/><circle cx="12.75" cy="-35" r="3.6"/><circle cx="12.75" cy="35" r="3.6"/><circle cx="25.5" cy="-35" r="3.6"/><circle cx="25.5" cy="35" r="3.6"/><circle cx="38.25" cy="-35" r="3.6"/><circle cx="38.25" cy="35" r="3.6"/><circle cx="51" cy="-35" r="3.6"/><circle cx="51" cy="35" r="3.6"/><circle cx="63.75" cy="-35" r="3.6"/><circle cx="63.75" cy="35" r="3.6"/><circle cx="76.5" cy="-35" r="3.6"/><circle cx="76.5" cy="35" r="3.6"/><circle cx="89.25" cy="-35" r="3.6"/><circle cx="89.25" cy="35" r="3.6"/><circle cx="102" cy="-35" r="3.6"/><circle cx="102" cy="35" r="3.6"/></g>
+      <g fill="#FFE9A8" filter="url(#f-bulb)"><circle class="bl bl-a" cx="-102" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-102" cy="35" r="3.3"/><circle class="bl bl-b" cx="-89.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-89.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="-76.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-76.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="-63.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-63.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="-51" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-51" cy="35" r="3.3"/><circle class="bl bl-b" cx="-38.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-38.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="-25.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-25.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="-12.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-12.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="0" cy="-35" r="3.3"/><circle class="bl bl-a" cx="0" cy="35" r="3.3"/><circle class="bl bl-b" cx="12.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="12.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="25.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="25.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="38.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="38.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="51" cy="-35" r="3.3"/><circle class="bl bl-a" cx="51" cy="35" r="3.3"/><circle class="bl bl-b" cx="63.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="63.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="76.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="76.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="89.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="89.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="102" cy="-35" r="3.3"/><circle class="bl bl-a" cx="102" cy="35" r="3.3"/></g>
+      <text class="t-mi" font-size="8" letter-spacing="3" y="-20" fill="#FFE9A8">AVEC</text>
+      <rect x="-102" y="-12" width="204" height="30" rx="2" fill="url(#g-lightbox)"/>
+      <line x1="-102" y1="-9" x2="102" y2="-9" stroke="#CFC6AE" stroke-width="1"/><line x1="-102" y1="15" x2="102" y2="15" stroke="#CFC6AE" stroke-width="1"/>
+      <text class="t-bb" font-size="30" letter-spacing=".5" y="4" fill="#141518">OMAR SY</text>
+      <path d="M-108,-46 H108 L120,-34 V34 L108,46 H-108 L-120,34 V-34 Z" fill="none" stroke="#C9A24A" stroke-width="3"/></svg></div></div><span>OMAR SY</span></li><li><div class="vis vis-sm"><div class="stk" data-id="marquee_cameo"><svg viewBox="-130 -100 260 200" role="img" aria-label="Caméo LÉA SEYDOUX" style="--d:-4.09s"><path d="M-108,-46 H108 L120,-34 V34 L108,46 H-108 L-120,34 V-34 Z" fill="#1E1712"/>
+      <path d="M-104,-40 H104 L114,-30 V30 L104,40 H-104 L-114,30 V-30 Z" fill="none" stroke="#C9A24A" stroke-width="1.5"/>
+      <g fill="#5A4A28"><circle cx="-102" cy="-35" r="3.6"/><circle cx="-102" cy="35" r="3.6"/><circle cx="-89.25" cy="-35" r="3.6"/><circle cx="-89.25" cy="35" r="3.6"/><circle cx="-76.5" cy="-35" r="3.6"/><circle cx="-76.5" cy="35" r="3.6"/><circle cx="-63.75" cy="-35" r="3.6"/><circle cx="-63.75" cy="35" r="3.6"/><circle cx="-51" cy="-35" r="3.6"/><circle cx="-51" cy="35" r="3.6"/><circle cx="-38.25" cy="-35" r="3.6"/><circle cx="-38.25" cy="35" r="3.6"/><circle cx="-25.5" cy="-35" r="3.6"/><circle cx="-25.5" cy="35" r="3.6"/><circle cx="-12.75" cy="-35" r="3.6"/><circle cx="-12.75" cy="35" r="3.6"/><circle cx="0" cy="-35" r="3.6"/><circle cx="0" cy="35" r="3.6"/><circle cx="12.75" cy="-35" r="3.6"/><circle cx="12.75" cy="35" r="3.6"/><circle cx="25.5" cy="-35" r="3.6"/><circle cx="25.5" cy="35" r="3.6"/><circle cx="38.25" cy="-35" r="3.6"/><circle cx="38.25" cy="35" r="3.6"/><circle cx="51" cy="-35" r="3.6"/><circle cx="51" cy="35" r="3.6"/><circle cx="63.75" cy="-35" r="3.6"/><circle cx="63.75" cy="35" r="3.6"/><circle cx="76.5" cy="-35" r="3.6"/><circle cx="76.5" cy="35" r="3.6"/><circle cx="89.25" cy="-35" r="3.6"/><circle cx="89.25" cy="35" r="3.6"/><circle cx="102" cy="-35" r="3.6"/><circle cx="102" cy="35" r="3.6"/></g>
+      <g fill="#FFE9A8" filter="url(#f-bulb)"><circle class="bl bl-a" cx="-102" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-102" cy="35" r="3.3"/><circle class="bl bl-b" cx="-89.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-89.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="-76.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-76.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="-63.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-63.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="-51" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-51" cy="35" r="3.3"/><circle class="bl bl-b" cx="-38.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-38.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="-25.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-25.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="-12.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-12.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="0" cy="-35" r="3.3"/><circle class="bl bl-a" cx="0" cy="35" r="3.3"/><circle class="bl bl-b" cx="12.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="12.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="25.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="25.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="38.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="38.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="51" cy="-35" r="3.3"/><circle class="bl bl-a" cx="51" cy="35" r="3.3"/><circle class="bl bl-b" cx="63.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="63.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="76.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="76.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="89.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="89.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="102" cy="-35" r="3.3"/><circle class="bl bl-a" cx="102" cy="35" r="3.3"/></g>
+      <text class="t-mi" font-size="8" letter-spacing="3" y="-20" fill="#FFE9A8">AVEC</text>
+      <rect x="-102" y="-12" width="204" height="30" rx="2" fill="url(#g-lightbox)"/>
+      <line x1="-102" y1="-9" x2="102" y2="-9" stroke="#CFC6AE" stroke-width="1"/><line x1="-102" y1="15" x2="102" y2="15" stroke="#CFC6AE" stroke-width="1"/>
+      <text class="t-bb" font-size="30" letter-spacing=".5" y="4" fill="#141518">LÉA SEYDOUX</text>
+      <path d="M-108,-46 H108 L120,-34 V34 L108,46 H-108 L-120,34 V-34 Z" fill="none" stroke="#C9A24A" stroke-width="3"/></svg></div></div><span>LÉA SEYDOUX</span></li><li><div class="vis vis-sm"><div class="stk" data-id="marquee_cameo"><svg viewBox="-130 -100 260 200" role="img" aria-label="Caméo JEAN-PIERRE DARROUSSIN" style="--d:-4.92s"><path d="M-108,-46 H108 L120,-34 V34 L108,46 H-108 L-120,34 V-34 Z" fill="#1E1712"/>
+      <path d="M-104,-40 H104 L114,-30 V30 L104,40 H-104 L-114,30 V-30 Z" fill="none" stroke="#C9A24A" stroke-width="1.5"/>
+      <g fill="#5A4A28"><circle cx="-102" cy="-35" r="3.6"/><circle cx="-102" cy="35" r="3.6"/><circle cx="-89.25" cy="-35" r="3.6"/><circle cx="-89.25" cy="35" r="3.6"/><circle cx="-76.5" cy="-35" r="3.6"/><circle cx="-76.5" cy="35" r="3.6"/><circle cx="-63.75" cy="-35" r="3.6"/><circle cx="-63.75" cy="35" r="3.6"/><circle cx="-51" cy="-35" r="3.6"/><circle cx="-51" cy="35" r="3.6"/><circle cx="-38.25" cy="-35" r="3.6"/><circle cx="-38.25" cy="35" r="3.6"/><circle cx="-25.5" cy="-35" r="3.6"/><circle cx="-25.5" cy="35" r="3.6"/><circle cx="-12.75" cy="-35" r="3.6"/><circle cx="-12.75" cy="35" r="3.6"/><circle cx="0" cy="-35" r="3.6"/><circle cx="0" cy="35" r="3.6"/><circle cx="12.75" cy="-35" r="3.6"/><circle cx="12.75" cy="35" r="3.6"/><circle cx="25.5" cy="-35" r="3.6"/><circle cx="25.5" cy="35" r="3.6"/><circle cx="38.25" cy="-35" r="3.6"/><circle cx="38.25" cy="35" r="3.6"/><circle cx="51" cy="-35" r="3.6"/><circle cx="51" cy="35" r="3.6"/><circle cx="63.75" cy="-35" r="3.6"/><circle cx="63.75" cy="35" r="3.6"/><circle cx="76.5" cy="-35" r="3.6"/><circle cx="76.5" cy="35" r="3.6"/><circle cx="89.25" cy="-35" r="3.6"/><circle cx="89.25" cy="35" r="3.6"/><circle cx="102" cy="-35" r="3.6"/><circle cx="102" cy="35" r="3.6"/></g>
+      <g fill="#FFE9A8" filter="url(#f-bulb)"><circle class="bl bl-a" cx="-102" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-102" cy="35" r="3.3"/><circle class="bl bl-b" cx="-89.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-89.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="-76.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-76.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="-63.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-63.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="-51" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-51" cy="35" r="3.3"/><circle class="bl bl-b" cx="-38.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-38.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="-25.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-25.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="-12.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-12.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="0" cy="-35" r="3.3"/><circle class="bl bl-a" cx="0" cy="35" r="3.3"/><circle class="bl bl-b" cx="12.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="12.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="25.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="25.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="38.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="38.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="51" cy="-35" r="3.3"/><circle class="bl bl-a" cx="51" cy="35" r="3.3"/><circle class="bl bl-b" cx="63.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="63.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="76.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="76.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="89.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="89.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="102" cy="-35" r="3.3"/><circle class="bl bl-a" cx="102" cy="35" r="3.3"/></g>
+      <text class="t-mi" font-size="8" letter-spacing="3" y="-20" fill="#FFE9A8">AVEC</text>
+      <rect x="-102" y="-12" width="204" height="30" rx="2" fill="url(#g-lightbox)"/>
+      <line x1="-102" y1="-9" x2="102" y2="-9" stroke="#CFC6AE" stroke-width="1"/><line x1="-102" y1="15" x2="102" y2="15" stroke="#CFC6AE" stroke-width="1"/>
+      <text class="t-bb" font-size="22" letter-spacing=".5" y="4" fill="#141518" textLength="192" lengthAdjust="spacingAndGlyphs">JEAN-PIERRE DARROUSSIN</text>
+      <path d="M-108,-46 H108 L120,-34 V34 L108,46 H-108 L-120,34 V-34 Z" fill="none" stroke="#C9A24A" stroke-width="3"/></svg></div></div><span>JEAN-PIERRE DARROUSSIN</span></li></ul>
+    <p class="tpl-rule">Bebas Neue en capitales, 30 px. Au-delà de 192 px de large : réduire jusqu’à 22 px, puis compresser les lettres. Le mot AVEC ne change pas.</p>
+  </div><div class="tpl">
+    <h3>Un film de… <code>cyanotype_auteur</code></h3>
+    <ul class="tpl-row"><li><div class="vis vis-sm"><div class="stk" data-id="cyanotype_auteur"><svg viewBox="-130 -100 260 200" role="img" aria-label="Un film de… Céline Sciamma" style="--d:-0.75s"><defs><clipPath id="c-cy-25"><path d="M-108,-31.76 L-99,-29 L-90,-29.18 L-81,-33.71 L-72,-34.01 L-63,-33.98 L-54,-31.03 L-45,-34.23 L-36,-34.97 L-27,-32.25 L-18,-34.57 L-9,-29.81 L0,-30.08 L9,-34.73 L18,-34.71 L27,-34.22 L36,-34.65 L45,-31.07 L54,-29.99 L63,-31.32 L72,-31.58 L81,-29.16 L90,-33.6 L99,-29.9 L108,-33.42 L110.97,-24 L108.82,-16 L106.87,-8 L107.63,0 L107.98,8 L109.9,16 L108.04,24 L108,33.35 L99,34.79 L90,32.07 L81,29.7 L72,34.03 L63,33.04 L54,29.92 L45,31.45 L36,32.65 L27,33.57 L18,30.86 L9,31.75 L0,34.9 L-9,31.88 L-18,33.02 L-27,34.69 L-36,34.74 L-45,34.87 L-54,32.93 L-63,32.28 L-72,32.75 L-81,30.71 L-90,34.84 L-99,29.86 L-108,33.97 L-108.84,24 L-106.7,16 L-108.27,8 L-110.51,0 L-108.71,-8 L-106.25,-16 L-106.47,-24 Z"/></clipPath><clipPath id="c-cyn-25"><text class="t-si" font-size="20.6" x="28" y="8">Céline Sciamma</text></clipPath>
+        <mask id="m-reel-25" maskUnits="userSpaceOnUse" x="-130" y="-100" width="260" height="200"><circle cx="-78" cy="0" r="22" fill="#fff"/><circle cx="-78" cy="-12" r="5.5" fill="#000"/><circle cx="-66.59" cy="-3.71" r="5.5" fill="#000"/><circle cx="-70.95" cy="9.71" r="5.5" fill="#000"/><circle cx="-85.05" cy="9.71" r="5.5" fill="#000"/><circle cx="-89.41" cy="-3.71" r="5.5" fill="#000"/><circle cx="-78" cy="0" r="3.5" fill="#000"/></mask></defs>
+      <path d="M-108,-42 H108 L120,-30 V30 L108,42 H-108 L-120,30 V-30 Z" fill="#EFE9DA"/>
+      <path d="M-108,-31.76 L-99,-29 L-90,-29.18 L-81,-33.71 L-72,-34.01 L-63,-33.98 L-54,-31.03 L-45,-34.23 L-36,-34.97 L-27,-32.25 L-18,-34.57 L-9,-29.81 L0,-30.08 L9,-34.73 L18,-34.71 L27,-34.22 L36,-34.65 L45,-31.07 L54,-29.99 L63,-31.32 L72,-31.58 L81,-29.16 L90,-33.6 L99,-29.9 L108,-33.42 L110.97,-24 L108.82,-16 L106.87,-8 L107.63,0 L107.98,8 L109.9,16 L108.04,24 L108,33.35 L99,34.79 L90,32.07 L81,29.7 L72,34.03 L63,33.04 L54,29.92 L45,31.45 L36,32.65 L27,33.57 L18,30.86 L9,31.75 L0,34.9 L-9,31.88 L-18,33.02 L-27,34.69 L-36,34.74 L-45,34.87 L-54,32.93 L-63,32.28 L-72,32.75 L-81,30.71 L-90,34.84 L-99,29.86 L-108,33.97 L-108.84,24 L-106.7,16 L-108.27,8 L-110.51,0 L-108.71,-8 L-106.25,-16 L-106.47,-24 Z" fill="url(#g-cyan)"/>
+      <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain)" clip-path="url(#c-cy-25)" opacity="0.4" style="mix-blend-mode:multiply"/>
+      <g mask="url(#m-reel-25)"><circle cx="-78" cy="0" r="22" fill="#FFFFFF" opacity=".82"/></g>
+      <path d="M-62,15 C-50,24 -46,30 -38,30" fill="none" stroke="#FFFFFF" stroke-width="5" opacity=".55"/>
+      <text class="t-dm" font-weight="700" font-size="8" letter-spacing="3.2" x="28" y="-15" fill="#E8F0FF">UN FILM DE</text>
+      <text class="t-si" font-size="20.6" x="28" y="8" fill="url(#g-chrome)">Céline Sciamma</text>
+      <g clip-path="url(#c-cyn-25)" style="mix-blend-mode:multiply" opacity="0.7"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-160" width="800" height="320" fill="url(#g-rainbow)"/></g></g></g>
+      <g clip-path="url(#c-cyn-25)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity="0.9" transform="skewX(-20)"/></g></g>
+      <path d="M-108,-42 H108 L120,-30 V30 L108,42 H-108 L-120,30 V-30 Z" fill="none" stroke="#B9B09A" stroke-width="1.5"/></svg></div></div><span>Céline Sciamma</span></li><li><div class="vis vis-sm"><div class="stk" data-id="cyanotype_auteur"><svg viewBox="-130 -100 260 200" role="img" aria-label="Un film de… Jacques Audiard" style="--d:-1.58s"><defs><clipPath id="c-cy-26"><path d="M-108,-30.56 L-99,-31.29 L-90,-30.16 L-81,-30.41 L-72,-31.37 L-63,-31.5 L-54,-30.73 L-45,-29.28 L-36,-32.4 L-27,-33.18 L-18,-30.36 L-9,-30.39 L0,-34.78 L9,-29.69 L18,-30.58 L27,-31.62 L36,-29.37 L45,-30.51 L54,-33.72 L63,-33.57 L72,-30.27 L81,-33.93 L90,-31.04 L99,-29.87 L108,-29.18 L105.43,-24 L108.01,-16 L109.52,-8 L105.83,0 L105.23,8 L106.45,16 L110.47,24 L108,32.67 L99,30.4 L90,32.76 L81,32.58 L72,33.97 L63,32.41 L54,30.23 L45,32.28 L36,31.01 L27,30.06 L18,34.06 L9,30.24 L0,34.91 L-9,30.85 L-18,29.26 L-27,33.78 L-36,30.92 L-45,29.01 L-54,29.79 L-63,30.19 L-72,31.04 L-81,30.23 L-90,32.83 L-99,34.79 L-108,29.52 L-109.64,24 L-108.16,16 L-105.38,8 L-106.31,0 L-107.11,-8 L-106.87,-16 L-109.56,-24 Z"/></clipPath><clipPath id="c-cyn-26"><text class="t-si" font-size="19.23" x="28" y="8">Jacques Audiard</text></clipPath>
+        <mask id="m-reel-26" maskUnits="userSpaceOnUse" x="-130" y="-100" width="260" height="200"><circle cx="-78" cy="0" r="22" fill="#fff"/><circle cx="-78" cy="-12" r="5.5" fill="#000"/><circle cx="-66.59" cy="-3.71" r="5.5" fill="#000"/><circle cx="-70.95" cy="9.71" r="5.5" fill="#000"/><circle cx="-85.05" cy="9.71" r="5.5" fill="#000"/><circle cx="-89.41" cy="-3.71" r="5.5" fill="#000"/><circle cx="-78" cy="0" r="3.5" fill="#000"/></mask></defs>
+      <path d="M-108,-42 H108 L120,-30 V30 L108,42 H-108 L-120,30 V-30 Z" fill="#EFE9DA"/>
+      <path d="M-108,-30.56 L-99,-31.29 L-90,-30.16 L-81,-30.41 L-72,-31.37 L-63,-31.5 L-54,-30.73 L-45,-29.28 L-36,-32.4 L-27,-33.18 L-18,-30.36 L-9,-30.39 L0,-34.78 L9,-29.69 L18,-30.58 L27,-31.62 L36,-29.37 L45,-30.51 L54,-33.72 L63,-33.57 L72,-30.27 L81,-33.93 L90,-31.04 L99,-29.87 L108,-29.18 L105.43,-24 L108.01,-16 L109.52,-8 L105.83,0 L105.23,8 L106.45,16 L110.47,24 L108,32.67 L99,30.4 L90,32.76 L81,32.58 L72,33.97 L63,32.41 L54,30.23 L45,32.28 L36,31.01 L27,30.06 L18,34.06 L9,30.24 L0,34.91 L-9,30.85 L-18,29.26 L-27,33.78 L-36,30.92 L-45,29.01 L-54,29.79 L-63,30.19 L-72,31.04 L-81,30.23 L-90,32.83 L-99,34.79 L-108,29.52 L-109.64,24 L-108.16,16 L-105.38,8 L-106.31,0 L-107.11,-8 L-106.87,-16 L-109.56,-24 Z" fill="url(#g-cyan)"/>
+      <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain)" clip-path="url(#c-cy-26)" opacity="0.4" style="mix-blend-mode:multiply"/>
+      <g mask="url(#m-reel-26)"><circle cx="-78" cy="0" r="22" fill="#FFFFFF" opacity=".82"/></g>
+      <path d="M-62,15 C-50,24 -46,30 -38,30" fill="none" stroke="#FFFFFF" stroke-width="5" opacity=".55"/>
+      <text class="t-dm" font-weight="700" font-size="8" letter-spacing="3.2" x="28" y="-15" fill="#E8F0FF">UN FILM DE</text>
+      <text class="t-si" font-size="19.23" x="28" y="8" fill="url(#g-chrome)">Jacques Audiard</text>
+      <g clip-path="url(#c-cyn-26)" style="mix-blend-mode:multiply" opacity="0.7"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-160" width="800" height="320" fill="url(#g-rainbow)"/></g></g></g>
+      <g clip-path="url(#c-cyn-26)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity="0.9" transform="skewX(-20)"/></g></g>
+      <path d="M-108,-42 H108 L120,-30 V30 L108,42 H-108 L-120,30 V-30 Z" fill="none" stroke="#B9B09A" stroke-width="1.5"/></svg></div></div><span>Jacques Audiard</span></li><li><div class="vis vis-sm"><div class="stk" data-id="cyanotype_auteur"><svg viewBox="-130 -100 260 200" role="img" aria-label="Un film de… Apichatpong Weerasethakul" style="--d:-2.41s"><defs><clipPath id="c-cy-27"><path d="M-108,-32.34 L-99,-34.38 L-90,-29.34 L-81,-30.86 L-72,-33.79 L-63,-31.64 L-54,-29.22 L-45,-29.85 L-36,-30.48 L-27,-29.07 L-18,-31.36 L-9,-33.07 L0,-31.01 L9,-31.64 L18,-32.93 L27,-29.89 L36,-32.04 L45,-30.3 L54,-33.6 L63,-31.57 L72,-29.7 L81,-33.91 L90,-30.72 L99,-32.96 L108,-34.09 L107.66,-24 L109.91,-16 L110.25,-8 L105.06,0 L105.94,8 L108.68,16 L107.36,24 L108,31.51 L99,32.2 L90,34.59 L81,33.57 L72,33.47 L63,33.56 L54,33.57 L45,31.73 L36,33.19 L27,34.16 L18,34.11 L9,33.84 L0,33.46 L-9,30.33 L-18,31.07 L-27,30.99 L-36,34.58 L-45,29.96 L-54,32.27 L-63,29.9 L-72,31.13 L-81,30.14 L-90,29.83 L-99,33.44 L-108,33.32 L-105.89,24 L-108.42,16 L-107.52,8 L-107.07,0 L-109.36,-8 L-108.32,-16 L-108.51,-24 Z"/></clipPath><clipPath id="c-cyn-27"><text class="t-si" font-size="16" x="28" y="8" textLength="150" lengthAdjust="spacingAndGlyphs">Apichatpong Weerasethakul</text></clipPath>
+        <mask id="m-reel-27" maskUnits="userSpaceOnUse" x="-130" y="-100" width="260" height="200"><circle cx="-78" cy="0" r="22" fill="#fff"/><circle cx="-78" cy="-12" r="5.5" fill="#000"/><circle cx="-66.59" cy="-3.71" r="5.5" fill="#000"/><circle cx="-70.95" cy="9.71" r="5.5" fill="#000"/><circle cx="-85.05" cy="9.71" r="5.5" fill="#000"/><circle cx="-89.41" cy="-3.71" r="5.5" fill="#000"/><circle cx="-78" cy="0" r="3.5" fill="#000"/></mask></defs>
+      <path d="M-108,-42 H108 L120,-30 V30 L108,42 H-108 L-120,30 V-30 Z" fill="#EFE9DA"/>
+      <path d="M-108,-32.34 L-99,-34.38 L-90,-29.34 L-81,-30.86 L-72,-33.79 L-63,-31.64 L-54,-29.22 L-45,-29.85 L-36,-30.48 L-27,-29.07 L-18,-31.36 L-9,-33.07 L0,-31.01 L9,-31.64 L18,-32.93 L27,-29.89 L36,-32.04 L45,-30.3 L54,-33.6 L63,-31.57 L72,-29.7 L81,-33.91 L90,-30.72 L99,-32.96 L108,-34.09 L107.66,-24 L109.91,-16 L110.25,-8 L105.06,0 L105.94,8 L108.68,16 L107.36,24 L108,31.51 L99,32.2 L90,34.59 L81,33.57 L72,33.47 L63,33.56 L54,33.57 L45,31.73 L36,33.19 L27,34.16 L18,34.11 L9,33.84 L0,33.46 L-9,30.33 L-18,31.07 L-27,30.99 L-36,34.58 L-45,29.96 L-54,32.27 L-63,29.9 L-72,31.13 L-81,30.14 L-90,29.83 L-99,33.44 L-108,33.32 L-105.89,24 L-108.42,16 L-107.52,8 L-107.07,0 L-109.36,-8 L-108.32,-16 L-108.51,-24 Z" fill="url(#g-cyan)"/>
+      <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain)" clip-path="url(#c-cy-27)" opacity="0.4" style="mix-blend-mode:multiply"/>
+      <g mask="url(#m-reel-27)"><circle cx="-78" cy="0" r="22" fill="#FFFFFF" opacity=".82"/></g>
+      <path d="M-62,15 C-50,24 -46,30 -38,30" fill="none" stroke="#FFFFFF" stroke-width="5" opacity=".55"/>
+      <text class="t-dm" font-weight="700" font-size="8" letter-spacing="3.2" x="28" y="-15" fill="#E8F0FF">UN FILM DE</text>
+      <text class="t-si" font-size="16" x="28" y="8" textLength="150" lengthAdjust="spacingAndGlyphs" fill="url(#g-chrome)">Apichatpong Weerasethakul</text>
+      <g clip-path="url(#c-cyn-27)" style="mix-blend-mode:multiply" opacity="0.7"><g class="fx-ptr"><g class="fx-holo"><rect x="-400" y="-160" width="800" height="320" fill="url(#g-rainbow)"/></g></g></g>
+      <g clip-path="url(#c-cyn-27)"><g class="fx-sweep"><rect x="-34" y="-160" width="62" height="320" fill="url(#g-gloss)" opacity="0.9" transform="skewX(-20)"/></g></g>
+      <path d="M-108,-42 H108 L120,-30 V30 L108,42 H-108 L-120,30 V-30 Z" fill="none" stroke="#B9B09A" stroke-width="1.5"/></svg></div></div><span>Apichatpong Weerasethakul</span></li></ul>
+    <p class="tpl-rule">DM Serif Display italique, 25 px, casse du générique. Au-delà de 150 px : réduire jusqu’à 16 px, puis compresser. Sous 70 % de compression, initiale du prénom (A. Weerasethakul).</p>
+  </div></div>
+  </section>
+
+  <section aria-labelledby="rv-title">
+    <h2 id="rv-title">Au reveal</h2>
+    <div class="rv">
+      <div class="phone"><div class="rv-scene" data-key="acquis" hidden style="--tc:#9EA4B0">
+    <svg class="rv-case stk" viewBox="0 0 768 1152" role="img" aria-label="Cassette avec le sticker Talon de ticket">
+      <rect x="10" y="10" width="748" height="1132" rx="28" fill="#0D0E11" stroke="#454A55" stroke-width="6"/>
+      <rect x="52" y="44" width="672" height="1064" rx="8" fill="url(#g-poster)"/>
+      <path d="M430,560 L724,430 L724,690 Z" fill="url(#g-beam)"/>
+      <path d="M392,520 L412,520 L426,830 L378,830 Z" fill="#0A1420"/>
+      <rect x="386" y="500" width="32" height="22" fill="#FFE9A8"/>
+      <path d="M380,500 L402,478 L424,500 Z" fill="#0A1420"/>
+      <path d="M52,830 C210,800 330,860 470,826 C580,800 660,820 724,808 V1108 H52 Z" fill="#081018"/>
+      <text class="t-bb" font-size="104" letter-spacing="6" x="388" y="930" fill="#F2EEE2">LE DERNIER</text>
+      <text class="t-bb" font-size="176" letter-spacing="10" x="388" y="1040" fill="#F2EEE2">PHARE</text>
+      <path d="M10,10 L300,10 L120,1142 L10,1142 Z" fill="#FFFFFF" opacity=".035"/>
+      <g transform="translate(178 150) rotate(-7) scale(1.55)"><g class="slap"><defs><mask id="m-tk-rv33" maskUnits="userSpaceOnUse" x="-130" y="-100" width="260" height="200"><path d="M-106,-46 L112,-46 L112,-46 L107,-39.43 L112,-32.86 L107,-26.29 L112,-19.71 L107,-13.14 L112,-6.57 L107,0 L112,6.57 L107,13.14 L112,19.71 L107,26.29 L112,32.86 L107,39.43 L112,46 L-106,46 Q-112,46 -112,40 V10 A10,10 0 0 0 -112,-10 V-40 Q-112,-46 -106,-46 Z" fill="#fff"/><circle cx="48" cy="-40" r="1.8" fill="#000"/><circle cx="48" cy="-32" r="1.8" fill="#000"/><circle cx="48" cy="-24" r="1.8" fill="#000"/><circle cx="48" cy="-16" r="1.8" fill="#000"/><circle cx="48" cy="-8" r="1.8" fill="#000"/><circle cx="48" cy="0" r="1.8" fill="#000"/><circle cx="48" cy="8" r="1.8" fill="#000"/><circle cx="48" cy="16" r="1.8" fill="#000"/><circle cx="48" cy="24" r="1.8" fill="#000"/><circle cx="48" cy="32" r="1.8" fill="#000"/><circle cx="48" cy="40" r="1.8" fill="#000"/></mask><clipPath id="c-tk-rv33"><path d="M-106,-46 L112,-46 L112,-46 L107,-39.43 L112,-32.86 L107,-26.29 L112,-19.71 L107,-13.14 L112,-6.57 L107,0 L112,6.57 L107,13.14 L112,19.71 L107,26.29 L112,32.86 L107,39.43 L112,46 L-106,46 Q-112,46 -112,40 V10 A10,10 0 0 0 -112,-10 V-40 Q-112,-46 -106,-46 Z"/></clipPath></defs>
+      <g mask="url(#m-tk-rv33)">
+        <path d="M-106,-46 L112,-46 L112,-46 L107,-39.43 L112,-32.86 L107,-26.29 L112,-19.71 L107,-13.14 L112,-6.57 L107,0 L112,6.57 L107,13.14 L112,19.71 L107,26.29 L112,32.86 L107,39.43 L112,46 L-106,46 Q-112,46 -112,40 V10 A10,10 0 0 0 -112,-10 V-40 Q-112,-46 -106,-46 Z" fill="#F6B6C4"/>
+        <rect x="-130" y="-100" width="260" height="200" filter="url(#f-grain)" clip-path="url(#c-tk-rv33)" opacity="0.24" style="mix-blend-mode:multiply"/>
+        <rect x="-100" y="-36" width="138" height="72" rx="3" fill="none" stroke="#7A1631" stroke-width="1.6"/>
+        <text class="t-dm" font-weight="700" font-size="9.5" letter-spacing="3.2" x="-31" y="-24" fill="#7A1631">CINÉMA</text>
+        <text class="t-bb" font-size="44" letter-spacing="1" x="-31" y="3" fill="#7A1631">ENTRÉE</text>
+        <text class="t-dm" font-weight="700" font-size="7" letter-spacing="1.5" x="-31" y="27" fill="#7A1631">CONSERVEZ CE TALON</text>
+        <text class="t-bb" font-size="24" letter-spacing="2.5" fill="#7A1631" transform="translate(78,0) rotate(-90)">ADMIS</text>
+      </g></g></g>
+    </svg>
+    <div class="rv-pill">
+      <div class="rv-head"><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="1" y="1.5" width="20" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="15" y1="3" x2="15" y2="11" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1.4 1.6"/></svg><span>STICKER · TALON DE TICKET</span></div>
+      <p class="rv-val"><b>+0,1 multi</b> à l'affiche</p>
+      
+    </div>
+  </div><div class="rv-scene play" data-key="pari" style="--tc:#3FE08C">
+    <svg class="rv-case stk" viewBox="0 0 768 1152" role="img" aria-label="Cassette avec le sticker Presse unanime">
+      <rect x="10" y="10" width="748" height="1132" rx="28" fill="#0D0E11" stroke="#454A55" stroke-width="6"/>
+      <rect x="52" y="44" width="672" height="1064" rx="8" fill="url(#g-poster)"/>
+      <path d="M430,560 L724,430 L724,690 Z" fill="url(#g-beam)"/>
+      <path d="M392,520 L412,520 L426,830 L378,830 Z" fill="#0A1420"/>
+      <rect x="386" y="500" width="32" height="22" fill="#FFE9A8"/>
+      <path d="M380,500 L402,478 L424,500 Z" fill="#0A1420"/>
+      <path d="M52,830 C210,800 330,860 470,826 C580,800 660,820 724,808 V1108 H52 Z" fill="#081018"/>
+      <text class="t-bb" font-size="104" letter-spacing="6" x="388" y="930" fill="#F2EEE2">LE DERNIER</text>
+      <text class="t-bb" font-size="176" letter-spacing="10" x="388" y="1040" fill="#F2EEE2">PHARE</text>
+      <path d="M10,10 L300,10 L120,1142 L10,1142 Z" fill="#FFFFFF" opacity=".035"/>
+      <g transform="translate(178 150) rotate(-7) scale(1.55)"><g class="slap"><defs><path id="sct-rv34" d="M-56,0 A56,56 0 0 1 56,0"/><path id="scb-rv34" d="M-56,0 A56,56 0 0 0 56,0"/><clipPath id="c-sc-rv34"><circle r="61"/><circle cx="60" cy="0" r="9"/><circle cx="57.96" cy="15.53" r="9"/><circle cx="51.96" cy="30" r="9"/><circle cx="42.43" cy="42.43" r="9"/><circle cx="30" cy="51.96" r="9"/><circle cx="15.53" cy="57.96" r="9"/><circle cx="0" cy="60" r="9"/><circle cx="-15.53" cy="57.96" r="9"/><circle cx="-30" cy="51.96" r="9"/><circle cx="-42.43" cy="42.43" r="9"/><circle cx="-51.96" cy="30" r="9"/><circle cx="-57.96" cy="15.53" r="9"/><circle cx="-60" cy="0" r="9"/><circle cx="-57.96" cy="-15.53" r="9"/><circle cx="-51.96" cy="-30" r="9"/><circle cx="-42.43" cy="-42.43" r="9"/><circle cx="-30" cy="-51.96" r="9"/><circle cx="-15.53" cy="-57.96" r="9"/><circle cx="0" cy="-60" r="9"/><circle cx="15.53" cy="-57.96" r="9"/><circle cx="30" cy="-51.96" r="9"/><circle cx="42.43" cy="-42.43" r="9"/><circle cx="51.96" cy="-30" r="9"/><circle cx="57.96" cy="-15.53" r="9"/></clipPath></defs>
+      <g fill="#7A1730"><circle r="61"/><circle cx="60" cy="0" r="9"/><circle cx="57.96" cy="15.53" r="9"/><circle cx="51.96" cy="30" r="9"/><circle cx="42.43" cy="42.43" r="9"/><circle cx="30" cy="51.96" r="9"/><circle cx="15.53" cy="57.96" r="9"/><circle cx="0" cy="60" r="9"/><circle cx="-15.53" cy="57.96" r="9"/><circle cx="-30" cy="51.96" r="9"/><circle cx="-42.43" cy="42.43" r="9"/><circle cx="-51.96" cy="30" r="9"/><circle cx="-57.96" cy="15.53" r="9"/><circle cx="-60" cy="0" r="9"/><circle cx="-57.96" cy="-15.53" r="9"/><circle cx="-51.96" cy="-30" r="9"/><circle cx="-42.43" cy="-42.43" r="9"/><circle cx="-30" cy="-51.96" r="9"/><circle cx="-15.53" cy="-57.96" r="9"/><circle cx="0" cy="-60" r="9"/><circle cx="15.53" cy="-57.96" r="9"/><circle cx="30" cy="-51.96" r="9"/><circle cx="42.43" cy="-42.43" r="9"/><circle cx="51.96" cy="-30" r="9"/><circle cx="57.96" cy="-15.53" r="9"/></g>
+      <circle r="47" fill="#F3E6C8"/>
+      <circle r="43" fill="none" stroke="#7A1730" stroke-width="1.4"/>
+      <text class="t-dm" font-weight="700" font-size="9.5" letter-spacing="2.6" fill="#F3E6C8"><textPath href="#sct-rv34" startOffset="50%">LA PRESSE</textPath></text>
+      <text class="t-dm" font-weight="700" font-size="9.5" letter-spacing="2.6" fill="#F3E6C8"><textPath href="#scb-rv34" startOffset="50%">EST UNANIME</textPath></text>
+      <g transform="translate(4,-8)">
+        <path d="M-20,14 C-12,-2 4,-20 24,-28 C18,-12 4,4 -14,15 Z" fill="#7A1730"/>
+        <path d="M-18,13 C-4,-2 8,-14 20,-24" fill="none" stroke="#F3E6C8" stroke-width="1.2"/>
+        <path d="M-20,14 L-26,22" stroke="#1A0E08" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+      <g fill="#C8901A"><path d="M-22,23 L-22,23 L-20.77,26.3 L-17.24,26.45 L-20,28.65 L-19.06,32.05 L-22,30.1 L-24.94,32.05 L-24,28.65 L-26.76,26.45 L-23.23,26.3 Z"/><path d="M-11,23 L-11,23 L-9.77,26.3 L-6.24,26.45 L-9,28.65 L-8.06,32.05 L-11,30.1 L-13.94,32.05 L-13,28.65 L-15.76,26.45 L-12.23,26.3 Z"/><path d="M0,23 L0,23 L1.23,26.3 L4.76,26.45 L2,28.65 L2.94,32.05 L0,30.1 L-2.94,32.05 L-2,28.65 L-4.76,26.45 L-1.23,26.3 Z"/><path d="M11,23 L11,23 L12.23,26.3 L15.76,26.45 L13,28.65 L13.94,32.05 L11,30.1 L8.06,32.05 L9,28.65 L6.24,26.45 L9.77,26.3 Z"/><path d="M22,23 L22,23 L23.23,26.3 L26.76,26.45 L24,28.65 L24.94,32.05 L22,30.1 L19.06,32.05 L20,28.65 L17.24,26.45 L20.77,26.3 Z"/></g>
+      <rect x="-75" y="-75" width="150" height="150" fill="url(#g-puffy)" clip-path="url(#c-sc-rv34)"/></g></g>
+    </svg>
+    <div class="rv-pill">
+      <div class="rv-head"><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="11" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="7" r="3.4" fill="none" stroke="currentColor" stroke-width="1"/></svg><span>STICKER · PRESSE UNANIME</span></div>
+      <p class="rv-val"><b>+0,3 multi</b> si ce film a un Score Critique de 75 ou plus</p>
+      <p class="rv-extra">Score Critique actuel : 81</p>
+    </div>
+  </div><div class="rv-scene" data-key="surcharge" hidden style="--tc:#B27AFF">
+    <svg class="rv-case stk" viewBox="0 0 768 1152" role="img" aria-label="Cassette avec le sticker Caméo">
+      <rect x="10" y="10" width="748" height="1132" rx="28" fill="#0D0E11" stroke="#454A55" stroke-width="6"/>
+      <rect x="52" y="44" width="672" height="1064" rx="8" fill="url(#g-poster)"/>
+      <path d="M430,560 L724,430 L724,690 Z" fill="url(#g-beam)"/>
+      <path d="M392,520 L412,520 L426,830 L378,830 Z" fill="#0A1420"/>
+      <rect x="386" y="500" width="32" height="22" fill="#FFE9A8"/>
+      <path d="M380,500 L402,478 L424,500 Z" fill="#0A1420"/>
+      <path d="M52,830 C210,800 330,860 470,826 C580,800 660,820 724,808 V1108 H52 Z" fill="#081018"/>
+      <text class="t-bb" font-size="104" letter-spacing="6" x="388" y="930" fill="#F2EEE2">LE DERNIER</text>
+      <text class="t-bb" font-size="176" letter-spacing="10" x="388" y="1040" fill="#F2EEE2">PHARE</text>
+      <path d="M10,10 L300,10 L120,1142 L10,1142 Z" fill="#FFFFFF" opacity=".035"/>
+      <g transform="translate(178 150) rotate(-7) scale(1.55)"><g class="slap"><path d="M-108,-46 H108 L120,-34 V34 L108,46 H-108 L-120,34 V-34 Z" fill="#1E1712"/>
+      <path d="M-104,-40 H104 L114,-30 V30 L104,40 H-104 L-114,30 V-30 Z" fill="none" stroke="#C9A24A" stroke-width="1.5"/>
+      <g fill="#5A4A28"><circle cx="-102" cy="-35" r="3.6"/><circle cx="-102" cy="35" r="3.6"/><circle cx="-89.25" cy="-35" r="3.6"/><circle cx="-89.25" cy="35" r="3.6"/><circle cx="-76.5" cy="-35" r="3.6"/><circle cx="-76.5" cy="35" r="3.6"/><circle cx="-63.75" cy="-35" r="3.6"/><circle cx="-63.75" cy="35" r="3.6"/><circle cx="-51" cy="-35" r="3.6"/><circle cx="-51" cy="35" r="3.6"/><circle cx="-38.25" cy="-35" r="3.6"/><circle cx="-38.25" cy="35" r="3.6"/><circle cx="-25.5" cy="-35" r="3.6"/><circle cx="-25.5" cy="35" r="3.6"/><circle cx="-12.75" cy="-35" r="3.6"/><circle cx="-12.75" cy="35" r="3.6"/><circle cx="0" cy="-35" r="3.6"/><circle cx="0" cy="35" r="3.6"/><circle cx="12.75" cy="-35" r="3.6"/><circle cx="12.75" cy="35" r="3.6"/><circle cx="25.5" cy="-35" r="3.6"/><circle cx="25.5" cy="35" r="3.6"/><circle cx="38.25" cy="-35" r="3.6"/><circle cx="38.25" cy="35" r="3.6"/><circle cx="51" cy="-35" r="3.6"/><circle cx="51" cy="35" r="3.6"/><circle cx="63.75" cy="-35" r="3.6"/><circle cx="63.75" cy="35" r="3.6"/><circle cx="76.5" cy="-35" r="3.6"/><circle cx="76.5" cy="35" r="3.6"/><circle cx="89.25" cy="-35" r="3.6"/><circle cx="89.25" cy="35" r="3.6"/><circle cx="102" cy="-35" r="3.6"/><circle cx="102" cy="35" r="3.6"/></g>
+      <g fill="#FFE9A8" filter="url(#f-bulb)"><circle class="bl bl-a" cx="-102" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-102" cy="35" r="3.3"/><circle class="bl bl-b" cx="-89.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-89.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="-76.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-76.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="-63.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-63.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="-51" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-51" cy="35" r="3.3"/><circle class="bl bl-b" cx="-38.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-38.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="-25.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="-25.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="-12.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="-12.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="0" cy="-35" r="3.3"/><circle class="bl bl-a" cx="0" cy="35" r="3.3"/><circle class="bl bl-b" cx="12.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="12.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="25.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="25.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="38.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="38.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="51" cy="-35" r="3.3"/><circle class="bl bl-a" cx="51" cy="35" r="3.3"/><circle class="bl bl-b" cx="63.75" cy="-35" r="3.3"/><circle class="bl bl-b" cx="63.75" cy="35" r="3.3"/><circle class="bl bl-a" cx="76.5" cy="-35" r="3.3"/><circle class="bl bl-a" cx="76.5" cy="35" r="3.3"/><circle class="bl bl-b" cx="89.25" cy="-35" r="3.3"/><circle class="bl bl-b" cx="89.25" cy="35" r="3.3"/><circle class="bl bl-a" cx="102" cy="-35" r="3.3"/><circle class="bl bl-a" cx="102" cy="35" r="3.3"/></g>
+      <text class="t-mi" font-size="8" letter-spacing="3" y="-20" fill="#FFE9A8">AVEC</text>
+      <rect x="-102" y="-12" width="204" height="30" rx="2" fill="url(#g-lightbox)"/>
+      <line x1="-102" y1="-9" x2="102" y2="-9" stroke="#CFC6AE" stroke-width="1"/><line x1="-102" y1="15" x2="102" y2="15" stroke="#CFC6AE" stroke-width="1"/>
+      <text class="t-bb" font-size="30" letter-spacing=".5" y="4" fill="#141518">OMAR SY</text>
+      <path d="M-108,-46 H108 L120,-34 V34 L108,46 H-108 L-120,34 V-34 Z" fill="none" stroke="#C9A24A" stroke-width="3"/></g></g>
+    </svg>
+    <div class="rv-pill">
+      <div class="rv-head"><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M3,3.5 H19 L21,5.5 V8.5 L19,10.5 H3 L1,8.5 V5.5 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>STICKER · CAMÉO</span></div>
+      <p class="rv-val"><b>+ Omar Sy</b> au casting · débloque Cycle Acteur (+0,6)</p>
+      <p class="rv-extra">Omar Sy joue dans 2 films de ton Caddy</p>
+    </div>
+  </div></div>
+      <div class="rv-side">
+        <div class="rv-tabs" role="group" aria-label="Exemple affiché"><button type="button" class="rv-tab" data-key="acquis" aria-pressed="false"><svg viewBox="0 0 22 14" aria-hidden="true"><rect x="1" y="1.5" width="20" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="15" y1="3" x2="15" y2="11" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1.4 1.6"/></svg>Acquis</button><button type="button" class="rv-tab" data-key="pari" aria-pressed="true"><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="11" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="7" r="3.4" fill="none" stroke="currentColor" stroke-width="1"/></svg>Pari</button><button type="button" class="rv-tab" data-key="surcharge" aria-pressed="false"><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M3,3.5 H19 L21,5.5 V8.5 L19,10.5 H3 L1,8.5 V5.5 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Surcharge</button><button type="button" class="rv-tab" id="rv-replay">Rejouer</button></div>
+        <ul class="rv-notes">
+          <li><b>Le sticker se pose, puis la pastille du bas affiche sa valeur.</b> C'est la pastille <code>stage-callout-pill</code> du reveal actuel (« STICKER · NOM ») avec une ligne de plus : la règle, la valeur en jaune.</li>
+          <li><b>Pari</b> : la ligne garde le « si… ». Quand la donnée existe déjà, une deuxième ligne la montre, pour que le joueur jauge ses chances.</li>
+          <li><b>Surcharge</b> : la valeur est le trait ajouté, suivi de la synergie qu'il débloque. Le lien avec le Caddy vient du §7.</li>
+          <li>L'icône de famille précède le nom : la même que sur la fiche et dans le Caddy.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="stamp-title">
+    <h2 id="stamp-title">Tampons</h2>
+    <span class="no-effect">Sans effet de jeu · hors des 3 places de stickers</span>
+    <p class="sec-cap">Ils racontent l'histoire de l'exemplaire, jamais son score. Ce sont des marques mécaniques (encre, étiquette, numéro) : aucune ne reprend une silhouette de famille.</p>
+    <ul class="stamps"><li class="stamp">
+    <div class="vis"><div class="stk" data-id="derniere_seance"><svg viewBox="-130 -100 260 200" role="img" aria-label="Tampon Dernière séance" style="--d:-4.07s"><g transform="rotate(-7)">
+      <rect x="-124" y="-54" width="248" height="108" rx="6" fill="#F2EEE2"/>
+      <rect x="-124" y="-54" width="248" height="108" rx="6" fill="none" stroke="#141518" stroke-opacity=".14" stroke-width="1.5"/>
+      <g filter="url(#f-ink-soft)">
+        <rect x="-114" y="-44" width="228" height="88" rx="5" fill="none" stroke="#5B2D8E" stroke-width="4"/>
+        <rect x="-107" y="-37" width="214" height="74" rx="3" fill="none" stroke="#5B2D8E" stroke-width="1.3"/>
+        <circle cx="-70" cy="0" r="26" fill="none" stroke="#5B2D8E" stroke-width="2.2"/>
+        <text class="t-si" font-size="27" x="-70" y="1" fill="#5B2D8E">Fin</text>
+        <text class="t-mi" font-size="13.5" x="32" y="-21" fill="#5B2D8E">DERNIÈRE</text>
+        <text class="t-mi" font-size="13.5" x="32" y="-3" fill="#5B2D8E">SÉANCE</text>
+        <line x1="-30" y1="10" x2="94" y2="10" stroke="#5B2D8E" stroke-width="1.3"/>
+        <text class="t-vt" font-size="26" x="32" y="25" fill="#5B2D8E">14 JANV 2027</text>
+      </g>
+    </g></svg></div></div>
+    <div class="stamp-body"><div class="nm">Dernière séance<span class="st st-new">Nouveau</span></div><p class="stamp-when">Posé au Tape Report sur chaque exemplaire d'un film qui passe ARCHIVED (§14). Remplace ERASED.</p><p class="desc">Fiche de programmation crème, tampon à l'encre violette des administrations. Date du dernier jour d'exploitation, en français.</p></div>
+  </li><li class="stamp">
+    <div class="vis"><div class="stk" data-id="upgraded"><svg viewBox="-130 -100 260 200" role="img" aria-label="Tampon UPGRADED — was X" style="--d:-4.9s"><g transform="rotate(-7) scale(.78)">
+      <rect x="-146" y="-54" width="292" height="108" rx="10" fill="#F2EEE2" stroke="#2F8F4E" stroke-width="7"/>
+      <rect x="-134" y="-42" width="268" height="84" fill="none" stroke="#2F8F4E" stroke-width="2.6"/>
+      <text class="t-mi" font-size="26" y="-14" fill="#2F8F4E">UPGRADED</text>
+      <text class="t-vt" font-size="40" y="22" fill="#2F8F4E">— was R</text>
+    </g></svg></div></div>
+    <div class="stamp-body"><div class="nm">UPGRADED — was X<span class="st st-param">À confirmer</span></div><p class="stamp-when">Au Tape Report, un film qui entre au Top 20 monte au moins Rare, au Top 10 au moins Epic, au Top 3 au moins Legendary (§3.3). Le tampon se pose sur les exemplaires tirés avant.</p><p class="desc">Repris du code (drawUpgradedStamp). Gardé si la montée du §3.3 est retenue.</p></div>
+  </li><li class="stamp">
+    <div class="vis"><div class="stk" data-id="god_pull"><svg viewBox="-130 -100 260 200" role="img" aria-label="Tampon God Pull" style="--d:-0.73s"><defs><linearGradient id="g-godpull" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9EBB"/><stop offset=".25" stop-color="#FFE885"/><stop offset=".5" stop-color="#9CFFCE"/><stop offset=".75" stop-color="#9ED8FF"/><stop offset="1" stop-color="#D4A8FF"/></linearGradient></defs>
+      <rect x="-118" y="-38" width="236" height="76" rx="38" fill="url(#g-godpull)" stroke="#141518" stroke-width="5"/>
+      <text class="t-mi" font-size="20" y="-9" fill="#141518">★ GOD PULL ★</text>
+      <text class="t-dm" font-weight="700" font-size="15" y="16" fill="#141518">1 / 667 PACK</text></svg></div></div>
+    <div class="stamp-body"><div class="nm">God Pull</div><p class="stamp-when">Cartes d’un God Pack (§3.4).</p><p class="desc">Repris du code.</p></div>
+  </li><li class="stamp">
+    <div class="vis"><div class="stk" data-id="serial"><svg viewBox="-130 -100 260 200" role="img" aria-label="Tampon No. XXX/NNN" style="--d:-1.56s"><g transform="scale(.82) rotate(-6)">
+      <rect x="-132" y="-34" width="264" height="68" fill="#FFFFFF" fill-opacity=".94" stroke="#C0392B" stroke-width="6"/>
+      <text class="t-vt" font-size="46" y="2" fill="#C0392B">No. 042/500</text>
+    </g></svg></div></div>
+    <div class="stamp-body"><div class="nm">No. XXX/NNN</div><p class="stamp-when">Cartes numérotées.</p><p class="desc">Repris du code (drawSerialStampSticker).</p></div>
+  </li></ul>
+  </section>
+
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Calcul et branchement 3D</h2>
+    <ul>
+      <li><b>Taux</b> : chance par carte, comme la colonne <code>stickers.drop_rate</code>. Les parts par rareté sont celles du manifeste (5,4 / 2,6 / 1,3 / 0,54 / 0,15 / 0,01 %). Dans une rareté, le sticker le plus fort ou le plus combinable est le plus rare.</li>
+      <li><b>Fréquence</b> : 1 − (1 − taux)⁵ par booster. <b>Par semaine</b> : sur 7 jours au rythme choisi. Le plafond de 3 stickers par case ne change rien en pratique.</li>
+      <li><b>Effets 3D</b> : les 18 finitions existent déjà dans le shader (dont le flocage du lama). 5 stickers demandent un état animé de plus (<code>computeAnimatedStickerState</code>) : trotteuse, ondes, chenillard, lenticulaire, glitch.</li>
+      <li><b>Polices</b> : deux de plus dans le canvas, Bebas Neue (bandeaux, marquise) et DM Serif Display italique (Art et Essai, Un film de…, Fin).</li>
+      <li><b>Aucun chiffre</b> sur les 21 visuels, même décoratif : pas de numéro de visa, d'heure ou de date. Les chiffres restent aux tampons.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(() => {
+  const CPB = 5, WEEK = 7;
+  const POOL = 10, EPIC = 0.7, XM = 0.07;
+  const nb = '\u202f';
+  const fmt = (p) => p >= 0.995 ? '>' + nb + '99' + nb + '%' : p < 0.1 ? (p * 100).toFixed(1).replace('.', ',') + nb + '%' : Math.round(p * 100) + nb + '%';
+  const pw = (r, pace) => 1 - Math.pow(1 - r / 100, CPB * pace * WEEK);
+  const apply = (pace) => {
+    document.querySelectorAll('.ch').forEach((el) => { el.textContent = fmt(pw(parseFloat(el.dataset.rate), pace)); });
+    document.getElementById('st-week').textContent = '≈' + nb + Math.round(POOL / 100 * CPB * pace * WEEK);
+    document.getElementById('st-epic').textContent = fmt(pw(EPIC, pace));
+    document.getElementById('st-x').textContent = '≈' + nb + '1 toutes les ' + Math.round(1 / (XM / 100 * CPB * pace * WEEK)) + ' semaines';
+  };
+  document.querySelectorAll('input[name="pace"]').forEach((el) => el.addEventListener('change', () => apply(Number(el.value))));
+  const checked = document.querySelector('input[name="pace"]:checked');
+  if (checked) apply(Number(checked.value));
+
+  document.querySelectorAll('.stk:not(.rv-case)').forEach((el) => {
+    const set = (e) => {
+      const r = el.getBoundingClientRect();
+      const px = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      const py = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      el.style.setProperty('--px', px.toFixed(3));
+      el.style.setProperty('--py', py.toFixed(3));
+      el.classList.add('is-tilt');
+      el.classList.toggle('tilt-r', px > 0.15);
+    };
+    const reset = () => {
+      el.style.setProperty('--px', '0');
+      el.style.setProperty('--py', '0');
+      el.classList.remove('is-tilt', 'tilt-r');
+    };
+    el.addEventListener('pointermove', set);
+    el.addEventListener('pointerdown', set);
+    el.addEventListener('pointerleave', reset);
+    el.addEventListener('pointercancel', reset);
+  });
+
+  const scenes = [...document.querySelectorAll('.rv-scene')];
+  const tabs = [...document.querySelectorAll('.rv-tab[data-key]')];
+  const play = (key) => {
+    scenes.forEach((s) => {
+      const on = s.dataset.key === key;
+      s.hidden = !on;
+      s.classList.remove('play');
+      if (on) { void s.offsetWidth; s.classList.add('play'); }
+    });
+    tabs.forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.key === key)));
+  };
+  tabs.forEach((t) => t.addEventListener('click', () => play(t.dataset.key)));
+  document.getElementById('rv-replay').addEventListener('click', () => {
+    const cur = tabs.find((t) => t.getAttribute('aria-pressed') === 'true');
+    if (cur) play(cur.dataset.key);
+  });
+
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) document.querySelectorAll('svg').forEach((s) => { if (s.pauseAnimations) s.pauseAnimations(); });
+})();
+</script>

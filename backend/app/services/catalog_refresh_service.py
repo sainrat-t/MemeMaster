@@ -41,6 +41,7 @@ from app.schemas import (
     DevSimulateRefreshRequest,
     PushNotificationOut,
 )
+from app.services.box_set_service import recompute_box_progress_for_erased_videos
 from app.services.tape_report_service import (
     EXTENDED_RARITY_RANK,
     HOLO_SORT_PRIORITY,
@@ -557,6 +558,16 @@ async def run_catalog_refresh(
                 video_id=vid,
                 copies_left=copies_left,
             )
+
+        # Box Sets (§1.2 & §2.4): missing tracks that became Lost Media leave the denominator
+        # and can complete a box (e.g. 11/11), paying one-time milestone rewards in this transaction.
+        if erased_shorts:
+            _, box_notifs = await recompute_box_progress_for_erased_videos(
+                session,
+                erased_video_ids=[s.video_id for s in erased_shorts],
+                now=now,
+            )
+            run.notifications_created += box_notifs
 
         # Process rarity upgrades
         for short, old_rarity, new_rarity in upgraded_shorts:

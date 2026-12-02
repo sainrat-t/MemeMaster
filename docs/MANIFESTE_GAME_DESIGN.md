@@ -1,877 +1,606 @@
-# Manifeste de Game Design — MemeMasters
+# Manifeste de Game Design — Fantasy Box-Office (ex-MemeMasters)
 
-> **Statut :** vivant — chaque décision de game design y est consignée au fil des sessions.
-> **Dernière mise à jour :** 25 novembre 2026
-> **Source :** sessions de game design (décisions actées oralement, consignées ici).
-> **Document lié :** [SPEC_V1.md](./SPEC_V1.md) (cahier des charges technique V1)
+> **Statut :** vivant. Chaque décision de game design y est consignée au fil des sessions.
+> **Dernière mise à jour :** 2 décembre 2026 — refonte complète pour le pivot cinéma.
+> **Version précédente (TCG sur les YouTube Shorts) :** [`archive/MANIFESTE_GAME_DESIGN_shorts_2026-11-30.md`](./archive/MANIFESTE_GAME_DESIGN_shorts_2026-11-30.md).
+> **Analyse et modèle chiffré du pivot :** [`../design/pivot-boxoffice/NOTE_PIVOT_GAME_DESIGN.md`](../design/pivot-boxoffice/NOTE_PIVOT_GAME_DESIGN.md) et [`model.mjs`](../design/pivot-boxoffice/model.mjs).
+> **Document lié :** [SPEC_V1.md](./SPEC_V1.md) (cahier des charges de la V1, refondu le 02/12 : périmètre, écrans, besoins techniques). Il renvoie ici pour toutes les règles et tous les barèmes.
+
+**Statuts utilisés dans ce document**
+
+| Marque | Sens |
+|---|---|
+| ✅ | Acté par Thibaut (date) |
+| 🧪 | Principe acté, **valeurs à régler en playtest** (Thibaut lance des playtests avec des joueurs pour vérifier que le fun est là) |
+| 📝 | Proposition non encore discutée |
+| ♻️ | Hérité de la version Shorts, reconduit tel quel en attendant d'être revu |
 
 ---
 
-## 0. Vision & objectif fondamental
+## 0. Vision
 
-> **Le but du jeu : que chaque ouverture de l'app donne envie d'y revenir demain.**
+> **Chaque semaine, compose l'affiche de 5 cassettes qui fera le plus gros box-office.**
 
-Quatre rendez-vous structurent la rétention :
+Chaque cassette est un **film à l'affiche en France**. On les tire dans des boosters, on les collectionne dans le Caddy, on les échange. Chaque mardi, on aligne 5 films ; le mercredi suivant, les vraies séances et le vrai Top 20 France donnent le score.
 
-| Rendez-vous | Fréquence | Mécanique |
+La magie du jeu, façon *Balatro* : **un film vaut par ce qu'il apporte à l'affiche, pas seulement par ses propres chiffres.** ✅ 02/12. Un film médiocre peut compléter un combo de genre, partager un acteur avec le blockbuster du moment, et porter une case et des stickers qui multiplient le score de toute l'affiche. Dropper un film avec une case spéciale et de bons stickers, c'est savoir qu'il va rapporter, et jubiler d'avance.
+
+Inspirations : *Balatro* (combos et multiplicateurs), *MPG* et *Fantasy Premier League* (boucle hebdo entre amis), et le pack opening de la version précédente.
+
+### 0.1 Ce qu'on garde, ce qui change ✅ 01/12
+
+- **On garde** : la DA vidéoclub et cassettes VHS en 3D, le plaisir tactile de l'ouverture de booster, les finitions de case, les stickers de case (3 maximum), le Caddy, les Spools, les échanges 1v1, et **aucun sticker ni finition sur les cartes craftées**.
+- **On change** : une cassette = un film en salle (affiche, casting, réalisation, durée, pays, genres, bande-annonce YouTube). Quand un film quitte les salles, il passe `ARCHIVED` : il ne se drope plus, mais garde toutes ses métadonnées et sa jaquette dans le Caddy.
+- **Le salary cap est abandonné** au profit d'un score direct : jetons × multi (§9).
+- **Les cases et les stickers deviennent du gameplay** (§4, §5). ✅ 01/12
+
+### 0.2 Les rendez-vous
+
+| Rendez-vous | Quand | Ce qui se passe |
 |---|---|---|
-| Check-in | Toutes les 4h | Boosters rechargés (max 3) + notification push |
-| Routine | Quotidien (reset minuit) | 3 quêtes du jour |
-| Tape Report | À chaque refresh du catalogue (à la main au lancement) | Montées de rareté et Lost Media depuis le refresh précédent, animées (§19) |
-| Événement | Hebdo / mensuel | Série numérotée, saison thématique, annonce de gros drop |
+| Boosters | 2 par jour + celui de la routine (🧪, §6) | Ouvrir, chercher la case et les stickers qui feront le multi |
+| Routine | Quotidienne | Quêtes du jour (§17) |
+| **Lock de l'affiche** | **Mardi 17h00** | Les 5 cassettes sont verrouillées pour la semaine cinéma. Le brouillard se lève : les affiches des amis deviennent visibles (§10) |
+| **Tape Report** | **Mercredi 15h00** | Scores de la semaine écoulée, duels de Ciné-Club, montées de rareté, archivages (§15) |
+| Saison de Ciné-Club | 8 semaines | Championnat entre amis (§11) |
 
 ---
 
-## 1. Identité visuelle : Cassette / Case / Booster
-
-Découverte du POC front (`web/src/`) — règle actée :
+## 1. Identité : cassette, case, booster, Spools
 
 | Élément | Porte | Contenu |
 |---|---|---|
-| **La cassette** | Le niveau de rareté + l'identité du Short | Couleur de coque (`shellHex`), footer avec nom de rareté, glow, label frontal (titre manuscrit, créateur, durée, `MM-DV #num`), état NEW/WATCHED, verso J-card avec stats (vues, likes, engagement, recycle value, barcode) |
-| **La case** | Les arts alternatives (couche cosmétique) | Finitions holo (foil / prisma / gold / glitch), skins d'édition limitée, stickers collector : numéro de série (`No. 042/500`), `UPGRADED was C` (Early Pull), `ERASED` (Lost Media), `PROPOSÉ PAR @Pseudo` |
-| **Le booster** | La boîte 5-pack | Animation d'ouverture (clapet, lid, particules, 5 cassettes qui pop), ordre de reveal en rareté croissante (la plus rare en dernier = suspense), version GOD PACK dorée |
-| **Les Spools** *(bouts de bobine)* | La monnaie virtuelle du jeu | Fragments de bobines et ruban magnétique arrachés lors du recyclage d'une cassette (icône bobine + bande). Anciennement « Shards » ; les clés techniques API/DB (`shards*`) restent inchangées par rétrocompatibilité |
+| **La cassette** | Le film et sa rareté | Couleur de coque = rareté (§3) ; label frontal : titre, réalisation, durée, année. **L'affiche est imprimée sur l'autocollant au dos de l'étui** (la J-card), avec casting, pays, genres, visa, combinaison de sortie, semaine d'exploitation et chiffres de la semaine. L'écran au dos de la cassette reste noir au repos et passe la **bande-annonce** ✅ 02/12. Chaque genre a une **couleur de rayon** et un code de 3 lettres, sur le label, la J-card et la tranche ; le bandeau d'archétype disparaît |
+| **La case** | La finition | Elle donne du **multi** (§4). Elle porte les stickers (§5) et les tampons (§5.4) |
+| **Le booster** | 5 cassettes | Animation d'ouverture inchangée, la plus rare révélée en dernier (§7) |
+| **Les Spools** | La monnaie | Bouts de bobine arrachés au recyclage (§13). Clés techniques `shards*` inchangées |
 
-**Règle** : quand on parle de cosmétique / finition / skin dans le game design, c'est toujours la **case**. La cassette reste le média vidéo.
+- **Ouvrir un booster se dit OPEN**, jamais EJECT : EJECT est réservé au caméscope. ♻️
+- **La langue de l'app est à trancher** (📝 backlog §20) : l'app Shorts était en anglais ; un jeu sur le cinéma en France plaide pour le français (« EN SALLE MERCREDI PROCHAIN »).
 
 ---
 
-## 2. Taxonomie des cartes
+## 2. Le pool de films
 
-### 2.1 Les 9 archétypes (niveau macro, boosters thématiques)
+### 2.1 Un pool large et tournant ✅ 02/12
 
-| Code | Nom | Promesse joueur | Critère décisionnel |
+Environ **200 films** jouables à tout moment, environ **20 entrées et 20 sorties par semaine**, et un total de séances à peu près stable. C'est la largeur du pool qui fait la beauté du jeu : plus il y a de films, plus il y a de combos possibles et de surprises.
+
+| Règle | Proposition 📝 |
+|---|---|
+| **Entrée** | Toutes les **sorties nationales du mercredi suivant** (date de sortie FR sur TMDB), soit environ 20 par semaine. Exclus : reprises et ressorties, captations (opéra, ballet, concert, théâtre filmé), séances événementielles, films de moins de 60 min |
+| **Sortie** | Un film passe `ARCHIVED` quand il fait **moins de 80 séances dans la semaine**. Le modèle donne alors un pool stable d'environ 200 films. Le seuil se règle pour viser 200 : c'est une règle, pas un nombre fixe |
+| **Composition obtenue** (modèle) | Environ 125 petites sorties (moins de 100 copies) et 75 grandes sorties à différents âges |
+
+### 2.2 Les statuts d'un film
+
+| Statut | Quand | Droppable | Alignable |
 |---|---|---|---|
-| `humor` | Humor & Comedy | "Tu vas rire" | L'objectif premier est de provoquer le rire |
-| `gaming` | Gaming & Esports | "Du jeu vidéo" | Un jeu vidéo est le sujet central |
-| `sports` | Sports & Fitness | "Performance physique" | Une performance physique humaine est au cœur |
-| `science` | Science & Tech | "Apprendre quelque chose" | Expliquer/démontrer un phénomène |
-| `animals` | Animals & Nature | "Des animaux" | Un animal est le sujet principal |
-| `music` | Music & Performance | "De la musique/danse" | Musique ou danse est le contenu principal |
-| `cooking` | Cooking & Food | "Cuisiner / voir une recette" | Préparer quelque chose de **comestible** (recette, dressage, test food, mukbang cuisine) |
-| `irl` | DIY *(renommé le 23/11/2026 ; code `irl` conservé pour rétrocompatibilité API/DB)* | "Fabriquer / réparer soi-même" | Compétence manuelle sur un objet **non comestible** (bricolage, build, réparation, art manuel) |
-| `culture` | Culture, Stories & Facts | "Découvrir une histoire" | Récit narratif/explicatif (histoire, faits, cinéma, true crime éducatif) |
+| `EN SALLE MERCREDI PROCHAIN` | Entre son injection et sa sortie | Oui (slot nouveauté, §6) | Oui, pour sa semaine de sortie |
+| `EN SALLE` | Pendant son exploitation | Oui | Oui |
+| `SORTIE REPORTÉE` | Sa date de sortie a bougé après l'injection | Non | Il ne marque rien cette semaine ; alerte avant le lock s'il est aligné |
+| `ARCHIVED` | Moins de 80 séances dans la semaine | Non | Non. Il reste dans le Caddy avec toutes ses données (§14) |
 
-**Règle de frontière cooking/diy (actée le 23/11/2026) :** si le résultat final est destiné à être mangé → `cooking`, sinon → `irl` (ex. sculpture en chocolat comestible → `cooking`, meuble en bois → `irl`). En cas de doute, le jury IA tranche en faveur de `irl` (catégorie historique).
+Sur la cassette ✅ 02/12 : `EN SALLE MERCREDI PROCHAIN` = étiquette de prix avec la date de sortie ; `SORTIE REPORTÉE` = étiquette barrée et tampon `REPORTÉ` avec la nouvelle date. Les deux tombent à la sortie du film. Détail : [`design/cassette-affiche/`](../design/cassette-affiche/README.md).
 
-**Migration (actée le 23/11/2026) :** les cartes et chaînes food déjà classées `irl` sont reclassées `cooking` (jury IA + `default_theme` des seeds : Babish, Nick DiGiovanni, Guga Foods, Amaury Guichon…). Conséquence : **9 boosters thématiques** (un par archétype) et **9 barres de collection** par archétype (§9). Donnée d'entrée : 40 % du pool seeds `skills` est food (4 chaînes sur 10).
+### 2.3 Les données de jeu d'un film
 
-### 2.2 Les tags (niveau micro, quêtes & recherche)
+Ce sont les traits que lisent les synergies (§9.3). **Ils sont figés à l'injection**, pour que tout se lise au moment de composer.
 
-**Règle actée : 1 archétype + maximum 1 tag par carte.**
-
-Tags autorisés (11) : `#fail`, `#pov`, `#trend`, `#challenge`, `#tutorial`, `#storytime`, `#plot_twist`, `#satisfying`, `#wholesome`, `#nostalgia`, `#dark_humor`
-
-**Tag supprimé : `#reaction`** — Short originaux uniquement, pas de contenu réact. Le jury IA rejette systématiquement les réacts et compilations **avant** la classification.
-
----
-
-## 3. Rareté : 7 niveaux + Score de Culte
-
-### 3.1 Les 7 niveaux
-
-| Niveau | Nom | Ce que représente le Short | Ressenti au drop |
-|---|---|---|---|
-| 1 | Common | Le quotidien viral | Neutre |
-| 2 | Uncommon | Un Short sympa, bien partagé | "Cool" |
-| 3 | Rare | Un moment qui fait réagir la commu | "Sympa !" |
-| 4 | Epic | Un Short culte dans sa niche | "Ah ouais !" |
-| 5 | Legendary | Un classique reconnu de tous | "Wouah !" |
-| 6 | Mythic | Un phénomène viral majeur, cross-plateforme | "Incroyable !" |
-| 7 | Iconic | Un monument d'Internet, intemporel | "Jamais vu ça" |
-
-### 3.2 Le Score de Culte (règle de classification)
-
-La rareté ne dépend pas que des vues. 4 facteurs :
-
-| Facteur | Quand ça fait monter d'un niveau |
-|---|---|
-| Volume (vues) | Socle de base — seuils à calibrer en Phase 0 |
-| Engagement | Taux de likes ≥ 8% = Short culte, pas juste viral |
-| Intemporalité | Vidéo > 3 ans, toujours ≥ 5M vues = classique |
-| Explosion virale | 50% des vues atteintes en < 48h = moment authentique |
-
-**Garde-fou anti-inflation** : Short < 14 jours = score divisé par 2. Short < 7 jours = Common forcé.
-
-**Règle d'évolution** : une carte ne rétrograde jamais. Au refresh du catalogue (§19.1), si le Score de Culte monte, la rareté monte (catalogue + exemplaires possédés).
-
-### 3.2bis Sticker Early Pull (règle stricte)
-- Le sticker `UPGRADED — was X` n'est attribué qu'aux exemplaires dont `rarity_at_pull < current_rarity`. Drop après la montée = pas de sticker.
-- Le sticker indique la rareté **au moment du pull** (ex: "was C"), pas le delta total.
-- **Par exemplaire** (`user_card`), pas par carte du catalogue : 3 exemplaires tirés à des raretés différentes = 3 stickers différents.
-- Le sticker suit l'exemplaire dans un échange ; il est **perdu au recyclage** (règle cosmétique §4.3).
-- Visuel : sticker sur la **case** (cohérent avec tous les stickers collector : serial, ERASED, Proposé par).
-- ⚠️ Note d'implémentation : dans le POC actuel (`CassetteTextures.js`), le sticker `UPGRADED` est dessiné sur le **label de la cassette**. En DA propre, il devra être rendu sur la **case**.
-- Notification et animation au refresh du catalogue : voir §19 (Tape Report).
-- Rareté du sticker = proba d'avoir tiré la carte avant sa montée. Le garde-fou anti-inflation (pas de montée avant 14 jours) évite les cas extrêmes. C'est du **prestige temporel** : les premiers farmeurs auront des "was C" sur des cartes aujourd'hui Legendary.
-
-### 3.3 Probabilités de drop (booster standard, 5 cartes)
-
-| Rareté | Chance/carte | Fréquence |
+| Trait | Source | Règle |
 |---|---|---|
-| Common | 52% | ~2,6/booster |
-| Uncommon | 28% | ~1,4/booster |
-| Rare | 12% | 1 tous les ~2 boosters |
-| Epic | 5,5% | 1 tous les ~4 boosters |
-| Legendary | 1,8% | 1 tous les ~11 boosters |
-| Mythic | 0,55% | 1 tous les ~36 boosters |
-| Iconic | 0,15% | 1 tous les ~133 boosters |
+| Pays | TMDB `origin_country` | **Un seul pays par film** : le premier listé. Une coproduction FR/BE dont la France est listée en premier compte FR |
+| Genres | TMDB | **Les 2 premiers genres** seulement, sinon « Drame » est partout |
+| Casting | TMDB | **Les 3 premiers rôles** |
+| Réalisation | TMDB | |
+| Durée | TMDB | |
+| Combinaison de sortie | api-cinema, première semaine | Nombre de salles en semaine 1, figé ensuite |
+| Semaine d'exploitation | Calculée | S1 = semaine de sortie |
+| Visa | TMDB `release_dates` FR | TP, -12, -16, -18 ou rien. **Affiché, sans effet de jeu** |
+| Langue originale | TMDB `original_language` | **Affichée, sans effet de jeu** |
 
-### 3.4 God Pack (0,15%, ~1/667)
+Budget, recettes et récompenses ne sont ni affichés ni comptés : souvent absents pour les films français, recettes mondiales et tardives, récompenses absentes de l'API.
 
-5 cartes Epic minimum. Distribution interne : 45% 5×Epic, 30% 3E+2L, 15% 4E+1L, 7% 4E+1M, 2% 3L+1M+1E, 0,8% 4L+1I, 0,2% 3L+1M+1I. (Combo ultime God+Iconic = 1/333 000.)
+### 2.4 Les sources de données (sans licence CBO) ✅ 01/12
 
-### 3.5 Pity system (anti-frustration, compteurs personnels)
-
-| Compteur | Garantie |
+| Source | Sert à |
 |---|---|
-| 30 boosters sans Epic+ | Le 31ème garantit 1 Epic |
-| 80 boosters sans Legendary+ | Le 81ème garantit 1 Legendary |
-| 200 boosters sans Mythic+ | Le 201ème garantit 1 Mythic |
-| 500 boosters sans Iconic | Le 501ème garantit 1 Iconic |
+| **TMDB** | Catalogue, dates de sortie FR, affiches, casting, réalisation, durée, pays, genres |
+| **MDBList** | Score Critique sur 100 (Letterboxd, Rotten Tomatoes, TMDB), calculé **seulement sur les sources présentes**, pour ne pas pénaliser les films français absents de Rotten Tomatoes |
+| **api-cinema.com** | Séances programmées, film par film, jour par jour |
+| **Classement Top 20 hebdo France** | Paliers Top 20 (§9.1) — ⚠️ **source à confirmer**, voir §20 |
+| **YouTube** | Bande-annonce lue dans le caméscope ; vues de la bande-annonce FR pour mesurer l'attente (§3.2) |
 
-Reset dès qu'une carte du niveau est tirée.
+**Séances comptées** 📝 : toutes les séances datées du mercredi au mardi de la semaine jouée, **relevées chaque jour** (pas un instantané du mardi soir : les films qui marchent gagnent des séances en cours de semaine). **Les avant-premières avant la date de sortie ne comptent pas.**
 
 ---
 
-## 4. Cosmétiques de case (finitions)
+## 3. La rareté
 
-### 4.1 Les 5 niveaux de finition
+### 3.1 Les 7 niveaux ♻️
 
-| Niveau | Nom | Disponibilité |
-|---|---|---|
-| 0 | Standard | Toutes raretés |
-| 1 | Foil | À partir de Rare |
-| 2 | Prismatique | À partir d'Epic |
-| 3 | Gold | À partir de Legendary (d'Epic dans un God Pack) |
-| 4 | Glitch (1-of-1 visuel) | Uniquement Iconic ou événementiel |
+Common, Uncommon, Rare, Epic, Legendary, Mythic, Iconic. Les couleurs de coque, le walkout et l'ordre du reveal sont inchangés.
 
-*Corrigé le 24/11/2026 : la colonne disait Prismatique dès Rare et Gold dès Epic, ce que ni les taux §4.2 ni le backend (`holo_probabilities`) n'appliquent hors God Pack.*
+### 3.2 La rareté mesure l'attente, pas le résultat 📝
 
-### 4.2 Taux de drop (booster standard)
+> **La rareté, c'est l'attente. Le score, c'est le résultat.**
 
-| Rareté | Standard | Foil | Prisma | Gold | Glitch |
-|---|---|---|---|---|---|
-| Common/Uncommon | 100% | — | — | — | — |
-| Rare | 85% | 15% | — | — | — |
-| Epic | 70% | 20% | 10% | — | — |
-| Legendary | 55% | 25% | 15% | 5% | — |
-| Mythic | 40% | 30% | 20% | 10% | — |
-| Iconic | 25% | 30% | 25% | 18% | 2% |
+- Chaque vague d'environ 20 sorties est classée sur un **signal public mesuré à l'injection** : vues de la bande-annonce FR sur YouTube, popularité TMDB. Aucun jugement humain, film par film.
+- Quota par vague : n°1 **Legendary**, n°2 **Epic**, n°3–4 **Rare**, n°5–8 **Uncommon**, le reste **Common**.
+- **Mythic et Iconic** exigent en plus un **seuil d'attente absolu** (par exemple, des vues de bande-annonce au-dessus d'un plancher). Le n°1 d'une semaine creuse reste Epic s'il n'atteint pas le seuil Legendary.
+- Conséquence : un film qui fait un flop **reste rare**, et c'est juste (« c'était le plus attendu »). Un Common qui perce est la belle histoire de la semaine.
+- **La rareté ne compte pas dans le score.** Elle ne règle que la fréquence au drop, l'ordre du reveal, la valeur de recyclage et les échanges.
+- À vérifier côté données : quelles bandes-annonces additionner (teaser, VF, VOST) et leur fiabilité à J-8.
 
-God Pack : taux boostés (jusqu'à 5% Glitch sur Iconic).
+*(La version Shorts calculait un « Score de Culte » sur les vues. Abandonné.)*
 
-### 4.3 Règle de recyclage actée
+### 3.3 Montée de rareté 📝
 
-> **Recycler une carte avec cosmétique = le cosmétique est perdu définitivement.** Aucun transfert possible. En compensation, plus de Spools selon la finition :
+- Une seule direction : **une carte ne rétrograde jamais.** ♻️
+- Au Tape Report, un film dont le résultat dépasse l'attente monte : **entrée dans le Top 20 → Rare au minimum ; Top 10 → Epic au minimum ; Top 3 → Legendary au minimum.** Les seuils sont à régler.
+- Le tampon **`UPGRADED — was X`** se pose sur chaque exemplaire tiré avant la montée (règle Early Pull : par exemplaire, rareté au moment du tirage, perdu au recyclage, suit l'exemplaire à l'échange). ♻️
+- Les offres d'échange ouvertes qui contiennent la carte sont annulées, et les deux joueurs prévenus (la règle de rareté égale ne tient plus). ♻️
 
-| Finition | Multiplicateur Spools |
+### 3.4 Probabilités de drop, God Pack, pity ♻️
+
+La rareté est tirée d'abord, puis un film dans cette rareté (§6.3).
+
+| Rareté | Chance par carte |
 |---|---|
-| Standard | x1 |
-| Foil | x1,5 |
-| Prismatique | x2,5 |
-| Gold | x5 |
-| Glitch | x10 |
+| Common | 52 % |
+| Uncommon | 28 % |
+| Rare | 12 % |
+| Epic | 5,5 % |
+| Legendary | 1,8 % |
+| Mythic | 0,55 % |
+| Iconic | 0,15 % |
 
-### 4.4 Cosmétiques événementiels (temporaires)
-
-Halloween (Ténébreux), Noël (Festif), Anniversaire du jeu, Collaboration créateur (Signature). Disponibles uniquement pendant l'event.
-
-### 4.5 Cosmétiques déblocables (hors hasard)
-
-Premier God Pack → aura Éclat · 10 Legendary → bordure dorée profil · Archétype 100% → carte de complétion spéciale · 100 échanges → effet Troc · Premier Iconic → aura Icône.
-
-### 4.6 Stickers de case (table `stickers`, 100 % cosmétique)
-
-> **Acté le 23/11/2026.** Chaque sticker possède sa propre ligne et son propre taux de drop dans la table `stickers` (gérable en back-office via `/api/admin/stickers`) et son placement est persisté sur l'exemplaire (`user_cards.stickers_json`). Plafond : **3 stickers max par case** (en plus des tampons mécaniques `UPGRADED`, `No. XXX/NNN`, `ERASED`). **100 % cosmétique** (`recycle_bonus = 0 %`, aucun impact sur l'économie Spools).
-
-#### Répartition des 3 pools
-| Pool (`pool_type`) | Fonctionnement | Règle / densité |
-|---|---|---|
-| **Permanent** *(20 stickers)* | Actif toute l'année (`design/stickers/collection-permanente.html`) ; chaque sticker est tiré indépendamment sur chaque cassette ouverte | Somme des taux = **10 %** / cassette (**~9,55 %** d'avoir ≥ 1 sticker/carte, soit **~1 sticker tous les 2 boosters**) |
-| **Saisonnier** *(4 stickers)* | Actif uniquement quand `is_active = true` et dans la fenêtre `[starts_at, ends_at]` (`halloween`, `winter`, `summer`, `sakura`) | Inactifs hors saison ; taux propre (par défaut 2,5 %) activable par période |
-| **Conditionnel** | Attribué automatiquement si la condition du tirage est remplie : `first_tape` (**actif**, tous les comptes), `day_one` (fenêtre Founder), `god_pull` (`god_pack`, **actif**), `certified` (inactif) + tampons mécaniques `UPGRADED was X`, `No. XXX/NNN`, `ERASED`. Placement de `first_tape` et `day_one` : §4.6, « Stickers de première cassette » | 100 % quand la condition est vérifiée |
-
-#### Collection permanente — 20 stickers (Option A · densité 10 %/carte)
-| Rareté (part du pool) | Stickers (`code`) | Taux individuel / carte |
-|---|---|---|
-| **Common** (5 · 54 %) | `rewind` (1,30 %), `price_tag` (1,20 %), `hifi` (1,05 %), `llama` (0,95 %), `rec` (0,90 %) | 0,90 % → 1,30 % |
-| **Uncommon** (5 · 26 %) | `new_release` (0,65 %), `late_fee` (0,55 %), `loading` (0,50 %), `pixel_heart` (0,475 %), `cursor` (0,425 %) | 0,425 % → 0,65 % |
-| **Rare** (4 · 13 %) | `staff_pick` (0,40 %), `viral_alert` (0,35 %), `deal_with_it` (0,30 %), `err_404` (0,25 %) | 0,25 % → 0,40 % |
-| **Epic** (3 · 5,4 %) | `hologram` (0,22 %), `midnight_show` (0,18 %), `seen_it` (0,14 %) | 0,14 % → 0,22 % |
-| **Legendary** (2 · 1,5 %) | `golden_spool` (0,09 %), `vip_member` (0,06 %) | 0,06 % → 0,09 % |
-| **Mythic** (1 · 0,1 %) | `master_tape` (0,01 % ≈ 1 booster / 2 000) | 0,01 % |
-
-#### Règle de tirage (multi-stickers)
-
-- Chaque sticker éligible (pool permanent + pool saisonnier actif) est tiré **indépendamment** avec sa propre proba `drop_rate` → le **multi-sticker est natif**, pas besoin de règle « 1 ou 2 stickers ».
-- **Sans remise** : un même sticker ne peut apparaître qu'une seule fois sur la même case.
-- **Plafond : 3 stickers max par case, conditionnels compris** (hors tampons mécaniques `UPGRADED`, `No. XXX/NNN`, `ERASED`). Les conditionnels sont posés d'abord ; le tirage aléatoire remplit les places restantes *(précisé le 24/11/2026)*.
-- Distribution attendue (pool permanent seul, λ = 10 %/carte) : P(0) ≈ 90,45 % · P(1) ≈ 9,1 % · P(2) ≈ 0,4 % (**1 carte sur ~240**) · P(3) ≈ 0,015 % (**1 carte sur ~6 500**) → avoir un sticker reste exceptionnel, le double/triple est un vrai événement.
-- Les stickers **conditionnels** (`first_tape`, `day_one`, `god_pull`, `certified`) ne participent **jamais** au tirage aléatoire : ils sont posés à 100 % si la condition du tirage est remplie.
-- Les stickers **suivent l'exemplaire** dans un échange et sont **perdus au recyclage**, comme une finition (§4.3). La feuille de recyclage le signale avant confirmation, nommément pour `first_tape` et `day_one`, qui ne reviennent jamais.
-
-#### Stickers de première cassette (actés le 24/11/2026)
-
-| | `first_tape` — First Tape | `day_one` — Day One |
-|---|---|---|
-| Qui | Tous les comptes, sans limite de date | Comptes créés pendant la fenêtre Founder (4 mois après le lancement) |
-| Où | **1re cassette révélée** du tout premier booster du compte (= pack tuto n°1, §16.4) | **1re cassette révélée** du premier booster ouvert **hors tuto** (`tutorial_completed = true`, tuto fini ou passé) |
-| Rôle | Support de la pause 3 du premier reveal guidé (§16.3) | Cadeau fondateur, découvert juste après le tuto (bulle unique, §16.6) |
-| Visuel | Étiquette de cassette familiale écrite à la main (« My first tape! »), **date du tirage du joueur** écrite au feutre, case SP cochée. Papier mat (`matte`), **jamais d'or** : l'or reste à Day One. Planche : [`design/onboarding/tuto-premier-reveal.html`](../design/onboarding/tuto-premier-reveal.html), **piste A retenue le 24/11/2026** | Inchangé : noir et or, dorure à chaud (`gold_foil`) |
-
-- « 1re cassette révélée » = la moins rare du booster, puisque la plus rare sort en dernier (§6.1). Le sticker est posé **après** le tri final des cassettes.
-- Cas croisé : un compte de la fenêtre Founder qui passe le tuto avant d'ouvrir un pack reçoit les deux stickers sur la même cassette.
-- Pas de sticker aléatoire sur la cassette qui porte `first_tape` : la leçon de la pause 3 reste lisible.
+- Si la rareté tirée n'a aucun film droppable (pas d'Iconic cette semaine), on descend d'un niveau.
+- **God Pack** (0,15 %) : 5 Epic au minimum, distribution interne de la version Shorts.
+- **Pity** : 30 boosters sans Epic+ → Epic garantie ; 80 sans Legendary+ ; 200 sans Mythic+ ; 500 sans Iconic. Remise à zéro dès qu'une carte du niveau est tirée.
 
 ---
 
-## 5. Séries numérotées événementielles
+## 4. Les cases (finitions) — gameplay ✅ 01/12
 
-| Règle | Détail |
-|---|---|
-| Déclencheur | Événement manuel (partenariat créateur, anniversaire, collab marque) |
-| Taille | 100 à 1000 exemplaires, numérotés #1/N à #N/N |
-| Attribution | Au moment du tirage, séquentielle et atomique |
-| Unicité | 1 seul exemplaire numéroté par compte et par série |
-| Taux | Carte boostée x3 pendant l'event, 10-20% des drops recoivent un numéro |
-| Après l'event | Carte reste en version standard, les numéros ne sont plus attribués |
-| #1/N | Annoncé publiquement au moment du tirage. Badge permanent "Early Serial" pour les #1 à #10 |
-| Anti-abus | 1 numéro par compte OAuth, plafond de boosters/jour pendant l'event, pas de marketplace V1 |
+### 4.1 Indépendantes de la rareté ✅ 01/12
 
----
+Une case est tirée **sur chaque carte, quelle que soit sa rareté**. Un petit film peut sortir en Gold : c'est voulu.
 
-## 6. Le reveal & le Walkout
+### 4.2 Les paliers de case 🧪
 
-### 6.1 Reveal standard
-Les 5 cartes sont révélées une par une, de gauche à droite. **La plus rare est toujours révélée en dernier.** Chaque carte joue son animation selon sa rareté (flash, particules, son).
+**Le multi et le multiplicateur de recyclage appartiennent au palier, pas à la case.** Une case n'est qu'un visuel rangé dans un palier, avec son propre taux de drop.
 
-### 6.2 Le Walkout (inspiré de FUT)
-Quand une carte haute rareté est dans le pack, le reveal standard est interrompu par une cinématique :
+| Palier | Multi apporté à l'affiche | Recyclage | Cases aujourd'hui | Budget de drop du palier |
+|---|---|---|---|---|
+| 0 | +0 | ×1 | Standard | le reste |
+| 1 | +0,1 | ×1,5 | Foil | 6 % |
+| 2 | +0,2 | ×2,5 | Prismatique | 2 % |
+| 3 | +0,4 | ×5 | Gold | 0,5 % |
+| 4 | **×1,5** | ×10 | Glitch | 0,05 % |
 
-| Seuil | Durée | Intensité |
-|---|---|---|
-| Legendary | 3-4s | Flash doré, silhouette, build-up |
-| Mythic | 5-7s | Arc-en-ciel, particules explosives |
-| Iconic | 8-10s | Flash blanc total, ralenti dramatique, son de foule |
-| God Pack | 10-12s | Toutes les cartes en même temps |
-| God Pack + Iconic | 15s+ | Cinématique ultime full screen |
+À 15 cartes par jour : environ 1 Foil par jour, 2 Prismatiques par semaine, 1 Gold toutes les 2 semaines, 1 Glitch tous les 4 à 5 mois.
 
-Phases : interruption (flash + son coupé) → silhouette dorée face cachée, le Short joue en muet derrière → reveal avec le son qui démarre → écran récap avec partage.
+### 4.3 Ajouter de nouvelles cases plus tard ✅ 01/12 (principe), 📝 (mécanique)
 
-### 6.3 Anti-lassitude
-Premier Iconic = walkout non skippable. Ensuite skippable après 2s. Mode rapide déblocable dans les réglages.
+- Une nouvelle case (événementielle, saisonnière, partenariat) **entre dans un palier existant** et **prend sur le budget de drop de ce palier**. Par exemple, une case Halloween de palier 2 fait passer la Prismatique de 2 % à 1,5 % pendant l'événement. La puissance totale et l'économie ne bougent pas.
+- **Aucune case au-dessus du palier 4.** Une case plus rare se distingue par son visuel ou sa numérotation, jamais par un multi plus fort : c'est le garde-fou contre l'inflation de puissance.
+- Données : une table `case_finishes` (code, palier, taux, visuel, fenêtre d'activité) et une table `case_tiers` (multi, recyclage).
 
-### 6.4 Post-drop
-Compteur "Tu es le 47ème joueur à posséder ce Short" · badge First Pull (10 premiers) · bouton "Partager ce moment" (image/video auto) · annonce globale pour les Iconic + Hall of Fame des derniers drops.
+### 4.4 Cosmétiques déblocables (hors hasard, hors jeu) ♻️
+
+Auras et bordures de profil, effets d'échange : purement cosmétiques, sans effet sur le score.
 
 ---
 
-## 7. Échanges entre joueurs (1v1)
+## 5. Les stickers — gameplay ✅ 01/12
 
-| Règle | Détail |
-|---|---|
-| Prérequis | Compte OAuth lié, rareté égale obligatoire, max 5 échanges/jour |
-| Sécurité | Verrouillage des deux cartes dès la création de l'offre, transfert atomique |
-| **Bonus d'échange** | **1 seul par jour et par compte** (anti-farming alts). Déclenché uniquement si la carte reçue est nouvelle dans la collection. Récompense : 50 Spools + 1 fragment de booster (5 fragments = 1 booster) |
-| Wishlist | Chaque joueur déclare publiquement les cartes recherchées ; les autres peuvent proposer un échange ciblé |
-| Mystery trade | Bouton "échange aveugle" : 1 carte de même rareté contre une carte aléatoire d'un autre joueur |
-| Historique | La carte échangée porte "Échangé avec @Pseudo" (valeur sentimentale) |
-| Parrainage d'échange | Premier échange d'un nouveau compte = bonus pour le parrain aussi |
+### 5.1 Règles 🧪
 
-**Pourquoi échanger plutôt que recycler** : l'échange préserve 100% de la valeur (1 carte = 1 carte), le recyclage en perd 30-50%. + bonus quotidien + quêtes + complétion par archétype/créateur.
+- **21 stickers de jeu** ✅ 02/12, chacun tiré **indépendamment** sur chaque carte ouverte, **quelle que soit sa rareté**. ✅ 01/12
+- **Densité totale : 10 % par carte** (environ 1 sticker tous les 2 boosters). Répartition par rareté de sticker : Common 54 %, Uncommon 26 %, Rare 13 %, Epic 5,4 %, Legendary 1,5 %, Mythic 0,1 %. ♻️
+- **3 stickers maximum par case**, sans doublon sur une même case. ♻️
+- Un sticker agit **sur l'affiche entière** : son bonus s'ajoute au multi de toute l'affiche (§9). Sa **condition** éventuelle se vérifie **sur son propre film**, au Tape Report.
+- Les stickers **suivent l'exemplaire** à l'échange et **sont perdus au recyclage**. ♻️
+- **Aucun sticker sur une carte craftée.** ✅ 01/12
+- **Règle d'or visuelle** : aucun chiffre, pourcentage ou règle gravé sur le visuel. Le sticker est un objet de cinéma qui **évoque** son pouvoir ; la règle exacte s'affiche dans l'app. On peut donc rééquilibrer sans toucher aux assets 3D. ✅ 01/12
+
+### 5.2 Les familles ✅ 01/12, noms ✅ 02/12
+
+Noms côté joueur entre parenthèses. **Grammaire visuelle : la silhouette dit la famille, la finition dit la rareté.**
+
+1. **Inconditionnels (Acquis)** : un bonus garanti, quoi qu'il arrive.
+2. **Conditionnels (Paris)** : un pari sur la semaine du film, résolu au Tape Report. Au reveal et dans la fiche, la donnée actuelle de la condition s'affiche quand elle existe (Score Critique, séances par salle), pour que le joueur jauge ses chances 📝.
+3. **Surcharges** : elles **ajoutent un trait** au film (pays, genre, durée, petite sortie, acteur, réalisation) pour débloquer une synergie. **Elles n'effacent jamais un trait réel** (un film FR avec `+US` compte FR et US) et ne touchent jamais aux séances, au Top 20 ni à la note. **2 surcharges au maximum comptent pour une même synergie.**
+4. **Jokers** : découpés à la silhouette (clap, lama). `carte_blanche` et `llama`.
+
+### 5.3 Le catalogue des 21 ✅ 02/12 (planche), 🧪 (valeurs)
+
+Planche validée par Thibaut le 02/12 : [`design/stickers/collection-jeu.html`](../design/stickers/collection-jeu.html). Taux par sticker et lignes de règle exactes : [`design/stickers/README.md`](../design/stickers/README.md). Les codes restent techniques ; le joueur voit le nom affiché.
+
+| Rareté | Code | Nom affiché | Famille | Effet |
+|---|---|---|---|---|
+| Common | `ticket_stub` | Talon de ticket | Acquis | +0,1 multi |
+| Common | `premiere_seance` | Première séance | Pari | +0,2 multi si le film joue sa semaine de sortie (S1) |
+| Common | `visa_cnc` | Visa tricolore | Surcharge | Le film compte aussi comme FR. Aucun logo ni numéro du CNC sur le visuel |
+| Common | `prime_time` | Non-stop | Pari | +0,2 multi si le film fait en moyenne ≥ 4,5 séances par salle et par jour |
+| Common | `prolongation` | Prolongation | Pari | +0,3 multi si le film a plus de séances que la semaine précédente |
+| Uncommon | `version_us` | Import US | Surcharge | Le film compte aussi comme US |
+| Uncommon | `sceau_critique` | Presse unanime | Pari | +0,3 multi si le Score Critique ≥ 75/100 |
+| Uncommon | `frisson` | Âmes sensibles | Surcharge | Le film compte aussi comme Horreur |
+| Uncommon | `director_cut` | Version longue | Surcharge | +45 min à la durée du film (Marathon) |
+| Uncommon | `echo` | Bouche-à-oreille | Pari | Ajoute en jetons 20 % des jetons du film la semaine précédente. Sans effet en S1 (voir §20) |
+| Rare | `increvable` | Toujours à l'affiche | Pari | +0,3 multi si le film est en semaine 3 ou 4 ; +0,5 en semaine 5 ou plus |
+| Rare | `plaisir_coupable` | Navet d'or | Pari | +0,5 multi si Score Critique < 50 **et** film dans le Top 20 |
+| Rare | `outsider` | Outsider | Pari | +0,5 multi si le film était Common ou Uncommon au tirage **et** entre dans le Top 20 |
+| Rare | `passeport` | VOSTF | Surcharge | Le film compte comme un pays de plus, absent du reste de l'affiche (Tour du Monde) |
+| Epic | `immunite_cut` | Laissez-passer | Acquis | +0,3 multi, et le film garde au moins le palier Top 20 #11–20 (+50 jetons) même hors du Top 20 |
+| Epic | `marquee_cameo` | Caméo | Surcharge paramétrique | Au tirage, pioche un acteur d'un film du Top 20 actif : le film compte comme l'ayant à son casting (Cycle Acteur). L'acteur est stocké sur l'exemplaire |
+| Epic | `label_art_essai` | Art et Essai | Surcharge | Le film compte comme une petite sortie (< 300 copies) pour Circuit Indé |
+| Epic | `llama` | Lama copieur | Joker | Copie sur son film l'effet du meilleur sticker d'un autre film de l'affiche (détail ci-dessous) |
+| Legendary | `cyanotype_auteur` | Un film de… | Surcharge paramétrique | Même principe avec un réalisateur (Double Réal) |
+| Legendary | `copie_zero` | Copie zéro | Acquis | **×1,5** multi |
+| Mythic | `carte_blanche` | Carte blanche | Joker | Compte comme n'importe quel trait pour **chaque** synergie (il compte comme une surcharge), et **×1,5** multi |
+
+**Lama copieur** ✅ 02/12 (Thibaut tient au lama de l'ancienne collection). Au Tape Report, on essaie chaque sticker posé sur les 4 autres films, appliqué **au film du lama** (un pari juge sa condition sur ce film, une surcharge lui donne son trait), et on garde celui qui fait le plus monter le score de l'affiche. Il ne copie ni un autre lama ni Carte blanche. Rien à copier : aucun effet. À côté d'une Copie zéro, il donne un deuxième ×1,5.
+
+Le modèle a été calibré avec des stickers qui donnent tous du multi (+0,1 à ×2 selon la rareté). Avec ce catalogue, 8 stickers sur 21 sont des surcharges : leur valeur passe par les synergies qu'ils débloquent. À revérifier dans le modèle avant le playtest.
+
+### 5.4 Les tampons : cosmétiques, à part ✅ 01/12
+
+`god_pull`, `UPGRADED — was X`, `No. XXX/NNN`, `DERNIÈRE SÉANCE` (§14), `REPORTÉ` (§2.2) **n'ont aucun effet de jeu** et **n'occupent pas les 3 places de stickers**. Sinon, s'inscrire tôt donnerait du score.
+
+*(La collection permanente de 20 stickers cosmétiques de la version Shorts — `rewind`, `price_tag`… — est remplacée par le catalogue de jeu ; seul le lama y entre, devenu Joker. **La collection Founder est retirée, `first_tape` et `day_one` compris** ✅ 02/12 ; Thibaut peut encore y revenir.)*
 
 ---
 
-## 8. Curation & ajout de cartes au pool
+## 6. Les boosters
 
-### 8.1 Modèle hybride
+### 6.1 Format ✅ 01/12 (5 cartes), 🧪 (cadence)
 
-| Type | Rythme | Reste dans le pool ? | Effet |
-|---|---|---|---|
-| **Core** | +20-50 cartes/semaine en continu (pipeline) | Oui, permanent | Fraîcheur constante |
-| **Saison** | Toutes les 4-8 semaines | Non, retirée après (dispo par échange uniquement) | Rendez-vous, FOMO, valeur qui monte |
-| **One-shot** (série numérotée) | Événement ponctuel | Non, stock fini | Urgence maximale, prestige |
+- **5 cassettes par booster**, comme les 5 places de l'affiche.
+- **2 boosters gratuits par jour** : 1 toutes les 12 h, 2 en stock au maximum. Le check-in de 4 h de la version Shorts disparaît : le rendez-vous structurant devient la semaine. 📝
+- **Le booster de la routine** (250 Spools gagnés par les quêtes du jour) reste. ♻️
+- **Pas de plafond sur les boosters achetés en Spools.** ✅ 01/12 Un joueur qui vide ses Spools pour gagner une semaine n'en a plus pour la suivante : c'est son pari.
 
-### 8.2 Gros créateurs réservés aux collabs
+### 6.2 Le slot nouveauté 📝
 
-Statut `reserved_collab` dans `curated_channels` dès le départ. Deux options :
-- **Exclusion totale** du core pool (top créateurs FR/global) → reserved pour les événements majeurs
-- **Quota 1 vidéo max** par créateur dans le core pool (créateurs moyens)
+**Une cassette sur cinq est toujours tirée parmi les nouveautés `EN SALLE MERCREDI PROCHAIN`.** Sans ce slot, les ~20 sorties de la semaine se noient dans 200 films.
 
-Une carte MrBeast dans le pool permanent = banale. Une série numérotée MrBeast #1/500 = événement.
+### 6.3 La tête de gondole 📝
 
-### 8.3 Proposition + vote communautaire
+Dans une rareté donnée, les films récents sortent plus souvent : **nouveautés et films en S1 ×3, S2–S3 ×2, le reste ×1.** C'est le mur des nouveautés du vidéoclub.
 
-| Règle | Détail |
-|---|---|
-| Qui propose | Compte OAuth lié, max 3/jour |
-| Vérifs auto | Pas déjà au catalogue, pas blacklisté, HEAD 9:16 = 200 OK |
-| Vote | Tous les comptes OAuth, 1 vote/Short, seuil ~50 votes en 7 jours |
-| Anti-abus vote | Compte doit avoir 1 échange ou 1 booster ouvert minimum |
-| Validation finale | Jury IA après le seuil de votes |
-| Récompense proposeur | 1 booster + 100 Spools + badge "Découvreur" + mention permanente `PROPOSÉ PAR @Pseudo` (J-card verso + label frontal) |
+**Ce que donne le modèle** (joueur à 3 boosters par jour, sur les 6 jours avant le lock) : il possède la nouveauté Legendary de la semaine dans 46 % des cas, l'Epic dans 91 %, chaque Rare dans 83 %, chaque Common dans 78 %. 🧪
+
+### 6.4 Boosters thématiques 📝
+
+Les 9 caddies thématiques de la version Shorts (un par archétype) n'ont plus de sens. Piste : des caddies par **genre** ou par **origine**, au même prix (320 Spools), qui aident à monter un combo. À concevoir (§20).
 
 ---
 
-## 9. Boucle de rétention
+## 7. Le reveal et le walkout ♻️ + 📝
+
+- Révélation une par une, **la plus rare toujours en dernier**. Cassette → case → stickers. ♻️
+- **Walkout** à partir de Legendary (durées et phases de la version Shorts), **et aussi sur la valeur de jeu** : un film Common qui sort avec une Gold et deux stickers mérite sa mise en scène. 📝
+- **Au reveal, une case spéciale ou un sticker affiche tout de suite ce qu'il vaut en jeu** : « +0,4 multi sur toute ton affiche », « +0,3 multi si ce film entre dans le Top 20 ». 📝
+- **Le reveal signale les liens avec ta collection** : « même acteur que ton blockbuster », « 3e Horreur de ton Caddy ». C'est là que se joue la valeur d'un petit film. 📝
+- **Les doublons se voient dès l'ouverture** ✅ 02/12 : un même compteur ×N jaune, de la bulle du reveal à la tranche du Caddy ; la bulle de la case dit si la nouvelle copie a une meilleure case que les tiennes.
+- **Plus de « vu / pas vu »** ✅ 02/12 : le visionnage de la bande-annonce n'est plus suivi à l'écran.
+- **Fil rouge dans le Caddy** : un repère sur la tranche des films qui partagent un acteur ou la réalisation avec un autre film jouable de la collection.
+- Anti-lassitude, mode rapide, partage du moment : ♻️.
+
+---
+
+## 8. L'affiche (le deck de la semaine)
+
+- **5 films différents**, choisis dans sa collection. ✅ 01/12
+- **Lock mardi 17h00** pour la semaine cinéma qui commence le mercredi. Avant la publication des grilles de séances (mardi 18h–22h) : impossible de scraper pour optimiser. ✅ 01/12
+- **Gel des cartes alignées** du lock au Tape Report : pas d'échange, pas de recyclage, pas d'offre. Case, stickers et surcharges sont **figés au lock**. 📝
+- **Reconduction automatique** de l'affiche précédente si le joueur oublie, avec une alerte si un film est passé `ARCHIVED` ou `SORTIE REPORTÉE` (il ne marque rien). ✅ 01/12
+- **Location** (aligner un film qu'on ne possède pas) : **pas en V1**. ✅ 01/12
+
+---
+
+## 9. Le score : jetons × multi ✅ 02/12 (principe), 🧪 (valeurs)
 
 ```
-Ouvrir l'app le matin → 3 boosters prêts + quêtes reset
-  → ouvrir (dopamine du drop, walkout)
-  → après un refresh : Tape Report, tes cartes montées ou effacées (§19)
-  → valider les quêtes quotidiennes
-  → wishlist / échanges proposés / votes communautaires
-  → fermer → notif push dans 4h → revenir
+Jetons = Σ sur les 5 films (Jetons de séances + Palier Top 20) + jetons des stickers (echo)
+Multi  = (1 + synergies + Σ des +multi des cases et stickers des 5 films) × les ×multi rares
+Score de l'affiche = Jetons × Multi
 ```
 
-+ Quêtes hebdo, event en cours, Hall of Fame des gros drops communautaires.
+**Les gros films font les jetons, n'importe quel film peut faire le multi.** Un film à 60 jetons qui porte une Gold (+0,4) et complète une Quinte de genre (+1,0) apporte +1,4 au multi, appliqué aux jetons des quatre autres.
 
-Collections moteurs : par archétype (9 barres) · par créateur · par rareté · set saisonnier (récompense = case cosmétique exclusive) · Lost Media (badge Archivist, §19.3) · #1 des séries numérotées.
+### 9.1 Les jetons 🧪
 
----
+**Jetons de séances** : environ +50 à chaque fois que les séances de la semaine font ×1,5. Les paliers rendent le score lisible et créent des effets de seuil.
 
-## 10. Économie macro — sources & sinks de Spools (bouts de bobine)
-
-> **Identité de la monnaie (actée le 23/11/2026) :** la monnaie s'appelle **Spools** dans l'app (en français : **bouts de bobine**, anciennement « Shards »). Au recyclage, les bobines et la bande magnétique sont arrachées de la cassette et récoltées en Spools. Les clés techniques backend/API (`shards*`) sont conservées inchangées.
-
-### 10.1 Principes directeurs
-- **F2P éthique** : un joueur gratuit actif progresse sans payer. Les Spools accélèrent / ciblent, ne sont jamais obligatoires.
-- **Le gratuit reste le moteur** : 1 booster/4h (max 3) non monétisé.
-- **Anti-inflation** : les sinks cosmétiques (hors gameplay) absorbent la masse de Spools.
-
-### 10.2 Sources de Spools
-
-| Source | Montant | Fréquence |
-|---|---|---|
-| Recyclage de cartes | 10 (Common) → 1000 (Legendary) × mult. holo ×2,5 Lost Media | À volonté |
-| Quêtes quotidiennes | ~150/jour (3 × 50), + 1 fragment si les 3 sont finies (§20.2) | Reset minuit |
-| Quêtes hebdomadaires | ~300 (3 × 100), + 1 pack si les 3 sont finies (§20.3) | Reset lundi |
-| Bonus d'échange | 50 Spools + 1 fragment | 1/jour max (si carte nouvelle) |
-| Soumission Short validée | 100 Spools + 1 booster | 3 soumissions/jour max |
-| Succès (achievements) | 50-500 one-time, liste §20.5 | Permanent |
-| Login streak | +50/jour, bonus 200 au 7ème jour | Quotidien |
-| 1er visionnage d'une cassette | +5 Spools, cap 20/jour | À volonté |
-| Battle pass saisonnier (gratuit) | Spools + boosters à certains paliers | Par saison |
-| Duels gagnés (V2) | Mise + bonus | Par duel |
-
-### 10.3 Sinks de Spools
-
-| Sink | Prix | Type |
-|---|---|---|
-| Booster Global | 250 | Progression (confort) |
-| Booster Thématique | 320 | Progression (ciblage) |
-| Reroll de quête quotidienne | 20 (1/jour max) | Confort |
-| Slot de vitrine +1 (6 de base → max 8) | 500 | Cosmétique/prestige, one-time |
-| Cosmétiques d'avatar (hub) / de case | 500-3000 | **Sink fort cosmétique** |
-| Mise en avant d'offre d'échange | 50 | Social |
-| Booster "Lucky" (garantit 1 Rare+) | 400 | Confort — à discuter, jamais pay-to-win |
-
-### 10.4 Bilan hebdo (calibrage)
-- **Casual F2P** : ~+3000 Spools/semaine en entrée, ~-400 en dépenses → solde ~+2600 → 1 cosmétique à 2000 Spools toutes les 2-3 semaines. ✅ progression visible
-- **Hardcore** : ~+6000-8000 en entrée, ~-4000 en dépenses (boosters achetés + cosmétiques) → le sink cosmétique absorbe. ✅ anti-inflation
-- Tous les montants sont des points de départ à calibrer en Phase 0.
-
----
-
-## 11. Hub social « Le Videoclub » — décision de découpage
-
-| Version | Contenu | Complexité |
-|---|---|---|
-| **V1 — asynchrone** ✅ | Avatars présents mais statiques (idle), présence ("en ligne dans les 5 dernières min"), profils, vitrines, Hall of Fame mural, offres d'échange visibles, salles par archétype. Appels REST au backend (`GET /hub/presence`, `GET /hub/offers`...). Rendu 2D simple. | 🟢 Raisonnable |
-| **V2 — temps réel** | Déplacements synchronisés des avatars, WebSocket, chat rapide (phrases prédéfinies). | 🔴 Lourd — à faire quand le canal temps réel existera |
-
-- L'avatar porte les **cosmétiques d'avatar** (sink Spools 500-3000) + sa carte vitrine en bandoulière.
-- Interactions V1 : approcher un avatar → profil → vitrine 3D → proposer échange. Emotes. Pas de chat libre (modération).
-- Contraintes mobile : max ~20 avatars affichés, virtualisation, `100dvh`.
-- Débloqué après le tutoriel.
-
----
-
-## 12. PvP / Duels — concept acté pour la V2
-
-Hors périmètre V1 (voir SPEC_V1 §1.3), mais le concept est défini :
-
-| Mécanique | Description |
+| Séances sur la semaine | Jetons |
 |---|---|
-| **Higher/Lower (core)** | Duel asynchrone 3 rounds. Chacun choisit 3 cassettes. On devine qui a le plus de vues/likes/engagement. 2/3 rounds = victoire. Le gagnant d'un round choisit le critère du suivant. |
-| **Variantes** | Poker (mise montante, fold) · Devine la chute (Short tronqué à 70%) · Shazam du Short (reconnaissance éclair) · Thème battle (archétypes avec avantages cycliques) · Combo thème (3 rounds même archétype = bonus x2) |
-| **Pari communautaire** | "Viral ou flop" : prédire si un Short récent dépassera 1M vues en 7j. "Rising" hebdo : prédiction du nombre de vues à J+7, pot commun. |
-| **Tournoi hebdo** | Bracket 8 joueurs, duels asynchrones 24h, vainqueur = case "Champion" exclusive + Spools + Hall of Fame. |
-| **Spectateur** | Parier sur les duels des autres joueurs. |
-| **Récompenses** | Spools (mise), XP, badges Dueliste, cosmétiques de case, classement hebdo (pas de leaderboard global permanent). |
+| ≥ 24 000 | 400 |
+| 16 000 – 23 999 | 350 |
+| 11 000 – 15 999 | 300 |
+| 7 500 – 10 999 | 250 |
+| 5 000 – 7 499 | 200 |
+| 3 200 – 4 999 | 160 |
+| 2 000 – 3 199 | 120 |
+| 1 200 – 1 999 | 90 |
+| < 1 200 | 60 |
 
-**Principe** : le duel valorise la collection (les hautes raretés ont statistiquement plus de vues) ET la culture Shorts du joueur. La case porte le skin de duel (prestige visible avant le match).
+On score sur les **séances**, pas sur le nombre de salles, qui avantage les vieux films à une séance le matin. ✅ 01/12
+
+**Palier Top 20** (en jetons) : #1 **+200** · #2–3 **+150** · #4–10 **+100** · #11–20 **+50** · au-delà **+0**.
+
+**Le Score Critique n'entre pas dans les jetons.** Il ne joue qu'à travers les stickers `sceau_critique` et `plaisir_coupable`.
+
+*Ordre de grandeur* : le n°1 du box-office fait environ 23 000 séances par semaine. Le brief initial donnait 3 100, qui correspond à une journée. Avec `1 pt / 10 séances`, le n°1 valait 2 300 points contre 90 pour un art et essai, et aucun combo ne pouvait rattraper ça. D'où les paliers.
+
+### 9.2 Le multi 🧪
+
+Deux sortes de bonus, comme dans Balatro :
+- **+multi** (additifs) : la plupart des cases et des stickers, et toutes les synergies. Ils s'additionnent.
+- **×multi** (multiplicatifs) : seulement la case Glitch et les stickers `copie_zero` et `carte_blanche` (et `llama` quand il copie l'un d'eux). Ils multiplient le total, et leur rareté suffit à les contenir.
+
+**Pas de plafond.**
+
+### 9.3 Les synergies d'affiche 🧪
+
+**Règles**
+- **Lisibles au lock** : elles portent toutes sur des traits figés (§2.3). La synergie s'allume pendant qu'on compose. Ce qui dépend de la semaine (séances, Top 20, note) relève des stickers conditionnels.
+- **Une synergie au maximum par famille** (la meilleure) ; les familles s'additionnent.
+- **2 surcharges au maximum par synergie** (§5.2) : il faut au moins 3 films qui remplissent vraiment la condition.
+
+| Famille | Synergie | Condition (5 cassettes) | Multi | Note |
+|---|---|---|---|---|
+| **Origine** | Exception Culturelle | 5/5 FR | **+1,0** | Facile à réunir avec 200 films, mais sans les blockbusters US : moins de jetons |
+| | Tour du Monde | 5 pays différents | **+0,8** | |
+| | Nuit US | 5/5 US | **+0,3** | Récompense le deck évident (les blockbusters), donc faible |
+| **Programme** | Quinte de genre | 5 films partageant un genre | **+1,0** | |
+| | Circuit Indé | 5 films sortis sur moins de 300 copies | **+0,6** | Sur la combinaison de sortie, figée |
+| | Trio de genre | 3 films partageant un genre | **+0,3** | Presque toujours disponible : petit bonus de base |
+| | Marathon | Durée cumulée ≥ 11 h (660 min) | **+0,3** | Les longs films sont des blockbusters : faible pour ne pas récompenser deux fois |
+| **Calendrier** | Les Increvables | Au moins 3 films en semaine 4 ou plus | **+0,5** | Une raison d'aligner les cartes « dormantes » |
+| **Lien** | Cycle Acteur | Même acteur parmi les 3 premiers rôles de 2 films | **+0,6** (3 films : +1,0) | Le cas d'école : le petit film qui partage un acteur avec le blockbuster du moment |
+| | Double Réal | Même réalisateur sur 2 films | **+0,6** | Rare en vrai : surtout via `cyanotype_auteur` |
+
+Testée et écartée : **Séance Express** (durée cumulée ≤ 8 h), qui n'apportait rien.
+
+**Le cheval de Troie** : 3 petits films + 2 blockbusters portant `label_art_essai` déclenchent Circuit Indé sur les jetons des blockbusters. C'est le jackpot voulu ; il reste rare parce que `label_art_essai` est Epic.
+
+### 9.4 Ce que donne le modèle 🧪
+
+Pool d'environ 200 films, joueurs à 3 boosters par jour, meilleure affiche possible de chacun ; score rapporté à celui du top 5 du box-office sans case ni sticker.
+
+| Ancienneté de la collection | Score : médiane [p10 – p90] | Multi médian | dont synergies | Meilleures affiches avec au moins 1 petit film (≤ 90 jetons) |
+|---|---|---|---|---|
+| 1 semaine | ×1,79 [1,40 – 2,41] | 3,2 | +1,3 | 95 % |
+| 3 semaines | ×2,45 [2,02 – 3,16] | 4,1 | +1,5 | 83 % |
+| 6 semaines | ×3,15 [2,28 – 4,56] | 4,8 | +1,1 | 95 % |
+
+- Presque toutes les meilleures affiches contiennent un ou deux petits films, choisis pour leur multi : la magie fonctionne dans le modèle.
+- Les synergies font un tiers à la moitié du multi ajouté : les combos pèsent autant que les stickers.
+- Le modèle surestime l'effet de l'ancienneté : il tire tout sur le pool du jour, alors qu'en vrai l'archivage emporte les stickers des vieux films hors du jeu.
 
 ---
 
-## 13. XP, niveaux de compte & battle pass saisonnier (proposition détaillée — en attente de validation)
+## 10. Le cycle hebdomadaire
 
-### 13.1 Sources d'XP
-| Action | XP |
+### 10.1 La semaine cinéma ✅ 01/12
+
+En France, la semaine cinéma va du mercredi au mardi soir, et les circuits publient leurs grilles le mardi entre 18h et 22h.
+
+| Moment | Ce qui se passe |
 |---|---|
-| Ouvrir un booster | +20 |
-| Tirer une carte nouvelle (pas un doublon) | +10 |
-| Recycler un doublon | +5 |
-| Visionner une cassette (1ère fois) | +5 |
-| Quête quotidienne validée | +25 |
-| Login du jour | +10 |
-| Vote sur une proposition | +2 (cap 10 votes/jour = 20 XP max) |
-| Échange validé | +30 |
-| Soumission Short validée | +50 |
-| Duel gagné (V2) | +40 |
-| Login streak x7 | +100 bonus |
+| **Mardi 17h00 — Lock** | Les affiches de la semaine S sont verrouillées |
+| **Mardi 17h01** | Brouillard levé : les affiches des amis et des adversaires de Ciné-Club deviennent visibles. Sur chaque film : « aligné par X % des joueurs » 📝 |
+| Mardi soir → mercredi 15h | **L'app n'affiche rien** : ni score, ni projection, ni indicateur « en forme ». On attend le Tape Report. ✅ 02/12 |
+| **Mercredi 15h00 — Tape Report** | Résultats de la semaine écoulée (S-1) sur ses 7 jours officiels : séances, Top 20, stickers conditionnels. Récompenses, classements, duels, montées de rareté, archivages (§15) |
 
-**Règle** : la même XP fait avancer le **niveau de compte** ET le **battle pass** (une seule barre, deux récompenses).
+### 10.2 L'arrivée des nouveautés
 
-### 13.2 Courbe de niveaux
-- Formule : XP pour passer du niveau N au N+1 = `100 × N`. Niveau max = 100.
-- Rangs tous les 10 niveaux (Novice de la cassette → … → Icône de MemeMasters).
-- Rythme visé : ~200 XP/jour pour un joueur actif → niveau up tous les 1-2 jours au début.
+- Le brief du 01/12 injecte les sorties de S+1 dans les boosters **au Tape Report du mercredi 15h**, filtrées à J-7.
+- **Proposition 📝 : les injecter au lock, mardi 17h01.** De mardi 17h à mercredi 15h, les boosters ne contiennent sinon que des films déjà verrouillés : ces 22 heures sont mortes. Avec l'injection au lock, les joueurs ont 7 jours pleins pour dropper, échanger et composer, et le lock devient un double rendez-vous (brouillard levé + nouveautés). Coût : filtrer à J-8 au lieu de J-7, sans effet réel puisque les plans de sortie sont connus plus tôt.
+- **Cycle de vie d'une nouveauté** : droppable dès son injection → alignable au lock qui précède sa sortie → scorée au Tape Report qui suit sa première semaine.
 
-### 13.3 Récompenses de palier & déblocages
-- Chaque niveau : Spools = `20 × niveau`. Tous les 5 niveaux : grosse récompense (cosmétique ou booster).
-- Déblocages : niv. 3 quêtes hebdo · niv. 5 +1 slot vitrine · niv. 8 accès au Videoclub (hub) · niv. 10 reroll de quête · niv. 15 échanges 6/jour · niv. 20 soumission de Short · niv. 25 booster Lucky · niv. 30 reroll gratuit · niv. 40 +1 slot vitrine (8 max) · niv. 50 aura dorée · niv. 100 titre ultime + cosmétique "Icône".
+### 10.3 Mémoire de collection ✅ 01/12
 
-### 13.4 Battle pass saisonnier
-- Durée 6-8 semaines, 50 paliers, même XP que les niveaux.
-- **Track gratuit** : Spools, boosters, fragments, badge de saison.
-- **Track premium (~9,99€)** : cosmétiques exclusifs de la saison uniquement (skin d'avatar, skin de case, emote, titre). **Jamais d'avantage gameplay** (pas de meilleures chances de drop).
-- Chaque saison = un thème (Saison 1 "Rétro 80s", Saison 2 "Halloween"...). Cosmétiques premium ne reviennent pas → FOMO.
-- Anti-abus : **l'XP ne s'achète pas**.
+Un film reste jouable plusieurs semaines. Des cartes « dormantes » tirées trois semaines plus tôt peuvent devenir décisives grâce à `increvable`, à la synergie Les Increvables, ou à un lien d'acteur avec une nouveauté.
 
 ---
 
-## 14. Sujets restant à définir (backlog game design)
+## 11. Classements et Ciné-Clubs
+
+### 11.1 Pas de classement global permanent ✅ 01/12
+
+### 11.2 Box-Office Hebdo ✅ 01/12
+
+- Remis à zéro chaque mercredi au Tape Report.
+- Affiché en **percentiles** : Top 1 %, 5 %, 15 %, 50 %.
+- **Récompenses plates ou cosmétiques, jamais de boosters ni de Spools au rang.** Sinon, les mieux classés achètent plus de boosters et gagnent encore : boule de neige.
+- **Les affiches reconduites automatiquement n'entrent pas dans les percentiles** 📝 (sinon les inactifs gonflent le rang de tout le monde). Elles jouent quand même en Ciné-Club.
+
+### 11.3 Ciné-Clubs (ligues privées de 4 à 20 amis) 📝
+
+Le brief du 01/12 prévoit des saisons de 6 à 8 semaines où **seules les 6 meilleures semaines sur 8 comptent**. Le format reste à trancher ; proposition : **des duels**.
+
+- Saison de **8 semaines**. Chaque semaine, un duel 1v1 contre un membre du club : **victoire 3, nul 1** (écart ≤ 1 %), **défaite 0**. Le moment fort, c'est mardi 17h01 : on découvre l'affiche de son adversaire.
+- Calendrier aller simple ; au-delà de 8 joueurs, appariements sans répétition tant que c'est possible. Nombre impair : le fantôme **« Le Projectionniste »** joue avec la médiane du club.
+- **Départage** : box-office cumulé de la saison.
+- **Second trophée, « Box-office de saison »** : le cumul pur, avec la règle des 6 meilleures semaines sur 8.
+- Pourquoi des duels : chaque semaine a un enjeu et un adversaire nommé, une grosse semaine ne creuse pas un écart définitif, et l'absent joue quand même grâce à la reconduction. C'est aussi le format de MPG, que le public connaît.
+- Inscriptions closes au lock de la semaine 1. Récompenses cosmétiques (tampon de case « Champion du Ciné-Club », titre de profil).
+
+### 11.4 Hall of Fame hebdo ✅ 01/12
+
+Trois catégories : **Box-Office King** (meilleure affiche) · **Meilleur Coup Indé** (meilleure affiche sans film du Top 3 ni Legendary) · **Plus Gros Braquage** (meilleure contribution d'une seule carte ; à définir avec jetons × multi, par exemple la carte dont le retrait ferait le plus baisser le score 📝).
+
+### 11.5 V2 ✅ 01/12
+
+Poules de 20 joueurs avec montées et descentes thématisées (*Ciné-Club de Quartier → Palais des Festivals*).
+
+---
+
+## 12. Échanges 1v1 ♻️
+
+| Règle | Détail |
+|---|---|
+| Prérequis | Compte lié, **rareté égale**, 5 échanges par jour au maximum |
+| Sécurité | Les deux cartes sont verrouillées dès l'offre ; transfert atomique |
+| Cartes alignées | **Non échangeables du lock au Tape Report** (§8) 📝 |
+| Bonus d'échange | 1 par jour, si la carte reçue est nouvelle dans la collection : 50 Spools + 1 fragment de booster (5 fragments = 1 booster) |
+| Wishlist, échange aveugle, historique « Échangé avec @pseudo » | Inchangés |
+
+Avec des cases et des stickers qui comptent, **l'échange porte désormais sur une copie précise** (film + case + stickers), pas seulement sur un film.
+
+---
+
+## 13. Économie des Spools
+
+### 13.1 Principes ♻️ (✅ 30/11)
+
+- F2P éthique : un joueur gratuit actif progresse sans payer. Les Spools accélèrent ou ciblent, ils ne sont jamais obligatoires.
+- **Recycler ne fabrique jamais de Spools** : recycler un booster entier rend moins de 100 % de son prix. C'est ce qui permet de ne pas plafonner l'achat de boosters.
+
+### 13.2 Barème ♻️ (✅ 30/11)
+
+| Rareté | Spools par copie Standard |
+|---|---|
+| Common | 5 |
+| Uncommon | 10 |
+| Rare | 25 |
+| Epic | 50 |
+| Legendary | 125 |
+| Mythic | 500 |
+| Iconic | 1 250 |
+
+Multiplicateur de palier de case par-dessus (§4.2). Recycler perd la case et les stickers. Booster global 250 Spools, thématique 320. **La routine du jour paie un booster** : 3 quêtes × 50 + bonus de 50 + connexion 50 = 250.
+
+### 13.3 À recalculer avant le playtest 📝
+
+- **Le recyclage d'un booster tombe d'environ 51 % à environ 40 % de son prix** : les finitions tombent désormais aussi sur les Common, où elles valent peu, et plus surtout sur les hautes raretés. Toujours sous 100 %, donc sain ; mais les revenus de recyclage baissent. À trancher : remonter le barème ou l'accepter.
+- Le bilan sur un an (§10.4 de la version Shorts) supposait un catalogue de 5 000 Shorts : il ne vaut plus. À refaire dans [`design/economy/econModel.js`](../design/economy/econModel.js) avec un pool de 200 films et des cartes qui finissent `ARCHIVED`.
+- Sources et sinks de la version Shorts qui disparaissent : soumission de Shorts, votes, 1er visionnage d'un Short. À remplacer éventuellement par le 1er visionnage d'une bande-annonce.
+
+### 13.4 Craft ♻️
+
+Rare → Legendary uniquement, coût = 20 × la valeur de recyclage (500 / 1 000 / 2 500), **1 craft par jour**, case Standard, **aucun sticker**, pas de tampon Early Pull. **Films `EN SALLE` uniquement** 📝. Le craft ne touche pas à la pity.
+
+---
+
+## 14. L'archivage (remplace Lost Media) ✅ 01/12
+
+- Un film passe `ARCHIVED` quand il quitte le pool (§2.1). **Il garde 100 % de ses métadonnées et sa jaquette** : la contrainte Lost Media liée à l'API YouTube disparaît, puisque les données viennent de TMDB.
+- Il ne se drope plus, ne s'aligne plus, ne se crafte plus. Il **s'échange** et **se recycle au barème normal** 📝 (pas de ×2,5 comme les Lost Media : tous les films finissent archivés, ce serait une fontaine à Spools).
+- Tampon cosmétique **`DERNIÈRE SÉANCE {date}`** sur la case de chaque exemplaire 📝, et ses chiffres de carrière au verso de la J-card (meilleur rang, séances totales, semaines à l'affiche).
+- La collection garde sa valeur de souvenir : « j'avais la Gold de ce film l'année de sa sortie ».
+
+---
+
+## 15. Le Tape Report hebdomadaire 📝
+
+Le Tape Report de la version Shorts (§19 archivé) reste le rendez-vous et garde ses mécaniques : lancement automatique à la première ouverture après le mercredi 15h, une seule push, `SKIP ALL`, écran récap, version courte en mode rapide. Il change de contenu.
+
+**Ordre de la séquence**
+1. **Ton affiche, film par film** : jetons de séances et Top 20, puis les stickers conditionnels qui se déclenchent ou non, film par film.
+2. **Le multi** qui se monte : synergies, cases, stickers, ×multi en dernier. Le score final tombe à la fin, comme la plus rare au reveal.
+3. **Ton duel de Ciné-Club** et ton percentile.
+4. **Les montées de rareté** de tes cassettes (animation « RE-RECORD » inchangée, tampon `UPGRADED`).
+5. **Les archivages** : animation d'archivage reprise de « ERASED » sans l'effacement (curseur de protection sur SAVE, tampon `DERNIÈRE SÉANCE`).
+6. **Les nouveautés de la semaine prochaine**, si elles arrivent au Tape Report (§10.2).
+
+**Push du mercredi 15h** (une seule) : le score et le résultat du duel, par exemple « Ton affiche : 8 420. Victoire contre @Léa. »
+
+---
+
+## 16. Onboarding 📝 à refaire
+
+Le tuto de la version Shorts (§16 archivé) enseignait les archétypes, la lecture d'un Short et les 9 caddies. **Ce qui se garde** : le principe (ouvrir → être bluffé → posséder → en vouloir plus → revenir), la durée cible ≤ 3 min 30, le premier reveal guidé en 3 pauses (cassette = rareté, case, stickers), le SKIP qui garde les boosters bonus.
+
+**Ce qui change**
+- La pause 2 (case) et la pause 3 (stickers) apprennent **ce qu'ils rapportent** (« +0,4 multi sur toute ton affiche »), puisque ce n'est plus cosmétique.
+- Le pack n°2 à thème (9 archétypes) disparaît ou devient un pack de nouveautés.
+- `first_tape` et `day_one` sont retirés (§5.4) : le souvenir du premier tirage est à repenser.
+- **Nouvelle étape : composer sa première affiche**, guidée, avec une synergie qui s'allume.
+- **Un joueur qui arrive un jeudi** doit pouvoir aligner dès le lock suivant : le tuto doit lui donner de quoi faire 5 films jouables.
+
+---
+
+## 17. Quêtes et succès 📝 à refaire
+
+La proposition du 25/11 (§20 archivé) n'était pas validée. **Ses principes restent bons** : une quête du jour se finit avec les boosters gratuits d'une session ; une quête n'est proposée que si le joueur peut la faire ; pas de quête qui pousse à détruire ; récompenses du jour 3 × 50 + 50 (§13.2).
+
+Ce qui change : les quêtes liées aux Shorts (lectures, archétype de la semaine) disparaissent. Pistes de quêtes de semaine : aligner une affiche avec une synergie de la famille Lien, aligner un film en semaine 4 ou plus, battre son adversaire de Ciné-Club. Les succès cachés (God Pack, pity, Early Pull) restent ; Archivist disparaît avec les Lost Media.
+
+---
+
+## 18. XP, niveaux et battle pass ♻️ (proposition du 23/11, en attente)
+
+Inchangé dans le principe (une barre d'XP qui fait avancer niveau et pass ; track premium cosmétique uniquement ; l'XP ne s'achète pas). Sources d'XP à revoir : retirer soumissions et votes de Shorts, ajouter lock d'une affiche, victoire en Ciné-Club. Détail dans la version archivée (§13).
+
+---
+
+## 19. Monétisation et juridique
+
+- **V1 100 % gratuite.** ♻️
+- **Pay-to-win** ✅ 01/12 : les cases et les stickers tombent au hasard et la V1 est gratuite : ce n'est pas du pay-to-win. **Limite** : le jour où des boosters ou des Spools se vendent contre de l'argent réel, payer plus de tirages revient à acheter plus de chances d'avoir de la puissance de jeu. La revue juridique (loot boxes, ANJ, JONUM, DSA mineurs) est alors obligatoire.
+- **Règle absolue** : la monnaie ne sort jamais du jeu (pas de revente, pas de cash-out). ♻️
+- **Nouveaux points à faire vérifier par un juriste** 📝 :
+  - **TMDB** : son API est gratuite pour un usage non commercial ; un usage commercial demande une licence. À clarifier avant toute monétisation, voire avant le lancement public.
+  - **Affiches de films** : elles appartiennent aux distributeurs. Les afficher dans un jeu (jaquette de cassette) est à valider.
+  - **Bandes-annonces** : embeds YouTube officiels uniquement, comme pour les Shorts.
+- Leviers V2+ qui restent sûrs : cosmétiques purs, track premium du pass, partenariats distributeurs (séries numérotées d'avant-première).
+
+---
+
+## 20. Backlog game design
 
 | Priorité | Sujet | Statut |
 |---|---|---|
-| 🔴 P0 | Onboarding / tutoriel | ✅ v2 actée le 24/11 — section 16 (storyboard du premier reveal + brief d'intégration Antigravity) ; écrans des étapes 3 et 4 conçus et intégrés par Antigravity |
-| 🔴 P0 | Économie macro (sources/sinks de Spools) | ✅ Fait — section 10 |
-| 🟠 P1 | XP + paliers de niveau + battle pass saisonnier | 📝 Proposé en détail — section 13, en attente de validation |
-| 🟠 P1 | Quêtes (catalogue, tirage, récompenses) et succès / badges | 📝 Proposé le 25/11 — section 20, en attente de validation |
-| 🟠 P1 | Le "play" de la cassette comme récompense (+5 Spools au 1er visionnage, cap 20/j) | ⏳ À valider (chiffres proposés en §10.2) |
-| 🟡 P2 | Hub social asynchrone (V1) | ✅ Décision actée — section 11, à implémenter |
-| 🟡 P2 | Endgame prestige (7 Iconic, Lost Media, #1 des séries) | ⏳ À traiter — chiffres de complétion actés (Annexe A) ; Lost Media et badge Archivist cadrés (§19.3) |
-| 🟠 P1 | Montées de rareté et Lost Media : notification, Tape Report, animations | ✅ Acté le 24/11 — section 19 (planche + brief d'intégration Antigravity) ; règle de conservation des données YouTube à confirmer (juriste) |
-| 🟢 P3 | Monétisation éthique (cosmétique uniquement, jamais pay-to-win) | ✅ Rails actés — section 17 (revue juriste requise avant toute transaction en argent réel) |
-| 🟢 P3 | QoL & accessibilité (mode rapide walkout, réduction mouvement, mode sombre) | ⏳ À cadrer |
-| 🟢 P3 | Modération & sécurité (signalement, ban spam, pas de chat libre) | ⏳ À cadrer |
-| 🟢 P3 | Identité & ton (lore VHS/camcorder, nom définitif, mascotte) | ⏳ À cadrer |
-| 🟢 P3 | Métriques de rétention cibles (D1 60%, D7 30%, D30 15%, 2.5 sessions/jour) | ⏳ À définir |
-| 🟠 P1 | Bibliothèque publique (toutes les cassettes visionnables, contenu jamais payant) | ✅ Cadré — section 18.1 |
-| 🟠 P1 | Craft de cassettes en Spools (sink ciblé Rare→Legendary) | ✅ Cadré — section 18.2 |
-| 🟡 P2 | Partage de cassette (rendu case/stickers + deep link) comme vecteur viral | ✅ Cadré — section 18.3 |
+| 🔴 P0 | **Source du Top 20 hebdo France sans CBO** (le Tape Report de 15h en dépend ; scraper un site tiers pose un problème de CGU) | À confirmer, avec un plan B (par exemple, rang par séances seules) |
+| 🔴 P0 | **Couverture d'api-cinema sur les petites salles** (sinon les petits films sortent du pool à tort) | À vérifier |
+| 🔴 P0 | **Filtre des « non-films »** à l'entrée (reprises, captations) | À spécifier |
+| 🔴 P0 | **Playtests du fun jetons × multi** | Thibaut les lance ; mesures à relever ci-dessous |
+| 🟠 P1 | Revérifier le modèle avec le vrai catalogue de stickers (§5.3) et l'économie (§13.3) | À faire |
+| 🟠 P1 | Injection des nouveautés : mardi 17h01 ou mercredi 15h (§10.2) | À trancher |
+| 🟠 P1 | Format des Ciné-Clubs : duels ou cumul (§11.3) | À trancher |
+| 🟠 P1 | Seuils de montée de rareté (§3.3) et signal d'attente (§3.2) | À régler |
+| 🟠 P1 | Onboarding (§16), quêtes (§17) | À refaire |
+| 🟠 P1 | Brief d'intégration pour Antigravity (SPEC_V1 refondue le 02/12, parties produit) | Après les playtests et les planches validées |
+| 🟡 P2 | Langue de l'app (FR ou EN). Les tampons repris du code sont en anglais (`UPGRADED`, `GOD PULL`), les stickers en français | À trancher |
+| 🟡 P2 | `echo` en semaine de sortie : le dire sur la fiche (« sans effet en S1 ») ou changer l'effet | À trancher |
+| 🟡 P2 | Compartiments du Caddy par statut (`MERCREDI PROCHAIN · EN SALLE · ARCHIVES`) au lieu des archétypes | Proposé par la planche cassette |
+| 🟡 P2 | Boosters thématiques par genre ou origine (§6.4) | À concevoir |
+| 🟡 P2 | Hub social « Le Videoclub » V1 asynchrone (§11 archivé) | Décision Shorts reconduite, contenu à adapter |
+| 🟢 P3 | Location (§8) | Après la V1 |
 
----
+**Mesures de playtest** (cibles et réglages dans la note de pivot, §6)
 
-## 15. Règles transversales actées
-
-1. **100% Short originaux** — jamais de réact, compilation, repost. Rejet systématique par le jury IA.
-2. **1 archétype + max 1 tag** par carte.
-3. **Recycler un cosmétique = perdu définitivement** (mais plus de Spools).
-4. **Bonus d'échange = 1/jour max**, déclenché uniquement sur une carte nouvelle en collection.
-5. **La plus rare d'un booster est toujours révélée en dernier.**
-6. **Une carte ne rétrograde jamais** (rareté évolutive à la hausse uniquement).
-7. **Jamais de drop massif non annoncé** qui tuerait la valeur des cartes existantes.
-8. **PvP = V2**, le concept est défini mais pas implémenté en V1.
-9. **Hub social = V1 asynchrone** (avatars statiques, REST), V2 temps réel (WebSocket). Pas de chat libre, phrases prédéfinies uniquement.
-10. **L'économie est F2P éthique** : les Spools ne sont jamais obligatoires, les sinks cosmétiques absorbent l'inflation.
-11. **Une Lost Media est définitive** et ne garde aucune donnée YouTube (§19.3).
-
----
-
-## 16. Onboarding J0 (tutoriel) — v2, décisions actées
-
-> v1 cadrée le 23/11/2026 (SPEC_V1 §3.1 + wireframe `/tutorial`). **v2 actée le 24/11/2026** : premier reveal guidé en 3 pauses puis lecture de cette même cassette, sticker `first_tape`, pack n°2 à thème au choix avec une Epic garantie, recyclage sorti du parcours guidé, étape caddy. Storyboard et sticker : [`design/onboarding/tuto-premier-reveal.html`](../design/onboarding/tuto-premier-reveal.html). Brief d'intégration : [`design/onboarding/PROMPT_ANTIGRAVITY_TUTO_V2.md`](../design/onboarding/PROMPT_ANTIGRAVITY_TUTO_V2.md).
-
-### 16.1 Principe
-
-Le tuto n'enseigne que ce qui sert dans les 3 premières minutes et ce qui fait revenir demain : **ouvrir → être bluffé → posséder → en vouloir plus → revenir**. Le reste se découvre quand ça arrive (§16.6).
-
-**Pourquoi le recyclage sort du parcours guidé (v1 → v2) :** avec un catalogue de 3 000 à 5 000 cartes, un joueur a environ 5 % de chances d'avoir un doublon naturel dans ses 25 premières cartes ; le premier vrai doublon arrive vers J2-J4. Le doublon forcé de la v1 enseignait un geste trois jours avant qu'il serve, créait une déception dans le 2e pack, rapportait +10 Spools face à un pack à 250, et apprenait à détruire avant d'apprendre à échanger (§7).
-
-### 16.2 Parcours — 4 étapes, plein écran, tab bar cachée
-
-| Étape | Action guidée | Ce que le joueur apprend | Effet |
-|---|---|---|---|
-| 0 · `/welcome` | « OPEN MY FIRST PACK » → `POST /api/auth/guest` · « I already have an account » → OAuth → HOME direct si `tutorial_completed` | 7 raretés, dont 3 cachées | Compte invité, `bonus_boosters = 5` |
-| 1 · « Your first tape » | Ouvrir le pack tuto n°1 (§16.4). Sa 1re cassette est révélée en mode guidé, puis lue : OPEN CASE → PLAY SHORT → EJECT (§16.3) | Lire un reveal (cassette = rareté, case = finition, puis stickers) ; lire un Short, qui est un vrai Short ; la plus rare sort en dernier | `first_tape` sur la 1re cassette ; +5 Spools au 1er visionnage (§10.2) |
-| 2 · « Reveal the rest » | Révéler les cassettes 2 à 5 au rythme normal | La promesse de la pause 2 est tenue : la Rare Foil sort en dernier | 5 cassettes au total |
-| 3 · « Pick your pack » | Choisir un caddy à thème parmi les 9 et l'ouvrir (pack tuto n°2, §16.5) | Les 9 archétypes | 1 Epic garantie |
-| 4 · « Shelve it » | Voir ses 10 cassettes rangées dans le caddy (compartiments, emplacements vides en pointillé) ; compte à rebours de la prochaine recharge ; demande de notifications ; compte proposé (« Claim your collector number » / « Later ») | Ce qui manque, et quand revenir | `POST /api/auth/tutorial/complete` → HOME |
-
-- **Durée cible : ≤ 3 min 30** jusqu'à HOME, visionnage du Short compris ; ≤ 45 s par étape hors étape 1.
-- **SKIP** (à chaque étape, pauses du reveal guidé comprises) : termine tout le tuto, marque `tutorial_completed = true`, et **les packs bonus restants sont conservés**, consommés en priorité (bonus avant recharges avant Spools).
-- **Packs bonus n°3 à 5** : libres après le tuto, tirages standard §3.3–3.5 (pity actif, God Pack possible). Le premier booster ouvert hors tuto porte `day_one` si le compte est dans la fenêtre Founder (§4.6).
-- **À la sortie sur HOME** : packs offerts restants, quêtes du jour et jauge de recharge 4h visibles.
-
-### 16.3 Premier reveal guidé et première lecture (cassette 1 du pack n°1)
-
-La plus rare sort en dernier, donc la 1re cassette révélée est une Common en case Standard. Elle s'arrête trois fois, une par étape du reveal (Cassette → Case → Stickers). Chaque pause attend un tap.
-
-| Pause | 3D | Calque | Bulle |
-|---|---|---|---|
-| 1 · Cassette | Cassette nue, case cachée | Bande des 7 coques, comme au welcome : C, U, R, E visibles, trois « ? ». Celle du joueur est entourée | « Shell color = rarity. Seven levels. This one: Common. » |
-| 2 · Case | **Défilé de cases** vides autour de la cassette : Standard, Foil, Prisma, Gold, plus une silhouette sombre « ? » (Glitch). Elles ralentissent et s'écartent, puis la vraie case (Standard) se referme | Ligne des 4 finitions avec la rareté minimale de chacune (§4.1), Standard allumée | « The case is the finish. Some are rare. » puis « Standard. Shiny cases start at Rare. » |
-| 3 · Stickers | `first_tape` se plaque. Deux emplacements vides en pointillé apparaissent sur la case. Puis une **frise** de stickers défile, groupée par collection active (Permanent, Founder pendant sa fenêtre, saisonnière si elle tourne) : quelques communs visibles, les rares en silhouette, une pastille de rareté sous chacun | « STICKERS 1/3 » | « Stickers come last. This one marks your first tape. » puis « Up to 3 per case. Sets and rarities vary. » |
-
-**Puis la lecture, sur la même cassette.** Une fois les trois étapes du reveal montrées, le joueur apprend à regarder sa cassette avec les vrais boutons de l'écran d'ouverture. Pas de nouvel arrêt de la 3D : un projecteur sur le bouton attendu.
-
-| Geste | Bouton | Bulle |
-|---|---|---|
-| Sortir la cassette de sa case | OPEN CASE | « Open the case. » |
-| Lancer le Short dans le caméscope | PLAY SHORT | « Press play. It's a real Short. » |
-| Si le navigateur bloque le son | Haut-parleur | « Tap for sound. » |
-| Revenir au pack, après une boucle complète du Short ou 15 s | EJECT | « Eject when you're done. Four tapes left. » |
-
-- Le +5 Spools du premier visionnage s'affiche pendant la lecture (§10.2).
-- FLIP BACK, LID et DISPLAY restent actifs mais ne sont pas enseignés : ils se découvrent.
-
-- **Étape 2, cassettes 2 à 5** : après EJECT, une bulle sur REVEAL CASE 2/5 : « Four to go. The rarest is last. » Les cassettes 2 à 4 passent au rythme normal, sans pause ni bulle.
-- **Cassette 5 (Rare Foil)** : une bulle pendant la fermeture de la case, sans pause : « Told you: Foil. » La promesse de la pause 2 est tenue.
-- **Restent cachés** : coques Legendary, Mythic, Iconic ; case Glitch ; finitions saisonnières ; dessins des stickers rares.
-- Le mode guidé ne joue qu'**une fois par compte**.
-
-### 16.4 Pack tutoriel n°1 — scripté
-
-- Composition fixe : **2 Common + 2 Uncommon + 1 Rare garantie Foil**, révélées en rareté croissante.
-- La 1re cassette révélée porte `first_tape` et aucun sticker aléatoire. Les cassettes 2 à 5 suivent le tirage de stickers normal.
-- **Pas de God Pack.** Pas de walkout possible (pas de Legendary).
-
-### 16.5 Pack tutoriel n°2 — à thème, au choix
-
-- Le joueur choisit parmi les **9 caddies thématiques** (coloris validés le 23/11, [`design/packs/`](../design/packs/CONSIGNES_PACKS.md)). Le pack est gratuit : il consomme un des 5 packs bonus.
-- **1 emplacement Epic garanti** (Epic exactement, pas « Epic ou mieux »). Les 4 autres suivent les probabilités standard §3.3 sur l'archétype choisi, donc Legendary et au-delà restent du pur hasard. La plus rare sort toujours en dernier.
-- **Pas de God Pack.** Les compteurs de pity se mettent à jour normalement.
-- **Pourquoi :** le pic du parcours guidé v1 était une Rare Foil ; environ 7 joueurs sur 10 finissaient le guidage sans voir d'Epic. Une Epic garantie donne un « Ah ouais ! » à tout le monde sans dévaluer les Legendary.
-- Le doublon garanti de la v1 est abandonné.
-
-### 16.6 Ce qui se découvre après le tuto
-
-Une bulle, **une seule fois par compte**, jamais pendant un walkout :
-
-| Déclencheur | Bulle |
+| Mesure | Cible |
 |---|---|
-| Premier booster hors tuto d'un compte Founder (`day_one`) | « Day One: only the first players get this one. » |
-| Premier doublon naturel (×2) | « Got it twice? Recycle the spare or swap it. » |
-| Solde ≥ 250 Spools pour la première fois | « 250 Spools: enough for a pack. » |
-
-- La première montée de rareté (Early Pull) s'explique par sa notification (§3.2bis). Le premier walkout s'explique par son bouton de partage (§6.4).
-- **Jamais expliqués d'avance** : pity, God Pack, Lost Media, séries numérotées. Ce sont des surprises.
-
-### 16.7 Règles transversales
-
-1. **Walkout pendant le tuto** : seuil standard (Legendary+, §6.2), skip disponible **immédiatement** (contre 2 s après le tuto, §6.3). Seul le pack n°2 peut en déclencher un.
-2. **Notifications push** : permission demandée **une seule fois, à l'étape 4**, jamais au welcome, avec le compte à rebours de la prochaine recharge. Réglable ensuite dans Réglages.
-3. **Compte** : invité par défaut ; création proposée à l'étape 4, depuis ME, et sur tout écran verrouillé (SWAP, votes/propositions CLUB). Promotion invité → OAuth **sans perte de collection** (SPEC_V1 §5.1). Parrainage récompensé seulement après tuto + OAuth (SPEC_V1 §4.4).
-4. **Compte existant** (`tutorial_completed = true`) : pas de tuto, arrivée directe sur HOME.
-5. **La jauge de recharge 4h tourne pendant le tuto** (cap 3).
-6. **Copy** : anglais, ton VHS/camcorder, ≤ 12 mots par bulle, une seule action par écran, cibles tactiles 44 px min, `100dvh` (docs_03). Ouvrir un pack se dit **OPEN**, jamais EJECT (réservé au caméscope). La monnaie s'appelle **Spools**.
-7. **Métriques** : funnel welcome → étape 1 (dont pauses 1, 2, 3 et les 3 gestes de lecture) → 2 → 3 → 4 → HOME ; taux de SKIP par étape et par pause ; archétype choisi à l'étape 3 ; taux de création de compte et d'opt-in push à J0.
+| Part du multi qui vient des synergies, joueur médian | Un tiers à la moitié du multi ajouté |
+| Meilleures affiches avec au moins 1 petit film | ≥ 70 % |
+| Écart de score p90 / p10 entre joueurs actifs | ≤ 2 |
+| Synergie la plus jouée | < 35 % des affiches |
+| Écart actif / occasionnel sur le top 5 possédé au lock | < 30 points (sinon, ressortir la Location) |
+| Affiches reconduites sans modification | < 20 % |
+| Taille du pool | Environ 200 films (régler le plancher de 80 séances) |
+| **Et surtout** | Les joueurs jubilent-ils au reveal d'une case ou d'un sticker ? Cherchent-ils les combos d'eux-mêmes ? |
 
 ---
 
-## 17. Monétisation — rails actés (V1 100 % gratuite, V2+ sous conditions)
-
-> Consigné le 23/11/2026 après recherche (positionnement de WikiMasters, ToS YouTube/API, régulation FR/UE des objets aléatoires payants). **À faire valider par un juriste avant toute mise en paiement.** La V1 reste 100 % gratuite (SPEC_V1 §1.3, docs_01 §3) : aucun achat en argent réel, boutique en Spools uniquement. La bibliothèque (§18.1) garantit qu'aucun Short n'est jamais payant : on ne vend que l'objet de collection (cassette + case + stickers).
-
-### 17.1 Leviers monétisables en V2+
-
-| Levier | Pourquoi c'est sûr | Exemples concrets |
-|---|---|---|
-| **Cosmétiques purs** | Biens virtuels sans aucun contenu tiers | Skins de case, d'avatar, emotes, titres, cadres de vitrine (§4.4–4.5, §10.3) |
-| **Battle pass « Video Club Pass », track premium cosmétique-only** | Achat direct (pas de hasard), jamais d'avantage de drop | §13.4 — le prix en € est recevable en V2 car il n'achète ni contenu ni hasard |
-| **Sponsoring / séries numérotées de marque** | Contenu licencié par la marque, zéro Short tiers | §5 ; SPEC_V1 §1.3 anticipe déjà les opérations sponsorisées |
-| **Programme créateurs (opt-in)** | Licence contractuelle + exposition en échange | Flag `opt_in_commercial` sur `curated_channels` ; rev-share optionnel ; les gros créateurs restent `reserved_collab` pour des collabs payantes (§8.2) |
-| **Pub web non intrusive** | Hors du player embed, règles YouTube respectées | Bannières hors iframe, jamais de superposition |
-
-### 17.2 Ce qui est bloqué ou à risque (ne pas franchir sans avis juridique)
-
-1. **Vendre des boosters / cartes contre de l'argent réel.** Trois verrous : (a) ToS YouTube API — « API Clients must not charge users to watch content in an embedded YouTube player » et interdiction de « sell […] any portion of YouTube audiovisual content » ; (b) droit à l'image des créateurs sur l'exploitation commerciale de leur vidéo/miniature (résolu par le programme opt-in de §17.1, pas autrement) ; (c) régulation des loot boxes payantes — label PEGI « Inclut des objets aléatoires payants », guidelines UE 2021 (probabilités affichées avant achat), guidelines DSA art. 28 (oct. 2025, mineurs), Digital Fairness Act européen en cours, et en France la qualification de jeu d'argent (ANJ) si les objets ont une valeur monétaire. Si l'on y revient un jour : monnaie **non convertible**, aucune revente, probabilités publiées (§3.3 le fait déjà), public 16+.
-2. **Cash-out ou revente de la monnaie virtuelle contre de l'argent réel.** Fait basculer dans les **JONUM** (loi SREN 2024) puis potentiellement dans le jeu d'argent. Règle absolue : **la monnaie ne sort jamais du jeu**.
-3. **Dépendance plateforme YouTube.** Embeds officiels uniquement, aucun réhébergement (docs_01). Le jeu doit se dégrader proprement si YouTube modifie ses ToS.
-
-### 17.3 Conditions de viabilité (critères go/no-go)
-
-- La V1 doit tenir ses cibles de rétention (§14, métriques) : la monétisation **amplifie** la rétention, elle ne la crée pas. Si D1 < 40 %, aucun modèle ne sauve le projet.
-- Le **programme créateurs opt-in** se lance dès la V1 (gratuit) pour sécuriser le droit à l'image avant la V2.
-- **Revue juridique obligatoire** avant la première transaction en argent réel (ToS YouTube, droit à l'image, ANJ/JONUM, DSA mineurs, PEGI).
-- Taille réaliste du marché : WikiMasters prouve que le TCG sur contenu curaté francophone marche (lancé mars 2026, 200-330k joueurs/jour au pic, monnaie réelle + abonnement Pro ~7 €/mois) — mais leur assise légale est la licence CC BY-SA de Wikipédia, que nous n'avons pas. Notre ARPU sera plus faible (pas de pay-to-win, pas de hasard payant) : viser un **revenu de niche solide** (cosmétiques + sponsoring + pass), pas un licorne. Coûts self-hostés maîtrisés = seuil de rentabilité atteint plus tôt.
-
----
-
-## 18. Bibliothèque, craft & partage de cassette — décisions actées
-
-> Cadré le 23/11/2026. Trois décisions liées : (1) tout le catalogue est visionnable gratuitement, (2) craft ciblé en Spools, (3) le partage se fait par la cassette (flex), pas par un lien nu. L'écran de bibliothèque, le flow de partage et les endpoints associés sont à spécifier côté UX/front/backend.
-
-### 18.1 Bibliothèque publique — aucun contenu payant, jamais
-
-- Nouvel écran **Bibliothèque** : toutes les cartes `active` du catalogue, possédées ou non, avec recherche et filtres (miroir du caddy).
-- **Le Short de chaque carte est visionnable gratuitement**, même sans posséder la cassette (embed officiel YouTube, muet auto, contraintes docs_03).
-- Lire dans la bibliothèque ne rapporte **ni Spools ni XP** : les récompenses de visionnage (+5 Spools §10.2, +5 XP §13.1) ne s'appliquent qu'aux cassettes **possédées**.
-- Conséquence juridique actée : on ne vend jamais l'accès au contenu vidéo, seulement l'**objet de collection** (cassette + case + stickers + numéro de série). Position la plus sûre vs ToS YouTube et §17.2.
-- La bibliothèque alimente la wishlist (§7) et le craft (§18.2) : la cible est visible avant d'être possédée.
-- Une Lost Media y reste sous forme de fiche `ERASED`, sans titre ni vidéo, avec son compteur de copies (§19.3).
-
-### 18.2 Craft de cassettes en Spools (sink ciblé)
-
-- Craftable : cartes du catalogue actif, rareté **Rare → Legendary**. **Jamais Mythic ni Iconic** (préserve le pity §3.5, le walkout §6 et le prestige), jamais de carte d'événement/numérotée.
-- **Invariant absolu : `craft_cost > recycle_value`** de la carte craftée (finition standard, sans holo) → aucune boucle infinie de Spools.
-- Formule de départ (à calibrer en Phase 0) : `craft_cost = 20 × recycle_base` → Rare **1200**, Epic **4000**, Legendary **20000** Spools (base §10.2 : 60/200/1000).
-- La carte craftée : rareté = catalogue actuel, finition **standard uniquement**, pas de sticker Early Pull, pas de numéro de série, historique « crafted ».
-- **Plafond : 1 craft/jour/compte** (invité ou OAuth). Le craft compte comme obtention pour la collection et l'XP de « carte nouvelle » (§13.1), mais **ne touche pas aux compteurs de pity** (ce n'est pas un tirage).
-
-### 18.3 Partager une cassette (le flex) à la place du lien
-
-- « Envoyer une cassette » = partage du **rendu de ta carte** : PNG 9:16 story / 16:9 (pipeline `export.png` étendu à la carte seule) montrant l'étui + la **case avec finitions et stickers** + « de la collection de @pseudo » + deep link ; option courte vidéo (reveal de la case, §6.4).
-- Le destinataire peut **regarder le Short gratuitement** (page publique / bibliothèque §18.1), avec CTA « tire des packs pour l'obtenir » et la carte mise en évidence dans sa wishlist.
-- **Aucun transfert de propriété** : partager ne donne pas la carte. Le seul transfert de propriété reste l'échange 1v1 (§7).
-- Si le destinataire crée un compte via ce lien de cassette → parrainage crédité selon SPEC_V1 §4.4 (après tuto + OAuth).
-- C'est le vecteur viral principal : la valeur sociale des cosmétiques de case vient de cette visibilité.
-
----
-
-## 19. Changements de cassette : montées de rareté et Lost Media — décisions actées
-
-> Acté le 24/11/2026. Deux événements changent une cassette après son tirage : sa rareté monte (§3.2), ou son Short disparaît de YouTube (Lost Media). Le refresh du catalogue les détecte, une notification les annonce, et une séquence animée les joue : le **Tape Report**. Planche : [`design/tape-report/tape-report.html`](../design/tape-report/tape-report.html). Brief d'intégration : [`design/tape-report/PROMPT_ANTIGRAVITY_TAPE_REPORT.md`](../design/tape-report/PROMPT_ANTIGRAVITY_TAPE_REPORT.md).
-
-### 19.1 Le refresh du catalogue
-
-- Il met à jour vues et likes, recalcule le Score de Culte (§3.2) et vérifie que chaque Short est encore en ligne (docs_02 §3).
-- **Au lancement, Thibaut le déclenche à la main**, sans jour fixe. Il pourra être planifié plus tard.
-- **Chaque refresh qui change des cartes déclenche un Tape Report** pour leurs propriétaires.
-- Il doit tourner **au moins tous les 30 jours** : au-delà, les données YouTube stockées ne peuvent plus être conservées sans être rafraîchies (§19.3).
-
-### 19.2 Montée de rareté
-
-- Règles inchangées (§3.2, §3.2bis) : la rareté monte au catalogue et sur tous les exemplaires. Le tampon `UPGRADED — was X` va sur chaque exemplaire dont `rarity_at_pull` est inférieure à la nouvelle rareté ; un exemplaire déjà tamponné garde son « was X ».
-- Une carte peut monter de plusieurs niveaux en un refresh.
-- La valeur de recyclage suit la nouvelle rareté. L'animation ne l'affiche pas.
-- Les **offres d'échange ouvertes** qui contiennent la carte sont annulées (la règle de rareté égale du §7 ne tient plus), et les deux joueurs sont prévenus.
-
-### 19.3 Lost Media
-
-**Déclencheur.** Le Short est supprimé, passé en privé, ou sa chaîne est fermée.
-- 1er refresh en échec : la carte est **suspendue**. Elle sort des tirages ; rien ne change pour ceux qui l'ont (s'ils la lisent, le caméscope affiche `NO SIGNAL`).
-- Échec suivant, constaté **au moins 7 jours après le premier** : elle devient **Lost Media**. Un refresh plus rapproché ne compte pas, pour qu'une vidéo passée en privé quelques jours ne soit pas perdue. Si la vidéo est revenue entre-temps, la carte retourne dans le pool et rien ne s'est passé.
-- Une vidéo bloquée dans certains pays ou dont l'intégration est désactivée n'est pas une Lost Media : c'est un sujet de curation.
-- **Définitif** : si la vidéo revient plus tard, la carte reste Lost Media.
-- Une carte suspendue ou Lost Media ne monte plus.
-
-**Elle perd toutes ses données YouTube, dès le passage en Lost Media.** Les règles de l'API YouTube limitent à 30 jours la conservation des données venues de YouTube (titre, miniature, nom de chaîne, vues, likes) : passé ce délai, il faut les rafraîchir ou les effacer, ce qui est impossible pour une vidéo supprimée. La carte aux « métadonnées figées » de SPEC_V1 §2.4 est donc abandonnée. On efface titre, créateur, miniature, vues, likes et engagement **partout** dans l'app : cassette, J-card, caddy, vitrine, bibliothèque, historique d'échanges, notifications, Hall of Fame. ⚠️ À faire confirmer par Antigravity et par le juriste : le texte exact de la règle (section III.E.4 des Developer Policies) et le sort de l'ID vidéo et de l'ID de chaîne.
-
-**Elle garde nos propres données :** rareté (figée), archétype, tag, numéro `MM-DV`, date du tirage, date d'effacement, case et finition, stickers, numéro de série, `PROPOSÉ PAR @pseudo`, « Échangé avec @pseudo ».
-
-| Élément | Lost Media |
-|---|---|
-| Label de la cassette | Titre effacé : il reste les lignes vides |
-| Case | Tampon mécanique `ERASED` (hors plafond de 3 stickers, §4.6) |
-| Caméscope | Aucun lecteur YouTube chargé : écran `NO SIGNAL` et date d'effacement |
-| J-card verso | Les stats YouTube laissent place à `ERASED {date}` et au compteur de copies |
-| Tirages, craft | Retirée des deux (§18.2 l'exclut déjà). L'échange devient le seul moyen de l'obtenir |
-| Compteur | `{N} COPIES LEFT` : tous les exemplaires existants, tous joueurs confondus. Le stock est figé et baisse à chaque recyclage. Visible sur la cassette, dans la bibliothèque et à l'échange |
-| Recyclage | ×2,5 (§10.2). La feuille de recyclage l'annonce : « {N} copies left. {N-1} after this one. » |
-| Barres d'archétype | Sort du total à compléter pour ceux qui ne l'ont pas ; reste comptée pour ceux qui l'ont. Sinon le 100 % d'un archétype deviendrait de plus en plus impossible avec les années |
-| Wishlist | Marquée `TRADE ONLY` |
-| Bibliothèque (§18.1) | Fiche `ERASED`, sans titre ni vidéo, avec le compteur |
-| Partage (§18.3) | Le rendu montre la cassette effacée ; le lien mène à sa fiche de bibliothèque |
-| Offres d'échange ouvertes | Annulées, les deux joueurs prévenus |
-
-**Badge Archivist :** paliers à **1, 10 et 25** Lost Media différentes possédées, au total (le badge ne se perd pas). Paliers à recaler quand on aura mesuré le vrai taux de suppression des Shorts (Phase 0). Récompense éventuelle en Spools : à fixer avec la liste des succès.
-
-### 19.4 La notification
-
-Une seule push par refresh et par joueur, envoyée à la fin du refresh mais jamais la nuit (entre 22 h et 9 h, heure locale du joueur, elle part à 9 h), et seulement si ses cassettes ont changé. Dans l'app, une ligne par événement dans l'écran Notifications.
-
-| Cas | Push |
-|---|---|
-| 1 montée | `{title} went {Rarity}. You pulled it as {Rarity}.` (la rareté de tirage la plus basse parmi ses exemplaires) |
-| Plusieurs montées | `{n} of your tapes leveled up.` |
-| 1 effacement | `One of your tapes was erased. {N} copies left.` |
-| Plusieurs effacements | `{m} of your tapes were erased.` |
-| Montées et effacements | `Tape report: {n} up, {m} erased.` |
-
-Une push d'effacement ne cite jamais le titre : il n'existe plus.
-
-| Ligne de l'écran Notifications | Texte |
-|---|---|
-| Montée | `{title} → {RARITY} · pulled as {RARITY}` |
-| Effacement | `Tape erased · {N} copies left` |
-
-### 19.5 Le Tape Report
-
-- Il se lance **tout seul à la première ouverture de l'app** après un refresh qui a changé les cassettes du joueur, avant HOME, une seule fois. La push l'ouvre aussi.
-- Si l'app s'ouvre sur un lien (échange, partage), il attend le prochain passage sur HOME. Jamais pendant une ouverture de pack.
-- Un joueur absent pendant plusieurs refresh reçoit un seul report qui cumule tous les changements depuis le dernier.
-- **Toutes les cassettes changées sont animées**, une par une :
-  - les effacements d'abord ;
-  - puis les montées, de la plus petite à la plus grosse (nouvelle rareté, puis nombre de niveaux gagnés). La meilleure arrive en dernier, comme au reveal (§6.1).
-- Une animation par carte, pas par exemplaire.
-- Tap à la fin d'une animation : la suivante. `SKIP ALL` : l'écran récap directement.
-- **Écran récap** à la fin : la liste des changements, chaque ligne ouvre sa cassette, puis HOME.
-- Mode rapide et réduction de mouvement : version courte (§19.6).
-
-### 19.6 Les deux animations
-
-Même grammaire que le reveal (Cassette → Case → Stickers, §6 et log du 23/11) : on les lit sans explication. Durées indicatives, à calibrer en 3D.
-
-**Montée de rareté — « RE-RECORD »** (~3 s, +1 s par niveau supplémentaire)
-
-| Temps | 3D | Bandeau bas |
-|---|---|---|
-| 1 | La cassette dans sa case, à son ancienne couleur | `{OLD RARITY}` |
-| 2 | Des lignes de tracking balaient la coque, puis la nouvelle couleur la remplit d'un bout à l'autre, comme une tête d'enregistrement qui passe. Les bobines s'emballent avec l'effet de reveal de la nouvelle rareté. Plusieurs niveaux : un passage par couleur | `{OLD} → {NEW}` |
-| 3 | Le tampon `UPGRADED — was X` se plaque sur la case (geste des stickers) | `+ STAMP · UPGRADED` |
-| Fin | Tenue jusqu'au tap | `{OLD} → {NEW}` |
-
-**Lost Media — « ERASED »** (~5 s)
-
-| Temps | 3D | Bandeau bas |
-|---|---|---|
-| 1 | La cassette dans sa case. Le caméscope passe à la neige, puis à l'écran bleu | `SIGNAL LOST` |
-| 2 | Les bobines freinent net (couinement de bande). La bande visible dans la fenêtre passe du brun au gris. Le titre manuscrit s'efface à la gomme, il reste les lignes vides | `ERASING…` |
-| 3 | Au dos de la cassette, le curseur de protection REC/SAVE claque sur SAVE : plus personne ne peut enregistrer dessus, c'est une archive | `ARCHIVED` |
-| 4 | Tampon rouge `ERASED` en diagonale sur la case | `+ STAMP · ERASED` |
-| Fin | Tenue jusqu'au tap | `ERASED · {N} COPIES LEFT` |
-
-- **Version courte** (mode rapide, réduction de mouvement) : fondu de l'ancien état au nouveau, tampon posé sans geste, bandeau final.
-- Aucune donnée de valeur (Spools, recyclage) dans les animations.
-
----
-
-## 20. Quêtes et succès — proposition (en attente de validation)
-
-> Proposé le 25/11/2026. Remplace les quêtes et succès posés par défaut dans le code (`backend/app/db/seed.py`), qui ne reposaient sur aucune règle du manifeste. Les montants respectent §10.2 : environ 150 Spools par jour, 300 par semaine, 50 à 500 par succès.
-
-### 20.1 Principes
-
-1. **Une quête du jour se finit avec les packs gratuits d'une session normale** (3 packs), sans dépenser de Spools. Une quête qui dépend de la chance passe en hebdo, où le volume lisse le hasard : chaque quête hebdo réussit au moins 95 % du temps avec 15 packs.
-2. **Une quête n'est proposée que si le joueur peut la faire** : pas d'échange pour un invité, pas de recyclage sans doublon.
-3. **Pas de quête sur une action dont le volume abîme la qualité** : votes (un vote est un « +1 » vers le seuil de 50, §8.3), propositions de Shorts, partages. On les fait par envie, pas pour cocher une case.
-4. **Pas de quête qui pousse à détruire** : on recycle un doublon, jamais le dernier exemplaire d'une carte (§7, §16.1).
-5. **Un succès marque une étape que le joueur atteint en jouant.** Pas de succès que tout le monde obtient au tuto (premier pack, première Foil, première Epic). Les surprises de §16.6 restent des succès cachés jusqu'à leur obtention.
-
-### 20.2 Quêtes du jour
-
-3 quêtes tirées pour chaque joueur à minuit, heure locale, parmi celles qui lui sont ouvertes, sans doublon, en évitant celles de la veille.
-
-| Code | Texte | Objectif | Ouverte à | Réussite avec 3 packs |
-|---|---|---|---|---|
-| `open_packs` | Open 3 packs | 3 packs, tout type | Tous | 100 % |
-| `double_feature` | Open packs 4 hours apart | 1 pack, puis 1 autre au moins 4 h plus tard, le même jour | Tous | Demande une 2e session |
-| `play_tapes` | Play 3 of your tapes | 3 cassettes possédées différentes | Tous | 100 % |
-| `new_tapes` | Add 5 new tapes | 5 cassettes absentes de la collection (tirage, échange ou craft) | Tous | ≈ 100 % au début ; à mesurer pour les gros collectionneurs (Phase 0) |
-| `pull_rare` | Pull a Rare or better | 1 | Tous | 96,5 % |
-| `recycle_spares` | Recycle 2 spare tapes | 2 recyclages qui laissent au moins 1 exemplaire de la carte | Joueurs avec au moins 2 doublons au tirage | 100 % |
-
-- **Une lecture compte** après une boucle complète du Short ou 15 s, comme l'EJECT du tuto (§16.3). La bibliothèque ne compte pas (§18.1).
-- **Récompense** : +50 Spools par quête. Les 3 encaissées le même jour : **+1 fragment de booster** (5 fragments = 1 pack, §7).
-- **Reroll** (§10.3) : 20 Spools, 1 par jour, sur une quête du jour pas finie. La remplaçante est tirée parmi les quêtes ouvertes absentes de l'écran ; elle part de 0.
-- **Premier jour** : les quêtes démarrent à la fin du tuto, avec un jeu fixe : `open_packs`, `play_tapes`, `new_tapes`. Les packs bonus n°3 à 5 (§16.2) suffisent à tout finir dans la première session : +150 Spools et le premier fragment.
-
-### 20.3 Quêtes de la semaine
-
-3 quêtes, du lundi 0 h au dimanche 24 h, heure locale : `routine` toujours présente, plus 2 tirées.
-
-| Code | Texte | Objectif | Ouverte à | Réussite avec 15 packs |
-|---|---|---|---|---|
-| `routine` *(fixe)* | Finish your dailies on 4 days | 4 jours où les 3 quêtes du jour sont finies | Tous | Demande 4 jours de jeu |
-| `open_packs_w` | Open 15 packs | 15 | Tous | 100 % |
-| `pull_epic` | Pull an Epic or better | 1 | Tous | 99,8 % |
-| `shiny_case` | Pull a shiny case | 1 case Foil ou mieux | Tous | 97 % |
-| `stickers_w` | Find 3 stickers | 3 stickers tirés au hasard (les conditionnels ne comptent pas) | Tous | 98 % |
-| `archetype_week` | Pull 4 {Archetype} tapes | 4 cassettes de l'archétype de la semaine | Tous | 95 % |
-| `first_plays_w` | Play 10 tapes for the first time | 10 premières lectures | Tous | 100 % |
-| `swap_w` | Complete a swap | 1 échange conclu | Comptes avec au moins 1 échange dans les 30 derniers jours | Dépend d'un partenaire |
-
-- **Archétype de la semaine** : le même pour tous, affiché sur HOME, choisi parmi ceux qui pèsent au moins 10 % du catalogue actif (en dessous, 4 cassettes ne sont plus atteignables à 95 %). Un pack thématique (§10.3) accélère la quête ; il n'est jamais nécessaire.
-- **Arrivée en cours de semaine** : l'objectif de `routine` devient le nombre de jours restants, plafonné à 4.
-- **Récompense** : +100 Spools par quête. Les 3 encaissées la même semaine : **+1 pack gratuit**, rangé avec les packs bonus.
-- Pas de reroll en hebdo.
-
-### 20.4 Règles communes
-
-- **CLAIM** pour encaisser, comme dans la maquette. Une récompense non encaissée au reset est créditée automatiquement, avec une ligne dans Notifications : rien ne se perd.
-- **Heure locale du compte**, pas celle du téléphone à chaque ouverture. Un changement de fuseau prend effet au reset suivant, au plus une fois tous les 7 jours (sinon on rejoue sa journée en changeant d'heure).
-- Les quêtes d'un invité et leurs récompenses suivent la promotion en compte (SPEC_V1 §5.3).
-- Si §13 est validé : +25 XP par quête du jour (§13.1), et ses déblocages (hebdo au niveau 3, reroll au niveau 10) sont à revoir, puisque cette proposition ouvre les deux dès le premier jour.
-
-### 20.5 Succès et badges
-
-Un succès est un badge : il s'affiche dans ME (BADGES) et sur le profil public. Un badge à paliers (I, II, III) occupe une seule place et montre le palier atteint. **22 badges, 40 paliers.** Récompenses en Spools uniquement, plus les cosmétiques de §4.5. Total sur toute une vie : 11 000 Spools, dont 1 000 à 1 500 le premier mois pour un joueur à 3 packs par jour.
-
-- **Visible** : nom, condition, progression (« 3/10 »).
-- **Caché** : « ??? », sans condition, jusqu'à l'obtention. Ce sont les surprises de §16.6 : on ne les annonce pas, elles s'expliquent quand elles arrivent.
-- Un succès obtenu s'affiche **après** le reveal, le walkout ou le Tape Report, jamais pendant.
-
-**Tirages**
-
-| Code | Nom | Condition | Récompense | Caché |
-|---|---|---|---|---|
-| `first_legendary` | Internet Legend | 1re Legendary | 150 | |
-| `first_mythic` | Cross-Platform | 1re Mythic | 300 | |
-| `first_iconic` | Internet Monument | 1re Iconic | 500 + aura Icône (§4.5) | |
-| `legend_shelf` | Legend Shelf | 10 Legendary différentes obtenues | 300 + bordure dorée de profil (§4.5) | |
-| `first_prisma` | Prism Break | 1re case Prismatique (≈ 1 pack sur 21) | 100 | |
-| `first_gold` | 24 Karat | 1re case Gold (≈ 1 pack sur 117) | 300 | |
-| `first_glitch` | One of One | 1re case Glitch | 500 | Oui |
-
-**Surprises (toutes cachées)**
-
-| Code | Nom | Condition | Récompense |
-|---|---|---|---|
-| `first_god_pack` | Touched by the Algorithm | Ouvrir un God Pack | 500 + aura Éclat (§4.5) |
-| `worth_the_wait` | Worth the Wait | 1re carte garantie par la pity (§3.5) | 150 |
-| `early_pull` | Before It Was Viral | 1er tampon `UPGRADED` (§3.2bis) | 150 |
-| `archivist` I/II/III | Archivist | 1 / 10 / 25 Lost Media différentes obtenues (§19.3) | 100 / 300 / 500 |
-| `limited_edition` | Limited Edition | 1er exemplaire numéroté (§5) | 150 |
-| `early_serial` | Early Serial | Un numéro #1 à #10 (§5) | 300 |
-
-`worth_the_wait` est la façon dont le joueur découvre la pity : après coup, au moment où elle l'a aidé.
-
-**Collection**
-
-| Code | Nom | Condition | Récompense |
-|---|---|---|---|
-| `collector` I/II/III | Collector | 100 / 500 / 1 500 cassettes différentes obtenues | 100 / 300 / 500 |
-| `half_crate` | Half Full | 50 % d'une barre d'archétype | 150 |
-| `full_crate` I/II/III | Full Crate | 1 / 3 / 9 barres d'archétype à 100 % | 500 par palier + carte de complétion de l'archétype (§4.5) |
-| `superfan` I/II/III | Superfan | 1 / 10 / 25 sets créateur complets (créateurs d'au moins 5 cassettes actives) | 100 / 300 / 500 |
-| `sticker_book` I/II/III | Sticker Book | 5 / 10 / 20 stickers permanents différents | 50 / 150 / 500 |
-
-**Échanges et communauté (compte requis)**
-
-| Code | Nom | Condition | Récompense |
-|---|---|---|---|
-| `trader` I/II/III | Trader | 1 / 10 / 100 échanges conclus | 100 / 150 / 500 + effet Troc à 100 (§4.5) |
-| `discoverer` I/II/III | Discoverer | 1 / 5 / 20 Shorts proposés et validés | Badge seul : chaque validation paie déjà (§8.3) |
-
-**Routine**
-
-| Code | Nom | Condition | Récompense |
-|---|---|---|---|
-| `regular` I/II/III | Regular | 7 / 30 / 100 jours avec les 3 quêtes du jour finies, pas forcément d'affilée | 100 / 300 / 500 |
-| `projectionist` I/II/III | Projectionist | 50 / 500 / 1 500 cassettes différentes lues | 100 / 300 / 500 |
-
-Règles :
-- « Obtenue » = entrée un jour dans la collection (tirage, échange, craft). Un badge ne se perd jamais, même si la cassette part en échange ou au recyclage.
-- `half_crate` et `full_crate` suivent le total des barres d'archétype (§9, §19.3).
-- Un compte créé avant la mise en place reçoit les succès que son historique lui donne déjà, avec leurs Spools.
-- Les succès d'un invité suivent la promotion en compte.
-
----
-
-## Annexe A — Estimations de complétion (coupon collector)
-
-Hypothèses : catalogue 5 000 cartes au lancement, 5 cartes/booster, distribution Pareto du catalogue (Common 60% / Uncommon 25% / Rare 10% / Epic 3,5% / Legendary 1% / Mythic 0,4% / Iconic 0,1%), probabilités de drop selon §3.3. À calibrer en Phase 0.
-
-| Métrique | Boosters estimés | Commentaire |
-|---|---|---|
-| Collection complète 100% (5 000 cartes) | **~10 000** | Dominé à 90% par les Common. Impossible en solo (4,5 ans à 6 boosters/jour) → nécessite les échanges pour les derniers % |
-| Collection à 90-95% | ~2 000-3 000 | Atteignable solo en 4-6 mois |
-| Un archétype complet (1/9 ≈ 555 cartes) | ~800-1 000 boosters thématiques | L'objectif affiché réaliste (barres de complétion par thème) |
-| Toutes les Iconic (5 cartes) | ~1 500 (pity : 500 max chacune) | Objectif prestige |
-
-**Règle de design actée** : ne jamais afficher un objectif "5000/5000" atteignable. Afficher les barres par archétype et par rareté ; le 100% global reste un prestige réservé aux échangeurs hardcore.
+## 21. Règles transversales
+
+1. **Un film vaut par ce qu'il apporte à l'affiche.** ✅ 02/12
+2. **La rareté mesure l'attente, le score mesure le résultat.** La rareté ne compte jamais dans le score. 📝
+3. **Cases et stickers sont du gameplay, tirés indépendamment de la rareté.** Les tampons restent cosmétiques. ✅ 01/12
+4. **Aucune case au-dessus du palier 4.** 📝
+5. **Une synergie se lit au lock** ; ce qui dépend de la semaine passe par les stickers conditionnels. 📝
+6. **Les surcharges ajoutent un trait, n'en effacent jamais** ; 2 au maximum par synergie. ✅ 01/12 / 📝
+7. **Rien n'est affiché entre le lock et le Tape Report.** ✅ 02/12
+8. **La plus rare d'un booster est toujours révélée en dernier.** ♻️
+9. **Une carte ne rétrograde jamais.** ♻️
+10. **Recycler perd la case et les stickers** ; recycler un booster entier rend toujours moins de 100 % de son prix. ♻️
+11. **Aucun sticker ni finition sur une carte craftée.** ✅ 01/12
+12. **Les récompenses de classement ne donnent jamais de boosters ni de Spools au rang.** ✅ 01/12
+13. **La monnaie ne sort jamais du jeu.** ♻️

@@ -129,6 +129,7 @@ function PullOfTheWeek({ entry, odds }: { entry: HallOfFameEntry; odds: number |
               rarity: entry.rarity,
               holo: entry.holo_variant,
               serial: entry.serial_number,
+              lostMedia: !entry.card_title,
             }}
           />
           <span className={s.sheen} aria-hidden="true" />
@@ -176,7 +177,8 @@ function FeedRow({ entry, isMe, now }: { entry: HallOfFameEntry; isMe: boolean; 
             {isMe && <span className={s.me}>THAT&apos;S YOU</span>}
           </span>
           <span className={s.rowTitle}>
-            “{entry.card_title}”{entry.edition_name ? ` · ${entry.edition_name}` : ''}
+            {entry.card_title ? `“${entry.card_title}”` : 'ERASED'}
+            {entry.edition_name ? ` · ${entry.edition_name}` : ''}
           </span>
         </span>
         <span className={s.when}>{ago(entry.pulled_at, now)}</span>

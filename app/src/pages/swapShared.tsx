@@ -138,9 +138,14 @@ export function groupTapes(cards: UserCard[], owned: UserCard[] = cards): TapeGr
 }
 
 export function tapeAria(card: UserCard, copies: number): string {
-  const parts = [card.short.clean_title, rarityWord(card.current_rarity)];
+  const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media');
+  const parts = [isLost ? 'Erased tape' : card.short.clean_title, rarityWord(card.current_rarity)];
   if (card.holo_variant && card.holo_variant !== 'none') parts.push(finishName(card.holo_variant));
   if (card.serial_number) parts.push(`numbered ${card.serial_number}`);
+  if (isLost) {
+    const left = card.copies_left ?? card.short.copies_left;
+    if (left != null) parts.push(`${left} copies left`);
+  }
   if (copies > 1) parts.push(`${copies} copies`);
   return parts.join(', ');
 }
@@ -161,32 +166,41 @@ interface PickTapeProps {
 /** Tape tile used to choose what to give. */
 export function PickTape({ card, copies, selected, onPick, compact, asRadio, spinWhenSelected }: PickTapeProps) {
   const rarity = normalizeRarity(card.current_rarity);
+  const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media');
+  const copiesLeft = card.copies_left ?? card.short.copies_left;
   const a11y = asRadio ? { role: 'radio', 'aria-checked': selected } : { 'aria-pressed': selected };
   return (
     <button
       type="button"
       {...a11y}
       aria-label={tapeAria(card, copies)}
-      className={[s.pick, compact ? s.pickCompact : '', selected ? s.pickOn : '', card.is_lost_media ? s.lost : '']
-        .filter(Boolean)
-        .join(' ')}
+      className={[s.pick, compact ? s.pickCompact : '', selected ? s.pickOn : ''].filter(Boolean).join(' ')}
       style={{ background: rarityBg(rarity) }}
       onClick={onPick}
     >
-      <span aria-hidden="true" className={s.pickLabel} style={{ background: labelBg(card.holo_variant) }}>
-        {card.short.clean_title}
+      <span
+        aria-hidden="true"
+        className={[s.pickLabel, isLost ? s.pickLabelLost : ''].filter(Boolean).join(' ')}
+        style={{ background: isLost ? '#f2eee2' : labelBg(card.holo_variant) }}
+      >
+        {isLost ? '' : card.short.clean_title}
       </span>
       <span aria-hidden="true" className={s.pickWindow}>
         {!compact && (
           <>
-            <span className={[s.reel, selected && spinWhenSelected ? s.reelSpin : ''].join(' ')} />
-            <span className={[s.reel, selected && spinWhenSelected ? s.reelSpin : ''].join(' ')} />
+            <span className={[s.reel, isLost ? s.reelLost : selected && spinWhenSelected ? s.reelSpin : ''].join(' ')} />
+            <span className={[s.reel, isLost ? s.reelLost : selected && spinWhenSelected ? s.reelSpin : ''].join(' ')} />
           </>
         )}
       </span>
+      {isLost && (
+        <span aria-hidden="true" className={s.pickErased}>
+          ERASED
+        </span>
+      )}
       {!compact && (
         <span aria-hidden="true" className={s.pickFoot} style={{ color: rarityFg(rarity) }}>
-          {rarityName(rarity)}
+          {isLost && copiesLeft != null ? `${copiesLeft} LEFT` : rarityName(rarity)}
         </span>
       )}
       {copies > 1 && (
@@ -199,12 +213,23 @@ export function PickTape({ card, copies, selected, onPick, compact, asRadio, spi
 }
 
 /** 40×56 shell used in list rows. Purely decorative. */
-export function MiniShell({ rarity, holo, locked }: { rarity: string; holo?: string | null; locked?: boolean }) {
+export function MiniShell({
+  rarity,
+  holo,
+  locked,
+  lostMedia,
+}: {
+  rarity: string;
+  holo?: string | null;
+  locked?: boolean;
+  lostMedia?: boolean;
+}) {
   const r = normalizeRarity(rarity);
   return (
     <span aria-hidden="true" className={s.mini} style={{ background: rarityBg(r) }}>
-      <span className={s.miniLabel} style={{ background: labelBg(holo) }} />
+      <span className={s.miniLabel} style={{ background: lostMedia ? '#f2eee2' : labelBg(holo) }} />
       <span className={s.miniWindow} />
+      {lostMedia && !locked && <span className={s.miniErased} />}
       {locked ? (
         <span className={s.miniLock}>
           <LockIcon size={11} />

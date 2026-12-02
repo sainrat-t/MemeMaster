@@ -197,6 +197,7 @@ CONFIG_DESCRIPTIONS: dict[str, str] = {
     "economy": "Manifeste §10 Shards sources, sinks, recycling, fragments, showcase slots",
     "social_limits": "Anti-abuse caps and rewards for trades, votes, submissions, and referrals",
     "feature_flags": "Configurable game switches (first watch reward, etc.)",
+    "box_sets": "Box Sets test switches (pinned_slot_enabled) and milestone Spool rewards",
 }
 
 
@@ -387,12 +388,21 @@ async def seed_demo_catalog(session: AsyncSession, per_theme_per_rarity: int = 4
 
 
 async def main(with_demo: bool = False) -> None:
+    from app.services.box_set_service import seed_box_set_from_json
+
     async with AsyncSessionLocal() as session:
         await seed_core_config(session)
         print("[seed] Core config, themes, cosmetics, quests, and achievements ensured.")
         if with_demo:
             count = await seed_demo_catalog(session)
             print(f"[seed] Demo Shorts catalog ensured ({count} newly added).")
+        seeded_box = await seed_box_set_from_json(session)
+        if seeded_box is not None:
+            await session.commit()
+            print(f"[seed] Box set '{seeded_box.slug}' published/ensured.")
+        else:
+            await session.commit()
+            print("[seed] Box set #01 skipped (validation did not pass on this catalog).")
 
 
 if __name__ == "__main__":

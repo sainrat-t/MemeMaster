@@ -11,7 +11,15 @@ from app.core.constants import (
 )
 from app.models.catalog import ShortCatalog
 from app.models.game import UserCard
-from app.schemas import CardTradeHistoryOut, CaseStickerOut, ShortMetaOut, UserCardOut
+from app.schemas import (
+    BoxTrackPullOut,
+    CardTradeHistoryOut,
+    CaseStickerOut,
+    ShortBoxTrackOut,
+    ShortMetaOut,
+    UserCardBoxTrackOut,
+    UserCardOut,
+)
 
 EXTENDED_RARITY_RANK: dict[str, int] = {
     **RARITY_RANK,
@@ -27,7 +35,7 @@ def compute_recycle_shards(
     economy_cfg: dict | None = None,
 ) -> int:
     eco = economy_cfg or DEFAULT_GAME_CONFIGS["economy"]
-    base = float(eco["recycle_shards"].get(current_rarity, 10))
+    base = float(eco["recycle_shards"].get(current_rarity, 5))
     if is_lost_media:
         lost_map = eco.get("lost_media_recycle_shards")
         if lost_map and current_rarity in lost_map:
@@ -62,6 +70,7 @@ def serialize_short(
     proposed_by_username: str | None = None,
     *,
     copies_left: int = 0,
+    box_tracks: list[ShortBoxTrackOut] | None = None,
 ) -> ShortMetaOut:
     is_lost = short.status == ShortStatus.LOST_MEDIA.value
     is_suspended = short.status == ShortStatus.SUSPENDED.value
@@ -94,6 +103,7 @@ def serialize_short(
             embed_url="",
             thumbnail_url="",
             proposed_by_username=proposed_by_username,
+            box_tracks=box_tracks or [],
         )
 
     return ShortMetaOut(
@@ -121,6 +131,7 @@ def serialize_short(
         embed_url="" if is_suspended else build_embed_url(short.video_id),
         thumbnail_url=build_thumbnail_url(short.video_id),
         proposed_by_username=proposed_by_username,
+        box_tracks=box_tracks or [],
     )
 
 
@@ -132,6 +143,8 @@ def serialize_user_card(
     trade_history: list[CardTradeHistoryOut] | None = None,
     *,
     copies_left: int = 0,
+    box_track: BoxTrackPullOut | None = None,
+    box_tracks: list[UserCardBoxTrackOut] | None = None,
 ) -> UserCardOut:
     s = short or card.short
     current_rarity = s.current_rarity
@@ -185,4 +198,6 @@ def serialize_user_card(
         recycle_value_shards=recycle_val,
         short=short_out,
         trade_history=trade_history or [],
+        box_track=box_track,
+        box_tracks=box_tracks or [],
     )

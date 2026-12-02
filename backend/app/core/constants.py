@@ -599,6 +599,52 @@ class CurationBatchStatus(StrEnum):
     PUBLISHED = "published"
 
 
+class BoxSetStatus(StrEnum):
+    DRAFT = "draft"
+    PUBLISHED = "published"
+
+
+BOX_SET_MAIN_POSITIONS: tuple[str, ...] = (
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5",
+    "B6",
+)
+
+BOX_SET_ALL_POSITIONS: tuple[str, ...] = (*BOX_SET_MAIN_POSITIONS, "BONUS")
+
+# Box set recipe (§1.1): 4 Common, 4 Uncommon, 2 Rare, 1 Epic, 1 Legendary + optional BONUS (Mythic or Iconic)
+BOX_SET_POSITION_RARITY: dict[str, tuple[str, ...]] = {
+    "A1": (Rarity.COMMON.value,),
+    "A2": (Rarity.COMMON.value,),
+    "A3": (Rarity.COMMON.value,),
+    "A4": (Rarity.COMMON.value,),
+    "A5": (Rarity.UNCOMMON.value,),
+    "A6": (Rarity.UNCOMMON.value,),
+    "B1": (Rarity.UNCOMMON.value,),
+    "B2": (Rarity.UNCOMMON.value,),
+    "B3": (Rarity.RARE.value,),
+    "B4": (Rarity.RARE.value,),
+    "B5": (Rarity.EPIC.value,),
+    "B6": (Rarity.LEGENDARY.value,),
+    "BONUS": (Rarity.MYTHIC.value, Rarity.ICONIC.value),
+}
+
+BOX_SET_POSITION_ORDER: dict[str, int] = {pos: idx for idx, pos in enumerate(BOX_SET_ALL_POSITIONS)}
+BOX_SET_MAX_NAME_LENGTH = 24
+BOX_SET_MAX_TRACKS_PER_CHANNEL = 2
+BOX_SET_MAX_BOXES_PER_VIDEO = 3
+BOX_SET_MAX_SHARED_TRACKS = 2
+
+
 class ChannelStatus(StrEnum):
     WHITELISTED = "whitelisted"
     BLACKLISTED = "blacklisted"
@@ -794,6 +840,7 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "theme_booster_cost_shards": 320,
         "fragments_per_booster": 5,
         "quest_reroll_cost_shards": 20,
+        "daily_set_bonus_shards": 50,
         "showcase_base_slots": 6,
         "showcase_max_slots": 8,
         "showcase_slot_cost_shards": 500,
@@ -805,15 +852,15 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "first_watch_shards": 5,
         "first_watch_daily_cap_shards": 20,
         "lost_media_multiplier": 2.5,
-        # Manifeste §10.2: 10 (Common) -> 1000 (Legendary), scaling cleanly for Mythic & Iconic
+        # Manifeste §10.5: recycling a full pack returns ~51% of its price (always < 100%)
         "recycle_shards": {
-            "common": 10,
-            "uncommon": 25,
-            "rare": 60,
-            "epic": 200,
-            "legendary": 1000,
-            "mythic": 2500,
-            "iconic": 5000,
+            "common": 5,
+            "uncommon": 10,
+            "rare": 25,
+            "epic": 50,
+            "legendary": 125,
+            "mythic": 500,
+            "iconic": 1250,
         },
         "holo_multipliers": {
             "none": 1.0,
@@ -854,6 +901,11 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
     "feature_flags": {
         "first_watch_reward_enabled": True,
         "youtube_lost_media_db_purge_enabled": False,
+    },
+    "box_sets": {
+        "pinned_slot_enabled": True,
+        "half_milestone_shards": 50,
+        "complete_milestone_shards": 300,
     },
 }
 

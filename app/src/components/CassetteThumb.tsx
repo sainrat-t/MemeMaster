@@ -88,7 +88,9 @@ export function CassetteThumb({ card, badge, selected, onClick }: CassetteThumbP
         style={{
           padding: '6px 7px',
           borderRadius: 4,
-          background: hInfo.swatch,
+          background: card.is_lost_media
+            ? 'repeating-linear-gradient(to bottom, #f2eee2 0, #f2eee2 14px, rgba(130,122,106,0.3) 14px, rgba(130,122,106,0.3) 15px)'
+            : hInfo.swatch,
           color: '#1d3ba8',
           minHeight: 54,
           display: 'flex',
@@ -97,31 +99,56 @@ export function CassetteThumb({ card, badge, selected, onClick }: CassetteThumbP
           boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.12)',
         }}
       >
-        <span
-          style={{
-            fontFamily: 'var(--font-marker)',
-            fontSize: 12.5,
-            lineHeight: 1.1,
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
-          {card.short.clean_title}
-        </span>
-        <span style={{ fontSize: 10, color: '#33363d', fontWeight: 600 }}>
-          {card.short.channel_title}
-        </span>
+        {card.is_lost_media ? (
+          <span
+            style={{
+              alignSelf: 'center',
+              margin: 'auto 0',
+              padding: '2px 6px',
+              border: '1.5px solid #d62828',
+              borderRadius: 3,
+              fontFamily: 'var(--font-display)',
+              fontSize: 8.5,
+              letterSpacing: '0.14em',
+              color: '#d62828',
+              transform: 'rotate(-10deg)',
+            }}
+          >
+            ERASED
+          </span>
+        ) : (
+          <>
+            <span
+              style={{
+                fontFamily: 'var(--font-marker)',
+                fontSize: 12.5,
+                lineHeight: 1.1,
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+              }}
+            >
+              {card.short.clean_title}
+            </span>
+            <span style={{ fontSize: 10, color: '#33363d', fontWeight: 600 }}>
+              {card.short.channel_title}
+            </span>
+          </>
+        )}
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10 }}>
         <span style={{ fontFamily: 'var(--font-display)', fontSize: 7.5, letterSpacing: '0.06em' }}>
-          {card.holo_variant !== 'none' ? hInfo.name.toUpperCase() : rInfo.name.toUpperCase()}
+          {card.is_lost_media && (card.copies_left ?? card.short.copies_left) != null
+            ? `${card.copies_left ?? card.short.copies_left} COPIES LEFT`
+            : card.holo_variant !== 'none'
+              ? hInfo.name.toUpperCase()
+              : rInfo.name.toUpperCase()}
         </span>
         <span style={{ display: 'flex', gap: 4 }}>
-          {card.is_early_pull && <strong style={{ color: '#ffd43b', background: '#141518', padding: '1px 4px', borderRadius: 3 }}>UP</strong>}
-          {card.is_lost_media && <strong style={{ color: '#ff453a', background: '#141518', padding: '1px 4px', borderRadius: 3 }}>LM</strong>}
+          {card.is_early_pull && <strong style={{ color: '#2f8f4e', background: '#f2eee2', padding: '1px 4px', borderRadius: 3 }}>UP</strong>}
+          {card.is_lost_media && <strong style={{ color: '#ff453a', background: '#141518', padding: '1px 4px', borderRadius: 3 }}>ERASED</strong>}
           {card.locked_by_trade_id && <strong style={{ color: '#a8f07a', background: '#141518', padding: '1px 4px', borderRadius: 3 }}>LOCK</strong>}
         </span>
       </div>

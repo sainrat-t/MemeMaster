@@ -12,6 +12,9 @@ Ce bundle regroupe la vision produit, l'architecture technique de sourcing YouTu
 
 ## Documents par type
 
+### `product-spec`
+- [SPEC V1 — Fantasy Box-Office](./SPEC_V1.md) (`status: draft`) — Périmètre V1, cartes, tirage, affiche, Tape Report, social, écrans et besoins techniques du pivot cinéma (02/12/2026). Règles et barèmes : [manifeste](./MANIFESTE_GAME_DESIGN.md). Version Shorts [archivée](./archive/SPEC_V1_shorts_2026-11-30.md).
+
 ### `product-vision`
 - [01 — Vision & Concept : ShortMasters](./docs_01_vision_et_concept.md) (`status: draft`) — Pitch du jeu TCG/Gacha mobile-first basé sur les YouTube Shorts, inspirations WikiMasters, défis de game design et pistes de rareté/stats.
 
@@ -26,6 +29,9 @@ Ce bundle regroupe la vision produit, l'architecture technique de sourcing YouTu
 - [Direction mini-cassette](../design/cassette/README.md) — la carte (étui + vidéo) et le prototype d'ouverture.
 - [Packs thématiques v1](../design/packs/CONSIGNES_PACKS.md) — un coloris de caddy par archétype (validé le 23/11/2026), consignes d'intégration et planche visuelle.
 - [Tape Report : montées de rareté et Lost Media](../design/tape-report/PROMPT_ANTIGRAVITY_TAPE_REPORT.md) — notification, séquence animée et storyboard des deux animations (manifeste §19, 24/11/2026).
+- [Économie des Spools : modèle et barème de recyclage](../design/economy/README.md) — modèle chiffré, page interactive et brief d'intégration (manifeste §10.4-10.5, 30/11/2026).
+- [Prompt de pivot pour Antigravity](../design/pivot-boxoffice/PROMPT_ANTIGRAVITY_PIVOT.md) — archivage du code Shorts (tag `shorts-final`) et 8 lots d'intégration du Fantasy Box-Office (02/12/2026).
+- [Pivot Fantasy Box-Office : stress-test, modèle et décisions](../design/pivot-boxoffice/NOTE_PIVOT_GAME_DESIGN.md) — scoring jetons × multi, pool de ~200 films, synergies, Ciné-Clubs (02/12/2026). Le [manifeste](./MANIFESTE_GAME_DESIGN.md) est refondu ; la version Shorts est [archivée](./archive/MANIFESTE_GAME_DESIGN_shorts_2026-11-30.md).
 
 ---
 

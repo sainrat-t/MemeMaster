@@ -81,6 +81,41 @@ class OAuthCallbackRequest(BaseModel):
 
 
 # --- Cards & Boosters ---
+class ShortBoxTrackOut(BaseModel):
+    slug: str
+    name: str
+    position: str
+    pinned: bool = False
+    owned: bool = False
+
+
+class BoxTrackPullOut(BaseModel):
+    slug: str
+    name: str
+    position: str
+    owned: int
+    counted: int
+
+
+class UserCardBoxTrackOut(BaseModel):
+    slug: str
+    name: str
+    position: str
+    owned: int
+    counted: int
+    completed: bool = False
+    pinned: bool = False
+
+
+class BoxRewardOut(BaseModel):
+    slug: str
+    name: str
+    milestone: Literal["half", "complete"]
+    shards: int
+    owned: int
+    counted: int
+
+
 class ShortMetaOut(BaseModel):
     video_id: str
     mm_dv_number: str = "0100"
@@ -106,6 +141,7 @@ class ShortMetaOut(BaseModel):
     embed_url: str
     thumbnail_url: str
     proposed_by_username: str | None = None
+    box_tracks: list[ShortBoxTrackOut] = []
 
 
 class CardTradeHistoryOut(BaseModel):
@@ -176,6 +212,8 @@ class UserCardOut(BaseModel):
     recycle_value_shards: int
     short: ShortMetaOut
     trade_history: list[CardTradeHistoryOut] = []
+    box_track: BoxTrackPullOut | None = None
+    box_tracks: list[UserCardBoxTrackOut] = []
 
 
 class OpenBoosterRequest(BaseModel):
@@ -199,6 +237,7 @@ class BoosterOpeningOut(BaseModel):
     remaining_fragments: int = 0
     is_first_iconic: bool = False
     tutorial_pack_number: int | None = None
+    box_rewards: list[BoxRewardOut] = []
 
 
 class BoosterStatusOut(BaseModel):
@@ -303,9 +342,22 @@ class UserQuestOut(BaseModel):
     reward_boosters: int
 
 
+class DailyQuestBonusOut(BaseModel):
+    claimed: int
+    target: int
+    reward_shards: int
+    granted: bool
+
+
+class QuestsListResponse(BaseModel):
+    quests: list[UserQuestOut]
+    daily_bonus: DailyQuestBonusOut
+
+
 class ClaimQuestResponse(BaseModel):
     quest_code: str
     reward_shards: int
+    bonus_shards: int = 0
     reward_boosters: int
     new_shards_balance: int
     new_bonus_boosters: int
@@ -649,3 +701,63 @@ class DevSimulateRefreshRequest(BaseModel):
     target_user_id: uuid.UUID | None = None
     simulated_local_hour: int | None = Field(default=None, ge=0, le=23)
     timezone: str | None = Field(default=None, max_length=64)
+
+
+# --- Box Sets ---
+class BoxSetSummaryOut(BaseModel):
+    id: uuid.UUID
+    slug: str
+    name: str
+    subtitle: str
+    promise: str | None = None
+    published_at: datetime | None = None
+    owned: int
+    counted: int
+    completed_at: datetime | None = None
+    pinned: bool = False
+    milestones_paid: list[Literal["half", "complete"]] = []
+    half_threshold: int = 6
+    half_reward_shards: int = 50
+    complete_reward_shards: int = 300
+
+
+class BoxSetTrackOut(BaseModel):
+    position: str
+    is_bonus: bool = False
+    is_keystone: bool = False
+    rarity_at_publish: str
+    current_rarity: str
+    owned: bool = False
+    card_id: uuid.UUID | None = None
+    holo_variant: str | None = None
+    serial_number: int | None = None
+    is_new: bool = False
+    erased: bool = False
+    suspended: bool = False
+    short: ShortMetaOut
+
+
+class BoxSetDetailOut(BoxSetSummaryOut):
+    tracks: list[BoxSetTrackOut] = []
+
+
+class BoxPinResponse(BaseModel):
+    pinned_slug: str
+    replaced_slug: str | None = None
+    box: BoxSetSummaryOut
+
+
+class BoxUnpinResponse(BaseModel):
+    unpinned_slug: str | None = None
+
+
+class BoxAnalyticsEventIn(BaseModel):
+    event: Literal[
+        "box_pin",
+        "box_unpin",
+        "box_track_acquired",
+        "box_milestone",
+        "box_last_copy_warning",
+    ]
+    box_slug: str | None = Field(default=None, max_length=64)
+    props: dict = Field(default_factory=dict)

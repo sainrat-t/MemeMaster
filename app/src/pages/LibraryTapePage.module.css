@@ -1,0 +1,163 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 32px;
+}
+
+.statusBox {
+  margin: 24px 16px;
+  padding: 20px;
+  text-align: center;
+}
+
+.hero {
+  display: flex;
+  justify-content: center;
+  padding: 12px 16px 4px;
+}
+
+.cassette {
+  width: 176px;
+}
+
+.head {
+  padding: 0 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.erasedTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.2em;
+  color: #e5484d;
+}
+
+.meta {
+  margin: 0;
+  font-family: var(--font-lcd);
+  font-size: 18px;
+  color: var(--dim);
+}
+
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.chip {
+  padding: 4px 9px;
+  border-radius: 5px;
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.chipNeutral {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+
+.chipLcd {
+  background: #16220f;
+  border: 1px solid #2c4220;
+  font-family: var(--font-lcd);
+  font-size: 15px;
+  color: var(--lcd-green);
+}
+
+.chipTradeOnly {
+  background: rgba(255, 212, 59, 0.14);
+  border: 1px solid rgba(255, 212, 59, 0.55);
+  color: var(--yellow);
+}
+
+.chipBox {
+  display: inline-flex;
+  align-items: center;
+  background: #16220f;
+  border: 1px solid var(--lcd-green);
+  color: var(--lcd-green);
+  text-decoration: none;
+}
+
+.chipBox:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+.boxActions {
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.pinnedChip {
+  justify-content: center;
+  min-height: 40px;
+}
+
+.facts {
+  margin: 0 16px;
+  padding: 14px;
+}
+
+.dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fact dt {
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+}
+
+.fact dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.lcdVal {
+  font-family: var(--font-lcd);
+  font-size: 19px;
+  font-weight: 400;
+  color: var(--lcd-green);
+}
+
+.actions {
+  padding: 0 16px;
+}

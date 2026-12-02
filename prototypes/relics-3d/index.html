@@ -1,0 +1,2828 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Piste 5 — Lab 3D : 10 Objets Procéduraux (CS2 × Gachapon)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0c0d11;
+    --bg-elev: #14161d;
+    --panel: rgba(20, 22, 29, 0.88);
+    --line: rgba(255, 255, 255, 0.1);
+    --line-strong: rgba(255, 255, 255, 0.22);
+    --text: #eef0f5;
+    --muted: #9096a8;
+    --accent: #7c9cff;
+    --rarity: #9aa3b8;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Layout */
+  .shell {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    display: grid;
+    grid-template-rows: 58px 1fr;
+    grid-template-columns: 1fr 330px;
+  }
+
+  header.topbar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 18px;
+    background: rgba(12, 13, 17, 0.92);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+    z-index: 20;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--rarity);
+    box-shadow: 0 0 12px var(--rarity);
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    margin: 0;
+    font-family: 'Michroma', sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.16em;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mode-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+    background: #090a0e;
+    border: 1px solid var(--line);
+  }
+  .mode-tabs button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Michroma', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    padding: 8px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 150ms ease, color 150ms ease;
+  }
+  .mode-tabs button[aria-pressed="true"] {
+    background: #eef0f5;
+    color: #0c0d11;
+  }
+  .mode-tabs button.pack-cta[aria-pressed="false"] {
+    color: #ffd666;
+  }
+  .mode-tabs button.pack-cta[aria-pressed="true"] {
+    background: linear-gradient(135deg, #ffd666, #ff9f43);
+    color: #161107;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .icon-btn {
+    border: 1px solid var(--line);
+    background: var(--bg-elev);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer;
+    transition: border-color 150ms ease, transform 100ms ease;
+  }
+  .icon-btn:hover { border-color: var(--line-strong); }
+  .icon-btn:active { transform: scale(0.97); }
+  .icon-btn[aria-pressed="true"] {
+    border-color: rgba(124, 156, 255, 0.55);
+    color: #b7cbff;
+  }
+
+  /* 3D Stage */
+  .stage-wrap {
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 42%, #1b1f2c 0%, #0d0f15 62%, #08090d 100%);
+  }
+  #glCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  #glCanvas:active { cursor: grabbing; }
+
+  /* Floating HUD over stage */
+  .stage-hud-top {
+    position: absolute;
+    top: 16px;
+    left: 18px;
+    right: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    gap: 12px;
+  }
+  .hero-badge {
+    background: rgba(12, 14, 20, 0.78);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--rarity);
+    backdrop-filter: blur(10px);
+    padding: 10px 14px;
+    border-radius: 10px;
+    max-width: 390px;
+  }
+  .hero-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--rarity);
+  }
+  .hero-title {
+    margin: 3px 0 2px;
+    font-family: 'Michroma', sans-serif;
+    font-size: 17px;
+    letter-spacing: 0.06em;
+  }
+  .hero-desc {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  .roll-pill {
+    pointer-events: auto;
+    background: rgba(12, 14, 20, 0.82);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(10px);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .roll-pill strong {
+    font-size: 13px;
+    color: var(--text);
+  }
+  .wear-tag {
+    color: var(--muted);
+    font-size: 10.5px;
+  }
+
+  .stage-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 92px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    background: rgba(10, 12, 17, 0.72);
+    border: 1px solid var(--line);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    backdrop-filter: blur(8px);
+  }
+
+  /* Bottom object selector rail */
+  .object-rail {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 6px;
+    border-radius: 14px;
+    background: rgba(11, 13, 18, 0.84);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+    scrollbar-width: thin;
+  }
+  .obj-chip {
+    flex: 0 0 auto;
+    min-width: 116px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+  }
+  .obj-chip:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: var(--line);
+  }
+  .obj-chip[aria-selected="true"] {
+    background: rgba(124, 156, 255, 0.14);
+    border-color: var(--rarity);
+    box-shadow: 0 0 0 1px var(--rarity) inset;
+  }
+  .obj-chip .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .obj-chip .name {
+    font-family: 'Michroma', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .obj-chip .cat {
+    font-size: 10.5px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* Right Inspector Panel */
+  aside.inspector {
+    background: var(--bg-elev);
+    border-left: 1px solid var(--line);
+    padding: 14px 16px 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .panel-section {
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Michroma', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+
+  .cta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .btn-primary, .btn-secondary {
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 10px;
+    font-family: 'Michroma', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: transform 100ms ease, filter 150ms ease;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #eef0f5, #c8d3f5);
+    color: #0d0f15;
+  }
+  .btn-secondary {
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text);
+    border: 1px solid var(--line);
+  }
+  .btn-primary:hover, .btn-secondary:hover { filter: brightness(1.08); }
+  .btn-primary:active, .btn-secondary:active { transform: scale(0.97); }
+
+  .pill-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .pill-grid.rarities {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .choice-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: rgba(0, 0, 0, 0.25);
+    color: var(--text);
+    font-size: 11.5px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 140ms ease, background 140ms ease;
+  }
+  .choice-btn:hover { border-color: var(--line-strong); }
+  .choice-btn[aria-pressed="true"] {
+    background: rgba(255, 255, 255, 0.11);
+    border-color: #eef0f5;
+  }
+  .swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+  }
+
+  /* Float Slider */
+  .float-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .float-bar-wrap {
+    position: relative;
+    padding-top: 4px;
+  }
+  input[type="range"].float-slider {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    appearance: none;
+    background: linear-gradient(90deg, #4ade80 0%, #60a5fa 20%, #facc15 48%, #fb923c 75%, #ef4444 100%);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"].float-slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #0c0d11;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45);
+  }
+  .float-scale {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Mutations */
+  .toggle-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .mut-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: rgba(0, 0, 0, 0.22);
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .mut-toggle .state {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--muted);
+  }
+  .mut-toggle[aria-pressed="true"] {
+    border-color: rgba(255, 214, 102, 0.65);
+    background: rgba(255, 214, 102, 0.08);
+  }
+  .mut-toggle[aria-pressed="true"] .state {
+    background: #ffd666;
+    color: #161107;
+    font-weight: 700;
+  }
+
+  /* Pack overlay */
+  .pack-drawer {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    background: rgba(11, 13, 18, 0.94);
+    border: 1px solid rgba(255, 214, 102, 0.4);
+    border-radius: 16px;
+    padding: 14px;
+    backdrop-filter: blur(16px);
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 15;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+  }
+  .pack-drawer.open { display: flex; }
+  .pack-drawer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .pack-drawer-head h2 {
+    margin: 0;
+    font-family: 'Michroma', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: #ffd666;
+  }
+  .pack-cards {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .pack-card {
+    position: relative;
+    border-radius: 11px;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .pack-card:hover { transform: translateY(-3px); }
+  .pack-card.active {
+    background: rgba(255, 255, 255, 0.11);
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.08);
+  }
+  .pack-card .pc-rar {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .pack-card .pc-name {
+    font-family: 'Michroma', sans-serif;
+    font-size: 10.5px;
+  }
+  .pack-card .pc-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+  .pack-card .pc-muts {
+    font-size: 10px;
+    color: #ffd666;
+  }
+
+  .shelf-banner {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(11, 13, 18, 0.86);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 9px 16px;
+    font-size: 12px;
+    color: var(--text);
+    display: none;
+    align-items: center;
+    gap: 10px;
+    backdrop-filter: blur(10px);
+  }
+  .shelf-banner.visible { display: flex; }
+
+  @media (max-width: 960px) {
+    .shell {
+      grid-template-columns: 1fr;
+      grid-template-rows: 54px 1fr 270px;
+    }
+    aside.inspector {
+      border-left: 0;
+      border-top: 1px solid var(--line);
+    }
+    .brand-sub { display: none; }
+    .pack-cards { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot" id="brandDot"></span>
+      <h1>RELIC LAB // PISTE 5</h1>
+      <span class="brand-sub">10 objets 3D procéduraux · Float, Finitions &amp; Mutations</span>
+    </div>
+
+    <div class="mode-tabs" role="group" aria-label="Mode d'affichage">
+      <button type="button" id="modeInspectBtn" aria-pressed="true">INSPECTER</button>
+      <button type="button" id="modeShelfBtn" aria-pressed="false">ÉTAGÈRE ×10</button>
+      <button type="button" id="modePackBtn" class="pack-cta" aria-pressed="false">★ TEST PACK ×5</button>
+    </div>
+
+    <div class="top-actions">
+      <button type="button" class="icon-btn" id="spinToggleBtn" aria-pressed="true">AUTO-SPIN: ON</button>
+      <button type="button" class="icon-btn" id="sfxToggleBtn" aria-pressed="true">SFX: ON</button>
+    </div>
+  </header>
+
+  <main class="stage-wrap" id="stageWrap">
+    <canvas id="glCanvas"></canvas>
+
+    <div class="stage-hud-top" id="inspectHud">
+      <div class="hero-badge" id="heroBadge">
+        <div class="hero-kicker" id="heroKicker">#01 · CYBER-PET · COMMON</div>
+        <h2 class="hero-title" id="heroTitle">PICO-9</h2>
+        <p class="hero-desc" id="heroDesc">Compagnon Tamagotchi rétro avec écran LCD animé et coque modulable.</p>
+      </div>
+      <div class="roll-pill">
+        <span class="wear-tag" id="rollFinishTag">MATTE STUDIO</span>
+        <strong id="rollFloatTag">FLOAT 0.0420</strong>
+        <span class="wear-tag" id="rollWearTag">Factory New · Seed #4812</span>
+      </div>
+    </div>
+
+    <div class="stage-hint" id="stageHint">Glisser pour tourner · Molette pour zoomer · Cliquer l'objet pour le déclencher</div>
+
+    <div class="object-rail" id="objectRail" role="listbox" aria-label="Catalogue des 10 objets 3D"></div>
+
+    <div class="shelf-banner" id="shelfBanner">
+      <span>Vue étagère — les 10 objets tournent en temps réel. Clique sur un objet pour l'inspecter.</span>
+      <button type="button" class="icon-btn" id="rerollShelfBtn">RE-ROLL TOUTE L'ÉTAGÈRE</button>
+    </div>
+
+    <div class="pack-drawer" id="packDrawer">
+      <div class="pack-drawer-head">
+        <h2 id="packSummaryTitle">PACK ×5 OUVERT — CLIQUE UNE CARTE POUR L'INSPECTER EN 3D</h2>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-primary" id="openNewPackBtn">OUVRIR UN AUTRE PACK ×5</button>
+          <button type="button" class="btn-secondary" id="closePackBtn">FERMER</button>
+        </div>
+      </div>
+      <div class="pack-cards" id="packCards"></div>
+    </div>
+  </main>
+
+  <aside class="inspector">
+    <div class="panel-section">
+      <div class="sec-head">
+        <span>ACTIONS RAPIDES</span>
+        <span id="objIndexTag">01 / 10</span>
+      </div>
+      <div class="cta-row">
+        <button type="button" class="btn-primary" id="rerollBtn">🎲 RE-ROLL</button>
+        <button type="button" class="btn-secondary" id="pokeBtn">⚡ ACTIVER</button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="sec-head"><span>RARETÉ (7 NIVEAUX)</span></div>
+      <div class="pill-grid rarities" id="rarityGrid"></div>
+    </div>
+
+    <div class="panel-section">
+      <div class="sec-head"><span>FINITION / SKIN (CS2)</span></div>
+      <div class="pill-grid" id="finishGrid"></div>
+    </div>
+
+    <div class="panel-section">
+      <div class="sec-head"><span>USURE / FLOAT</span></div>
+      <div class="float-header">
+        <span id="floatValueLabel">0.0420</span>
+        <span id="wearNameLabel" style="color:#4ade80;">Factory New</span>
+      </div>
+      <div class="float-bar-wrap">
+        <input type="range" class="float-slider" id="floatSlider" min="0" max="0.99" step="0.001" value="0.042" aria-label="Float d'usure" />
+        <div class="float-scale">
+          <span>0.00 Mint</span>
+          <span>0.35 Field</span>
+          <span>0.99 Scarred</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="sec-head"><span>MUTATIONS RARES</span></div>
+      <div class="toggle-list" id="mutationList"></div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ============================================================================
+   1. CONFIGURATION : RARETÉS, FINITIONS, MUTATIONS & CATALOGUE DES 10 OBJETS
+   ============================================================================ */
+
+const RARITIES = [
+  { id: 'common',    name: 'Common',    hex: '#94a3b8', weight: 52,   glow: 0.15 },
+  { id: 'uncommon',  name: 'Uncommon',  hex: '#4ade80', weight: 28,   glow: 0.35 },
+  { id: 'rare',      name: 'Rare',      hex: '#38bdf8', weight: 12,   glow: 0.55 },
+  { id: 'epic',      name: 'Epic',      hex: '#c084fc', weight: 5.5,  glow: 0.78 },
+  { id: 'legendary', name: 'Legendary', hex: '#fbbf24', weight: 1.8,  glow: 1.0 },
+  { id: 'mythic',    name: 'Mythic',    hex: '#fb7185', weight: 0.55, glow: 1.25 },
+  { id: 'iconic',    name: 'Iconic',    hex: '#f8fafc', weight: 0.15, glow: 1.55 },
+];
+
+const FINISHES = [
+  { id: 'matte',   name: 'Matte Studio',   swatch: '#5d6b82', desc: 'ABS satiné vintage' },
+  { id: 'atomic',  name: 'Atomic Clear',   swatch: '#7c3aed', desc: 'Plastique translucide 90s' },
+  { id: 'chrome',  name: 'Liquid Chrome',  swatch: '#e2e8f0', desc: 'Alliage miroir poli' },
+  { id: 'prism',   name: 'Holo Prism',     swatch: '#38bdf8', desc: 'Iridescence arc-en-ciel' },
+  { id: 'gold',    name: '24K Brushed',    swatch: '#f59e0b', desc: 'Or brossé collector' },
+  { id: 'fade',    name: 'Vapor Fade',     swatch: '#ec4899', desc: 'Dégradé synthwave' },
+  { id: 'carbon',  name: 'Crimson Carbon', swatch: '#dc2626', desc: 'Carbone tissé + rouge' },
+  { id: 'glitch',  name: 'Glitch Holo',    swatch: '#22d3ee', desc: 'Anomalie holographique' },
+];
+
+const MUTATIONS = [
+  { id: 'halo',    name: 'Aura / Halo Orbital', chance: 0.18 },
+  { id: 'serial',  name: 'Plaque Serial #007/500', chance: 0.22 },
+  { id: 'sticker', name: 'Sticker Holo Doré', chance: 0.25 },
+  { id: 'sparks',  name: 'Particules Énergétiques', chance: 0.20 },
+];
+
+const OBJECT_CATALOG = [
+  {
+    id: 'pico9', num: '01', name: 'PICO-9', category: 'Cyber-Pet',
+    baseColor: 0x3b82f6, secColor: 0x1e293b, accentColor: 0xfacc15,
+    desc: 'Tamagotchi de poche à écran LCD vivant. Réagit quand tu le cliques.'
+  },
+  {
+    id: 'teleghost', num: '02', name: 'TELE-GHOST', category: 'Mini-CRT',
+    baseColor: 0xd6d3c9, secColor: 0x262933, accentColor: 0x34d399,
+    desc: 'Micro-téléviseur cathodique 80s hanté par un fantôme cathodique.'
+  },
+  {
+    id: 'boommini', num: '03', name: 'BOOM-MINI', category: 'Audio / K7',
+    baseColor: 0xef4444, secColor: 0x171921, accentColor: 0x38bdf8,
+    desc: 'Mini-boombox avec woofers pulsants, égaliseur LED et K7 qui tourne.'
+  },
+  {
+    id: 'orb77', num: '04', name: 'ORB-77', category: 'Diorama Spatial',
+    baseColor: 0x334155, secColor: 0x0f172a, accentColor: 0xf59e0b,
+    desc: 'Micro-planète annelée et satellite en orbite sous dôme de verre.'
+  },
+  {
+    id: 'neko04', num: '05', name: 'NEKO-04', category: 'Designer Toy',
+    baseColor: 0xf4f4f5, secColor: 0x18181b, accentColor: 0xf43f5e,
+    desc: 'Figurine vinyle chat-mecha avec visière LED expressive articulée.'
+  },
+  {
+    id: 'polycab', num: '06', name: 'POLY-CAB', category: 'Borne Arcade',
+    baseColor: 0x6366f1, secColor: 0x11131a, accentColor: 0xf97316,
+    desc: 'Micro-borne d’arcade jouable visuellement, joystick mobile & marquee.'
+  },
+  {
+    id: 'volt8', num: '07', name: 'VOLT-8', category: 'Pocket Synth',
+    baseColor: 0xe5e7eb, secColor: 0x1f2937, accentColor: 0xf97316,
+    desc: 'Mini-synthétiseur à oscilloscope temps réel et touches mécaniques.'
+  },
+  {
+    id: 'prismcore', num: '08', name: 'PRISM-CORE', category: 'Relique Sci-Fi',
+    baseColor: 0x1e293b, secColor: 0x0f172a, accentColor: 0x22d3ee,
+    desc: 'Cristal énergétique en lévitation encadré d’anneaux gyroscopiques.'
+  },
+  {
+    id: 'snapx', num: '09', name: 'SNAP-X', category: 'Photo Instant',
+    baseColor: 0xf5f0e6, secColor: 0x1f2430, accentColor: 0xef4444,
+    desc: 'Appareil instantané culte avec flash déclenchable et photo éjectée.'
+  },
+  {
+    id: 'zenpod', num: '10', name: 'ZEN-POD', category: 'Cyber-Nature',
+    baseColor: 0x272a36, secColor: 0x11131a, accentColor: 0xf472b6,
+    desc: 'Capsule terrarium avec bonsaï lumineux et lucioles en suspension.'
+  },
+];
+
+function getWearInfo(f) {
+  if (f < 0.07) return { label: 'Factory New',    color: '#4ade80' };
+  if (f < 0.18) return { label: 'Minimal Wear',   color: '#60a5fa' };
+  if (f < 0.42) return { label: 'Field-Tested',   color: '#facc15' };
+  if (f < 0.68) return { label: 'Well-Worn',      color: '#fb923c' };
+  return               { label: 'Battle-Scarred', color: '#f87171' };
+}
+
+/* ============================================================================
+   2. AUDIO PROCEDURAL LEGER (WEB AUDIO API)
+   ============================================================================ */
+
+let audioCtx = null;
+let sfxEnabled = true;
+
+function playTone(freq, dur = 0.09, type = 'triangle', vol = 0.06, slideTo = null) {
+  if (!sfxEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    const now = audioCtx.currentTime;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  } catch { /* ignore autoplay blocks */ }
+}
+
+function playRollSfx(rarityIdx) {
+  const base = 260 + rarityIdx * 65;
+  playTone(base, 0.08, 'sine', 0.06, base * 1.4);
+  if (rarityIdx >= 3) setTimeout(() => playTone(base * 1.5, 0.16, 'triangle', 0.07, base * 2.0), 75);
+  if (rarityIdx >= 5) setTimeout(() => playTone(base * 2.0, 0.25, 'sine', 0.08, base * 2.5), 150);
+}
+
+/* ============================================================================
+   3. TEXTURES PROCÉDURALES (USURE/FLOAT, CARBON, FADE, GLITCH, STICKERS)
+   ============================================================================ */
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function makeWearTexture(floatVal, seed = 42) {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  const rng = mulberry32(seed);
+
+  // Base gray corresponds to baseline roughness
+  const baseVal = Math.floor(60 + floatVal * 120);
+  ctx.fillStyle = `rgb(${baseVal},${baseVal},${baseVal})`;
+  ctx.fillRect(0, 0, size, size);
+
+  // Micro speckle noise
+  const count = Math.floor(150 + floatVal * 1800);
+  for (let i = 0; i < count; i++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const r = 0.6 + rng() * (1.2 + floatVal * 2.4);
+    const bright = Math.min(255, Math.floor(baseVal + 30 + rng() * 140 * floatVal));
+    ctx.fillStyle = `rgba(${bright},${bright},${bright},${0.15 + floatVal * 0.45})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Scratches for Field-Tested+
+  const scratches = Math.floor(floatVal * 65);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < scratches; i++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const len = 8 + rng() * (25 + floatVal * 55);
+    const ang = rng() * Math.PI * 2;
+    ctx.strokeStyle = `rgba(255,255,255,${0.12 + floatVal * 0.55})`;
+    ctx.lineWidth = 0.5 + rng() * 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makePatternTexture(type) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+
+  if (type === 'fade') {
+    const g = ctx.createLinearGradient(0, 0, 256, 256);
+    g.addColorStop(0.0, '#ff3b9a');
+    g.addColorStop(0.35, '#8b5cf6');
+    g.addColorStop(0.7, '#06b6d4');
+    g.addColorStop(1.0, '#fde047');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+  } else if (type === 'carbon') {
+    ctx.fillStyle = '#18181f';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 16) {
+      for (let x = 0; x < 256; x += 16) {
+        const shift = ((y / 16) % 2) * 8;
+        ctx.fillStyle = '#272936';
+        ctx.fillRect((x + shift) % 256, y, 8, 8);
+        ctx.fillStyle = '#33161b';
+        ctx.fillRect((x + shift + 8) % 256, y + 8, 8, 8);
+      }
+    }
+    // Red racing stripe accent
+    ctx.fillStyle = 'rgba(220, 38, 38, 0.55)';
+    ctx.fillRect(0, 114, 256, 20);
+  } else if (type === 'glitch') {
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(0, 0, 256, 256);
+    const cols = ['#22d3ee', '#f43f5e', '#a855f7', '#4ade80', '#ffffff'];
+    for (let y = 0; y < 256; y += 8) {
+      ctx.fillStyle = cols[(y / 8) % cols.length];
+      ctx.globalAlpha = 0.25 + ((y * 17) % 10) * 0.05;
+      ctx.fillRect((y * 23) % 120, y, 100 + ((y * 37) % 140), 5);
+    }
+    ctx.globalAlpha = 1;
+  } else if (type === 'prism') {
+    const g = ctx.createLinearGradient(0, 0, 256, 256);
+    g.addColorStop(0.0, '#bae6fd');
+    g.addColorStop(0.25, '#e9d5ff');
+    g.addColorStop(0.5, '#fbcfe8');
+    g.addColorStop(0.75, '#fef08a');
+    g.addColorStop(1.0, '#a7f3d0');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const PATTERN_TEX = {
+  fade: makePatternTexture('fade'),
+  carbon: makePatternTexture('carbon'),
+  glitch: makePatternTexture('glitch'),
+  prism: makePatternTexture('prism'),
+};
+
+function makeSerialTexture(serialNum = '007') {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#111319';
+  ctx.fillRect(0, 0, 256, 96);
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(6, 6, 244, 84);
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = 'bold 20px monospace';
+  ctx.fillText('EDITION SERIAL', 24, 38);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 34px monospace';
+  ctx.fillText(`#${serialNum} / 500`, 24, 76);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeStickerTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 58);
+  g.addColorStop(0, '#fef08a');
+  g.addColorStop(0.55, '#f59e0b');
+  g.addColorStop(1, '#ec4899');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const r = i % 2 === 0 ? 58 : 44;
+    const x = 64 + Math.cos(a) * r;
+    const y = 64 + Math.sin(a) * r;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#120d05';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('MINT', 64, 54);
+  ctx.font = 'bold 18px monospace';
+  ctx.fillText('★99★', 64, 80);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const STICKER_TEX = makeStickerTexture();
+
+/* ============================================================================
+   4. UTILITAIRES DE GÉOMÉTRIE & TAGS MATÉRIAUX
+   ============================================================================ */
+
+function makeRoundedBox(w, h, d, r = 0.08, segments = 4) {
+  const shape = new THREE.Shape();
+  const x = -w / 2, y = -h / 2;
+  shape.moveTo(x + r, y);
+  shape.lineTo(x + w - r, y);
+  shape.quadraticCurveTo(x + w, y, x + w, y + r);
+  shape.lineTo(x + w, y + h - r);
+  shape.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  shape.lineTo(x + r, y + h);
+  shape.quadraticCurveTo(x, y + h, x, y + h - r);
+  shape.lineTo(x, y + r);
+  shape.quadraticCurveTo(x, y, x + r, y);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: Math.max(0.01, d - r * 2),
+    bevelEnabled: true,
+    bevelSegments: segments,
+    steps: 1,
+    bevelSize: r,
+    bevelThickness: r,
+  });
+  geo.center();
+  return geo;
+}
+
+function createRoleMat(role, baseColor) {
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: baseColor,
+    roughness: role === 'metal' ? 0.24 : role === 'glass' ? 0.06 : 0.42,
+    metalness: role === 'metal' ? 0.9 : 0.1,
+    clearcoat: role === 'glass' ? 1.0 : 0.2,
+    transparent: role === 'glass',
+    opacity: role === 'glass' ? 0.36 : 1.0,
+    transmission: role === 'glass' ? 0.65 : 0,
+    ior: role === 'glass' ? 1.45 : 1.5,
+  });
+  mat.userData.role = role;
+  mat.userData.defaultColor = baseColor;
+  return mat;
+}
+
+function tagMesh(mesh, role) {
+  mesh.userData.role = role;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/* ============================================================================
+   5. CONSTRUCTEURS DES 10 OBJETS 3D PROCEDURAUX
+   ============================================================================ */
+
+function buildObject(spec) {
+  const root = new THREE.Group();
+  root.userData.spec = spec;
+  root.userData.animators = [];
+  root.userData.pokeHandlers = [];
+  root.userData.pokeEnergy = 0;
+
+  const mats = {
+    primary:   createRoleMat('primary', spec.baseColor),
+    secondary: createRoleMat('secondary', spec.secColor),
+    accent:    createRoleMat('accent', spec.accentColor),
+    metal:     createRoleMat('metal', 0xd8dee9),
+    glass:     createRoleMat('glass', 0xdbeafe),
+    dark:      createRoleMat('secondary', 0x101218),
+  };
+  root.userData.mats = mats;
+
+  const builders = {
+    pico9:     buildPico9,
+    teleghost: buildTeleGhost,
+    boommini:  buildBoomMini,
+    orb77:     buildOrb77,
+    neko04:    buildNeko04,
+    polycab:   buildPolyCab,
+    volt8:     buildVolt8,
+    prismcore: buildPrismCore,
+    snapx:     buildSnapX,
+    zenpod:    buildZenPod,
+  };
+
+  builders[spec.id](root, mats);
+
+  // Mutation attachments container (toggled dynamically)
+  const mutGroup = new THREE.Group();
+  mutGroup.name = 'mutations';
+  root.add(mutGroup);
+
+  // Halo orbital ring
+  const haloRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.18, 0.028, 14, 64),
+    new THREE.MeshStandardMaterial({
+      color: 0xfbbf24, emissive: 0xfbbf24, emissiveIntensity: 1.4,
+      metalness: 0.9, roughness: 0.15
+    })
+  );
+  haloRing.position.y = 1.05;
+  haloRing.rotation.x = Math.PI * 0.42;
+  haloRing.visible = false;
+  haloRing.name = 'mut_halo';
+  mutGroup.add(haloRing);
+
+  // Floating serial plate
+  const serialPlate = new THREE.Mesh(
+    new THREE.BoxGeometry(0.68, 0.25, 0.04),
+    new THREE.MeshStandardMaterial({ map: makeSerialTexture('007'), roughness: 0.3, metalness: 0.6 })
+  );
+  serialPlate.position.set(0.75, 0.22, 0.72);
+  serialPlate.rotation.set(-0.25, -0.45, 0);
+  serialPlate.visible = false;
+  serialPlate.name = 'mut_serial';
+  mutGroup.add(serialPlate);
+
+  // Collector holo sticker badge floating near corner
+  const stickerMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.22, 0.02, 24),
+    new THREE.MeshPhysicalMaterial({
+      map: STICKER_TEX, roughness: 0.18, metalness: 0.5, iridescence: 1.0, clearcoat: 1.0
+    })
+  );
+  stickerMesh.rotation.x = Math.PI / 2;
+  stickerMesh.position.set(-0.72, 1.55, 0.58);
+  stickerMesh.rotation.z = 0.22;
+  stickerMesh.visible = false;
+  stickerMesh.name = 'mut_sticker';
+  mutGroup.add(stickerMesh);
+
+  // Sparks particle cloud
+  const sparkCount = 42;
+  const sparkPos = new Float32Array(sparkCount * 3);
+  for (let i = 0; i < sparkCount; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const rad = 0.8 + Math.random() * 0.55;
+    sparkPos[i * 3]     = Math.cos(a) * rad;
+    sparkPos[i * 3 + 1] = 0.25 + Math.random() * 1.65;
+    sparkPos[i * 3 + 2] = Math.sin(a) * rad;
+  }
+  const sparkGeo = new THREE.BufferGeometry();
+  sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+  const sparkMat = new THREE.PointsMaterial({
+    color: 0xfde047, size: 0.065, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending
+  });
+  const sparks = new THREE.Points(sparkGeo, sparkMat);
+  sparks.visible = false;
+  sparks.name = 'mut_sparks';
+  mutGroup.add(sparks);
+
+  root.userData.animators.push((t, dt, poke) => {
+    if (haloRing.visible) {
+      haloRing.rotation.z = t * 1.1;
+      haloRing.rotation.x = Math.PI * 0.42 + Math.sin(t * 1.6) * 0.12;
+    }
+    if (sparks.visible) {
+      sparks.rotation.y = t * 0.55;
+      sparks.position.y = Math.sin(t * 2.2) * 0.07;
+    }
+    if (stickerMesh.visible) {
+      stickerMesh.position.y = 1.55 + Math.sin(t * 3.0) * 0.04;
+    }
+    if (poke > 0.001) {
+      const bounce = Math.sin(poke * Math.PI) * 0.16;
+      root.scale.set(1 + bounce * 0.35, 1 + bounce, 1 + bounce * 0.35);
+    } else {
+      root.scale.set(1, 1, 1);
+    }
+  });
+
+  return root;
+}
+
+/* --- 01. PICO-9 (Pocket Cyber-Pet Tamagotchi) --- */
+function buildPico9(root, mats) {
+  const g = new THREE.Group();
+  g.position.y = 0.98;
+  root.add(g);
+
+  // Egg-rounded shell
+  const body = tagMesh(new THREE.Mesh(makeRoundedBox(1.18, 1.46, 0.44, 0.22, 6), mats.primary), 'primary');
+  g.add(body);
+
+  // Internal PCB visible when Atomic Clear is active!
+  const pcb = new THREE.Mesh(
+    new THREE.BoxGeometry(0.84, 1.04, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0x0f5132, roughness: 0.5, metalness: 0.3 })
+  );
+  pcb.position.z = -0.02;
+  g.add(pcb);
+  const chip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.09), mats.dark);
+  chip.position.set(0, -0.15, 0.01);
+  g.add(chip);
+
+  // Recessed bezel around LCD
+  const bezel = tagMesh(new THREE.Mesh(makeRoundedBox(0.84, 0.68, 0.08, 0.07), mats.secondary), 'secondary');
+  bezel.position.set(0, 0.2, 0.2);
+  g.add(bezel);
+
+  // Animated LCD Canvas
+  const canvas = document.createElement('canvas');
+  canvas.width = 160; canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const screenTex = new THREE.CanvasTexture(canvas);
+  screenTex.magFilter = THREE.NearestFilter;
+  const screen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.68, 0.52),
+    new THREE.MeshBasicMaterial({ map: screenTex })
+  );
+  screen.position.set(0, 0.2, 0.246);
+  g.add(screen);
+
+  // 3 silicone buttons
+  [-0.26, 0, 0.26].forEach((bx, idx) => {
+    const btn = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.09, 20), mats.accent), 'accent');
+    btn.rotation.x = Math.PI / 2;
+    btn.position.set(bx, idx === 1 ? -0.44 : -0.37, 0.22);
+    g.add(btn);
+  });
+
+  // Top keychain ring
+  const loop = tagMesh(new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 12, 24), mats.metal), 'metal');
+  loop.position.set(0, 0.84, 0);
+  g.add(loop);
+
+  // Side decorative grooves
+  [-0.6, 0.6].forEach(sx => {
+    const grip = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.45, 0.16), mats.secondary), 'secondary');
+    grip.position.set(sx, -0.1, 0);
+    g.add(grip);
+  });
+
+  let lastDraw = 0;
+  root.userData.animators.push((t, dt, poke) => {
+    g.position.y = 0.98 + Math.sin(t * 2.1) * 0.04;
+    if (t - lastDraw < 0.08) return;
+    lastDraw = t;
+    ctx.fillStyle = '#9bbc0f';
+    ctx.fillRect(0, 0, 160, 128);
+    // Subtle LCD grid
+    ctx.fillStyle = 'rgba(15, 56, 15, 0.08)';
+    for (let x = 0; x < 160; x += 8) ctx.fillRect(x, 0, 1, 128);
+    for (let y = 0; y < 128; y += 8) ctx.fillRect(0, y, 160, 1);
+
+    const hop = poke > 0.05 ? -14 : Math.round(Math.sin(t * 4) * 4);
+    const blink = (Math.floor(t * 1.4) % 5 === 0) && poke < 0.05;
+    ctx.fillStyle = '#0f380f';
+    // Cute pixel creature body
+    const cx = 80, cy = 68 + hop;
+    ctx.fillRect(cx - 28, cy - 22, 56, 44);
+    ctx.fillRect(cx - 34, cy - 12, 68, 28);
+    // Ears
+    ctx.fillRect(cx - 26, cy - 34, 12, 12);
+    ctx.fillRect(cx + 14, cy - 34, 12, 12);
+    // Feet
+    ctx.fillRect(cx - 22, cy + 22, 14, 8);
+    ctx.fillRect(cx + 8, cy + 22, 14, 8);
+    // Face
+    ctx.fillStyle = '#9bbc0f';
+    if (poke > 0.05) {
+      // Happy ^ ^ eyes + heart
+      ctx.fillRect(cx - 18, cy - 6, 10, 4);
+      ctx.fillRect(cx + 8, cy - 6, 10, 4);
+      ctx.fillRect(cx - 6, cy + 6, 12, 6);
+      ctx.fillStyle = '#0f380f';
+      ctx.fillRect(cx + 34, cy - 34, 10, 10);
+    } else if (blink) {
+      ctx.fillRect(cx - 18, cy - 4, 12, 3);
+      ctx.fillRect(cx + 6, cy - 4, 12, 3);
+    } else {
+      ctx.fillRect(cx - 16, cy - 10, 8, 10);
+      ctx.fillRect(cx + 8, cy - 10, 8, 10);
+      ctx.fillRect(cx - 4, cy + 6, 8, 4);
+    }
+    screenTex.needsUpdate = true;
+  });
+}
+
+/* --- 02. TELE-GHOST (Haunted Mini-CRT) --- */
+function buildTeleGhost(root, mats) {
+  const g = new THREE.Group();
+  g.position.y = 0.84;
+  root.add(g);
+
+  // Main CRT box + rear cathode bulge
+  const mainBox = tagMesh(new THREE.Mesh(makeRoundedBox(1.42, 1.18, 0.92, 0.1, 4), mats.primary), 'primary');
+  g.add(mainBox);
+  const rearTube = tagMesh(new THREE.Mesh(makeRoundedBox(0.92, 0.8, 0.42, 0.12), mats.secondary), 'secondary');
+  rearTube.position.set(0, 0, -0.52);
+  g.add(rearTube);
+
+  // Recessed front frame
+  const frontInset = tagMesh(new THREE.Mesh(makeRoundedBox(0.94, 0.88, 0.08, 0.08), mats.dark), 'secondary');
+  frontInset.position.set(-0.16, 0.02, 0.44);
+  g.add(frontInset);
+
+  // CRT Screen with animated ghost eyes & scanlines
+  const canvas = document.createElement('canvas');
+  canvas.width = 192; canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+  const tex = new THREE.CanvasTexture(canvas);
+  const screen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.8, 0.72),
+    new THREE.MeshBasicMaterial({ map: tex })
+  );
+  screen.position.set(-0.16, 0.02, 0.486);
+  g.add(screen);
+
+  // Curved protective glass over CRT
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.74), mats.glass);
+  glass.position.set(-0.16, 0.02, 0.495);
+  g.add(glass);
+
+  // Rotary dials + speaker grille on right side
+  [0.28, 0.02].forEach(dy => {
+    const dial = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.08, 18), mats.metal), 'metal');
+    dial.rotation.x = Math.PI / 2;
+    dial.position.set(0.48, dy, 0.46);
+    g.add(dial);
+  });
+  for (let i = 0; i < 4; i++) {
+    const slat = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.04), mats.dark), 'secondary');
+    slat.position.set(0.48, -0.2 - i * 0.065, 0.46);
+    g.add(slat);
+  }
+  const led = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), mats.accent), 'accent');
+  led.position.set(0.48, -0.48, 0.46);
+  g.add(led);
+
+  // Rabbit ear antennas
+  const antBase = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.09, 18), mats.secondary), 'secondary');
+  antBase.position.set(0, 0.62, 0.05);
+  g.add(antBase);
+
+  const ears = [];
+  [-1, 1].forEach(dir => {
+    const pivot = new THREE.Group();
+    pivot.position.set(dir * 0.05, 0.64, 0.05);
+    pivot.rotation.z = -dir * 0.45;
+    const rod = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.022, 0.72, 10), mats.metal), 'metal');
+    rod.position.y = 0.36;
+    const tip = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 14), mats.accent), 'accent');
+    tip.position.y = 0.73;
+    pivot.add(rod, tip);
+    g.add(pivot);
+    ears.push(pivot);
+  });
+
+  // 4 little feet
+  [[-0.5, -0.62, 0.32], [0.5, -0.62, 0.32], [-0.5, -0.62, -0.32], [0.5, -0.62, -0.32]].forEach(p => {
+    const foot = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.1, 12), mats.dark), 'secondary');
+    foot.position.set(...p);
+    g.add(foot);
+  });
+
+  let lastDraw = 0;
+  root.userData.animators.push((t, dt, poke) => {
+    ears[0].rotation.z = 0.42 + Math.sin(t * 2.5) * 0.06 + poke * 0.3;
+    ears[1].rotation.z = -0.42 - Math.sin(t * 2.5) * 0.06 - poke * 0.3;
+    if (t - lastDraw < 0.06) return;
+    lastDraw = t;
+    ctx.fillStyle = poke > 0.05 ? '#1c0f24' : '#081814';
+    ctx.fillRect(0, 0, 192, 160);
+
+    // Static / glitch bars on poke
+    if (poke > 0.05) {
+      for (let i = 0; i < 16; i++) {
+        ctx.fillStyle = i % 2 ? '#f43f5e' : '#22d3ee';
+        ctx.globalAlpha = 0.5;
+        ctx.fillRect(0, Math.random() * 160, 192, 4 + Math.random() * 8);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Glowing CRT Ghost eyes + waveform mouth
+    const gx = 96 + Math.sin(t * 1.9) * 18;
+    const gy = 74 + Math.cos(t * 2.7) * 8;
+    ctx.fillStyle = poke > 0.05 ? '#f43f5e' : '#34d399';
+    ctx.beginPath();
+    ctx.arc(gx - 24, gy - 10, 12, 0, Math.PI * 2);
+    ctx.arc(gx + 24, gy - 10, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#081814';
+    ctx.beginPath();
+    ctx.arc(gx - 22, gy - 10, 5, 0, Math.PI * 2);
+    ctx.arc(gx + 26, gy - 10, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (let x = 28; x <= 164; x += 6) {
+      const y = 118 + Math.sin(x * 0.12 + t * 9) * (poke > 0.05 ? 14 : 6);
+      x === 28 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Scanlines
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    for (let y = 0; y < 160; y += 4) ctx.fillRect(0, y, 192, 2);
+    tex.needsUpdate = true;
+  });
+}
+
+/* --- 03. BOOM-MINI (Micro Boombox) --- */
+function buildBoomMini(root, mats) {
+  const g = new THREE.Group();
+  g.position.y = 0.72;
+  root.add(g);
+
+  const chassis = tagMesh(new THREE.Mesh(makeRoundedBox(1.85, 0.94, 0.56, 0.08, 4), mats.primary), 'primary');
+  g.add(chassis);
+
+  // Carry handle arch
+  const handleBar = tagMesh(new THREE.Mesh(makeRoundedBox(1.26, 0.09, 0.1, 0.03), mats.metal), 'metal');
+  handleBar.position.set(0, 0.72, 0);
+  g.add(handleBar);
+  [-0.58, 0.58].forEach(hx => {
+    const post = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.3, 0.1), mats.metal), 'metal');
+    post.position.set(hx, 0.58, 0);
+    g.add(post);
+  });
+
+  // Twin speakers with pulsing cones
+  const cones = [];
+  [-0.58, 0.58].forEach(sx => {
+    const ring = tagMesh(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 14, 32), mats.metal), 'metal');
+    ring.position.set(sx, -0.04, 0.28);
+    g.add(ring);
+
+    const cone = tagMesh(new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.12, 24), mats.dark), 'secondary');
+    cone.rotation.x = -Math.PI / 2;
+    cone.position.set(sx, -0.04, 0.25);
+    g.add(cone);
+
+    const cap = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), mats.accent), 'accent');
+    cap.scale.set(1, 1, 0.5);
+    cap.position.set(sx, -0.04, 0.29);
+    g.add(cap);
+    cones.push(cap);
+  });
+
+  // Central cassette window + spinning reels
+  const deckFrame = tagMesh(new THREE.Mesh(makeRoundedBox(0.46, 0.38, 0.06, 0.04), mats.secondary), 'secondary');
+  deckFrame.position.set(0, -0.1, 0.28);
+  g.add(deckFrame);
+  const deckGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.28), mats.glass);
+  deckGlass.position.set(0, -0.1, 0.315);
+  g.add(deckGlass);
+
+  const reels = [];
+  [-0.1, 0.1].forEach(rx => {
+    const reel = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 6), mats.accent), 'accent');
+    reel.rotation.x = Math.PI / 2;
+    reel.position.set(rx, -0.1, 0.3);
+    g.add(reel);
+    reels.push(reel);
+  });
+
+  // EQ LED bar canvas above cassette
+  const eqCanvas = document.createElement('canvas');
+  eqCanvas.width = 128; eqCanvas.height = 40;
+  const eqCtx = eqCanvas.getContext('2d');
+  const eqTex = new THREE.CanvasTexture(eqCanvas);
+  const eqMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.46, 0.15),
+    new THREE.MeshBasicMaterial({ map: eqTex })
+  );
+  eqMesh.position.set(0, 0.24, 0.286);
+  g.add(eqMesh);
+
+  // Top transport buttons
+  for (let i = 0; i < 5; i++) {
+    const k = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, 0.11), mats.metal), 'metal');
+    k.position.set(-0.22 + i * 0.11, 0.49, 0.05);
+    g.add(k);
+  }
+
+  let lastDraw = 0;
+  root.userData.animators.push((t, dt, poke) => {
+    const beat = Math.pow(Math.abs(Math.sin(t * (poke > 0.05 ? 14 : 6))), 3);
+    cones.forEach(c => c.position.z = 0.29 + beat * (poke > 0.05 ? 0.06 : 0.025));
+    reels.forEach(r => r.rotation.y += dt * (poke > 0.05 ? 9 : 3));
+
+    if (t - lastDraw < 0.06) return;
+    lastDraw = t;
+    eqCtx.fillStyle = '#090b10';
+    eqCtx.fillRect(0, 0, 128, 40);
+    for (let i = 0; i < 8; i++) {
+      const h = Math.max(4, Math.floor((0.25 + 0.75 * Math.abs(Math.sin(t * 7 + i * 0.9))) * (poke > 0.05 ? 36 : 28)));
+      eqCtx.fillStyle = h > 24 ? '#f43f5e' : h > 15 ? '#facc15' : '#38bdf8';
+      eqCtx.fillRect(6 + i * 15, 38 - h, 10, h);
+    }
+    eqTex.needsUpdate = true;
+  });
+}
+
+/* --- 04. ORB-77 (Astro-Dome Diorama) --- */
+function buildOrb77(root, mats) {
+  const g = new THREE.Group();
+  g.position.y = 0.18;
+  root.add(g);
+
+  // Heavy cylindrical pedestal base
+  const base = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.88, 0.36, 32), mats.primary), 'primary');
+  base.position.y = 0.18;
+  g.add(base);
+
+  const rim = tagMesh(new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.055, 14, 40), mats.metal), 'metal');
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.36;
+  g.add(rim);
+
+  // Glowing front console panel on base
+  const panel = tagMesh(new THREE.Mesh(makeRoundedBox(0.52, 0.18, 0.1, 0.03), mats.secondary), 'secondary');
+  panel.position.set(0, 0.18, 0.8);
+  panel.rotation.x = -0.22;
+  g.add(panel);
+  [-0.14, 0, 0.14].forEach(bx => {
+    const pip = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 10), mats.accent), 'accent');
+    pip.position.set(bx, 0.18, 0.86);
+    g.add(pip);
+  });
+
+  // Crystal Dome
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.74, 36, 24, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    mats.glass
+  );
+  dome.position.y = 0.35;
+  g.add(dome);
+
+  // Inside: floating ringed planet
+  const planetGroup = new THREE.Group();
+  planetGroup.position.y = 0.78;
+  g.add(planetGroup);
+
+  const planet = new THREE.Mesh(
+    new THREE.SphereGeometry(0.24, 28, 28),
+    new THREE.MeshStandardMaterial({
+      color: 0xf97316, emissive: 0x7c2d12, emissiveIntensity: 0.45, roughness: 0.35, metalness: 0.2
+    })
+  );
+  planetGroup.add(planet);
+
+  const saturnRing = tagMesh(new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.035, 10, 48), mats.accent), 'accent');
+  saturnRing.scale.set(1, 1, 0.3);
+  saturnRing.rotation.set(1.25, 0.35, 0);
+  planetGroup.add(saturnRing);
+
+  // Orbiting mini satellite
+  const satOrbit = new THREE.Group();
+  satOrbit.position.y = 0.82;
+  g.add(satOrbit);
+  const satBody = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), mats.metal), 'metal');
+  satBody.position.set(0.52, 0.05, 0);
+  const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.01, 0.07), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.7 }));
+  wingL.position.set(0.52, 0.05, 0.1);
+  const wingR = wingL.clone();
+  wingR.position.z = -0.1;
+  satOrbit.add(satBody, wingL, wingR);
+
+  // Inner starlight core on floor
+  const floorGlow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.68, 32),
+    new THREE.MeshBasicMaterial({ color: 0x0b1020 })
+  );
+  floorGlow.rotation.x = -Math.PI / 2;
+  floorGlow.position.y = 0.365;
+  g.add(floorGlow);
+
+  root.userData.animators.push((t, dt, poke) => {
+    const boost = 1 + poke * 5;
+    planetGroup.position.y = 0.78 + Math.sin(t * 2.2) * 0.05;
+    planetGroup.rotation.y += dt * 0.7 * boost;
+    satOrbit.rotation.y -= dt * 1.4 * boost;
+    satOrbit.rotation.z = Math.sin(t * 1.1) * 0.22;
+  });
+}
+
+/* --- 05. NEKO-04 (Mecha Cat Vinyl Designer Toy) --- */
+function buildNeko04(root, mats) {
+  const g = new THREE.Group();
+  g.position.y = 0.82;
+  root.add(g);
+
+  // Torso
+  const torso = tagMesh(new THREE.Mesh(makeRoundedBox(0.68, 0.66, 0.5, 0.14, 4), mats.primary), 'primary');
+  torso.position.y = -0.18;
+  g.add(torso);
+
+  // Chest core jewel
+  const core = tagMesh(new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), mats.accent), 'accent');
+  core.position.set(0, -0.15, 0.27);
+  g.add(core);
+
+  // Oversized vinyl head
+  const headGroup = new THREE.Group();
+  headGroup.position.y = 0.44;
+  g.add(headGroup);
+
+  const head = tagMesh(new THREE.Mesh(makeRoundedBox(0.96, 0.76, 0.76, 0.22, 6), mats.primary), 'primary');
+  headGroup.add(head);
+
+  // Cat ears
+  [-0.3, 0.3].forEach((ex, i) => {
+    const ear = tagMesh(new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.34, 4), mats.primary), 'primary');
+    ear.position.set(ex, 0.46, 0);
+    ear.rotation.z = i === 0 ? 0.24 : -0.24;
+    ear.rotation.y = Math.PI / 4;
+    headGroup.add(ear);
+
+    const innerEar = tagMesh(new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 4), mats.accent), 'accent');
+    innerEar.position.set(ex, 0.44, 0.06);
+    innerEar.rotation.z = i === 0 ? 0.24 : -0.24;
+    innerEar.rotation.y = Math.PI / 4;
+    headGroup.add(innerEar);
+  });
+
+  // Expressive LED Visor
+  const visorFrame = tagMesh(new THREE.Mesh(makeRoundedBox(0.74, 0.42, 0.12, 0.1), mats.dark), 'secondary');
+  visorFrame.position.set(0, -0.02, 0.35);
+  headGroup.add(visorFrame);
+
+  const fCanvas = document.createElement('canvas');
+  fCanvas.width = 180; fCanvas.height = 96;
+  const fCtx = fCanvas.getContext('2d');
+  const fTex = new THREE.CanvasTexture(fCanvas);
+  const facePlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.64, 0.32),
+    new THREE.MeshBasicMaterial({ map: fTex })
+  );
+  facePlane.position.set(0, -0.02, 0.415);
+  headGroup.add(facePlane);
+
+  // Arms
+  const arms = [];
+  [-0.48, 0.48].forEach((ax, i) => {
+    const arm = tagMesh(new THREE.Mesh(makeRoundedBox(0.22, 0.46, 0.24, 0.09), mats.secondary), 'secondary');
+    arm.position.set(ax, -0.16, 0.04);
+    arm.rotation.z = i === 0 ? 0.25 : -0.25;
+    g.add(arm);
+    arms.push(arm);
+  });
+
+  // Chunky boots
+  [-0.2, 0.2].forEach(lx => {
+    const boot = tagMesh(new THREE.Mesh(makeRoundedBox(0.26, 0.34, 0.38, 0.09), mats.secondary), 'secondary');
+    boot.position.set(lx, -0.64, 0.04);
+    g.add(boot);
+  });
+
+  // Mechanical curled tail
+  const tailCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, -0.4, -0.24),
+    new THREE.Vector3(0.18, -0.35, -0.52),
+    new THREE.Vector3(0.32, -0.05, -0.48),
+  ]);
+  const tail = tagMesh(new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 16, 0.045, 10, false), mats.metal), 'metal');
+  g.add(tail);
+
+  let lastDraw = 0;
+  root.userData.animators.push((t, dt, poke) => {
+    headGroup.rotation.y = Math.sin(t * 1.4) * 0.16;
+    headGroup.rotation.z = Math.sin(t * 2.2) * 0.05;
+    arms[0].rotation.x = Math.sin(t * 3) * 0.18 - poke * 1.2;
+    arms[1].rotation.x = -Math.sin(t * 3) * 0.18 - poke * 1.2;
+    core.rotation.y = t * 1.8;
+
+    if (t - lastDraw < 0.08) return;
+    lastDraw = t;
+    fCtx.fillStyle = '#090a10';
+    fCtx.fillRect(0, 0, 180, 96);
+    fCtx.strokeStyle = poke > 0.05 ? '#fde047' : '#fb7185';
+    fCtx.fillStyle = poke > 0.05 ? '#fde047' : '#fb7185';
+    fCtx.lineWidth = 7;
+    fCtx.lineCap = 'round';
+
+    if (poke > 0.05) {
+      // Excited > ω <
+      fCtx.beginPath();
+      fCtx.moveTo(32, 30); fCtx.lineTo(54, 46); fCtx.lineTo(32, 62);
+      fCtx.moveTo(148, 30); fCtx.lineTo(126, 46); fCtx.lineTo(148, 62);
+      fCtx.stroke();
+    } else {
+      // Cute ^ ^ eyes
+      fCtx.beginPath();
+      fCtx.arc(48, 48, 16, Math.PI * 1.12, Math.PI * 1.88);
+      fCtx.stroke();
+      fCtx.beginPath();
+      fCtx.arc(132, 48, 16, Math.PI * 1.12, Math.PI * 1.88);
+      fCtx.stroke();
+    }
+    // Cat mouth ω
+    fCtx.lineWidth = 5;
+    fCtx.beginPath();
+    fCtx.arc(82, 64, 8, 0, Math.PI);
+    fCtx.arc(98, 64, 8, 0, Math.PI);
+    fCtx.stroke();
+    fTex.needsUpdate = true;
+  });
+}
+
+/* --- 06. POLY-CAB (Micro Arcade Cabinet) --- */
+function buildPolyCab(root, mats) {
+  const g = new THREE.Group();
+  g.position.y = 0.06;
+  root.add(g);
+
+  // Classic arcade side silhouette extruded!
+  const sideShape = new THREE.Shape();
+  sideShape.moveTo(-0.46, 0);
+  sideShape.lineTo(0.46, 0);
+  sideShape.lineTo(0.46, 0.72);
+  sideShape.lineTo(0.56, 0.84);
+  sideShape.lineTo(0.32, 0.94);
+  sideShape.lineTo(0.28, 1.46);
+  sideShape.lineTo(0.44, 1.66);
+  sideShape.lineTo(0.44, 1.78);
+  sideShape.lineTo(-0.46, 1.74);
+  sideShape.closePath();
+
+  const cabGeo = new THREE.ExtrudeGeometry(sideShape, {
+    depth: 0.9, bevelEnabled: true, bevelSize: 0.035, bevelThickness: 0.035, bevelSegments: 3
+  });
+  cabGeo.center();
+  cabGeo.rotateY(Math.PI / 2);
+  const cab = tagMesh(new THREE.Mesh(cabGeo, mats.primary), 'primary');
+  cab.position.y = 0.92;
+  g.add(cab);
+
+  // Marquee glowing header
+  const mCanvas = document.createElement('canvas');
+  mCanvas.width = 256; mCanvas.height = 64;
+  const mCtx = mCanvas.getContext('2d');
+  const mg = mCtx.createLinearGradient(0, 0, 256, 0);
+  mg.addColorStop(0, '#ec4899'); mg.addColorStop(0.5, '#f59e0b'); mg.addColorStop(1, '#38bdf8');
+  mCtx.fillStyle = mg; mCtx.fillRect(0, 0, 256, 64);
+  mCtx.fillStyle = '#09090b'; mCtx.font = 'bold 30px sans-serif'; mCtx.textAlign = 'center';
+  mCtx.fillText('HYPER POLY', 128, 43);
+  const mTex = new THREE.CanvasTexture(mCanvas);
+  mTex.colorSpace = THREE.SRGBColorSpace;
+  const marquee = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.2), new THREE.MeshBasicMaterial({ map: mTex }));
+  marquee.position.set(0, 1.65, 0.45);
+  marquee.rotation.x = 0.12;
+  g.add(marquee);
+
+  // Angled arcade CRT screen
+  const sCanvas = document.createElement('canvas');
+  sCanvas.width = 160; sCanvas.height = 128;
+  const sCtx = sCanvas.getContext('2d');
+  const sTex = new THREE.CanvasTexture(sCanvas);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.56), new THREE.MeshBasicMaterial({ map: sTex }));
+  screen.position.set(0, 1.21, 0.34);
+  screen.rotation.x = -0.18;
+  g.add(screen);
+
+  // Control deck
+  const deck = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 0.32), mats.secondary), 'secondary');
+  deck.position.set(0, 0.88, 0.44);
+  deck.rotation.x = 0.14;
+  g.add(deck);
+
+  // Joystick pivot + ball top
+  const stickPivot = new THREE.Group();
+  stickPivot.position.set(-0.22, 0.91, 0.46);
+  g.add(stickPivot);
+  const shaft = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 10), mats.metal), 'metal');
+  shaft.position.y = 0.08;
+  const ball = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), mats.accent), 'accent');
+  ball.position.y = 0.17;
+  stickPivot.add(shaft, ball);
+
+  // 3 arcade buttons
+  [0.06, 0.18, 0.3].forEach((bx, i) => {
+    const b = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.035, 14), i === 0 ? mats.accent : mats.metal), i === 0 ? 'accent' : 'metal');
+    b.position.set(bx, 0.92, i === 1 ? 0.42 : 0.49);
+    g.add(b);
+  });
+
+  // Coin door
+  const coinDoor = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.05), mats.dark), 'secondary');
+  coinDoor.position.set(0, 0.42, 0.46);
+  g.add(coinDoor);
+  [-0.08, 0.08].forEach(cx => {
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.02), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+    slot.position.set(cx, 0.46, 0.49);
+    g.add(slot);
+  });
+
+  let lastDraw = 0;
+  root.userData.animators.push((t, dt, poke) => {
+    stickPivot.rotation.z = Math.sin(t * 5) * 0.25;
+    stickPivot.rotation.x = Math.cos(t * 3.7) * 0.2;
+    if (t - lastDraw < 0.06) return;
+    lastDraw = t;
+    sCtx.fillStyle = '#070815';
+    sCtx.fillRect(0, 0, 160, 128);
+    // Retro invaders / lasers
+    sCtx.fillStyle = '#38bdf8';
+    for (let i = 0; i < 4; i++) {
+      const ix = 26 + i * 32 + Math.sin(t * 3) * 10;
+      const iy = 28 + (i % 2) * 16;
+      sCtx.fillRect(ix - 8, iy - 6, 16, 12);
+    }
+    // Player ship
+    const px = 80 + Math.sin(t * 2.8) * 44;
+    sCtx.fillStyle = '#facc15';
+    sCtx.fillRect(px - 10, 102, 20, 8);
+    sCtx.fillRect(px - 3, 95, 6, 7);
+    // Laser beam
+    const ly = 92 - ((t * 160) % 85);
+    sCtx.fillStyle = poke > 0.05 ? '#f43f5e' : '#4ade80';
+    sCtx.fillRect(px - 2, ly, 4, 14);
+    sTex.needsUpdate = true;
+  });
+}
+
+/* --- 07. VOLT-8 (Teenage Engineering Style Pocket Synth) --- */
+function buildVolt8(root, mats) {
+  const g = new THREE.Group();
+  g.position.y = 0.72;
+  g.rotation.x = 0.35;
+  root.add(g);
+
+  // Ultra sleek slab body
+  const slab = tagMesh(new THREE.Mesh(makeRoundedBox(1.88, 0.96, 0.18, 0.05, 4), mats.primary), 'primary');
+  g.add(slab);
+
+  // Mini OLED Oscilloscope screen
+  const oCanvas = document.createElement('canvas');
+  oCanvas.width = 160; oCanvas.height = 80;
+  const oCtx = oCanvas.getContext('2d');
+  const oTex = new THREE.CanvasTexture(oCanvas);
+  const oled = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.28), new THREE.MeshBasicMaterial({ map: oTex }));
+  oled.position.set(-0.54, 0.22, 0.095);
+  g.add(oled);
+
+  // 4 signature colored rotary encoders
+  const knobColors = [0x38bdf8, 0x4ade80, 0xfacc15, 0xf97316];
+  const knobs = [];
+  knobColors.forEach((col, i) => {
+    const kGroup = new THREE.Group();
+    kGroup.position.set(0.05 + i * 0.24, 0.22, 0.11);
+    const k = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.075, 0.082, 0.12, 20),
+      new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.2 })
+    );
+    k.rotation.x = Math.PI / 2;
+    const cap = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.06, 0.03), mats.dark), 'secondary');
+    cap.position.set(0, 0.03, 0.065);
+    kGroup.add(k, cap);
+    g.add(kGroup);
+    knobs.push(kGroup);
+  });
+
+  // Piano keys row (10 white + 6 black)
+  const whiteKeys = [];
+  for (let i = 0; i < 10; i++) {
+    const key = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.36, 0.08), mats.metal), 'metal');
+    key.position.set(-0.74 + i * 0.165, -0.22, 0.095);
+    g.add(key);
+    whiteKeys.push(key);
+  }
+  [0, 1, 3, 4, 5, 7, 8].forEach(idx => {
+    const bk = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.22, 0.1), mats.dark), 'secondary');
+    bk.position.set(-0.655 + idx * 0.165, -0.15, 0.125);
+    g.add(bk);
+  });
+
+  // Side speaker dot grill
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      const dot = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.02, 8), mats.dark), 'secondary');
+      dot.rotation.x = Math.PI / 2;
+      dot.position.set(-0.14 + c * 0.05, 0.17 + r * 0.05, 0.092);
+      g.add(dot);
+    }
+  }
+
+  let lastDraw = 0;
+  root.userData.animators.push((t, dt, poke) => {
+    knobs.forEach((k, i) => k.rotation.z = Math.sin(t * 1.3 + i) * 0.8);
+    const activeKey = Math.floor(t * (poke > 0.05 ? 12 : 4)) % whiteKeys.length;
+    whiteKeys.forEach((k, i) => {
+      k.position.z = i === activeKey ? 0.065 : 0.095;
+    });
+
+    if (t - lastDraw < 0.05) return;
+    lastDraw = t;
+    oCtx.fillStyle = '#090b10';
+    oCtx.fillRect(0, 0, 160, 80);
+    oCtx.strokeStyle = poke > 0.05 ? '#f97316' : '#38bdf8';
+    oCtx.lineWidth = 3;
+    oCtx.beginPath();
+    for (let x = 0; x < 160; x += 3) {
+      const freq = poke > 0.05 ? 0.18 : 0.09;
+      const amp = poke > 0.05 ? 28 : 18;
+      const y = 40 + Math.sin(x * freq + t * 10) * Math.cos(x * 0.03) * amp;
+      x === 0 ? oCtx.moveTo(x, y) : oCtx.lineTo(x, y);
+    }
+    oCtx.stroke();
+    oTex.needsUpdate = true;
+  });
+}
+
+/* --- 08. PRISM-CORE (Gyroscopic Floating Artifact) --- */
+function buildPrismCore(root, mats) {
+  const g = new THREE.Group();
+  root.add(g);
+
+  // Containment plinth
+  const plinth = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.84, 0.28, 6), mats.primary), 'primary');
+  plinth.position.y = 0.16;
+  g.add(plinth);
+
+  // 3 energy pylons
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const pylon = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.42, 0.14), mats.secondary), 'secondary');
+    pylon.position.set(Math.cos(a) * 0.62, 0.44, Math.sin(a) * 0.62);
+    pylon.lookAt(0, 0.65, 0);
+    g.add(pylon);
+  }
+
+  // Levitating center assembly
+  const corePivot = new THREE.Group();
+  corePivot.position.y = 1.05;
+  g.add(corePivot);
+
+  const crystal = tagMesh(new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), mats.accent), 'accent');
+  crystal.scale.set(0.85, 1.35, 0.85);
+  corePivot.add(crystal);
+
+  const ring1 = tagMesh(new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.032, 12, 48), mats.metal), 'metal');
+  const ring2 = tagMesh(new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.026, 12, 48), mats.primary), 'primary');
+  const ring3 = tagMesh(new THREE.Mesh(new THREE.TorusGeometry(0.79, 0.02, 12, 48), mats.metal), 'metal');
+  corePivot.add(ring1, ring2, ring3);
+
+  root.userData.animators.push((t, dt, poke) => {
+    const spd = 1 + poke * 6;
+    corePivot.position.y = 1.05 + Math.sin(t * 2.4) * 0.07;
+    crystal.rotation.y += dt * 1.4 * spd;
+    ring1.rotation.x += dt * 1.2 * spd;
+    ring1.rotation.y += dt * 0.6 * spd;
+    ring2.rotation.y -= dt * 1.0 * spd;
+    ring2.rotation.z += dt * 0.8 * spd;
+    ring3.rotation.x -= dt * 0.7 * spd;
+    ring3.rotation.z -= dt * 0.9 * spd;
+  });
+}
+
+/* --- 09. SNAP-X (Instant Retro Camera) --- */
+function buildSnapX(root, mats) {
+  const g = new THREE.Group();
+  g.position.y = 0.82;
+  root.add(g);
+
+  // Classic Polaroid body
+  const upper = tagMesh(new THREE.Mesh(makeRoundedBox(1.36, 0.84, 0.78, 0.09, 4), mats.primary), 'primary');
+  upper.position.y = 0.14;
+  g.add(upper);
+
+  const lower = tagMesh(new THREE.Mesh(makeRoundedBox(1.4, 0.42, 0.94, 0.07, 4), mats.secondary), 'secondary');
+  lower.position.set(0, -0.34, 0.08);
+  g.add(lower);
+
+  // Rainbow front stripe
+  const rainbowColors = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x3b82f6];
+  rainbowColors.forEach((col, i) => {
+    const strip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.038, 0.42, 0.02),
+      new THREE.MeshStandardMaterial({ color: col, roughness: 0.3 })
+    );
+    strip.position.set(-0.076 + i * 0.038, -0.34, 0.56);
+    g.add(strip);
+  });
+
+  // Multi-ring telescoping lens
+  const lensOuter = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.31, 0.2, 28), mats.dark), 'secondary');
+  lensOuter.rotation.x = Math.PI / 2;
+  lensOuter.position.set(0, 0.12, 0.46);
+  g.add(lensOuter);
+
+  const lensMetal = tagMesh(new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.028, 12, 32), mats.metal), 'metal');
+  lensMetal.position.set(0, 0.12, 0.56);
+  g.add(lensMetal);
+
+  const lensGlass = new THREE.Mesh(
+    new THREE.SphereGeometry(0.2, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.45),
+    new THREE.MeshPhysicalMaterial({ color: 0x1e3a8a, roughness: 0.05, metalness: 0.2, iridescence: 1.0, clearcoat: 1.0 })
+  );
+  lensGlass.rotation.x = Math.PI / 2;
+  lensGlass.position.set(0, 0.12, 0.45);
+  g.add(lensGlass);
+
+  // Flash diffuser unit
+  const flashBox = tagMesh(new THREE.Mesh(makeRoundedBox(0.42, 0.22, 0.14, 0.03), mats.metal), 'metal');
+  flashBox.position.set(-0.36, 0.42, 0.38);
+  g.add(flashBox);
+  const flashBulb = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.32, 0.14),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35 })
+  );
+  flashBulb.position.set(-0.36, 0.42, 0.456);
+  g.add(flashBulb);
+
+  // Red shutter button
+  const shutter = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 18), mats.accent), 'accent');
+  shutter.rotation.x = Math.PI / 2;
+  shutter.position.set(0.44, 0.06, 0.41);
+  g.add(shutter);
+
+  // Ejecting Polaroid photo!
+  const pCanvas = document.createElement('canvas');
+  pCanvas.width = 128; pCanvas.height = 148;
+  const pCtx = pCanvas.getContext('2d');
+  pCtx.fillStyle = '#f8fafc';
+  pCtx.fillRect(0, 0, 128, 148);
+  const pg = pCtx.createLinearGradient(12, 12, 116, 110);
+  pg.addColorStop(0, '#38bdf8'); pg.addColorStop(0.6, '#c084fc'); pg.addColorStop(1, '#f43f5e');
+  pCtx.fillStyle = pg;
+  pCtx.fillRect(12, 12, 104, 96);
+  // Little sun & mountain inside photo
+  pCtx.fillStyle = '#fde047';
+  pCtx.beginPath(); pCtx.arc(88, 38, 14, 0, Math.PI * 2); pCtx.fill();
+  pCtx.fillStyle = '#1e1b4b';
+  pCtx.beginPath(); pCtx.moveTo(12, 108); pCtx.lineTo(48, 58); pCtx.lineTo(86, 108); pCtx.fill();
+  const pTex = new THREE.CanvasTexture(pCanvas);
+  pTex.colorSpace = THREE.SRGBColorSpace;
+  const photo = new THREE.Mesh(
+    new THREE.BoxGeometry(0.62, 0.02, 0.72),
+    new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.3 })
+  );
+  photo.position.set(0, -0.45, 0.68);
+  photo.rotation.x = 0.08;
+  g.add(photo);
+
+  root.userData.animators.push((t, dt, poke) => {
+    flashBulb.material.emissiveIntensity = 0.3 + poke * 8.0;
+    photo.position.z = 0.66 + poke * 0.24 + Math.sin(t * 1.5) * 0.02;
+    shutter.position.z = 0.41 - poke * 0.04;
+  });
+}
+
+/* --- 10. ZEN-POD (Cyber-Bonsai Terrarium) --- */
+function buildZenPod(root, mats) {
+  const g = new THREE.Group();
+  root.add(g);
+
+  // Hexagonal base + top cap
+  const base = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.84, 0.26, 6), mats.primary), 'primary');
+  base.position.y = 0.14;
+  g.add(base);
+
+  const cap = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.72, 0.16, 6), mats.primary), 'primary');
+  cap.position.y = 1.66;
+  g.add(cap);
+
+  // Hexagonal glass walls + 6 metallic corner pillars
+  const glassWalls = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 1.32, 6, 1, true), mats.glass);
+  glassWalls.position.y = 0.93;
+  g.add(glassWalls);
+
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const pillar = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.38, 8), mats.metal), 'metal');
+    pillar.position.set(Math.cos(a) * 0.72, 0.93, Math.sin(a) * 0.72);
+    g.add(pillar);
+  }
+
+  // Mossy rock island
+  const rock = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.42, 1),
+    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9, flatShading: true })
+  );
+  rock.scale.set(1.25, 0.42, 1.15);
+  rock.position.y = 0.34;
+  g.add(rock);
+
+  // Twisted Bonsai Trunk
+  const trunkCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.08, 0.38, 0),
+    new THREE.Vector3(-0.14, 0.68, 0.06),
+    new THREE.Vector3(0.12, 0.96, -0.04),
+    new THREE.Vector3(0.02, 1.22, 0.04),
+  ]);
+  const trunk = new THREE.Mesh(
+    new THREE.TubeGeometry(trunkCurve, 18, 0.06, 8, false),
+    new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.85 })
+  );
+  g.add(trunk);
+
+  // Glowing Sakura / Neon foliage puffs
+  const foliageGroup = new THREE.Group();
+  g.add(foliageGroup);
+  const puffs = [
+    [0.02, 1.3, 0.02, 0.25],
+    [-0.24, 1.14, 0.08, 0.2],
+    [0.26, 1.18, -0.06, 0.21],
+    [0.08, 1.06, 0.2, 0.16],
+    [-0.14, 1.32, -0.14, 0.16],
+  ];
+  puffs.forEach(([x, y, z, r]) => {
+    const puff = tagMesh(new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mats.accent), 'accent');
+    puff.position.set(x, y, z);
+    foliageGroup.add(puff);
+  });
+
+  // Floating fireflies inside dome
+  const flies = [];
+  for (let i = 0; i < 6; i++) {
+    const fly = new THREE.Mesh(
+      new THREE.SphereGeometry(0.024, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    g.add(fly);
+    flies.push({ mesh: fly, phase: i * 1.15, rad: 0.28 + (i % 3) * 0.11, h: 0.65 + (i % 4) * 0.2 });
+  }
+
+  root.userData.animators.push((t, dt, poke) => {
+    foliageGroup.rotation.y = Math.sin(t * 0.8) * 0.06;
+    flies.forEach(f => {
+      const sp = 1 + poke * 3;
+      f.mesh.position.set(
+        Math.cos(t * 1.2 * sp + f.phase) * f.rad,
+        f.h + Math.sin(t * 2.4 + f.phase) * 0.12,
+        Math.sin(t * 1.2 * sp + f.phase) * f.rad
+      );
+    });
+  });
+}
+
+/* ============================================================================
+   6. MOTEUR CS2 : APPLIQUER RARETÉ + FINITION + FLOAT + MUTATIONS SUR UN OBJET
+   ============================================================================ */
+
+const wearTexCache = new Map();
+function getCachedWearTex(floatVal, seed) {
+  const bucket = Math.round(floatVal * 25) / 25;
+  const key = `${bucket}_${seed % 8}`;
+  if (!wearTexCache.has(key)) {
+    wearTexCache.set(key, makeWearTexture(bucket, seed));
+  }
+  return wearTexCache.get(key);
+}
+
+function applyRollToObject(obj, roll) {
+  const mats = obj.userData.mats;
+  const rarity = RARITIES.find(r => r.id === roll.rarity) || RARITIES[0];
+  const f = roll.float;
+  const wearTex = getCachedWearTex(f, roll.seed);
+  const p = mats.primary;
+  const s = mats.secondary;
+  const a = mats.accent;
+  const m = mats.metal;
+
+  // Reset primary material
+  p.map = null;
+  p.wireframe = false;
+  p.transparent = false;
+  p.opacity = 1.0;
+  p.transmission = 0.0;
+  p.iridescence = 0.0;
+  p.emissive.setHex(0x000000);
+  p.emissiveIntensity = 0;
+  p.roughnessMap = wearTex;
+  p.bumpMap = wearTex;
+  p.bumpScale = 0.004 + f * 0.025;
+  p.color.setHex(p.userData.defaultColor);
+
+  switch (roll.finish) {
+    case 'matte':
+      p.metalness = 0.06;
+      p.roughness = 0.36 + f * 0.52;
+      p.clearcoat = Math.max(0, 0.25 - f * 0.25);
+      break;
+    case 'atomic':
+      p.color.set(rarity.hex).lerp(new THREE.Color(p.userData.defaultColor), 0.35);
+      p.metalness = 0.05;
+      p.roughness = 0.08 + f * 0.35;
+      p.transparent = true;
+      p.opacity = 0.56 + f * 0.16;
+      p.transmission = Math.max(0.15, 0.75 - f * 0.45);
+      p.clearcoat = 1.0;
+      p.ior = 1.48;
+      break;
+    case 'chrome':
+      p.color.setHex(0xeaf0f8);
+      p.metalness = Math.max(0.55, 1.0 - f * 0.38);
+      p.roughness = 0.04 + f * 0.42;
+      p.clearcoat = 1.0;
+      break;
+    case 'prism':
+      p.color.setHex(0xffffff);
+      p.map = PATTERN_TEX.prism;
+      p.metalness = 0.72;
+      p.roughness = 0.1 + f * 0.34;
+      p.iridescence = 1.0;
+      p.iridescenceIOR = 1.4;
+      p.clearcoat = 1.0;
+      break;
+    case 'gold':
+      p.color.setHex(0xfbbf24);
+      p.metalness = Math.max(0.65, 1.0 - f * 0.3);
+      p.roughness = 0.12 + f * 0.42;
+      p.clearcoat = 0.75;
+      break;
+    case 'fade':
+      p.color.setHex(0xffffff);
+      p.map = PATTERN_TEX.fade;
+      p.metalness = 0.48;
+      p.roughness = 0.14 + f * 0.4;
+      p.clearcoat = 0.9;
+      break;
+    case 'carbon':
+      p.color.setHex(0xffffff);
+      p.map = PATTERN_TEX.carbon;
+      p.metalness = 0.35;
+      p.roughness = 0.24 + f * 0.45;
+      p.clearcoat = Math.max(0.1, 0.85 - f * 0.6);
+      break;
+    case 'glitch':
+      p.color.setHex(0xffffff);
+      p.map = PATTERN_TEX.glitch;
+      p.emissive.set(rarity.hex);
+      p.emissiveIntensity = 0.55;
+      p.metalness = 0.65;
+      p.roughness = 0.16 + f * 0.3;
+      p.iridescence = 1.0;
+      break;
+  }
+  p.needsUpdate = true;
+
+  // Secondary wear
+  s.roughness = 0.42 + f * 0.45;
+  s.bumpMap = wearTex;
+  s.bumpScale = 0.002 + f * 0.015;
+  s.needsUpdate = true;
+
+  // Metal tarnish with float
+  m.metalness = Math.max(0.5, 0.95 - f * 0.35);
+  m.roughness = 0.14 + f * 0.45;
+  m.needsUpdate = true;
+
+  // Accent picks up subtle rarity emissive energy
+  a.color.setHex(a.userData.defaultColor).lerp(new THREE.Color(rarity.hex), 0.45);
+  a.emissive.set(rarity.hex);
+  a.emissiveIntensity = rarity.glow * 0.45;
+  a.needsUpdate = true;
+
+  // Toggle Mutations
+  const mutGroup = obj.getObjectByName('mutations');
+  if (mutGroup) {
+    const halo = mutGroup.getObjectByName('mut_halo');
+    const serial = mutGroup.getObjectByName('mut_serial');
+    const sticker = mutGroup.getObjectByName('mut_sticker');
+    const sparks = mutGroup.getObjectByName('mut_sparks');
+
+    halo.visible = roll.mutations.includes('halo');
+    halo.material.color.set(rarity.hex);
+    halo.material.emissive.set(rarity.hex);
+
+    serial.visible = roll.mutations.includes('serial');
+    if (serial.visible) {
+      const num = String((roll.seed % 499) + 1).padStart(3, '0');
+      if (serial.userData.lastNum !== num) {
+        serial.material.map?.dispose();
+        serial.material.map = makeSerialTexture(num);
+        serial.material.needsUpdate = true;
+        serial.userData.lastNum = num;
+      }
+    }
+
+    sticker.visible = roll.mutations.includes('sticker');
+    sparks.visible = roll.mutations.includes('sparks');
+    sparks.material.color.set(rarity.hex);
+  }
+}
+
+/* ============================================================================
+   7. GÉNÉRATEUR ALÉATOIRE DE ROLLS (POUR RE-ROLL & PACK ×5)
+   ============================================================================ */
+
+function pickWeightedRarity() {
+  const total = RARITIES.reduce((s, r) => s + r.weight, 0);
+  let r = Math.random() * total;
+  for (const rar of RARITIES) {
+    r -= rar.weight;
+    if (r <= 0) return rar.id;
+  }
+  return 'common';
+}
+
+function generateRandomRoll(objectIndex = null, forcedMinRarityIdx = 0) {
+  let rarityId = pickWeightedRarity();
+  let rarIdx = RARITIES.findIndex(r => r.id === rarityId);
+  if (rarIdx < forcedMinRarityIdx) {
+    rarIdx = forcedMinRarityIdx;
+    rarityId = RARITIES[rarIdx].id;
+  }
+
+  // Better finishes unlock as rarity goes up
+  const poolByRarity = [
+    ['matte', 'matte', 'atomic'],
+    ['matte', 'atomic', 'carbon'],
+    ['atomic', 'chrome', 'carbon', 'fade'],
+    ['atomic', 'chrome', 'fade', 'prism'],
+    ['chrome', 'prism', 'gold', 'fade'],
+    ['prism', 'gold', 'glitch'],
+    ['gold', 'glitch', 'prism'],
+  ];
+  const finPool = poolByRarity[rarIdx];
+  const finish = finPool[Math.floor(Math.random() * finPool.length)];
+
+  // Skew float slightly toward nicer values on high rarities
+  const rawFloat = Math.random();
+  const floatVal = Number((rarIdx >= 4 ? Math.pow(rawFloat, 2.2) * 0.45 : rawFloat * 0.92).toFixed(4));
+
+  const mutations = [];
+  MUTATIONS.forEach(m => {
+    const prob = m.chance * (0.4 + rarIdx * 0.45);
+    if (Math.random() < Math.min(0.85, prob)) mutations.push(m.id);
+  });
+
+  return {
+    objectIndex: objectIndex !== null ? objectIndex : Math.floor(Math.random() * OBJECT_CATALOG.length),
+    rarity: rarityId,
+    finish,
+    float: floatVal,
+    mutations,
+    seed: Math.floor(1000 + Math.random() * 8999),
+  };
+}
+
+/* ============================================================================
+   8. SCÈNE THREE.JS, ÉCLAIRAGE STUDIO, MODES INSPECT & ÉTAGÈRE ×10
+   ============================================================================ */
+
+const canvas = document.getElementById('glCanvas');
+const stageWrap = document.getElementById('stageWrap');
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0b0d13, 0.045);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.85;
+
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 60);
+camera.position.set(0, 1.75, 4.35);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.minDistance = 2.0;
+controls.maxDistance = 14.0;
+controls.target.set(0, 0.95, 0);
+
+// Studio 3-point lighting + dynamic rarity rim light
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
+keyLight.position.set(4, 7, 5);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024, 1024);
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.85);
+fillLight.position.set(-5, 3, 2);
+scene.add(fillLight);
+
+const rimLight = new THREE.PointLight(0x38bdf8, 4.5, 10);
+rimLight.position.set(0, 2.3, -2.5);
+scene.add(rimLight);
+
+// Inspect Pedestal
+const inspectStage = new THREE.Group();
+scene.add(inspectStage);
+
+const pedestal = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.18, 1.34, 0.16, 48),
+  new THREE.MeshStandardMaterial({ color: 0x161923, roughness: 0.35, metalness: 0.75 })
+);
+pedestal.position.y = -0.08;
+pedestal.receiveShadow = true;
+inspectStage.add(pedestal);
+
+const pedRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1.18, 0.018, 12, 64),
+  new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+);
+pedRing.rotation.x = Math.PI / 2;
+pedRing.position.y = 0.005;
+inspectStage.add(pedRing);
+
+const gridFloor = new THREE.GridHelper(24, 24, 0x262b3b, 0x161924);
+gridFloor.position.y = -0.16;
+scene.add(gridFloor);
+
+// Shelf Stage (all 10 objects on 2 illuminated rows)
+const shelfStage = new THREE.Group();
+shelfStage.visible = false;
+scene.add(shelfStage);
+
+// Two sleek floating collector shelves
+[-1.15, 1.25].forEach((sy, rowIdx) => {
+  const plank = new THREE.Mesh(
+    new THREE.BoxGeometry(11.6, 0.12, 1.9),
+    new THREE.MeshStandardMaterial({ color: 0x181c28, roughness: 0.32, metalness: 0.72 })
+  );
+  plank.position.set(0, sy - 0.06, rowIdx === 0 ? 0.55 : -0.55);
+  plank.receiveShadow = true;
+  shelfStage.add(plank);
+
+  const strip = new THREE.Mesh(
+    new THREE.BoxGeometry(11.4, 0.025, 0.03),
+    new THREE.MeshBasicMaterial({ color: 0x60a5fa })
+  );
+  strip.position.set(0, sy, (rowIdx === 0 ? 0.55 : -0.55) + 0.94);
+  shelfStage.add(strip);
+});
+
+// Build all 10 hero objects once (we swap them between inspectStage and shelfStage!)
+const builtObjects = OBJECT_CATALOG.map((spec, idx) => {
+  const obj = buildObject(spec);
+  obj.userData.catalogIndex = idx;
+  return obj;
+});
+
+// Give each object a nice curated default showcase roll so the shelf looks diverse right away
+const objectRolls = [
+  { objectIndex: 0, rarity: 'rare',      finish: 'atomic', float: 0.042,  mutations: ['sticker'], seed: 4812 },
+  { objectIndex: 1, rarity: 'epic',      finish: 'matte',  float: 0.285,  mutations: ['sparks'],  seed: 1984 },
+  { objectIndex: 2, rarity: 'legendary', finish: 'gold',   float: 0.031,  mutations: ['serial'],  seed: 2049 },
+  { objectIndex: 3, rarity: 'mythic',    finish: 'prism',  float: 0.018,  mutations: ['halo', 'sparks'], seed: 7701 },
+  { objectIndex: 4, rarity: 'epic',      finish: 'fade',   float: 0.064,  mutations: ['sticker'], seed: 3022 },
+  { objectIndex: 5, rarity: 'rare',      finish: 'carbon', float: 0.194,  mutations: [],          seed: 5510 },
+  { objectIndex: 6, rarity: 'uncommon',  finish: 'chrome', float: 0.088,  mutations: ['serial'],  seed: 8080 },
+  { objectIndex: 7, rarity: 'iconic',    finish: 'glitch', float: 0.0042, mutations: ['halo', 'sparks', 'serial'], seed: 1001 },
+  { objectIndex: 8, rarity: 'uncommon',  finish: 'matte',  float: 0.145,  mutations: [],          seed: 6420 },
+  { objectIndex: 9, rarity: 'legendary', finish: 'atomic', float: 0.025,  mutations: ['sparks'],  seed: 9108 },
+];
+
+builtObjects.forEach((obj, i) => applyRollToObject(obj, objectRolls[i]));
+
+/* ============================================================================
+   9. ÉTAT UI & INTERACTIONS
+   ============================================================================ */
+
+let currentMode = 'inspect'; // 'inspect' | 'shelf' | 'pack'
+let selectedIndex = 0;
+let autoSpin = true;
+let activePackRolls = [];
+
+const inspectHud = document.getElementById('inspectHud');
+const objectRail = document.getElementById('objectRail');
+const stageHint = document.getElementById('stageHint');
+const shelfBanner = document.getElementById('shelfBanner');
+const packDrawer = document.getElementById('packDrawer');
+const packCardsEl = document.getElementById('packCards');
+
+function mountSceneForMode() {
+  // Detach all objects first
+  builtObjects.forEach(o => o.parent?.remove(o));
+
+  if (currentMode === 'shelf') {
+    inspectStage.visible = false;
+    shelfStage.visible = true;
+    inspectHud.style.display = 'none';
+    objectRail.style.display = 'none';
+    stageHint.style.display = 'none';
+    shelfBanner.classList.add('visible');
+    packDrawer.classList.remove('open');
+
+    builtObjects.forEach((obj, idx) => {
+      const row = idx < 5 ? 1 : 0; // Top row 0..4, bottom row 5..9
+      const col = idx % 5;
+      obj.position.set((col - 2) * 2.25, row === 1 ? 1.25 : -1.15, row === 1 ? -0.55 : 0.55);
+      obj.rotation.set(0, 0, 0);
+      shelfStage.add(obj);
+    });
+
+    camera.position.set(0, 1.3, 9.6);
+    controls.target.set(0, 0.75, 0);
+    controls.update();
+  } else {
+    inspectStage.visible = true;
+    shelfStage.visible = false;
+    inspectHud.style.display = 'flex';
+    shelfBanner.classList.remove('visible');
+
+    const obj = builtObjects[selectedIndex];
+    obj.position.set(0, 0, 0);
+    obj.rotation.set(0, 0, 0);
+    inspectStage.add(obj);
+
+    if (currentMode === 'pack') {
+      objectRail.style.display = 'none';
+      stageHint.style.display = 'none';
+      packDrawer.classList.add('open');
+      camera.position.set(0, 1.9, 4.75);
+      controls.target.set(0, 0.75, 0);
+    } else {
+      objectRail.style.display = 'flex';
+      stageHint.style.display = 'block';
+      packDrawer.classList.remove('open');
+      camera.position.set(0, 1.72, 4.15);
+      controls.target.set(0, 0.92, 0);
+    }
+    controls.update();
+  }
+
+  document.getElementById('modeInspectBtn').setAttribute('aria-pressed', String(currentMode === 'inspect'));
+  document.getElementById('modeShelfBtn').setAttribute('aria-pressed', String(currentMode === 'shelf'));
+  document.getElementById('modePackBtn').setAttribute('aria-pressed', String(currentMode === 'pack'));
+}
+
+function syncUI() {
+  const spec = OBJECT_CATALOG[selectedIndex];
+  const roll = objectRolls[selectedIndex];
+  const rar = RARITIES.find(r => r.id === roll.rarity) || RARITIES[0];
+  const fin = FINISHES.find(f => f.id === roll.finish) || FINISHES[0];
+  const wear = getWearInfo(roll.float);
+
+  document.documentElement.style.setProperty('--rarity', rar.hex);
+  pedRing.material.color.set(rar.hex);
+  rimLight.color.set(rar.hex);
+  rimLight.intensity = 2.8 + rar.glow * 3.0;
+
+  document.getElementById('heroKicker').textContent = `#${spec.num} · ${spec.category} · ${rar.name.toUpperCase()}`;
+  document.getElementById('heroTitle').textContent = spec.name;
+  document.getElementById('heroDesc').textContent = spec.desc;
+  document.getElementById('objIndexTag').textContent = `${spec.num} / 10`;
+
+  document.getElementById('rollFinishTag').textContent = fin.name.toUpperCase();
+  document.getElementById('rollFloatTag').textContent = `FLOAT ${roll.float.toFixed(4)}`;
+  document.getElementById('rollWearTag').textContent = `${wear.label} · Seed #${roll.seed}`;
+
+  document.getElementById('floatSlider').value = String(roll.float);
+  document.getElementById('floatValueLabel').textContent = roll.float.toFixed(4);
+  const wearEl = document.getElementById('wearNameLabel');
+  wearEl.textContent = wear.label;
+  wearEl.style.color = wear.color;
+
+  // Update active states in rails & inspector
+  objectRail.querySelectorAll('.obj-chip').forEach((btn, idx) => {
+    btn.setAttribute('aria-selected', String(idx === selectedIndex));
+  });
+  document.querySelectorAll('#rarityGrid button').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.id === roll.rarity));
+  });
+  document.querySelectorAll('#finishGrid button').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.id === roll.finish));
+  });
+  document.querySelectorAll('#mutationList button').forEach(btn => {
+    const on = roll.mutations.includes(btn.dataset.id);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.querySelector('.state').textContent = on ? 'ACTIF' : 'OFF';
+  });
+}
+
+function selectObject(idx) {
+  selectedIndex = idx;
+  if (currentMode === 'shelf') currentMode = 'inspect';
+  mountSceneForMode();
+  syncUI();
+  playTone(420 + idx * 25, 0.06, 'sine', 0.045);
+}
+
+function triggerPoke(obj) {
+  obj.userData.pokeEnergy = 1.0;
+  playTone(540, 0.07, 'triangle', 0.06, 860);
+}
+
+function openFivePack() {
+  // Generate 5 random drops (at least 1 Rare+ so the demo is exciting!), sorted by ascending rarity
+  activePackRolls = [
+    generateRandomRoll(null, 0),
+    generateRandomRoll(null, 0),
+    generateRandomRoll(null, 1),
+    generateRandomRoll(null, 2),
+    generateRandomRoll(null, 3), // Guaranteed Epic+ climax!
+  ].sort((a, b) => RARITIES.findIndex(r => r.id === a.rarity) - RARITIES.findIndex(r => r.id === b.rarity));
+
+  const bestRarIdx = RARITIES.findIndex(r => r.id === activePackRolls[4].rarity);
+  playRollSfx(bestRarIdx);
+
+  renderPackCards(4); // Focus the rarest pull last!
+  inspectPackCard(4);
+}
+
+function inspectPackCard(packIdx) {
+  const roll = activePackRolls[packIdx];
+  selectedIndex = roll.objectIndex;
+  objectRolls[selectedIndex] = { ...roll, mutations: [...roll.mutations] };
+  applyRollToObject(builtObjects[selectedIndex], objectRolls[selectedIndex]);
+  currentMode = 'pack';
+  mountSceneForMode();
+  syncUI();
+  triggerPoke(builtObjects[selectedIndex]);
+
+  packCardsEl.querySelectorAll('.pack-card').forEach((card, i) => {
+    card.classList.toggle('active', i === packIdx);
+  });
+}
+
+function renderPackCards(activeIdx) {
+  packCardsEl.innerHTML = '';
+  activePackRolls.forEach((roll, i) => {
+    const spec = OBJECT_CATALOG[roll.objectIndex];
+    const rar = RARITIES.find(r => r.id === roll.rarity);
+    const fin = FINISHES.find(f => f.id === roll.finish);
+    const wear = getWearInfo(roll.float);
+
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'pack-card' + (i === activeIdx ? ' active' : '');
+    card.style.borderColor = rar.hex;
+    card.innerHTML = `
+      <span class="pc-rar" style="color:${rar.hex}">${rar.name}</span>
+      <span class="pc-name">#${spec.num} ${spec.name}</span>
+      <span class="pc-meta">${fin.name}<br>Float ${roll.float.toFixed(3)} · ${wear.label}</span>
+      ${roll.mutations.length ? `<span class="pc-muts">★ ${roll.mutations.length} mutation${roll.mutations.length > 1 ? 's' : ''}</span>` : ''}
+    `;
+    card.addEventListener('click', () => inspectPackCard(i));
+    packCardsEl.appendChild(card);
+  });
+}
+
+/* ============================================================================
+   10. CONSTRUCTION DES CONTRÔLES DOM
+   ============================================================================ */
+
+// Object Rail
+OBJECT_CATALOG.forEach((spec, idx) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'obj-chip';
+  btn.setAttribute('role', 'option');
+  btn.innerHTML = `<span class="num">#${spec.num}</span><span class="name">${spec.name}</span><span class="cat">${spec.category}</span>`;
+  btn.addEventListener('click', () => selectObject(idx));
+  objectRail.appendChild(btn);
+});
+
+// Rarity Grid
+const rarityGrid = document.getElementById('rarityGrid');
+RARITIES.forEach((r, idx) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'choice-btn';
+  btn.dataset.id = r.id;
+  btn.innerHTML = `<span class="swatch" style="background:${r.hex};box-shadow:0 0 8px ${r.hex}"></span><span>${r.name}</span>`;
+  btn.addEventListener('click', () => {
+    objectRolls[selectedIndex].rarity = r.id;
+    applyRollToObject(builtObjects[selectedIndex], objectRolls[selectedIndex]);
+    syncUI();
+    playRollSfx(idx);
+  });
+  rarityGrid.appendChild(btn);
+});
+
+// Finish Grid
+const finishGrid = document.getElementById('finishGrid');
+FINISHES.forEach(f => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'choice-btn';
+  btn.dataset.id = f.id;
+  btn.title = f.desc;
+  btn.innerHTML = `<span class="swatch" style="background:${f.swatch}"></span><span>${f.name}</span>`;
+  btn.addEventListener('click', () => {
+    objectRolls[selectedIndex].finish = f.id;
+    applyRollToObject(builtObjects[selectedIndex], objectRolls[selectedIndex]);
+    syncUI();
+    playTone(520, 0.06, 'sine', 0.04);
+  });
+  finishGrid.appendChild(btn);
+});
+
+// Mutation Toggles
+const mutationList = document.getElementById('mutationList');
+MUTATIONS.forEach(m => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'mut-toggle';
+  btn.dataset.id = m.id;
+  btn.innerHTML = `<span>${m.name}</span><span class="state">OFF</span>`;
+  btn.addEventListener('click', () => {
+    const muts = objectRolls[selectedIndex].mutations;
+    const i = muts.indexOf(m.id);
+    if (i >= 0) muts.splice(i, 1); else muts.push(m.id);
+    applyRollToObject(builtObjects[selectedIndex], objectRolls[selectedIndex]);
+    syncUI();
+    playTone(i >= 0 ? 320 : 680, 0.07, 'triangle', 0.05);
+  });
+  mutationList.appendChild(btn);
+});
+
+// Float Slider
+document.getElementById('floatSlider').addEventListener('input', (e) => {
+  objectRolls[selectedIndex].float = parseFloat(e.target.value);
+  applyRollToObject(builtObjects[selectedIndex], objectRolls[selectedIndex]);
+  syncUI();
+});
+
+// Buttons
+document.getElementById('rerollBtn').addEventListener('click', () => {
+  const roll = generateRandomRoll(selectedIndex, 0);
+  objectRolls[selectedIndex] = roll;
+  applyRollToObject(builtObjects[selectedIndex], roll);
+  triggerPoke(builtObjects[selectedIndex]);
+  syncUI();
+  playRollSfx(RARITIES.findIndex(r => r.id === roll.rarity));
+});
+
+document.getElementById('pokeBtn').addEventListener('click', () => {
+  triggerPoke(builtObjects[selectedIndex]);
+});
+
+document.getElementById('modeInspectBtn').addEventListener('click', () => {
+  currentMode = 'inspect';
+  mountSceneForMode();
+  syncUI();
+});
+document.getElementById('modeShelfBtn').addEventListener('click', () => {
+  currentMode = 'shelf';
+  mountSceneForMode();
+});
+document.getElementById('modePackBtn').addEventListener('click', () => openFivePack());
+document.getElementById('openNewPackBtn').addEventListener('click', () => openFivePack());
+document.getElementById('closePackBtn').addEventListener('click', () => {
+  currentMode = 'inspect';
+  mountSceneForMode();
+  syncUI();
+});
+
+document.getElementById('rerollShelfBtn').addEventListener('click', () => {
+  for (let i = 0; i < OBJECT_CATALOG.length; i++) {
+    objectRolls[i] = generateRandomRoll(i, 0);
+    applyRollToObject(builtObjects[i], objectRolls[i]);
+    builtObjects[i].userData.pokeEnergy = 0.8;
+  }
+  playRollSfx(4);
+});
+
+document.getElementById('spinToggleBtn').addEventListener('click', (e) => {
+  autoSpin = !autoSpin;
+  e.currentTarget.setAttribute('aria-pressed', String(autoSpin));
+  e.currentTarget.textContent = `AUTO-SPIN: ${autoSpin ? 'ON' : 'OFF'}`;
+});
+document.getElementById('sfxToggleBtn').addEventListener('click', (e) => {
+  sfxEnabled = !sfxEnabled;
+  e.currentTarget.setAttribute('aria-pressed', String(sfxEnabled));
+  e.currentTarget.textContent = `SFX: ${sfxEnabled ? 'ON' : 'OFF'}`;
+});
+
+// Raycasting: click object on stage (poke in Inspect, select in Shelf)
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downPos = { x: 0, y: 0 };
+
+canvas.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener('pointerup', (e) => {
+  const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+  if (moved > 6) return; // Was an orbit drag
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+
+  const targets = currentMode === 'shelf' ? builtObjects : [builtObjects[selectedIndex]];
+  const hits = raycaster.intersectObjects(targets, true);
+  if (!hits.length) return;
+
+  let node = hits[0].object;
+  while (node && node.userData.catalogIndex === undefined) node = node.parent;
+  if (!node) return;
+
+  if (currentMode === 'shelf') {
+    selectObject(node.userData.catalogIndex);
+  } else {
+    triggerPoke(node);
+  }
+});
+
+/* ============================================================================
+   11. RESIZE & BOUCLE DE RENDU
+   ============================================================================ */
+
+function resize() {
+  const w = stageWrap.clientWidth || 800;
+  const h = stageWrap.clientHeight || 600;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+}
+window.addEventListener('resize', resize);
+resize();
+
+mountSceneForMode();
+syncUI();
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  const activeList = currentMode === 'shelf' ? builtObjects : [builtObjects[selectedIndex]];
+  activeList.forEach((obj, idx) => {
+    if (autoSpin) {
+      obj.rotation.y += dt * (currentMode === 'shelf' ? 0.42 : 0.55);
+    }
+    if (obj.userData.pokeEnergy > 0) {
+      obj.userData.pokeEnergy = Math.max(0, obj.userData.pokeEnergy - dt * 2.2);
+    }
+    obj.userData.animators.forEach(fn => fn(t + idx * 0.4, dt, obj.userData.pokeEnergy));
+  });
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>

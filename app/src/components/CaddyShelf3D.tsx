@@ -5,6 +5,7 @@ import {
   normalizeRarity,
   normalizeTheme,
   RARITY_LABELS,
+  resolveMmDvNumber,
   userCardToPocTape,
 } from '../api/cardMapper';
 import type { UserCard } from '../api/types';
@@ -42,11 +43,6 @@ function computeOverlayCoords(target: HoveredSpineTarget) {
   return { left, top, dxPx };
 }
 
-function getCardNum(videoId: string): string {
-  const hashNum = Array.from(videoId).reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 9999, 100);
-  return String(hashNum).padStart(4, '0');
-}
-
 interface CaddySpineRowProps {
   bayCode: string;
   cards: UserCard[];
@@ -82,9 +78,11 @@ export function CaddySpineRow({
         const hInfo = HOLO_LABELS[card.holo_variant] || HOLO_LABELS.none;
         const theme = normalizeTheme(card.short.theme);
         const tInfo = ARCHETYPE_META[theme] || ARCHETYPE_META.humor;
-        const holoId = card.is_lost_media ? 'lost' : hInfo.pocId;
-        const isUnwatched = !card.watched_at;
+        const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media');
+        const holoId = hInfo.pocId;
+        const isUnwatched = !isLost && !card.watched_at;
         const isActive3D = active3DCardId === card.id;
+        const cardNum = resolveMmDvNumber(card.short.mm_dv_number, card.video_id);
 
         let partClass = '';
         if (isThisBayHovered && idx < hoveredIndex) partClass = ' part-left';
@@ -97,6 +95,7 @@ export function CaddySpineRow({
             className={`caddy-spine-v2${isActive3D ? ' is-3d-active' : ''}${partClass}`}
             data-holo={holoId}
             data-rarity={rarity}
+            data-lost={isLost ? 'true' : undefined}
             style={{
               ['--rarity-color' as string]: rInfo.color,
               ['--rarity-bg' as string]: rInfo.bg,
@@ -104,7 +103,7 @@ export function CaddySpineRow({
               ['--theme-color' as string]: tInfo.color,
               ['--theme-ink' as string]: getContrastInk(tInfo.color),
             }}
-            aria-label={`${card.short.clean_title}, ${rInfo.name}${card.holo_variant !== 'none' ? `, ${hInfo.name} case` : ''}`}
+            aria-label={`${isLost ? `Erased tape #${cardNum}` : card.short.clean_title}, ${rInfo.name}${card.holo_variant !== 'none' ? `, ${hInfo.name} case` : ''}`}
             onPointerEnter={(e) => {
               if (e.pointerType === 'touch') return;
               const el = e.currentTarget;
@@ -139,10 +138,15 @@ export function CaddySpineRow({
             <span className="cs2-sticker">
               <span className="cs2-top-cap">
                 <span className={`cs2-new-pip${isUnwatched ? ' new' : ''}`} aria-hidden="true" />
-                <span className="cs2-num">#{getCardNum(card.video_id)}</span>
+                <span className="cs2-num">#{cardNum}</span>
               </span>
               <span className="cs2-title-wrap">
-                <span className="cs2-title">{card.short.clean_title}</span>
+                <span
+                  className="cs2-title"
+                  style={isLost ? { color: '#d62828', fontFamily: 'var(--font-display)', fontSize: 9, letterSpacing: '0.14em' } : undefined}
+                >
+                  {isLost ? 'ERASED' : card.short.clean_title}
+                </span>
               </span>
               <span className="cs2-rarity-cap">
                 <span className="cs2-rarity-code">{rInfo.code}</span>
@@ -245,7 +249,13 @@ export function CaddyHoverOverlay3D({
       {activeCard && rInfo && hInfo && (
         <div className="caddy-hover-3d-pill">
           <span className="caddy-shelf-peek-dot" style={{ background: rInfo.color }} />
-          <span className="caddy-shelf-peek-title">{activeCard.short.clean_title}</span>
+          <span className="caddy-shelf-peek-title">
+            {activeCard.is_lost_media
+              ? activeCard.copies_left != null || activeCard.short.copies_left != null
+                ? `ERASED · ${activeCard.copies_left ?? activeCard.short.copies_left} COPIES LEFT`
+                : 'ERASED'
+              : activeCard.short.clean_title}
+          </span>
           <span className="caddy-shelf-peek-meta">
             {rInfo.code}
             {activeCard.holo_variant !== 'none' ? ` · ${hInfo.name.toUpperCase()}` : ''}

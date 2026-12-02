@@ -3,7 +3,8 @@ import { Play, Share2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/api';
 import { HOLO_LABELS, normalizeRarity, RARITY_LABELS, rarityRank, userCardToPocTape } from '../api/cardMapper';
-import type { BoosterOpening, UserCard } from '../api/types';
+import type { BoosterOpening, BoxReward, UserCard } from '../api/types';
+import { BoxSetCompleteSheet } from '../components/BoxSetCompleteSheet';
 import { CamcorderPlayer } from '../components/CamcorderPlayer';
 import {
   OpenBoosterOverlaySlot,
@@ -108,6 +109,10 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const pendingRevealCardRef = useRef<UserCard | null>(null);
   const [walkoutCard, setWalkoutCard] = useState<UserCard | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [completeReward, setCompleteReward] = useState<BoxReward | null>(null);
+  const [pendingAfterComplete, setPendingAfterComplete] = useState<'exit' | 'next_pack' | null>(null);
+  const boxHandledOpeningRef = useRef<string | null>(null);
+  const completeShownOpeningRef = useRef<string | null>(null);
 
   const advanceGuidedStop = useCallback(() => {
     const resolve = guidedResolverRef.current;
@@ -313,6 +318,42 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const allRevealed = packCards.length > 0 && nextUnrevealed === -1;
   const revealedCount = useMemo(() => revealed.filter(Boolean).length, [revealed]);
   const activeCard = selectedIdx >= 0 ? packCards[selectedIdx] || null : null;
+
+  // Brief §3.4 & §20.5: NEVER show box rewards during reveal/walkout; emit analytics & 50% toast once allRevealed
+  useEffect(() => {
+    if (!opening || !allRevealed || walkoutCard || revealing) return;
+    if (boxHandledOpeningRef.current === opening.opening_id) return;
+    boxHandledOpeningRef.current = opening.opening_id;
+
+    for (const c of opening.cards) {
+      if (c.box_track) {
+        trackEvent('box_track_acquired', {
+          slug: c.box_track.slug,
+          position: c.box_track.position,
+          video_id: c.video_id,
+          owned: c.box_track.owned,
+          counted: c.box_track.counted,
+          source: 'pack',
+        });
+      }
+    }
+
+    const rewards = opening.box_rewards || [];
+    for (const r of rewards) {
+      trackEvent('box_milestone', {
+        slug: r.slug,
+        milestone: r.milestone,
+        shards: r.shards,
+        owned: r.owned,
+        counted: r.counted,
+      });
+    }
+
+    const halfReward = rewards.find((r) => r.milestone === 'half');
+    if (halfReward) {
+      showToast(`+${halfReward.shards} SPOOLS · ${halfReward.name} ${halfReward.owned}/${halfReward.counted}`);
+    }
+  }, [opening, allRevealed, walkoutCard, revealing, showToast]);
 
   const showCardIn3D = useCallback(
     (card: UserCard, direction: number, triggerBurst = false, deferStickers = false) => {
@@ -707,6 +748,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       serialLabel,
       stickerCount: stickers.length,
       stickerColor: serialLabel ? '#FFD43B' : bestStickerColor,
+      boxTrack: activeCard.box_track ?? null,
     };
   }, [activeCard]);
 
@@ -760,9 +802,25 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     return '';
   })();
 
+  const getPendingCompleteReward = useCallback((): BoxReward | null => {
+    if (!opening || fromTutorial) return null;
+    if (completeShownOpeningRef.current === opening.opening_id) return null;
+    const found = (opening.box_rewards || []).find((r) => r.milestone === 'complete');
+    return found || null;
+  }, [opening, fromTutorial]);
+
   const exit = useCallback(() => {
     // Once a booster is committed server-side (opening / gold showcase), no going back
     if (screen === 'opening' || screen === 'god_showcase') return;
+    if (screen === 'recap') {
+      const pendingComplete = getPendingCompleteReward();
+      if (pendingComplete && opening) {
+        completeShownOpeningRef.current = opening.opening_id;
+        setPendingAfterComplete('exit');
+        setCompleteReward(pendingComplete);
+        return;
+      }
+    }
     if (fromTutorial) {
       const stage = getTutorialStage();
       if (stage === 'pack1' && allRevealed) {
@@ -774,7 +832,20 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       return;
     }
     navigate('/');
-  }, [allRevealed, fromTutorial, navigate, screen]);
+  }, [allRevealed, fromTutorial, getPendingCompleteReward, navigate, opening, screen]);
+
+  const handleOpenNextPack = useCallback(() => {
+    if (screen === 'recap') {
+      const pendingComplete = getPendingCompleteReward();
+      if (pendingComplete && opening) {
+        completeShownOpeningRef.current = opening.opening_id;
+        setPendingAfterComplete('next_pack');
+        setCompleteReward(pendingComplete);
+        return;
+      }
+    }
+    void startOpen();
+  }, [getPendingCompleteReward, opening, screen, startOpen]);
 
   const overlayCtx: OpenBoosterOverlayContext = {
     fromTutorial,
@@ -973,6 +1044,20 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                   ? `${activeCardPills.stickerCount} STICKER${activeCardPills.stickerCount > 1 ? 'S' : ''}`
                   : 'NO STICKER'}
             </span>
+            {activeCardPills.boxTrack && (
+              <span
+                className="stage-reveal-pill done"
+                style={{
+                  '--pill-color':
+                    activeCardPills.boxTrack.owned >= activeCardPills.boxTrack.counted
+                      ? '#FFD43B'
+                      : '#A8F07A',
+                } as React.CSSProperties}
+              >
+                {activeCardPills.boxTrack.position} · {activeCardPills.boxTrack.name}{' '}
+                {activeCardPills.boxTrack.owned}/{activeCardPills.boxTrack.counted}
+              </span>
+            )}
           </div>
         ) : (
           stageBadgeText && (
@@ -1236,13 +1321,33 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                   </button>
                 </div>
               )}
-              <button type="button" className="hw-btn" onClick={startOpen}>
+              <button type="button" className="hw-btn" onClick={handleOpenNextPack}>
                 {remainingFree > 0 ? `OPEN NEXT PACK · ${remainingFree}` : 'OPEN NEXT PACK'}
               </button>
             </div>
           )}
         </div>
       )}
+
+      <BoxSetCompleteSheet
+        reward={completeReward}
+        reducedMotion={Boolean(prefs.reduced_motion)}
+        onViewBox={(slug) => {
+          setCompleteReward(null);
+          setPendingAfterComplete(null);
+          navigate(`/box/${slug}`);
+        }}
+        onDone={() => {
+          const nextAction = pendingAfterComplete;
+          setCompleteReward(null);
+          setPendingAfterComplete(null);
+          if (nextAction === 'next_pack') {
+            void startOpen();
+          } else {
+            navigate('/');
+          }
+        }}
+      />
 
       {/* Claude-owned UI overlays (pc-tuto-1..3, pc-rappel) */}
       <OpenBoosterOverlaySlot {...overlayCtx} />

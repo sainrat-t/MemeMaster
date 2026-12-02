@@ -1,11 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { TriangleAlert } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/api';
-import { normalizeRarity } from '../api/cardMapper';
+import { normalizeRarity, resolveMmDvNumber } from '../api/cardMapper';
 import type { ShortMeta, UserCard } from '../api/types';
 import { GuestLockWall } from '../components/GuestLockWall';
 import { Key, LcdChip, Panel, ScreenHeader, SectionLabel, SectionRow, ShardIcon, Toggle } from '../components/ui';
 import { useApp } from '../context/AppContext';
+import { trackEvent } from '../utils/analytics';
+import { getLastCopyBoxWarnings } from '../utils/boxSetGuard';
 import { PickTape, cfgNum, groupTapes, plural, rarityWord, withArticle } from './swapShared';
 import st from './SwapNewPage.module.css';
 
@@ -64,7 +67,12 @@ export function SwapNewPage() {
     setSelectedId((match || groups[0]).card.id);
   }, [groups, wishlist, selectedId, wantParam]);
 
-  const selected = groups.find((g) => g.card.id === selectedId)?.card || null;
+  const selectedGroup = groups.find((g) => g.card.id === selectedId) || null;
+  const selected = selectedGroup?.card || null;
+  const boxWarnings = useMemo(
+    () => getLastCopyBoxWarnings(selected, selectedGroup?.copies ?? 1),
+    [selected, selectedGroup?.copies],
+  );
   const rarity = selected ? normalizeRarity(selected.current_rarity) : null;
   const R = rarity ? rarityWord(rarity) : null;
   const wishMatches = useMemo(
@@ -100,8 +108,38 @@ export function SwapNewPage() {
   const hasDuplicates = groups.some((g) => g.copies > 1);
   const ready = Boolean(selected) && (want === 'any' || Boolean(wishId)) && !busy;
 
+  const handlePickCard = (nextId: string) => {
+    if (nextId !== selectedId && boxWarnings.length > 0 && selected) {
+      for (const bw of boxWarnings) {
+        const props = {
+          choice: 'cancelled',
+          context: 'trade',
+          slug: bw.slug,
+          position: bw.position,
+          video_id: selected.video_id,
+        };
+        trackEvent('box_last_copy_warning', props);
+        api.trackBoxEvent('box_last_copy_warning', bw.slug, props);
+      }
+    }
+    setSelectedId(nextId);
+  };
+
   const handleCreate = async () => {
     if (!selected) return;
+    if (boxWarnings.length > 0) {
+      for (const bw of boxWarnings) {
+        const props = {
+          choice: 'confirmed',
+          context: 'trade',
+          slug: bw.slug,
+          position: bw.position,
+          video_id: selected.video_id,
+        };
+        trackEvent('box_last_copy_warning', props);
+        api.trackBoxEvent('box_last_copy_warning', bw.slug, props);
+      }
+    }
     setBusy(true);
     try {
       const trade = await api.createTrade(selected.id, want === 'wish' ? wishId : null, featured && canAffordFeature);
@@ -141,7 +179,7 @@ export function SwapNewPage() {
                   copies={g.copies}
                   spinWhenSelected
                   selected={g.card.id === selectedId}
-                  onPick={() => setSelectedId(g.card.id)}
+                  onPick={() => handlePickCard(g.card.id)}
                 />
               </li>
             ))}
@@ -180,7 +218,13 @@ export function SwapNewPage() {
                   {withArticle(R).replace(/^a/, 'A')} from my wishlist
                 </span>
                 {wishMatches.length === 0 && <span className={st.wantSub}>None on your wishlist</span>}
-                {wishMatches.length === 1 && <span className={st.wantSub}>{wishMatches[0].clean_title}</span>}
+                {wishMatches.length === 1 && (
+                  <span className={st.wantSub}>
+                    {wishMatches[0].status === 'lost_media'
+                      ? `ERASED · MM-DV #${resolveMmDvNumber(wishMatches[0].mm_dv_number, wishMatches[0].video_id)}`
+                      : wishMatches[0].clean_title}
+                  </span>
+                )}
               </span>
             </button>
           </div>
@@ -196,7 +240,9 @@ export function SwapNewPage() {
                   className={st.wish}
                   onClick={() => setWishId(w.video_id)}
                 >
-                  {w.clean_title}
+                  {w.status === 'lost_media'
+                    ? `ERASED · MM-DV #${resolveMmDvNumber(w.mm_dv_number, w.video_id)}${w.copies_left != null ? ` (${w.copies_left} LEFT)` : ''}`
+                    : w.clean_title}
                 </button>
               ))}
             </div>
@@ -223,6 +269,17 @@ export function SwapNewPage() {
             onChange={setFeatured}
           />
         </Panel>
+      )}
+
+      {boxWarnings.length > 0 && (
+        <div role="note" className={st.boxWarn}>
+          <TriangleAlert size={16} strokeWidth={2.2} className={st.boxWarnIcon} aria-hidden="true" />
+          <div className={st.boxWarnLines}>
+            {boxWarnings.map((bw) => (
+              <span key={`${bw.slug}-${bw.position}`}>{bw.line}</span>
+            ))}
+          </div>
+        </div>
       )}
 
       {R && <p className={st.note}>Your tape stays locked until someone takes it or the offer ends.</p>}

@@ -84,6 +84,34 @@
         "design/tape-report"
       ],
       "port": 4178
+    },
+    {
+      "name": "cassette-thumbs",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4179",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "design/cassette-thumbs"
+      ],
+      "port": 4179
+    },
+    {
+      "name": "cassette-affiche",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4182",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "design/cassette-affiche"
+      ],
+      "port": 4182
     }
   ]
 }

@@ -8,7 +8,12 @@ import {
   FALLBACK_HUB_PRESENCE,
   FALLBACK_NOTIFICATIONS,
   FALLBACK_PUBLIC_SUBMISSIONS,
+  FALLBACK_QUESTS,
+  getFallbackBoxSetDetail,
+  getFallbackBoxSets,
+  getFallbackBoxShort,
   markSimulated,
+  setOfflineBoxPin,
 } from './mockFallback';
 import type {
   AchievementItem,
@@ -16,18 +21,23 @@ import type {
   AuthTokenResponse,
   BoosterOpening,
   BoosterStatus,
+  BoxSetDetail,
+  BoxSetSummary,
   CollectionStats,
   CosmeticItem,
+  DailyQuestBonus,
   HallOfFameEntry,
   HubOfferItem,
   HubPresenceUser,
   NotificationItem,
   PublicGameConfig,
   QuestItem,
+  QuestsData,
   ShortMeta,
   ShowcaseData,
   StickerDropItem,
   SubmissionItem,
+  TapeReportPending,
   TradeItem,
   UserCard,
   UserPreferences,
@@ -294,15 +304,22 @@ export const api = {
     }
   },
 
-  async recycleCard(cardId: string): Promise<{ recycled_card_id: string; shards_awarded: number; new_shards_balance: number }> {
+  async recycleCard(cardId: string): Promise<{
+    recycled_card_id: string;
+    shards_awarded: number;
+    new_shards_balance: number;
+    was_lost_media?: boolean;
+    copies_left_after?: number;
+  }> {
     return apiRequest(`/api/cards/${encodeURIComponent(cardId)}/recycle`, { method: 'POST' });
   },
 
-  async searchCatalog(q?: string, theme?: string): Promise<ShortMeta[]> {
+  async searchCatalog(q?: string, theme?: string, includeLostMedia = false): Promise<ShortMeta[]> {
     try {
       const qs = new URLSearchParams();
       if (q) qs.set('q', q);
       if (theme) qs.set('theme', theme);
+      if (includeLostMedia) qs.set('include_lost_media', 'true');
       return await apiRequest<ShortMeta[]>(`/api/catalog?${qs.toString()}`);
     } catch (err) {
       if (isMissingEndpoint(err)) {
@@ -313,24 +330,141 @@ export const api = {
     }
   },
 
+  async getCatalogShort(videoId: string): Promise<ShortMeta> {
+    try {
+      return await apiRequest<ShortMeta>(`/api/catalog/shorts/${encodeURIComponent(videoId)}`, {
+        skipAuthRefresh: true,
+      });
+    } catch (err) {
+      if (isMissingEndpoint(err) || !(err instanceof ApiError)) {
+        const offline = getFallbackBoxShort(videoId);
+        if (offline) {
+          markSimulated('catalog-short');
+          return offline;
+        }
+      }
+      throw err;
+    }
+  },
+
+  // ---------------- Box Sets ----------------
+  async getBoxSets(): Promise<BoxSetSummary[]> {
+    try {
+      return await apiRequest<BoxSetSummary[]>('/api/box-sets');
+    } catch (err) {
+      if (isMissingEndpoint(err) || !(err instanceof ApiError)) {
+        markSimulated('box-sets');
+        return getFallbackBoxSets();
+      }
+      throw err;
+    }
+  },
+
+  async getBoxSet(slug: string): Promise<BoxSetDetail> {
+    try {
+      return await apiRequest<BoxSetDetail>(`/api/box-sets/${encodeURIComponent(slug)}`);
+    } catch (err) {
+      if (isMissingEndpoint(err) || !(err instanceof ApiError)) {
+        const fallback = getFallbackBoxSetDetail(slug);
+        if (fallback) {
+          markSimulated('box-set-detail');
+          return fallback;
+        }
+      }
+      throw err;
+    }
+  },
+
+  async pinBoxSet(slug: string): Promise<{ pinned_slug: string; replaced_slug: string | null; box: BoxSetSummary }> {
+    try {
+      return await apiRequest(`/api/box-sets/${encodeURIComponent(slug)}/pin`, { method: 'PUT' });
+    } catch (err) {
+      if (isMissingEndpoint(err) || !(err instanceof ApiError)) {
+        markSimulated('box-pin');
+        const prev = getFallbackBoxSets().find((b) => b.pinned)?.slug ?? null;
+        setOfflineBoxPin(slug);
+        const box = getFallbackBoxSets().find((b) => b.slug === slug);
+        if (box) return { pinned_slug: slug, replaced_slug: prev && prev !== slug ? prev : null, box };
+      }
+      throw err;
+    }
+  },
+
+  async unpinBoxSet(): Promise<{ unpinned_slug: string | null }> {
+    try {
+      return await apiRequest('/api/box-sets/pin', { method: 'DELETE' });
+    } catch (err) {
+      if (isMissingEndpoint(err) || !(err instanceof ApiError)) {
+        markSimulated('box-unpin');
+        const prev = getFallbackBoxSets().find((b) => b.pinned)?.slug ?? null;
+        setOfflineBoxPin(null);
+        return { unpinned_slug: prev };
+      }
+      throw err;
+    }
+  },
+
+  trackBoxEvent(
+    event: 'box_pin' | 'box_unpin' | 'box_track_acquired' | 'box_milestone' | 'box_last_copy_warning',
+    boxSlug: string | null,
+    props: Record<string, unknown> = {},
+  ): void {
+    void apiRequest('/api/analytics/box-event', {
+      method: 'POST',
+      body: JSON.stringify({ event, box_slug: boxSlug, props }),
+      skipAuthRefresh: true,
+    }).catch(() => {});
+  },
+
+  // ---------------- Tape Report (§19) ----------------
+  async getPendingTapeReport(): Promise<TapeReportPending> {
+    try {
+      return await apiRequest<TapeReportPending>('/api/tape-report/pending');
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        return {
+          has_pending: false,
+          latest_refresh_at: null,
+          total_items: 0,
+          upgrades_count: 0,
+          erased_count: 0,
+          items: [],
+        };
+      }
+      throw err;
+    }
+  },
+
+  async markTapeReportSeen(upTo?: string | null): Promise<{ ok: boolean; seen_at: string }> {
+    try {
+      return await apiRequest<{ ok: boolean; seen_at: string }>('/api/tape-report/seen', {
+        method: 'POST',
+        body: JSON.stringify({ up_to: upTo ?? null }),
+      });
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        return { ok: true, seen_at: new Date().toISOString() };
+      }
+      throw err;
+    }
+  },
+
   // ---------------- Quests & Achievements ----------------
-  async getQuests(): Promise<QuestItem[]> {
-    const raw = await apiRequest<
-      Array<{
-        code: string;
-        title: string;
-        description: string;
-        frequency: string;
-        period_key: string;
-        progress: number;
-        target: number;
-        completed: boolean;
-        claimed: boolean;
-        reward_shards: number;
-        reward_boosters: number;
-      }>
-    >('/api/quests');
-    return raw.map((q) => ({
+  async getQuests(): Promise<QuestsData> {
+    type RawQuest = {
+      code: string;
+      title: string;
+      description: string;
+      frequency: string;
+      period_key: string;
+      progress: number;
+      target: number;
+      completed: boolean;
+      claimed: boolean;
+      reward_shards: number;
+      reward_boosters: number;
+    };
+    const mapQuest = (q: RawQuest): QuestItem => ({
       quest_code: q.code,
       title: q.title,
       description: q.description,
@@ -342,14 +476,56 @@ export const api = {
       reward_boosters: q.reward_boosters,
       completed: q.completed,
       claimed_at: q.claimed ? 'claimed' : null,
-    }));
+    });
+    try {
+      const raw = await apiRequest<
+        RawQuest[] | { quests: RawQuest[]; daily_bonus?: DailyQuestBonus }
+      >('/api/quests');
+      const rawList = Array.isArray(raw) ? raw : raw.quests;
+      const quests = rawList.map(mapQuest);
+      const daily = quests.filter((q) => q.frequency === 'daily');
+      const dailyClaimed = daily.filter((q) => Boolean(q.claimed_at)).length;
+      const daily_bonus: DailyQuestBonus =
+        !Array.isArray(raw) && raw.daily_bonus
+          ? raw.daily_bonus
+          : {
+              claimed: dailyClaimed,
+              target: daily.length,
+              reward_shards: 50,
+              granted: daily.length > 0 && dailyClaimed >= daily.length,
+            };
+      return { quests, daily_bonus };
+    } catch (err) {
+      if (isMissingEndpoint(err)) {
+        markSimulated('quests');
+        return FALLBACK_QUESTS;
+      }
+      throw err;
+    }
   },
 
-  async claimQuest(questCode: string): Promise<{ quest_code: string; reward_shards: number; reward_boosters: number; new_shards_balance: number }> {
-    return apiRequest(`/api/quests/${encodeURIComponent(questCode)}/claim`, { method: 'POST' });
+  async claimQuest(
+    questCode: string,
+  ): Promise<{
+    quest_code: string;
+    reward_shards: number;
+    bonus_shards: number;
+    reward_boosters: number;
+    new_shards_balance: number;
+  }> {
+    const res = await apiRequest<{
+      quest_code: string;
+      reward_shards: number;
+      bonus_shards?: number;
+      reward_boosters: number;
+      new_shards_balance: number;
+    }>(`/api/quests/${encodeURIComponent(questCode)}/claim`, { method: 'POST' });
+    return { ...res, bonus_shards: res.bonus_shards ?? 0 };
   },
 
-  async rerollQuest(questCode: string): Promise<{ quests: QuestItem[]; new_shards_balance: number }> {
+  async rerollQuest(
+    questCode: string,
+  ): Promise<{ quests: QuestItem[]; daily_bonus?: DailyQuestBonus; new_shards_balance: number }> {
     const res = await apiRequest<{
       quests: Array<{
         code: string;
@@ -364,10 +540,12 @@ export const api = {
         reward_shards: number;
         reward_boosters: number;
       }>;
+      daily_bonus?: DailyQuestBonus;
       new_shards_balance: number;
     }>(`/api/quests/${encodeURIComponent(questCode)}/reroll`, { method: 'POST' });
     return {
       new_shards_balance: res.new_shards_balance,
+      daily_bonus: res.daily_bonus,
       quests: res.quests.map((q) => ({
         quest_code: q.code,
         title: q.title,

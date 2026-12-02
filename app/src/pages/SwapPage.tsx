@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { ChevronRight, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
-import { normalizeRarity } from '../api/cardMapper';
+import { normalizeRarity, resolveMmDvNumber } from '../api/cardMapper';
 import type { ShortMeta, TradeItem, UserCard } from '../api/types';
 import { GuestLockWall } from '../components/GuestLockWall';
 import { Key, KeyLink, LcdChip, LcdPanel, SegTabs, Sheet, ShardIcon, rarityName } from '../components/ui';
 import { useApp } from '../context/AppContext';
+import { trackEvent } from '../utils/analytics';
 import {
   LOW_TIME_S,
   MiniShell,
@@ -132,7 +133,12 @@ export function SwapPage() {
   const bonusReady = status?.daily_bonus_available;
   const hasBonus = bonusShards != null || bonusFrags != null;
 
-  const wishTitle = (videoId: string | null) => wishlist.find((w) => w.video_id === videoId)?.clean_title;
+  const wishTitle = (videoId: string | null) => {
+    const found = wishlist.find((w) => w.video_id === videoId);
+    if (!found) return undefined;
+    if (found.status === 'lost_media') return `ERASED · MM-DV #${resolveMmDvNumber(found.mm_dv_number, found.video_id)}`;
+    return found.clean_title;
+  };
 
   const pickTab = (t: Tab) => {
     tabTouched.current = true;
@@ -152,12 +158,22 @@ export function SwapPage() {
 
   const handleMystery = async () => {
     if (!mysteryPick) return;
+    const givenCard = cardById.get(mysteryPick);
     setBusy(true);
     try {
       const res = await api.startMysteryTrade(mysteryPick);
       closeMystery();
       await Promise.all([refreshAll(), load()]);
       if (res.status === 'matched' && res.received_card) {
+        if (givenCard?.is_lost_media || res.received_card.is_lost_media) {
+          const lm = res.received_card.is_lost_media ? res.received_card : givenCard!;
+          trackEvent('lost_media_traded', {
+            video_id: lm.video_id,
+            rarity: lm.current_rarity,
+            copies_left: lm.copies_left ?? lm.short.copies_left ?? null,
+            mode: 'mystery',
+          });
+        }
         navigate(`/tape/${res.received_card.id}`);
       } else {
         showToast('Queued. Locked until matched.');
@@ -215,9 +231,17 @@ export function SwapPage() {
     return (
       <li key={t.id}>
         <Link to={`/t/${t.share_code}`} className={st.row}>
-          <MiniShell rarity={theirs?.current_rarity ?? t.required_rarity} holo={theirs?.holo_variant} />
+          <MiniShell
+            rarity={theirs?.current_rarity ?? t.required_rarity}
+            holo={theirs?.holo_variant}
+            lostMedia={theirs?.is_lost_media}
+          />
           <SwapArrows className={st.rowArrows} />
-          {mine ? <MiniShell rarity={mine.current_rarity} holo={mine.holo_variant} /> : <MiniUnknown />}
+          {mine ? (
+            <MiniShell rarity={mine.current_rarity} holo={mine.holo_variant} lostMedia={mine.is_lost_media} />
+          ) : (
+            <MiniUnknown />
+          )}
           <span className={st.rowText}>
             <span className={st.rowHead}>
               <span className={st.rowWho}>{who ?? `Code ${t.share_code}`}</span>
@@ -423,22 +447,51 @@ export function SwapPage() {
             )}
             {wishlist.length > 0 && (
               <ul className={st.wishGrid}>
-                {wishlist.map((w) => (
-                  <li key={w.video_id} className={st.wishTile}>
-                    <span className={st.wishTitle}>{w.clean_title}</span>
-                    <span className={st.wishRar}>{rarityName(normalizeRarity(w.current_rarity)).toUpperCase()}</span>
-                    <button
-                      type="button"
-                      className={st.wishRemove}
-                      aria-label={`Remove ${w.clean_title} from your wishlist`}
-                      onClick={() => void removeWish(w.video_id)}
-                    >
-                      <span className={st.wishRemoveInner}>
-                        <X size={12} strokeWidth={2.6} aria-hidden="true" />
+                {wishlist.map((w) => {
+                  const isLost = w.status === 'lost_media' || Boolean(w.trade_only);
+                  const mmDv = `MM-DV #${resolveMmDvNumber(w.mm_dv_number, w.video_id)}`;
+                  return (
+                    <li key={w.video_id} className={st.wishTile}>
+                      <span
+                        className={st.wishTitle}
+                        style={isLost ? { color: '#e5484d', fontFamily: 'var(--font-display)', fontSize: 10, letterSpacing: '0.12em' } : undefined}
+                      >
+                        {isLost ? `ERASED · ${mmDv}` : w.clean_title}
                       </span>
-                    </button>
-                  </li>
-                ))}
+                      <span className={st.wishRar}>
+                        {rarityName(normalizeRarity(w.current_rarity)).toUpperCase()}
+                        {isLost && w.copies_left != null ? ` · ${w.copies_left} COPIES LEFT` : ''}
+                      </span>
+                      {isLost && (
+                        <span
+                          style={{
+                            alignSelf: 'flex-start',
+                            padding: '2px 6px',
+                            borderRadius: 4,
+                            background: 'rgba(255, 212, 59, 0.14)',
+                            border: '1px solid rgba(255, 212, 59, 0.55)',
+                            color: 'var(--yellow)',
+                            fontFamily: 'var(--font-display)',
+                            fontSize: 7.5,
+                            letterSpacing: '0.1em',
+                          }}
+                        >
+                          TRADE ONLY
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className={st.wishRemove}
+                        aria-label={`Remove ${isLost ? `erased tape ${mmDv}` : w.clean_title} from your wishlist`}
+                        onClick={() => void removeWish(w.video_id)}
+                      >
+                        <span className={st.wishRemoveInner}>
+                          <X size={12} strokeWidth={2.6} aria-hidden="true" />
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </>

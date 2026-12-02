@@ -316,6 +316,12 @@
   text-overflow: ellipsis;
   max-height: 100px;
 }
+.spineErased {
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: #d62828;
+}
 .spineCode {
   position: absolute;
   left: 0;
@@ -371,6 +377,15 @@
   flex-direction: column;
   justify-content: space-between;
 }
+.faceLabelLost {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 28%,
+    rgba(130, 122, 106, 0.32) 28%,
+    rgba(130, 122, 106, 0.32) calc(28% + 1px)
+  ) !important;
+}
 .faceTitle {
   font-family: var(--font-marker);
   font-size: max(8px, 10.5cqi);
@@ -408,6 +423,9 @@
   border-radius: 50%;
   background: radial-gradient(circle, var(--paper) 0 22%, #3a2a1e 26% 100%);
 }
+.reelLost {
+  background: radial-gradient(circle, var(--paper) 0 22%, #7c7873 26% 100%);
+}
 .faceFoot {
   position: absolute;
   left: 8%;
@@ -429,22 +447,21 @@
 }
 .stickerUpgraded {
   position: absolute;
-  right: -4%;
-  top: 34%;
-  width: 30%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--yellow);
-  color: var(--bg);
-  display: flex;
-  flex-direction: column;
+  right: 4%;
+  top: 42%;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: rgba(242, 238, 226, 0.94);
+  border: 1.5px solid #2f8f4e;
+  color: #2f8f4e;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-marker);
-  font-size: max(6px, 7cqi);
+  font-family: var(--font-display);
+  font-size: max(6px, 6.5cqi);
   line-height: 1;
-  transform: rotate(12deg);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+  transform: rotate(-9deg);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
 }
 .stampSerial {
   position: absolute;
@@ -461,16 +478,30 @@
 }
 .stampErased {
   position: absolute;
-  left: 8%;
-  top: 22%;
-  padding: 1px 6px;
-  border: 2px solid var(--rec);
+  left: 50%;
+  top: 48%;
+  padding: 3px 7px;
+  border: 2px solid #d62828;
   border-radius: 3px;
+  background: rgba(20, 21, 24, 0.28);
+  color: #d62828;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+  transform: translate(-50%, -50%) rotate(-15deg);
+  pointer-events: none;
+}
+.stampErasedWord {
   font-family: var(--font-display);
-  font-size: max(8px, 9cqi);
-  letter-spacing: 0.12em;
-  color: var(--rec);
-  transform: rotate(-12deg);
+  font-size: max(8px, 9.5cqi);
+  letter-spacing: 0.14em;
+}
+.stampErasedDate {
+  font-family: var(--font-lcd);
+  font-size: max(8px, 8.5cqi);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 /* ---------- Sheet (bottom dialog) ---------- */

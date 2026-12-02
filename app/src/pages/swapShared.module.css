@@ -59,6 +59,43 @@
     radial-gradient(circle, var(--paper) 0 2px, #3a3d44 3px 100%);
 }
 .reelSpin { animation: swap-reel 1.2s linear infinite; }
+.reelLost {
+  background: radial-gradient(circle, var(--paper) 0 2px, #7c7873 3px 100%);
+}
+.pickLabelLost {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 11px,
+    rgba(130, 122, 106, 0.34) 11px,
+    rgba(130, 122, 106, 0.34) 12px
+  ) !important;
+}
+.pickErased {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%) rotate(-14deg);
+  padding: 1px 4px;
+  border: 1.5px solid #d62828;
+  border-radius: 2px;
+  background: rgba(20, 21, 24, 0.32);
+  color: #d62828;
+  font-family: var(--font-display);
+  font-size: 6px;
+  letter-spacing: 0.1em;
+  pointer-events: none;
+}
+.miniErased {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 22px;
+  height: 10px;
+  border: 1.5px solid #d62828;
+  border-radius: 2px;
+  transform: rotate(-14deg);
+}
 @keyframes swap-reel { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
 .pickFoot {
   position: absolute;

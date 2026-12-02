@@ -47,6 +47,24 @@
         ],
         "createdAt": "2026-11-21T13:19:46.847Z",
         "reason": "Claude: the nested boxes draw a physical cassette (shell, label, window), not UI cards"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "design/economy/economie*.html"
+        ],
+        "createdAt": "2026-11-25T16:43:57.908Z",
+        "reason": "Claude: detector reads var()-token colours as white bg / black text; page is single-theme dark (bg #141518, text #e8e6e1), contrast checked in the rendered preview"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "design/cassette-affiche/index.html"
+        ],
+        "createdAt": "2026-12-01T22:34:09.534Z",
+        "reason": "Claude: glows reproduce the app's existing spine finishes (antigravity.css gold/glitch), the red write-tab LED and CRT beam of the 3D cassette; mock fidelity"
       }
     ]
   }

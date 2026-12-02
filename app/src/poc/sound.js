@@ -1114,6 +1114,291 @@ class SoundEngine {
       });
     }
   }
+
+  // ===========================================================================
+  // TAPE REPORT AUDIO — RE-RECORD & ERASED (MANIFESTE §19.6)
+  // ===========================================================================
+
+  /** RE-RECORD Step 1: Tactile mechanical REC key press */
+  recClick() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const len = Math.floor(ctx.sampleRate * 0.04);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.006));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1650, now);
+    bp.Q.setValueAtTime(2.2, now);
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.24, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+    noise.connect(bp).connect(ng).connect(ctx.destination);
+    noise.start(now);
+
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(130, now + 0.055);
+    g.gain.setValueAtTime(0.16, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.065);
+  }
+
+  /** RE-RECORD Step 2: Rewind/record-head sweep across cassette shell (one per level gained) */
+  reRecordPass(passIndex = 0, targetRank = 1) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.68;
+    const pitchLift = 1 + Math.min(5, passIndex) * 0.12 + Math.min(6, targetRank) * 0.05;
+
+    // Motor whirr sweeping upward as recording head passes
+    const motor = ctx.createOscillator();
+    const mf = ctx.createBiquadFilter();
+    const mg = ctx.createGain();
+    motor.type = 'sawtooth';
+    motor.frequency.setValueAtTime(190 * pitchLift, now);
+    motor.frequency.exponentialRampToValueAtTime(640 * pitchLift, now + dur * 0.85);
+    motor.frequency.exponentialRampToValueAtTime(310 * pitchLift, now + dur);
+    mf.type = 'bandpass';
+    mf.frequency.setValueAtTime(750 * pitchLift, now);
+    mf.frequency.exponentialRampToValueAtTime(2300 * pitchLift, now + dur * 0.85);
+    mf.Q.setValueAtTime(2.6, now);
+    mg.gain.setValueAtTime(0.001, now);
+    mg.gain.linearRampToValueAtTime(0.075, now + 0.08);
+    mg.gain.setValueAtTime(0.07, now + dur * 0.78);
+    mg.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    motor.connect(mf).connect(mg).connect(ctx.destination);
+    motor.start(now);
+    motor.stop(now + dur + 0.03);
+
+    // Subtle analog tracking tape hiss along the sweep
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const u = i / len;
+      d[i] = (Math.random() * 2 - 1) * Math.sin(u * Math.PI);
+    }
+    const hiss = ctx.createBufferSource();
+    hiss.buffer = buf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.setValueAtTime(1400, now);
+    hp.frequency.exponentialRampToValueAtTime(3600, now + dur);
+    hp.Q.setValueAtTime(1.5, now);
+    const hg = ctx.createGain();
+    hg.gain.setValueAtTime(0.06, now);
+    hg.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    hiss.connect(hp).connect(hg).connect(ctx.destination);
+    hiss.start(now);
+  }
+
+  /** Heavy rubber/archival stamp impact on the jewel case ('upgraded' | 'erased') */
+  stampSlap(kind = 'upgraded') {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const isErased = kind === 'erased';
+
+    // 1. Dry ink-pad & acrylic lid impact transient
+    const len = Math.floor(ctx.sampleRate * 0.065);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * (isErased ? 0.012 : 0.009)));
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(isErased ? 1150 : 1750, now);
+    bp.Q.setValueAtTime(1.4, now);
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(isErased ? 0.3 : 0.25, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    src.connect(bp).connect(ng).connect(ctx.destination);
+    src.start(now);
+
+    // 2. Heavy physical body thump
+    const thump = ctx.createOscillator();
+    const tg = ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(isErased ? 165 : 210, now);
+    thump.frequency.exponentialRampToValueAtTime(isErased ? 42 : 68, now + (isErased ? 0.16 : 0.12));
+    tg.gain.setValueAtTime(isErased ? 0.3 : 0.22, now);
+    tg.gain.exponentialRampToValueAtTime(0.001, now + (isErased ? 0.18 : 0.13));
+    thump.connect(tg).connect(ctx.destination);
+    thump.start(now);
+    thump.stop(now + 0.2);
+
+    // 3. Crisp confirmation harmonic for UPGRADED (ERASED stays stark & dry)
+    if (!isErased) {
+      [587.33, 880].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        const st = now + 0.015 + i * 0.035;
+        osc.frequency.setValueAtTime(freq, st);
+        g.gain.setValueAtTime(0.001, st);
+        g.gain.linearRampToValueAtTime(0.07, st + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0008, st + 0.28);
+        osc.connect(g).connect(ctx.destination);
+        osc.start(st);
+        osc.stop(st + 0.3);
+      });
+    }
+  }
+
+  /** ERASED Step 1: Camcorder static snow burst cutting abruptly to blue-screen silence */
+  tapeStaticSnow(durationSec = 0.56) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = Math.max(0.15, durationSec);
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const u = i / len;
+      const crackle = Math.random() < 0.012 ? 1.8 : 1.0;
+      const env = u < 0.06 ? u / 0.06 : u > 0.92 ? (1 - u) / 0.08 : 1.0;
+      d[i] = (Math.random() * 2 - 1) * crackle * env;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2400, now);
+    bp.Q.setValueAtTime(0.75, now);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.11, now);
+    g.gain.setValueAtTime(0.1, now + dur * 0.88);
+    g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+    src.connect(bp).connect(g).connect(ctx.destination);
+    src.start(now);
+
+    // Subtle 15.7kHz-inspired CRT drop click right when blue NO SIGNAL hits
+    const cutOsc = ctx.createOscillator();
+    const cutGain = ctx.createGain();
+    cutOsc.type = 'sine';
+    cutOsc.frequency.setValueAtTime(1180, now + dur - 0.03);
+    cutOsc.frequency.exponentialRampToValueAtTime(180, now + dur + 0.03);
+    cutGain.gain.setValueAtTime(0.06, now + dur - 0.03);
+    cutGain.gain.exponentialRampToValueAtTime(0.0008, now + dur + 0.04);
+    cutOsc.connect(cutGain).connect(ctx.destination);
+    cutOsc.start(now + dur - 0.03);
+    cutOsc.stop(now + dur + 0.05);
+  }
+
+  /** ERASED Step 2a: Reel screech brake to a dead halt */
+  tapeScreechStop() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const f = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(760, now);
+    osc.frequency.exponentialRampToValueAtTime(135, now + 0.28);
+    f.type = 'bandpass';
+    f.frequency.setValueAtTime(1600, now);
+    f.frequency.exponentialRampToValueAtTime(420, now + 0.28);
+    f.Q.setValueAtTime(5.2, now);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.095, now + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    osc.connect(f).connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.32);
+
+    // Mechanical reel brake clunk
+    const clunk = ctx.createOscillator();
+    const cg = ctx.createGain();
+    clunk.type = 'sine';
+    clunk.frequency.setValueAtTime(150, now + 0.22);
+    clunk.frequency.exponentialRampToValueAtTime(52, now + 0.3);
+    cg.gain.setValueAtTime(0.14, now + 0.22);
+    cg.gain.exponentialRampToValueAtTime(0.001, now + 0.31);
+    clunk.connect(cg).connect(ctx.destination);
+    clunk.start(now + 0.22);
+    clunk.stop(now + 0.33);
+  }
+
+  /** ERASED Step 2b: Back-and-forth rubber eraser rubbing on archival paper */
+  eraserRub(strokes = 4) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    for (let s = 0; s < strokes; s++) {
+      const start = now + s * 0.19;
+      const dur = 0.14;
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        const u = i / len;
+        d[i] = (Math.random() * 2 - 1) * Math.sin(u * Math.PI);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(s % 2 === 0 ? 1150 : 1480, start);
+      bp.frequency.linearRampToValueAtTime(s % 2 === 0 ? 1520 : 980, start + dur);
+      bp.Q.setValueAtTime(2.4, start);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.085, start);
+      g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+      src.connect(bp).connect(g).connect(ctx.destination);
+      src.start(start);
+    }
+  }
+
+  /** ERASED Step 3: Dry mechanical REC -> SAVE write-protect slider click */
+  writeProtectClick() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Two-stage micro-switch snap (slide detent + hard latch)
+    [
+      { off: 0, freq: 2100, vol: 0.14, decay: 0.018 },
+      { off: 0.036, freq: 3100, vol: 0.26, decay: 0.032 },
+    ].forEach(({ off, freq, vol, decay }) => {
+      const len = Math.floor(ctx.sampleRate * decay);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * (decay * 0.22)));
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(freq, now + off);
+      bp.Q.setValueAtTime(3.0, now + off);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(vol, now + off);
+      g.gain.exponentialRampToValueAtTime(0.001, now + off + decay);
+      src.connect(bp).connect(g).connect(ctx.destination);
+      src.start(now + off);
+    });
+  }
 }
 
 export const sound = new SoundEngine();

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../api/api';
-import { ARCHETYPE_META, normalizeTheme } from '../api/cardMapper';
+import { ARCHETYPE_META, normalizeTheme, resolveMmDvNumber } from '../api/cardMapper';
 import type { ShowcaseData, UserCard } from '../api/types';
 import { CassetteFace, KeyLink, LcdPanel, ScreenHeader, SectionLabel, SectionRow, cardToCassette, rarityBg, rarityName } from '../components/ui';
 import { useApp } from '../context/AppContext';
@@ -185,14 +185,23 @@ export function PlayerProfilePage({ handleProp }: { handleProp?: string }) {
               {rows.map(({ short, copies }) => {
                 const theme = ARCHETYPE_META[normalizeTheme(short.theme)]?.short;
                 const isMatch = knowsMine && copies.length >= 2;
+                const isLost = short.status === 'lost_media' || Boolean(short.trade_only);
+                const mmDv = `MM-DV #${resolveMmDvNumber(short.mm_dv_number, short.video_id)}`;
                 return (
                   <li key={short.video_id} className={[s.wish, isMatch ? s.wishMatch : ''].join(' ')}>
                     <span aria-hidden="true" className={s.wishShell} style={{ background: rarityBg(short.current_rarity) }} />
                     <span className={s.wishText}>
-                      <span className={s.wishTitle}>{short.clean_title}</span>
+                      <span
+                        className={s.wishTitle}
+                        style={isLost ? { color: '#e5484d', fontFamily: 'var(--font-display)', fontSize: 10, letterSpacing: '0.12em' } : undefined}
+                      >
+                        {isLost ? `ERASED · ${mmDv}` : short.clean_title}
+                      </span>
                       <span className={s.wishMeta}>
                         {rarityName(short.current_rarity)}
                         {theme ? ` · ${theme}` : ''}
+                        {isLost ? ' · TRADE ONLY' : ''}
+                        {isLost && short.copies_left != null ? ` · ${short.copies_left} COPIES LEFT` : ''}
                       </span>
                     </span>
                     {knowsMine &&
@@ -226,7 +235,11 @@ export function PlayerProfilePage({ handleProp }: { handleProp?: string }) {
             <ShareGlyph size={18} />
           </button>
         </div>
-        {!isMe && offerable && <p className={s.consequence}>The offer starts with your spare {offerable.short.clean_title}.</p>}
+        {!isMe && offerable && (
+          <p className={s.consequence}>
+            The offer starts with your spare {offerable.is_lost_media ? 'erased tape' : offerable.short.clean_title}.
+          </p>
+        )}
       </div>
     </div>
   );

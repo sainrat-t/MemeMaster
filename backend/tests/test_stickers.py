@@ -341,8 +341,8 @@ def test_safe_zones_reserve_serial_and_early_pull_slots() -> None:
 
 
 def test_stickers_are_purely_cosmetic_on_recycle_value() -> None:
-    assert compute_recycle_shards("rare", "none", False) == 60
-    assert compute_recycle_shards("epic", "holo_foil", False) == 300
+    assert compute_recycle_shards("rare", "none", False) == 25
+    assert compute_recycle_shards("epic", "holo_foil", False) == 75
 
 
 def test_first_tape_never_rolls_random_stickers_and_respects_cap_with_day_one() -> None:

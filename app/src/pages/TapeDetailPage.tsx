@@ -1,8 +1,16 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, ChevronRight, LayoutGrid, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, LayoutGrid, RefreshCw, Share2, Trash2, TriangleAlert } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/api';
-import { ARCHETYPE_META, formatDuration, normalizeRarity, normalizeTheme, userCardToPocTape } from '../api/cardMapper';
+import {
+  ARCHETYPE_META,
+  formatDuration,
+  formatErasedDate,
+  normalizeRarity,
+  normalizeTheme,
+  resolveMmDvNumber,
+  userCardToPocTape,
+} from '../api/cardMapper';
 import type { UserCard } from '../api/types';
 import { CamcorderPlayer } from '../components/CamcorderPlayer';
 import { StudioStage3D, type StudioStage3DHandle } from '../components/StudioStage3D';
@@ -19,6 +27,7 @@ import {
   ScreenHeader,
   SectionLabel,
   ShardIcon,
+  shareOrCopy,
   Sheet,
   TextLink,
 } from '../components/ui';
@@ -27,6 +36,8 @@ import { RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
 import { createSingleStickerTexture } from '../poc/scene/CassetteTextures.js';
 import type { StudioScene } from '../poc/scene/StudioScene.js';
 import { sound } from '../poc/sound.js';
+import { trackEvent } from '../utils/analytics';
+import { getLastCopyBoxWarnings } from '../utils/boxSetGuard';
 import { hasSeenPostTutoHint, markPostTutoHintSeen, POST_TUTO_HINT_COPY } from '../utils/postTutoHints';
 import s from './TapeDetailPage.module.css';
 
@@ -83,10 +94,15 @@ function rankFor(rarity: string) {
 }
 
 function tapeA11y(card: UserCard, copies: number) {
-  const parts = [card.short.clean_title, `${rarityName(card.current_rarity)} tape`];
+  const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media');
+  const parts = [isLost ? 'Erased tape' : card.short.clean_title, `${rarityName(card.current_rarity)} tape`];
   if (hasFinish(card)) parts.push(`${finishName(card.holo_variant)} finish`);
   if (copies > 1) parts.push(`${copies} copies`);
   if (card.is_early_pull) parts.push(`upgraded from ${rarityName(card.rarity_at_pull)}`);
+  if (isLost) {
+    const left = card.copies_left ?? card.short.copies_left;
+    if (left != null) parts.push(`${left} copies left`);
+  }
   const stickers = caseStickers(card);
   if (stickers.length) parts.push(`${joinList(stickers.map((m) => m.name))} sticker${stickers.length > 1 ? 's' : ''}`);
   return parts.join(', ');
@@ -105,7 +121,13 @@ export function TapeDetailPage() {
   const [playing, setPlaying] = useState(false);
   const [recycleOpen, setRecycleOpen] = useState(false);
   const [recycling, setRecycling] = useState(false);
-  const [recycleResult, setRecycleResult] = useState<{ id: string; gain: number; before: number; after: number } | null>(null);
+  const [recycleResult, setRecycleResult] = useState<{
+    id: string;
+    gain: number;
+    before: number;
+    after: number;
+    copiesLeftAfter?: number;
+  } | null>(null);
   const [harvestBurst, setHarvestBurst] = useState<{ id: number; amount: number; color: string } | null>(null);
   const [dupHintOpen, setDupHintOpen] = useState(false);
   const harvestTimerRef = useRef<number | undefined>(undefined);
@@ -276,7 +298,15 @@ export function TapeDetailPage() {
         gain: res.shards_awarded,
         before: res.new_shards_balance - res.shards_awarded,
         after: res.new_shards_balance,
+        copiesLeftAfter: res.copies_left_after,
       };
+      if (selectedCopy.is_lost_media || res.was_lost_media) {
+        trackEvent('lost_media_recycled', {
+          video_id: selectedCopy.video_id,
+          rarity: selectedCopy.current_rarity,
+          copies_left_after: res.copies_left_after ?? null,
+        });
+      }
       // Drop the sheet so the user watches the 3D reels get ripped & harvested in full view
       setRecycleOpen(false);
 
@@ -319,13 +349,37 @@ export function TapeDetailPage() {
     }
   };
 
+  const handleShareTape = async () => {
+    if (!card) return;
+    sound.click(1.0);
+    const url = `${window.location.origin}/library/${encodeURIComponent(card.video_id)}`;
+    const outcome = await shareOrCopy({
+      url,
+      title: card.is_lost_media ? `ERASED · MM-DV #${resolveMmDvNumber(card.short.mm_dv_number, card.video_id)}` : card.short.clean_title,
+    });
+    if (outcome === 'copied') showToast('LINK COPIED');
+  };
+
   const flipKey = (
-    <button type="button" className={s.flipBtn} onClick={handleFlip} disabled={!card || stage === 'transitioning' || playing || recycling}>
-      <span className={s.flipInner}>
-        <RefreshCw size={14} strokeWidth={2.4} aria-hidden="true" />
-        FLIP
-      </span>
-    </button>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <button
+        type="button"
+        className={s.flipBtn}
+        onClick={() => void handleShareTape()}
+        disabled={!card || stage === 'transitioning' || playing || recycling}
+        aria-label="Share tape link"
+      >
+        <span className={s.flipInner}>
+          <Share2 size={14} strokeWidth={2.4} aria-hidden="true" />
+        </span>
+      </button>
+      <button type="button" className={s.flipBtn} onClick={handleFlip} disabled={!card || stage === 'transitioning' || playing || recycling}>
+        <span className={s.flipInner}>
+          <RefreshCw size={14} strokeWidth={2.4} aria-hidden="true" />
+          FLIP
+        </span>
+      </button>
+    </div>
   );
 
   if (loadState !== 'ready' || !card) {
@@ -346,12 +400,18 @@ export function TapeDetailPage() {
   }
 
   const copyCount = Math.max(1, copies.length);
+  const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media');
+  const erasedDate = isLost ? formatErasedDate(card.erased_at || card.short.erased_at) : '';
+  const copiesLeft = card.copies_left ?? card.short.copies_left ?? null;
+  const mmDv = `MM-DV #${resolveMmDvNumber(card.short.mm_dv_number, card.video_id)}`;
   const arch = ARCHETYPE_META[normalizeTheme(card.short.theme)] || ARCHETYPE_META.humor;
-  const creator = card.short.channel_title ? `@${card.short.channel_title.replace(/^@/, '')}` : '';
-  const year = card.short.published_at ? new Date(card.short.published_at).getFullYear() : NaN;
-  const meta = [creator, card.short.duration_sec ? formatDuration(card.short.duration_sec) : '', Number.isFinite(year) ? String(year) : '']
-    .filter(Boolean)
-    .join(' · ');
+  const creator = !isLost && card.short.channel_title ? `@${card.short.channel_title.replace(/^@/, '')}` : '';
+  const year = !isLost && card.short.published_at ? new Date(card.short.published_at).getFullYear() : NaN;
+  const meta = isLost
+    ? [mmDv, erasedDate ? `ERASED ${erasedDate}` : 'ERASED'].filter(Boolean).join(' · ')
+    : [creator, card.short.duration_sec ? formatDuration(card.short.duration_sec) : '', Number.isFinite(year) ? String(year) : '']
+        .filter(Boolean)
+        .join(' · ');
   const recyclable = copies.filter((c) => !c.locked_by_trade_id);
   const locked = Boolean(card.locked_by_trade_id);
   const tradedFrom = card.traded_from_username?.replace(/^@/, '');
@@ -391,7 +451,12 @@ export function TapeDetailPage() {
       </section>
 
       <div className={s.info}>
-        <h2 className={s.tapeTitle}>{card.short.clean_title}</h2>
+        <h2
+          className={s.tapeTitle}
+          style={isLost ? { color: '#e5484d', fontFamily: 'var(--font-display)', fontSize: 15, letterSpacing: '0.18em' } : undefined}
+        >
+          {isLost ? 'ERASED' : card.short.clean_title}
+        </h2>
         {meta && <span className={s.meta}>{meta}</span>}
       </div>
 
@@ -432,14 +497,29 @@ export function TapeDetailPage() {
         <li className={[s.chip, s.chipArchetype].join(' ')}>{arch.short}</li>
         {card.short.tag && <li className={[s.chip, s.chipLcd].join(' ')}>{card.short.tag}</li>}
         {card.serial_number ? <li className={[s.chip, s.chipLcd].join(' ')}>{serialText(card)}</li> : null}
-        {card.is_lost_media && <li className={[s.chip, s.chipLost].join(' ')}>Lost Media</li>}
+        {isLost && <li className={[s.chip, s.chipLost].join(' ')}>ERASED</li>}
+        {isLost && copiesLeft !== null && (
+          <li className={[s.chip, s.chipLcd].join(' ')}>{copiesLeft} COPIES LEFT</li>
+        )}
       </ul>
 
       <CaseStickers card={card} />
 
-      {(card.is_early_pull || card.owner_rank || tradedFrom) && (
+      {(card.is_early_pull || card.owner_rank || tradedFrom || isLost) && (
         <Panel className={s.facts}>
           <dl>
+            {isLost && copiesLeft !== null && (
+              <div className={s.fact}>
+                <dt>STOCK</dt>
+                <dd>{copiesLeft} COPIES LEFT</dd>
+              </div>
+            )}
+            {isLost && erasedDate && (
+              <div className={s.fact}>
+                <dt>ERASED</dt>
+                <dd>{erasedDate}</dd>
+              </div>
+            )}
             {card.is_early_pull && (
               <div className={s.fact}>
                 <dt>EARLY PULL</dt>
@@ -515,7 +595,7 @@ export function TapeDetailPage() {
         busy={recycling}
         result={recycleResult}
         onConfirm={handleConfirmRecycle}
-        onClose={(recycledId) => {
+        onClose={(recycledId, copiesLeftAfter) => {
           setRecycleOpen(false);
           setRecycleResult(null);
           if (!recycledId) return;
@@ -523,10 +603,21 @@ export function TapeDetailPage() {
             navigate('/tapes', { replace: true });
           } else {
             setCopies((list) => list.filter((c) => c.id !== recycledId));
+            const updatedCard: CardDetail =
+              copiesLeftAfter != null
+                ? {
+                    ...card,
+                    copies_left: copiesLeftAfter,
+                    short: { ...card.short, copies_left: copiesLeftAfter },
+                  }
+                : card;
+            if (copiesLeftAfter != null) {
+              setCard(updatedCard);
+            }
             // Respawn the remaining tape back on the 3D stage after recycling a spare duplicate
-            stageRef.current?.scene?.showCassette(userCardToPocTape(card), {
+            stageRef.current?.scene?.showCassette(userCardToPocTape(updatedCard), {
               direction: 1,
-              rarityGlow: glowFor(card.current_rarity),
+              rarityGlow: glowFor(updatedCard.current_rarity),
             });
           }
         }}
@@ -644,10 +735,10 @@ interface RecycleSheetProps {
   card: UserCard;
   copies: UserCard[];
   busy: boolean;
-  result: { id: string; gain: number; before: number; after: number } | null;
+  result: { id: string; gain: number; before: number; after: number; copiesLeftAfter?: number } | null;
   onConfirm: (selected: UserCard) => Promise<void>;
-  /** Called with the recycled card id when the sheet closes after a recycle. */
-  onClose: (recycledId: string | null) => void;
+  /** Called with the recycled card id (and updated copiesLeft if known) when the sheet closes after a recycle. */
+  onClose: (recycledId: string | null, copiesLeftAfter?: number) => void;
 }
 
 function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: RecycleSheetProps) {
@@ -682,9 +773,12 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
   const plainOpt = options.find(isPlain);
   const gain = selected.recycle_value_shards;
   const total = Math.max(1, copies.length);
+  const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media');
+  const copiesLeft = selected.copies_left ?? card.copies_left ?? card.short.copies_left ?? null;
+  const copiesAfter = copiesLeft !== null ? Math.max(0, copiesLeft - 1) : null;
 
   // Breakdown derived from the API values of the copies themselves (no client-side multipliers).
-  const showCalc = Boolean(plainOpt) && !card.is_lost_media && (plainOpt?.recycle_value_shards ?? 0) > 0 && !selected.is_early_pull && !selected.serial_number;
+  const showCalc = Boolean(plainOpt) && !isLost && (plainOpt?.recycle_value_shards ?? 0) > 0 && !selected.is_early_pull && !selected.serial_number;
   const lostMeta: string[] = [];
   if (hasFinish(selected)) lostMeta.push(`the ${finishName(selected.holo_variant)} finish`);
   if (selected.is_early_pull) lostMeta.push('the UPGRADED stamp');
@@ -695,8 +789,16 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
   const hasDayOne = lostStickers.some((m) => m.id === 'day_one');
   const hasOtherStickers = lostStickers.some((m) => m.id !== 'first_tape' && m.id !== 'day_one');
 
-  // Manifeste §4.6 & brief §3.10: explicit sticker loss warnings (named for First Tape & Day One)
+  // Manifeste §4.6, §19.3, §10.5 rule 5 & Box Sets §3.5:
+  // Last-copy box guard + Lost Media stock warning + explicit sticker/meta loss warnings
+  const boxWarnings = getLastCopyBoxWarnings(selected, total);
   const warningLines: string[] = [];
+  for (const bw of boxWarnings) {
+    warningLines.push(bw.line);
+  }
+  if (isLost && copiesLeft !== null && copiesAfter !== null) {
+    warningLines.push(`${copiesLeft} copies left. ${copiesAfter} after this one.`);
+  }
   if (hasFirstTape) warningLines.push('This First Tape sticker will be lost for good.');
   if (hasDayOne) warningLines.push('This Day One sticker will be lost for good.');
   if (hasOtherStickers || (!hasFirstTape && !hasDayOne && lostStickers.length > 0)) {
@@ -708,8 +810,29 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
   }
   const kept = isPlain(selected) ? options.find((o) => !isPlain(o)) : undefined;
 
+  const emitLastCopyChoice = (choice: 'confirmed' | 'cancelled') => {
+    for (const bw of boxWarnings) {
+      const props = {
+        choice,
+        context: 'recycle',
+        slug: bw.slug,
+        position: bw.position,
+        video_id: selected.video_id,
+      };
+      trackEvent('box_last_copy_warning', props);
+      api.trackBoxEvent('box_last_copy_warning', bw.slug, props);
+    }
+  };
+
+  const handleDismiss = () => {
+    if (!result && boxWarnings.length > 0) {
+      emitLastCopyChoice('cancelled');
+    }
+    onClose(result?.id ?? null, result?.copiesLeftAfter);
+  };
+
   return (
-    <Sheet open={open} onClose={() => onClose(result?.id ?? null)} labelledBy={titleId}>
+    <Sheet open={open} onClose={handleDismiss} labelledBy={titleId}>
       {result ? (
         <>
           <h2 id={titleId} className={s.sheetTitle}>
@@ -726,7 +849,13 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
             <span className={s.doneLine}>
               SPOOLS · {result.before} → {result.after}
             </span>
-            <span className={s.doneBye}>SO LONG, {farewellWord(card.short.clean_title)}.</span>
+            <span className={s.doneBye}>
+              {isLost
+                ? result.copiesLeftAfter != null
+                  ? `${result.copiesLeftAfter} COPIES LEFT.`
+                  : 'ARCHIVED COPY RECYCLED.'
+                : `SO LONG, ${farewellWord(card.short.clean_title)}.`}
+            </span>
           </LcdPanel>
           <KeyLink variant="alu" size="lg" block to="/tapes" replace>
             BACK TO MY CADDY
@@ -743,13 +872,19 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
 
           <div className={s.who}>
             <span className={s.mini} style={{ background: rarityBg(card.current_rarity) }} aria-hidden="true">
-              <span className={s.miniLabel} style={{ background: labelBg(selected.holo_variant) }} />
+              <span className={s.miniLabel} style={{ background: isLost ? '#f2eee2' : labelBg(selected.holo_variant) }} />
               <span className={s.miniWindow} />
             </span>
             <span className={s.whoText}>
-              <span className={s.whoTitle}>{card.short.clean_title}</span>
+              <span
+                className={s.whoTitle}
+                style={isLost ? { color: '#e5484d', fontFamily: 'var(--font-display)', fontSize: 11, letterSpacing: '0.14em' } : undefined}
+              >
+                {isLost ? 'ERASED' : card.short.clean_title}
+              </span>
               <span className={s.whoMeta}>
                 {rarityName(card.current_rarity).toUpperCase()}
+                {isLost ? ' · ERASED' : ''}
                 {total > 1 ? ` · YOU HAVE ${total}` : ''}
               </span>
             </span>
@@ -824,10 +959,18 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
           </Link>
 
           <div className={s.sheetKeys}>
-            <Key variant="navy" className={s.sheetKey} onClick={() => onClose(null)}>
+            <Key variant="navy" className={s.sheetKey} onClick={handleDismiss}>
               KEEP IT
             </Key>
-            <Key variant="alu" className={s.sheetKey} disabled={busy} onClick={() => void onConfirm(selected)}>
+            <Key
+              variant="alu"
+              className={s.sheetKey}
+              disabled={busy}
+              onClick={() => {
+                if (boxWarnings.length > 0) emitLastCopyChoice('confirmed');
+                void onConfirm(selected);
+              }}
+            >
               RECYCLE{' '}
               <span className={s.gainInline}>
                 <ShardIcon size={10} />+{gain}

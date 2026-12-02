@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas import AchievementOut, ClaimQuestResponse, UserQuestOut
+from app.schemas import AchievementOut, ClaimQuestResponse, QuestsListResponse
 from app.services.quest_service import (
     claim_quest_reward,
     list_user_achievements,
@@ -19,11 +19,11 @@ from app.services.quest_service import (
 router = APIRouter(prefix="/api", tags=["quests"])
 
 
-@router.get("/quests", response_model=list[UserQuestOut])
+@router.get("/quests", response_model=QuestsListResponse)
 async def get_quests(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> list[UserQuestOut]:
+) -> QuestsListResponse:
     return await list_user_quests(db, user.id)
 
 
@@ -42,8 +42,12 @@ async def reroll_quest(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    quests, new_balance = await reroll_daily_quest(db, user.id, quest_code)
-    return {"quests": quests, "new_shards_balance": new_balance}
+    quests_res, new_balance = await reroll_daily_quest(db, user.id, quest_code)
+    return {
+        "quests": quests_res.quests,
+        "daily_bonus": quests_res.daily_bonus,
+        "new_shards_balance": new_balance,
+    }
 
 
 @router.get("/achievements", response_model=list[AchievementOut])

@@ -1,0 +1,776 @@
+<title>Économie MemeMasters</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Michroma&family=VT323&display=swap">
+<style>
+/* Layout: one reading column; a control deck (left on desktop, on top on phones) drives live invariants, then a year of simulation. */
+:root {
+  color-scheme: dark;
+  --bg: #141518;
+  --panel: #1c1e23;
+  --panel-2: #22252b;
+  --line: #33363d;
+  --grid: #2a2c32;
+  --text: #e8e6e1;
+  --dim: #a29f97;
+  --muted: #898781;
+  --yellow: #ffd43b;
+  --lcd: #a8f07a;
+  --s1: #3987e5;
+  --s2: #d95926;
+  --s3: #199e70;
+  --good: #0ca30c;
+  --warning: #fab219;
+  --critical: #e66767;
+  --f-display: 'Michroma', 'Eurostile', 'Arial Black', sans-serif;
+  --f-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-lcd: 'VT323', ui-monospace, 'SFMono-Regular', monospace;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: var(--f-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 32px; }
+h1, h2 { font-family: var(--f-display); font-weight: 400; text-wrap: balance; margin: 0; letter-spacing: 0.02em; }
+h1 { font-size: clamp(20px, 3.2vw, 28px); }
+h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em; }
+h3 { font-size: 14px; margin: 0; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+.dim { color: var(--dim); }
+.small { font-size: 13px; }
+header { display: grid; gap: 10px; }
+.eyebrow { font-family: var(--f-lcd); color: var(--lcd); font-size: 18px; letter-spacing: 0.04em; }
+
+.layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.deck { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 18px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+@media (max-width: 860px) { .deck { position: static; } }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: var(--bg); border-radius: 8px; padding: 4px; }
+.seg button { font: inherit; font-size: 13px; font-weight: 500; color: var(--dim); background: transparent; border: 0; border-radius: 6px; padding: 8px 6px; cursor: pointer; min-height: 36px; }
+.seg button[aria-pressed="true"] { background: linear-gradient(180deg, #ece9e2, #b9b5ac); color: #141518; box-shadow: 0 2px 0 #6e6b65; }
+.seg button:focus-visible, input:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+legend { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); padding: 0; margin-bottom: 4px; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr) 92px; align-items: center; gap: 8px; font-size: 13px; }
+.field label { color: var(--text); }
+.field input { width: 100%; font: inherit; font-family: var(--f-lcd); font-size: 20px; line-height: 1; color: var(--lcd); background: #0e0f11; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+.grid7 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.grid7 .field { grid-template-columns: 26px minmax(0, 1fr); }
+.grid7 .field label { font-family: var(--f-lcd); font-size: 20px; color: var(--dim); }
+.note { font-size: 12px; color: var(--muted); }
+
+.main { display: grid; gap: 32px; min-width: 0; }
+section { display: grid; gap: 14px; min-width: 0; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 6px; align-content: start; }
+.tile .label { font-size: 13px; color: var(--dim); }
+.tile .value { font-family: var(--f-lcd); font-size: 40px; line-height: 1; color: var(--text); }
+.tile .sub { font-size: 12px; color: var(--muted); }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 9px; width: fit-content; }
+.pill::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.pill.good { color: var(--good); background: rgba(12,163,12,0.14); }
+.pill.warning { color: var(--warning); background: rgba(250,178,25,0.14); }
+.pill.critical { color: var(--critical); background: rgba(230,103,103,0.16); }
+
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+thead th { font-weight: 500; color: var(--dim); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+tbody tr:last-child td { border-bottom: 0; }
+td.big { font-family: var(--f-lcd); font-size: 22px; line-height: 1; color: var(--lcd); }
+
+.chart { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 14px 8px; display: grid; gap: 8px; position: relative; min-width: 0; }
+.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: baseline; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--dim); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 2px; border-radius: 2px; display: inline-block; }
+.chart svg { display: block; width: 100%; height: 220px; overflow: visible; touch-action: pan-y; }
+.chart svg text { fill: var(--muted); font-size: 11px; font-family: var(--f-body); font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: #0e0f11; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; display: grid; gap: 3px; min-width: 150px; z-index: 2; }
+.tip[hidden] { display: none; }
+.tip .row { display: grid; grid-template-columns: 14px auto 1fr; align-items: center; gap: 6px; }
+.tip .row i { width: 12px; height: 2px; border-radius: 2px; }
+.tip .row b { font-weight: 700; color: var(--text); text-align: right; order: 3; }
+.tip .row span { color: var(--dim); }
+.tip .day { color: var(--muted); }
+.charts { display: grid; gap: 14px; }
+
+.eq { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; }
+.eq code { font-family: var(--f-lcd); font-size: 19px; color: var(--lcd); display: block; overflow-x: auto; white-space: nowrap; }
+.eq p { font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">MEMEMASTERS · ÉCONOMIE DES SPOOLS</div>
+    <h1>Packs, recyclage et quêtes : le modèle</h1>
+    <p class="dim">Change un chiffre à gauche : les vérifications et l'année simulée se recalculent. « Code actuel » charge les valeurs du backend, « Proposition » celles du 25/11/2026, sans plafond d'achat depuis le 30/11.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="deck" aria-label="Paramètres">
+      <fieldset>
+        <legend>Valeurs de départ</legend>
+        <div class="seg" role="group" aria-label="Valeurs de départ">
+          <button type="button" id="preset-proposal" data-preset="proposal" aria-pressed="true">Proposition</button>
+          <button type="button" id="preset-current" data-preset="current" aria-pressed="false">Code actuel</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Joueur simulé</legend>
+        <div class="seg" role="group" aria-label="Joueur simulé">
+          <button type="button" id="profile-casual" data-profile="casual" aria-pressed="false">Occasionnel</button>
+          <button type="button" id="profile-active" data-profile="active" aria-pressed="true">Actif</button>
+          <button type="button" id="profile-hardcore" data-profile="hardcore" aria-pressed="false">Acharné</button>
+        </div>
+        <p class="note" id="profile-note"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Pack</legend>
+        <div class="field"><label for="packPrice">Prix d'un pack (Spools)</label><input id="packPrice" type="number" min="1" step="10" inputmode="numeric"></div>
+        <div class="field"><label for="boughtPackCap">Packs achetables par jour</label><input id="boughtPackCap" type="number" min="0" step="1" inputmode="numeric" placeholder="∞"></div>
+        <p class="note">Vide = sans plafond.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Recyclage d'une copie standard</legend>
+        <div class="grid7" id="recycle-inputs"></div>
+        <p class="note">Finitions : ×1,5 Foil, ×2,5 Prisma, ×5 Gold, ×10 Glitch. Lost Media ×2,5.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Routine</legend>
+        <div class="field"><label for="dailyQuestSpools">Quête du jour</label><input id="dailyQuestSpools" type="number" min="0" step="5" inputmode="numeric"></div>
+        <div class="field"><label for="dailySetSpools">Bonus des 3 quêtes</label><input id="dailySetSpools" type="number" min="0" step="5" inputmode="numeric"></div>
+        <div class="field"><label for="loginSpools">Connexion du jour</label><input id="loginSpools" type="number" min="0" step="5" inputmode="numeric"></div>
+        <div class="field"><label for="weeklyQuestSpools">Quête de la semaine</label><input id="weeklyQuestSpools" type="number" min="0" step="5" inputmode="numeric"></div>
+        <div class="field"><label for="weeklySetPacks">Packs pour les 3 hebdo</label><input id="weeklySetPacks" type="number" min="0" step="1" inputmode="numeric"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Craft (1 par jour)</legend>
+        <div class="field"><label for="craft-rare">Rare</label><input id="craft-rare" type="number" min="0" step="50" inputmode="numeric"></div>
+        <div class="field"><label for="craft-epic">Epic</label><input id="craft-epic" type="number" min="0" step="50" inputmode="numeric"></div>
+        <div class="field"><label for="craft-legendary">Legendary</label><input id="craft-legendary" type="number" min="0" step="100" inputmode="numeric"></div>
+      </fieldset>
+    </aside>
+
+    <div class="main">
+      <section aria-labelledby="h-checks">
+        <h2 id="h-checks">Ce qui doit tenir</h2>
+        <div class="tiles" id="tiles"></div>
+      </section>
+
+      <section aria-labelledby="h-per-pack">
+        <h2 id="h-per-pack">Combien de cassettes pour un pack</h2>
+        <p class="dim small">Copies en case Standard. Une Foil vaut 1,5 copie, une Gold 5.</p>
+        <div class="tablewrap"><table id="per-pack-table"></table></div>
+      </section>
+
+      <section aria-labelledby="h-sim">
+        <h2 id="h-sim">Une année de jeu</h2>
+        <p class="dim small" id="sim-caption"></p>
+        <div class="charts">
+          <div class="chart" id="chart-packs"></div>
+          <div class="chart" id="chart-spools"></div>
+          <div class="chart" id="chart-collection"></div>
+        </div>
+        <div class="tablewrap"><table id="sim-table"></table></div>
+      </section>
+
+      <section aria-labelledby="h-craft">
+        <h2 id="h-craft">Craft d'une cassette précise</h2>
+        <div class="tablewrap"><table id="craft-table"></table></div>
+      </section>
+
+      <section aria-labelledby="h-model">
+        <h2 id="h-model">Le modèle</h2>
+        <div class="eq">
+          <p><b>1. Ce que rend un pack recyclé en entier.</b> Pour chaque rareté r : cartes par pack n<sub>r</sub>, valeur de base b<sub>r</sub>, multiplicateur moyen de finition m<sub>r</sub> (God Pack compris).</p>
+          <code>R = Σ n_r × b_r × m_r      f = R / P      il faut f &lt; 1, cible ≈ 0,5</code>
+          <p>Si f ≥ 1, acheter un pack et tout recycler rapporte des Spools : la boucle est infinie, quel que soit le reste.</p>
+          <p><b>2. Les doublons.</b> Catalogue N<sub>r</sub> par rareté (5 000 cartes, réparties comme l'annexe A, +35 par semaine). Une carte tirée est un doublon avec la probabilité possédées<sub>r</sub> / N<sub>r</sub>.</p>
+          <code>possédées_r += tirées_r × (1 − possédées_r / N_r)</code>
+          <p>Les petites raretés ont peu de cartes (5 Iconic, 20 Mythic, 50 Legendary) : ce sont elles qui deviennent des doublons en premier.</p>
+          <p><b>3. Les achats.</b> Chaque jour, le joueur dépense ses Spools en packs, recycle tous ses doublons et rachète avec ce qu'ils rendent. Sans plafond, les achats ne s'emballent pas : chaque pack acheté ne rend que f × d de son prix, donc ils convergent vers</p>
+          <code>achetés = (S + G × P × f × d) / (P × (1 − f × d))</code>
+          <p class="dim small">S : Spools gagnés hors recyclage ; G : packs gratuits du jour. Tant que f × d &lt; 1, ce nombre est fini.</p>
+          <p><b>Craft.</b> Dès qu'il possède la moitié d'une rareté (Legendary, puis Epic, puis Rare), le joueur met de côté la moitié de ses Spools pour crafter une carte manquante de cette rareté, une par jour au plus.</p>
+          <p><b>4. Le prix réel d'un pack</b> pour un joueur qui recycle ses doublons, avec d le taux de doublons :</p>
+          <code>prix net = P × (1 − f × d)</code>
+          <p class="dim small">Calculs en espérance (pas de tirage au hasard). Profils : Occasionnel 3 packs gratuits/jour 5 jours sur 7 ; Actif 5 packs/jour ; Acharné 6 packs/jour. Succès : liste du §20.5. Source : design/economy/econModel.js.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+// MemeMasters — economy model (expected values, no randomness).
+// Used by run-model.mjs (Node) and inlined into economie.html by build-economie.mjs.
+// Sources: manifesto §3.3–3.4 (drops, God Pack), §4.2–4.3 (finishes), Annexe A (catalogue),
+// backend/app/core/constants.py (current values), §20 proposal (quests, achievements).
+
+const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'iconic'];
+const RARITY_SHORT = { common: 'C', uncommon: 'U', rare: 'R', epic: 'E', legendary: 'L', mythic: 'M', iconic: 'I' };
+const FINISHES = ['none', 'foil', 'prisma', 'gold', 'glitch'];
+
+const WORLD = {
+  dropRates: { common: 0.52, uncommon: 0.28, rare: 0.12, epic: 0.055, legendary: 0.018, mythic: 0.0055, iconic: 0.0015 },
+  godPackChance: 0.0015,
+  godPack: [
+    { w: 0.450, slots: { epic: 5 } },
+    { w: 0.300, slots: { epic: 3, legendary: 2 } },
+    { w: 0.150, slots: { epic: 4, legendary: 1 } },
+    { w: 0.070, slots: { epic: 4, mythic: 1 } },
+    { w: 0.020, slots: { epic: 1, legendary: 3, mythic: 1 } },
+    { w: 0.008, slots: { legendary: 4, iconic: 1 } },
+    { w: 0.002, slots: { legendary: 3, mythic: 1, iconic: 1 } },
+  ],
+  finishStandard: {
+    common: { none: 1 }, uncommon: { none: 1 },
+    rare: { none: 0.85, foil: 0.15 },
+    epic: { none: 0.70, foil: 0.20, prisma: 0.10 },
+    legendary: { none: 0.55, foil: 0.25, prisma: 0.15, gold: 0.05 },
+    mythic: { none: 0.40, foil: 0.30, prisma: 0.20, gold: 0.10 },
+    iconic: { none: 0.25, foil: 0.30, prisma: 0.25, gold: 0.18, glitch: 0.02 },
+  },
+  finishGod: {
+    epic: { none: 0.50, foil: 0.30, prisma: 0.15, gold: 0.05 },
+    legendary: { none: 0.35, foil: 0.30, prisma: 0.22, gold: 0.13 },
+    mythic: { none: 0.20, foil: 0.30, prisma: 0.28, gold: 0.22 },
+    iconic: { none: 0.10, foil: 0.25, prisma: 0.30, gold: 0.30, glitch: 0.05 },
+  },
+  // Annexe A: 5 000 cards at launch, Pareto split; core pipeline +20–50 cards/week.
+  catalogueSize: 5000,
+  catalogueShare: { common: 0.60, uncommon: 0.25, rare: 0.10, epic: 0.035, legendary: 0.01, mythic: 0.004, iconic: 0.001 },
+  catalogueGrowthPerWeek: 35,
+  tutorialPacks: 5,
+};
+
+// Current = what backend/app/core/constants.py and db/seed.py do today.
+// Proposal = the 25/11/2026 revision.
+const PRESETS = {
+  current: {
+    label: 'Code actuel',
+    packPrice: 250,
+    recycle: { common: 10, uncommon: 25, rare: 60, epic: 200, legendary: 1000, mythic: 2500, iconic: 5000 },
+    finishMult: { none: 1, foil: 1.5, prisma: 2.5, gold: 5, glitch: 10 },
+    dailyQuestSpools: 50, dailyQuestCount: 3, dailySetSpools: 0,
+    weeklyQuestSpools: 123, weeklyQuestCount: 3, weeklySetPacks: 0, weeklyQuestPacks: 2 / 3,
+    loginSpools: 50, streak7Spools: 200, watchCap: 20,
+    tradeBonusSpools: 50, tradeBonusFragments: 1,
+    boughtPackCap: Infinity,
+    craft: { rare: 1200, epic: 4000, legendary: 20000 },
+    achievements: true,
+  },
+  proposal: {
+    label: 'Proposition',
+    packPrice: 250,
+    recycle: { common: 5, uncommon: 10, rare: 25, epic: 50, legendary: 125, mythic: 500, iconic: 1250 },
+    finishMult: { none: 1, foil: 1.5, prisma: 2.5, gold: 5, glitch: 10 },
+    dailyQuestSpools: 50, dailyQuestCount: 3, dailySetSpools: 50,
+    weeklyQuestSpools: 100, weeklyQuestCount: 3, weeklySetPacks: 1, weeklyQuestPacks: 0,
+    loginSpools: 50, streak7Spools: 200, watchCap: 20,
+    tradeBonusSpools: 50, tradeBonusFragments: 1,
+    boughtPackCap: Infinity, // 30/11: no cap, decided by Thibaut
+    craft: { rare: 500, epic: 1000, legendary: 2500 },
+    achievements: true,
+  },
+};
+
+// Expected behaviour per player type, per day played.
+const PROFILES = {
+  casual: {
+    label: 'Occasionnel', note: '1 session/jour, 5 jours sur 7',
+    daysPerWeek: 5, freePacks: 3, dailyQuests: 2, dailySetRate: 0.4, streakWeeks: 0,
+    watchSpools: 10, weeklyQuests: 1.5, weeklySetRate: 0.2, tradesPerWeek: 0,
+  },
+  active: {
+    label: 'Actif', note: '2 sessions/jour, tous les jours',
+    daysPerWeek: 7, freePacks: 5, dailyQuests: 2.8, dailySetRate: 0.85, streakWeeks: 0.8,
+    watchSpools: 20, weeklyQuests: 2.7, weeklySetRate: 0.7, tradesPerWeek: 2,
+  },
+  hardcore: {
+    label: 'Acharné', note: 'toutes les recharges, tout fini',
+    daysPerWeek: 7, freePacks: 6, dailyQuests: 3, dailySetRate: 1, streakWeeks: 1,
+    watchSpools: 20, weeklyQuests: 3, weeklySetRate: 1, tradesPerWeek: 7,
+  },
+};
+
+// §20.5 achievements, the ones a simulation can follow (Spools only).
+const ACHIEVEMENTS = [
+  { key: 'collector', on: 'distinct', tiers: [[100, 100], [500, 300], [1500, 500]] },
+  { key: 'first_legendary', on: 'pulled.legendary', tiers: [[1, 150]] },
+  { key: 'first_mythic', on: 'pulled.mythic', tiers: [[1, 300]] },
+  { key: 'first_iconic', on: 'pulled.iconic', tiers: [[1, 500]] },
+  { key: 'legend_shelf', on: 'distinct.legendary', tiers: [[10, 300]] },
+  { key: 'first_prisma', on: 'finish.prisma', tiers: [[1, 100]] },
+  { key: 'first_gold', on: 'finish.gold', tiers: [[1, 300]] },
+  { key: 'regular', on: 'setDays', tiers: [[7, 100], [30, 300], [100, 500]] },
+  { key: 'projectionist', on: 'played', tiers: [[50, 100], [500, 300], [1500, 500]] },
+  { key: 'trader', on: 'trades', tiers: [[1, 100], [10, 150], [100, 500]] },
+];
+
+const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+
+// Expected cards of each rarity and each finish in one global pack.
+function packContents(world = WORLD) {
+  const g = world.godPackChance;
+  const godCounts = {};
+  for (const c of world.godPack) for (const [r, n] of Object.entries(c.slots)) godCounts[r] = (godCounts[r] || 0) + c.w * n;
+  const cards = {};
+  const finishes = {};
+  for (const r of RARITIES) {
+    const std = (1 - g) * 5 * world.dropRates[r];
+    const god = g * (godCounts[r] || 0);
+    cards[r] = std + god;
+    finishes[r] = {};
+    for (const f of FINISHES) {
+      const a = std * (world.finishStandard[r][f] || 0);
+      const b = god * ((world.finishGod[r] || world.finishStandard[r])[f] || 0);
+      finishes[r][f] = a + b;
+    }
+  }
+  return { cards, finishes };
+}
+
+// Average finish multiplier of a card of rarity r, and expected recycle value of that card.
+function recycleValueByRarity(preset, world = WORLD) {
+  const { cards, finishes } = packContents(world);
+  const out = {};
+  for (const r of RARITIES) {
+    let m = 0;
+    for (const f of FINISHES) m += finishes[r][f] * preset.finishMult[f];
+    const avgMult = cards[r] > 0 ? m / cards[r] : 1;
+    out[r] = { base: preset.recycle[r], avgMult, expected: preset.recycle[r] * avgMult };
+  }
+  return out;
+}
+
+// Static checks: the numbers a designer reads first.
+function invariants(preset, world = WORLD) {
+  const { cards } = packContents(world);
+  const rv = recycleValueByRarity(preset, world);
+  let packRecycle = 0;
+  const share = {};
+  for (const r of RARITIES) { share[r] = cards[r] * rv[r].expected; packRecycle += share[r]; }
+  const P = preset.packPrice;
+  const routine = preset.dailyQuestCount * preset.dailyQuestSpools + preset.dailySetSpools + preset.loginSpools;
+  const perPack = {};
+  for (const r of RARITIES) perPack[r] = P / preset.recycle[r];
+  const craft = {};
+  for (const r of ['rare', 'epic', 'legendary']) {
+    craft[r] = { cost: preset.craft[r], overRecycle: preset.craft[r] / preset.recycle[r], routineDays: preset.craft[r] / routine, packs: preset.craft[r] / P };
+  }
+  return {
+    packRecycle,            // Spools from recycling every card of one pack
+    returnRate: packRecycle / P, // f: must stay < 1, target ≈ 0.5
+    shareByRarity: share,
+    perPack,                // standard copies of rarity r needed for one pack
+    routine,                // 3 dailies + set bonus + login
+    routinePacks: routine / P,
+    craft,
+    craftAboveRecycle: ['rare', 'epic', 'legendary'].every((r) => preset.craft[r] > preset.recycle[r] * preset.finishMult.glitch),
+  };
+}
+
+// Day-by-day expected simulation of one player.
+function simulate(preset, profile, opts = {}) {
+  const world = opts.world || WORLD;
+  const days = opts.days || 365;
+  const spendShare = opts.spendShare ?? 1;      // share of Spools spent on packs (rest saved)
+  const recycleShare = opts.recycleShare ?? 1;   // share of duplicates recycled
+  const runawayCap = 200;                         // safety stop when the economy loops
+  // Craft habit: once a rarity is half owned (packs mostly give duplicates of it), the player
+  // sets aside craftShare of his Spools each day to craft a missing card of that rarity.
+  const craftFrom = opts.craftFrom ?? 0.5;
+  const craftShare = opts.craftShare ?? 0.5;
+  const { cards: perPack, finishes } = packContents(world);
+  const rv = recycleValueByRarity(preset, world);
+  const P = preset.packPrice;
+  const dayFactor = profile.daysPerWeek / 7;
+
+  const N = {}; const owned = {}; const pulled = {};
+  for (const r of RARITIES) { N[r] = world.catalogueSize * world.catalogueShare[r]; owned[r] = 0; pulled[r] = 0; }
+  const finishPulled = { prisma: 0, gold: 0 };
+  const state = { stock: 0, fund: 0, fragments: 0, setDays: 0, played: 0, trades: 0 };
+  const unlocked = new Set();
+  const series = [];
+
+  const openPacks = (n) => {
+    let dupSpools = 0; let dupCount = 0; let newCount = 0;
+    for (const r of RARITIES) {
+      const add = n * perPack[r];
+      const pNew = Math.max(0, 1 - owned[r] / N[r]);
+      const fresh = add * pNew;
+      owned[r] += fresh; pulled[r] += add;
+      newCount += fresh; dupCount += add - fresh;
+      dupSpools += (add - fresh) * rv[r].expected * recycleShare;
+    }
+    finishPulled.prisma += n * (finishes.epic.prisma + finishes.legendary.prisma + finishes.mythic.prisma + finishes.iconic.prisma);
+    finishPulled.gold += n * (finishes.legendary.gold + finishes.mythic.gold + finishes.iconic.gold);
+    return { dupSpools, dupCount, newCount };
+  };
+
+  const read = (path) => {
+    if (path === 'distinct') return sum(owned);
+    if (path === 'setDays') return state.setDays;
+    if (path === 'played') return state.played;
+    if (path === 'trades') return state.trades;
+    const [a, b] = path.split('.');
+    if (a === 'pulled') return pulled[b];
+    if (a === 'distinct') return owned[b];
+    if (a === 'finish') return finishPulled[b];
+    return 0;
+  };
+
+  // Day 0: tutorial packs.
+  const t0 = openPacks(world.tutorialPacks);
+  state.stock += t0.dupSpools;
+
+  let loop = false;
+  for (let day = 1; day <= days; day++) {
+    if (day % 7 === 0) for (const r of RARITIES) N[r] += world.catalogueGrowthPerWeek * world.catalogueShare[r];
+
+    const inc = { quests: 0, login: 0, watch: 0, weekly: 0, trades: 0, achievements: 0, recycle: 0 };
+    inc.quests = dayFactor * (profile.dailyQuests * preset.dailyQuestSpools + profile.dailySetRate * preset.dailySetSpools);
+    inc.login = dayFactor * preset.loginSpools + profile.streakWeeks * preset.streak7Spools / 7;
+    inc.watch = dayFactor * Math.min(preset.watchCap, profile.watchSpools);
+    inc.weekly = profile.weeklyQuests * preset.weeklyQuestSpools / 7;
+    const tradesToday = profile.tradesPerWeek / 7;
+    inc.trades = tradesToday * preset.tradeBonusSpools;
+    state.trades += tradesToday;
+    state.setDays += dayFactor * profile.dailySetRate;
+
+    // Packs that cost nothing: charges, weekly rewards, fragments.
+    state.fragments += tradesToday * preset.tradeBonusFragments;
+    const fragPacks = Math.floor(state.fragments / 5); state.fragments -= fragPacks * 5;
+    const bonusPacks = (profile.weeklySetRate * preset.weeklySetPacks + profile.weeklyQuests * preset.weeklyQuestPacks) / 7 + fragPacks;
+    const freePacks = dayFactor * profile.freePacks;
+    const a = openPacks(freePacks + bonusPacks);
+    inc.recycle += a.dupSpools;
+    state.played += Math.min(a.newCount, dayFactor * 4) + 0;
+
+    state.stock += inc.quests + inc.login + inc.watch + inc.weekly + inc.trades + inc.recycle;
+
+    // Craft target (§18.2): the highest rarity half owned with a card still missing.
+    const target = opts.craft === false || !preset.craft ? null
+      : ['legendary', 'epic', 'rare'].find((r) => owned[r] / N[r] >= craftFrom && N[r] - owned[r] >= 1) || null;
+    if (target) { const set = state.stock * craftShare; state.stock -= set; state.fund += set; }
+
+    // Spend: buy packs, recycle their duplicates, buy again while Spools and the cap allow.
+    let bought = 0;
+    const cap = Math.min(preset.boughtPackCap, runawayCap);
+    for (let i = 0; i < 400 && bought < cap - 1e-9; i++) {
+      const budget = state.stock * spendShare;
+      const n = Math.min(budget / P, cap - bought);
+      if (n < 1e-6) break;
+      state.stock -= n * P; bought += n;
+      const b = openPacks(n);
+      state.stock += b.dupSpools; inc.recycle += b.dupSpools;
+    }
+    if (bought >= runawayCap - 1e-6) loop = true;
+
+    // Craft: 1 per day at most, paid from the fund (Spools left after packs also count).
+    let crafted = null;
+    if (target) {
+      const cost = preset.craft[target];
+      if (state.fund + state.stock >= cost) {
+        const fromFund = Math.min(state.fund, cost);
+        state.fund -= fromFund; state.stock -= cost - fromFund;
+        owned[target] += 1; crafted = target; inc.craftSpent = cost;
+      }
+    } else if (state.fund > 0) { state.stock += state.fund; state.fund = 0; }
+
+    // Achievements crossed today.
+    if (preset.achievements) {
+      for (const ach of ACHIEVEMENTS) {
+        ach.tiers.forEach(([threshold, reward], i) => {
+          const id = ach.key + i;
+          if (!unlocked.has(id) && read(ach.on) >= threshold) { unlocked.add(id); inc.achievements += reward; state.stock += reward; }
+        });
+      }
+    }
+
+    const totalCards = sum(N);
+    series.push({
+      day,
+      freePacks, bonusPacks, boughtPacks: bought, crafted,
+      packs: freePacks + bonusPacks + bought,
+      income: inc,
+      incomeTotal: inc.quests + inc.login + inc.watch + inc.weekly + inc.trades + inc.recycle + inc.achievements,
+      spent: bought * P,
+      stock: state.stock + state.fund,
+      completion: sum(owned) / totalCards,
+      completionByRarity: Object.fromEntries(RARITIES.map((r) => [r, owned[r] / N[r]])),
+      dupRate: (a.dupCount) / Math.max(1e-9, (freePacks + bonusPacks) * 5),
+      loop,
+    });
+  }
+  return { series, loop };
+}
+
+// Steady-state reading of one day of a simulation.
+function snapshot(series, day) {
+  const d = series[Math.min(series.length, day) - 1];
+  return d;
+}
+
+
+const fmt = (x, d = 0) => (Number.isFinite(x) ? x.toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: d }) : '∞');
+const fmtAuto = (x) => (Math.abs(x) >= 100 ? fmt(x) : Math.abs(x) >= 10 ? fmt(x, 1) : fmt(x, 2));
+const RNAME = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythic: 'Mythic', iconic: 'Iconic' };
+const clone = (o) => JSON.parse(JSON.stringify(o, (k, v) => (v === Infinity ? '__INF__' : v)), (k, v) => (v === '__INF__' ? Infinity : v));
+
+const state = { presetKey: 'proposal', profileKey: 'active', params: clone(PRESETS.proposal) };
+
+// Recycle inputs
+const recBox = document.getElementById('recycle-inputs');
+for (const r of RARITIES) {
+  const div = document.createElement('div'); div.className = 'field';
+  const lab = document.createElement('label'); lab.htmlFor = 'rec-' + r; lab.textContent = RARITY_SHORT[r]; lab.title = RNAME[r];
+  const inp = document.createElement('input'); inp.id = 'rec-' + r; inp.type = 'number'; inp.min = '0'; inp.step = '5'; inp.inputMode = 'numeric';
+  inp.setAttribute('aria-label', 'Recyclage ' + RNAME[r]);
+  div.append(lab, inp); recBox.append(div);
+}
+
+const FIELDS = [
+  ['packPrice', (p) => p.packPrice, (p, v) => { p.packPrice = Math.max(1, v); }],
+  ['boughtPackCap', (p) => (p.boughtPackCap === Infinity ? '' : p.boughtPackCap), (p, v, raw) => { p.boughtPackCap = raw === '' ? Infinity : Math.max(0, v); }],
+  ['dailyQuestSpools', (p) => p.dailyQuestSpools, (p, v) => { p.dailyQuestSpools = v; }],
+  ['dailySetSpools', (p) => p.dailySetSpools, (p, v) => { p.dailySetSpools = v; }],
+  ['loginSpools', (p) => p.loginSpools, (p, v) => { p.loginSpools = v; }],
+  ['weeklyQuestSpools', (p) => p.weeklyQuestSpools, (p, v) => { p.weeklyQuestSpools = v; }],
+  ['weeklySetPacks', (p) => p.weeklySetPacks, (p, v) => { p.weeklySetPacks = v; }],
+  ['craft-rare', (p) => p.craft.rare, (p, v) => { p.craft.rare = v; }],
+  ['craft-epic', (p) => p.craft.epic, (p, v) => { p.craft.epic = v; }],
+  ['craft-legendary', (p) => p.craft.legendary, (p, v) => { p.craft.legendary = v; }],
+  ...RARITIES.map((r) => ['rec-' + r, (p) => p.recycle[r], (p, v) => { p.recycle[r] = v; }]),
+];
+
+function fillInputs() {
+  for (const [id, get] of FIELDS) document.getElementById(id).value = get(state.params);
+}
+for (const [id, , set] of FIELDS) {
+  document.getElementById(id).addEventListener('input', (e) => {
+    const raw = e.target.value.trim();
+    const v = Number(raw);
+    if (raw !== '' && !Number.isFinite(v)) return;
+    set(state.params, Number.isFinite(v) ? v : 0, raw);
+    scheduleRender();
+  });
+}
+document.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => {
+  state.presetKey = b.dataset.preset; state.params = clone(PRESETS[state.presetKey]);
+  document.querySelectorAll('[data-preset]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  fillInputs(); render();
+}));
+document.querySelectorAll('[data-profile]').forEach((b) => b.addEventListener('click', () => {
+  state.profileKey = b.dataset.profile;
+  document.querySelectorAll('[data-profile]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  render();
+}));
+
+let raf = 0;
+function scheduleRender() { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); }
+
+function el(tag, attrs = {}, text) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+function tile(label, value, sub, status) {
+  const t = el('div', { class: 'tile' });
+  t.append(el('div', { class: 'label' }, label), el('div', { class: 'value' }, value));
+  if (status) t.append(el('span', { class: 'pill ' + status[0] }, status[1]));
+  if (sub) t.append(el('div', { class: 'sub' }, sub));
+  return t;
+}
+
+const avg7 = (arr, i, f) => { const a = Math.max(0, i - 6); let s = 0; for (let k = a; k <= i; k++) s += f(arr[k]); return s / (i - a + 1); };
+
+function render() {
+  const p = state.params;
+  const prof = PROFILES[state.profileKey];
+  document.getElementById('profile-note').textContent = prof.note;
+  const inv = invariants(p);
+  const sims = Object.fromEntries(Object.keys(PROFILES).map((k) => [k, simulate(p, PROFILES[k])]));
+  const sim = sims[state.profileKey];
+
+  // Tiles
+  const tiles = document.getElementById('tiles'); tiles.replaceChildren();
+  const f = inv.returnRate;
+  tiles.append(tile('Recycler un pack entier rend', fmt(f * 100) + ' %', fmt(inv.packRecycle) + ' Spools pour ' + fmt(p.packPrice) + ' payés',
+    f >= 1 ? ['critical', 'Boucle infinie'] : f > 0.6 ? ['warning', 'Trop généreux'] : ['good', 'Perte nette']));
+  tiles.append(tile('Routine du jour', fmt(inv.routinePacks, 2) + ' pack', fmt(inv.routine) + ' Spools : 3 quêtes, bonus, connexion',
+    Math.abs(inv.routinePacks - 1) < 0.005 ? ['good', 'Pile 1 pack'] : inv.routinePacks < 1 ? ['warning', 'Moins d\'un pack'] : ['warning', 'Plus d\'un pack']));
+  const loops = Object.entries(sims).map(([k, s]) => [k, s.series.find((x) => x.loop)]).filter(([, x]) => x);
+  const loopSub = loops.length ? loops.map(([k, x]) => PROFILES[k].label + ' dès J' + x.day).join(' · ') : 'Aucun profil ne s\'emballe sur 365 jours';
+  tiles.append(tile('Achats qui s\'emballent', loops.length ? 'OUI' : 'NON', loopSub, loops.length ? ['critical', 'Boucle'] : ['good', 'Stable']));
+  const last = sim.series[sim.series.length - 1];
+  const dupLate = last.dupRate;
+  tiles.append(tile('Prix net d\'un pack à J365', fmt(p.packPrice * Math.max(0, 1 - f * dupLate)), 'Joueur ' + prof.label.toLowerCase() + ' : ' + fmt(dupLate * 100) + ' % de doublons', null));
+
+  // Per-pack table
+  const t1 = document.getElementById('per-pack-table'); t1.replaceChildren();
+  const h = el('tr');
+  ['Rareté', 'Pour 1 pack', 'Spools par copie', 'Part de ce que rend un pack'].forEach((x) => h.append(el('th', { scope: 'col' }, x)));
+  const tb = el('tbody');
+  for (const r of RARITIES) {
+    const n = inv.perPack[r];
+    const txt = !Number.isFinite(n) ? '—' : n >= 1 ? fmt(n, n % 1 ? 1 : 0) + ' copies' : '1 = ' + fmt(1 / n, (1 / n) % 1 ? 1 : 0) + ' packs';
+    const row = el('tr');
+    row.append(el('th', { scope: 'row' }, RNAME[r]), el('td', { class: 'big' }, txt), el('td', {}, fmt(p.recycle[r])),
+      el('td', {}, fmt(inv.shareByRarity[r] / Math.max(1e-9, inv.packRecycle) * 100) + ' %'));
+    tb.append(row);
+  }
+  const th = el('thead'); th.append(h); t1.append(th, tb);
+
+  // Charts
+  const S = sim.series;
+  const xs = S.map((d) => d.day);
+  document.getElementById('sim-caption').textContent = 'Joueur ' + prof.label.toLowerCase() + ' (' + prof.note + '), moyenne glissante sur 7 jours.' + (sim.loop ? ' Les achats sont coupés à 200 packs par jour : au-delà, la simulation n\'a plus de sens.' : '');
+  lineChart(document.getElementById('chart-packs'), {
+    title: 'Packs ouverts par jour', xs,
+    series: [
+      { name: 'Gratuits (recharges, bonus)', color: 'var(--s1)', values: S.map((d, i) => avg7(S, i, (x) => x.freePacks + x.bonusPacks)) },
+      { name: 'Achetés en Spools', color: 'var(--s2)', values: S.map((d, i) => avg7(S, i, (x) => x.boughtPacks)) },
+    ], digits: 1,
+  });
+  lineChart(document.getElementById('chart-spools'), {
+    title: 'Spools gagnés par jour', xs,
+    series: [
+      { name: 'Routine (quêtes, connexion, lectures)', color: 'var(--s1)', values: S.map((d, i) => avg7(S, i, (x) => x.income.quests + x.income.login + x.income.watch)) },
+      { name: 'Hebdo, échanges, succès', color: 'var(--s2)', values: S.map((d, i) => avg7(S, i, (x) => x.income.weekly + x.income.trades + x.income.achievements)) },
+      { name: 'Recyclage des doublons', color: 'var(--s3)', values: S.map((d, i) => avg7(S, i, (x) => x.income.recycle)) },
+    ], digits: 0,
+  });
+  lineChart(document.getElementById('chart-collection'), {
+    title: 'Collection possédée', xs, unit: ' %', max: 100,
+    series: [
+      { name: 'Tout le catalogue', color: 'var(--s1)', values: S.map((d) => d.completion * 100) },
+      { name: 'Legendary', color: 'var(--s2)', values: S.map((d) => d.completionByRarity.legendary * 100) },
+    ], digits: 1,
+  });
+
+  // Sim table
+  const t2 = document.getElementById('sim-table'); t2.replaceChildren();
+  const head = el('tr');
+  ['Jour', 'Packs/jour', 'dont achetés', 'Spools/jour', 'dont recyclage', 'Crafts (cumul)', 'Stock', 'Collection'].forEach((x, i) => head.append(el('th', { scope: 'col' }, x)));
+  const body = el('tbody');
+  for (const d of [7, 30, 90, 180, 365]) {
+    const i = d - 1; const s = S[i];
+    const crafts = S.slice(0, d).filter((x) => x.crafted).length;
+    const row = el('tr');
+    row.append(el('th', { scope: 'row' }, 'J' + d), el('td', {}, fmt(avg7(S, i, (x) => x.packs), 1)), el('td', {}, fmt(avg7(S, i, (x) => x.boughtPacks), 1)),
+      el('td', {}, fmt(avg7(S, i, (x) => x.incomeTotal))), el('td', {}, fmt(avg7(S, i, (x) => x.income.recycle))), el('td', {}, fmt(crafts)),
+      el('td', {}, fmt(s.stock)), el('td', {}, fmt(s.completion * 100, 1) + ' %'));
+    body.append(row);
+  }
+  const thead = el('thead'); thead.append(head); t2.append(thead, body);
+
+  // Craft table
+  const t3 = document.getElementById('craft-table'); t3.replaceChildren();
+  const ch = el('tr'); ['Rareté', 'Prix', '× recyclage', 'Jours de routine', 'Packs', '1 carte de la rareté tous les'].forEach((x) => ch.append(el('th', { scope: 'col' }, x)));
+  const cb = el('tbody');
+  const { cards } = packContents();
+  for (const r of ['rare', 'epic', 'legendary']) {
+    const c = inv.craft[r];
+    const row = el('tr');
+    row.append(el('th', { scope: 'row' }, RNAME[r]), el('td', { class: 'big' }, fmt(c.cost)), el('td', {}, fmt(c.overRecycle, 1)),
+      el('td', {}, fmt(c.routineDays, 1)), el('td', {}, fmt(c.packs, 1)), el('td', {}, fmt(1 / cards[r], 1) + ' packs'));
+    cb.append(row);
+  }
+  const chd = el('thead'); chd.append(ch); t3.append(chd, cb);
+}
+
+// Line chart with crosshair tooltip. Text uses theme tokens; marks carry series colors.
+const NS = 'http://www.w3.org/2000/svg';
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const e = Math.pow(10, Math.floor(Math.log10(v / 4)));
+  const steps = [1, 2, 2.5, 5, 10];
+  for (const s of steps) if (v / (s * e) <= 4) return { step: s * e, max: Math.ceil(v / (s * e)) * s * e };
+  return { step: 10 * e, max: Math.ceil(v / (10 * e)) * 10 * e };
+}
+function lineChart(box, opt) {
+  box._opt = opt;
+  drawChart(box);
+  if (!box._ro) { box._ro = new ResizeObserver(() => drawChart(box)); box._ro.observe(box); }
+}
+function drawChart(box) {
+  const opt = box._opt; if (!opt) return;
+  box.replaceChildren();
+  const head = el('div', { class: 'chart-head' });
+  head.append(el('h3', {}, opt.title));
+  const leg = el('div', { class: 'legend' });
+  for (const s of opt.series) { const sp = el('span'); const i = el('i'); i.style.background = s.color; sp.append(i, document.createTextNode(s.name)); leg.append(sp); }
+  head.append(leg); box.append(head);
+
+  const W = Math.max(280, box.clientWidth - 28), H = 220, L = 46, R = 14, T = 10, B = 24;
+  const n = opt.xs.length;
+  const vmax = opt.max ?? Math.max(1e-9, ...opt.series.flatMap((s) => s.values));
+  const nm = opt.max ? { step: opt.max / 4, max: opt.max } : niceMax(vmax);
+  const x = (i) => L + (i / (n - 1)) * (W - L - R);
+  const y = (v) => T + (1 - v / nm.max) * (H - T - B);
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', opt.title + ' sur 365 jours ; valeurs dans le tableau sous les graphiques.');
+  const add = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); parent.append(e); return e; };
+  for (let v = 0; v <= nm.max + 1e-9; v += nm.step) {
+    add('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: v === 0 ? '#3a3d44' : 'var(--grid)', 'stroke-width': 1 });
+    const t = add('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }); t.textContent = fmt(v, nm.step < 1 ? 1 : 0) + (opt.unit || '');
+  }
+  for (const d of [1, 30, 90, 180, 270, 365]) {
+    const t = add('text', { x: x(d - 1), y: H - 6, 'text-anchor': d === 1 ? 'start' : d === 365 ? 'end' : 'middle' }); t.textContent = 'J' + d;
+  }
+  for (const s of opt.series) {
+    let dpath = '';
+    s.values.forEach((v, i) => { dpath += (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(Math.min(v, nm.max)).toFixed(1); });
+    add('path', { d: dpath, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+    const lv = s.values[n - 1];
+    add('circle', { cx: x(n - 1), cy: y(Math.min(lv, nm.max)), r: 4, fill: s.color, stroke: 'var(--panel)', 'stroke-width': 2 });
+  }
+  const cross = add('line', { y1: T, y2: H - B, stroke: 'var(--dim)', 'stroke-width': 1, visibility: 'hidden' });
+  const dots = opt.series.map((s) => add('circle', { r: 4, fill: s.color, stroke: 'var(--panel)', 'stroke-width': 2, visibility: 'hidden' }));
+  const hit = add('rect', { x: L, y: T, width: W - L - R, height: H - T - B, fill: 'transparent', tabindex: 0 });
+  box.append(svg);
+  const tip = el('div', { class: 'tip', hidden: '' }); box.append(tip);
+  const show = (i) => {
+    i = Math.max(0, Math.min(n - 1, i));
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+    dots.forEach((d, k) => { d.setAttribute('cx', x(i)); d.setAttribute('cy', y(Math.min(opt.series[k].values[i], nm.max))); d.setAttribute('visibility', 'visible'); });
+    tip.replaceChildren(el('div', { class: 'day' }, 'Jour ' + opt.xs[i]));
+    for (const s of opt.series) {
+      const row = el('div', { class: 'row' }); const key = el('i'); key.style.background = s.color;
+      row.append(key, el('span', {}, s.name), el('b', {}, fmt(s.values[i], opt.digits ?? 0) + (opt.unit || '')));
+      tip.append(row);
+    }
+    tip.hidden = false;
+    const px = (x(i) / W) * svg.getBoundingClientRect().width + 14;
+    const left = px + tip.offsetWidth + 20 > box.clientWidth ? px - tip.offsetWidth - 20 : px + 8;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = '48px';
+  };
+  const hide = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); dots.forEach((d) => d.setAttribute('visibility', 'hidden')); };
+  hit.addEventListener('pointermove', (e) => { const r = svg.getBoundingClientRect(); const sx = ((e.clientX - r.left) / r.width) * W; show(Math.round(((sx - L) / (W - L - R)) * (n - 1))); });
+  hit.addEventListener('pointerleave', hide);
+  let focusIdx = n - 1;
+  hit.addEventListener('focus', () => show(focusIdx));
+  hit.addEventListener('blur', hide);
+  hit.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); focusIdx = Math.max(0, Math.min(n - 1, focusIdx + (e.key === 'ArrowRight' ? 7 : -7))); show(focusIdx); }
+  });
+}
+
+fillInputs();
+render();
+</script>

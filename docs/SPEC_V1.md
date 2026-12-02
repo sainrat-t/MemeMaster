@@ -1,340 +1,387 @@
-# SPEC V1 — MemeMasters (Nom provisoire)
+# SPEC V1 — Fantasy Box-Office (ex-MemeMasters)
 
-> **Statut :** Cahier des charges de référence V1 (issu des ateliers de conception Étapes 1 à 5).  
-> **Dernière mise à jour :** Novembre 2026  
-> **Documents liés :**
-> - `docs/docs_01_vision_et_concept.md`
-> - `docs/docs_02_architecture_youtube_et_sourcing.md`
-> - `docs/docs_03_retour_poc_et_contraintes_ux.md`
+> **Statut :** cahier des charges de la V1, refondu le 2 décembre 2026 pour le pivot cinéma. Il dit **ce que la V1 doit faire** : périmètre, fonctionnalités, écrans, critères d'acceptation, besoins techniques.
+> **Règles et barèmes :** ils vivent dans le [manifeste](./MANIFESTE_GAME_DESIGN.md), qui fait référence. Cette spec y renvoie par numéro de section (`M§9.3`) au lieu de recopier les chiffres : une seule source à régler pendant les playtests.
+> **Partage des rôles :** les §1 à §4 et §7 sont tenus par le game design (Claude Code). **Le §5 liste des besoins ; l'architecture, la stack et le schéma sont tranchés par Antigravity.**
+> **Version précédente (YouTube Shorts) :** [`archive/SPEC_V1_shorts_2026-11-30.md`](./archive/SPEC_V1_shorts_2026-11-30.md).
 
----
-
-## 1. Vision, Identité & Périmètre V1
-
-### 1.1 Positionnement Produit
-* **Nom de travail :** **MemeMasters** *(note éditoriale : à reconfirmer après la Phase 0 pour vérifier la cohérence entre le terme "Meme" et la ligne éditoriale Pop-Culture large)*.
-* **Plateforme & Stratégie de distribution (API-First) :** **Application Web Mobile-First (PWA installable)** en V1 pour maximiser la viralité sans friction (accès instantané par lien) et éviter les risques de review App Store sur les embeds YouTube, tout en concevant l'API back-end dès le J1 comme **mobile-ready** pour permettre un client iOS/Android (Capacitor ou React Native) en V2 sans réécrire le serveur.
-* **Marché & Langue :** **100 % Anglais / Global** dès la V1.
-* **Format source strict :** **100 % YouTube Shorts verticaux (`9:16`)** embarqués officiellement (zéro téléchargement/réhébergement, 100 % gratuit en V1).
-* **Ligne éditoriale :** **Pop-Culture & Curiosité large** (humour, mèmes, sport, cinéma, musique, sciences/fun facts, gaming, animaux, prouesses IRL, culture Internet).
-* **Règle d'or de curation :** **Créateurs et Shorts originaux uniquement.** Exclusion stricte des compilations de mèmes/Shorts et des chaînes de repost/agrégateurs.
-* **Volume cible au lancement :** Catalogue massif (**3 000 à 10 000+ cartes**) alimenté par un pipeline automatisé avec **première curation supervisée** par le fondateur.
-* **Modération :** Guidelines anti-contenu trop clivant (politique, haine, NSFW, dramas) à affiner pendant la Phase 0.
-
-### 1.2 Découpage en 3 Briques Indépendantes
-Le projet est volontairement découpé en **3 modules découplés** pour permettre d'avancer par priorité (Curation & Back-end d'abord, Front minimaliste POC ensuite, DA & polish en dernier) :
-1. **Brique 1 — Pipeline de Curation & Maintenance (`pipeline/`) :** Aspiration de Shorts, vérification `9:16`, filtrage anti-compilation, Jury IA, interface/CLI de supervision, rafraîchissement hebdomadaire des stats et détection `Lost Media`.
-2. **Brique 2 — Back-end & Game Engine (`backend/`) :** Base PostgreSQL auto-hébergée, authentification maison (Invité + OAuth2), moteur de tirage probabiliste, inventaire, économie, quêtes, échanges 1v1, crowdsourcing, parrainage et génération de vitrine partageable.
-3. **Brique 3 — Front-end (`web/`) :** Front web mobile-first **ultra-minimaliste (POC)** en Phase 0/V1 pour valider le ressenti d'ouverture de boosters et la collection. La **Direction Artistique complète** fera l'objet d'une session dédiée dans un second temps.
-
-### 1.3 Hors Périmètre V1 (Reporté V2+)
-* Modes de **Duel / PvP** et stats de combat (`ATK`/`DEF`).
-* **Classements (Leaderboards)** — arriveront avec le PvP.
-* **Bourse d'échanges publique (Marketplace / Wishlist matching)** — V1 limitée au 1v1 par lien/code.
-* Plateformes TikTok / Instagram Reels.
-* Monétisation payante (le schéma de séries limitées numérotées anticipe toutefois de futures opérations sponsorisées).
+Statuts repris du manifeste : ✅ acté · 🧪 valeurs à régler en playtest · 📝 proposition · ♻️ hérité de la version Shorts.
 
 ---
 
-## 2. Taxonomie, Raretés & Variantes de Cartes
+## 1. Vision et périmètre V1
 
-### 2.1 Thèmes / Types (façon MTG / Pokémon)
-Chaque Short validé est classé dans **1 Thème principal** qui définit son style visuel de carte (code couleur en V1, habillage avancé en phase DA) et permet la création de boosters thématiques :
+### 1.1 Le produit
 
-| Code Thème | Nom affiché | Couleur provisoire | Exemples de contenu |
-| :--- | :--- | :--- | :--- |
-| `humor` | Humor & Memes | Jaune / Or | Sketchs originaux, absurde, punchlines, parodies |
-| `gaming` | Gaming | Violet | Clips gameplay, speedruns, réactions, easter eggs |
-| `sports` | Sports | Rouge | Actions spectaculaires, trickshots, moments cultes |
-| `science` | Science & Tech | Bleu Cyan | Expériences, vulgarisation, espace, ingénierie |
-| `animals` | Animals | Vert | Animaux drôles, faune sauvage insolite |
-| `arts` | Music & Cinema | Magenta / Rose | Performances musicales, VFX, coulisses cinéma |
-| `skills` | Skills & IRL | Orange | Cuisine, art, parkour, prouesses, défis originaux |
-| `culture` | Web & Facts | Bleu Nuit / Indigo | Histoire insolite, trivia, culture Internet |
+> **Chaque semaine, compose l'affiche de 5 cassettes qui fera le plus gros box-office.**
 
-### 2.2 Métadonnées & Stats Brutes
-Pas d'`ATK`/`DEF` en V1. Chaque carte expose directement ses métriques YouTube synchronisées :
-* `view_count`, `like_count`, `comment_count`
-* `engagement_rate` (`likes / views`)
-* `published_at`, `duration_seconds`
-* `channel_title`, `channel_id` (crédit visible du créateur + lien officiel YouTube)
+Chaque cassette est un **film à l'affiche en France**. On les tire dans des boosters, on les collectionne dans le Caddy, on les échange. Le mardi à 17h, on verrouille 5 films ; le mercredi suivant à 15h, les vraies séances et le vrai Top 20 France donnent le score : **jetons × multi**, façon *Balatro*. Un film vaut par ce qu'il apporte à l'affiche, pas seulement par ses propres chiffres (M§0).
 
-*(Ces métadonnées brutes serviront directement de fondation aux futurs modes de duel en V2.)*
+| Sujet | V1 |
+|---|---|
+| Plateforme | Web mobile-first installable (PWA). API pensée pour un futur client natif ♻️ |
+| Marché | France : films en salle en France, semaine cinéma du mercredi au mardi |
+| Langue | À trancher (M§20, P2). Les libellés de statut sont écrits en français dans cette spec |
+| Contenu | Environ 200 films jouables, environ 20 entrées et 20 sorties par semaine (M§2.1) ✅ |
+| Vidéo | Bande-annonce officielle YouTube en embed, 16:9. Aucune vidéo hébergée |
+| Prix | 100 % gratuit. Aucune vente contre de l'argent réel (M§19) ♻️ |
 
-### 2.3 Raretés & Évolution Dynamique
-6 niveaux de rareté basés sur des **seuils fixes de vues**, qui seront **calibrés scientifiquement en Phase 0** sur un échantillon réel de 3 000 à 5 000 Shorts originaux :
+### 1.2 Les trois boucles
 
-| Niveau | Code | Seuils provisoires *(à calibrer en Phase 0)* |
-| :--- | :--- | :--- |
-| 1 | `common` | `< 500k` vues |
-| 2 | `uncommon` | `500k – 2M` vues |
-| 3 | `rare` | `2M – 8M` vues |
-| 4 | `super_rare` | `8M – 25M` vues |
-| 5 | `ultra_rare` | `25M – 75M` vues |
-| 6 | `legendary` | `>= 75M` vues |
+| Boucle | Rythme | Ce que fait le joueur |
+|---|---|---|
+| Quotidienne | Chaque jour | Ouvrir ses boosters gratuits, faire la routine (quêtes), recycler, échanger |
+| **Hebdomadaire** | **Lock mardi 17h00 → Tape Report mercredi 15h00** | Composer et verrouiller son affiche, découvrir celles des amis au lock, recevoir son score |
+| Saison | 8 semaines | Jouer la saison de son Ciné-Club |
 
-**Règles d'évolution dynamique (Anti-inflation) :**
-1. **Évolution uniquement à la hausse :** Lors du rafraîchissement hebdomadaire des vues, si un Short franchit un palier supérieur, sa rareté dans le catalogue **et** celle des exemplaires déjà possédés par les joueurs évoluent vers le haut. Une carte ne rétrograde jamais.
-2. **Tag collector `Early Pull` :** Toute carte possédée dont la rareté actuelle est supérieure à sa `rarity_at_pull` reçoit le marqueur collector **`Early Pull`** (ex. *"Pulled as Common → Now Ultra Rare"*).
-3. **Garde-fou d'ingestion (anti-inflation) :** Pour éviter que des centaines de vidéos fraîchement publiées ne deviennent des Légendaires gratuites en 48h, **90 % du catalogue ingéré** doit avoir au moins **14 jours d'ancienneté** (vues majoritairement stabilisées), avec une poche contrôlée de **5 à 10 % de Shorts récents ("Rising")** pour préserver le plaisir de l'investissement précoce.
+### 1.3 Les trois briques
 
-### 2.4 Variantes Collector
-1. **Variantes Holographiques (débloquées à partir de `rare` uniquement) :**
-   Les cartes `common` et `uncommon` ne peuvent pas être Holo. À partir de `rare`, chaque tirage effectue un second lancer pour une finition Holo hiérarchisée :
-   * `none` (Standard) : **85 %**
-   * `holo_foil` (Foil classique) : **10 %**
-   * `holo_prismatic` (Prismatique / Arc-en-ciel) : **4 %**
-   * `holo_gold` (Secret Gold / Glitch Holo) : **1 %**
-2. **Séries Spéciales Numérotées (`special_editions`) :**
-   * Gérées **manuellement en back-office** (événements communautaires, drops limités, futures campagnes sponsorisées avec des créateurs ou marques).
-   * Chaque exemplaire tiré dans une série active reçoit un numéro séquentiel atomique (`serial_number`, ex. `#1 / 500` à `#500 / 500`).
-3. **Statut `Lost Media` (Link Rot valorisé) :**
-   * Si le cron hebdomadaire détecte qu'un Short est supprimé ou passé en privé sur YouTube :
-     * Il est immédiatement marqué `status = 'lost_media'` et **retiré des futurs tirages**.
-     * Les joueurs qui le possèdent déjà **conservent la carte** (avec un badge/visuel `Lost Media / Archive` + métadonnées figées) **OU** peuvent choisir de la recycler contre un **bonus de monnaie supérieur (`x2.5` à `x3`)** par rapport à une vidéo encore en ligne.
+1. **Données films** (remplace le pipeline de curation des Shorts) : entrée des films dans le pool, traits de jeu, rareté, relevé des séances, Top 20, archivage.
+2. **Moteur de jeu** : tirage, inventaire, affiche, lock, calcul du score, Tape Report, classements, Ciné-Clubs, échanges, économie, quêtes.
+3. **Front** : l'app existante (`app/`), avec sa DA vidéoclub et ses cassettes 3D, adaptée au film.
+
+### 1.4 Dans la V1, hors de la V1
+
+| Dans la V1 | Hors de la V1 |
+|---|---|
+| Boosters, reveal, Caddy, fiche film avec bande-annonce | **Location** d'un film qu'on ne possède pas (M§8) ✅ |
+| Cases et stickers de jeu, tampons | Classement global permanent (M§11.1) ✅ |
+| **Affiche, lock, score jetons × multi, Tape Report** | Poules de 20 avec montées et descentes (M§11.5) ✅ |
+| Box-Office Hebdo en percentiles, Hall of Fame | Boosters thématiques par genre ou origine (M§6.4), sauf s'ils sont conçus à temps |
+| Ciné-Clubs | Battle pass (M§18, en attente) |
+| Échanges 1v1, craft, recyclage | Marketplace publique, appli native, autres pays |
+| Onboarding, quêtes du jour, succès | Toute vente contre de l'argent réel |
+| Vitrine publique, parrainage | |
+
+**Supprimé avec le pivot** : soumission de Shorts par les joueurs, votes et suggestions du club, jury IA, Lost Media, archétypes et leurs 9 caddies.
 
 ---
 
-## 3. Core Loop, Algorithme de Tirage & Économie
+## 2. Les cartes
 
-### 3.1 Rythme des Boosters & Tutoriel
-* **Taille d'un booster :** **5 cartes**.
-* **Recharge continue (gratuit) :** **1 booster rechargé toutes les 4 heures** (paramétrable), avec un **plafond de stockage de 3 boosters** simultanés (évite de pénaliser le joueur pendant son sommeil).
-* **Tutoriel J0 généreux :** À la première arrivée (même en mode Invité), le joueur reçoit **5 boosters offerts** au fil d'un onboarding rapide (ouverture du 1er booster → découverte de la collection → recyclage d'un doublon → ouverture bonus) afin de ressentir immédiatement la boucle et l'envie de continuer.
-* **Types de boosters :**
-  * **Booster Global :** Gratuit via recharge, ou achetable en monnaie in-game.
-  * **Boosters Thématiques (par Thème MTG/Pokémon) :** Achetables en monnaie in-game (légèrement plus chers que le Global, ex. `+25 %`) pour cibler une complétion de thème.
+### 2.1 Une carte, c'est un exemplaire
 
-### 3.2 Algorithme Détaillé de Tirage d'un Booster (Côté Serveur)
+Une carte est **l'exemplaire d'un film**. Deux exemplaires du même film peuvent valoir très différemment en jeu.
 
-> **Principe fondamental anti-inflation :** Le tirage **découple totalement** la distribution réelle du catalogue en base de la probabilité d'obtention. Le serveur tire **d'abord le type de pack**, puis **la rareté de chaque slot**, puis **une carte au hasard dans le bucket correspondant**. Même si le catalogue contient 400 Légendaires, les joueurs ne finiront jamais "full Légendaires".
+| Couche | Appartient à | Effet de jeu | Change au cours de la vie de l'exemplaire |
+|---|---|---|---|
+| Film (traits, statut) | Le film | Jetons (séances, Top 20) et traits lus par les synergies | Le statut change ; **les traits sont figés à l'injection** (M§2.3) |
+| Rareté | Le film | **Aucun** : fréquence au drop, ordre du reveal, recyclage, échanges | Ne fait que monter (M§3.3) |
+| Case | L'exemplaire | Multi selon son palier (M§4.2) | Jamais |
+| Stickers (0 à 3) | L'exemplaire | Multi, conditions ou traits ajoutés (M§5) | Jamais ; perdus au recyclage |
+| Tampons | L'exemplaire | **Aucun** (M§5.4) | S'ajoutent (`UPGRADED`, `DERNIÈRE SÉANCE`) |
 
-#### Étape A — Détection du God Pack
-À chaque ouverture de booster, le serveur effectue un tirage `roll_pack ∈ [0, 1[` :
-* **Probabilité God Pack :** **`0.15 %`** (~1 booster sur 667, paramétrable).
-* **Si Standard (`99.85 %`) :** 5 tirages indépendants sur la **Table Standard** (aucune garantie de `Rare+` par booster).
-* **Si God Pack (`0.15 %`) :** Les 5 cartes sont tirées sur la **Table God Pack** (minimum `Rare`, jusqu'à `Legendary`, avec chances Holo doublées).
+Une carte suit son exemplaire à l'échange : case, stickers, tampons et rareté au tirage compris.
 
-#### Étape B — Tables de Probabilités par Carte (Configurables en DB)
+### 2.2 Le film
 
-| Rareté | Booster Standard (par carte) | God Pack (par carte) | Fréquence moyenne (Standard) |
-| :--- | :---: | :---: | :--- |
-| `common` | **58.0 %** | 0 % | ~2.90 cartes / booster |
-| `uncommon` | **26.0 %** | 0 % | ~1.30 cartes / booster |
-| `rare` | **10.5 %** | **45.0 %** | ~1 tous les 2 boosters |
-| `super_rare` | **3.8 %** | **30.0 %** | ~1 tous les 5 boosters |
-| `ultra_rare` | **1.3 %** | **18.0 %** | ~1 tous les 15 boosters |
-| `legendary` | **0.4 %** | **7.0 %** | ~1 tous les 50 boosters |
+**Ce qu'une carte affiche** (mise en page validée le 02/12 : affiche sur l'autocollant au dos de l'étui ; brief [`design/cassette-affiche/PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md`](../design/cassette-affiche/PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md)) :
+- titre, affiche (2:3), réalisation, durée, année, bande-annonce ;
+- **traits de jeu** : pays (un seul), 2 genres, 3 premiers rôles, réalisation, durée, combinaison de sortie, semaine d'exploitation (M§2.3) ; visa et langue originale, affichés sans effet de jeu ;
+- le nombre de copies possédées (×N), du reveal au Caddy ;
+- chiffres de la semaine écoulée (séances, rang Top 20), publiés au Tape Report ;
+- une fois `ARCHIVED` : chiffres de carrière (meilleur rang, séances totales, semaines à l'affiche).
 
-*(Avec cette table standard, la probabilité qu'un booster de 5 cartes ne contienne **aucune** `Rare+` est `(0.84)^5 ≈ 41.8 %`, ce qui crée une vraie tension à l'ouverture et rend chaque `Rare+`, Holo ou God Pack mémorable.)*
+**Statuts** (M§2.2) :
 
-#### Étape C — Sélection de la Carte & Règles Anti-Doublon Intra-Booster
-1. Pour chacun des 5 slots, le serveur pioche aléatoirement un Short actif (`status = 'active'`) correspondant au `rarity` tiré (et au `theme` s'il s'agit d'un Booster Thématique).
-2. **Zéro doublon au sein d'un même booster :** Les 5 cartes d'un même pack doivent avoir des `short_id` distincts.
-3. **Tirage Holo :** Si `rarity >= rare`, le serveur tire le `holo_variant` selon la table 2.4 (chances de variante Holo multipliées par `2x` en God Pack : 70 % Standard, 20 % Foil, 8 % Prismatic, 2 % Gold).
-4. **Série Limitée :** Si le Short tiré appartient à une série spéciale active dont `minted_count < max_supply`, attribution atomique du prochain `serial_number`.
+| Statut | Droppable | Alignable | Critère d'acceptation |
+|---|---|---|---|
+| `EN SALLE MERCREDI PROCHAIN` | Oui, via le slot nouveauté | Oui, pour sa semaine de sortie | Visible sur la cassette, en reveal et dans le Caddy |
+| `EN SALLE` | Oui | Oui | |
+| `SORTIE REPORTÉE` | Non | Ne marque rien cette semaine | Alerte dans l'affiche avant le lock s'il est aligné |
+| `ARCHIVED` | Non | Non | Garde toutes ses données et sa jaquette. Échangeable, recyclable au barème normal (M§14) |
 
-### 3.3 Gestion des Doublons & Économie (`Shards`)
-* Les doublons sont **conservés par défaut** dans l'inventaire du joueur (utilisables pour les échanges 1v1).
-* Le joueur peut **recycler volontairement** n'importe quel exemplaire (doublon ou non, avec confirmation si dernier exemplaire) contre la monnaie virtuelle **`Shards`**.
+### 2.3 La rareté
 
-**Barème indicatif de recyclage (paramétrable) :**
+- 7 niveaux, de Common à Iconic, couleurs de coque inchangées ♻️.
+- **Elle mesure l'attente, pas le résultat**, et ne compte jamais dans le score. Attribuée **automatiquement à l'injection**, par quota sur chaque vague de sorties, à partir d'un signal public mesurable (M§3.2) 📝. Aucun jugement humain film par film.
+- **Montée** au Tape Report selon le rang Top 20 atteint (M§3.3) 📝. Une carte ne rétrograde jamais. Chaque exemplaire tiré avant la montée reçoit le tampon `UPGRADED — was X`.
+- Une montée **annule les offres d'échange ouvertes** qui contiennent le film, et prévient les deux joueurs.
 
-| Rareté | Recyclage Standard | Bonus `Lost Media` (`x2.5`) | Multiplicateurs Holo |
-| :--- | :---: | :---: | :--- |
-| `common` | `10` Shards | `25` Shards | — |
-| `uncommon` | `25` Shards | `65` Shards | — |
-| `rare` | `60` Shards | `150` Shards | `Foil`: `x1.5` |
-| `super_rare` | `150` Shards | `375` Shards | `Prismatic`: `x2.5` |
-| `ultra_rare` | `400` Shards | `1 000` Shards | `Gold`: `x5.0` |
-| `legendary` | `1 000` Shards | `2 500` Shards | *(cumulable avec Lost Media)* |
+### 2.4 Les cases
 
-**Coût indicatif des boosters en boutique (Shards) :**
-* **Booster Global :** `250` Shards (~25 Communes ou ~4 Rares recyclées).
-* **Booster Thématique :** `320` Shards.
+- Tirées **sur chaque carte, indépendamment de la rareté** ✅.
+- **Le multi et le multiplicateur de recyclage appartiennent au palier**, la case n'est qu'un visuel rangé dans un palier (M§4.2) 🧪.
+- **Exigence produit** : ajouter une case (événement, saison, partenariat) doit se faire **par configuration, sans livrer de code** : elle entre dans un palier existant et prend sur son budget de drop. Aucun palier au-dessus de 4 (M§4.3).
 
-### 3.4 Progression Solo (Boucle Complétionniste)
-* **Score de Collection :** Somme pondérée des cartes **uniques** possédées (+ bonus Holo / `Early Pull` / `Lost Media`).
-* **Complétion par Thème & par Créateur :** Barres de progression (ex. *"Science & Tech : 42 / 380"*, *"Creator Fan : 8 / 12 Shorts de @Veritasium"*) débloquant des badges de profil et des Shards.
-* **Quêtes Quotidiennes & Hebdomadaires :** 3 quêtes simples par jour (ex. *"Ouvrir 2 boosters"*, *"Tirer 1 carte Gaming"*, *"Recycler 2 doublons"*, *"Soumettre 1 Short"*) récompensées en Shards ou en Booster gratuit.
-* **Succès (Achievements) :** Paliers durables (*Premier God Pack*, *Première Légendaire*, *Premier Early Pull*, *Découvreur validé*, *Premier échange réussi*, etc.).
+### 2.5 Les stickers
+
+- **21 stickers de jeu** : Acquis, Paris, Surcharges, Jokers (M§5.2, catalogue au M§5.3). Planche validée le 02/12, brief : [`design/stickers/PROMPT_ANTIGRAVITY_STICKERS_JEU.md`](../design/stickers/PROMPT_ANTIGRAVITY_STICKERS_JEU.md).
+- Tirés **indépendamment sur chaque carte**, densité totale 10 % ; 3 au maximum par case, sans doublon (M§5.1).
+- Un sticker agit sur **l'affiche entière** ; sa condition se vérifie **sur son propre film**, au Tape Report.
+- **Exigence produit — la règle s'affiche dans l'app, jamais sur le visuel** : chaque sticker a une ligne de règle courte et chiffrée, visible au reveal, dans la fiche et dans l'affiche. Changer une valeur ne touche pas aux assets 3D.
+- **Stickers paramétriques** (`marquee_cameo`, `cyanotype_auteur`) : le nom de l'acteur ou du réalisateur est **pioché au tirage et stocké sur l'exemplaire**, puis affiché sur le sticker.
+- **Aucun sticker ni case sur une carte craftée** ✅.
+
+### 2.6 Les tampons
+
+`god_pull`, `UPGRADED — was X`, `No. XXX/NNN`, `DERNIÈRE SÉANCE {date}`, `REPORTÉ` : **aucun effet de jeu**, et ils n'occupent pas les 3 places de stickers (M§5.4) ✅.
 
 ---
 
-## 4. Dimension Sociale, Échanges & Viralité
+## 3. Boucle, tirage et économie
 
-### 4.1 Vitrine de « Dresseur de Mèmes » (Showcase)
-* Chaque joueur dispose d'une page publique `/@username` affichant ses statistiques de collectionneur, ses badges et une **Vitrine de 3 à 6 cartes favorites** choisies dans son inventaire.
-* **Export & Partage natif :** Le back-end génère une image propre (carte de dresseur format `9:16` Story et `16:9` OpenGraph/X/Discord) téléchargeable et partageable nativement sur les réseaux sociaux.
+### 3.1 Les boosters
 
-### 4.2 Échanges Directs 1 contre 1 (`trades`)
-* **Prérequis :** Compte OAuth lié obligatoire (interdit aux comptes Invités).
-* **Flux :**
-  1. Le joueur A sélectionne 1 carte de son inventaire (verrouillée pendant l'offre : `locked_by_trade_id`) et crée un **lien/code d'échange** (valable 24h). Il peut préciser la carte souhaitée ou laisser le joueur B proposer une carte en retour.
-  2. Le joueur B ouvre le lien, sélectionne sa carte de contrepartie (verrouillée) et soumet / confirme.
-  3. Validation finale par A (si offre ouverte) → **transfert atomique SQL** des deux `user_cards`.
-* **Garde-fous anti-alt-farming :**
-  * Échange autorisé **uniquement à rareté égale** (ex. `Rare` contre `Rare`, `Legendary` contre `Legendary`) — empêche de transférer une Légendaire d'un faux compte contre une Commune.
-  * Plafond d'échanges quotidiens (ex. 5 échanges / jour / compte).
+| Règle | Valeur |
+|---|---|
+| Taille | 5 cassettes ✅ |
+| Gratuits | 2 par jour : 1 toutes les 12 h, 2 en stock au maximum 🧪 |
+| Routine | 1 booster payé par la routine du jour (250 Spools) ♻️ |
+| Achat en Spools | 250 Spools, **sans plafond** ✅ |
+| Onboarding | Boosters offerts, en nombre suffisant pour aligner 5 films dès le premier lock (§3.8) |
 
-### 4.3 Crowdsourcing de Shorts (`short_submissions`)
-* **Prérequis :** Compte OAuth lié obligatoire + rate-limit (ex. max 3 soumissions / jour).
-* **Flux :**
-  1. Le joueur colle une URL YouTube Short.
-  2. Vérifications synchrones rapides (format URL, non présent dans le catalogue, pas sur liste noire, `HEAD /shorts/{id}` = 200 OK).
-  3. Mise en file asynchrone vers le **Pipeline de Curation** (API YouTube + Filtres engagement + Jury IA texte).
-  4. Si accepté (automatiquement au-dessus du seuil de confiance, ou après validation rapide dans le back-office) : le Short entre dans le catalogue avec `discovered_by_user_id` (crédit affiché **`Discovered by @Pseudo`**) + récompense de **1 Booster gratuit + 100 Shards** pour le joueur.
+### 3.2 L'algorithme de tirage (côté serveur)
 
-### 4.4 Parrainage (`referrals`)
-* Chaque compte OAuth lié dispose d'un code/lien d'invitation (`/?ref=CODE`).
-* **Anti-abus :** La récompense (**+2 Boosters gratuits** pour le parrain et **+1 Booster** pour le filleul) n'est créditée **qu'après** que le filleul a terminé le tutoriel **et** lié un compte OAuth (Google ou Discord), avec un plafond mensuel de parrainages récompensés (ex. 20 / mois).
+Les taux sont au M§3.4, M§4.2 et M§5.1. L'ordre des étapes, lui, est une exigence :
 
----
+1. **Type de pack** : God Pack ou standard (M§3.4).
+2. **Slot nouveauté** : 1 cassette sur 5 est tirée parmi les films `EN SALLE MERCREDI PROCHAIN` (M§6.2) 📝.
+3. **Rareté** de chaque slot, avec la **pity** (compteurs par joueur, remis à zéro au tirage du niveau). Si aucun film droppable n'existe dans la rareté tirée, on descend d'un niveau.
+4. **Film** dans la rareté, pondéré par la **tête de gondole** : S+1 et S1 ×3, S2–S3 ×2, le reste ×1 (M§6.3) 📝. Seuls les films `EN SALLE MERCREDI PROCHAIN` et `EN SALLE` sont droppables.
+5. **Pas de doublon de film** dans un même booster.
+6. **Case**, tirée indépendamment de la rareté.
+7. **Stickers**, chacun tiré indépendamment, 3 au maximum ; paramètre pioché pour les stickers paramétriques.
+8. Écriture atomique : débit, cartes, journal d'ouverture.
 
-## 5. Architecture Technique (100 % Self-Hosted)
+**Critère d'acceptation** : le tirage est reproductible à partir du journal (graine ou résultat enregistré), pour pouvoir vérifier les taux réels pendant les playtests.
 
-### 5.1 Choix de Stack (Zéro Vendor Lock-In, Zéro Supabase)
-L'ensemble tourne sur **ton infrastructure propre** via Docker Compose, sans aucune dépendance à une plateforme BaaS tierce :
+### 3.3 Le reveal
 
-| Brique | Technologie recommandée | Rôle |
-| :--- | :--- | :--- |
-| **Base de données** | **PostgreSQL 16** (Docker) | Stockage relationnel unique, transactions ACID (`SELECT ... FOR UPDATE`), JSONB pour métadonnées flexibles. |
-| **Back-end (API)** | **Python 3.12 + FastAPI + SQLAlchemy 2 (async) + Alembic** | API REST jeu, Auth maison (Guest + OAuth2), logique atomique de boosters/échanges/quêtes, mini back-office admin. *(Avantage majeur : même langage & mêmes modèles SQLAlchemy que la brique Curation/IA et l'analyse Phase 0.)* |
-| **Pipeline & Worker** | **Python 3.12** (conteneur worker + crons) | Ingestion YouTube API v3, check `HEAD /shorts/{id}`, Jury IA Gemini, cron hebdomadaire `Lost Media` & refresh vues, scripts d'analyse Phase 0 (`pandas`). |
-| **Front-end (POC → V1)** | **React + Vite + TypeScript** | SPA mobile-first minimaliste au début, puis évolution vers le rendu 3D (Three.js / CSS 3D) sans toucher au back-end. |
-| **Infra & Proxy** | **Docker Compose + Caddy (ou Traefik)** | HTTPS automatique, reverse proxy vers `/api` et front statique, stockage local des exports de vitrine. |
+- Une cassette à la fois, **la plus rare en dernier** ♻️. Ordre dans une cassette : film → case → stickers.
+- **Walkout** à partir de Legendary, **et sur la valeur de jeu** : un Common avec une Gold et deux stickers y a droit (M§7) 📝.
+- **Une case ou un sticker affiche tout de suite ce qu'il vaut en jeu** (« +0,4 multi sur toute ton affiche »).
+- **Le reveal signale les liens avec la collection** : même acteur qu'un film possédé, 3e film d'un même genre, etc.
 
-*(Alternative acceptable si tu préfères TypeScript côté API : Node.js + Fastify + Drizzle ORM, tout en gardant Python pour le pipeline data/IA. La stack 100 % Python côté Back + Pipeline est toutefois la plus légère à maintenir en solo.)*
+### 3.4 L'affiche
 
-### 5.2 Structure du Monorepo
-```text
-mememasters/
-├── docs/                  # Spécifications, analyses Phase 0
-├── infra/                 # docker-compose.yml, Caddyfile, scripts backup Postgres
-├── pipeline/              # Brique 1 : Ingestion YouTube, Jury IA, calibration Phase 0, cron Lost Media
-├── backend/               # Brique 2 : API FastAPI, migrations Alembic, logique métier, Auth, admin
-└── web/                   # Brique 3 : Front-end React/Vite (POC minimaliste puis DA complète)
-```
+L'écran central de la V1. C'est un nouvel écran.
 
-### 5.3 Authentification Auto-Hébergée (Mode Invité + OAuth2 — Web & Mobile-Ready)
-* **Compatibilité multi-clients (API-First) :** L'API accepte les deux modes de transport de session dès la V1 :
-  * **Client Web / PWA :** Cookies `HttpOnly; Secure; SameSite=Lax` (JWT d'accès court + refresh token rotatif hashé en DB).
-  * **Futur client Mobile (iOS/Android) :** Header standard `Authorization: Bearer <access_token>` + endpoint `/api/auth/refresh` (stockage sécurisé Keychain/Keystore côté mobile) + support OAuth2 PKCE / deep links.
-* **Arrivée (Mode Invité — zéro friction) :** Le back-end crée un utilisateur `is_guest = true` dès la première visite. Le joueur joue immédiatement le tutoriel et ouvre ses boosters sans inscription.
-* **Upgrade vers compte permanent :** Connexion via **OAuth2 standard (Google & Discord)** gérée nativement par le back-end (`Authlib`).
-  * Si l'utilisateur vient d'une session Invité : son `user_id` existant est promu (`is_guest = false`) et lié au compte OAuth — **zéro perte de collection**.
-  * Débloque immédiatement : Échanges 1v1, Soumission de Shorts, Parrainage et choix du `@username` public.
+| Exigence | Détail |
+|---|---|
+| Composer | 5 films différents, choisis dans sa collection, parmi les films alignables |
+| **Synergies en direct** | Pendant la composition, chaque synergie de M§9.3 s'allume dès qu'elle est remplie, avec ce qui manque pour la suivante (« encore 1 Horreur pour la Quinte »). Les surcharges comptent, 2 au maximum par synergie |
+| Multi affiché | Le multi d'affiche est calculable et affiché avant le lock (traits figés, cases, stickers inconditionnels et surcharges). **Les jetons ne le sont pas** : ils dépendent de la semaine |
+| Conditionnels | Affichés comme des paris (« +0,3 si Top 20 »), sans prédiction |
+| Alertes | Film `SORTIE REPORTÉE` ou `ARCHIVED` dans l'affiche, affiche incomplète |
+| **Lock mardi 17h00** | Heure de Paris. Après le lock, plus aucune modification ✅ |
+| **Gel** | Les 5 exemplaires alignés ne s'échangent pas, ne se recyclent pas et ne peuvent pas faire l'objet d'une offre, du lock au Tape Report. Case, stickers et surcharges sont figés au lock 📝 |
+| Reconduction | Sans action du joueur, l'affiche précédente est reconduite, avec alerte pour les films qui ne marqueront rien ✅ |
+| Brouillard | À 17h01, les affiches des amis et de l'adversaire de Ciné-Club deviennent visibles ; sur chaque film, la part des joueurs qui l'ont aligné 📝 |
 
-### 5.4 Schéma de Base de Données PostgreSQL (Vue d'ensemble)
+### 3.5 Le score et le Tape Report
 
-* **`users`** : `id (UUID)`, `username (UNIQUE, nullable si guest)`, `is_guest`, `shards_balance`, `booster_charges`, `last_booster_recharge_at`, `tutorial_completed`, `referral_code`, `referred_by_user_id`, `role (user|admin)`, `created_at`.
-* **`oauth_accounts`** : `id`, `user_id (FK)`, `provider (google|discord)`, `provider_user_id`, `email`, `UNIQUE(provider, provider_user_id)`.
-* **`curated_channels`** : `channel_id (PK, UC...)`, `uploads_playlist_id (UU...)`, `title`, `default_theme`, `status (whitelisted|blacklisted|candidate)`, `last_harvested_at`, `notes`.
-* **`shorts_catalog`** : `video_id (PK)`, `channel_id (FK)`, `channel_title`, `raw_title`, `clean_title`, `theme`, `status (pending_review|active|rejected|lost_media)`, `current_rarity`, `view_count`, `like_count`, `comment_count`, `engagement_rate`, `duration_sec`, `published_at`, `ai_quality_score`, `ai_verdict_json (JSONB)`, `discovered_by_user_id (FK nullable)`, `created_at`, `stats_updated_at`.
-* **`special_editions`** : `id`, `slug`, `name`, `sponsor_name (nullable)`, `max_supply`, `minted_count`, `starts_at`, `ends_at`, `is_active`.
-* **`special_edition_shorts`** : `edition_id (FK)`, `video_id (FK)`, `max_supply_override (nullable)`.
-* **`user_cards`** : `id (UUID)`, `user_id (FK)`, `video_id (FK)`, `rarity_at_pull`, `holo_variant (none|holo_foil|holo_prismatic|holo_gold)`, `edition_id (FK nullable)`, `serial_number (INT nullable)`, `locked_by_trade_id (UUID nullable)`, `pulled_at`, `is_recycled (BOOL default false)`.
-* **`booster_openings`** : `id (UUID)`, `user_id (FK)`, `booster_type (global|theme:...)`, `source (recharge|tutorial|shards|quest|referral)`, `is_god_pack`, `cards_json (JSONB)`, `opened_at`.
-* **`trades`** : `id (UUID)`, `share_code (UNIQUE)`, `initiator_user_id`, `initiator_card_id`, `recipient_user_id (nullable)`, `recipient_card_id (nullable)`, `required_rarity`, `status (open|pending_confirm|completed|cancelled|expired)`, `expires_at`, `created_at`.
-* **`short_submissions`** : `id (UUID)`, `submitted_by_user_id`, `video_id`, `status (queued|processing|pending_review|approved|rejected)`, `rejection_reason`, `reward_granted`, `created_at`.
-* **`quests` & `user_quests`** : définitions des quêtes quotidiennes/hebdomadaires + progression (`progress`, `target`, `claimed_at`, `period_key`).
-* **`showcase_slots`** : `user_id (FK)`, `slot_index (1..6)`, `user_card_id (FK)`, `PRIMARY KEY (user_id, slot_index)`.
+- **Formule** : `Score = Jetons × Multi` (M§9). Jetons = paliers de séances + palier Top 20 par film, plus les jetons de stickers. Multi = 1 + synergies + Σ des +multi, puis × les ×multi. Pas de plafond.
+- **Rien n'est affiché entre le lock et le Tape Report** : ni score partiel, ni projection, ni indicateur de forme ✅.
+- **Tape Report le mercredi à 15h00** (M§15) : séquence film par film (jetons puis conditions), montée du multi (synergies, cases, stickers, ×multi en dernier), score final, duel de Ciné-Club, percentile, montées de rareté, archivages. Une seule push.
+- **Critères d'acceptation** :
+  - le joueur peut **revoir le détail de son score** après coup, ligne par ligne ;
+  - chaque score garde la **version du barème** avec laquelle il a été calculé, puisque le barème bouge pendant les playtests ;
+  - une erreur de données corrigée après 15h doit pouvoir être **recalculée** proprement, avec un message aux joueurs concernés.
 
-### 5.5 Garanties Transactionnelles & Anti-Triche
-* **`POST /api/boosters/open`** : Transaction PostgreSQL avec `SELECT ... FROM users WHERE id = $1 FOR UPDATE` → recalcul de la jauge temporelle de recharge → débit atomique d'une charge (ou de Shards) → exécution du tirage → insertion des 5 `user_cards` + log `booster_openings` → commit. Impossible de dupliquer un booster via requêtes concurrentes.
-* **`POST /api/cards/{id}/recycle`** : `SELECT ... FOR UPDATE` sur `user_cards`, vérifie `owner == current_user`, `is_recycled == false`, `locked_by_trade_id IS NULL`, crédite les Shards (avec calcul Holo + `Lost Media`).
-* **`POST /api/trades/{code}/accept`** : Verrouillage ordonné des 2 `user_cards` par UUID croissant (évite tout deadlock SQL), vérification de rareté égale et de quota journalier, échange des `user_id`.
+### 3.6 L'économie des Spools
 
-### 5.6 Contraintes Front-End Mobiles (Héritées du POC — `docs_03`)
-Même pour le front minimaliste de la Phase 0/V1, les 5 règles suivantes sont **non négociables** :
-1. **Autoplay muet obligatoire :** `autoplay=1&mute=1&playsinline=1&loop=1&playlist={VIDEO_ID}` + un bouton `🔇/🔊` dédié (un seul Short sonore actif à la fois).
-2. **Fallback anti-écran noir :** Miniature YouTube (`hqdefault.jpg`) en arrière-plan du conteneur vidéo pendant le chargement de l'iframe.
-3. **Virtualisation stricte :** Ne jamais monter plus de 5 iframes simultanément (démontage immédiat hors écran dans la collection, miniatures statiques dans les grilles).
-4. **Fix Safari iOS 3D :** Masquage explicite de l'iframe (`visibility: hidden`) dès que la rotation Y dépasse `90°` + `pointer-events: none` sur l'iframe pour ne pas casser le swipe tactile.
-5. **Viewport mobile :** `100dvh` systématique.
+Barème, recyclage et craft au M§13 ♻️.
+
+- Recycler perd la case et les stickers ; recycler un booster entier rend toujours moins de 100 % de son prix.
+- Craft : Rare à Legendary, 1 par jour, case Standard, sans sticker, **films `EN SALLE` seulement** 📝.
+- **À recalculer avant le playtest** (M§13.3) : le recyclage tombe d'environ 51 % à environ 40 % du prix d'un booster ; le bilan annuel est à refaire avec un pool de 200 films.
+
+### 3.7 L'archivage
+
+Un film qui quitte le pool passe `ARCHIVED` au Tape Report (M§14) : plus de drop, d'alignement ni de craft ; il s'échange et se recycle au barème normal ; chaque exemplaire reçoit le tampon `DERNIÈRE SÉANCE {date}`.
+
+### 3.8 Onboarding, quêtes et succès
+
+À refaire en game design (M§16, M§17). Exigences déjà connues pour la V1 :
+- **Onboarding** de 3 min 30 au plus : premier reveal guidé (cassette, case, stickers **et ce qu'ils rapportent**), puis **première affiche composée**, guidée, avec une synergie qui s'allume.
+- **Un joueur qui arrive un jeudi doit pouvoir aligner dès le lock suivant.**
+- **Quêtes du jour** faisables avec les boosters gratuits d'une session ; la routine paie un booster. Pistes de quêtes de semaine liées à l'affiche.
+- Joueur invité accepté dès l'arrivée ; compte lié requis pour échanger, rejoindre un Ciné-Club et choisir son `@pseudo` ♻️.
 
 ---
 
-## 6. Pipeline de Curation, Coûts Jury IA & Phase 0
+## 4. Social
 
-### 6.1 Pipeline de Curation en 5 Étapes (Anti-Compilation & 100 % `9:16`)
+### 4.1 Box-Office Hebdo ✅
 
-1. **Discovery (Coût API minimal) :**
-   * **Seed List supervisée (`curated_channels`) :** Aspiration périodique des vidéos de 100 à 250+ chaînes créateurs originales par thème via `playlistItems.list` (1 unité = 50 vidéos) puis `videos.list` (1 unité = 50 vidéos).
-   * **Soumissions joueurs (`short_submissions`) :** 1 unité `videos.list` par lot.
-2. **Filtre Technique Strict (0 unité API supplémentaire pour le check `9:16`) :**
-   * `privacyStatus === 'public'` et `embeddable === true`.
-   * `duration <= 60s` et pas de restriction géographique bloquante globale.
-   * **Vérification vrai Short `9:16` :** Requête HTTP `HEAD https://www.youtube.com/shorts/{video_id}` → accepter uniquement si réponse `200 OK` (une vidéo horizontale classique renvoie une redirection `303` vers `/watch`).
-   * **Filtre d'âge (anti-inflation) :** 90 % de vidéos publiées depuis `>= 14 jours`.
-3. **Filtre Engagement & Heuristiques Anti-Compilation :**
-   * Ratio `likes / views >= 0.03` (3 % min) et volume minimum de commentaires.
-   * Rejet regex pré-IA des titres évidents de compilations/reposts (`"compilation"`, `"memes that"`, `"daily dose"`, `"tiktoks that"`, `"part 1/2"`, etc.) et des chaînes blacklistées.
-4. **Jury IA Texte (Gemini Flash-Lite — Sortie JSON stricte) :**
-   * **Décision actée :** Analyse **texte uniquement** (titre, description tronquée, tags, nom de chaîne, top 5–10 commentaires) via **`gemini-2.5-flash-lite`** (le plus petit / moins cher des modèles Gemini Flash actifs).
-   * Renvoie un JSON structuré :
-     * `is_valid_original` (`bool` : rejette compilations, reposts évidents, *brainrot* générique, pubs, contenus trop clivants/NSFW)
-     * `clean_title` (titre propre sans `#shorts #fyp #viral`)
-     * `theme` (parmi les 8 thèmes officiels)
-     * `quality_score` (`1` à `10`)
-     * `rejection_reason` (si rejeté)
-5. **Supervision Humaine (Mini interface / CLI Admin) :**
-   * Au lancement (Phase 0), les lots validés par l'IA passent par un **contrôle rapide par le fondateur** (validation par chaîne ou revue par échantillon/cas limites `quality_score` 5–7) avant passage en `status = 'active'`.
+Classement de tous les joueurs, remis à zéro chaque mercredi, **affiché en percentiles** (Top 1 %, 5 %, 15 %, 50 %). Récompenses plates ou cosmétiques, **jamais de boosters ni de Spools au rang**. Les affiches reconduites sans modification n'entrent pas dans les percentiles 📝.
 
-### 6.2 Tarifs des Modèles Gemini Flash Disponibles (21 novembre 2026) & Coût Retenu
+### 4.2 Ciné-Clubs 📝
 
-**Modèles Flash retirés ou en fin de vie (à ne pas utiliser) :**
-* `gemini-2.0-flash` / `gemini-2.0-flash-lite` : **éteints** depuis le 1er juin 2026.
-* `gemini-2.5-flash` : **déprécié / restreint** — routage automatique vers `gemini-3.5-flash-lite` au **1er décembre 2026**.
-* `gemini-3.1-flash-lite-preview` : **éteint** (remplacé par `gemini-3.1-flash-lite` GA).
+| Exigence | Détail |
+|---|---|
+| Création | Un joueur crée un club et invite par lien ; 4 à 20 membres |
+| Saison | 8 semaines ; inscriptions closes au lock de la semaine 1 |
+| Format | **À trancher** (M§20, P1) : duels 1v1 hebdo (3/1/0, fantôme « Le Projectionniste » si nombre impair, départage au cumul) ou cumul des 6 meilleures semaines sur 8. Prévoir les deux classements |
+| Moment fort | Mardi 17h01 : l'affiche de l'adversaire se dévoile |
+| Récompenses | Cosmétiques : tampon de case « Champion du Ciné-Club », titre de profil |
 
-**Modèles Gemini Flash / Flash-Lite actifs au 21 novembre 2026 (coût estimé en texte seul pour 10 000 Shorts = ~6M tokens input + ~1.2M tokens output) :**
+### 4.3 Hall of Fame hebdo ✅
 
-| Modèle actif | Statut (Nov. 2026) | Input / 1M | Output / 1M | 10k Shorts (Standard) | 10k Shorts (Batch -50 %) |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| **`gemini-2.5-flash-lite`** *(Retenu)* | Actif (pas de fin annoncée) | **`$0.10`** | **`$0.40`** | **`$1.08`** | **`$0.54`** |
-| **`gemini-3.1-flash-lite`** *(Repli 1)* | GA stable | `$0.25` | `$1.50` | `$3.30` | `$1.65` |
-| **`gemini-3.5-flash-lite`** *(Repli 2)* | GA actuel Flash-Lite | `$0.30` | `$2.50` | `$4.80` | `$2.40` |
-| **`gemini-3.6-flash`** | Flash génération précédente | `$0.75`* | `$3.75`* | `$9.00` | `$4.50` |
-| **`gemini-3.8-flash`** | Dernier Flash | `$0.75`** | `$3.75`** | `$9.00` | `$4.50` |
+Box-Office King, Meilleur Coup Indé, Plus Gros Braquage (définition à préciser avec jetons × multi, M§11.4).
 
-*\* Tarif réduit vs `$1.50 / $7.50`.*  
-*\*\* Tarif de lancement valable jusqu'au 31 déc. 2026, puis `$1.50 / $7.50` au 1er janv. 2027.*
+### 4.4 Échanges 1v1 ♻️
 
-**Protocole de benchmark Jury IA (Phase 0) :**  
-Plutôt que de payer trop cher a priori, on évalue les modèles sur un même échantillon supervisé (ex. 100 à 200 Shorts incluant de vrais originaux et des pièges compilations/reposts) **dans cet ordre croissant** :
-1. **Round 1 :** `gemini-2.5-flash-lite` *(le moins cher : ~$1.08 / 10k Shorts, ~$0.11 / mois en croisière)*
-2. **Round 2 (si précision insuffisante) :** `gemini-3.5-flash-lite` *(~$4.80 / 10k Shorts)*
-3. **Round 3 (si précision insuffisante) :** `gemini-3.8-flash` *(~$9.00 / 10k Shorts)*
+Par lien ou code, compte lié, **rareté égale**, 5 par jour, cartes verrouillées dès l'offre, transfert atomique, bonus d'échange quotidien (M§12). Avec le pivot :
+- **l'échange porte sur un exemplaire précis** : l'offre montre la case, les stickers et leurs règles ;
+- les cartes alignées sont gelées du lock au Tape Report ;
+- une montée de rareté annule les offres ouvertes concernées.
 
-On s'arrête dès le premier modèle qui atteint un taux de précision satisfaisant (rejet compilations/reposts, propreté des titres, justesse du thème). Le modèle actif est piloté par variable d'environnement (`GEMINI_MODEL`).
+### 4.5 Vitrine et partage
 
-### 6.3 Maintenance & Détection `Lost Media`
-* Un cron hebdomadaire interroge `videos.list` par lots de 50 IDs (10 000 cartes = seulement **200 unités** sur les 10 000 gratuites quotidiennes).
-* Pour chaque Short :
-  * Mise à jour `view_count`, `like_count`, `comment_count`, `engagement_rate`.
-  * Vérification des franchissements de seuils → promotion de `current_rarity` (et déclenchement automatique du statut `Early Pull` pour les cartes tirées plus bas).
-  * Si la vidéo n'est plus retournée par l'API, est passée en privé ou `embeddable === false` → bascule en `status = 'lost_media'`.
+- Page publique `/@pseudo` : affiche de la semaine en cours (visible après le lock), meilleurs scores, vitrine de cassettes favorites, badges ♻️.
+- **Partage du Tape Report** : image de l'affiche, du score et du multi, à poster 📝. C'est le moment viral de la semaine, plus que la collection.
+
+### 4.6 Parrainage ♻️
+
+Lien d'invitation ; récompense créditée seulement quand le filleul a fini le tutoriel et lié un compte, avec un plafond mensuel.
+
+### 4.7 Les écrans : ce qui reste, change, arrive ou part
+
+Lecture des routes de `app/src/App.tsx` au 02/12. Les maquettes viendront écran par écran.
+
+| Route actuelle | Devient |
+|---|---|
+| `/` Accueil | **Adapter** : compte à rebours du lock ou du Tape Report, état de l'affiche, boosters disponibles |
+| `/open` Ouverture | **Adapter** : valeur de jeu au reveal, liens avec la collection |
+| `/tapes`, `/tapes/:archetype` Caddy | **Adapter** : rangement par genre, statut ou pays au lieu des archétypes ; traits lisibles sur la tranche |
+| `/tape/:cardId` Fiche | **Adapter** : traits, règles de la case et des stickers, chiffres de la semaine, carrière une fois archivé |
+| `/tape/:cardId/play` | **Adapter** : bande-annonce 16:9 |
+| `/library/:videoId` | **Adapter** : fiche d'un film non possédé |
+| — | **Nouveau : l'affiche** (composer, synergies, lock) |
+| `/tape-report` | **Adapter** : nouvelle séquence (§3.5) |
+| — | **Nouveau : Box-Office Hebdo** (percentile, Hall of Fame) |
+| `/club` | **Refaire** en hub de Ciné-Club (saison, duel, classement) |
+| `/club/hall-of-fame` | **Adapter** au Hall of Fame hebdo |
+| `/club/vote`, `/club/suggest` | **Retirer** (votes et suggestions de Shorts) |
+| `/swap/*`, `/t/:code` | **Adapter** : exemplaire précis, gel des cartes alignées |
+| `/shop` | **Adapter** : boosters en Spools ; thématiques hors V1 |
+| `/quests` | **Adapter** une fois les quêtes refaites |
+| `/box/:slug` Box sets | **À trancher** : les coffrets fermés de 12 titres (décision du 30/11) n'ont pas encore d'équivalent cinéma |
+| `/event/:slug` | Garder (événements, cases saisonnières) |
+| `/welcome`, `/tutorial` | **Refaire** avec l'onboarding |
+| `/me`, `/me/showcase`, `/:handle`, `/account`, `/settings`, `/notifications` | Garder, contenu à adapter |
+| `/admin/curation` | **Refaire** en back-office du pool (§5.6) |
 
 ---
 
-## 7. Feuille de Route d'Exécution (Incrémentale)
+## 5. Besoins techniques du pivot — à trancher par Antigravity
 
-### Phase 0 — Calibration Data & POC Minimaliste *(Prochaine étape)*
-1. **Infra & DB :** Mise en place `docker-compose.yml` (PostgreSQL 16) + schéma initial du catalogue.
-2. **Pipeline Curation v0 & Benchmark Jury IA :** Script d'aspiration sur une première Seed List de **100 à 150 chaînes créateurs originales** (réparties sur les 8 thèmes) + check `HEAD /shorts/{id}` + rounds de tests texte seul sur un échantillon de 100–200 vidéos dans l'ordre **`gemini-2.5-flash-lite` → `gemini-3.5-flash-lite` → `gemini-3.8-flash`** avant de lancer l'ingestion de 3 000–5 000 vidéos.
-3. **Supervision & Calibration statistique :** Revue manuelle par le fondateur + génération des courbes réelles de distribution des vues/likes par thème pour **verrouiller les seuils définitifs de rareté** (`Common` → `Legendary`).
-4. **Back-end v0 + Front POC minimaliste :** Endpoint `open_booster` avec la vraie table de probabilités (incluant God Packs et Holo) + mini interface web basique permettant d'ouvrir des boosters en boucle et d'inspecter les Shorts tirés.
+> Cette section dit **de quoi le jeu a besoin**, pas comment le construire. Stack, schéma, jobs et découpage sont les décisions d'Antigravity. La base technique décrite dans la [version archivée](./archive/SPEC_V1_shorts_2026-11-30.md) (§5 : PostgreSQL, FastAPI, auth invité + OAuth, transactions atomiques) reste en place tant qu'Antigravity n'en décide pas autrement.
 
-### Phase 1 — V1 Complète (Back-end Jeu + Front Fonctionnel PWA)
-1. Auth maison mobile-ready (Mode Invité + OAuth2 Google/Discord + fusion de session + support Cookies & Bearer JWT).
-2. Économie complète (`Shards`, recharge continue 4h/max 3, tutoriel 5 boosters, recyclage + bonus `Lost Media`, boosters thématiques).
-3. Progression solo (Score de collection, complétion par thème/créateur, quêtes quotidiennes, succès).
-4. Social V1 : Échanges 1v1 par lien/code, soumission communautaire de Shorts, parrainage, vitrine exportable `/@username`, back-office séries limitées numérotées.
-5. Support **PWA** (manifest, installation écran d'accueil, notifications Web Push pour la recharge des boosters) + Cron hebdomadaire de refresh & `Lost Media`.
+### 5.1 Données films
 
-### Phase 2 — Direction Artistique, Polish 3D & V2 (PvP / Classements / Mobile)
-1. Session dédiée de Direction Artistique (identités visuelles par thème, shaders Holo, animations God Pack, finalisation du nom).
-2. Intégration du rendu 3D du POC initial sur la stack V1.
-3. Conception et ajout des **Duels / PvP** et des **Classements (Leaderboards)**.
-4. *(Optionnel selon traction)* Packaging ou client **Mobile iOS / Android** (Capacitor ou React Native) connecté directement à l'API REST existante.
+| Besoin | Source prévue (M§2.4) | Remarque |
+|---|---|---|
+| Sorties FR de la semaine suivante, affiche, casting, réalisation, durée, pays, genres | TMDB | Licence commerciale à vérifier (M§19) |
+| Score Critique sur 100 | MDBList | Moyenne sur les seules sources présentes |
+| Séances par film et par jour | api-cinema.com | **Relevé quotidien**, du mercredi au mardi ; avant-premières exclues |
+| Top 20 hebdo France | **Source à confirmer (P0)** | Plan B à prévoir : rang calculé sur les séances seules |
+| Bande-annonce et ses vues | YouTube | Vues = signal d'attente pour la rareté |
+| Combinaison de sortie | api-cinema, semaine 1 | Figée ensuite |
+
+- **Filtre des non-films** à l'entrée : reprises, ressorties, captations, séances événementielles, moins de 60 min (P0, à spécifier).
+- **Traits figés à l'injection** : un instantané par film, que plus rien ne modifie. Les synergies et les scores passés en dépendent.
+- **Détection de `SORTIE REPORTÉE`** quand la date de sortie TMDB bouge après l'injection.
+- Couverture d'api-cinema sur les petites salles à vérifier (P0) : sinon des petits films sortent du pool à tort.
+
+### 5.2 Le calendrier
+
+Tous les horaires sont en heure de Paris, changements d'heure compris.
+
+| Moment | Traitement |
+|---|---|
+| Chaque jour | Relevé des séances |
+| **Mardi 17h00** | Lock des affiches, gel des cartes, reconduction des affiches oubliées, instantané des cases et stickers alignés |
+| Mardi 17h01 | Brouillard levé ; injection des nouveautés si M§10.2 est retenu (sinon mercredi 15h) |
+| Avant mercredi 15h | Calcul des scores de la semaine écoulée, sans rien publier |
+| **Mercredi 15h00** | Publication du Tape Report : scores, percentiles, duels, montées de rareté, tampons, archivages, push |
+
+### 5.3 Ce que le modèle de données doit porter
+
+Liste de besoins, pas un schéma.
+
+- **Films** (remplacent le catalogue de Shorts) : traits figés, statut, rareté actuelle et historique, chiffres par semaine (séances, rang), chiffres de carrière.
+- **Rareté par vague** : le signal d'attente mesuré à l'injection et le rang dans la vague, pour justifier chaque attribution.
+- **Cases** : un catalogue des cases et un catalogue des paliers, séparés (M§4.3).
+- **Stickers** : catalogue avec famille, rareté, taux et **paramètres d'effet en données** ; sur l'exemplaire, la liste des stickers et leurs paramètres (acteur, réalisateur).
+- **Exemplaires** : film, rareté au tirage, case, stickers, tampons, verrou d'échange, **verrou d'affiche**.
+- **Affiches** : une par joueur et par semaine, avec l'instantané au lock (films, cases, stickers, traits) et l'indicateur de reconduction.
+- **Scores** : le détail ligne par ligne (jetons par film, conditions résolues, synergies, multi) et la version du barème.
+- **Ciné-Clubs** : clubs, membres, saisons, calendrier des duels, résultats.
+- **Compteurs** : pity par joueur, quotas d'échange, craft du jour.
+
+### 5.4 Exigences d'intégrité
+
+- Le lock, le gel et la reconduction sont **atomiques** à 17h00 : aucune modification d'affiche acceptée après.
+- Un exemplaire aligné ne peut être ni échangé, ni recyclé, ni proposé dans une offre jusqu'au Tape Report.
+- **Rien ne fuit entre le lock et le Tape Report** : l'API n'expose ni séances en cours ni score partiel.
+- Le calcul du score est **déterministe et rejouable** à partir de l'instantané du lock et des données de la semaine.
+
+### 5.5 Tout ce qui se règle en playtest se règle sans livrer de code
+
+Paliers de jetons, palier Top 20, valeurs des synergies, multi des paliers de case, effets et taux des stickers, taux de drop, cadence des boosters, seuils d'entrée et de sortie du pool, quotas de rareté, seuils de montée : **en configuration**. Ils vont bouger après chaque playtest.
+
+### 5.6 Back-office du pool
+
+Remplace l'écran de curation des Shorts. Il doit permettre de :
+- voir la vague de la semaine avec le rang d'attente et la rareté attribuée ;
+- exclure un non-film passé à travers le filtre ;
+- corriger une donnée avant le Tape Report et relancer un calcul ;
+- suivre la taille du pool et le seuil de sortie.
+
+### 5.7 Mesures à instrumenter pour les playtests
+
+Les mesures du M§20 doivent pouvoir se lire sans requête à la main : part du multi venant des synergies, affiches contenant un petit film, écart p90/p10, synergie la plus jouée, écart actif/occasionnel sur le top 5 possédé au lock, affiches reconduites sans modification, taille du pool. Plus les taux réels de drop (cases, stickers, raretés) comparés aux taux configurés.
+
+### 5.8 Contraintes front reconduites ♻️
+
+Les règles de l'embed YouTube restent : lecture automatique en muet, une seule vidéo sonore à la fois, image de repli pendant le chargement, 5 lecteurs montés au maximum, jamais de vidéo sur une pièce qui tourne en 3D, bandeau de démarrage masqué, `100dvh`. **La bande-annonce est en 16:9**, jouée à 1,43:1 sans rien posé sur le lecteur (brief cassette, section 8).
+
+### 5.9 Devenu obsolète
+
+Jury IA Gemini et son benchmark, contrôle `HEAD /shorts/{id}`, filtres anti-compilation, chaînes curées, soumissions de Shorts, cron Lost Media, seuils de rareté par vues, thèmes et archétypes de Shorts. Le code correspondant peut être retiré ou laissé dormant : décision d'Antigravity.
+
+---
+
+## 6. Dépendances et points ouverts
+
+| Priorité | Sujet | Bloque |
+|---|---|---|
+| 🔴 P0 | Source du Top 20 hebdo sans CBO, et son plan B | Le Tape Report |
+| 🔴 P0 | Couverture d'api-cinema sur les petites salles | La taille du pool |
+| 🔴 P0 | Filtre des non-films | L'entrée dans le pool |
+| 🔴 P0 | Licence TMDB et droits des affiches (M§19) | Le lancement public |
+| 🔴 P0 | **Playtests du fun jetons × multi** (Thibaut) | Les valeurs de tous les barèmes |
+| 🟠 P1 | Injection des nouveautés : mardi 17h01 ou mercredi 15h | Le calendrier (§5.2) |
+| 🟠 P1 | Format des Ciné-Clubs | Le hub de club |
+| 🟠 P1 | Signal d'attente et seuils de montée de rareté | La rareté |
+| 🟠 P1 | Onboarding, quêtes | Les écrans `/tutorial`, `/quests` |
+| 🟡 P2 | Langue de l'app, boosters thématiques, box sets | — |
+
+---
+
+## 7. Feuille de route
+
+### Phase 0 — Valider les données et le fun
+
+1. **Données** : confirmer la source du Top 20, mesurer la couverture d'api-cinema, tester le signal d'attente à J-8 sur quelques semaines passées.
+2. **Playtests** : Thibaut fait jouer de vrais joueurs sur de vraies semaines de sorties. Mesures du M§20, et surtout : les joueurs jubilent-ils au reveal d'une case ou d'un sticker ? Cherchent-ils les combos d'eux-mêmes ?
+3. **Recalcul** du modèle de score et de l'économie avec le vrai catalogue de stickers.
+4. **Brief d'intégration pour Antigravity**, à partir de cette spec et des planches validées.
+
+### Phase 1 — V1 jouable
+
+Dans cet ordre, pour avoir la boucle hebdo le plus tôt possible :
+1. **Pool de films** : entrée, traits figés, rareté, statuts, relevé des séances, archivage, back-office.
+2. **Cartes et tirage** : cases par paliers, stickers de jeu, boosters, reveal, Caddy, fiche film. Cassette avec affiche et stickers en 3D.
+3. **Affiche, lock et Tape Report** : la boucle hebdo complète, avec le détail du score.
+4. **Box-Office Hebdo** et Hall of Fame.
+5. **Ciné-Clubs.**
+6. **Échanges, craft, recyclage** adaptés à l'exemplaire et au gel.
+7. **Onboarding, quêtes, succès**, vitrine et partage du Tape Report, parrainage, push.
+
+### Phase 2 — Après la V1
+
+Location, poules de 20 avec montées et descentes, boosters thématiques, battle pass, appli native, puis monétisation après revue juridique (M§19).

@@ -34,15 +34,37 @@ async def test_recycle_standard_holo_and_lost_media_cumulation(
                 select(ShortCatalog).where(ShortCatalog.current_rarity == Rarity.COMMON.value)
             )
         ).scalars().first()
+        epic_short = (
+            await db.execute(
+                select(ShortCatalog).where(ShortCatalog.current_rarity == Rarity.EPIC.value)
+            )
+        ).scalars().first()
         leg_short = (
             await db.execute(
                 select(ShortCatalog).where(ShortCatalog.current_rarity == Rarity.LEGENDARY.value)
             )
         ).scalars().first()
-        assert common_short is not None and leg_short is not None
+        mythic_short = (
+            await db.execute(
+                select(ShortCatalog).where(ShortCatalog.current_rarity == Rarity.MYTHIC.value)
+            )
+        ).scalars().first()
+        iconic_short = (
+            await db.execute(
+                select(ShortCatalog).where(ShortCatalog.current_rarity == Rarity.ICONIC.value)
+            )
+        ).scalars().first()
+        assert (
+            common_short is not None
+            and epic_short is not None
+            and leg_short is not None
+            and mythic_short is not None
+            and iconic_short is not None
+        )
 
-        # Mark legendary short as Lost Media!
-        leg_short.status = ShortStatus.LOST_MEDIA.value
+        # Mark Epic and Mythic shorts as Lost Media!
+        epic_short.status = ShortStatus.LOST_MEDIA.value
+        mythic_short.status = ShortStatus.LOST_MEDIA.value
 
         c_common = UserCard(
             user_id=user_id,
@@ -50,36 +72,75 @@ async def test_recycle_standard_holo_and_lost_media_cumulation(
             rarity_at_pull=Rarity.COMMON.value,
             holo_variant=HoloVariant.NONE.value,
         )
-        c_lost_gold = UserCard(
+        c_leg_gold = UserCard(
             user_id=user_id,
             video_id=leg_short.video_id,
             rarity_at_pull=Rarity.LEGENDARY.value,
             holo_variant=HoloVariant.HOLO_GOLD.value,
         )
-        db.add_all([c_common, c_lost_gold])
+        c_iconic_glitch = UserCard(
+            user_id=user_id,
+            video_id=iconic_short.video_id,
+            rarity_at_pull=Rarity.ICONIC.value,
+            holo_variant=HoloVariant.HOLO_GLITCH.value,
+        )
+        c_epic_lost = UserCard(
+            user_id=user_id,
+            video_id=epic_short.video_id,
+            rarity_at_pull=Rarity.EPIC.value,
+            holo_variant=HoloVariant.NONE.value,
+        )
+        c_mythic_lost_gold = UserCard(
+            user_id=user_id,
+            video_id=mythic_short.video_id,
+            rarity_at_pull=Rarity.MYTHIC.value,
+            holo_variant=HoloVariant.HOLO_GOLD.value,
+        )
+        db.add_all([c_common, c_leg_gold, c_iconic_glitch, c_epic_lost, c_mythic_lost_gold])
         await db.commit()
         common_id = c_common.id
-        lost_gold_id = c_lost_gold.id
-        lost_vid = leg_short.video_id
+        leg_gold_id = c_leg_gold.id
+        iconic_glitch_id = c_iconic_glitch.id
+        epic_lost_id = c_epic_lost.id
+        mythic_lost_gold_id = c_mythic_lost_gold.id
+        lost_vids = {epic_short.video_id, mythic_short.video_id}
 
-    # 1. Standard Common recycles for 10 Shards
+    # 1. Common Standard -> 5 Spools (§10.5)
     r1 = await client.post(f"/api/cards/{common_id}/recycle", headers=headers)
     assert r1.status_code == 200
-    assert r1.json()["shards_awarded"] == 10
+    assert r1.json()["shards_awarded"] == 5
     assert r1.json()["was_lost_media"] is False
 
-    # 2. Lost Media Legendary Gold recycles for 2,500 * 5.0 = 12,500 Shards!
-    r2 = await client.post(f"/api/cards/{lost_gold_id}/recycle", headers=headers)
+    # 2. Legendary Gold -> 125 * 5.0 = 625 Spools
+    r2 = await client.post(f"/api/cards/{leg_gold_id}/recycle", headers=headers)
     assert r2.status_code == 200
-    assert r2.json()["was_lost_media"] is True
-    assert r2.json()["shards_awarded"] == 12_500
-    assert r2.json()["new_shards_balance"] == 12_510
+    assert r2.json()["shards_awarded"] == 625
+    assert r2.json()["was_lost_media"] is False
 
-    # 3. Verify Lost Media short is NEVER pulled in future boosters
+    # 3. Iconic Glitch -> 1,250 * 10.0 = 12,500 Spools
+    r3 = await client.post(f"/api/cards/{iconic_glitch_id}/recycle", headers=headers)
+    assert r3.status_code == 200
+    assert r3.json()["shards_awarded"] == 12_500
+    assert r3.json()["was_lost_media"] is False
+
+    # 4. Epic Standard Lost Media -> 50 * 2.5 = 125 Spools
+    r4 = await client.post(f"/api/cards/{epic_lost_id}/recycle", headers=headers)
+    assert r4.status_code == 200
+    assert r4.json()["shards_awarded"] == 125
+    assert r4.json()["was_lost_media"] is True
+
+    # 5. Mythic Gold Lost Media -> 500 * 2.5 * 5.0 = 6,250 Spools
+    r5 = await client.post(f"/api/cards/{mythic_lost_gold_id}/recycle", headers=headers)
+    assert r5.status_code == 200
+    assert r5.json()["shards_awarded"] == 6_250
+    assert r5.json()["was_lost_media"] is True
+    assert r5.json()["new_shards_balance"] == 5 + 625 + 12_500 + 125 + 6_250
+
+    # 6. Verify Lost Media shorts are NEVER pulled in future boosters
     for _ in range(5):
         b = await client.post("/api/boosters/open", headers=headers)
         assert b.status_code == 200
-        assert all(c["video_id"] != lost_vid for c in b.json()["cards"])
+        assert all(c["video_id"] not in lost_vids for c in b.json()["cards"])
 
 
 @pytest.mark.asyncio
@@ -100,7 +161,7 @@ async def test_concurrent_double_recycle_prevented_by_for_update(
             user_id=u.id,
             video_id=rare_short.video_id,
             rarity_at_pull=Rarity.RARE.value,
-            holo_variant=HoloVariant.HOLO_FOIL.value,  # 60 * 1.5 = 90 Shards
+            holo_variant=HoloVariant.HOLO_FOIL.value,  # 25 * 1.5 = 37.5 -> 38 Spools
         )
         db.add(card)
         await db.commit()
@@ -110,7 +171,7 @@ async def test_concurrent_double_recycle_prevented_by_for_update(
         async with session_factory() as sess:
             try:
                 res = await recycle_card_atomic(sess, user_id=uid, card_id=cid)
-                assert res.shards_awarded == 90
+                assert res.shards_awarded == 38
                 return "ok"
             except Exception:
                 return "err"
@@ -122,7 +183,7 @@ async def test_concurrent_double_recycle_prevented_by_for_update(
     async with session_factory() as verify_db:
         u_after = await verify_db.get(User, uid)
         assert u_after is not None
-        assert u_after.shards_balance == 90
+        assert u_after.shards_balance == 38
 
 
 @pytest.mark.asyncio

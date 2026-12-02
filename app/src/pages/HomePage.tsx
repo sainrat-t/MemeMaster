@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ChevronRight, ShoppingBag } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
-import type { ActiveEventData, HallOfFameEntry, QuestItem } from '../api/types';
+import type { ActiveEventData, BoxSetSummary, HallOfFameEntry, QuestItem } from '../api/types';
 import { StudioStage3D } from '../components/StudioStage3D';
 import { EjectIcon, Key, KeyLink, SectionLabel, ShardIcon, rarityBg } from '../components/ui';
 import { useApp } from '../context/AppContext';
@@ -37,11 +37,12 @@ export function HomePage() {
   const [quests, setQuests] = useState<QuestItem[] | null>(null);
   const [event, setEvent] = useState<ActiveEventData | null>(null);
   const [latestPull, setLatestPull] = useState<HallOfFameEntry | null>(null);
+  const [boxSets, setBoxSets] = useState<BoxSetSummary[]>([]);
   const [streakBusy, setStreakBusy] = useState(false);
   const [claiming, setClaiming] = useState<string | null>(null);
 
   const loadQuests = useCallback(
-    () => api.getQuests().then((q) => setQuests(q.filter((i) => i.frequency === 'daily').slice(0, 3))),
+    () => api.getQuests().then((res) => setQuests(res.quests.filter((i) => i.frequency === 'daily').slice(0, 3))),
     [],
   );
 
@@ -51,6 +52,7 @@ export function HomePage() {
     loadQuests().catch(() => setQuests([]));
     api.getActiveEvent().then(setEvent).catch(() => {});
     api.getHallOfFame().then((list) => setLatestPull(list[0] || null)).catch(() => {});
+    api.getBoxSets().then(setBoxSets).catch(() => setBoxSets([]));
   }, [userId, loadQuests]);
 
   // Recharge countdown, refreshed from the server when it reaches zero.
@@ -96,7 +98,9 @@ export function HomePage() {
     sound.click(1.1);
     try {
       const res = await api.claimQuest(code);
-      showToast(`+${res.reward_shards} SPOOLS${res.reward_boosters ? ` · +${res.reward_boosters} PACK` : ''}`);
+      const bonusPart = res.bonus_shards ? ` · +${res.bonus_shards} ALL 3 DAILIES` : '';
+      const packPart = res.reward_boosters ? ` · +${res.reward_boosters} PACK` : '';
+      showToast(`+${res.reward_shards} SPOOLS${bonusPart}${packPart}`);
       await Promise.all([refreshAll(), loadQuests()]);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Claim failed');
@@ -107,6 +111,9 @@ export function HomePage() {
 
   const free = pack.totalFree > 0;
   const ejectDisabled = !free && !pack.canPayGlobal;
+  const pinnedBox = boxSets.find((b) => b.pinned) || null;
+  const pinnedMissing = pinnedBox ? Math.max(0, pinnedBox.counted - pinnedBox.owned) : 0;
+  const pinnedCompleted = Boolean(pinnedBox?.completed_at);
 
   return (
     <div className={s.page}>
@@ -137,6 +144,36 @@ export function HomePage() {
           onTapObject={() => navigate('/open')}
         />
       </section>
+
+      {boxSets.length > 0 && (
+        <Link
+          to={pinnedBox && !pinnedCompleted ? `/box/${pinnedBox.slug}` : '/tapes#box-sets'}
+          className={s.boxBar}
+          onClick={() => sound.click(1.0)}
+        >
+          {pinnedBox ? (
+            pinnedCompleted ? (
+              <span className={s.boxBarText}>
+                <span className={s.boxBarName}>{pinnedBox.name}</span>{' '}
+                <span className={s.boxBarGold}>★ COMPLETE · PIN ANOTHER</span>
+              </span>
+            ) : (
+              <span className={s.boxBarText}>
+                <span className={s.boxBarName}>{pinnedBox.name}</span>{' '}
+                <span className={s.boxBarCount}>
+                  {String(pinnedBox.owned).padStart(2, '0')}/{pinnedBox.counted}
+                </span>{' '}
+                <span className={s.boxBarSub}>· {pinnedMissing} TO FIND</span>
+              </span>
+            )
+          ) : (
+            <span className={s.boxBarText}>
+              <span className={s.boxBarPrompt}>PIN A BOX SET</span>
+            </span>
+          )}
+          <ChevronRight size={13} strokeWidth={2.6} aria-hidden="true" className={s.chev} />
+        </Link>
+      )}
 
       <div className={s.ready}>
         <span className={s.readyLeft}>

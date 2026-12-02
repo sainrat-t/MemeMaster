@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cassette affiche</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Michroma&family=Permanent+Marker&family=VT323&family=Anton&family=Abril+Fatface&family=Bebas+Neue&family=Playfair+Display:ital,wght@1,700&family=Pacifico&family=Creepster&display=swap" rel="stylesheet">
+<style>
+/* Planche du 01/12/2026 — la cassette porte l'affiche du film (pivot Fantasy Box-Office).
+   Géométrie reprise de app/src/poc/scene/Cassette3D.js et CassetteTextures.js :
+   1 u = 0,01 unité 3D. Étui 228 × 346 u, cassette 202 × 304 u, label 178 × 130 u,
+   écran arrière 176 × 252 u (≈ 2:3), tranche du Caddy 50 × 170 px (taille réelle).
+   Affiches : factices (SVG) ; une vraie URL image.tmdb.org peut être testée en haut de page. */
+:root {
+  --bg: #141518; --panel: #1d1f24; --panel2: #24262c; --line: rgba(255,255,255,.12);
+  --text: #f2eee2; --muted: #a9a59b; --rec: #ff453a; --yellow: #ffd43b; --paper: #f2eee2; --ink: #1d3ba8;
+  --ok: #7bd88f; --warn: #ffd43b; --no: #ff6b5e; --lcd: #9df28b;
+  --f-disp: 'Michroma', sans-serif; --f-lcd: 'VT323', monospace; --f-sans: 'DM Sans', system-ui, sans-serif; --f-mark: 'Permanent Marker', cursive;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--f-sans); font-size: 15px; line-height: 1.5; }
+main { max-width: 1180px; margin: 0 auto; padding: 28px 16px 80px; }
+h1 { font-family: var(--f-disp); font-size: 21px; letter-spacing: .02em; margin: 0 0 6px; }
+h2 { font-family: var(--f-disp); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--yellow); margin: 56px 0 6px; }
+h3 { font-family: var(--f-disp); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 8px; }
+p { margin: 0 0 10px; }
+.lead { color: var(--muted); max-width: 78ch; }
+.sub { color: var(--muted); font-size: 14px; max-width: 80ch; margin-bottom: 18px; }
+b.y { color: var(--yellow); font-weight: 700; }
+code { font-size: 12.5px; background: rgba(255,255,255,.07); padding: 1px 5px; border-radius: 4px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.tag { display: inline-block; font-family: var(--f-disp); font-size: 11px; letter-spacing: .12em; padding: 3px 8px; border-radius: 99px; background: var(--yellow); color: #141518; vertical-align: middle; text-transform: uppercase; }
+
+/* ---------- top bar ---------- */
+.bar { position: sticky; top: 0; z-index: 50; background: rgba(20,21,24,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.bar .in { max-width: 1180px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.bar nav { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+.bar nav a { color: var(--muted); text-decoration: none; }
+.bar nav a:hover { color: var(--text); }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--muted); font-family: var(--f-disp); font-size: 11px; letter-spacing: .1em; padding: 8px 11px; cursor: pointer; min-height: 34px; text-transform: uppercase; }
+.seg button[aria-pressed="true"] { background: var(--yellow); color: #141518; }
+.seglabel { font-size: 12px; color: var(--muted); }
+.spacer { flex: 1; }
+
+/* ================= CASSETTE (étui + mini-cassette) ================= */
+.cas { --u: 1px; position: relative; width: calc(var(--u)*228); height: calc(var(--u)*346); flex: none; }
+.cas .tray { position: absolute; inset: 0; border-radius: calc(var(--u)*7); background: linear-gradient(160deg, rgba(220,232,255,.10), rgba(220,232,255,.04)); box-shadow: inset 0 0 0 calc(var(--u)*1.2) rgba(235,242,255,.32), 0 calc(var(--u)*14) calc(var(--u)*26) rgba(0,0,0,.55); }
+.cas .lid { position: absolute; inset: 0; border-radius: calc(var(--u)*7); pointer-events: none; z-index: 20; box-shadow: inset 0 0 0 calc(var(--u)*3) var(--rim, rgba(235,242,255,.35)); }
+.cas .lid .crease { position: absolute; left: calc(var(--u)*7); right: calc(var(--u)*7); top: calc(var(--u)*32); height: calc(var(--u)*1.6); background: var(--rim, rgba(235,242,255,.45)); opacity: .7; }
+.cas .lid .glare { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(115deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.04) 26%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 70%, rgba(255,255,255,.08) 86%, rgba(255,255,255,0) 100%); }
+.cas .lid .fx { position: absolute; inset: 0; border-radius: inherit; }
+.cas .ear { position: absolute; top: calc(var(--u)*-2); width: calc(var(--u)*6); height: calc(var(--u)*20); border-radius: calc(var(--u)*2); background: var(--rim, rgba(235,242,255,.5)); z-index: 21; }
+.cas .ear.l { left: calc(var(--u)*-3); } .cas .ear.r { right: calc(var(--u)*-3); }
+/* finitions : seul leur sens change, pas leur aspect */
+.fin-foil { --rim: #dfe6ef; }
+.fin-foil .lid .fx { background: linear-gradient(125deg, rgba(255,255,255,0) 20%, rgba(255,255,255,.35) 38%, rgba(190,205,225,.12) 50%, rgba(255,255,255,.3) 62%, rgba(255,255,255,0) 80%); mix-blend-mode: screen; }
+.fin-prisma { --rim: #f2dcff; }
+.fin-prisma .lid .fx { background: linear-gradient(125deg, rgba(255,150,200,.28), rgba(255,240,150,.22) 30%, rgba(140,250,200,.24) 55%, rgba(140,200,255,.26) 78%, rgba(210,160,255,.28)); mix-blend-mode: screen; }
+.fin-gold { --rim: #e8c254; }
+.fin-gold .lid { box-shadow: inset 0 0 0 calc(var(--u)*4) #e8c254, inset 0 0 0 calc(var(--u)*5) #fff3c4; }
+.fin-gold .lid .fx { background: linear-gradient(125deg, rgba(255,241,190,.34), rgba(232,194,84,.18) 45%, rgba(255,241,190,.30) 70%, rgba(200,152,46,.2)); mix-blend-mode: overlay; }
+.fin-glitch { --rim: #00f5d4; }
+.fin-glitch .lid { box-shadow: inset calc(var(--u)*3) 0 0 #00f5d4, inset calc(var(--u)*-3) 0 0 #ff006e, inset 0 calc(var(--u)*3) 0 #00f5d4, inset 0 calc(var(--u)*-3) 0 #ff006e; }
+.fin-glitch .lid .fx { background: rgba(25,29,43,.32); }
+
+/* mini-cassette, face avant */
+.tape { position: absolute; left: calc(var(--u)*13); top: calc(var(--u)*23); width: calc(var(--u)*202); height: calc(var(--u)*304); border-radius: calc(var(--u)*9); background: linear-gradient(160deg, rgba(255,255,255,.18), rgba(255,255,255,0) 35%, rgba(0,0,0,.16)), var(--shell); box-shadow: inset 0 0 0 calc(var(--u)*1) rgba(255,255,255,.28); overflow: hidden; }
+.tape .rib { position: absolute; left: 16%; right: 16%; height: calc(var(--u)*3.2); border-radius: 2px; background: rgba(16,18,22,.55); }
+.tape .screw { position: absolute; width: calc(var(--u)*7); height: calc(var(--u)*7); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #eee, #777); }
+.label { position: absolute; left: calc(var(--u)*12); top: calc(var(--u)*43); width: calc(var(--u)*178); height: calc(var(--u)*130); border-radius: calc(var(--u)*3); background: #f2eee2; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.35); color: #1d3ba8; }
+.label .lines { position: absolute; inset: calc(var(--u)*19) 0 0 0; background: repeating-linear-gradient(180deg, transparent 0 calc(var(--u)*13), rgba(29,59,168,.12) calc(var(--u)*13) calc(var(--u)*13.7)); }
+.band { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--u)*19); display: flex; align-items: stretch; }
+.band > span { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; padding: 0 calc(var(--u)*5); font-family: var(--f-disp); font-size: calc(var(--u)*5.6); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.band > span:first-child { flex-grow: 1.7; }
+.band > .ov-wrap { flex: none; background: #f2eee2; padding: 0 calc(var(--u)*4); display: flex; align-items: center; }
+.oval { display: inline-flex; align-items: center; justify-content: center; font-family: var(--f-sans); font-weight: 700; color: #111; background: #fff; border: calc(var(--u)*1.1) solid #111; border-radius: 50%; letter-spacing: .02em; line-height: 1;
+  width: calc(var(--u)*24); height: calc(var(--u)*14); font-size: calc(var(--u)*7); }
+.age { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #fff; color: #111; font-family: var(--f-sans); font-weight: 700; letter-spacing: -.02em; line-height: 1; flex: none;
+  width: calc(var(--u)*15); height: calc(var(--u)*15); font-size: calc(var(--u)*6.4); border: calc(var(--u)*1.1) solid #111; }
+.age.r { border: calc(var(--u)*2.2) solid #d62828; }
+.label .age { position: absolute; right: calc(var(--u)*7); bottom: calc(var(--u)*5); }
+.label .ttl { position: absolute; left: calc(var(--u)*9); right: calc(var(--u)*8); top: calc(var(--u)*25); font-family: var(--f-mark); font-size: calc(var(--u)*17); line-height: 1.04; text-transform: uppercase; transform: rotate(-1.3deg); transform-origin: left top; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.label .real { position: absolute; left: calc(var(--u)*9); bottom: calc(var(--u)*8); font-weight: 700; font-size: calc(var(--u)*6.8); color: #3c3f47; white-space: nowrap; }
+.label .dur { position: absolute; right: calc(var(--u)*27); bottom: calc(var(--u)*6); font-family: var(--f-mark); font-size: calc(var(--u)*9.5); }
+/* piste A : affiche en vignette sur le label */
+.label.pa .vig { position: absolute; left: calc(var(--u)*6); top: calc(var(--u)*24); width: calc(var(--u)*67); height: calc(var(--u)*100); border-radius: calc(var(--u)*1.5); overflow: hidden; box-shadow: 0 0 0 calc(var(--u)*.8) rgba(0,0,0,.25); }
+.label.pa .ttl { left: calc(var(--u)*80); font-size: calc(var(--u)*11.5); top: calc(var(--u)*27); -webkit-line-clamp: 3; }
+.label.pa .real { left: calc(var(--u)*80); bottom: calc(var(--u)*24); font-size: calc(var(--u)*5.8); white-space: normal; right: calc(var(--u)*6); }
+.label.pa .dur { left: calc(var(--u)*80); right: auto; font-size: calc(var(--u)*8.5); }
+.win { position: absolute; left: calc(var(--u)*28); top: calc(var(--u)*186); width: calc(var(--u)*146); height: calc(var(--u)*68); border-radius: calc(var(--u)*7); background: #0a0a0d; box-shadow: inset 0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.9); overflow: hidden; }
+.reel { position: absolute; top: 50%; width: calc(var(--u)*var(--rr)*2); height: calc(var(--u)*var(--rr)*2); margin: calc(var(--u)*var(--rr)*-1) 0 0 calc(var(--u)*var(--rr)*-1); border-radius: 50%; background: radial-gradient(circle, #e8e6e1 0 calc(var(--u)*11.5), #121316 calc(var(--u)*11.6) calc(var(--u)*4.8 + var(--u)*11.5 - var(--u)*11.5), #3b2a20 calc(var(--u)*12)); }
+.reel::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--u)*9.6); height: calc(var(--u)*9.6); margin: calc(var(--u)*-4.8) 0 0 calc(var(--u)*-4.8); border-radius: 50%; background: #121316; }
+.reel.l { left: calc(var(--u)*29); } .reel.r { left: calc(var(--u)*117); }
+.foot { position: absolute; left: calc(var(--u)*2); right: calc(var(--u)*2); top: calc(var(--u)*265); height: calc(var(--u)*34); background: rgba(0,0,0,.36); display: flex; align-items: center; padding-left: calc(var(--u)*13); font-family: var(--f-disp); font-size: calc(var(--u)*10); letter-spacing: .05em; color: rgba(255,255,255,.94); }
+.light .foot { background: rgba(0,0,0,.2); color: #141518; }
+.wtab { position: absolute; left: calc(var(--u)*164); top: calc(var(--u)*276); width: calc(var(--u)*24); height: calc(var(--u)*12); border-radius: calc(var(--u)*2); background: #6e6b65; }
+
+/* étui vu de dos */
+.tapeback { position: absolute; left: calc(var(--u)*13); top: calc(var(--u)*23); width: calc(var(--u)*202); height: calc(var(--u)*304); border-radius: calc(var(--u)*9); background: linear-gradient(160deg, rgba(255,255,255,.2), rgba(0,0,0,.06) 40%, rgba(0,0,0,.28)), var(--shell); overflow: hidden; }
+.tapeback .scr { position: absolute; left: calc(var(--u)*13); top: calc(var(--u)*13); width: calc(var(--u)*176); height: calc(var(--u)*252); background: #07080a; outline: calc(var(--u)*1.3) solid #2b2e36; overflow: hidden; }
+.tapeback .scr .pst { position: absolute; inset: 0; }
+.tapeback .scr::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(180deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px), linear-gradient(130deg, rgba(255,255,255,.18), rgba(255,255,255,0) 35%); pointer-events: none; }
+.tapeback .strip { position: absolute; left: calc(var(--u)*13); top: calc(var(--u)*271); width: calc(var(--u)*176); height: calc(var(--u)*21); background: #f2eee2; display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--u)*6); }
+.tapeback .strip .t { font-family: var(--f-mark); font-size: calc(var(--u)*8.5); color: #1d3ba8; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.tapeback .strip .c { font-family: var(--f-disp); font-size: calc(var(--u)*4.6); color: #4a4d55; white-space: nowrap; }
+.jc { position: absolute; left: calc(var(--u)*19); top: calc(var(--u)*19); width: calc(var(--u)*190); height: calc(var(--u)*307); z-index: 8; color: #111318; }
+.jc .pp { position: absolute; background: #efece2; }
+.jc.full .pp { inset: 0; border-radius: calc(var(--u)*6); }
+.jc .k { font-family: var(--f-disp); font-size: calc(var(--u)*4.6); letter-spacing: .06em; color: #1c1f26; text-transform: uppercase; }
+.jc .v { font-weight: 700; font-size: calc(var(--u)*6.4); color: #08090c; text-align: right; }
+.jc .row { position: absolute; left: calc(var(--u)*10); right: calc(var(--u)*10); display: flex; justify-content: space-between; align-items: baseline; gap: calc(var(--u)*6); border-bottom: calc(var(--u)*.6) solid rgba(14,16,20,.24); padding-bottom: calc(var(--u)*2); }
+.jc .jttl { position: absolute; left: calc(var(--u)*10); right: calc(var(--u)*10); top: calc(var(--u)*25); font-family: var(--f-mark); font-size: calc(var(--u)*13); line-height: 1.05; color: #0d216b; text-transform: uppercase; }
+.jc .jreal { position: absolute; left: calc(var(--u)*10); right: calc(var(--u)*10); top: calc(var(--u)*58); font-weight: 700; font-size: calc(var(--u)*6.2); }
+.jc .prov { position: absolute; left: calc(var(--u)*10); right: calc(var(--u)*10); bottom: calc(var(--u)*10); font-family: var(--f-mark); font-size: calc(var(--u)*8.5); color: #0b0c10; transform: rotate(1deg); }
+.chips { display: flex; gap: calc(var(--u)*2.5); align-items: center; flex-wrap: nowrap; }
+.chip { font-family: var(--f-disp); font-size: calc(var(--u)*4.8); letter-spacing: .04em; padding: calc(var(--u)*2) calc(var(--u)*3); border-radius: calc(var(--u)*1.5); line-height: 1; }
+.chip.o { background: transparent; border: calc(var(--u)*.7) solid #111; color: #111; }
+.jc .lcd { font-family: var(--f-lcd); font-size: calc(var(--u)*9); line-height: 1; color: #141518; }
+/* J-card FENÊTRE (piste B) : bandeau + fenêtre découpée + bande basse */
+.jc.jcw .pp.t { left: 0; right: 0; top: 0; height: calc(var(--u)*18); border-radius: calc(var(--u)*6) calc(var(--u)*6) 0 0; }
+.jc.jcw .pp.b { left: 0; right: 0; bottom: 0; height: calc(var(--u)*40); border-radius: 0 0 calc(var(--u)*6) calc(var(--u)*6); }
+.jc.jcw .pp.l { left: 0; top: calc(var(--u)*18); width: calc(var(--u)*8); bottom: calc(var(--u)*40); }
+.jc.jcw .pp.r { right: 0; top: calc(var(--u)*18); width: calc(var(--u)*8); bottom: calc(var(--u)*40); }
+.jc.jcw .hole { position: absolute; left: calc(var(--u)*8); right: calc(var(--u)*8); top: calc(var(--u)*18); bottom: calc(var(--u)*40); box-shadow: inset 0 0 0 calc(var(--u)*.8) rgba(0,0,0,.35); border-radius: calc(var(--u)*1.5); }
+.jc.jcw .cast { position: absolute; left: calc(var(--u)*8); right: calc(var(--u)*8); top: 0; height: calc(var(--u)*18); display: flex; align-items: center; gap: calc(var(--u)*4); font-size: calc(var(--u)*5.6); font-weight: 700; white-space: nowrap; overflow: hidden; }
+.jc.jcw .bot { position: absolute; left: calc(var(--u)*8); right: calc(var(--u)*8); bottom: 0; height: calc(var(--u)*40); display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u)*5); }
+/* J-card AUTOCOLLANT (piste C) : affiche imprimée sur l'autocollant */
+.jc.jcp .ip { position: absolute; left: calc(var(--u)*10); top: calc(var(--u)*26); width: calc(var(--u)*128); height: calc(var(--u)*192); box-shadow: 0 0 0 calc(var(--u)*.8) rgba(0,0,0,.3); }
+.jc.jcp .side { position: absolute; left: calc(var(--u)*145); right: calc(var(--u)*10); top: calc(var(--u)*26); display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u)*5); }
+.jc.jcp .side .chip { white-space: nowrap; }
+.jc.jcp .jttl { top: calc(var(--u)*224); font-size: calc(var(--u)*12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jc.jcp .jreal { top: calc(var(--u)*240); font-size: calc(var(--u)*5.8); }
+.jc.jcp .cast { position: absolute; left: calc(var(--u)*10); right: calc(var(--u)*10); top: calc(var(--u)*253); font-size: calc(var(--u)*5.8); font-weight: 700; line-height: 1.3; }
+.jc.jcp .lcd { position: absolute; left: calc(var(--u)*10); right: calc(var(--u)*10); bottom: calc(var(--u)*12); }
+
+/* marques sur le couvercle : stickers, tampons */
+.mk { position: absolute; z-index: 30; transform: translate(-50%,-50%); }
+.mk.stk { width: calc(var(--u)*54); }
+.mk.stk svg { width: 100%; display: block; filter: drop-shadow(0 calc(var(--u)*1.5) calc(var(--u)*1.5) rgba(0,0,0,.45)); }
+.mk.upg { width: calc(var(--u)*44); height: calc(var(--u)*44); border-radius: 50%; background: #ffd43b; color: #141518; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--f-disp); font-size: calc(var(--u)*5); letter-spacing: .03em; line-height: 1.15; box-shadow: 0 calc(var(--u)*2) calc(var(--u)*4) rgba(0,0,0,.45); transform: translate(-50%,-50%) rotate(-12deg); }
+.mk.upg b { font-family: var(--f-sans); font-size: calc(var(--u)*6.5); }
+.mk.last { border: calc(var(--u)*2) solid #d62828; color: #d62828; padding: calc(var(--u)*3) calc(var(--u)*6); font-family: var(--f-disp); font-size: calc(var(--u)*7); letter-spacing: .06em; text-align: center; line-height: 1.25; transform: translate(-50%,-50%) rotate(-9deg); background: rgba(255,255,255,.08); mix-blend-mode: normal; white-space: nowrap; border-radius: calc(var(--u)*2); text-transform: uppercase; }
+.mk.last span { display: block; font-family: var(--f-lcd); font-size: calc(var(--u)*11); letter-spacing: .04em; }
+.mk.gun { background: #ff8c1a; color: #141518; font-family: var(--f-lcd); font-size: calc(var(--u)*16); line-height: 1; padding: calc(var(--u)*3) calc(var(--u)*7) calc(var(--u)*2); border-radius: calc(var(--u)*2); box-shadow: 0 calc(var(--u)*1.5) calc(var(--u)*2.5) rgba(0,0,0,.4); transform: translate(-50%,-50%) rotate(4deg); white-space: nowrap; }
+.mk.gun.old { position: absolute; }
+.mk.gun.old::after { content: ""; position: absolute; left: -6%; right: -6%; top: 46%; height: calc(var(--u)*2.4); background: #111; transform: rotate(-6deg); border-radius: 2px; }
+.mk.rep { color: #d62828; border: calc(var(--u)*1.8) solid #d62828; font-family: var(--f-disp); font-size: calc(var(--u)*9); padding: calc(var(--u)*3) calc(var(--u)*7); letter-spacing: .08em; transform: translate(-50%,-50%) rotate(-8deg); white-space: nowrap; border-radius: calc(var(--u)*2); background: rgba(242,238,226,.85); text-align: center; line-height: 1.2; text-transform: uppercase; }
+.mk.rep span { display: block; font-family: var(--f-mark); font-size: calc(var(--u)*12); letter-spacing: 0; color: #1d3ba8; }
+.dup { position: absolute; z-index: 40; right: calc(var(--u)*-9); top: calc(var(--u)*-9); background: var(--yellow); color: #141518; font-family: var(--f-disp); font-size: calc(var(--u)*8); padding: calc(var(--u)*3) calc(var(--u)*6); border-radius: calc(var(--u)*5); box-shadow: 0 0 0 calc(var(--u)*1.5) #141518; }
+
+/* poster */
+.pst { overflow: hidden; background: #222; }
+.pst svg, .pst img { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+/* ================= TRANCHE (Caddy, 2D) ================= */
+.sp { position: relative; flex: none; width: 50px; height: 170px; padding: 0; border: 0; border-radius: 4px 4px 1px 1px; cursor: pointer;
+  background: linear-gradient(90deg, rgba(220,234,255,.24) 0%, rgba(255,255,255,.08) 16%, var(--rc) 26%, var(--rc) 74%, rgba(255,255,255,.08) 84%, rgba(220,234,255,.24) 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(235,242,255,.4), 0 6px 12px rgba(0,0,0,.45); transition: transform .18s ease, opacity .18s; color: inherit; font: inherit; }
+.sp.fin-foil { background: linear-gradient(90deg, #9aa4b2 0%, #f4f8ff 24%, #b8c2cf 50%, #ffffff 78%, #8f99a8 100%); }
+.sp.fin-prisma { background: linear-gradient(170deg, #ff9ec4 0%, #ffe985 24%, #8ef8ca 48%, #8cd2ff 72%, #d29eff 100%); }
+.sp.fin-gold { background: linear-gradient(90deg, #8e6616 0%, #fff1ad 26%, #c69428 52%, #fae082 78%, #7e570f 100%); box-shadow: inset 0 0 0 1.5px #fff3c4, 0 0 14px rgba(255,212,59,.34), 0 6px 14px rgba(0,0,0,.5); }
+.sp.fin-glitch { background: linear-gradient(180deg, #0b101b 0%, #1d122c 50%, #09151c 100%); box-shadow: inset 1.5px 0 0 #00f5d4, inset -1.5px 0 0 #ff006e, 0 0 14px rgba(0,245,212,.35); }
+.sp .hg { position: absolute; top: 4px; left: 5px; right: 5px; height: 7px; border-radius: 2px; background: rgba(240,246,255,.55); }
+.sp .st { position: absolute; left: 7px; right: 7px; top: 13px; bottom: 4px; border-radius: 3px; overflow: hidden; background: #efece2; display: flex; flex-direction: column; box-shadow: inset 0 0 0 1px rgba(20,21,24,.28); }
+.sp.fin-gold .st { background: linear-gradient(180deg, #fff0b3, #f8de82); }
+.sp.fin-foil .st { background: linear-gradient(180deg, #ffffff, #dce2ea); }
+.sp.fin-prisma .st { background: linear-gradient(180deg, #fff2be, #ccfce3 50%, #cbe7ff); }
+.sp.fin-glitch .st { background: #10141f; }
+.sp .cap { flex: none; display: flex; flex-direction: column; }
+.sp .cap i { font-style: normal; font-family: var(--f-disp); font-size: 7px; letter-spacing: .04em; display: flex; align-items: center; justify-content: center; height: 13px; }
+.sp .cap i:first-child { height: 17px; align-items: flex-end; padding-bottom: 2px; }
+.sp .dn { position: absolute; left: 2px; top: -10px; z-index: 2; background: var(--yellow); color: #141518; font-family: var(--f-sans); font-weight: 700; font-size: 11px; line-height: 1; padding: 2px 4px; border-radius: 3px; box-shadow: 0 0 0 1.5px #141518; }
+.sp .tw { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sp .tt { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--f-mark); font-size: 10.5px; line-height: 1.08; color: #1d3ba8; text-transform: uppercase; white-space: normal; text-align: center; max-height: 100%; max-width: 100%; overflow: hidden; }
+.sp.fin-glitch .tt { color: #00f5d4; }
+.sp.fin-gold .tt { color: #1a1306; }
+.sp .tr { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 0 2px; border-top: 1px dashed rgba(20,21,24,.25); }
+.sp .tr .oval { --u: 1px; width: 22px; height: 12px; font-size: 7px; border-width: 1px; }
+.sp .tr .n { font-family: var(--f-lcd); font-size: 11px; line-height: 1; color: #141518; letter-spacing: .02em; }
+.sp.fin-glitch .tr .n { color: #e8e6e1; }
+.sp .tr .n.red { color: #d62828; }
+.sp .rc { flex: none; height: 15px; background: var(--rc); color: var(--rf); font-family: var(--f-disp); font-size: 7.5px; display: flex; align-items: center; justify-content: center; }
+.sp .thread { position: absolute; right: 4px; top: -9px; width: 2px; height: 22px; background: #d62828; border-radius: 1px; box-shadow: 0 0 0 .5px rgba(0,0,0,.3); }
+.sp .thread::before { content: ""; position: absolute; left: -3px; top: -4px; width: 8px; height: 8px; border-radius: 50%; border: 2px solid #d62828; }
+.sp.arch .st { filter: saturate(.55); }
+.sp.lift { transform: translateY(-12px); }
+.sp.lift .thread { height: 30px; top: -17px; }
+.sp.dim { opacity: .45; }
+.sp.big { transform-origin: top left; }
+
+/* ================= LAYOUT ================= */
+.pistes { display: grid; grid-template-columns: minmax(0,1fr); gap: 18px; }
+.prow { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: start; }
+.views { display: flex; gap: 16px; align-items: flex-end; }
+.view { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cap2 { font-family: var(--f-disp); font-size: 11px; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
+.verdict { display: grid; gap: 10px; }
+.verdict .pt { display: grid; grid-template-columns: 112px 1fr; gap: 10px; font-size: 14px; }
+.verdict .pt > span:first-child { font-family: var(--f-disp); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .no { color: var(--no); }
+.ptitle { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 4px; }
+.ptitle h3 { font-size: 14px; margin: 0; }
+.ptitle .one { color: var(--muted); font-size: 14px; }
+.reco { border-color: rgba(255,212,59,.55); box-shadow: 0 0 0 1px rgba(255,212,59,.25); }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+table.cmp th, table.cmp td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.cmp th { font-family: var(--f-disp); font-size: 11px; letter-spacing: .1em; color: var(--muted); font-weight: 400; text-transform: uppercase; }
+.filmpick { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 0 0 16px; }
+.tmdb { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.tmdb input { width: min(440px, 80vw); height: 34px; border-radius: 8px; border: 1px solid var(--line); background: #0e0f11; color: var(--text); padding: 0 10px; font: 13px var(--f-sans); }
+.btn { height: 34px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); border-radius: 8px; padding: 0 12px; font: 600 13px var(--f-sans); cursor: pointer; }
+
+/* §2 anatomie */
+.anat { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px; }
+.anat .panel { display: flex; flex-direction: column; gap: 12px; }
+.zoom-label { width: 100%; aspect-ratio: 178/130; position: relative; }
+.legend { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); }
+.legend li { margin-bottom: 4px; } .legend b { color: var(--text); }
+.genres { display: flex; flex-wrap: wrap; gap: 6px; }
+.genres span { font-family: var(--f-disp); font-size: 11px; letter-spacing: .02em; padding: 5px 8px; border-radius: 4px; }
+
+/* §2 Caddy */
+.caddy { position: relative; background: #101114; border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 22px; overflow: visible; }
+.bay { margin-top: 14px; }
+.bayhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.baytab { font-family: var(--f-disp); font-size: 11px; letter-spacing: .1em; background: #232b4a; color: #dfe6ff; padding: 5px 10px; border-radius: 6px 6px 0 0; text-transform: uppercase; }
+.baycount { font-family: var(--f-disp); font-size: 11px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.trayrow { display: flex; gap: 6px; align-items: flex-end; padding: 22px 12px 10px; background: linear-gradient(180deg, #1a2140, #121830); border-radius: 0 10px 10px 10px; min-height: 206px; overflow-x: auto; overflow-y: visible; }
+.missing { flex: none; width: 50px; height: 170px; border: 1.5px dashed rgba(255,255,255,.3); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-family: var(--f-disp); font-size: 11px; color: var(--muted); }
+.linkline { min-height: 22px; margin-top: 10px; font-size: 13.5px; color: var(--muted); }
+.linkline b { color: #ff7a6e; font-weight: 700; }
+.peek { position: absolute; z-index: 60; pointer-events: none; opacity: 0; transition: opacity .15s; filter: drop-shadow(0 18px 26px rgba(0,0,0,.6)); }
+.peek.on { opacity: 1; }
+.peek .side { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); font-family: var(--f-disp); font-size: 11px; letter-spacing: .12em; background: var(--yellow); color: #141518; padding: 3px 8px; border-radius: 99px; white-space: nowrap; text-transform: uppercase; }
+
+/* §3 caméscope */
+.story { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 14px; }
+.frame { display: flex; flex-direction: column; gap: 8px; }
+.frame .stage { height: 230px; border-radius: 12px; background: radial-gradient(110% 80% at 50% 0%, #22242a, #0b0c0e); display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+.frame .t { font-family: var(--f-lcd); font-size: 20px; color: var(--yellow); line-height: 1; }
+.frame .d { font-size: 13px; color: var(--muted); }
+.rot45 { transform: rotate(-45deg); } .rot90 { transform: rotate(-90deg); }
+.off .scr .pst { opacity: 0; }
+.flat { width: 196px; border-radius: 10px; padding: 6px; background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.02) 40%), #1f2126; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+.flat .scr { position: relative; aspect-ratio: 252/176; background: #000; border-radius: 5px; overflow: hidden; }
+.flat .vid { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); aspect-ratio: 16/9; }
+.trk { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 2px, rgba(0,0,0,.78) 2px 5px); display: flex; align-items: center; justify-content: center; font-family: var(--f-lcd); font-size: 20px; letter-spacing: .12em; color: #f4f1d0; text-shadow: 0 0 10px rgba(244,241,208,.6); text-transform: uppercase; }
+.crtline { position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: #f4f1d0; box-shadow: 0 0 12px 3px rgba(244,241,208,.8); }
+.phonewrap { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: start; margin-top: 22px; }
+.phone { width: 375px; height: 600px; border-radius: 36px; background: radial-gradient(110% 70% at 50% 0%, #1c1e24 0%, #090a0c 70%); box-shadow: 0 0 0 10px #050506, 0 0 0 11px #333; position: relative; overflow: hidden; padding: 70px 14px 20px; display: flex; flex-direction: column; gap: 12px; transform-origin: top left; }
+.camf { border-radius: 14px; padding: 10px 10px 8px; background: linear-gradient(160deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.02) 40%), #1f2126; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), 0 24px 48px rgba(0,0,0,.7); display: flex; flex-direction: column; gap: 8px; }
+.camf .scr { position: relative; width: 327px; height: 228px; border-radius: 8px; overflow: hidden; background: #000; }
+.camf .scr .vid { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); aspect-ratio: 16/9; }
+.camf .dim { position: absolute; left: 0; right: 0; height: 2px; background: none; }
+.camf .strip { height: 30px; border-radius: 4px; background: var(--paper); display: flex; align-items: center; justify-content: space-between; padding: 0 10px; }
+.camf .strip .t { font-family: var(--f-mark); color: #1d3ba8; font-size: 14px; text-transform: uppercase; }
+.camf .strip .g { font-family: var(--f-disp); color: #4a4d55; font-size: 8.5px; letter-spacing: .08em; text-transform: uppercase; }
+.hw { display: flex; gap: 8px; }
+.hw span { flex: 1; height: 46px; border-radius: 10px; background: linear-gradient(180deg, #ece9e2, #b9b5ac); box-shadow: 0 4px 0 #6e6b65; color: #141518; display: flex; align-items: center; justify-content: center; font-family: var(--f-disp); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+.hw span.on { background: linear-gradient(180deg, #ffe066, #ffd43b); }
+.dpanel { border-radius: 10px; background: rgba(10,14,10,.95); border: 1px solid #2b4a26; font-family: var(--f-lcd); color: var(--lcd); font-size: 19px; line-height: 1.15; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+.dpanel div { display: flex; justify-content: space-between; gap: 10px; }
+.dpanel div span:last-child { text-align: right; }
+.measure { position: absolute; font-family: var(--f-lcd); font-size: 15px; color: var(--yellow); white-space: nowrap; }
+.anno { font-size: 14px; color: var(--muted); }
+.anno li { margin-bottom: 8px; } .anno b { color: var(--text); }
+
+/* §4 états */
+.states { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 22px 16px; }
+.stcard { display: flex; flex-direction: column; gap: 10px; }
+.stcard .pair { display: flex; gap: 12px; align-items: flex-end; min-height: 280px; padding-top: 10px; }
+.stcard h3 { color: var(--yellow); margin: 0; }
+.stcard p { font-size: 13.5px; color: var(--muted); margin: 0; }
+
+/* §4 doublons à l'ouverture (repris de OpenBoosterPage + antigravity.css) */
+.dupflow { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-top: 10px; }
+.dupflow .stage { height: 330px; border-radius: 12px; background: radial-gradient(110% 80% at 50% 0%, #22242a, #0b0c0e); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding: 14px 10px 16px; overflow: hidden; position: relative; }
+.pill { padding: 4px 14px; border-radius: 999px; background: rgba(14,15,17,.92); border: 1px solid var(--hc, var(--yellow)); box-shadow: 0 0 18px color-mix(in srgb, var(--hc, var(--yellow)) 38%, transparent); font-family: var(--f-lcd); font-size: 20px; line-height: 1.1; color: var(--hc, var(--yellow)); white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+.pill { flex-wrap: wrap; justify-content: center; text-align: center; max-width: 100%; }
+.pill .l2 { flex-basis: 100%; font-size: 16px; color: var(--text); }
+.pill .x { background: var(--yellow); color: #141518; border-radius: 4px; padding: 0 5px; }
+.minis { display: flex; gap: 8px; justify-content: center; width: 100%; }
+.mini { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1 1 0; max-width: 56px; }
+.mini.sel { transform: translateY(-7px); }
+.mini .sh { position: relative; width: 100%; aspect-ratio: 56/84; border-radius: 6px; background: linear-gradient(160deg, rgba(255,255,255,.25) 0%, rgba(255,255,255,0) 42%), var(--ms); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3), 0 6px 12px rgba(0,0,0,.48); }
+.mini.sel .sh { box-shadow: inset 0 0 0 1px rgba(255,255,255,.45), 0 0 0 2px var(--yellow), 0 10px 20px rgba(0,0,0,.6); }
+.mini .lb { position: absolute; left: 5px; right: 5px; top: 7px; height: 44%; border-radius: 2px; background: #f2eee2; font-family: var(--f-mark); font-size: 7px; line-height: 1.05; color: #1d3ba8; padding: 3px; overflow: hidden; text-transform: uppercase; }
+.mini .wn { position: absolute; left: 16%; right: 16%; top: 59%; height: 20%; border-radius: 3px; background: rgba(10,10,12,.85); }
+.mini .tb { position: absolute; right: 5px; bottom: 5px; width: 12px; height: 6px; border-radius: 1.5px; background: #6e6b65; }
+.mini .tg { font-family: var(--f-lcd); font-size: 16px; line-height: 1; color: var(--muted); display: inline-flex; gap: 3px; align-items: center; }
+.mini .tg .x { background: var(--yellow); color: #141518; border-radius: 3px; padding: 0 3px; }
+.mini .dx { position: absolute; right: -6px; top: -7px; background: var(--yellow); color: #141518; font-family: var(--f-sans); font-weight: 700; font-size: 11px; line-height: 1; padding: 2px 4px; border-radius: 3px; box-shadow: 0 0 0 1.5px #141518; }
+.recrow { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.recrow b { font-family: var(--f-lcd); font-size: 17px; color: var(--text); font-weight: 400; white-space: nowrap; }
+.dupflow .t { font-family: var(--f-lcd); font-size: 20px; color: var(--yellow); line-height: 1; }
+.dupflow .d { font-size: 13.5px; color: var(--muted); }
+
+.qs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.qs .panel h3 { color: var(--yellow); }
+.qs .panel p { font-size: 14px; color: var(--muted); }
+
+@media (max-width: 1060px) {
+  .prow { grid-template-columns: 1fr; }
+  .anat { grid-template-columns: minmax(0,1fr); }
+  .story { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .states { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .dupflow { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .phonewrap { grid-template-columns: 1fr; }
+  .qs { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .views { flex-wrap: wrap; }
+  .states { grid-template-columns: 1fr; }
+  .dupflow { grid-template-columns: 1fr; }
+  .story { grid-template-columns: 1fr; }
+  .phone { zoom: .84; }
+  .phonewrap { grid-template-columns: minmax(0,1fr); }
+  .bar nav { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="bar"><div class="in">
+  <nav><a href="#pistes">1 · Pistes</a><a href="#combos">2 · Combos</a><a href="#bande-annonce">3 · Bande-annonce</a><a href="#etats">4 · États</a><a href="#questions">5 · Questions</a></nav>
+  <span class="spacer"></span>
+  <span class="seglabel">Piste montrée en 2 et 4</span>
+  <div class="seg" id="pisteSeg"><button data-p="A">A · AVANT</button><button data-p="B">B · ARRIÈRE</button><button data-p="C">C · AUTOCOLLANT</button></div>
+</div></div>
+
+<main>
+  <h1>La cassette porte le film</h1>
+  <p class="lead">Où mettre l'affiche, et comment lire les combos sur la cassette et sa tranche. La base est la cassette 3D d'aujourd'hui (<code>Cassette3D.js</code>, <code>CassetteTextures.js</code>) et le Caddy (<code>TapesCaddyPage</code>). Coque = rareté, couvercle = finition, stickers et tampons : <b class="y">rien de tout ça ne bouge</b>. Une seule chose part : la pastille rouge « bande-annonce pas vue ». La languette reste grise et les bobines ne bougent plus. Les films et leurs affiches sont inventés.</p>
+  <div class="tmdb" style="margin-top:12px">
+    <span>Tester une vraie affiche :</span>
+    <input id="tmdbUrl" type="url" placeholder="https://image.tmdb.org/t/p/w342/xxxx.jpg" aria-label="URL d'une affiche TMDB">
+    <select id="tmdbFilm" class="btn" aria-label="Film à habiller"></select>
+    <button class="btn" id="tmdbGo">Appliquer</button>
+    <button class="btn" id="tmdbReset">Retirer</button>
+  </div>
+
+  <!-- ===================== 1 ===================== -->
+  <h2 id="pistes">1 · Où va l'affiche : une piste par surface</h2>
+  <p class="sub">La cassette a trois surfaces qui peuvent porter l'affiche, sans ajouter de pièce : <b>l'avant de la cassette</b> (le label, 178 × 130 u), <b>l'arrière de la cassette</b> (l'écran, 176 × 252 u, déjà au format 2:3) et <b>l'arrière de l'étui</b> (l'autocollant, 190 × 307 u). Même film, même rareté, même case. Chaque piste est jugée sur les deux principes retenus pour la piste F : <b>ne pas surcharger</b> et <b>apporter un indice</b>.</p>
+  <div class="filmpick"><span class="seglabel">Film</span><div class="seg" id="filmSeg"></div></div>
+  <div class="pistes" id="pistesBox"></div>
+
+  <div class="panel" style="margin-top:18px">
+    <h3>En résumé</h3>
+    <div style="overflow-x:auto"><table class="cmp">
+      <thead><tr><th>Piste</th><th>Surface</th><th>Surcharge</th><th>Indice</th><th>Affiche → bande-annonce</th><th>Travail 3D</th></tr></thead>
+      <tbody>
+        <tr><td><b>A · Avant</b></td><td>Label de la cassette</td><td class="warn">Recto plus chargé</td><td class="ok">Visible au reveal, mais petit</td><td class="warn">Pas au même endroit</td><td>Label redessiné</td></tr>
+        <tr><td><b>B · Arrière</b></td><td>Écran de la cassette, vu par une fenêtre de l'autocollant</td><td class="ok">Recto inchangé</td><td class="ok">En grand, au dos</td><td class="ok">Même écran</td><td>Écran arrière dessiné, autocollant découpé</td></tr>
+        <tr><td><b>C · Autocollant</b> <span class="tag">RETENUE</span></td><td>Autocollant au dos de l'étui</td><td class="warn">Dos plus chargé</td><td class="ok">Moyen, au dos</td><td class="no">L'affiche reste sur l'étui</td><td>Autocollant redessiné</td></tr>
+      </tbody>
+    </table></div>
+    <p style="margin-top:12px;font-size:14px;color:var(--muted)">Écartée : <b style="color:var(--text)">la jaquette sous le couvercle</b>. Elle ajoutait une quatrième surface et cachait la coque de rareté.</p>
+  </div>
+
+  <!-- ===================== 2 ===================== -->
+  <h2 id="combos">2 · Lire les combos d'un coup d'œil</h2>
+  <p class="sub">Vaut pour toutes les pistes. <b>Le bandeau d'archétype devient le bandeau de rayon.</b> Le label, la J-card et le haut de la tranche ont déjà une bande de couleur qui portait l'archétype (9 couleurs). Les archétypes disparaissent : la même bande porte les <b>2 genres</b> en couleurs de rayon de vidéoclub, et la <b>plaque ovale du pays</b>. Aucune pièce n'est ajoutée au recto. La tranche gagne une ligne pour la semaine et les copies.</p>
+  <div class="anat">
+    <div class="panel">
+      <h3>Le label</h3>
+      <div id="anatLabel"></div>
+      <ol class="legend">
+        <li><b>Genres 1 et 2</b> : couleur de rayon + nom. Quinte et Trio de genre.</li>
+        <li><b>Plaque pays</b> (l'ovale des voitures) : Exception Culturelle, Tour du Monde, Nuit US.</li>
+        <li>Titre, réalisation, année, durée : comme aujourd'hui. La durée sert à Marathon.</li>
+        <li><b>Visa</b> (rond comme un panneau) : <code>TP</code> tous publics, <code>-12</code>, <code>-16</code>, <code>-18</code> bordés de rouge. Peut servir à des combos (5.5).</li>
+      </ol>
+    </div>
+    <div class="panel">
+      <h3>La tranche (Caddy, ×2)</h3>
+      <div style="display:flex;gap:18px;align-items:flex-start">
+        <div id="anatSpine" style="width:100px;height:340px;flex:none;margin-top:22px"></div>
+        <ol class="legend" style="padding-top:4px">
+          <li><b>Chapeau</b> : genres 1 et 2, en code de 3 lettres (lisible sans les couleurs). Remplace la couleur d'archétype et le n° MM-DV.</li>
+          <li><b>×2</b> (jaune, au-dessus) : nombre de copies de ce film dans ton Caddy, à partir de 2. Remplace la pastille rouge.</li>
+          <li><b>Plaque pays.</b></li>
+          <li><b>Semaine · copies</b> : <code>S3·186</code>. Les Increvables (S4 et plus) et Circuit Indé (moins de 300 copies). Devient la date de sortie, <code>REP.</code> ou <code>FIN</code> selon le statut.</li>
+          <li><b>Fil rouge</b> : ce film partage un acteur ou un réalisateur avec un autre film jouable de ton Caddy.</li>
+          <li>Pied : rareté (inchangé). Fond : finition (inchangé).</li>
+        </ol>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Couleurs de rayon</h3>
+      <p style="font-size:13.5px;color:var(--muted)">Une couleur par genre TMDB, toujours doublée de son code : deux genres proches en teinte restent distincts. Ce sont les pastilles de rayon des vidéoclubs.</p>
+      <div class="genres" id="genreList"></div>
+      <p style="font-size:13.5px;color:var(--muted);margin-top:6px">Ce que la tranche ne montre pas : <b style="color:var(--text)">les acteurs</b> (trois noms ne tiennent pas sur 50 px ; ils sont au dos, et le fil rouge signale les liens) et <b style="color:var(--text)">la durée</b> (Marathon est une somme : c'est l'écran de composition de l'affiche qui l'additionne).</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top:28px">Le Caddy, avec le survol d'aujourd'hui</h3>
+  <p class="sub">Tranches à taille réelle. Survole une tranche : la cassette sort, de face sur la moitié gauche, de dos sur la moitié droite (mécanisme de la section 5 de <code>cassette-thumbs</code>). En plus, <b>les tranches liées à celle survolée se soulèvent</b> et la ligne sous le Caddy nomme le lien. Les compartiments suivent le statut du film, puisque les archétypes disparaissent (question ouverte 5.3).</p>
+  <div class="caddy" id="caddy"></div>
+
+  <!-- ===================== 3 ===================== -->
+  <h2 id="bande-annonce">3 · La bande-annonce en 16:9</h2>
+  <p class="sub">Le caméscope était fait pour des Shorts verticaux. La bande-annonce est horizontale. Proposition : <b>la cassette se couche</b>, comme on tourne son téléphone pour regarder une vidéo. L'écran arrière couché fait 252 × 176, soit 1,43:1. La bande-annonce 16:9 y tient avec deux fines bandes noires, que le lecteur YouTube trace lui-même. Avec la piste C retenue, l'écran de la cassette est noir au repos : il ne s'allume que pour la bande-annonce.</p>
+  <div class="story" id="story"></div>
+
+  <div class="phonewrap">
+    <div id="phone"></div>
+    <div>
+      <h3>Le lecteur sur un téléphone de 375 px</h3>
+      <ul class="anno">
+        <li><b>Taille minimale de YouTube (200 × 200 px).</b> Un lecteur 16:9 sur toute la largeur utile (347 px) ne fait que 195 px de haut : refusé. À 1,43:1, le lecteur fait 327 × 228 px. La vidéo s'y inscrit en 327 × 184, et les bandes noires restent à l'intérieur du lecteur.</li>
+        <li><b>Rien par-dessus le lecteur.</b> Aujourd'hui, le bouton son et le panneau DISPLAY sont posés sur l'écran. Couché, l'écran libère de la hauteur : les boutons et DISPLAY passent dessous.</li>
+        <li><b>Une pièce qui tourne n'a pas de vidéo.</b> La cassette se couche en 3D, écran noir. Le lecteur n'apparaît qu'une fois l'écran plat, à la place exacte de l'écran couché.</li>
+        <li><b>Bandeau de démarrage (2 à 3 s).</b> Inchangé : le TRACKING couvre le chargement, puis reste environ 2,4 s après le début de la lecture.</li>
+        <li><b>Un seul lecteur en lecture automatique par écran.</b> Inchangé.</li>
+        <li><b>EJECT</b> refait le chemin inverse : l'écran s'éteint, la cassette se redresse et rentre dans l'étui.</li>
+      </ul>
+      <p class="anno" style="margin-top:6px">Le prototype d'ouverture « façon Fold » (<code>prototypes/cassette</code>) s'adapterait de la même façon : couchée, la cassette s'ouvre comme un livre, le clapet devient la moitié gauche de l'écran. À prototyper si la piste est retenue.</p>
+    </div>
+  </div>
+
+  <!-- ===================== 4 ===================== -->
+  <h2 id="etats">4 · Les états</h2>
+  <p class="sub">Les statuts du film passent par un objet posé sur la cassette, pas par un badge d'interface : <b>une étiquette de prix du vidéoclub</b> pour la date de sortie, un tampon quand elle est reportée, le tampon <code>DERNIÈRE SÉANCE</code> à l'archivage. Seule exception, le compteur de doublons : c'est un compte de ton Caddy, pas une marque de la cassette.</p>
+  <div class="filmpick"><span class="seglabel">Face</span><div class="seg" id="faceSeg"><button data-f="front" aria-pressed="true">RECTO</button><button data-f="back">VERSO</button></div></div>
+  <div class="states" id="states"></div>
+
+  <h3 style="margin-top:34px">Les doublons, dès l'ouverture</h3>
+  <p class="sub">Aujourd'hui, l'ouverture ne dit pas qu'une cassette est un doublon : on le découvre dans le Caddy, avec le filtre DUPLICATES. Proposé : le même <b>×2 jaune</b> partout, de la bulle du reveal à la tranche. Chaque copie garde sa case et ses stickers ; un doublon peut donc être une meilleure copie que la tienne, et l'ouverture le dit.</p>
+  <div class="dupflow" id="dupflow"></div>
+
+  <!-- ===================== 5 ===================== -->
+  <h2 id="questions">5 · À trancher</h2>
+  <div class="qs">
+    <div class="panel"><h3>5.1 · Quelle piste ? Tranché le 02/12</h3><p><b style="color:var(--text)">C · Autocollant</b> : l'affiche est imprimée sur l'autocollant au dos de l'étui, et la fiche la montre en grand au FLIP. L'écran de la cassette reste noir jusqu'à la bande-annonce.</p></div>
+    <div class="panel"><h3>5.2 · Au reveal, montrer le dos ?</h3><p>Avec B, le reveal pourrait finir sa révélation sur le dos (l'affiche dans un cadre couleur de rareté) avant la case et les stickers. Coût : un demi-tour de plus par cassette, donc plus long. Sans ça, le film se reconnaît au titre et l'affiche se découvre au FLIP.</p></div>
+    <div class="panel"><h3>5.3 · Les compartiments du Caddy</h3><p>Ils étaient rangés par archétype. Proposé : <b style="color:var(--text)">MERCREDI PROCHAIN · EN SALLE · ARCHIVES</b>, le tri RAREST restant à l'intérieur. Les genres se lisent déjà sur les tranches ; ranger par genre 1 ferait doublon avec le chapeau.</p></div>
+    <div class="panel"><h3>5.4 · La langue sur la cassette</h3><p>La planche est en français (<code>DERNIÈRE SÉANCE</code>, <code>REPORTÉ</code>, noms des genres) mais la rareté et les tampons hérités restent en anglais (<code>RARE</code>, <code>UPGRADED</code>). C'est le point P2 « langue de l'app » du manifeste ; à trancher avant les textures.</p></div>
+    <div class="panel"><h3>5.5 · Visa et langue : combos ?</h3><p>Le visa (TP, -12, -16, -18) est sur le label et l'autocollant ; la langue originale est sur l'autocollant (<code>VO japonais</code>). Pistes de combos, à chiffrer dans §9.3 : <b style="color:var(--text)">Séance familiale</b> (5/5 tous publics), <b style="color:var(--text)">Interdit aux moins de 16</b> (3 films -16 ou -18), <b style="color:var(--text)">Polyglotte</b> (5 langues originales différentes). Si un combo de visa est retenu, le visa passe aussi sur la tranche, à côté du pays.</p></div>
+  </div>
+</main>
+
+<script>
+/* ======================= DONNÉES ======================= */
+const RAR = {
+  common:    { name: 'COMMON',    code: 'C',  hex: '#7A808A' },
+  uncommon:  { name: 'UNCOMMON',  code: 'UC', hex: '#24B46A' },
+  rare:      { name: 'RARE',      code: 'R',  hex: '#2F6FFF' },
+  epic:      { name: 'EPIC',      code: 'E',  hex: '#9352FF' },
+  legendary: { name: 'LEGENDARY', code: 'L',  hex: '#E7C256', light: true },
+  mythic:    { name: 'MYTHIC',    code: 'M',  hex: '#FF2E5B' },
+  iconic:    { name: 'ICONIC',    code: 'I',  hex: '#FAF8F2', light: true },
+};
+/* Couleurs de rayon : une par genre TMDB (Téléfilm exclu : pas de non-films dans le pool). */
+const G = {
+  ACT: { n: 'Action',          c: '#E4572E', i: '#fff' },
+  AVE: { n: 'Aventure',        c: '#D08C3A', i: '#141518' },
+  ANI: { n: 'Animation',       c: '#FF9F1C', i: '#141518' },
+  COM: { n: 'Comédie',         c: '#F4C430', i: '#141518' },
+  CRI: { n: 'Crime',           c: '#4A4E57', i: '#fff' },
+  DOC: { n: 'Documentaire',    c: '#B3A88E', i: '#141518' },
+  DRA: { n: 'Drame',           c: '#3D6FD8', i: '#fff' },
+  FAM: { n: 'Familial',        c: '#8CCB4F', i: '#141518' },
+  FAN: { n: 'Fantastique',     c: '#2E9C6C', i: '#fff' },
+  GUE: { n: 'Guerre',          c: '#6B7A3A', i: '#fff' },
+  HIS: { n: 'Histoire',        c: '#8C5A3C', i: '#fff' },
+  HOR: { n: 'Horreur',         c: '#B3122E', i: '#fff' },
+  MUS: { n: 'Musique',         c: '#D94F9C', i: '#fff' },
+  MYS: { n: 'Mystère',         c: '#4B5BA6', i: '#fff' },
+  ROM: { n: 'Romance',         c: '#F49AC1', i: '#141518' },
+  SF:  { n: 'SF',              c: '#17A8C4', i: '#141518', full: 'Science-fiction' },
+  THR: { n: 'Thriller',        c: '#7A2E8E', i: '#fff' },
+  WES: { n: 'Western',         c: '#8B4A2B', i: '#fff' },
+};
+const fmt = (n) => n.toLocaleString('fr-FR').replace(/ | /g, ' ');
+
+/* Films inventés. Liens voulus : Samir Bendaoud (Kerlouan ↔ Orbital Nine, le petit film et le blockbuster),
+   Marcus Hale (Orbital Nine ↔ Boo House 3), Nina Faure (Les Matous ↔ Le Grand Déballage),
+   Claire Vasseur à la réalisation (Kerlouan ↔ Piste noire), Adèle Kerguen (Kerlouan ↔ La Fille du phare, archivé : pas de fil). */
+const FILMS = [
+  { id: 'ker', age: '12', vo: 'français', t: 'Kerlouan', real: 'Claire Vasseur', dur: '1 h 52', year: 2026, pays: 'FR', g: ['DRA','THR'], cast: ['Adèle Kerguen','Samir Bendaoud','Louis Ferrand'], copies: 186, week: 3, rarity: 'rare', last: { w: 2, s: 2140, rk: 14 } },
+  { id: 'orb', age: 'TP', vo: 'anglais', t: 'Orbital Nine', real: 'Dana Whitlock', dur: '2 h 21', year: 2026, pays: 'US', g: ['ACT','SF'], cast: ['Marcus Hale','Ivy Chen','Samir Bendaoud'], copies: 812, week: 2, rarity: 'legendary', last: { w: 1, s: 23480, rk: 1 } },
+  { id: 'deb', age: 'TP', vo: 'français', t: 'Le Grand Déballage', real: 'Agnès Thibault', dur: '1 h 39', year: 2026, pays: 'FR', g: ['COM'], cast: ['Nina Faure','Bastien Roy','Lina Haddad'], copies: 540, week: 6, rarity: 'epic', last: { w: 5, s: 4980, rk: 9 } },
+  { id: 'tsu', age: 'TP', vo: 'japonais', t: 'Tsukimi', real: 'Haruka Mori', dur: '1 h 47', year: 2026, pays: 'JP', g: ['ANI','FAN'], cast: ['Aoi Takeda','Ren Ishii','Mei Sato'], copies: 160, week: 7, rarity: 'rare', last: { w: 6, s: 980 } },
+  { id: 'isf', age: '16', vo: 'norvégien', t: 'Isfjord', real: 'Sigrid Halvorsen', dur: '1 h 41', year: 2026, pays: 'NO', g: ['HOR','THR'], cast: ['Eirik Moen','Tuva Lind','Jon Aas'], copies: 48, week: 1, rarity: 'uncommon' },
+  { id: 'mat', age: 'TP', vo: 'français', t: 'Les Matous', real: 'Jules Marchetti', dur: '1 h 34', year: 2026, pays: 'FR', g: ['COM','FAM'], cast: ['Nina Faure','Paul Arnoux','Odile Brun'], copies: 286, week: 5, rarity: 'common', last: { w: 4, s: 3120, rk: 18 } },
+  { id: 'mot', age: 'TP', vo: 'espagnol', t: 'Motel Esperanza', real: 'Rafael Ocampo', dur: '1 h 58', year: 2026, pays: 'MX', g: ['DRA','ROM'], cast: ['Lucía Ferrer','Tomás Rey','Inés Varela'], copies: 72, week: 4, rarity: 'common', last: { w: 3, s: 410 } },
+  { id: 'boo', age: '12', vo: 'anglais', t: 'Boo House 3', real: 'Kyle Danvers', dur: '1 h 36', year: 2026, pays: 'US', g: ['HOR','COM'], cast: ['Jenna Brooks','Marcus Hale','Oscar Lim'], rarity: 'epic', status: 'next', release: { short: '9/12', label: 'MER. 9 DÉC.' } },
+  { id: 'pis', age: '12', vo: 'français', t: 'Piste noire', real: 'Claire Vasseur', dur: '1 h 49', year: 2027, pays: 'FR', g: ['THR','CRI'], cast: ['Hugo Lemaire','Sara Kessler','Yanis Morel'], rarity: 'rare', status: 'reported', release: { short: '2/12', label: 'MER. 2 DÉC.' }, newRelease: '20 JANV.' },
+  { id: 'pha', age: 'TP', vo: 'français', t: 'La Fille du phare', real: 'Mathilde Desmet', dur: '1 h 44', year: 2026, pays: 'BE', g: ['DRA'], cast: ['Lou Verbeke','Adèle Kerguen','Marc Dupuis'], copies: 38, rarity: 'uncommon', status: 'archived', career: { best: 17, total: 6240, weeks: 8, end: '25.11.26' } },
+];
+const F = Object.fromEntries(FILMS.map((f) => [f.id, f]));
+
+/* liens acteur / réalisation entre films jouables (ARCHIVED exclu) */
+function linksOf(f) {
+  const out = [];
+  if (f.status === 'archived') return out;
+  FILMS.forEach((o) => {
+    if (o === f || o.status === 'archived') return;
+    f.cast.forEach((a) => { if (o.cast.includes(a)) out.push({ who: a, film: o, kind: 'acteur' }); });
+    if (o.real === f.real) out.push({ who: f.real, film: o, kind: 'réal.' });
+  });
+  return out;
+}
+
+/* ======================= AFFICHES FACTICES (SVG 200×300) ======================= */
+let UID = 0;
+const billing = (y, col = 'rgba(255,255,255,.55)') => `<g fill="${col}"><rect x="34" y="${y}" width="132" height="2.2"/><rect x="44" y="${y + 5}" width="112" height="2.2"/><rect x="58" y="${y + 10}" width="84" height="2.2"/></g>`;
+const castTop = (f, col = '#fff', y = 22) => `<text x="100" y="${y}" text-anchor="middle" font-family="DM Sans" font-weight="700" font-size="8.5" letter-spacing="1.2" fill="${col}">${f.cast.slice(0, 2).map((s) => s.toUpperCase()).join('   ')}</text>`;
+const POSTERS = {
+  ker: (f, id) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2f3d"/><stop offset=".52" stop-color="#e09468"/><stop offset=".53" stop-color="#2a5866"/><stop offset="1" stop-color="#08171d"/></linearGradient></defs>
+    <rect width="200" height="300" fill="url(#${id})"/><circle cx="132" cy="150" r="24" fill="#f8cf9a"/><rect x="0" y="157" width="200" height="4" fill="#2a5866"/>
+    <path d="M0 225 L34 196 L58 208 L86 182 L112 214 L150 200 L200 214 L200 300 L0 300Z" fill="#061015"/><rect x="80" y="160" width="4" height="22" fill="#061015"/><circle cx="82" cy="157" r="3.6" fill="#061015"/>
+    ${castTop(f, '#f6e7d4')}<text x="100" y="262" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-weight="700" font-size="34" fill="#f6e7d4">Kerlouan</text>${billing(276, 'rgba(246,231,212,.5)')}`,
+  orb: (f, id) => `<rect width="200" height="300" fill="#0b0b0f"/><circle cx="100" cy="120" r="70" fill="#ff6a1a"/><circle cx="100" cy="120" r="70" fill="none" stroke="#0b0b0f" stroke-width="6" stroke-dasharray="4 7"/>
+    <ellipse cx="100" cy="120" rx="98" ry="18" fill="none" stroke="#ffd2a8" stroke-width="3" transform="rotate(-16 100 120)"/><path d="M92 210 L100 150 L108 210Z" fill="#f2eee2"/>
+    ${castTop(f, '#ffd2a8')}<text x="100" y="262" text-anchor="middle" font-family="Anton" font-size="40" letter-spacing="1" fill="#f2eee2">ORBITAL NINE</text>${billing(274)}`,
+  deb: (f, id) => `<rect width="200" height="300" fill="#ffe34f"/><g fill="#c98d4a" stroke="#6e4718" stroke-width="2"><rect x="30" y="120" width="70" height="60"/><rect x="96" y="96" width="76" height="84"/><rect x="58" y="70" width="58" height="52"/></g>
+    <g stroke="#6e4718" stroke-width="2"><line x1="65" y1="120" x2="65" y2="180"/><line x1="134" y1="96" x2="134" y2="180"/><line x1="87" y1="70" x2="87" y2="122"/></g>
+    ${castTop(f, '#141518')}<text x="100" y="226" text-anchor="middle" font-family="Anton" font-size="27" fill="#141518">LE GRAND</text><text x="100" y="258" text-anchor="middle" font-family="Anton" font-size="31" fill="#e4572e">DÉBALLAGE</text>${billing(274, 'rgba(20,21,24,.55)')}`,
+  tsu: (f, id) => `<defs><radialGradient id="${id}" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#2b3c7a"/><stop offset="1" stop-color="#0a1030"/></radialGradient></defs><rect width="200" height="300" fill="url(#${id})"/>
+    <circle cx="100" cy="112" r="58" fill="#fff4c9"/><g fill="#0a1030"><ellipse cx="92" cy="200" rx="22" ry="16"/><ellipse cx="80" cy="178" rx="5" ry="16" transform="rotate(-12 80 178)"/><ellipse cx="93" cy="176" rx="5" ry="17" transform="rotate(6 93 176)"/></g>
+    <path d="M0 215 Q100 190 200 215 L200 300 L0 300Z" fill="#0d163f"/>${castTop(f, '#fff4c9')}<text x="100" y="258" text-anchor="middle" font-family="Bebas Neue" font-size="44" letter-spacing="6" fill="#fff4c9">TSUKIMI</text>${billing(272, 'rgba(255,244,201,.5)')}`,
+  isf: (f, id) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8f3f7"/><stop offset="1" stop-color="#9cc3d2"/></linearGradient></defs><rect width="200" height="300" fill="url(#${id})"/>
+    <path d="M100 40 L94 90 L108 120 L90 160 L104 200 L96 240" fill="none" stroke="#0b1a22" stroke-width="3"/><path d="M94 90 L70 104 M108 120 L136 130 M90 160 L64 176" stroke="#0b1a22" stroke-width="1.6" fill="none"/>
+    <ellipse cx="100" cy="150" rx="16" ry="22" fill="#0b1a22" opacity=".85"/>${castTop(f, '#0b1a22')}<text x="100" y="262" text-anchor="middle" font-family="Bebas Neue" font-size="52" letter-spacing="4" fill="#c8102e">ISFJORD</text>${billing(274, 'rgba(11,26,34,.5)')}`,
+  mat: (f, id) => `<rect width="200" height="300" fill="#2c6e49"/><circle cx="100" cy="300" r="140" fill="#f4c430"/>
+    <g fill="#141518"><path d="M40 190 L52 150 L66 182Z"/><path d="M76 182 L90 150 L100 190Z"/><ellipse cx="70" cy="214" rx="38" ry="30"/><path d="M110 196 L124 160 L134 192Z"/><path d="M146 192 L160 160 L168 198Z"/><ellipse cx="140" cy="222" rx="36" ry="28"/></g>
+    <g fill="#f4c430"><circle cx="58" cy="208" r="4"/><circle cx="82" cy="208" r="4"/><circle cx="128" cy="216" r="4"/><circle cx="152" cy="216" r="4"/></g>
+    ${castTop(f, '#f4c430')}<text x="100" y="92" text-anchor="middle" font-family="Abril Fatface" font-size="36" fill="#f2eee2">Les Matous</text>${billing(274, 'rgba(20,21,24,.6)')}`,
+  mot: (f, id) => `<rect width="200" height="300" fill="#141a3a"/><rect x="0" y="210" width="200" height="90" fill="#0b0f22"/><rect x="40" y="150" width="120" height="60" fill="#1f2754"/>
+    <g fill="#ffcf5a" opacity=".85"><rect x="52" y="168" width="16" height="14"/><rect x="92" y="168" width="16" height="14"/><rect x="132" y="168" width="16" height="14"/></g>
+    <text x="100" y="118" text-anchor="middle" font-family="Pacifico" font-size="30" fill="#ff6fb5" style="filter:drop-shadow(0 0 4px #ff6fb5)">Motel</text><text x="100" y="140" text-anchor="middle" font-family="Bebas Neue" font-size="20" letter-spacing="6" fill="#7ef0ff">ESPERANZA</text>
+    ${castTop(f, '#ff9ccf')}${billing(276)}`,
+  boo: (f, id) => `<rect width="200" height="300" fill="#2a1240"/><circle cx="150" cy="60" r="24" fill="#f6e7a6"/><path d="M40 230 L40 140 L100 92 L160 140 L160 230Z" fill="#0e0616"/><path d="M84 230 L84 196 Q100 184 116 196 L116 230Z" fill="#2a1240"/>
+    <g fill="#ffd43b"><path d="M62 150 L80 158 L62 166Z"/><path d="M138 150 L120 158 L138 166Z"/></g>${castTop(f, '#f6e7a6')}<text x="100" y="270" text-anchor="middle" font-family="Creepster" font-size="40" fill="#9dff5a">BOO HOUSE 3</text>${billing(280, 'rgba(246,231,166,.5)')}`,
+  pis: (f, id) => `<rect width="200" height="300" fill="#f4f6f8"/><path d="M0 120 L120 300 L0 300Z" fill="#141518"/><path d="M60 0 L200 210 L200 0Z" fill="#dfe6ec"/><g stroke="#c8102e" stroke-width="3"><line x1="52" y1="160" x2="62" y2="176"/><line x1="82" y1="205" x2="92" y2="221"/></g>
+    ${castTop(f, '#141518')}<text x="128" y="250" text-anchor="middle" font-family="Anton" font-size="34" fill="#c8102e">PISTE</text><text x="128" y="284" text-anchor="middle" font-family="Anton" font-size="34" fill="#c8102e">NOIRE</text>`,
+  pha: (f, id) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d7a78"/><stop offset="1" stop-color="#22302f"/></linearGradient></defs><rect width="200" height="300" fill="url(#${id})"/>
+    <path d="M100 88 L0 60 L0 120Z" fill="#f2e9c9" opacity=".35"/><path d="M92 210 L96 88 L104 88 L108 210Z" fill="#e9e4d6"/><rect x="94" y="78" width="12" height="12" fill="#f2e9c9"/><path d="M0 210 L200 210 L200 300 L0 300Z" fill="#162120"/>
+    ${castTop(f, '#e9e4d6')}<text x="100" y="250" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-weight="700" font-size="24" fill="#e9e4d6">La Fille du phare</text>${billing(266, 'rgba(233,228,214,.45)')}`,
+};
+function poster(f) {
+  if (f.img) return `<div class="pst"><img src="${f.img}" alt="" referrerpolicy="no-referrer"></div>`;
+  const id = 'g' + (++UID);
+  return `<div class="pst"><svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${POSTERS[f.id](f, id)}</svg></div>`;
+}
+/* image fixe de bande-annonce (16:9), pour le storyboard */
+function still(f) {
+  if (f.id === 'ker') return `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block"><defs><linearGradient id="st1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4a5a"/><stop offset=".55" stop-color="#d8956c"/><stop offset=".56" stop-color="#2a5866"/><stop offset="1" stop-color="#0c2027"/></linearGradient></defs><rect width="320" height="180" fill="url(#st1)"/><circle cx="230" cy="98" r="16" fill="#f8cf9a"/><path d="M0 150 L60 120 L100 132 L150 112 L200 140 L320 128 L320 180 L0 180Z" fill="#061015"/><rect x="128" y="88" width="5" height="26" fill="#061015"/><circle cx="130.5" cy="84" r="4.5" fill="#061015"/></svg>`;
+  return poster(f);
+}
+
+/* ======================= STICKERS (placeholders, sans texte) ======================= */
+const STK = {
+  ticket: `<svg viewBox="0 0 64 44"><path d="M4 6 H60 V16 A6 6 0 0 0 60 28 V38 H4 V28 A6 6 0 0 0 4 16Z" fill="#ff8a3d" stroke="#141518" stroke-width="2"/><line x1="44" y1="8" x2="44" y2="36" stroke="#141518" stroke-width="1.6" stroke-dasharray="3 3"/><circle cx="24" cy="22" r="7" fill="#141518"/></svg>`,
+  clap: `<svg viewBox="0 0 64 44"><rect x="6" y="16" width="52" height="24" rx="2" fill="#141518"/><path d="M6 6 L56 2 L58 12 L8 16Z" fill="#f2eee2" stroke="#141518" stroke-width="2"/><g fill="#141518"><path d="M16 5 L24 4 L18 15 L10 15Z"/><path d="M34 3 L42 3 L36 14 L28 14Z"/></g><rect x="12" y="24" width="24" height="3" fill="#f2eee2"/><rect x="12" y="31" width="16" height="3" fill="#f2eee2"/></svg>`,
+  seal: `<svg viewBox="0 0 64 44"><g transform="translate(32 22)"><path d="M0 -20 L5 -12 L14 -15 L13 -6 L20 0 L13 6 L14 15 L5 12 L0 20 L-5 12 L-14 15 L-13 6 L-20 0 L-13 -6 L-14 -15 L-5 -12Z" fill="#d62828" stroke="#141518" stroke-width="1.6"/><circle r="9" fill="#ffd43b" stroke="#141518" stroke-width="1.6"/></g></svg>`,
+};
+const ZONES = { tl: [48, 35], tr: [180, 35], bl: [50, 304], br: [178, 304], ml: [29, 238], mr: [200, 238] };
+
+/* ======================= RENDU CASSETTE ======================= */
+const px = (n) => `calc(var(--u)*${n})`;
+function band(f) {
+  const gs = f.g.map((k) => `<span style="background:${G[k].c};color:${G[k].i}">${G[k].n}</span>`).join('');
+  return `<div class="band">${gs}<span class="ov-wrap"><b class="oval">${f.pays}</b></span></div>`;
+}
+/* visa d'exploitation : TP, -12, -16, -18 (TMDB release_dates, certification FR) */
+const ageBadge = (f, cls = '') => `<b class="age ${f.age === 'TP' ? '' : 'r'} ${cls}" title="${f.age === 'TP' ? 'Tous publics' : 'Interdit aux moins de ' + f.age + ' ans'}">${f.age === 'TP' ? 'TP' : '-' + f.age}</b>`;
+function labelHTML(f, piste) {
+  if (piste === 'A') {
+    return `<div class="label pa">${band(f)}<div class="vig">${poster(f)}</div><div class="ttl">${f.t}</div><div class="real">Réal. ${f.real}</div><div class="dur">${f.year} · ${f.dur}</div>${ageBadge(f)}</div>`;
+  }
+  return `<div class="label"><div class="lines"></div>${band(f)}<div class="ttl">${f.t}</div><div class="real">Réal. ${f.real} · ${f.year}</div><div class="dur">${f.dur}</div>${ageBadge(f)}</div>`;
+}
+/* languette toujours grise, bobines fixes : la cassette ne dit plus si la bande-annonce a été vue */
+function tapeFront(f, st, r, piste) {
+  const ribs = [11, 17, 23, 29].map((y) => `<i class="rib" style="top:${px(y)}"></i>`).join('');
+  const screws = [[8, 8], [187, 8], [8, 287], [187, 287]].map(([x, y]) => `<i class="screw" style="left:${px(x)};top:${px(y)}"></i>`).join('');
+  return `<div class="tape ${r.light ? 'light' : ''}" style="--shell:${r.hex}">${ribs}${screws}${labelHTML(f, piste)}
+    <div class="win"><i class="reel l" style="--rr:23"></i><i class="reel r" style="--rr:23"></i></div>
+    <div class="foot">${r.name}</div><i class="wtab"></i></div>`;
+}
+/* cassette nue vue de face (reveal) */
+function bareFront(f, st, u) {
+  const r = RAR[st.rarity || f.rarity];
+  return `<div style="--u:${u}px;position:relative;width:${px(202)};height:${px(304)};flex:none"><div style="position:absolute;left:${px(-13)};top:${px(-23)}">${tapeFront(f, st, r, 'B')}</div></div>`;
+}
+function marks(f, st) {
+  let h = '';
+  const at = ([x, y]) => `left:${px(x)};top:${px(y)}`;
+  (st.stickers || []).forEach((s, i) => { const z = ['tl', 'br', 'ml'][i]; h += `<div class="mk stk" style="${at(ZONES[z])}">${STK[s]}</div>`; });
+  if (st.upgradedFrom) h += `<div class="mk upg" style="${at(ZONES.mr)}">UPGRADED<b>was ${st.upgradedFrom}</b></div>`;
+  if (f.status === 'next') h += `<div class="mk gun" style="${at([160, 36])}">${f.release.label}</div>`;
+  if (f.status === 'reported') {
+    h += `<div class="mk gun old" style="${at([160, 36])}">${f.release.label}</div>`;
+    h += `<div class="mk rep" style="${at([136, 240])}">REPORTÉ<span>${f.newRelease}</span></div>`;
+  }
+  if (f.status === 'archived') h += `<div class="mk last" style="${at([118, 236])}">DERNIÈRE SÉANCE<span>${f.career.end}</span></div>`;
+  if (st.dup) h += `<div class="dup">×${st.dup}</div>`;
+  return h;
+}
+function caseFront(f, o = {}) {
+  const piste = o.piste || 'B', st = o.state || {};
+  const r = RAR[st.rarity || f.rarity];
+  const fin = st.finish || 'none';
+  const inner = tapeFront(f, st, r, piste);
+  return `<div class="cas fin-${fin}" style="--u:${o.u || 1}px"><div class="tray"></div>${inner}
+    <div class="lid"><div class="crease"></div><div class="fx"></div><div class="glare"></div></div><i class="ear l"></i><i class="ear r"></i>${marks(f, st)}</div>`;
+}
+function weekLine(f) {
+  if (f.status === 'archived') return `CARRIÈRE : #${f.career.best} · ${fmt(f.career.total)} SÉANCES · ${f.career.weeks} SEM.`;
+  if (f.status === 'next') return `SORTIE ${f.release.label}`;
+  if (f.status === 'reported') return `SORTIE REPORTÉE · ${f.newRelease}`;
+  if (!f.last) return '';
+  return `S${f.last.w} : ${fmt(f.last.s)} SÉANCES${f.last.rk ? ' · #' + f.last.rk : ''}`;
+}
+function traitChips(f) {
+  const gs = f.g.map((k) => `<span class="chip" style="background:${G[k].c};color:${G[k].i}">${k}</span>`).join('');
+  const wk = f.status === 'archived' ? '' : f.week ? `<span class="chip o">S${f.week}</span>` : '';
+  const cp = f.copies && f.status !== 'archived' ? `<span class="chip o">${f.copies} COPIES</span>` : '';
+  return `<div class="chips">${gs}<b class="oval" style="--u:inherit;width:${px(20)};height:${px(12)};font-size:${px(6)}">${f.pays}</b>${cp}${wk}</div>`;
+}
+function jcardFull(f, st) {
+  const rows = [
+    ['AVEC', f.cast.join(', ')],
+    ['PAYS · GENRES', `${f.pays} · ${f.g.map((k) => G[k].full || G[k].n).join(', ')}`],
+    ['VO · VISA', `${f.vo} · ${f.age === 'TP' ? 'tous publics' : '-' + f.age + ' ans'}`],
+  ];
+  if (f.status === 'archived') {
+    rows.push(['MEILLEUR RANG', '#' + f.career.best], ['SÉANCES TOTALES', fmt(f.career.total)], ['SEMAINES À L’AFFICHE', f.career.weeks]);
+  } else if (f.status === 'next' || f.status === 'reported') {
+    rows.push(['SORTIE', f.status === 'next' ? f.release.label : `REPORTÉE · ${f.newRelease}`]);
+  } else {
+    rows.push(['SORTIE', `${f.copies} COPIES`], ['SEMAINE', 'S' + f.week]);
+    if (f.last) rows.push([`S${f.last.w}`, `${fmt(f.last.s)} SÉANCES${f.last.rk ? ' · #' + f.last.rk : ''}`]);
+  }
+  let y = 78;
+  const rh = rows.map(([k, v]) => { const s = `<div class="row" style="top:${px(y)}"><span class="k">${k}</span><span class="v">${v}</span></div>`; y += k === 'AVEC' ? 26 : 19; return s; }).join('');
+  const bandTop = `<div style="position:absolute;left:0;right:0;top:0;height:${px(19)};border-radius:${px(6)} ${px(6)} 0 0;overflow:hidden">${band(f)}</div>`;
+  return `<div class="jc full"><div class="pp"></div>${bandTop}<div class="jttl">${f.t}</div><div class="jreal">Réal. ${f.real} · ${f.year} · ${f.dur}</div>${rh}
+    ${st.tradedFrom ? `<div class="prov">Échangé avec ${st.tradedFrom}</div>` : ''}</div>`;
+}
+function jcardWindow(f) {
+  return `<div class="jc jcw"><div class="pp t"></div><div class="pp b"></div><div class="pp l"></div><div class="pp r"></div><div class="hole"></div>
+    <div class="cast"><span class="k">AVEC</span><span>${f.cast.join(' · ')}</span></div>
+    <div class="bot">${traitChips(f)}<div class="lcd">${weekLine(f)}</div></div></div>`;
+}
+/* piste C : l'affiche imprimée sur l'autocollant, les infos autour */
+function jcardPrinted(f, st) {
+  const bandTop = `<div style="position:absolute;left:0;right:0;top:0;height:${px(19)};border-radius:${px(6)} ${px(6)} 0 0;overflow:hidden">${band(f)}</div>`;
+  const side = [ageBadge(f)];
+  if (f.copies && f.status !== 'archived') side.push(`<span class="chip o">${f.copies} COP.</span>`);
+  if (f.week && f.status !== 'archived') side.push(`<span class="chip o">S${f.week}</span>`);
+  side.push(`<span class="chip o">${f.dur.replace(' ', '')}</span>`);
+  return `<div class="jc full jcp"><div class="pp"></div>${bandTop}<div class="ip">${poster(f)}</div><div class="side">${side.join('')}</div>
+    <div class="jttl">${f.t}</div><div class="jreal">Réal. ${f.real} · ${f.year} · VO ${f.vo}</div><div class="cast"><span class="k">AVEC </span>${f.cast.join(', ')}</div>
+    <div class="lcd">${weekLine(f)}</div>${st.tradedFrom ? `<div class="prov" style="bottom:${px(26)}">Échangé avec ${st.tradedFrom}</div>` : ''}</div>`;
+}
+function tapeBack(f, st = {}, withStrip = true) {
+  const r = RAR[st.rarity || f.rarity];
+  return `<div class="tapeback" style="--shell:${r.hex}"><div class="scr">${poster(f)}</div>${withStrip ? `<div class="strip"><span class="t">${f.t}</span><span class="c">${r.code} · S${f.week || '–'}</span></div>` : ''}</div>`;
+}
+function caseBack(f, o = {}) {
+  const piste = o.piste || 'B', st = o.state || {};
+  const fin = st.finish || 'none';
+  const inner = piste === 'B' ? tapeBack(f, st, false) + jcardWindow(f) : piste === 'C' ? jcardPrinted(f, st) : jcardFull(f, st);
+  return `<div class="cas fin-${fin}" style="--u:${o.u || 1}px"><div class="tray"></div>${inner}<div class="lid" style="z-index:12"><div class="fx"></div><div class="glare"></div></div></div>`;
+}
+/* cassette nue vue de dos (storyboard) */
+function bareBack(f, u, cls = '') {
+  return `<div class="${cls}" style="--u:${u}px;position:relative;width:${px(202)};height:${px(304)}">${tapeBack(f).replace('class="tapeback"', 'class="tapeback" style="left:0;top:0;--shell:' + RAR[f.rarity].hex + '"')}</div>`;
+}
+
+/* ======================= TRANCHE ======================= */
+function spine(f, st = {}, extra = '') {
+  const r = RAR[st.rarity || f.rarity];
+  const fin = st.finish || 'none';
+  const cap = f.g.map((k) => `<i style="background:${G[k].c};color:${G[k].i}">${k}</i>`).join('');
+  let n, red = false;
+  if (f.status === 'archived') n = 'FIN';
+  else if (f.status === 'reported') { n = 'REP.'; red = true; }
+  else if (f.status === 'next') n = f.release.short;
+  else n = `S${f.week}·${f.copies}`;
+  const linked = linksOf(f).length > 0;
+  return `<button type="button" class="sp fin-${fin} ${f.status === 'archived' ? 'arch' : ''} ${extra}" data-id="${f.id}" style="--rc:${r.hex};--rf:${r.light ? '#141518' : '#fff'}" aria-label="${f.t}">
+    ${st.dup ? `<i class="dn">×${st.dup}</i>` : ''}<span class="hg"></span><span class="st"><span class="cap">${cap}</span>
+    <span class="tw"><span class="tt">${f.t}</span></span>
+    <span class="tr"><b class="oval">${f.pays}</b><span class="n ${red ? 'red' : ''}">${n}</span></span>
+    <span class="rc">${r.code}</span></span>${linked ? '<i class="thread"></i>' : ''}</button>`;
+}
+
+/* ======================= ÉTAT DE LA PAGE ======================= */
+let PISTE = 'C';
+let FILM = 'ker';
+let FACE = 'front';
+const BASE_STATE = { ker: { finish: 'foil' } };
+
+/* ---------- §1 ---------- */
+const PISTES = {
+  A: { name: 'A · Avant', surf: 'Avant de la cassette', one: 'L’affiche occupe la moitié gauche du label, le texte manuscrit passe à droite. L’écran arrière reste noir, l’autocollant ne change pas.',
+    pts: [
+      ['Surcharge', '<span class="warn">Le recto cumule coque, label, affiche, finition et jusqu’à 3 stickers.</span> L’affiche réduite à 67 × 100 u devient une vignette, et le titre manuscrit tient sur une colonne étroite.'],
+      ['Indice', '<span class="ok">Visible partout où la cassette est de face</span>, reveal compris. Mais petite : dans la vignette du survol, elle fait environ 40 px de haut.'],
+      ['Bande-annonce', '<span class="warn">Pas au même endroit</span> : l’affiche est devant, la bande-annonce passe sur l’écran de derrière.'],
+      ['Travail 3D', 'Label redessiné (<code>createFrontLabelTexture</code>) avec l’affiche chargée dans le canvas. Aucune géométrie.'],
+    ] },
+  B: { name: 'B · Arrière', surf: 'Arrière de la cassette', one: 'L’écran arrière de la cassette, noir aujourd’hui, montre l’affiche. Une fenêtre découpée dans l’autocollant du dos la laisse voir ; les infos restent autour.', 
+    pts: [
+      ['Surcharge', '<span class="ok">Recto inchangé</span> : seul le sens du bandeau change. L’affiche a une face pour elle seule, en grand (176 × 252 u, au format 2:3 à 5 % près).'],
+      ['Indice', '<span class="ok">Au dos : dans la fiche (FLIP) et au survol côté dos.</span> <span class="warn">Pas visible au reveal sans retourner (5.2).</span>'],
+      ['Bande-annonce', '<span class="ok">Même écran</span> : l’affiche annonce le film, puis le film commence au même endroit.'],
+      ['Travail 3D', 'Affiche dessinée dans <code>paintCassetteBackScreen</code>, fenêtre dans l’autocollant (la matière a déjà <code>alphaTest</code>). Autocollant et écran à construire aussi en <code>shelfMode</code> pour la cassette survolée.'],
+    ] },
+  C: { name: 'C · Autocollant', surf: 'Arrière de l’étui', reco: true, one: 'L’affiche est imprimée sur l’autocollant du dos de l’étui, à côté des infos. La cassette ne change pas : son écran reste noir jusqu’à la bande-annonce.',
+    pts: [
+      ['Surcharge', '<span class="ok">Recto inchangé.</span> <span class="warn">Le dos cumule affiche et infos</span> : l’affiche descend à 128 × 192 u, et les infos se serrent dessous.'],
+      ['Indice', '<span class="ok">Au dos de l’étui, sans sortir la cassette</span> : FLIP et survol côté dos. <span class="warn">Pas visible au reveal sans retourner (5.2).</span>'],
+      ['Bande-annonce', '<span class="no">L’affiche reste sur l’étui</span> quand la cassette sort pour la bande-annonce : pas de passage de l’une à l’autre.'],
+      ['Travail 3D', 'Affiche chargée dans le canvas de <code>createBackJCardTexture</code>. Aucune géométrie. Autocollant à construire aussi en <code>shelfMode</code>.'],
+    ] },
+};
+function renderPistes() {
+  const f = F[FILM];
+  const st = Object.assign({ finish: 'foil' }, BASE_STATE[FILM] || {});
+  const box = document.getElementById('pistesBox');
+  box.innerHTML = ['A', 'B', 'C'].map((p) => {
+    const P = PISTES[p];
+    return `<section class="panel ${P.reco ? 'reco' : ''}">
+      <div class="ptitle"><h3>${P.name}</h3><span class="one">${P.surf}</span>${P.reco ? '<span class="tag">RETENUE LE 02/12</span>' : ''}</div>
+      <p class="one" style="color:var(--muted);font-size:14px;margin-bottom:14px">${P.one}</p>
+      <div class="prow"><div class="views">
+        <div class="view">${caseFront(f, { piste: p, state: st, u: .92 })}<span class="cap2">Recto</span></div>
+        <div class="view">${caseBack(f, { piste: p, state: st, u: .92 })}<span class="cap2">Verso</span></div>
+        <div class="view">${spine(f, st)}<span class="cap2">Tranche</span></div>
+      </div>
+      <div class="verdict">${P.pts.map(([k, v]) => `<div class="pt"><span>${k}</span><span>${v}</span></div>`).join('')}</div></div>
+    </section>`;
+  }).join('');
+}
+
+/* ---------- §2 ---------- */
+function renderAnat() {
+  const f = F.ker;
+  const al = document.getElementById('anatLabel'); const au = Math.min(1.85, (al.clientWidth || 330) / 178);
+  al.innerHTML = `<div style="--u:${au}px;position:relative;width:${px(178)};height:${px(130)}">${labelHTML(f, 'B').replace('class="label"', 'class="label" style="left:0;top:0"')}</div>`;
+  document.getElementById('anatSpine').innerHTML = `<div style="transform:scale(2);transform-origin:top left;width:50px">${spine(f, { finish: 'none', dup: 2 })}</div>`;
+  document.getElementById('genreList').innerHTML = Object.entries(G).map(([k, g]) => `<span style="background:${g.c};color:${g.i}">${k} · ${g.full || g.n}</span>`).join('');
+}
+const CADDY_STATE = {
+  orb: { finish: 'prisma' }, deb: { upgradedFrom: 'C' }, ker: { finish: 'foil', dup: 2 }, ker2: { finish: 'gold', dup: 2 },
+  tsu: {}, isf: {}, mat: {}, mot: { finish: 'gold', stickers: ['ticket', 'clap', 'seal'] },
+  boo: {}, pis: {}, pha: {},
+};
+function renderCaddy() {
+  const bays = [
+    { name: 'MERCREDI PROCHAIN', count: '2/21', ids: ['boo', 'pis'], miss: 19 },
+    { name: 'EN SALLE', count: '7/204', ids: ['orb', 'deb', 'ker', 'ker2', 'tsu', 'isf', 'mat', 'mot'], miss: 197 },
+    { name: 'ARCHIVES', count: '1', ids: ['pha'] },
+  ];
+  const el = document.getElementById('caddy');
+  el.innerHTML = bays.map((b) => `<section class="bay"><div class="bayhead"><span class="baytab">${b.name}</span><span class="baycount">${b.count}</span></div>
+    <div class="trayrow">${b.ids.map((k) => spine(F[k.slice(0, 3)], CADDY_STATE[k]).replace('class="sp ', `data-k="${k}" class="sp `)).join('')}${b.miss ? `<span class="missing">+${b.miss}</span>` : ''}</div></section>`).join('')
+    + `<div class="linkline" id="linkline">Survole <b style="color:var(--text)">KERLOUAN</b> ou <b style="color:var(--text)">ORBITAL NINE</b>.</div><div class="peek" id="peek"></div>`;
+  const peek = el.querySelector('#peek');
+  const line = el.querySelector('#linkline');
+  const spines = [...el.querySelectorAll('.sp')];
+  spines.forEach((sp) => {
+    const f = F[sp.dataset.id];
+    const show = (e) => {
+      const rect = sp.getBoundingClientRect();
+      const host = el.getBoundingClientRect();
+      const back = e && e.clientX > rect.left + rect.width / 2;
+      const st = CADDY_STATE[sp.dataset.k];
+      const u = .66;
+      peek.innerHTML = (back ? caseBack(f, { piste: PISTE, state: st, u }) : caseFront(f, { piste: PISTE, state: st, u })) + `<span class="side">${back ? 'DOS' : 'FACE'}</span>`;
+      const w = 228 * u, h = 346 * u;
+      let left = rect.left - host.left + rect.width / 2 - w / 2;
+      left = Math.max(8, Math.min(host.width - w - 8, left));
+      peek.style.left = left + 'px';
+      peek.style.top = (rect.top - host.top - h + 40) + 'px';
+      peek.style.transform = `perspective(900px) rotateY(${back ? 14 : -14}deg)`;
+      peek.classList.add('on');
+      const ls = linksOf(f);
+      spines.forEach((o) => o.classList.toggle('lift', ls.some((l) => l.film.id === o.dataset.id)));
+      line.innerHTML = ls.length
+        ? ls.map((l) => `<b>${l.who}</b> (${l.kind}) : ${f.t.toUpperCase()} ↔ ${l.film.t.toUpperCase()}`).join('<br>')
+        : f.status === 'archived' ? 'Film archivé : il ne s’aligne plus, donc aucun fil rouge, même si Adèle Kerguen joue aussi dans KERLOUAN.' : 'Aucun lien avec un autre film jouable de ce Caddy.';
+    };
+    sp.addEventListener('pointerenter', show);
+    sp.addEventListener('pointermove', show);
+    sp.addEventListener('pointerleave', () => { peek.classList.remove('on'); spines.forEach((o) => o.classList.remove('lift')); });
+    sp.addEventListener('focus', () => show(null));
+    sp.addEventListener('blur', () => { peek.classList.remove('on'); spines.forEach((o) => o.classList.remove('lift')); });
+  });
+}
+
+/* ---------- §3 ---------- */
+function renderStory() {
+  const f = F.ker;
+  const u = .62;
+  const flat = (inner) => `<div class="flat"><div class="scr">${inner}</div></div>`;
+  const frames = [
+    ['0 ms', 'AU REPOS', 'La cassette sort de l’étui et se retourne (inchangé). L’écran est noir ; l’affiche est restée sur l’autocollant de l’étui.', bareBack(f, u, 'off')],
+    ['0 → 280 ms', 'ELLE SE COUCHE', 'Un quart de tour en 3D, écran noir : rien ne joue pendant la rotation.', bareBack(f, u, 'rot45 off')],
+    ['280 → 420 ms', 'COUCHÉE, L’ÉCRAN S’ALLUME', 'L’écran s’allume en ligne, comme un vieux tube. L’écran plat prend la place de l’écran 3D, au même rectangle.', `<div style="position:relative">${bareBack(f, u, 'rot90')}<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"></div></div>`],
+    ['420 ms → prête + 2,4 s', 'TRACKING', 'Le lecteur charge derrière les bandes. Elles restent 2,4 s après le début de la lecture, sur le bandeau de démarrage.', flat(`<div class="vid">${still(f)}</div><div class="trk">TRACKING</div>`)],
+    ['LECTURE', 'LA BANDE-ANNONCE', 'Le 16:9 dans l’écran couché : deux fines bandes noires, dans le lecteur.', flat(`<div class="vid">${still(f)}</div>`)],
+  ];
+  document.getElementById('story').innerHTML = frames.map(([t, k, d, vis], i) => `<div class="frame"><div class="stage">${i === 2 ? `<div style="position:relative">${bareBack(f, u, 'rot90 off')}<i class="crtline" style="left:-16px;right:-16px"></i></div>` : vis}</div><div class="t">${t}</div><div class="cap2" style="color:var(--text)">${k}</div><div class="d">${d}</div></div>`).join('');
+  document.getElementById('phone').innerHTML = `<div class="phone">
+    <div class="camf"><div class="scr"><div class="vid">${still(f)}</div></div>
+      <div class="strip"><span class="t">${f.t}</span><span class="g">R · S3 · -12</span></div></div>
+    <div class="hw"><span>SON</span><span class="on">DISPLAY</span><span>EJECT</span></div>
+    <div class="dpanel"><div><span>AVEC</span><span>KERGUEN · BENDAOUD · FERRAND</span></div><div><span>PAYS · GENRES</span><span>FR · DRA THR</span></div><div><span>VO · VISA</span><span>FRANÇAIS · -12</span></div><div><span>SORTIE</span><span>186 COPIES · S3</span></div><div><span>S2</span><span>2 140 SÉANCES · #14</span></div></div>
+    <span class="measure" style="left:24px;top:50px">◀── 327 px ──▶</span>
+    <span class="measure" style="left:346px;top:150px;writing-mode:vertical-rl">228 px</span>
+  </div>`;
+}
+
+/* ---------- §4 ---------- */
+const STATES = [
+  ['Doublon', 'ker', { finish: 'foil', dup: 2, tradedFrom: '@Léa' }, '×2 sur la case (compteur de la fiche, inchangé) et au-dessus de la tranche, à la place de la pastille. L’échange porte sur une copie précise (film, case, stickers) : l’autocollant garde « Échangé avec ».'],
+  ['UPGRADED', 'deb', { upgradedFrom: 'C' }, 'Tirée Common, entrée dans le Top 10 : coque passée à Epic, tampon <code>UPGRADED was C</code> sur chaque copie tirée avant. Inchangé.'],
+  ['Gold + 3 stickers', 'mot', { finish: 'gold', stickers: ['ticket', 'clap', 'seal'] }, 'Un petit film (Common, 72 copies, S4) en case Gold avec 3 stickers de jeu : la carte qu’on jubile de tirer. Visuels de stickers provisoires (planche stickers en cours).'],
+  ['Mercredi prochain', 'boo', {}, 'Étiquette de prix orange avec la date de sortie, comme les nouveautés du vidéoclub. La tranche montre la date à la place de la semaine. Pas de copies avant la 1re semaine.'],
+  ['Sortie reportée', 'pis', {}, 'L’étiquette est barrée au feutre et tamponnée <code>REPORTÉ</code> avec la nouvelle date. Tranche : <code>REP.</code> en rouge. Ne marque rien cette semaine.'],
+  ['Archived', 'pha', {}, 'Tampon <code>DERNIÈRE SÉANCE</code> avec la date. Tout reste : affiche, label, données. Au verso, les chiffres de carrière remplacent ceux de la semaine. Tranche : <code>FIN</code>, pas de fil rouge.'],
+];
+function renderStates() {
+  document.getElementById('states').innerHTML = STATES.map(([name, id, st, d]) => {
+    const f = F[id];
+    const c = FACE === 'front' ? caseFront(f, { piste: PISTE, state: st, u: .7 }) : caseBack(f, { piste: PISTE, state: st, u: .7 });
+    return `<div class="stcard"><div class="pair">${c}${spine(f, st)}</div><h3>${name}</h3><p>${d}</p></div>`;
+  }).join('');
+}
+
+/* ---------- §4 doublons à l'ouverture ---------- */
+function renderDupflow() {
+  const f = F.ker, r = RAR.rare;
+  const pill = (txt, col, x) => `<div class="pill" style="--hc:${col}">${txt}${x ? `<span class="x">${x}</span>` : ''}</div>`;
+  const PACK = [['orb', 'legendary'], ['ker', 'rare', 2], ['mat', 'common'], ['tsu', 'rare'], ['isf', 'uncommon']];
+  const minis = PACK.map(([id, rk, d], i) => `<span class="mini ${i === 1 ? 'sel' : ''}"><span class="sh" style="--ms:${RAR[rk].hex}"><span class="lb">${F[id].t}</span><span class="wn"></span><span class="tb"></span>${d ? `<span class="dx">×${d}</span>` : ''}</span><span class="tg">${RAR[rk].code}</span></span>`).join('');
+  const steps = [
+    ['1 · CASSETTE', 'La cassette sort, le titre est lisible : la bulle du reveal ajoute <b>×2</b>. Même bulle, même moment, pas d’étape en plus.',
+      `${bareFront(f, {}, .62)}${pill('CASSETTE · RARE', '#5b8cff', '×2')}`],
+    ['2 · CASE', 'Si cette copie a une meilleure case que la meilleure des tiennes, la bulle de la case le dit. Sinon, la bulle reste celle d’aujourd’hui.',
+      `${caseFront(f, { piste: 'B', state: { finish: 'gold' }, u: .62 })}${pill('★ CASE · GOLD ★<span class="l2">TA COPIE : FOIL</span>', '#ffd43b')}`],
+    ['3 · RÉCAP', 'La mini-cassette porte le même ×2. Le coche « vu » et la languette rouge disparaissent. La ligne de recyclage dit combien tu en as.',
+      `<div class="minis">${minis}</div><div class="recrow"><span>Tu en as 2 : garde-la pour l’échange, ou recycle-la.</span><b>RECYCLE +40</b></div>`],
+    ['4 · CADDY', 'Chaque copie garde sa tranche, avec ×2 au-dessus. Le filtre DUPLICATES reste, le compteur le rend presque inutile.',
+      `<div style="display:flex;gap:6px;padding-top:12px">${spine(f, { finish: 'foil', dup: 2 })}${spine(f, { finish: 'gold', dup: 2 })}</div>`],
+  ];
+  document.getElementById('dupflow').innerHTML = steps.map(([t, d, vis]) => `<div class="frame"><div class="stage">${vis}</div><div class="t">${t}</div><div class="d">${d}</div></div>`).join('');
+}
+
+/* ======================= CONTRÔLES ======================= */
+function setPressed(seg, attr, val) { seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === val))); }
+const pisteSeg = document.getElementById('pisteSeg');
+pisteSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; PISTE = b.dataset.p; setPressed(pisteSeg, 'p', PISTE); renderCaddy(); renderStates(); });
+const filmSeg = document.getElementById('filmSeg');
+filmSeg.innerHTML = ['ker', 'orb', 'mat', 'mot', 'pha'].map((id) => `<button data-film="${id}">${F[id].t.toUpperCase()}</button>`).join('');
+filmSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; FILM = b.dataset.film; setPressed(filmSeg, 'film', FILM); renderPistes(); });
+const faceSeg = document.getElementById('faceSeg');
+faceSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; FACE = b.dataset.f; setPressed(faceSeg, 'f', FACE); renderStates(); });
+const tmdbFilm = document.getElementById('tmdbFilm');
+tmdbFilm.innerHTML = FILMS.map((f) => `<option value="${f.id}">${f.t}</option>`).join('');
+function renderAll() { renderPistes(); renderAnat(); renderCaddy(); renderStory(); renderStates(); renderDupflow(); }
+document.getElementById('tmdbGo').addEventListener('click', () => {
+  const url = document.getElementById('tmdbUrl').value.trim();
+  if (!/^https:\/\/image\.tmdb\.org\/t\/p\//.test(url)) { document.getElementById('tmdbUrl').setCustomValidity('Une URL image.tmdb.org/t/p/…'); document.getElementById('tmdbUrl').reportValidity(); return; }
+  document.getElementById('tmdbUrl').setCustomValidity('');
+  F[tmdbFilm.value].img = url; renderAll();
+});
+document.getElementById('tmdbReset').addEventListener('click', () => { FILMS.forEach((f) => delete f.img); renderAll(); });
+setPressed(pisteSeg, 'p', PISTE); setPressed(filmSeg, 'film', FILM);
+renderAll();
+if (document.fonts) document.fonts.ready.then(renderAll);
+</script>
+</body>
+</html>

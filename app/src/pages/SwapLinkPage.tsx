@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/api';
+import { resolveMmDvNumber } from '../api/cardMapper';
 import type { ShortMeta, TradeItem, UserCard } from '../api/types';
 import {
   CassetteFace,
@@ -15,6 +16,7 @@ import {
   rarityBg,
 } from '../components/ui';
 import { useApp } from '../context/AppContext';
+import { trackEvent } from '../utils/analytics';
 import { SwapArrows, cfgNum, formatHms, handle, rarityWord, secondsLeft, useNow, useReducedMotion } from './swapShared';
 import st from './SwapLinkPage.module.css';
 
@@ -207,6 +209,15 @@ export function SwapLinkPage() {
   const handleAccept = () =>
     run(async () => {
       await api.acceptTrade(trade.share_code);
+      if (myCard?.is_lost_media || theirCard?.is_lost_media) {
+        const lm = theirCard?.is_lost_media ? theirCard : myCard!;
+        trackEvent('lost_media_traded', {
+          video_id: lm.video_id,
+          rarity: lm.current_rarity,
+          copies_left: lm.copies_left ?? lm.short.copies_left ?? null,
+          mode: '1v1',
+        });
+      }
       await Promise.all([refreshAll(), load()]);
     }, 'Could not confirm');
 
@@ -235,7 +246,7 @@ export function SwapLinkPage() {
             <Link
               to={`/tape/${myCard.id}`}
               className={st.tapeLink}
-              aria-label={`Your ${locked ? 'locked ' : ''}tape: ${myCard.short.clean_title}, ${R}`}
+              aria-label={`Your ${locked ? 'locked ' : ''}tape: ${myCard.is_lost_media ? 'Erased tape' : myCard.short.clean_title}, ${R}`}
             >
               <span aria-hidden="true">
                 <CassetteFace data={cardToCassette(myCard)} asStatic className={st.bigTape} />
@@ -246,10 +257,20 @@ export function SwapLinkPage() {
                   LOCKED
                 </span>
               )}
+              {myCard.is_lost_media && (myCard.copies_left ?? myCard.short.copies_left) != null && (
+                <LcdChip tone="amber" style={{ marginTop: 6 }}>
+                  {myCard.copies_left ?? myCard.short.copies_left} COPIES LEFT
+                </LcdChip>
+              )}
             </Link>
           ) : myCard ? (
             <span className={st.tapeLink}>
               <CassetteFace data={cardToCassette(myCard)} asStatic className={st.bigTape} />
+              {myCard.is_lost_media && (myCard.copies_left ?? myCard.short.copies_left) != null && (
+                <LcdChip tone="amber" style={{ marginTop: 6 }}>
+                  {myCard.copies_left ?? myCard.short.copies_left} COPIES LEFT
+                </LcdChip>
+              )}
             </span>
           ) : (
             <span
@@ -265,14 +286,28 @@ export function SwapLinkPage() {
 
         {theirCard ? (
           isDone ? (
-            <Link to={`/tape/${theirCard.id}`} className={st.theirs} aria-label={`Your new tape: ${theirCard.short.clean_title}, ${R}`}>
+            <Link
+              to={`/tape/${theirCard.id}`}
+              className={st.theirs}
+              aria-label={`Your new tape: ${theirCard.is_lost_media ? 'Erased tape' : theirCard.short.clean_title}, ${R}`}
+            >
               <span aria-hidden="true">
                 <CassetteFace data={cardToCassette(theirCard)} asStatic className={st.sideTape} />
               </span>
+              {theirCard.is_lost_media && (theirCard.copies_left ?? theirCard.short.copies_left) != null && (
+                <LcdChip tone="amber" style={{ marginTop: 6 }}>
+                  {theirCard.copies_left ?? theirCard.short.copies_left} COPIES LEFT
+                </LcdChip>
+              )}
             </Link>
           ) : (
             <span className={st.theirs}>
               <CassetteFace data={cardToCassette(theirCard, { isNew: false })} asStatic className={st.sideTape} />
+              {theirCard.is_lost_media && (theirCard.copies_left ?? theirCard.short.copies_left) != null && (
+                <LcdChip tone="amber" style={{ marginTop: 6 }}>
+                  {theirCard.copies_left ?? theirCard.short.copies_left} COPIES LEFT
+                </LcdChip>
+              )}
             </span>
           )
         ) : isPending || isDone ? (
@@ -289,7 +324,13 @@ export function SwapLinkPage() {
             <span aria-hidden="true" className={st.slotQ}>
               ?
             </span>
-            <span className={st.slotLabel}>{wanted ? wanted.clean_title : `ANY ${R.toUpperCase()}`}</span>
+            <span className={st.slotLabel}>
+              {wanted
+                ? wanted.status === 'lost_media'
+                  ? `ERASED · #${resolveMmDvNumber(wanted.mm_dv_number, wanted.video_id)}`
+                  : wanted.clean_title
+                : `ANY ${R.toUpperCase()}`}
+            </span>
           </span>
         )}
       </section>

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import { api } from '../api/api';
-import type { AchievementItem, QuestItem } from '../api/types';
+import type { AchievementItem, DailyQuestBonus, QuestItem } from '../api/types';
 import { Key, LcdChip, ScreenHeader, SegTabs, ShardIcon, formatCountdown } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { sound } from '../poc/sound.js';
@@ -59,14 +59,25 @@ export function QuestsPage() {
   const pack = usePackAccess();
   const [tab, setTab] = useState<Tab>('daily');
   const [quests, setQuests] = useState<QuestItem[] | null>(null);
+  const [dailyBonus, setDailyBonus] = useState<DailyQuestBonus | null>(null);
   const [achievements, setAchievements] = useState<AchievementItem[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [rewind, setRewind] = useState(false);
 
-  const loadQuests = useCallback(() => api.getQuests().then(setQuests), []);
+  const loadQuests = useCallback(
+    () =>
+      api.getQuests().then((res) => {
+        setQuests(res.quests);
+        setDailyBonus(res.daily_bonus);
+      }),
+    [],
+  );
 
   useEffect(() => {
-    loadQuests().catch(() => setQuests([]));
+    loadQuests().catch(() => {
+      setQuests([]);
+      setDailyBonus(null);
+    });
     api
       .getAchievements()
       .then(setAchievements)
@@ -82,7 +93,11 @@ export function QuestsPage() {
     setBusy(code);
     try {
       const res = await api.claimQuest(code);
-      showToast(`+${res.reward_shards} SPOOLS${res.reward_boosters ? ` · +${res.reward_boosters} PACK` : ''}`);
+      const bonusPart = res.bonus_shards
+        ? ` · +${res.bonus_shards} ALL ${dailyBonus?.target ?? 3} DAILIES`
+        : '';
+      const packPart = res.reward_boosters ? ` · +${res.reward_boosters} PACK` : '';
+      showToast(`+${res.reward_shards} SPOOLS${bonusPart}${packPart}`);
       await Promise.all([refreshAll(), loadQuests()]);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Claim failed');
@@ -97,6 +112,7 @@ export function QuestsPage() {
     try {
       const res = await api.rerollQuest(code);
       setQuests(res.quests);
+      if (res.daily_bonus) setDailyBonus(res.daily_bonus);
       await refreshAll();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Reroll failed');
@@ -195,6 +211,21 @@ export function QuestsPage() {
                   </li>
                 );
               })}
+              {tab === 'daily' && dailyBonus && dailyBonus.target > 0 && (
+                <li key="daily-set-bonus" className={s.card}>
+                  <div className={s.cardTop}>
+                    <span className={s.title}>Claim all {dailyBonus.target} dailies</span>
+                    <RewardChip shards={dailyBonus.reward_shards} extra="" />
+                  </div>
+                  <div className={s.cardBottom}>
+                    <Segments value={dailyBonus.claimed} total={dailyBonus.target} />
+                    <span className={s.count}>
+                      {dailyBonus.claimed}/{dailyBonus.target}
+                    </span>
+                    {dailyBonus.granted && <LcdChip tone="dim">CLAIMED</LcdChip>}
+                  </div>
+                </li>
+              )}
             </ul>
           )}
 

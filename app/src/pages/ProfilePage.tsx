@@ -13,9 +13,11 @@ const BADGE_ICON = {
   early: 'M12 20V5M6 11l6-6 6 6',
   swap: 'M4 8h15l-3.5-3.5M20 16H5l3.5 3.5',
   god: 'M4 18h16M5 18l-1-9 5 4 3-7 3 7 5-4-1 9',
+  archivist: 'M3 6h18v4H3zM5 10v9h14v-9M9 14h6',
 };
 
 function badgeIcon(code: string): string {
+  if (code.includes('archivist')) return BADGE_ICON.archivist;
   if (code.includes('god')) return BADGE_ICON.god;
   if (code.includes('early')) return BADGE_ICON.early;
   if (code.includes('trade') || code.includes('swap')) return BADGE_ICON.swap;

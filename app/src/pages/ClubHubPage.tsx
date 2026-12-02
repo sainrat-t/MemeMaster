@@ -257,7 +257,7 @@ export function ClubHubPage() {
         {hof.map((e) => (
           <div key={e.id} className="panel-head" style={{ padding: '4px 0', borderBottom: '1px solid var(--line)' }}>
             <span style={{ fontSize: 13 }}>
-              <strong>@{e.username}</strong> · {e.card_title}
+              <strong>@{e.username}</strong> · {e.card_title || 'ERASED'}
             </span>
             <span className="lcd-chip">{e.pull_type.toUpperCase()}</span>
           </div>
@@ -289,7 +289,7 @@ export function ClubHubPage() {
             >
               <div>
                 <div style={{ fontSize: 13, fontWeight: 600 }}>
-                  {o.is_featured ? '★ ' : ''}{o.card_title}
+                  {o.is_featured ? '★ ' : ''}{o.card_title || 'ERASED'}
                 </div>
                 <span className="dim-text" style={{ fontSize: 11.5 }}>
                   @{o.username} · {normalizeRarity(o.rarity).toUpperCase()}

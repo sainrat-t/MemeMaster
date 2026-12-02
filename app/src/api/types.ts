@@ -68,6 +68,78 @@ export interface AuthTokenResponse {
   user: UserProfile;
 }
 
+export interface ShortBoxTrack {
+  slug: string;
+  name: string;
+  position: string;
+  pinned: boolean;
+  owned: boolean;
+}
+
+export interface BoxTrackPull {
+  slug: string;
+  name: string;
+  position: string;
+  owned: number;
+  counted: number;
+}
+
+export interface UserCardBoxTrack {
+  slug: string;
+  name: string;
+  position: string;
+  owned: number;
+  counted: number;
+  completed: boolean;
+  pinned: boolean;
+}
+
+export interface BoxReward {
+  slug: string;
+  name: string;
+  milestone: 'half' | 'complete';
+  shards: number;
+  owned: number;
+  counted: number;
+}
+
+export interface BoxSetSummary {
+  id: string;
+  slug: string;
+  name: string;
+  subtitle: string;
+  promise?: string | null;
+  published_at?: string | null;
+  owned: number;
+  counted: number;
+  completed_at: string | null;
+  pinned: boolean;
+  milestones_paid: Array<'half' | 'complete'>;
+  half_threshold: number;
+  half_reward_shards: number;
+  complete_reward_shards: number;
+}
+
+export interface BoxSetTrack {
+  position: string;
+  is_bonus: boolean;
+  is_keystone: boolean;
+  rarity_at_publish: string;
+  current_rarity: string;
+  owned: boolean;
+  card_id: string | null;
+  holo_variant?: string | null;
+  serial_number?: number | null;
+  is_new?: boolean;
+  erased: boolean;
+  suspended: boolean;
+  short: ShortMeta;
+}
+
+export interface BoxSetDetail extends BoxSetSummary {
+  tracks: BoxSetTrack[];
+}
+
 export interface ShortMeta {
   video_id: string;
   mm_dv_number?: string;
@@ -93,6 +165,7 @@ export interface ShortMeta {
   embed_url: string;
   thumbnail_url: string;
   proposed_by_username?: string | null;
+  box_tracks?: ShortBoxTrack[];
 }
 
 export interface CaseSticker {
@@ -143,6 +216,8 @@ export interface UserCard {
   erased_at?: string | null;
   recycle_value_shards: number;
   short: ShortMeta;
+  box_track?: BoxTrackPull | null;
+  box_tracks?: UserCardBoxTrack[];
 }
 
 export interface BoosterStatus {
@@ -190,6 +265,7 @@ export interface BoosterOpening {
   remaining_fragments?: number;
   is_first_iconic?: boolean;
   tutorial_pack_number?: number | null;
+  box_rewards?: BoxReward[];
 }
 
 export interface ThemeStat {
@@ -225,6 +301,18 @@ export interface QuestItem {
   reward_fragments?: number;
   completed: boolean;
   claimed_at: string | null;
+}
+
+export interface DailyQuestBonus {
+  claimed: number;
+  target: number;
+  reward_shards: number;
+  granted: boolean;
+}
+
+export interface QuestsData {
+  quests: QuestItem[];
+  daily_bonus: DailyQuestBonus;
 }
 
 export interface AchievementItem {
@@ -320,7 +408,7 @@ export interface ActiveEventData {
 
 export interface NotificationItem {
   id: string;
-  kind: 'trade_offer' | 'early_pull' | 'recharge' | 'lost_media' | 'submission_votes' | 'event' | 'system';
+  kind: 'trade_offer' | 'early_pull' | 'recharge' | 'lost_media' | 'submission_votes' | 'event' | 'box_complete' | 'system';
   title: string;
   body: string;
   link_path: string;
@@ -363,6 +451,31 @@ export interface CosmeticItem {
   preview_color: string;
   owned?: boolean;
   equipped?: boolean;
+}
+
+export interface TapeReportItem {
+  video_id: string;
+  change_type: 'erased' | 'upgrade';
+  old_rarity: string;
+  new_rarity: string;
+  levels_gained: number;
+  lowest_pull_rarity: string;
+  qualifies_for_upgraded_stamp: boolean;
+  owned_copies: number;
+  copies_left: number;
+  erased_at: string | null;
+  changed_at: string;
+  primary_user_card_id: string;
+  card: UserCard;
+}
+
+export interface TapeReportPending {
+  has_pending: boolean;
+  latest_refresh_at: string | null;
+  total_items: number;
+  upgrades_count: number;
+  erased_count: number;
+  items: TapeReportItem[];
 }
 
 export interface PublicGameConfig {

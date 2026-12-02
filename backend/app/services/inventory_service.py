@@ -31,6 +31,11 @@ from app.schemas import (
     ThemeCompletionOut,
     UserCardOut,
 )
+from app.services.box_set_service import (
+    get_short_box_tracks_for_library,
+    get_user_card_box_tracks_map,
+    recompute_user_box_progress,
+)
 from app.services.card_presenter import compute_recycle_shards, serialize_short, serialize_user_card
 from app.services.quest_service import record_quest_progress, unlock_achievement
 from app.services.tape_report_service import (
@@ -70,6 +75,9 @@ async def list_user_inventory(
 
     rows = (await session.execute(stmt)).scalars().unique().all()
     copies_left_map = await get_copies_left_map(session, (c.video_id for c in rows))
+    box_tracks_map = await get_user_card_box_tracks_map(
+        session, user_id=user_id, video_ids=(c.video_id for c in rows)
+    )
 
     discoverer_ids = list(
         {
@@ -98,6 +106,7 @@ async def list_user_inventory(
             economy_cfg=eco,
             proposed_by_username=proposed_by,
             copies_left=copies_left_map.get(card.video_id, 1),
+            box_tracks=box_tracks_map.get(card.video_id, []),
         )
         if early_pull_only and not item.is_early_pull:
             continue
@@ -329,6 +338,13 @@ async def recycle_card_atomic(
     )
 
     await session.flush()
+    await recompute_user_box_progress(
+        session,
+        user=user,
+        trigger_source="recycle",
+        allow_rewards=False,
+        now=now,
+    )
     copies_left_after = int(
         (
             await session.execute(
@@ -374,6 +390,9 @@ async def get_user_card_detail(
             proposed_by = scout.username
 
     copies_left_map = await get_copies_left_map(session, [card.video_id])
+    box_tracks_map = await get_user_card_box_tracks_map(
+        session, user_id=user_id, video_ids=[card.video_id]
+    )
 
     hist_rows = (
         await session.execute(
@@ -397,6 +416,7 @@ async def get_user_card_detail(
         proposed_by_username=proposed_by,
         trade_history=history,
         copies_left=copies_left_map.get(card.video_id, 0 if card.is_recycled else 1),
+        box_tracks=box_tracks_map.get(card.video_id, []),
     )
 
 
@@ -506,6 +526,7 @@ async def get_catalog_short_detail(
     session: AsyncSession,
     *,
     video_id: str,
+    user_id: uuid.UUID | None = None,
 ) -> ShortMetaOut:
     """Public library / share fiche endpoint (§18.1 & §19.3: supports active and ERASED fiches)."""
     short = await session.get(ShortCatalog, video_id)
@@ -523,8 +544,12 @@ async def get_catalog_short_detail(
             proposed_by = scout.username
 
     copies_left_map = await get_copies_left_map(session, [short.video_id])
+    box_tracks = await get_short_box_tracks_for_library(
+        session, video_id=short.video_id, user_id=user_id
+    )
     return serialize_short(
         short,
         proposed_by_username=proposed_by,
         copies_left=copies_left_map.get(short.video_id, 0),
+        box_tracks=box_tracks,
     )
