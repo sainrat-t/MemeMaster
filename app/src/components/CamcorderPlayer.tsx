@@ -1,22 +1,24 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Volume2, VolumeX } from 'lucide-react';
-import {
-  formatDuration,
-  formatErasedDate,
-  normalizeRarity,
-  RARITY_LABELS,
-} from '../api/cardMapper';
+import { formatErasedDate } from '../api/cardMapper';
 import type { UserCard } from '../api/types';
 import {
-  formatFilmRuntime,
-  LANGUAGE_FR,
-  normalizeVisa,
+  formatCountryNameFr,
+  formatDirectorsFull,
+  formatFrenchInt,
+  formatFrenchReleaseTag,
+  formatLanguageNameFr,
+  formatVisaTextFr,
   resolveFilmGenres,
 } from '../poc/cinemaMeta.js';
+import type { StudioScene } from '../poc/scene/StudioScene.js';
 import { sound } from '../poc/sound.js';
 
 interface CamcorderPlayerProps {
   card: UserCard;
+  scene?: StudioScene | null;
+  extractFromCase?: boolean;
   onEject: () => void;
   onFirstWatch?: () => void;
   onSoundBlockedChange?: (blocked: boolean) => void;
@@ -42,6 +44,7 @@ declare global {
 
 interface YTPlayerInstance {
   playVideo: () => void;
+  pauseVideo?: () => void;
   seekTo: (sec: number, allowSeekAhead?: boolean) => void;
   getCurrentTime?: () => number;
   getPlayerState?: () => number;
@@ -51,6 +54,11 @@ interface YTPlayerInstance {
   isMuted: () => boolean;
   unloadModule?: (moduleName: string) => void;
   destroy: () => void;
+}
+
+interface ProjectedRects {
+  screen: { left: number; top: number; width: number; height: number };
+  keys: { left: number; top: number; width: number; height: number };
 }
 
 function disableCaptions(target: YTPlayerInstance | null | undefined) {
@@ -63,33 +71,138 @@ function disableCaptions(target: YTPlayerInstance | null | undefined) {
   }
 }
 
+function formatClock(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = String(sec % 60).padStart(2, '0');
+  return `▶ ${m}:${s}`;
+}
+
 /**
- * Strictly flat 2D front-facing HORIZONTAL 16:9 Trailer Camcorder Player (brief §8).
- *  - Screen aspect ratio 1.43:1 (252/176 — ~327×228px on 375px phone, >= 200×200 YouTube min)
- *  - ZERO overlays on top of the YouTube iframe (only the brief startup TRACKING veil)
- *  - Sound toggle, DISPLAY toggle, EJECT button, paper strip & DISPLAY panel all sit BELOW the screen
- *  - Brief CRT horizontal-line power-on animation on mount (140ms)
+ * Piste D — 3D VCR + 4:3 CRT TV Trailer Player (replaces horizontal CamcorderPlayer).
+ *  - When `scene` is provided: mounts transparent overlay projected onto the 3D 4:3 CRT TV screen
+ *    (300×225px on 375px phone, 16:9 letterboxed natively by YouTube — no cropping) & 3D VCR facade keys.
+ *  - Creates the YouTube iframe hidden immediately at t=0 (paused) while the 1.8s 3D VCR insertion plays,
+ *    then triggers CRT white horizontal line + playVideo() + 2.4s 94%-opaque TRACKING veil.
+ *  - Keys: SON, INFOS, ⏏ EJECT (>= 44px) on the VCR facade; INFOS opens the film drawer strictly below the scene.
+ *  - Standalone fallback (no `scene`, e.g. /tape/:id/play): renders a crisp 2D 4:3 CRT TV + VCR deck.
  */
 export function CamcorderPlayer({
   card,
+  scene = null,
+  extractFromCase = false,
   onEject,
   onFirstWatch,
   onSoundBlockedChange,
   onEjectPromptReady,
 }: CamcorderPlayerProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YTPlayerInstance | null>(null);
-  const [trackingVisible, setTrackingVisible] = useState(true);
-  const [muted, setMuted] = useState(false);
+  const playerReadyRef = useRef(false);
+  const videoStartPendingRef = useRef(false);
+  const playbackStartedRef = useRef(false);
   const mutedRef = useRef(false);
-  const [displayOpen, setDisplayOpen] = useState(false);
-  const [unavailable, setUnavailable] = useState(false);
   const watchedCalledRef = useRef(false);
   const ejectPromptFiredRef = useRef(false);
+  const ejectingRef = useRef(false);
+  const soundFallbackTimerRef = useRef<number | undefined>(undefined);
+  const trackingTimerRef = useRef<number | undefined>(undefined);
+  const clockIntervalRef = useRef<number | undefined>(undefined);
+  const ejectReadyTimerRef = useRef<number | undefined>(undefined);
+
   const onSoundBlockedRef = useRef(onSoundBlockedChange);
   const onEjectPromptReadyRef = useRef(onEjectPromptReady);
+  const onFirstWatchRef = useRef(onFirstWatch);
   onSoundBlockedRef.current = onSoundBlockedChange;
   onEjectPromptReadyRef.current = onEjectPromptReady;
+  onFirstWatchRef.current = onFirstWatch;
+
+  const is3DMode = Boolean(scene);
+  const [rects, setRects] = useState<ProjectedRects | null>(null);
+  const [drawerHost, setDrawerHost] = useState<Element | null>(null);
+  const [crtLineOn, setCrtLineOn] = useState(false);
+  const [screenOn, setScreenOn] = useState(!is3DMode);
+  const [trackingVisible, setTrackingVisible] = useState(false);
+  const [keysEnabled, setKeysEnabled] = useState(!is3DMode);
+  const [muted, setMuted] = useState(false);
+  const [infosOpen, setInfosOpen] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const [standaloneClock, setStandaloneClock] = useState('▶ 0:00');
+
+  const trailerKey = String(
+    card.short.trailer_youtube_key ||
+      card.short.youtube_trailer_id ||
+      (card.video_id && !card.video_id.startsWith('film_') ? card.video_id : '') ||
+      '',
+  ).trim();
+  const filmStatus = String(card.short.film_status || '').toUpperCase();
+  const isArchived = Boolean(
+    card.is_lost_media || card.short.status === 'lost_media' || filmStatus === 'ARCHIVED',
+  );
+  const isPostponed = !isArchived && (filmStatus === 'SORTIE REPORTÉE' || filmStatus === 'POSTPONED');
+  const isUpcoming = !isArchived && (filmStatus === 'EN SALLE MERCREDI PROCHAIN' || filmStatus === 'UPCOMING');
+  const isInTheaters = !isArchived && !isPostponed && !isUpcoming;
+  const isSuspended = !isArchived && card.short.status === 'suspended';
+  const isDemoFakeId = trailerKey.startsWith('DM');
+  const isNoSignal = isArchived || isSuspended || !trailerKey;
+  const erasedDate = isArchived
+    ? formatErasedDate(card.short.last_showing_date || card.short.erased_at)
+    : '';
+
+  const genres = useMemo(
+    () => resolveFilmGenres({ genres: card.short.genres, theme: card.short.theme }),
+    [card.short.genres, card.short.theme],
+  );
+  const visaText = formatVisaTextFr(card.short.certification_fr);
+  const directorsFull = formatDirectorsFull({
+    directors: card.short.directors,
+    director: card.short.director,
+  });
+  const castList = Array.isArray(card.short.cast) ? card.short.cast.slice(0, 3).filter(Boolean) : [];
+  const rawCountry = Array.isArray(card.short.origin_country)
+    ? card.short.origin_country[0]
+    : card.short.origin_country;
+  const countryName = formatCountryNameFr(rawCountry || 'FR');
+  const langName = formatLanguageNameFr(card.short.original_language || 'fr');
+
+  const releaseTag = formatFrenchReleaseTag(card.short.release_date, true);
+  const copiesVal = card.short.release_copies ?? null;
+  const weekNum = card.short.week_number ?? null;
+  let sortieSummary = '';
+  if (isPostponed) {
+    const nd = formatFrenchReleaseTag(card.short.new_release_date, false);
+    sortieSummary = nd ? `REPORTÉE · ${nd}` : 'REPORTÉE';
+  } else if (isUpcoming) {
+    sortieSummary = releaseTag || 'MERCREDI PROCHAIN';
+  } else {
+    sortieSummary = [
+      releaseTag,
+      copiesVal ? `${copiesVal} copies` : '',
+      isInTheaters && weekNum ? `S${weekNum}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  let perfLabel = '';
+  let perfValue = '';
+  if (isArchived) {
+    const parts = [
+      card.short.career_best_rank ? `#${card.short.career_best_rank}` : null,
+      card.short.career_total_screenings ? `${formatFrenchInt(card.short.career_total_screenings)} séances` : null,
+      card.short.career_weeks ? `${card.short.career_weeks} sem.` : null,
+    ].filter(Boolean);
+    if (parts.length > 0) {
+      perfLabel = 'Carrière';
+      perfValue = parts.join(' · ');
+    }
+  } else if (isInTheaters && card.short.last_week_screenings != null) {
+    const lastW = Math.max(1, (weekNum || 2) - 1);
+    perfLabel = `S${lastW}`;
+    perfValue = `${formatFrenchInt(card.short.last_week_screenings)} séances${
+      card.short.last_week_rank && card.short.last_week_rank <= 20 ? ` · #${card.short.last_week_rank}` : ''
+    }`;
+  }
 
   const fireEjectPrompt = () => {
     if (ejectPromptFiredRef.current) return;
@@ -97,136 +210,164 @@ export function CamcorderPlayer({
     onEjectPromptReadyRef.current?.();
   };
 
-  const rarity = normalizeRarity(card.current_rarity);
-  const rarityInfo = RARITY_LABELS[rarity] || RARITY_LABELS.common;
-  const filmStatus = String(card.short.film_status || '').toUpperCase();
-  const isArchived = Boolean(
-    card.is_lost_media || card.short.status === 'lost_media' || filmStatus === 'ARCHIVED',
-  );
-  const isSuspended = !isArchived && card.short.status === 'suspended';
-  const isNoSignal = isSuspended || (!card.video_id && isArchived);
-  const erasedDate = isArchived
-    ? formatErasedDate(card.short.last_showing_date || card.short.erased_at)
-    : '';
-
-  const genres = resolveFilmGenres({ genres: card.short.genres, theme: card.short.theme });
-  const visa = normalizeVisa(card.short.certification_fr);
-  const weekNum = card.short.week_number ?? null;
-  const runtimeLabel = card.short.runtime_minutes
-    ? formatFilmRuntime(card.short.runtime_minutes)
-    : formatDuration(card.short.duration_sec);
-  const rawCountry = Array.isArray(card.short.origin_country)
-    ? card.short.origin_country[0]
-    : card.short.origin_country;
-  const countryCode = String(rawCountry || 'FR').toUpperCase().slice(0, 2);
-  const langKey = String(card.short.original_language || 'fr').toLowerCase().slice(0, 2);
-  const langLabel = LANGUAGE_FR[langKey] || langKey;
-  const castList = Array.isArray(card.short.cast) ? card.short.cast.slice(0, 3) : [];
-  const stripMeta = [
-    rarityInfo.code,
-    weekNum ? `S${weekNum}` : genres[0]?.code || null,
-    visa?.label || null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
+  // Locate portal host for the INFOS drawer directly below the 3D stage frame
   useEffect(() => {
-    sound.crtPowerOn();
-    if (!isNoSignal && !watchedCalledRef.current && onFirstWatch) {
-      watchedCalledRef.current = true;
-      onFirstWatch();
-    }
+    if (!is3DMode || !rootRef.current) return;
+    const host = rootRef.current.closest('.stage-box')?.querySelector('.vcr-drawer-host') ?? null;
+    setDrawerHost(host);
+  }, [is3DMode]);
 
+  // Continuously sync DOM screen & VCR key rects with the live 3D camera projection
+  useEffect(() => {
+    if (!scene) return;
+    let raf = 0;
+    let lastKey = '';
+    const sync = () => {
+      const next = scene.getVcrViewportRects();
+      if (next && next.screen.width > 10 && next.screen.height > 10) {
+        const key = `${Math.round(next.screen.left)},${Math.round(next.screen.top)},${Math.round(
+          next.screen.width,
+        )},${Math.round(next.screen.height)},${Math.round(next.keys.left)},${Math.round(
+          next.keys.top,
+        )},${Math.round(next.keys.width)},${Math.round(next.keys.height)}`;
+        if (key !== lastKey) {
+          lastKey = key;
+          setRects(next);
+        }
+      }
+      raf = requestAnimationFrame(sync);
+    };
+    raf = requestAnimationFrame(sync);
+    return () => cancelAnimationFrame(raf);
+  }, [scene]);
+
+  // Main lifecycle: mount hidden YouTube player at t=0 + run 3D VCR insertion sequence
+  useEffect(() => {
     let cancelled = false;
-    let revealed = false;
-    let revealTimer: number | undefined;
-    let soundFallbackTimer: number | undefined;
-    let fallbackTimer: number | undefined;
-    let ejectReadyTimer: number | undefined;
+    playerReadyRef.current = false;
+    videoStartPendingRef.current = false;
+    playbackStartedRef.current = false;
+    ejectingRef.current = false;
     ejectPromptFiredRef.current = false;
     onSoundBlockedRef.current?.(false);
 
     const scheduleEjectReady = (delayMs = 15000) => {
-      window.clearTimeout(ejectReadyTimer);
-      ejectReadyTimer = window.setTimeout(() => {
+      window.clearTimeout(ejectReadyTimerRef.current);
+      ejectReadyTimerRef.current = window.setTimeout(() => {
         if (!cancelled) fireEjectPrompt();
       }, delayMs);
     };
 
-    if (isNoSignal) {
-      setTrackingVisible(false);
-      setUnavailable(false);
-      scheduleEjectReady(1200);
-      return () => {
-        cancelled = true;
-        window.clearTimeout(ejectReadyTimer);
-      };
-    }
+    const startClockCounter = () => {
+      let elapsedSec = 0;
+      scene?.setVcrLcd('▶ 0:00', true);
+      setStandaloneClock('▶ 0:00');
+      window.clearInterval(clockIntervalRef.current);
+      clockIntervalRef.current = window.setInterval(() => {
+        elapsedSec += 1;
+        const txt = formatClock(elapsedSec);
+        scene?.setVcrLcd(txt, true);
+        setStandaloneClock(txt);
+      }, 1000);
+    };
 
-    const isDemoFakeId = card.video_id.startsWith('DM');
-    if (isDemoFakeId) {
-      setUnavailable(true);
-      revealTimer = window.setTimeout(() => {
+    const startVideoPlayback = () => {
+      if (cancelled || playbackStartedRef.current) return;
+      playbackStartedRef.current = true;
+      setScreenOn(true);
+      setKeysEnabled(true);
+
+      if (isNoSignal) {
+        setTrackingVisible(false);
+        scheduleEjectReady(1200);
+        return;
+      }
+
+      if (!watchedCalledRef.current && onFirstWatchRef.current) {
+        watchedCalledRef.current = true;
+        onFirstWatchRef.current();
+      }
+
+      startClockCounter();
+
+      if (isDemoFakeId) {
+        setUnavailable(true);
+        setTrackingVisible(true);
+        trackingTimerRef.current = window.setTimeout(() => {
+          if (!cancelled) {
+            setTrackingVisible(false);
+            scheduleEjectReady();
+          }
+        }, 900);
+        return;
+      }
+
+      // 94%-opaque TRACKING veil hides YouTube startup title/header for 2.4s
+      setTrackingVisible(true);
+      window.clearTimeout(trackingTimerRef.current);
+      trackingTimerRef.current = window.setTimeout(() => {
         if (!cancelled) {
           setTrackingVisible(false);
           scheduleEjectReady();
         }
-      }, 900);
-      return () => {
-        cancelled = true;
-        window.clearTimeout(revealTimer);
-        window.clearTimeout(ejectReadyTimer);
-      };
-    }
+      }, 2400);
 
-    const revealVideoWithSound = (target: YTPlayerInstance) => {
-      if (cancelled || revealed) return;
-      revealed = true;
-      disableCaptions(target);
-      try {
-        const cur = target.getCurrentTime?.() ?? 0;
-        if (cur > 0.15) target.seekTo(0, true);
-        if (!mutedRef.current) {
-          target.unMute();
-          target.setVolume?.(100);
-          target.playVideo();
+      const triggerPlay = (target: YTPlayerInstance) => {
+        disableCaptions(target);
+        try {
+          const cur = target.getCurrentTime?.() ?? 0;
+          if (cur > 0.15) target.seekTo(0, true);
+          if (!mutedRef.current) {
+            target.unMute();
+            target.setVolume?.(100);
+            target.playVideo();
 
-          window.clearTimeout(soundFallbackTimer);
-          soundFallbackTimer = window.setTimeout(() => {
-            if (cancelled || playerRef.current !== target) return;
-            try {
-              const st = target.getPlayerState?.();
-              const playingState = window.YT?.PlayerState?.PLAYING ?? 1;
-              const bufferingState = window.YT?.PlayerState?.BUFFERING ?? 3;
-              if (st !== playingState && st !== bufferingState) {
-                mutedRef.current = true;
-                setMuted(true);
-                onSoundBlockedRef.current?.(true);
-                target.mute();
-                target.playVideo();
+            // If browser blocks unmuted autoplay outside tap gesture, fall back to muted so SON restores audio
+            window.clearTimeout(soundFallbackTimerRef.current);
+            soundFallbackTimerRef.current = window.setTimeout(() => {
+              if (cancelled || playerRef.current !== target) return;
+              try {
+                const st = target.getPlayerState?.();
+                const playingState = window.YT?.PlayerState?.PLAYING ?? 1;
+                const bufferingState = window.YT?.PlayerState?.BUFFERING ?? 3;
+                if (st !== playingState && st !== bufferingState) {
+                  mutedRef.current = true;
+                  setMuted(true);
+                  onSoundBlockedRef.current?.(true);
+                  target.mute();
+                  target.playVideo();
+                }
+              } catch {
+                // ignore
               }
-            } catch {
-              // ignore
-            }
-          }, 450);
+            }, 450);
+          } else {
+            target.mute();
+            target.playVideo();
+          }
+        } catch {
+          // ignore
         }
-      } catch {
-        // ignore
+      };
+
+      if (playerReadyRef.current && playerRef.current) {
+        triggerPlay(playerRef.current);
+      } else {
+        videoStartPendingRef.current = true;
       }
-      setTrackingVisible(false);
-      scheduleEjectReady();
     };
 
+    // 1. Create YouTube player immediately at t=0 (hidden & paused while 3D VCR sequence runs!)
     const mountPlayer = () => {
-      if (cancelled || !hostRef.current || !window.YT?.Player) return;
+      if (cancelled || isNoSignal || isDemoFakeId || !hostRef.current || !window.YT?.Player) return;
       const div = document.createElement('div');
       hostRef.current.innerHTML = '';
       hostRef.current.appendChild(div);
 
       playerRef.current = new window.YT.Player(div, {
-        videoId: card.video_id,
+        videoId: trailerKey,
         playerVars: {
-          autoplay: 1,
+          autoplay: 0,
           mute: 1,
           controls: 0,
           playsinline: 1,
@@ -241,10 +382,13 @@ export function CamcorderPlayer({
         events: {
           onReady: (e) => {
             if (cancelled) return;
+            playerReadyRef.current = true;
             disableCaptions(e.target);
-            e.target.mute();
-            e.target.playVideo();
-            revealTimer = window.setTimeout(() => revealVideoWithSound(e.target), 1800);
+            if (videoStartPendingRef.current) {
+              videoStartPendingRef.current = false;
+              playbackStartedRef.current = false;
+              startVideoPlayback();
+            }
           },
           onApiChange: (e) => {
             disableCaptions(e.target);
@@ -272,44 +416,89 @@ export function CamcorderPlayer({
       });
     };
 
-    if (window.YT?.Player) {
-      mountPlayer();
-    } else {
-      const prev = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = () => {
-        prev?.();
+    if (!isNoSignal && !isDemoFakeId) {
+      if (window.YT?.Player) {
         mountPlayer();
-      };
-      if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
-        const s = document.createElement('script');
-        s.src = 'https://www.youtube.com/iframe_api';
-        s.async = true;
-        document.head.appendChild(s);
-      }
-      fallbackTimer = window.setTimeout(() => {
-        if (!cancelled && !playerRef.current) {
-          setTrackingVisible(false);
+      } else {
+        const prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          prev?.();
+          mountPlayer();
+        };
+        if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+          const s = document.createElement('script');
+          s.src = 'https://www.youtube.com/iframe_api';
+          s.async = true;
+          document.head.appendChild(s);
         }
-      }, 3200);
+      }
+    }
+
+    // 2. Drive the 3D VCR + 4:3 CRT TV insertion sequence (or start immediately in standalone mode)
+    if (scene) {
+      void scene.playVcrInsertionSequence({
+        extractFromCase,
+        onLidOpen: () => sound.lidOpen(),
+        onSlideOut: () => sound.tapeSlide(true),
+        onFlapOpen: () => sound.click(0.9),
+        onInsert: () => {
+          sound.tapeSlide(false);
+          window.setTimeout(() => {
+            if (!cancelled) sound.latchPop();
+          }, 220);
+        },
+        onTvBounce: () => sound.click(0.75),
+        onCrtPowerOn: () => {
+          if (cancelled) return;
+          sound.crtPowerOn();
+          setCrtLineOn(true);
+        },
+        onVideoStart: () => {
+          if (!cancelled) startVideoPlayback();
+        },
+      });
+    } else {
+      sound.crtPowerOn();
+      setCrtLineOn(true);
+      const t = window.setTimeout(() => {
+        if (!cancelled) startVideoPlayback();
+      }, 160);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(t);
+        window.clearTimeout(soundFallbackTimerRef.current);
+        window.clearTimeout(trackingTimerRef.current);
+        window.clearTimeout(ejectReadyTimerRef.current);
+        window.clearInterval(clockIntervalRef.current);
+        onSoundBlockedRef.current?.(false);
+        try {
+          playerRef.current?.destroy();
+        } catch {
+          // ignore
+        }
+        playerRef.current = null;
+      };
     }
 
     return () => {
       cancelled = true;
-      window.clearTimeout(revealTimer);
-      window.clearTimeout(soundFallbackTimer);
-      window.clearTimeout(fallbackTimer);
-      window.clearTimeout(ejectReadyTimer);
+      window.clearTimeout(soundFallbackTimerRef.current);
+      window.clearTimeout(trackingTimerRef.current);
+      window.clearTimeout(ejectReadyTimerRef.current);
+      window.clearInterval(clockIntervalRef.current);
       onSoundBlockedRef.current?.(false);
       try {
         playerRef.current?.destroy();
       } catch {
-        // ignore destroy errors
+        // ignore
       }
       playerRef.current = null;
     };
-  }, [card.video_id, isNoSignal, onFirstWatch]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trailerKey, isNoSignal, isDemoFakeId, scene]);
 
   const toggleSound = () => {
+    if (!keysEnabled || isNoSignal) return;
     sound.click(1.05);
     const p = playerRef.current;
     const nextMuted = !muted;
@@ -326,146 +515,235 @@ export function CamcorderPlayer({
     }
   };
 
-  return (
-    <div className="cam-player cam-player-horizontal" aria-label="Lecture bande-annonce">
-      {/* Horizontal cassette frame — ZERO controls or panels overlaid on the YouTube screen */}
-      <div className="cam-frame cam-frame-landscape">
-        <div className="cam-screen cam-screen-landscape cam-crt-on">
-          {isNoSignal ? (
-            <div className="cam-no-signal" role="status" aria-live="polite">
-              <span className="cam-no-signal-play">▶ PLAY&nbsp;&nbsp;0:00</span>
-              <div className="cam-no-signal-center">
-                <span className="cam-no-signal-title">NO SIGNAL</span>
-                {isArchived && <span className="cam-no-signal-erased">DERNIÈRE SÉANCE</span>}
-                {isArchived && erasedDate && <span className="cam-no-signal-date">{erasedDate}</span>}
-              </div>
-            </div>
-          ) : (
-            <>
-              <img
-                className="cam-thumb"
-                src={card.short.thumbnail_url || `https://i.ytimg.com/vi/${card.video_id}/hqdefault.jpg`}
-                alt={card.short.clean_title}
-              />
-              <div className="cam-iframe-wrap" ref={hostRef} />
+  const handleEjectClick = async () => {
+    if (ejectingRef.current) return;
+    ejectingRef.current = true;
+    setKeysEnabled(false);
+    setInfosOpen(false);
+    setScreenOn(false);
+    setCrtLineOn(false);
+    setTrackingVisible(false);
+    window.clearInterval(clockIntervalRef.current);
+    window.clearTimeout(trackingTimerRef.current);
+    window.clearTimeout(soundFallbackTimerRef.current);
+    sound.crtPowerOff();
 
-              {trackingVisible && (
-                <div className="cam-tracking" aria-hidden="true">
-                  <span className="cam-tracking-label">TRACKING</span>
-                </div>
-              )}
+    try {
+      playerRef.current?.destroy();
+    } catch {
+      // ignore
+    }
+    playerRef.current = null;
 
-              {unavailable && !trackingVisible && (
-                <div className="cam-unavail">
-                  <span className="cam-unavail-title">BANDE-ANNONCE · 16:9</span>
-                  <span className="dim-text">Indisponible hors-ligne ou sans identifiant YouTube.</span>
-                </div>
-              )}
-            </>
-          )}
+    if (scene) {
+      await scene.playVcrEjectSequence({
+        markWatched: true,
+        onEjectSlide: () => sound.tapeSlide(true),
+        onUpright: () => sound.tapeFlip(),
+        onVcrDown: () => sound.click(0.85),
+      });
+    }
+    onEject();
+  };
+
+  const screenInner = (
+    <>
+      {isNoSignal ? (
+        <div className={`cam-no-signal${screenOn ? ' is-on' : ''}`} role="status" aria-live="polite">
+          <span className="cam-no-signal-play">▶ PLAY&nbsp;&nbsp;0:00</span>
+          <div className="cam-no-signal-center">
+            <span className="cam-no-signal-title">NO SIGNAL</span>
+            {isArchived && <span className="cam-no-signal-erased">DERNIÈRE SÉANCE</span>}
+            {isArchived && erasedDate && <span className="cam-no-signal-date">{erasedDate}</span>}
+          </div>
         </div>
-
-        {/* Archival paper strip strictly UNDER the screen */}
-        <div className="cam-strip">
-          <span className="cam-strip-title">{card.short.clean_title}</span>
-          <span className="cam-strip-grade">{stripMeta}</span>
-        </div>
-      </div>
-
-      {/* Tactile controls strictly UNDER the screen: SON, DISPLAY, EJECT */}
-      <div className="cam-controls cam-controls-landscape">
-        {!isNoSignal && (
-          <button
-            type="button"
-            className="hw-btn secondary cam-btn-son"
-            data-tuto-target="cam-sound"
-            aria-label={muted ? 'Activer le son' : 'Couper le son'}
-            aria-pressed={!muted}
-            onClick={toggleSound}
-          >
-            {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-            <span>{muted ? 'MUET' : 'SON'}</span>
-          </button>
-        )}
-        <button
-          type="button"
-          className="hw-btn secondary"
-          aria-pressed={displayOpen}
-          onClick={() => {
-            sound.click(0.95);
-            setDisplayOpen((d) => !d);
-          }}
-        >
-          DISPLAY
-        </button>
-        <button
-          type="button"
-          className="hw-btn"
-          data-tuto-target="cam-eject"
-          onClick={() => {
-            sound.crtPowerOff();
-            onEject();
-          }}
-        >
-          EJECT
-        </button>
-      </div>
-
-      {/* Expandable DISPLAY film card strictly UNDER the controls (never over the video!) */}
-      {displayOpen && (
-        <div className="cam-display-drawer" aria-live="polite">
-          <div className="cam-display-head">
-            <span>FICHE FILM</span>
-            <span>{rarityInfo.name.toUpperCase()}</span>
+      ) : (
+        <>
+          <div className={`vcr-vid-layer${screenOn ? ' is-on' : ''}`}>
+            <div className="cam-iframe-wrap" ref={hostRef} />
           </div>
-          {card.short.director && (
-            <div className="cam-display-row">
-              <span>RÉAL.</span>
-              <span>{card.short.director}</span>
+
+          {trackingVisible && (
+            <div className="vcr-tracking-veil" aria-hidden="true">
+              <span>TRACKING</span>
             </div>
           )}
-          {castList.length > 0 && (
-            <div className="cam-display-row">
-              <span>AVEC</span>
-              <span>{castList.join(', ')}</span>
+
+          {unavailable && !trackingVisible && screenOn && (
+            <div className="cam-unavail">
+              <span className="cam-unavail-title">BANDE-ANNONCE</span>
+              <span className="dim-text">Indisponible hors-ligne ou sans clé YouTube.</span>
             </div>
           )}
-          <div className="cam-display-row">
-            <span>PAYS · GENRES</span>
-            <span>
-              {countryCode} · {genres.map((g) => g.name).join(' / ')}
-            </span>
-          </div>
-          <div className="cam-display-row">
-            <span>VO · DURÉE</span>
-            <span>
-              VO {langLabel} · {runtimeLabel}
-              {visa?.label ? ` · ${visa.label}` : ''}
-            </span>
-          </div>
-          {(card.short.release_copies || weekNum) && (
-            <div className="cam-display-row">
-              <span>EXPLOITATION</span>
-              <span>
-                {card.short.release_copies ? `${card.short.release_copies} COP.` : ''}
-                {card.short.release_copies && weekNum ? ' · ' : ''}
-                {weekNum ? `S${weekNum}` : ''}
-                {card.short.last_week_rank ? ` · #${card.short.last_week_rank}` : ''}
-              </span>
-            </div>
-          )}
-          {!isNoSignal && card.video_id && !card.video_id.startsWith('DM') && (
-            <a
-              href={`https://www.youtube.com/watch?v=${card.video_id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="cam-yt-link"
-            >
-              VOIR SUR YOUTUBE &rsaquo;
-            </a>
-          )}
+        </>
+      )}
+
+      {/* 160ms horizontal white CRT tube power-on line */}
+      {crtLineOn && <i className="vcr-crt-beam" aria-hidden="true" />}
+
+      {/* Subtle glass scanlines & CRT vignette reflection */}
+      <div className="vcr-crt-glass" aria-hidden="true" />
+    </>
+  );
+
+  const vcrKeysMarkup = (
+    <div className="vcr-facade-keys" role="group" aria-label="Commandes du magnétoscope">
+      <button
+        type="button"
+        className="vcr-key"
+        data-tuto-target="cam-sound"
+        disabled={!keysEnabled || isNoSignal}
+        aria-label={muted ? 'Activer le son' : 'Couper le son'}
+        aria-pressed={!muted && !isNoSignal}
+        onClick={toggleSound}
+      >
+        {muted ? <VolumeX size={15} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
+        <span>SON</span>
+      </button>
+      <button
+        type="button"
+        className="vcr-key"
+        disabled={!keysEnabled}
+        aria-pressed={infosOpen}
+        aria-expanded={infosOpen}
+        onClick={() => {
+          sound.click(0.95);
+          setInfosOpen((open) => !open);
+        }}
+      >
+        <span>INFOS</span>
+      </button>
+      <button
+        type="button"
+        className="vcr-key vcr-key-eject"
+        data-tuto-target="cam-eject"
+        disabled={!keysEnabled}
+        onClick={() => {
+          void handleEjectClick();
+        }}
+      >
+        <span>⏏ EJECT</span>
+      </button>
+    </div>
+  );
+
+  const infosDrawerMarkup = infosOpen ? (
+    <div className="vcr-infos-drawer" aria-live="polite">
+      {castList.length > 0 && (
+        <div className="vcr-infos-row">
+          <span>AVEC</span>
+          <span>{castList.join(' · ')}</span>
         </div>
       )}
+      {directorsFull && (
+        <div className="vcr-infos-row">
+          <span>RÉAL.</span>
+          <span>{directorsFull}</span>
+        </div>
+      )}
+      <div className="vcr-infos-row">
+        <span>PAYS · VO</span>
+        <span>{[countryName, langName].filter(Boolean).join(' · ')}</span>
+      </div>
+      <div className="vcr-infos-row">
+        <span>GENRE · VISA</span>
+        <span>
+          {genres.map((g) => g.name).join(', ')}
+          {visaText ? ` · ${visaText}` : ''}
+        </span>
+      </div>
+      {sortieSummary && (
+        <div className="vcr-infos-row">
+          <span>SORTIE</span>
+          <span>{sortieSummary}</span>
+        </div>
+      )}
+      {perfLabel && perfValue && (
+        <div className="vcr-infos-row">
+          <span>{perfLabel}</span>
+          <span>{perfValue}</span>
+        </div>
+      )}
+    </div>
+  ) : null;
+
+  // --- 3D-INTEGRATED MODE (projected directly over StudioScene's 3D CRT TV + VCR deck) ---
+  if (is3DMode) {
+    const screenStyle: React.CSSProperties = rects
+      ? {
+          left: `${rects.screen.left}px`,
+          top: `${rects.screen.top}px`,
+          width: `${rects.screen.width}px`,
+          height: `${rects.screen.height}px`,
+        }
+      : {
+          // Hidden offscreen fallback while first frame projects so YT iframe still initializes at t=0
+          left: '29px',
+          top: '22px',
+          width: '300px',
+          height: '225px',
+          opacity: 0,
+          pointerEvents: 'none',
+        };
+
+    const keysStyle: React.CSSProperties | undefined = rects
+      ? {
+          left: `${rects.keys.left}px`,
+          top: `${rects.keys.top}px`,
+          width: `${rects.keys.width}px`,
+          height: `${Math.max(44, rects.keys.height)}px`,
+        }
+      : undefined;
+
+    return (
+      <div ref={rootRef} className="vcr-3d-overlay" aria-label={`Lecture bande-annonce · ${card.short.clean_title}`}>
+        {/* 4:3 CRT TV screen overlay — stays mounted from t=0 so YT iframe loads during insertion */}
+        <div
+          className={`vcr-3d-screen${screenOn || crtLineOn ? ' is-lit' : ''}`}
+          style={screenStyle}
+        >
+          {screenInner}
+        </div>
+
+        {/* Tactile SON / INFOS / EJECT keys pinned onto the 3D VCR facade below the TV */}
+        {keysStyle && (
+          <div
+            className={`vcr-3d-keys-slot${keysEnabled ? ' is-ready' : ''}`}
+            style={keysStyle}
+          >
+            {vcrKeysMarkup}
+          </div>
+        )}
+
+        {/* INFOS film drawer strictly BELOW the 3D scene via portal into .vcr-drawer-host */}
+        {infosDrawerMarkup && (drawerHost ? createPortal(infosDrawerMarkup, drawerHost) : infosDrawerMarkup)}
+      </div>
+    );
+  }
+
+  // --- STANDALONE 2D FALLBACK MODE (/tape/:id/play direct route) ---
+  return (
+    <div className="cam-player vcr-standalone" aria-label={`Lecture bande-annonce · ${card.short.clean_title}`}>
+      <div className="vcr-standalone-rig">
+        <div className="vcr-standalone-tv">
+          <div className="vcr-standalone-screen">{screenInner}</div>
+          <div className="vcr-standalone-tv-bot">
+            <i className="vcr-tv-grille" aria-hidden="true" />
+            <i className={`vcr-tv-pled${screenOn ? ' is-on' : ''}`} aria-hidden="true" />
+            <i className="vcr-tv-knob" aria-hidden="true" />
+            <i className="vcr-tv-knob" aria-hidden="true" />
+          </div>
+        </div>
+        <div className="vcr-standalone-deck">
+          <div className="vcr-deck-top">
+            <i className="vcr-deck-led" aria-hidden="true" />
+            <div className="vcr-deck-slot" aria-hidden="true" />
+            <div className="vcr-deck-lcd">{isNoSignal ? '--:--' : standaloneClock}</div>
+          </div>
+          {vcrKeysMarkup}
+        </div>
+      </div>
+      {infosDrawerMarkup}
     </div>
   );
 }

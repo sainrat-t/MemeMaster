@@ -2,9 +2,11 @@
 
 import argparse
 import asyncio
+import json
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import (
@@ -378,12 +380,188 @@ async def seed_demo_catalog(session: AsyncSession, per_theme_per_rarity: int = 4
     return created
 
 
-async def main(with_demo: bool = False) -> None:
+TEST_FILMS_PATH = Path(__file__).resolve().parent / "test_films.json"
+
+_FILM_GENRE_TO_THEME: dict[str, str] = {
+    "COM": "humor",
+    "SFI": "science",
+    "ACT": "sports",
+    "AVE": "sports",
+    "ANI": "animals",
+    "FAM": "animals",
+    "MUS": "music",
+    "DOC": "irl",
+    "DRA": "culture",
+    "HIS": "culture",
+    "POL": "culture",
+    "THR": "gaming",
+    "HOR": "gaming",
+    "FAN": "gaming",
+    "WES": "culture",
+}
+
+# Balanced rarity/gameplay presets across all 20 verified test films:
+# 5 Common, 4 Uncommon, 3 Rare, 3 Epic, 2 Legendary, 2 Mythic, 1 Iconic = 20 active films.
+_FILM_POOL_PRESETS: list[dict] = [
+    {"rarity": "iconic",    "copies": 840, "week": 1, "screenings": 18420, "rank": 1,    "film_status": "IN_THEATERS"},
+    {"rarity": "mythic",    "copies": 790, "week": 3, "screenings": 14950, "rank": 2,    "film_status": "IN_THEATERS"},
+    {"rarity": "common",    "copies": 142, "week": 2, "screenings": 2480,  "rank": 16,   "film_status": "IN_THEATERS"},
+    {"rarity": "uncommon",  "copies": 410, "week": 0, "screenings": 0,     "rank": None, "film_status": "UPCOMING",  "release_date": "2026-12-09"},
+    {"rarity": "legendary", "copies": 685, "week": 4, "screenings": 11240, "rank": 3,    "film_status": "IN_THEATERS"},
+    {"rarity": "epic",      "copies": 215, "week": 5, "screenings": 6420,  "rank": 7,    "film_status": "IN_THEATERS"},
+    {"rarity": "uncommon",  "copies": 96,  "week": 3, "screenings": 1450,  "rank": 19,   "film_status": "IN_THEATERS"},
+    {"rarity": "epic",      "copies": 615, "week": 2, "screenings": 10680, "rank": 4,    "film_status": "IN_THEATERS"},
+    {"rarity": "common",    "copies": 175, "week": 3, "screenings": 1960,  "rank": 18,   "film_status": "IN_THEATERS"},
+    {"rarity": "rare",      "copies": 128, "week": 4, "screenings": 3120,  "rank": 12,   "film_status": "IN_THEATERS"},
+    {"rarity": "legendary", "copies": 590, "week": 1, "screenings": 12890, "rank": 2,    "film_status": "IN_THEATERS"},
+    {"rarity": "mythic",    "copies": 520, "week": 6, "screenings": 9420,  "rank": 5,    "film_status": "IN_THEATERS"},
+    {"rarity": "common",    "copies": 320, "week": 2, "screenings": 3840,  "rank": 14,   "film_status": "IN_THEATERS"},
+    {"rarity": "rare",      "copies": 480, "week": 0, "screenings": 0,     "rank": None, "film_status": "POSTPONED", "release_date": "2026-12-09", "new_release_date": "2027-01-14"},
+    {"rarity": "uncommon",  "copies": 240, "week": 3, "screenings": 2890,  "rank": 15,   "film_status": "IN_THEATERS"},
+    {"rarity": "epic",      "copies": 720, "week": 1, "screenings": 15100, "rank": 1,    "film_status": "IN_THEATERS"},
+    {"rarity": "rare",      "copies": 545, "week": 2, "screenings": 8740,  "rank": 6,    "film_status": "IN_THEATERS"},
+    {"rarity": "common",    "copies": 165, "week": 4, "screenings": 1850,  "rank": 20,   "film_status": "IN_THEATERS"},
+    {"rarity": "common",    "copies": 510, "week": 5, "screenings": 7920,  "rank": 8,    "film_status": "IN_THEATERS"},
+    {"rarity": "uncommon",  "copies": 295, "week": 2, "screenings": 3420,  "rank": 13,   "film_status": "IN_THEATERS"},
+]
+
+_RARITY_DEMO_VIEWS: dict[str, int] = {
+    "common": 220_000,
+    "uncommon": 1_200_000,
+    "rare": 4_800_000,
+    "epic": 14_500_000,
+    "legendary": 45_000_000,
+    "mythic": 115_000_000,
+    "iconic": 265_000_000,
+}
+
+
+async def seed_test_films_pool(session: AsyncSession, *, wipe_shorts: bool = True) -> int:
+    """Wipe all legacy Shorts from the pool and seed ONLY the 20 verified real test films."""
+    if not TEST_FILMS_PATH.exists():
+        raise FileNotFoundError(f"Missing film dataset: {TEST_FILMS_PATH}")
+
+    films: list[dict] = json.loads(TEST_FILMS_PATH.read_text(encoding="utf-8"))
+
+    if wipe_shorts:
+        # Remove all Short-referencing user/catalog tables cleanly (dev/test DB reset approved)
+        for tbl in (
+            "trade_history",
+            "trade_offers",
+            "showcase_slots",
+            "card_change_events",
+            "box_set_user_progress",
+            "box_set_tracks",
+            "box_sets",
+            "special_edition_shorts",
+            "special_editions",
+            "hall_of_fame_events",
+            "user_cards",
+            "booster_openings",
+            "short_submissions",
+            "submission_votes",
+            "user_lost_media_archive",
+            "shorts_catalog",
+            "curated_channels",
+            "curation_batches",
+        ):
+            exists = (
+                await session.execute(
+                    text("SELECT to_regclass(:tname)"), {"tname": f"public.{tbl}"}
+                )
+            ).scalar()
+            if exists is not None:
+                await session.execute(text(f'TRUNCATE TABLE "{tbl}" RESTART IDENTITY CASCADE'))
+        await session.flush()
+
+    now = datetime.now(timezone.utc)
+    inserted = 0
+    for idx, film in enumerate(films):
+        preset = _FILM_POOL_PRESETS[idx % len(_FILM_POOL_PRESETS)]
+        rarity = preset["rarity"]
+        genres = film.get("genres") or ["DRA"]
+        g0 = genres[0] if genres else "DRA"
+        theme_code = _FILM_GENRE_TO_THEME.get(g0, "culture")
+        tmdb_id = film.get("tmdb_id")
+        video_id = f"film_{tmdb_id or film['id']}"
+        runtime_min = int(film.get("runtime_minutes") or 105)
+        director = (film.get("director") or "").strip() or "Inconnu"
+        directors = [d.strip() for d in director.split("·") if d.strip()]
+        release_date_str = preset.get("release_date") or film.get("release_date") or f"{film.get('release_year', 2026)}-01-01"
+        try:
+            pub_dt = datetime.fromisoformat(f"{release_date_str[:10]}T12:00:00+00:00")
+        except ValueError:
+            pub_dt = now - timedelta(days=14)
+
+        views = _RARITY_DEMO_VIEWS.get(rarity, 250_000) + idx * 10_000
+        likes = int(views * 0.08)
+
+        film_payload = {
+            "tmdb_id": tmdb_id,
+            "wikidata_id": film.get("wikidata_id"),
+            "youtube_trailer_id": film.get("youtube_trailer_id"),
+            "trailer_youtube_key": film.get("youtube_trailer_id"),
+            "poster_path": film.get("poster_url"),
+            "poster_url": film.get("poster_url"),
+            "origin_country": film.get("origin_country") or ["FR"],
+            "original_language": film.get("original_language") or "fr",
+            "certification_fr": film.get("certification_fr"),
+            "genres": genres,
+            "cast": film.get("cast") or [],
+            "director": director,
+            "directors": directors,
+            "runtime_minutes": runtime_min,
+            "release_year": film.get("release_year") or 2026,
+            "release_copies": preset["copies"],
+            "week_number": preset["week"],
+            "last_week_screenings": preset["screenings"],
+            "last_week_rank": preset["rank"],
+            "film_status": preset["film_status"],
+            "release_date": release_date_str,
+            "new_release_date": preset.get("new_release_date"),
+            "last_showing_date": None,
+        }
+
+        existing = await session.get(ShortCatalog, video_id)
+        if existing is None:
+            session.add(
+                ShortCatalog(
+                    video_id=video_id,
+                    channel_id=None,
+                    channel_title=director,
+                    raw_title=film["title"],
+                    clean_title=film["title"],
+                    theme=theme_code,
+                    tag=f"#{g0.lower()}",
+                    status=ShortStatus.ACTIVE.value,
+                    current_rarity=rarity,
+                    view_count=views,
+                    like_count=likes,
+                    comment_count=max(200, int(views * 0.002)),
+                    engagement_rate=0.08,
+                    duration_sec=runtime_min * 60,
+                    published_at=pub_dt,
+                    catalog_number=idx + 1,
+                    ai_quality_score=9.2,
+                    ai_verdict_json={"is_valid_original": True, "film": film_payload},
+                )
+            )
+            inserted += 1
+
+    await session.commit()
+    return inserted
+
+
+async def main(with_demo: bool = False, films_only: bool = False) -> None:
     from app.services.box_set_service import seed_box_set_from_json
 
     async with AsyncSessionLocal() as session:
         await seed_core_config(session)
         print("[seed] Core config, themes, cosmetics, quests, and achievements ensured.")
+        if films_only:
+            count = await seed_test_films_pool(session, wipe_shorts=True)
+            print(f"[seed] Wiped all legacy Shorts and seeded {count} real films into the active pool.")
+            return
         if with_demo:
             count = await seed_demo_catalog(session)
             print(f"[seed] Demo Shorts catalog ensured ({count} newly added).")
@@ -399,5 +577,10 @@ async def main(with_demo: bool = False) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Seed MemeMasters database")
     parser.add_argument("--demo", action="store_true", help="Also seed local demo Shorts catalog")
+    parser.add_argument(
+        "--films-only",
+        action="store_true",
+        help="Wipe all legacy Shorts and keep ONLY the 20 verified real films in the pool",
+    )
     args = parser.parse_args()
-    asyncio.run(main(with_demo=args.demo))
+    asyncio.run(main(with_demo=args.demo, films_only=args.films_only))

@@ -142,6 +142,31 @@ class ShortMetaOut(BaseModel):
     thumbnail_url: str
     proposed_by_username: str | None = None
     box_tracks: list[ShortBoxTrackOut] = []
+    # Fantasy Box-Office cinema metadata
+    tmdb_id: int | None = None
+    youtube_trailer_id: str | None = None
+    trailer_youtube_key: str | None = None
+    poster_path: str | None = None
+    origin_country: list[str] | str | None = None
+    original_language: str | None = None
+    certification_fr: str | None = None
+    genres: list[str] | None = None
+    cast: list[str] | None = None
+    director: str | None = None
+    directors: list[str] | None = None
+    runtime_minutes: int | None = None
+    release_year: int | None = None
+    release_copies: int | None = None
+    week_number: int | None = None
+    last_week_screenings: int | None = None
+    last_week_rank: int | None = None
+    film_status: str | None = None
+    release_date: str | None = None
+    new_release_date: str | None = None
+    last_showing_date: str | None = None
+    career_best_rank: int | None = None
+    career_total_screenings: int | None = None
+    career_weeks: int | None = None
 
 
 class CardTradeHistoryOut(BaseModel):
@@ -157,6 +182,8 @@ class CaseStickerOut(BaseModel):
     y: int
     rot: float
     scale: float
+    name: str | None = None
+    param_value: str | None = None
 
 
 class StickerDefinitionOut(BaseModel):
@@ -210,6 +237,8 @@ class UserCardOut(BaseModel):
     copies_left: int = 0
     erased_at: datetime | None = None
     recycle_value_shards: int
+    owned_copies: int | None = None
+    best_owned_case: str | None = None
     short: ShortMetaOut
     trade_history: list[CardTradeHistoryOut] = []
     box_track: BoxTrackPullOut | None = None

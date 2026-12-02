@@ -1,0 +1,541 @@
+[
+  {
+    "id": "6793590242",
+    "tmdb_id": 969681,
+    "wikidata_id": "Q113244935",
+    "title": "Spider-Man: Brand New Day",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video221/v4/1d/28/d7/1d28d78b-a9e3-b0de-fb36-de221d09e2c6/DP_10459864_SPIDER-MANBRANDNEWDAY_2000x3000_PreorderKeyArt_English.png/600x900bb.jpg",
+    "release_date": "2026-07-29",
+    "release_year": 2026,
+    "certification_fr": "TP",
+    "genres": [
+      "AVE",
+      "FAN"
+    ],
+    "runtime_minutes": 145,
+    "director": "Destin Cretton",
+    "cast": [
+      "Tom Holland",
+      "Zendaya",
+      "Jacob Batalon"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "youtube_trailer_id": "8TZMtslA3UY",
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "1725365997",
+    "tmdb_id": 693134,
+    "wikidata_id": "Q109228991",
+    "title": "Dune : Deuxième Partie",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video126/v4/62/22/cd/6222cdcf-4d17-6176-4596-5fe8d07d7ebd/adbd930a-e8bd-4202-993c-e312ea78b57d_DUNE_PART2_STD_APO_V_DD_KA_TT_2000x3000_300dpi_FR-srgb.lsr/600x900bb.jpg",
+    "release_date": "2024-02-28",
+    "release_year": 2024,
+    "certification_fr": "TP",
+    "genres": [
+      "SFI",
+      "ACT"
+    ],
+    "runtime_minutes": 166,
+    "director": "Denis Villeneuve",
+    "cast": [
+      "Timothée Chalamet",
+      "Zendaya",
+      "Rebecca Ferguson"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "youtube_trailer_id": "AreOachjFf0",
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "6823298448",
+    "tmdb_id": 1496491,
+    "wikidata_id": "Q138748970",
+    "title": "De la Comédie-française",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video211/v4/6a/45/9a/6a459a3d-3243-0dc9-3152-5ead770ce737/651362-artwork-1.jpg/600x900bb.jpg",
+    "release_date": "2026-07-22",
+    "release_year": 2026,
+    "certification_fr": "TP",
+    "genres": [
+      "COM"
+    ],
+    "runtime_minutes": 75,
+    "director": "Bertrand Usclat",
+    "cast": [
+      "Laurent Stocker",
+      "Pauline Clément",
+      "Marina Hands"
+    ],
+    "original_language": "fr",
+    "origin_country": [
+      "FR"
+    ],
+    "youtube_trailer_id": null,
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "6820748294",
+    "tmdb_id": 779132,
+    "wikidata_id": "Q106392679",
+    "title": "Coyote vs. ACME",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video211/v4/8d/b3/db/8db3db85-f727-8e85-f6c6-141e9de7ffe3/SLE0X50_CoyoteVsACME_WW_fr-FR_Poster_2000x3000.png/600x900bb.jpg",
+    "release_date": "2026-10-12",
+    "release_year": 2026,
+    "certification_fr": "TP",
+    "genres": [
+      "COM",
+      "AVE"
+    ],
+    "runtime_minutes": 103,
+    "director": "Dave Green",
+    "cast": [
+      "John Cena",
+      "Lana Condor",
+      "Will Forte"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "youtube_trailer_id": "H-43VeYGiPM",
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "1752655630",
+    "tmdb_id": 1084736,
+    "wikidata_id": "Q119998666",
+    "title": "Le comte de Monte-Cristo",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video211/v4/cb/ef/f4/cbeff409-5bd5-f572-dea7-232a8e8f3e17/158738-artwork-1.jpg/600x900bb.jpg",
+    "release_date": "2024-06-28",
+    "release_year": 2024,
+    "certification_fr": "TP",
+    "genres": [
+      "AVE",
+      "HIS"
+    ],
+    "runtime_minutes": 178,
+    "director": "Matthieu Delaporte · Alexandre de La Patellière",
+    "cast": [
+      "Pierre Niney",
+      "Bastien Bouillon",
+      "Anaïs Demoustier"
+    ],
+    "original_language": "fr",
+    "origin_country": [
+      "FR"
+    ],
+    "youtube_trailer_id": null,
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "391035618",
+    "tmdb_id": 18,
+    "wikidata_id": "Q106506",
+    "title": "Le cinquième élément",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video/e3/ef/fc/mzi.jhvvkiep.jpg/600x900bb.jpg",
+    "release_date": "1997-05-07",
+    "release_year": 1997,
+    "certification_fr": "TP",
+    "genres": [
+      "SFI",
+      "AVE"
+    ],
+    "runtime_minutes": 126,
+    "director": "Luc Besson",
+    "cast": [
+      "Gary Oldman",
+      "Milla Jovovich",
+      "Chris Tucker"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "FR"
+    ],
+    "youtube_trailer_id": "Xhgl_-7rYho",
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "541872370",
+    "tmdb_id": 11051,
+    "wikidata_id": "Q646031",
+    "title": "La Dernière Tentation du Christ",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video/v4/47/18/76/471876ce-8dc7-cd02-164d-e20bc0107da8/lasttemptationofchristfrance.jpg/600x900bb.jpg",
+    "release_date": "1988-09-28",
+    "release_year": 1988,
+    "certification_fr": "-12",
+    "genres": [
+      "DRA",
+      "HIS"
+    ],
+    "runtime_minutes": 164,
+    "director": "Martin Scorsese",
+    "cast": [
+      "Willem Dafoe",
+      "Harvey Keitel",
+      "Barbara Hershey"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "CA"
+    ],
+    "youtube_trailer_id": null,
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "1896826363",
+    "tmdb_id": 1275779,
+    "wikidata_id": "Q126683577",
+    "title": "Disclosure Day",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video221/v4/27/e1/f9/27e1f9e8-54e5-2752-dffe-a385ad954bb9/UNI_DISCLOSURE_DAY_TH_ITUNES_BE_FR_LU_ARTWORK_FR-FR_2000x3000_5F1LFI00002G9X.jpg/600x900bb.jpg",
+    "release_date": "2026-06-12",
+    "release_year": 2026,
+    "certification_fr": "TP",
+    "genres": [
+      "SFI",
+      "DRA"
+    ],
+    "runtime_minutes": 146,
+    "director": "Steven Spielberg",
+    "cast": [
+      "Emily Blunt",
+      "Josh O'Connor",
+      "Colin Firth"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "youtube_trailer_id": "UFe6NRgoXCM",
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "1391423645",
+    "tmdb_id": 384680,
+    "wikidata_id": "Q27957941",
+    "title": "Hostiles",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video115/v4/6d/fe/b6/6dfeb6f5-4a4a-d02a-2d39-f29ca509f8a2/007931_VM-artwork-1.lsr/600x900bb.jpg",
+    "release_date": "2018-03-14",
+    "release_year": 2018,
+    "certification_fr": "-12",
+    "genres": [
+      "AVE",
+      "WES"
+    ],
+    "runtime_minutes": 133,
+    "director": "Scott Cooper",
+    "cast": [
+      "Christian Bale",
+      "Rosamund Pike",
+      "Wes Studi"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "youtube_trailer_id": null,
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "366410230",
+    "tmdb_id": 38,
+    "wikidata_id": "Q208269",
+    "title": "Eternal Sunshine of the Spotless Mind",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video211/v4/df/dc/71/dfdc717b-f1f8-422f-78bb-804ab33b925f/ETERNALSUNSHINEOFTHESPOTLESSMIND_2000x3000_INTL_ENG_keyart_full_artwork_RGB_V1_sprk.jpg/600x900bb.jpg",
+    "release_date": "2004-01-01",
+    "release_year": 2004,
+    "certification_fr": "TP",
+    "genres": [
+      "COM",
+      "SFI"
+    ],
+    "runtime_minutes": 108,
+    "director": "Michel Gondry",
+    "cast": [
+      "Jim Carrey",
+      "Kate Winslet",
+      "Kirsten Dunst"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "youtube_trailer_id": "EBA2CUZHSUY",
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "1880810604",
+    "tmdb_id": 687163,
+    "wikidata_id": "Q107105860",
+    "title": "Projet dernière chance",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video211/v4/ce/c4/05/cec4054e-1b3d-c645-1def-d172ed280802/2000x3000_ProjectHailMary_INTL_fr-FR.jpg/600x900bb.jpg",
+    "release_date": "2026-03-20",
+    "release_year": 2026,
+    "certification_fr": "TP",
+    "genres": [
+      "SFI",
+      "AVE"
+    ],
+    "runtime_minutes": 157,
+    "director": "Phil Lord · Chris Miller",
+    "cast": [
+      "Ryan Gosling",
+      "Sandra Hüller",
+      "Milana Vayntrub"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "youtube_trailer_id": "m08TxIsFTRI",
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "365397266",
+    "tmdb_id": 155,
+    "wikidata_id": "Q163872",
+    "title": "The Dark Knight : Le chevalier noir",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video62/v4/25/84/27/258427d6-9815-762e-5160-57d18e0fcc55/pr_source.jpg/600x900bb.jpg",
+    "release_date": "2008-08-13",
+    "release_year": 2008,
+    "certification_fr": "TP",
+    "genres": [
+      "ACT",
+      "POL"
+    ],
+    "runtime_minutes": 152,
+    "director": "Christopher Nolan",
+    "cast": [
+      "Christian Bale",
+      "Michael Caine",
+      "Heath Ledger"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "youtube_trailer_id": "kmJLuwP3MbY",
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "1645315172",
+    "tmdb_id": 893369,
+    "wikidata_id": "Q113127699",
+    "title": "Jack Mimoun & les secrets de Val Verde",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video112/v4/aa/20/f8/aa20f8b5-e69b-6c96-e4a6-c0b3c58a802c/155104-artwork-1.jpg/600x900bb.jpg",
+    "release_date": "2022-10-12",
+    "release_year": 2022,
+    "certification_fr": "TP",
+    "genres": [
+      "COM",
+      "AVE"
+    ],
+    "runtime_minutes": 100,
+    "director": "Malik Bentalha · Ludovic Colbeau-Justin",
+    "cast": [
+      "Malik Bentalha",
+      "Benoît Magimel",
+      "Jérôme Commandeur"
+    ],
+    "original_language": "fr",
+    "origin_country": [
+      "FR"
+    ],
+    "youtube_trailer_id": null,
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "1893722349",
+    "tmdb_id": 931285,
+    "wikidata_id": "Q117830073",
+    "title": "Mortal Kombat II",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video221/v4/91/eb/04/91eb043d-4836-9166-8748-815f90c4d6da/MortalKombat2_STD_PREM_V_KA_TT_2000x3000_300dpi_EN.jpg/600x900bb.jpg",
+    "release_date": "2026-05-06",
+    "release_year": 2026,
+    "certification_fr": "-12",
+    "genres": [
+      "ACT",
+      "FAN"
+    ],
+    "runtime_minutes": 116,
+    "director": "Simon McQuoid",
+    "cast": [
+      "Karl Urban",
+      "Adeline Rudolph",
+      "Jessica McNamee"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "youtube_trailer_id": null,
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "366043746",
+    "tmdb_id": 272,
+    "wikidata_id": "Q166262",
+    "title": "Batman Begins",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video118/v4/ef/93/10/ef9310ae-d026-e7dd-e830-12e8a601c8f5/contsched.ekdajwwg.lsr/600x900bb.jpg",
+    "release_date": "2005-06-15",
+    "release_year": 2005,
+    "certification_fr": "TP",
+    "genres": [
+      "ACT",
+      "POL"
+    ],
+    "runtime_minutes": 140,
+    "director": "Christopher Nolan",
+    "cast": [
+      "Christian Bale",
+      "Michael Caine",
+      "Liam Neeson"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "youtube_trailer_id": null,
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "6804117813",
+    "tmdb_id": 1108427,
+    "wikidata_id": "Q118996994",
+    "title": "Vaiana, la légende du bout du monde",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video221/v4/e2/ab/c7/e2abc7a8-aa45-4f06-09b7-f3dd64e2928f/tns.vcblnkaz.jpg/600x900bb.jpg",
+    "release_date": "2026-07-08",
+    "release_year": 2026,
+    "certification_fr": "TP",
+    "genres": [
+      "COM",
+      "MUS"
+    ],
+    "runtime_minutes": 115,
+    "director": "Thomas Kail",
+    "cast": [
+      "Dwayne Johnson",
+      "Catherine Laga'aia",
+      "John Tui"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "youtube_trailer_id": "QKYFfYLe5rs",
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "1896820616",
+    "tmdb_id": 1314481,
+    "wikidata_id": "Q134611972",
+    "title": "Le diable s'habille en Prada 2",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video211/v4/61/96/3c/61963c4a-d004-3801-4fd6-69095006ad00/FOX_DEVIL_WEARS_PRADA_2_TH_ITUNES_CH_LU_BE_FR_ARTWORK_FR-FR_2000x3000_5EFE6T00000M8C.jpg/600x900bb.jpg",
+    "release_date": "2026-04-29",
+    "release_year": 2026,
+    "certification_fr": "TP",
+    "genres": [
+      "COM",
+      "DRA"
+    ],
+    "runtime_minutes": 119,
+    "director": "David Frankel",
+    "cast": [
+      "Meryl Streep",
+      "Anne Hathaway",
+      "Emily Blunt"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "youtube_trailer_id": "e9HXmMnUEdE",
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "663475972",
+    "tmdb_id": 97367,
+    "wikidata_id": "Q1754980",
+    "title": "The Place Beyond the Pines",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video/v4/80/3f/71/803f713a-d735-11f9-5d32-e35663a0aeca/SC_FR_024673_THEPLACEBEYONDPINES-artwork-1.jpg/600x900bb.jpg",
+    "release_date": "2013-03-20",
+    "release_year": 2013,
+    "certification_fr": "-12",
+    "genres": [
+      "POL",
+      "DRA"
+    ],
+    "runtime_minutes": 141,
+    "director": "Derek Cianfrance",
+    "cast": [
+      "Ryan Gosling",
+      "Bradley Cooper",
+      "Rose Byrne"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "youtube_trailer_id": null,
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "543487141",
+    "tmdb_id": 49026,
+    "wikidata_id": "Q189330",
+    "title": "The Dark Knight Rises",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video62/v4/8f/b9/4b/8fb94b79-d49b-8edc-ee81-6c1ab9ce1d34/pr_source.jpg/600x900bb.jpg",
+    "release_date": "2012-07-25",
+    "release_year": 2012,
+    "certification_fr": "TP",
+    "genres": [
+      "ACT",
+      "THR"
+    ],
+    "runtime_minutes": 164,
+    "director": "Christopher Nolan",
+    "cast": [
+      "Christian Bale",
+      "Michael Caine",
+      "Gary Oldman"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "youtube_trailer_id": "BmscEb2w-A8",
+    "source": "itunes_fr+wikidata"
+  },
+  {
+    "id": "1656146669",
+    "tmdb_id": 899112,
+    "wikidata_id": "Q111170246",
+    "title": "Violent Night",
+    "poster_url": "https://is1-ssl.mzstatic.com/image/thumb/Video122/v4/01/e0/4e/01e04efd-1b46-6231-b55c-c8cc8097aa08/2000x3000_VIOLENT_NIGHT_UK_ENG_Keyart_EPO_XYi-srgb.lsr/600x900bb.jpg",
+    "release_date": "2022-12-02",
+    "release_year": 2022,
+    "certification_fr": "TP",
+    "genres": [
+      "ACT",
+      "AVE"
+    ],
+    "runtime_minutes": 112,
+    "director": "Tommy Wirkola",
+    "cast": [
+      "David Harbour",
+      "John Leguizamo",
+      "Beverly D'Angelo"
+    ],
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "youtube_trailer_id": "FZE1LHfIysE",
+    "source": "itunes_fr+wikidata"
+  }
+]

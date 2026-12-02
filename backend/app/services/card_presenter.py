@@ -76,14 +76,50 @@ def serialize_short(
     is_suspended = short.status == ShortStatus.SUSPENDED.value
     mm_dv = format_mm_dv_number(short)
 
+    verdict = getattr(short, "ai_verdict_json", None)
+    film = verdict.get("film") if isinstance(verdict, dict) and isinstance(verdict.get("film"), dict) else None
+    film_kwargs: dict = {}
+    if film:
+        yt_key = film.get("trailer_youtube_key") or film.get("youtube_trailer_id")
+        raw_dir = film.get("director") or ""
+        dirs_list = film.get("directors") or (
+            [d.strip() for d in str(raw_dir).split("·") if d.strip()] if raw_dir else []
+        )
+        film_kwargs = {
+            "tmdb_id": film.get("tmdb_id"),
+            "youtube_trailer_id": yt_key,
+            "trailer_youtube_key": yt_key,
+            "poster_path": film.get("poster_path") or film.get("poster_url"),
+            "origin_country": film.get("origin_country"),
+            "original_language": film.get("original_language"),
+            "certification_fr": film.get("certification_fr"),
+            "genres": film.get("genres"),
+            "cast": film.get("cast"),
+            "director": raw_dir or None,
+            "directors": dirs_list or None,
+            "runtime_minutes": film.get("runtime_minutes"),
+            "release_year": film.get("release_year"),
+            "release_copies": film.get("release_copies"),
+            "week_number": film.get("week_number"),
+            "last_week_screenings": film.get("last_week_screenings"),
+            "last_week_rank": film.get("last_week_rank"),
+            "film_status": film.get("film_status"),
+            "release_date": film.get("release_date"),
+            "new_release_date": film.get("new_release_date"),
+            "last_showing_date": film.get("last_showing_date"),
+            "career_best_rank": film.get("career_best_rank"),
+            "career_total_screenings": film.get("career_total_screenings"),
+            "career_weeks": film.get("career_weeks"),
+        }
+
     if is_lost:
         erased_at = getattr(short, "erased_at", None) or getattr(short, "stats_updated_at", None)
         return ShortMetaOut(
             video_id=short.video_id,
             mm_dv_number=mm_dv,
             channel_id=None,
-            channel_title="",
-            clean_title="",
+            channel_title=short.channel_title if film else "",
+            clean_title=short.clean_title if film else "",
             theme=short.theme,
             tag=getattr(short, "tag", None),
             status=short.status,
@@ -92,8 +128,8 @@ def serialize_short(
             like_count=0,
             comment_count=0,
             engagement_rate=0.0,
-            duration_sec=0,
-            published_at=None,
+            duration_sec=short.duration_sec if film else 0,
+            published_at=short.published_at if film else None,
             erased_at=erased_at,
             suspended_at=None,
             suspension_reason=None,
@@ -101,10 +137,19 @@ def serialize_short(
             copies_left=int(copies_left),
             trade_only=True,
             embed_url="",
-            thumbnail_url="",
+            thumbnail_url=(film_kwargs.get("poster_path") or "") if film else "",
             proposed_by_username=proposed_by_username,
             box_tracks=box_tracks or [],
+            **film_kwargs,
         )
+
+    yt_id = film.get("youtube_trailer_id") if film else short.video_id
+    embed_url = "" if (is_suspended or not yt_id) else build_embed_url(yt_id)
+    thumb_url = (
+        build_thumbnail_url(yt_id)
+        if yt_id
+        else (film_kwargs.get("poster_path") or "")
+    )
 
     return ShortMetaOut(
         video_id=short.video_id,
@@ -128,10 +173,11 @@ def serialize_short(
         needs_curation_review=bool(getattr(short, "needs_curation_review", False)),
         copies_left=int(copies_left),
         trade_only=False,
-        embed_url="" if is_suspended else build_embed_url(short.video_id),
-        thumbnail_url=build_thumbnail_url(short.video_id),
+        embed_url=embed_url,
+        thumbnail_url=thumb_url,
         proposed_by_username=proposed_by_username,
         box_tracks=box_tracks or [],
+        **film_kwargs,
     )
 
 

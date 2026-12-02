@@ -167,13 +167,18 @@ export interface ShortMeta {
   proposed_by_username?: string | null;
   box_tracks?: ShortBoxTrack[];
   // Fantasy Box-Office cinema fields (populated progressively as Lot 1/2 film pipeline ships)
-  poster_path?: string | null;
+  tmdb_id?: number | null;
+  youtube_trailer_id?: string | null;
+  poster_path?: string | null; // FR poster first (include_image_language=fr,null)
+  tagline?: string | null; // TMDB fr-FR tagline; null if empty
   origin_country?: string[] | string | null;
   original_language?: string | null;
   certification_fr?: string | null;
   genres?: Array<string | number> | null;
   cast?: string[] | null;
   director?: string | null;
+  directors?: string[] | null; // All TMDB credits.crew entries with job === 'Director'
+  trailer_youtube_key?: string | null; // TMDB videos YouTube Trailer key, FR first
   runtime_minutes?: number | null;
   release_year?: number | null;
   release_copies?: number | null;
