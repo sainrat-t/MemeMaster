@@ -1,4 +1,4 @@
-"""Integration & engine tests for Tutorial v2 and First Tape / Day One sticker rules (Manifeste §4.6, §16)."""
+"""Integration & engine tests for Tutorial v2 and the 21-sticker game catalog."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def test_tutorial_pack_2_engine_has_guaranteed_epic_no_god_pack() -> None:
 
 
 @pytest.mark.asyncio
-async def test_tutorial_v2_full_flow_first_tape_and_day_one(
+async def test_tutorial_v2_full_flow_with_21_game_stickers(
     client: AsyncClient,
     session_factory: async_sessionmaker[AsyncSession],
 ) -> None:
@@ -54,17 +54,20 @@ async def test_tutorial_v2_full_flow_first_tape_and_day_one(
     assert len(eligible_themes) >= 1
     chosen_theme = eligible_themes[0]
 
-    # 3. Sticker drop table exposes collection, rarity, and is_live
+    # 3. Sticker drop table exposes the 21 permanent game stickers (no legacy first_tape / day_one)
     stickers_resp = await client.get("/api/boosters/stickers")
     assert stickers_resp.status_code == 200
     stickers_by_code = {s["code"]: s for s in stickers_resp.json()}
-    assert "first_tape" in stickers_by_code
-    assert stickers_by_code["rewind"]["collection"] == "permanent"
-    assert stickers_by_code["rewind"]["rarity"] == "common"
-    assert stickers_by_code["first_comment"]["collection"] == "founder"
-    assert stickers_by_code["first_comment"]["rarity"] == "common"
+    permanent_codes = [s["code"] for s in stickers_resp.json() if s["pool_type"] == "permanent" and s["is_active"]]
+    assert len(permanent_codes) == 21
+    assert stickers_by_code["ticket_stub"]["collection"] == "permanent"
+    assert stickers_by_code["ticket_stub"]["rarity"] == "common"
+    assert stickers_by_code["llama"]["rarity"] == "epic"
+    assert stickers_by_code["carte_blanche"]["rarity"] == "mythic"
+    assert "first_tape" not in stickers_by_code
+    assert "day_one" not in stickers_by_code
 
-    # 4. Pack 1 (scripted): 2C + 2U + 1R Foil, first_tape ONLY on index 0, no day_one yet
+    # 4. Pack 1 (scripted): 2C + 2U + 1R Foil
     p1 = await client.post("/api/boosters/open", headers=headers, json={"booster_type": "global", "payment_mode": "bonus"})
     assert p1.status_code == 200
     d1 = p1.json()
@@ -73,11 +76,9 @@ async def test_tutorial_v2_full_flow_first_tape_and_day_one(
     c1 = d1["cards"]
     assert [c["current_rarity"] for c in c1] == ["common", "common", "uncommon", "uncommon", "rare"]
     assert c1[4]["holo_variant"] == "holo_foil"
-    assert [st["id"] for st in c1[0]["stickers"]] == ["first_tape"]
     assert c1[0]["pulled_at"] is not None
-    assert all("day_one" not in [st["id"] for st in c["stickers"]] for c in c1)
 
-    # 5. Pack 2 (thematic bonus during tutorial): chosen archetype, >=1 Epic, no God Pack, no first_tape, no day_one
+    # 5. Pack 2 (thematic bonus during tutorial): chosen archetype, >=1 Epic, no God Pack
     p2 = await client.post(
         "/api/boosters/open",
         headers=headers,
@@ -87,51 +88,16 @@ async def test_tutorial_v2_full_flow_first_tape_and_day_one(
     d2 = p2.json()
     assert d2["is_god_pack"] is False
     assert d2["tutorial_pack_number"] == 2
-    assert d2["remaining_bonus_boosters"] >= 3  # 5 - 2 opened (+1 if lucky Legendary/Mythic achievement)
+    assert d2["remaining_bonus_boosters"] >= 3
     c2 = d2["cards"]
     assert all(c["short"]["theme"] == chosen_theme for c in c2)
     assert any(c["current_rarity"] == "epic" for c in c2)
-    assert all("first_tape" not in [st["id"] for st in c["stickers"]] for c in c2)
-    assert all("day_one" not in [st["id"] for st in c["stickers"]] for c in c2)
 
-    # 6. Complete tutorial -> open 1st post-tutorial pack -> receives day_one on index 0
+    # 6. Complete tutorial -> open post-tutorial pack
     comp = await client.post("/api/auth/tutorial/complete", headers=headers)
     assert comp.status_code == 200
     assert comp.json()["tutorial_completed"] is True
 
     p3 = await client.post("/api/boosters/open", headers=headers, json={"booster_type": "global", "payment_mode": "auto"})
     assert p3.status_code == 200
-    d3 = p3.json()
-    assert d3["tutorial_pack_number"] is None
-    c3 = d3["cards"]
-    assert "day_one" in [st["id"] for st in c3[0]["stickers"]]
-    assert "first_tape" not in [st["id"] for st in c3[0]["stickers"]]
-
-    # 7. 2nd post-tutorial pack does NOT get day_one again
-    p4 = await client.post("/api/boosters/open", headers=headers, json={"booster_type": "global", "payment_mode": "auto"})
-    assert p4.status_code == 200
-    c4 = p4.json()["cards"]
-    assert all("day_one" not in [st["id"] for st in c["stickers"]] for c in c4)
-
-
-@pytest.mark.asyncio
-async def test_founder_skipping_tutorial_before_pack_1_gets_both_first_tape_and_day_one(
-    client: AsyncClient,
-) -> None:
-    guest = await client.post("/api/auth/guest")
-    assert guest.status_code == 201
-    headers = {"Authorization": f"Bearer {guest.json()['access_token']}"}
-
-    # Skip tutorial before opening any pack
-    comp = await client.post("/api/auth/tutorial/complete", headers=headers)
-    assert comp.status_code == 200
-    assert comp.json()["bonus_boosters"] == 5
-
-    # First pack opened outside tutorial: receives BOTH first_tape and day_one on index 0, and NO random stickers on index 0
-    p1 = await client.post("/api/boosters/open", headers=headers, json={"booster_type": "global", "payment_mode": "auto"})
-    assert p1.status_code == 200
-    d1 = p1.json()
-    assert d1["tutorial_pack_number"] is None
-    assert d1["remaining_bonus_boosters"] == 4
-    first_stickers = {st["id"] for st in d1["cards"][0]["stickers"]}
-    assert first_stickers == {"first_tape", "day_one"}
+    assert p3.json()["tutorial_pack_number"] is None

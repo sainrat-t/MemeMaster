@@ -589,35 +589,9 @@ async def open_booster_atomic(
             select_box_slot=pinned_slot_enabled,
         )
 
-    # 5. Pick distinct active Shorts per slot (zero intra-booster duplicates)
+    # 5. Pick distinct active entries per slot (zero intra-booster duplicates)
     picker = rng or random.SystemRandom()
     sticker_specs = await load_sticker_specs(session)
-
-    # First Tape conditional: very first booster of the account regardless of source (Manifeste §4.6)
-    grant_first_tape = False
-    first_tape_spec = next(
-        (s for s in sticker_specs if s.code == "first_tape" and s.condition_code == "first_tape" and s.is_active),
-        None,
-    )
-    if first_tape_spec is not None and owned_count == 0:
-        grant_first_tape = True
-
-    # Day One Founder conditional: Founder account's FIRST booster opened OUTSIDE tutorial (tutorial_completed=True)
-    grant_day_one_founder = False
-    day_one_spec = next(
-        (s for s in sticker_specs if s.code == "day_one" and s.condition_code == "day_one_founder" and s.is_active),
-        None,
-    )
-    if day_one_spec is not None and user.tutorial_completed and non_tutorial_openings == 0:
-        user_created = user.created_at
-        if user_created.tzinfo is None:
-            user_created = user_created.replace(tzinfo=timezone.utc)
-        in_window = (
-            (day_one_spec.starts_at is None or user_created >= day_one_spec.starts_at)
-            and (day_one_spec.ends_at is None or user_created <= day_one_spec.ends_at)
-        )
-        if in_window:
-            grant_day_one_founder = True
 
     picked_video_ids: set[str] = set()
     minted_editions_in_pack: set[uuid.UUID] = set()
@@ -728,21 +702,13 @@ async def open_booster_atomic(
         else set()
     )
     for final_idx, (card, _short) in enumerate(created_cards):
-        card_conditions: set[str] = set()
-        allow_random = True
-        if final_idx == 0:
-            if grant_first_tape:
-                card_conditions.add("first_tape")
-                allow_random = False
-            if grant_day_one_founder:
-                card_conditions.add("day_one_founder")
         card.stickers_json = roll_stickers_for_card(
             sticker_specs,
             is_god_pack=(final_idx in god_pack_sticker_indices),
             has_serial=card.serial_number is not None,
             has_early_pull=False,
-            active_conditions=card_conditions,
-            allow_random=allow_random,
+            active_conditions=set(),
+            allow_random=True,
             now=now,
             rng=picker,
         )

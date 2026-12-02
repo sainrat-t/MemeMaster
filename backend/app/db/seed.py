@@ -226,35 +226,26 @@ async def seed_core_config(session: AsyncSession) -> None:
         if existing is None:
             session.add(CosmeticItem(**cos))
 
+    active_sticker_codes = {s["code"] for s in DEFAULT_STICKERS}
     for sticker_data in DEFAULT_STICKERS:
         existing = await session.get(StickerDefinition, sticker_data["code"])
         if existing is None:
             session.add(StickerDefinition(**sticker_data))
-        elif (
-            existing.pool_type == "permanent"
-            and abs(float(existing.drop_rate) - 0.015) < 1e-9
-            and sticker_data["drop_rate"] != 0.015
-        ):
-            # Upgrade legacy uniform 1.5% placeholder rows to official 20-sticker weighted rates
-            existing.drop_rate = sticker_data["drop_rate"]
+        else:
             existing.name = sticker_data["name"]
-        elif (
-            existing.code == "day_one"
-            and existing.starts_at is None
-            and not existing.is_active
-            and sticker_data.get("is_active")
-        ):
-            # Activate legacy placeholder day_one row on the Founder launch window
+            existing.pool_type = sticker_data["pool_type"]
+            existing.drop_rate = sticker_data["drop_rate"]
+            existing.condition_code = sticker_data["condition_code"]
             existing.starts_at = sticker_data["starts_at"]
             existing.ends_at = sticker_data["ends_at"]
-            existing.is_active = True
-        elif (
-            existing.code == "god_pull"
-            and abs(float(existing.drop_rate)) < 1e-9
-            and float(sticker_data["drop_rate"]) > 0.0
-        ):
-            # Upgrade legacy god_pull row (0.0) to extra-case drop rate (15%) inside God Packs
-            existing.drop_rate = sticker_data["drop_rate"]
+            existing.recycle_bonus = sticker_data["recycle_bonus"]
+            existing.is_active = sticker_data["is_active"]
+
+    # Deactivate any legacy Shorts / Founder sticker rows instead of deleting them (brief §6)
+    all_stickers = (await session.execute(select(StickerDefinition))).scalars().all()
+    for row in all_stickers:
+        if row.code not in active_sticker_codes and row.is_active:
+            row.is_active = False
 
     for quest_data in DEFAULT_QUESTS:
         result = await session.execute(select(Quest).where(Quest.code == quest_data["code"]))

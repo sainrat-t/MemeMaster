@@ -25,6 +25,7 @@ from app.core.constants import (
     DEFAULT_STICKERS,
     STICKER_MAX_PER_CARD,
     STICKER_METADATA_BY_CODE,
+    STICKER_PARAM_SAMPLE_NAMES,
     STICKER_SAFE_ZONES,
     StickerPoolType,
 )
@@ -127,6 +128,7 @@ def build_sticker_placements(
     reserve_serial: bool = False,
     reserve_early: bool = False,
     rng: random.Random | None = None,
+    param_overrides: dict[str, str] | None = None,
 ) -> list[dict]:
     """Assign organic, well-spaced safe-zone coordinates matching CassetteTextures.js."""
     if not sticker_codes:
@@ -182,16 +184,18 @@ def build_sticker_placements(
         dy = (gen.random() * 2.0 - 1.0) * zone["jy"]
         rot = zone["rot_min"] + gen.random() * (zone["rot_max"] - zone["rot_min"])
         scale = 0.92 + gen.random() * 0.16
-        placements.append(
-            {
-                "id": code,
-                "zone": zone["id"],
-                "x": int(round(zone["cx"] + dx)),
-                "y": int(round(zone["cy"] + dy)),
-                "rot": round(rot, 3),
-                "scale": round(scale, 3),
-            }
-        )
+        entry: dict = {
+            "id": code,
+            "zone": zone["id"],
+            "x": int(round(zone["cx"] + dx)),
+            "y": int(round(zone["cy"] + dy)),
+            "rot": round(rot, 3),
+            "scale": round(scale, 3),
+        }
+        if code in STICKER_PARAM_SAMPLE_NAMES:
+            override = (param_overrides or {}).get(code)
+            entry["name"] = override or gen.choice(STICKER_PARAM_SAMPLE_NAMES[code])
+        placements.append(entry)
     return placements
 
 

@@ -20,6 +20,8 @@ if (typeof document !== 'undefined' && document.fonts && typeof document.fonts.l
     document.fonts.load('400 24px "Michroma"'),
     document.fonts.load('400 32px "VT323"'),
     document.fonts.load('700 32px "DM Sans"'),
+    document.fonts.load('400 30px "Bebas Neue"'),
+    document.fonts.load('italic 400 25px "DM Serif Display"'),
   ]).catch(() => {});
 }
 

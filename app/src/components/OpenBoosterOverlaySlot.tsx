@@ -142,7 +142,7 @@ function buildFriezeGroups(apiStickers: StickerDropItem[]): FriezeGroup[] {
   const source: StickerDropItem[] =
     apiStickers.length > 0
       ? apiStickers
-      : Object.values(STICKER_CATALOG as Record<string, { id: string; name: string; poolType: string; category: string; rarity: string; dropRate: number }>).map(
+      : Object.values(STICKER_CATALOG as Record<string, { id: string; name: string; poolType: string; category?: string; rarity: string; dropRate: number }>).map(
           (item) => ({
             code: item.id,
             name: item.name,
