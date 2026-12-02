@@ -8,6 +8,7 @@ import { WalkoutOverlay } from '../components/WalkoutOverlay';
 import {
   buildStickerPlacements,
   CASE_LIST,
+  CATALOG_TAPES,
   computeRecycleValue,
   HOLO_META,
   RARITIES,
@@ -36,8 +37,10 @@ interface LabTape {
   num: string;
   title: string;
   shortTitle: string;
+  tagline: string;
   creator: string;
   director: string;
+  directors: string[];
   year: number;
   runtimeMinutes: number;
   duration: string;
@@ -133,61 +136,68 @@ const EARLY_FROM_OPTIONS = [
 const CAMEO_PRESETS = ['OMAR SY', 'LÉA SEYDOUX', 'JEAN-PIERRE DARROUSSIN'] as const;
 const AUTEUR_PRESETS = ['Céline Sciamma', 'Jacques Audiard', 'Apichatpong Weerasethakul'] as const;
 
-function createInitialLabTape(): LabTape {
+function createLabTapeFromCatalogIndex(idx: number): LabTape {
+  const src = CATALOG_TAPES[idx] || CATALOG_TAPES[0];
+  const directors = String(src.director || src.creator || '')
+    .split(/\s*·\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
   const tape: LabTape = {
-    videoId: 'Way9Dexny3w',
-    num: '0731',
-    title: 'Les Nuages de Kerlouan',
-    shortTitle: 'Kerlouan',
-    creator: 'Claire Vasseur',
-    director: 'Claire Vasseur',
-    year: 2026,
-    runtimeMinutes: 112,
-    duration: '1h52',
-    genres: ['DRA', 'POL'],
-    country: 'FR',
-    originalLanguage: 'fr',
-    certificationFr: '-12',
-    cast: ['Adèle Kerguen', 'Samir Bendaoud', 'Louis Ferrand'],
-    posterPath: '/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg',
-    releaseCopies: 186,
-    weekNumber: 3,
-    lastWeekScreenings: 4820,
-    lastWeekRank: 6,
-    filmStatus: 'IN_THEATERS',
-    releaseDate: '2026-12-09',
-    newReleaseDate: '2027-01-14',
-    lastShowingDate: '2026-11-24',
-    date: '18 NOV 2026',
-    views: 6950037,
-    likes: 812400,
-    engagement: '11.7%',
-    theme: 'culture',
-    tag: '#drame',
-    rarity: 'rare',
-    holo: 'foil',
+    videoId: src.videoId,
+    num: src.num,
+    title: src.title,
+    shortTitle: src.shortTitle,
+    tagline: '',
+    creator: src.director || src.creator,
+    director: src.director || src.creator,
+    directors,
+    year: src.year || 2026,
+    runtimeMinutes: src.runtimeMinutes || 110,
+    duration: src.duration || '1h50',
+    genres: Array.isArray(src.genres) ? src.genres : ['DRA'],
+    country: src.country || 'FR',
+    originalLanguage: src.originalLanguage || 'fr',
+    certificationFr: src.certificationFr ?? null,
+    cast: Array.isArray(src.cast) ? src.cast : [],
+    posterPath: src.posterPath || null,
+    releaseCopies: src.releaseCopies ?? 250,
+    weekNumber: src.weekNumber ?? 2,
+    lastWeekScreenings: src.lastWeekScreenings ?? 4500,
+    lastWeekRank: src.lastWeekRank ?? null,
+    filmStatus: (src.filmStatus as LabTape['filmStatus']) || 'IN_THEATERS',
+    releaseDate: src.releaseDate || '2026-12-09',
+    newReleaseDate: src.newReleaseDate || '2027-01-14',
+    lastShowingDate: src.lastShowingDate || '2026-11-24',
+    date: src.date || '2026-11-18',
+    views: src.views || 5000000,
+    likes: src.likes || 500000,
+    engagement: src.engagement || '11.4%',
+    theme: src.theme || 'culture',
+    tag: src.tag || '#cinema',
+    rarity: src.rarity || 'rare',
+    holo: src.holo || 'foil',
     isNew: false,
-    isDup: false,
+    isDup: Number(src.ownedCopies || 1) >= 2,
     watched: false,
     recycled: false,
     revealed: true,
-    earlyFrom: '',
-    serial: '',
-    lost: false,
-    erasedDate: '24 nov. 2026',
+    earlyFrom: src.earlyFrom || '',
+    serial: src.serial || '',
+    lost: Boolean(src.lost || src.filmStatus === 'ARCHIVED'),
+    erasedDate: src.erasedDate || '24 nov. 2026',
     copiesLeft: 47,
     proposedBy: '',
-    tradedFrom: '@MayaK',
-    stickers: buildStickerPlacements(['llama', 'marquee_cameo', 'carte_blanche'], {
-      reserveSerial: false,
-      reserveEarly: false,
-      cameoName: 'LÉA SEYDOUX',
-    }) as LabSticker[],
+    tradedFrom: src.tradedFrom || '',
+    stickers: (src.stickers || []).map((st) => ({ ...st })) as LabSticker[],
     stickerScaleMult: 1.55,
     recycleValue: 60,
   };
   tape.recycleValue = computeRecycleValue(tape);
   return tape;
+}
+
+function createInitialLabTape(): LabTape {
+  return createLabTapeFromCatalogIndex(1);
 }
 
 function labTapeToUserCard(tape: LabTape): UserCard {
@@ -241,12 +251,15 @@ function labTapeToUserCard(tape: LabTape): UserCard {
       embed_url: `https://www.youtube.com/embed/${tape.videoId}`,
       thumbnail_url: `https://i.ytimg.com/vi/${tape.videoId}/hqdefault.jpg`,
       poster_path: tape.posterPath,
+      tagline: tape.tagline || null,
       origin_country: [tape.country],
       original_language: tape.originalLanguage,
       certification_fr: tape.certificationFr,
       genres: tape.genres,
       cast: tape.cast,
       director: tape.director,
+      directors: tape.directors,
+      trailer_youtube_key: tape.videoId || null,
       runtime_minutes: tape.runtimeMinutes,
       release_year: tape.year,
       release_copies: tape.releaseCopies,
@@ -268,6 +281,7 @@ export function LabPage() {
   const toastTimerRef = useRef<number | undefined>(undefined);
 
   const [tape, setTape] = useState<LabTape>(() => createInitialLabTape());
+  const [selectedFilmIdx, setSelectedFilmIdx] = useState<number>(1);
   const [earlyEnabled, setEarlyEnabled] = useState(false);
   const [earlyFromValue, setEarlyFromValue] = useState('C');
   const [serialEnabled, setSerialEnabled] = useState(false);
@@ -275,6 +289,7 @@ export function LabPage() {
   const [inspectStage, setInspectStage] = useState<'in_case' | 'transitioning' | 'out_of_case'>('in_case');
   const [lidOpen, setLidOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [vcrExtractOnPlay, setVcrExtractOnPlay] = useState(false);
   const [recycling, setRecycling] = useState(false);
   const [slapping, setSlapping] = useState(false);
   const [revealing, setRevealing] = useState(false);
@@ -427,13 +442,19 @@ export function LabPage() {
       });
       setInspectStage('out_of_case');
     } else if (inspectStage === 'out_of_case') {
-      setInspectStage('transitioning');
-      await scene.alignBareCassetteForPlayback({
-        onFlip: () => sound.tapeFlip(),
-      });
+      if (!String(tapeRef.current.videoId || '').trim()) return;
+      setVcrExtractOnPlay(false);
       setPlaying(true);
-      setInspectStage('out_of_case');
     }
+  }, [inspectStage, playing]);
+
+  const handlePlayVcrDirect = useCallback(() => {
+    const scene = stageRef.current?.scene;
+    if (!scene || inspectStage === 'transitioning' || playing) return;
+    if (!String(tapeRef.current.videoId || '').trim()) return;
+    setLidOpen(false);
+    setVcrExtractOnPlay(inspectStage === 'in_case');
+    setPlaying(true);
   }, [inspectStage, playing]);
 
   const handlePutBackInCase = useCallback(async () => {
@@ -448,15 +469,10 @@ export function LabPage() {
     setInspectStage('in_case');
   }, [inspectStage, playing]);
 
-  const handleEjectPlayer = useCallback(async () => {
+  const handleEjectPlayer = useCallback(() => {
     setPlaying(false);
+    setInspectStage('out_of_case');
     updateTape((prev) => ({ ...prev, watched: true, isNew: false }));
-    const scene = stageRef.current?.scene;
-    if (scene) {
-      await scene.returnFromPlaybackToBareCassette(true, {
-        onFlipBack: () => sound.tapeFlip(),
-      });
-    }
   }, [updateTape]);
 
   const handleFlipBack = useCallback(() => {
@@ -1015,8 +1031,6 @@ export function LabPage() {
           }}
         />
       )}
-      {playing && <CamcorderPlayer card={playerCard} onEject={handleEjectPlayer} />}
-
       <header className="lab-header">
         <div className="lab-brand-group">
           <Link to="/" className="lab-brand-link" onClick={() => sound.click(0.95)}>
@@ -1123,9 +1137,11 @@ export function LabPage() {
           <StudioStage3D
             ref={stageRef}
             fullStage
+            vcrPlaybackActive={playing}
+            reducedMotion={labReducedMotion}
             onReady={handleStageReady}
             onTapObject={(mode) => {
-              if (walkoutDemo || mode === 'walkout') return;
+              if (walkoutDemo || mode === 'walkout' || playing) return;
               if (tapeReportFx || mode === 'tape_report') {
                 stageRef.current?.scene?.skipActiveTapeReport();
               } else if (revealing || mode === 'revealing') {
@@ -1134,7 +1150,16 @@ export function LabPage() {
                 void handleExtractOrPlay();
               }
             }}
-          />
+          >
+            {playing && (
+              <CamcorderPlayer
+                card={playerCard}
+                scene={stageRef.current?.scene ?? null}
+                extractFromCase={vcrExtractOnPlay}
+                onEject={handleEjectPlayer}
+              />
+            )}
+          </StudioStage3D>
 
           <div className="stage-footer-bar lab-footer-bar">
             {tapeReportBanner ? (
@@ -1269,18 +1294,12 @@ export function LabPage() {
                 <button
                   type="button"
                   className="primary"
-                  disabled={inspectStage === 'transitioning' || recycling || slapping || revealing}
-                  title={
-                    inspectStage === 'out_of_case'
-                      ? 'Flip cassette to screen back and play 9:16 video'
-                      : 'Open case & take out cassette to inspect it'
-                  }
-                  onClick={() => {
-                    void handleExtractOrPlay();
-                  }}
+                  disabled={!String(tape.videoId || '').trim() || inspectStage === 'transitioning' || recycling || slapping || revealing || playing}
+                  title="Lancer la séquence magnétoscope + télé 4:3 (piste D)"
+                  onClick={handlePlayVcrDirect}
                 >
-                  {inspectStage === 'out_of_case' && <Play size={12} fill="currentColor" />}
-                  {inspectStage === 'out_of_case' ? 'PLAY VIDEO' : 'OPEN CASE'}
+                  <Play size={12} fill="currentColor" />
+                  LECTURE
                 </button>
               </div>
             )}
@@ -1288,6 +1307,68 @@ export function LabPage() {
         </main>
 
         <aside className="lab-deck" aria-label="Cassette and case configurator">
+          {/* 0. Real 20-Film Test Dataset Selector */}
+          <fieldset className="lab-section">
+            <div className="lab-section-head">
+              <legend className="lab-legend">0 · BASE TEST ({CATALOG_TAPES.length} FILMS RÉELS)</legend>
+              <div className="lab-mini-actions">
+                <button
+                  type="button"
+                  className="lab-mini-btn"
+                  title="Film précédent"
+                  onClick={() => {
+                    const nextIdx = (selectedFilmIdx - 1 + CATALOG_TAPES.length) % CATALOG_TAPES.length;
+                    setSelectedFilmIdx(nextIdx);
+                    const nextTape = createLabTapeFromCatalogIndex(nextIdx);
+                    setEarlyEnabled(Boolean(nextTape.earlyFrom));
+                    setSerialEnabled(Boolean(nextTape.serial));
+                    setTape(nextTape);
+                    sound.click(1.0);
+                  }}
+                >
+                  ◀
+                </button>
+                <button
+                  type="button"
+                  className="lab-mini-btn"
+                  title="Film suivant"
+                  onClick={() => {
+                    const nextIdx = (selectedFilmIdx + 1) % CATALOG_TAPES.length;
+                    setSelectedFilmIdx(nextIdx);
+                    const nextTape = createLabTapeFromCatalogIndex(nextIdx);
+                    setEarlyEnabled(Boolean(nextTape.earlyFrom));
+                    setSerialEnabled(Boolean(nextTape.serial));
+                    setTape(nextTape);
+                    sound.click(1.05);
+                  }}
+                >
+                  ▶
+                </button>
+              </div>
+            </div>
+            <label className="lab-field" style={{ width: '100%' }}>
+              <select
+                aria-label="Choisir un film test"
+                value={selectedFilmIdx}
+                onChange={(e) => {
+                  const idx = Number(e.target.value);
+                  setSelectedFilmIdx(idx);
+                  const nextTape = createLabTapeFromCatalogIndex(idx);
+                  setEarlyEnabled(Boolean(nextTape.earlyFrom));
+                  setSerialEnabled(Boolean(nextTape.serial));
+                  setTape(nextTape);
+                  sound.click(1.04);
+                }}
+              >
+                {CATALOG_TAPES.map((f, i) => (
+                  <option key={`${f.num}-${i}`} value={i}>
+                    {String(i + 1).padStart(2, '0')} · {f.title} ({f.year}) · {(f.genres || []).join('/')} · {f.country}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </fieldset>
+
           {/* 1. Cassette Rarity (7 levels) */}
           <fieldset className="lab-section">
             <div className="lab-section-head">
@@ -1731,14 +1812,18 @@ export function LabPage() {
               </label>
 
               <label className="lab-field">
-                <span>CRÉATEUR</span>
+                <span>RÉALISATION</span>
                 <input
                   type="text"
-                  maxLength={26}
-                  value={tape.creator}
+                  maxLength={64}
+                  value={tape.director}
                   onChange={(e) => {
                     const raw = e.target.value;
-                    updateTape((prev) => ({ ...prev, creator: raw }));
+                    const list = raw
+                      .split(/\s*[·•,]\s*/)
+                      .map((x) => x.trim())
+                      .filter(Boolean);
+                    updateTape((prev) => ({ ...prev, director: raw, creator: raw, directors: list }));
                   }}
                 />
               </label>
@@ -1746,17 +1831,58 @@ export function LabPage() {
 
             <div className="lab-inline-fields">
               <label className="lab-field">
-                <span>PROPOSÉ PAR (DOS MANUSCRIT)</span>
+                <span>ACCROCHE (TAGLINE)</span>
                 <input
                   type="text"
-                  maxLength={24}
-                  placeholder="@Pseudo (vide = aucun)"
-                  value={tape.proposedBy}
+                  maxLength={96}
+                  placeholder="Vide = ligne retirée"
+                  value={tape.tagline}
                   onChange={(e) => {
                     const raw = e.target.value;
-                    updateTape((prev) => ({ ...prev, proposedBy: raw.trim() }));
+                    updateTape((prev) => ({ ...prev, tagline: raw }));
                   }}
                 />
+              </label>
+
+              <label className="lab-field">
+                <span>STATUT FILM</span>
+                <select
+                  value={tape.filmStatus}
+                  onChange={(e) => {
+                    sound.click(1.0);
+                    const st = e.target.value as LabTape['filmStatus'];
+                    updateTape((prev) => ({
+                      ...prev,
+                      filmStatus: st,
+                      lost: st === 'ARCHIVED',
+                    }));
+                  }}
+                >
+                  <option value="IN_THEATERS">En salle (S3)</option>
+                  <option value="UPCOMING">Mercredi prochain</option>
+                  <option value="POSTPONED">Sortie reportée</option>
+                  <option value="ARCHIVED">Archivé (Dernière séance)</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="lab-inline-fields">
+              <label className="lab-field">
+                <span>AFFICHE TMDB</span>
+                <select
+                  value={tape.posterPath ? 'tmdb' : 'none'}
+                  onChange={(e) => {
+                    sound.click(1.0);
+                    const has = e.target.value === 'tmdb';
+                    updateTape((prev) => ({
+                      ...prev,
+                      posterPath: has ? '/6SXZREznWh5vAQCcndzRuu2Q3Se.jpg' : null,
+                    }));
+                  }}
+                >
+                  <option value="tmdb">Camembert (TMDB w500 FR)</option>
+                  <option value="none">Absente (repli genre + titre)</option>
+                </select>
               </label>
 
               <label className="lab-field">
