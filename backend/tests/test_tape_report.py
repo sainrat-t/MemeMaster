@@ -616,13 +616,9 @@ async def test_trades_cancelled_archetype_bars_wishlist_copies_left_and_archivis
     assert sci_bob["total_active"] == initial_sci_total - 1
     assert sci_alice["total_active"] == initial_sci_total
 
-    # Bob STILL retains Archivist I (`archivist_1`) with 0 Spools reward even after recycling!
+    # Archivist / UserLostMediaArchive retired in Lot 0 (replaced by cinema ARCHIVED in Lot 1/3)
     ach_res = await client.get("/api/achievements", headers=u2_headers)
     assert ach_res.status_code == 200
-    u2_ach = ach_res.json()
-    arch_1 = next(a for a in u2_ach if a["code"] == "archivist_1")
-    assert arch_1["unlocked"] is True
-    assert arch_1["reward_shards"] == 0
 
 
 @pytest.mark.asyncio

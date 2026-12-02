@@ -16,7 +16,6 @@ from app.core.constants import (
     RARITY_ORDER,
     RARITY_RANK,
     ShortStatus,
-    SubmissionStatus,
     ThemeCode,
     compute_rarity_for_views,
 )
@@ -29,8 +28,7 @@ from app.models.catalog import (
     SpecialEditionShort,
 )
 from app.models.config import GameConfig, ThemeDefinition
-from app.models.game import ShortSubmission
-from app.models.social import Notification, SubmissionVote
+from app.models.social import Notification
 from app.models.user import User
 from app.schemas import (
     AssignBatchShortsRequest,
@@ -42,11 +40,22 @@ from app.schemas import (
     SpecialEditionOut,
     UpdateCurationBatchRequest,
 )
-from app.services.quest_service import unlock_achievement
-from app.services.submission_service import extract_youtube_video_id
 
 BARE_YT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+YT_URL_PATTERNS = (
+    re.compile(r"youtube\.com/shorts/([A-Za-z0-9_-]{11})"),
+    re.compile(r"youtu\.be/([A-Za-z0-9_-]{11})"),
+    re.compile(r"[?&]v=([A-Za-z0-9_-]{11})"),
+)
 VALID_THEMES = {t.value for t in ThemeCode}
+
+
+def _extract_youtube_video_id(url: str) -> str | None:
+    for pattern in YT_URL_PATTERNS:
+        m = pattern.search(url)
+        if m:
+            return m.group(1)
+    return None
 
 
 def _normalize_theme_input(theme: str) -> str:
@@ -161,18 +170,7 @@ async def get_curation_stats(session: AsyncSession) -> dict:
         )
     ).scalar()
 
-    subs_pending = int(
-        (
-            await session.execute(
-                select(func.count(ShortSubmission.id)).where(
-                    ShortSubmission.status.in_(
-                        [SubmissionStatus.QUEUED.value, SubmissionStatus.PENDING_REVIEW.value]
-                    )
-                )
-            )
-        ).scalar()
-        or 0
-    )
+    subs_pending = 0
 
     batch_rows = (
         await session.execute(
@@ -309,53 +307,6 @@ async def _validate_draft_batch(
     return batch
 
 
-async def _grant_discoverer_reward_if_needed(
-    session: AsyncSession,
-    short: ShortCatalog,
-    now: datetime,
-) -> None:
-    sub_res = await session.execute(
-        select(ShortSubmission)
-        .where(
-            ShortSubmission.video_id == short.video_id,
-            ShortSubmission.reward_granted.is_(False),
-        )
-        .with_for_update()
-    )
-    sub = sub_res.scalar_one_or_none()
-    if sub is None:
-        return
-
-    social_cfg = await get_game_config(session, "social_limits")
-    reward_boosters = int(social_cfg.get("submission_reward_boosters", 1))
-    reward_shards = int(social_cfg.get("submission_reward_shards", 100))
-
-    u_res = await session.execute(
-        select(User)
-        .where(User.id == sub.submitted_by_user_id)
-        .with_for_update()
-    )
-    discoverer = u_res.scalar_one_or_none()
-    if discoverer is not None:
-        discoverer.bonus_boosters += reward_boosters
-        discoverer.shards_balance += reward_shards
-        short.discovered_by_user_id = discoverer.id
-        await unlock_achievement(session, discoverer, "validated_scout")
-        session.add(
-            Notification(
-                user_id=discoverer.id,
-                kind="submission_votes",
-                title="Short validé au catalogue !",
-                body=f"« {short.clean_title} » a été accepté (+{reward_boosters} booster, +{reward_shards} Shards).",
-                link_path="/club/vote",
-            )
-        )
-
-    sub.status = SubmissionStatus.APPROVED.value
-    sub.reward_granted = True
-    sub.processed_at = now
-
-
 async def _apply_short_decision(
     session: AsyncSession,
     *,
@@ -402,7 +353,6 @@ async def _apply_short_decision(
         short.suspended_at = None
         short.suspension_reason = None
         short.needs_curation_review = False
-        await _grant_discoverer_reward_if_needed(session, short, now)
     elif decision == "pending_review":
         short.status = ShortStatus.PENDING_REVIEW.value
         short.release_batch_id = None
@@ -421,21 +371,6 @@ async def _apply_short_decision(
             verdict = dict(short.ai_verdict_json or {})
             verdict["admin_rejection_reason"] = rejection_reason
             short.ai_verdict_json = verdict
-        sub_res = await session.execute(
-            select(ShortSubmission)
-            .where(
-                ShortSubmission.video_id == short.video_id,
-                ShortSubmission.status.in_(
-                    [SubmissionStatus.QUEUED.value, SubmissionStatus.PENDING_REVIEW.value]
-                ),
-            )
-            .with_for_update()
-        )
-        sub = sub_res.scalar_one_or_none()
-        if sub is not None:
-            sub.status = SubmissionStatus.REJECTED.value
-            sub.rejection_reason = rejection_reason or "Rejected during admin review"
-            sub.processed_at = now
 
 
 async def review_short_admin(
@@ -524,7 +459,7 @@ async def create_short_admin(
     payload: CreateAdminShortRequest,
 ) -> ShortCatalog:
     raw = payload.url_or_id.strip()
-    video_id = extract_youtube_video_id(raw)
+    video_id = _extract_youtube_video_id(raw)
     if not video_id and BARE_YT_ID_RE.match(raw):
         video_id = raw
     if not video_id:
@@ -696,165 +631,6 @@ async def create_channel_admin(
         "total_shorts": 0,
         "pending_shorts": 0,
         "active_shorts": 0,
-    }
-
-
-async def list_curation_submissions(
-    session: AsyncSession,
-    *,
-    submission_status: str | None = None,
-    limit: int = 100,
-) -> list[dict]:
-    stmt = select(ShortSubmission).order_by(ShortSubmission.created_at.desc()).limit(limit)
-    if submission_status and submission_status != "all":
-        stmt = stmt.where(ShortSubmission.status == submission_status)
-    rows = (await session.execute(stmt)).scalars().all()
-    if not rows:
-        return []
-
-    sub_ids = [s.id for s in rows]
-    user_ids = list({s.submitted_by_user_id for s in rows})
-    video_ids = list({s.video_id for s in rows})
-
-    users_map = {
-        u.id: u.username
-        for u in (await session.execute(select(User).where(User.id.in_(user_ids)))).scalars().all()
-    }
-    vote_rows = (
-        await session.execute(
-            select(SubmissionVote.submission_id, func.count(SubmissionVote.id))
-            .where(SubmissionVote.submission_id.in_(sub_ids))
-            .group_by(SubmissionVote.submission_id)
-        )
-    ).all()
-    vote_map = {row[0]: int(row[1]) for row in vote_rows}
-
-    catalog_map = {
-        c.video_id: c
-        for c in (
-            await session.execute(select(ShortCatalog).where(ShortCatalog.video_id.in_(video_ids)))
-        )
-        .scalars()
-        .all()
-    }
-    social = await get_game_config(session, "social_limits")
-    threshold = int(social.get("submission_vote_threshold", 50))
-
-    return [
-        {
-            "id": str(s.id),
-            "video_id": s.video_id,
-            "submitted_url": s.submitted_url,
-            "status": s.status,
-            "rejection_reason": s.rejection_reason,
-            "reward_granted": s.reward_granted,
-            "created_at": s.created_at.isoformat(),
-            "processed_at": s.processed_at.isoformat() if s.processed_at else None,
-            "submitted_by_username": users_map.get(s.submitted_by_user_id),
-            "vote_count": vote_map.get(s.id, 0),
-            "vote_threshold": threshold,
-            "in_catalog": s.video_id in catalog_map,
-            "catalog_status": catalog_map[s.video_id].status if s.video_id in catalog_map else None,
-            "catalog_title": catalog_map[s.video_id].clean_title
-            if s.video_id in catalog_map
-            else None,
-            "thumbnail_url": f"https://i.ytimg.com/vi/{s.video_id}/hqdefault.jpg",
-        }
-        for s in rows
-    ]
-
-
-async def review_submission_admin(
-    session: AsyncSession,
-    *,
-    submission_id: uuid.UUID,
-    decision: str,
-    clean_title: str | None = None,
-    channel_title: str | None = None,
-    theme: str | None = None,
-    tag: str | None = None,
-    rejection_reason: str | None = None,
-) -> dict:
-    now = datetime.now(timezone.utc)
-    sub = await session.get(ShortSubmission, submission_id)
-    if sub is None:
-        raise HTTPException(status_code=404, detail="Submission not found.")
-
-    if decision == "approve":
-        norm_theme = _normalize_theme_input(theme or ThemeCode.HUMOR.value)
-        short = await session.get(ShortCatalog, sub.video_id)
-        if short is None:
-            short = ShortCatalog(
-                video_id=sub.video_id,
-                channel_id=None,
-                channel_title=(channel_title or "@CommunityCreator").strip()[:255],
-                raw_title=(clean_title or f"Community Pick {sub.video_id}").strip(),
-                clean_title=(clean_title or f"Community Pick {sub.video_id}").strip()[:255],
-                theme=norm_theme,
-                tag=tag.strip()[:32] if tag and tag.strip() else "#trend",
-                status=ShortStatus.ACTIVE.value,
-                current_rarity="rare",
-                view_count=2_500_000,
-                like_count=190_000,
-                comment_count=2_400,
-                engagement_rate=0.076,
-                duration_sec=34,
-                published_at=now,
-                ai_quality_score=8.5,
-                discovered_by_user_id=sub.submitted_by_user_id,
-                ai_verdict_json={"is_valid_original": True, "source": "community_submission"},
-            )
-            session.add(short)
-            await session.flush()
-        else:
-            if clean_title and clean_title.strip():
-                short.clean_title = clean_title.strip()[:255]
-            if channel_title and channel_title.strip():
-                short.channel_title = channel_title.strip()[:255]
-            if theme:
-                short.theme = norm_theme
-            if tag is not None:
-                short.tag = tag.strip()[:32] if tag.strip() else None
-            short.status = ShortStatus.ACTIVE.value
-            short.discovered_by_user_id = sub.submitted_by_user_id
-
-        if not sub.reward_granted:
-            social_cfg = await get_game_config(session, "social_limits")
-            reward_boosters = int(social_cfg.get("submission_reward_boosters", 1))
-            reward_shards = int(social_cfg.get("submission_reward_shards", 100))
-            u_res = await session.execute(
-                select(User).where(User.id == sub.submitted_by_user_id).with_for_update()
-            )
-            discoverer = u_res.scalar_one_or_none()
-            if discoverer is not None:
-                discoverer.bonus_boosters += reward_boosters
-                discoverer.shards_balance += reward_shards
-                await unlock_achievement(session, discoverer, "validated_scout")
-                session.add(
-                    Notification(
-                        user_id=discoverer.id,
-                        kind="submission_votes",
-                        title="Short validé au catalogue !",
-                        body=f"« {short.clean_title} » a rejoint le pool (+{reward_boosters} booster, +{reward_shards} Shards).",
-                        link_path="/club/vote",
-                    )
-                )
-            sub.reward_granted = True
-
-        sub.status = SubmissionStatus.APPROVED.value
-        sub.processed_at = now
-    else:
-        sub.status = SubmissionStatus.REJECTED.value
-        sub.rejection_reason = rejection_reason or "Rejected during curation review"
-        sub.processed_at = now
-
-    await session.commit()
-    return {
-        "id": str(sub.id),
-        "video_id": sub.video_id,
-        "status": sub.status,
-        "reward_granted": sub.reward_granted,
-        "rejection_reason": sub.rejection_reason,
     }
 
 
@@ -1255,7 +1031,6 @@ async def publish_curation_batch(
     for s in staged_shorts:
         s.status = ShortStatus.ACTIVE.value
         themes_in_drop.add(s.theme)
-        await _grant_discoverer_reward_if_needed(session, s, now)
 
     notified_count = 0
     if batch.notify_users:

@@ -50,11 +50,11 @@ function RecLight() {
 }
 
 /** Tab roots show the brand top bar; sub-screens draw their own ScreenHeader. */
-const TAB_ROOTS = ['/', '/tapes', '/swap', '/club', '/club/vote', '/me'];
+const TAB_ROOTS = ['/', '/tapes', '/swap', '/club', '/me'];
 
 /** Focused flows hide the tab bar (manifest wireframes: swap sub-screens). */
 function hidesTabBar(p: string) {
-  return p === '/swap/new' || /^\/swap\/[^/]+$/.test(p) || p.startsWith('/t/') || p === '/club/suggest';
+  return p === '/swap/new' || /^\/swap\/[^/]+$/.test(p) || p.startsWith('/t/');
 }
 
 export function AppShell({ children, hideChrome = false, noScroll = false }: AppShellProps) {

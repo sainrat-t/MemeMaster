@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, ThumbsUp, Trophy } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
 import { ARCHETYPE_META, normalizeRarity, RARITY_LABELS } from '../api/cardMapper';
@@ -72,16 +72,10 @@ export function ClubHubPage() {
         <span className="lcd-chip">ASYNC 2D</span>
       </div>
 
-      {/* Primary CLUB sub-destinations */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
-        <Link to="/club/vote" className="hw-btn secondary" style={{ minHeight: 44, padding: '0 6px', fontSize: 8.5 }}>
-          <ThumbsUp size={13} /> VOTE
-        </Link>
-        <Link to="/club/suggest" className="hw-btn secondary" style={{ minHeight: 44, padding: '0 6px', fontSize: 8.5 }}>
-          <Plus size={13} /> SUGGEST
-        </Link>
+      {/* Primary CLUB sub-destinations (Shorts Vote & Suggest archived in Lot 0) */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6 }}>
         <Link to="/club/hall-of-fame" className="hw-btn secondary" style={{ minHeight: 44, padding: '0 6px', fontSize: 8.5 }}>
-          <Trophy size={13} /> HOF
+          <Trophy size={13} /> HALL OF FAME
         </Link>
       </div>
 

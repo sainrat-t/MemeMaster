@@ -23,7 +23,7 @@ import {
 } from '../components/ui/onboarding/tutorialStage';
 import { useApp } from '../context/AppContext';
 import { HOLO_META, RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
-import { resolvePackSkin } from '../poc/packThemes.js';
+import { resolvePackSkin } from '../poc/boosterSkin.js';
 import { sound } from '../poc/sound.js';
 import { trackEvent } from '../utils/analytics';
 

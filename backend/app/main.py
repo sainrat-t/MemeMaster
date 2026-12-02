@@ -11,7 +11,6 @@ from app.api.routes.quests import router as quests_router
 from app.api.routes.referrals import router as referrals_router
 from app.api.routes.showcase import router as showcase_router
 from app.api.routes.social_hub import router as social_hub_router
-from app.api.routes.submissions import router as submissions_router
 from app.api.routes.tape_report import router as tape_report_router
 from app.api.routes.trades import router as trades_router
 from app.core.config import get_settings
@@ -22,7 +21,7 @@ app = FastAPI(
     title="MemeMasters API",
     version="1.0.0",
     description=(
-        "100% Self-Hosted TCG Game Engine & REST API for YouTube Shorts "
+        "100% Self-Hosted Fantasy Box-Office Game Engine & REST API "
         "(API-First: HttpOnly Cookies for Web/PWA + Bearer JWT for Mobile)."
     ),
 )
@@ -47,7 +46,6 @@ app.include_router(box_sets_router)
 app.include_router(inventory_router)
 app.include_router(trades_router)
 app.include_router(quests_router)
-app.include_router(submissions_router)
 app.include_router(referrals_router)
 app.include_router(showcase_router)
 app.include_router(social_hub_router)

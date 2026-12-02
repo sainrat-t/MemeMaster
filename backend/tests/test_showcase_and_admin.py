@@ -191,38 +191,9 @@ async def test_admin_curation_workflow_shorts_channels_and_submissions(
     assert batch.status_code == 200
     assert batch.json()["updated_count"] == 1
 
-    # 6. Community submission -> admin approval grants Discoverer rewards
-    auth = await client.post(
-        "/api/auth/oauth/google/callback",
-        json={"mock_provider_user_id": "scout-user-curation-1"},
-    )
-    user_headers = {"Authorization": f"Bearer {auth.json()['access_token']}"}
-    sub_create = await client.post(
-        "/api/submissions",
-        headers=user_headers,
-        json={"url": "https://www.youtube.com/shorts/MnOpQrStUv3"},
-    )
-    assert sub_create.status_code == 201
-    sub_id = sub_create.json()["id"]
-
+    # 6. Community submission endpoints are archived (Lot 0)
     subs_admin = await client.get("/api/admin/curation/submissions", headers=admin_headers)
-    assert subs_admin.status_code == 200
-    assert any(row["id"] == sub_id for row in subs_admin.json())
-
-    sub_rev = await client.post(
-        f"/api/admin/curation/submissions/{sub_id}/review",
-        headers=admin_headers,
-        json={
-            "decision": "approve",
-            "clean_title": "Scout Gem Short",
-            "channel_title": "@OriginalScout",
-            "theme": "animals",
-            "tag": "#wholesome",
-        },
-    )
-    assert sub_rev.status_code == 200
-    assert sub_rev.json()["status"] == "approved"
-    assert sub_rev.json()["reward_granted"] is True
+    assert subs_admin.status_code == 404
 
 
 @pytest.mark.asyncio

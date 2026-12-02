@@ -78,26 +78,6 @@ class MysteryTradeEntry(Base, TimestampMixin):
     matched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
-class SubmissionVote(Base):
-    __tablename__ = "submission_votes"
-    __table_args__ = (
-        UniqueConstraint("submission_id", "user_id", name="uq_submission_vote_user"),
-    )
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    submission_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("short_submissions.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow, nullable=False
-    )
-
-
 class Notification(Base, TimestampMixin):
     __tablename__ = "notifications"
     __table_args__ = (Index("ix_notifications_user_read", "user_id", "is_read"),)
@@ -151,20 +131,6 @@ class CardTradeHistory(Base):
     from_username: Mapped[str] = mapped_column(String(32), nullable=False)
     to_username: Mapped[str] = mapped_column(String(32), nullable=False)
     traded_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow, nullable=False
-    )
-
-
-class UserLostMediaArchive(Base):
-    __tablename__ = "user_lost_media_archive"
-
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
-    )
-    video_id: Mapped[str] = mapped_column(
-        String(32), ForeignKey("shorts_catalog.video_id", ondelete="CASCADE"), primary_key=True
-    )
-    first_owned_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
 

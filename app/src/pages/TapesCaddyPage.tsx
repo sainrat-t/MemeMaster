@@ -42,6 +42,9 @@ function chaosRank(id: string, seed: number) {
  * TAPES · my caddy: one navy crate compartment per archetype, a dashed slot counting what is left.
  * Spines and the hover 3D peek come from CaddyShelf3D (Antigravity), used as a black box.
  */
+/** Box sets dormant until cinema equivalent is decided (SPEC §6 / Lot 0). */
+const BOX_SETS_ENABLED: boolean = false;
+
 export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolean } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -309,7 +312,7 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
         </LcdPanel>
       ) : (
         <>
-          {!tutorialMode && boxSets.length > 0 && (
+          {BOX_SETS_ENABLED && !tutorialMode && boxSets.length > 0 && (
             <section id="box-sets" className={s.boxSets} aria-labelledby="caddy-box-sets">
               <SectionLabel id="caddy-box-sets">BOX SETS</SectionLabel>
               <ul className={s.boxList}>

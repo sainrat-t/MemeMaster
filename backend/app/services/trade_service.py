@@ -33,10 +33,7 @@ from app.services.box_set_service import (
 )
 from app.services.card_presenter import serialize_user_card
 from app.services.quest_service import record_quest_progress, unlock_achievement
-from app.services.tape_report_service import (
-    get_copies_left_map,
-    record_lost_media_ownership_and_badges,
-)
+from app.services.tape_report_service import get_copies_left_map
 
 
 async def _count_completed_trades_today(
@@ -511,16 +508,6 @@ async def accept_trade_atomic(
         )
         await unlock_achievement(session, participant, "first_trade")
 
-    # Manifeste §19.3: Trading is the only way to acquire Lost Media; update Archivist badge!
-    if recip_short.status == ShortStatus.LOST_MEDIA.value:
-        await record_lost_media_ownership_and_badges(
-            session, user_ids=[init_user.id], video_id=recip_card.video_id, now=now
-        )
-    if init_short.status == ShortStatus.LOST_MEDIA.value:
-        await record_lost_media_ownership_and_badges(
-            session, user_ids=[recip_user.id], video_id=init_card.video_id, now=now
-        )
-
     # Box Sets (§1.2 & §2.4): recompute progress & milestones for BOTH participants in the same transaction
     await session.flush()
     for participant, received_vid, already_owned in (
@@ -669,14 +656,6 @@ async def start_mystery_trade_atomic(
     await _grant_post_trade_rewards(session, user=other, received_video_id=my_card.video_id, received_card_id=my_card.id, now=now, eco=eco, social=social_cfg)
 
     other_short = await session.get(ShortCatalog, other_card.video_id)
-    if other_short and other_short.status == ShortStatus.LOST_MEDIA.value:
-        await record_lost_media_ownership_and_badges(
-            session, user_ids=[me.id], video_id=other_card.video_id, now=now
-        )
-    if my_short.status == ShortStatus.LOST_MEDIA.value:
-        await record_lost_media_ownership_and_badges(
-            session, user_ids=[other.id], video_id=my_card.video_id, now=now
-        )
 
     session.add(
         Notification(

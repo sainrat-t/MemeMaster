@@ -38,10 +38,7 @@ from app.services.box_set_service import (
 )
 from app.services.card_presenter import compute_recycle_shards, serialize_short, serialize_user_card
 from app.services.quest_service import record_quest_progress, unlock_achievement
-from app.services.tape_report_service import (
-    get_copies_left_map,
-    record_lost_media_ownership_and_badges,
-)
+from app.services.tape_report_service import get_copies_left_map
 
 
 async def list_user_inventory(
@@ -193,12 +190,6 @@ async def compute_collection_stats(
         user = await session.get(User, user_id)
         if user is not None:
             if await unlock_achievement(session, user, "first_early_pull"):
-                dirty = True
-    if owned_lost_media_vids:
-        for l_vid in owned_lost_media_vids:
-            if await record_lost_media_ownership_and_badges(
-                session, user_ids=[user_id], video_id=l_vid
-            ):
                 dirty = True
     if dirty:
         await session.commit()

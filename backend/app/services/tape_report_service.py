@@ -12,12 +12,10 @@ from typing import Iterable
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import delete, func, or_, select, update
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.constants import (
-    ARCHIVIST_TIERS,
     CardChangeType,
     HoloVariant,
     RARITY_RANK,
@@ -34,7 +32,6 @@ from app.models.social import (
     Notification,
     PushNotification,
     PushSubscription,
-    UserLostMediaArchive,
 )
 from app.models.user import User
 from app.schemas import (
@@ -44,7 +41,6 @@ from app.schemas import (
     TapeReportOut,
 )
 from app.services.card_presenter import serialize_user_card
-from app.services.quest_service import unlock_achievement
 
 DEFAULT_PLAYER_TIMEZONE = "Europe/Paris"
 
@@ -183,69 +179,6 @@ async def get_copies_left_map(
     for vid, cnt in rows:
         out[vid] = int(cnt)
     return out
-
-
-async def record_lost_media_ownership_and_badges(
-    session: AsyncSession,
-    *,
-    user_ids: Iterable[uuid.UUID],
-    video_id: str,
-    now: datetime | None = None,
-) -> int:
-    """
-    Records lifetime distinct Lost Media ownership in `user_lost_media_archive` (never lost on
-    recycle or subsequent trade) and unlocks Archivist badges at 1, 10, and 25 (§19.3).
-    """
-    ref_now = now or datetime.now(timezone.utc)
-    unique_uids = list(dict.fromkeys(user_ids))
-    if not unique_uids:
-        return 0
-
-    stmt = (
-        pg_insert(UserLostMediaArchive)
-        .values(
-            [
-                {
-                    "user_id": uid,
-                    "video_id": video_id,
-                    "first_owned_at": ref_now,
-                }
-                for uid in unique_uids
-            ]
-        )
-        .on_conflict_do_nothing(index_elements=["user_id", "video_id"])
-    )
-    await session.execute(stmt)
-    await session.flush()
-
-    counts_rows = (
-        await session.execute(
-            select(
-                UserLostMediaArchive.user_id,
-                func.count(UserLostMediaArchive.video_id),
-            )
-            .where(UserLostMediaArchive.user_id.in_(unique_uids))
-            .group_by(UserLostMediaArchive.user_id)
-        )
-    ).all()
-    counts_map = {row[0]: int(row[1]) for row in counts_rows}
-
-    users = (
-        await session.execute(select(User).where(User.id.in_(unique_uids)))
-    ).scalars().all()
-    users_by_id = {u.id: u for u in users}
-
-    unlocked_total = 0
-    for uid in unique_uids:
-        user = users_by_id.get(uid)
-        if user is None:
-            continue
-        owned_total = counts_map.get(uid, 0)
-        for threshold, code in ARCHIVIST_TIERS:
-            if owned_total >= threshold:
-                if await unlock_achievement(session, user, code):
-                    unlocked_total += 1
-    return unlocked_total
 
 
 async def cancel_open_trades_for_video(

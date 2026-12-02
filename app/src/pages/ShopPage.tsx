@@ -5,7 +5,7 @@ import { ARCHETYPE_META } from '../api/cardMapper';
 import type { CosmeticItem } from '../api/types';
 import { EjectIcon, Key, LcdChip, ScreenHeader, SectionLabel, SectionRow, ShardIcon, rarityBg } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { resolvePackSkin } from '../poc/packThemes.js';
+import { resolvePackSkin } from '../poc/boosterSkin.js';
 import { sound } from '../poc/sound.js';
 import { MiniCaddy, formatLongCountdown, num, packLabel, useNow, usePackAccess } from './homeKit';
 import k from './homeKit.module.css';

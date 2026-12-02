@@ -25,7 +25,6 @@ from app.schemas import (
     DevSimulateRefreshRequest,
     PublishCurationBatchRequest,
     ReviewShortRequest,
-    ReviewSubmissionAdminRequest,
     RunCatalogRefreshRequest,
     ShortMetaOut,
     SpecialEditionOut,
@@ -54,11 +53,9 @@ from app.services.admin_service import (
     list_curation_batches,
     list_curation_channels,
     list_curation_shorts,
-    list_curation_submissions,
     list_special_editions_admin,
     publish_curation_batch,
     review_short_admin,
-    review_submission_admin,
     update_channel_status_admin,
     update_curation_batch,
     update_game_config_admin,
@@ -295,37 +292,6 @@ async def admin_update_channel_status(
         channel_id=channel_id,
         new_status=payload.status,
         approve_pending_shorts=payload.approve_pending_shorts,
-    )
-
-
-@router.get("/curation/submissions")
-async def admin_list_submissions(
-    submission_status: str | None = Query(default=None, alias="status"),
-    limit: int = Query(default=100, ge=1, le=200),
-    db: AsyncSession = Depends(get_db),
-) -> list[dict]:
-    return await list_curation_submissions(
-        db,
-        submission_status=submission_status,
-        limit=limit,
-    )
-
-
-@router.post("/curation/submissions/{submission_id}/review")
-async def admin_review_submission(
-    submission_id: uuid.UUID,
-    payload: ReviewSubmissionAdminRequest,
-    db: AsyncSession = Depends(get_db),
-) -> dict:
-    return await review_submission_admin(
-        db,
-        submission_id=submission_id,
-        decision=payload.decision,
-        clean_title=payload.clean_title,
-        channel_title=payload.channel_title,
-        theme=payload.theme,
-        tag=payload.tag,
-        rejection_reason=payload.rejection_reason,
     )
 
 

@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { RARITIES, THEMES, HOLO_META, STICKER_CATALOG, STICKER_SAFE_ZONES, getContrastInk } from '../catalog.js';
-import { PACK_STRIPE_ANGLE, resolvePackSkin } from '../packThemes.js';
+import { PACK_STRIPE_ANGLE, resolvePackSkin } from '../boosterSkin.js';
 
 function configureTexture(canvas, isSRGB = true) {
   const tex = new THREE.CanvasTexture(canvas);

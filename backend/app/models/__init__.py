@@ -21,7 +21,6 @@ from app.models.game import (
     Achievement,
     BoosterOpening,
     Quest,
-    ShortSubmission,
     ShowcaseSlot,
     Trade,
     UserAchievement,
@@ -37,9 +36,7 @@ from app.models.social import (
     Notification,
     PushNotification,
     PushSubscription,
-    SubmissionVote,
     UserCosmetic,
-    UserLostMediaArchive,
     WishlistEntry,
 )
 from app.models.user import OAuthAccount, Referral, RefreshToken, User
@@ -67,12 +64,10 @@ __all__ = [
     "Referral",
     "RefreshToken",
     "ShortCatalog",
-    "ShortSubmission",
     "ShowcaseSlot",
     "SpecialEdition",
     "SpecialEditionShort",
     "StickerDefinition",
-    "SubmissionVote",
     "ThemeDefinition",
     "Trade",
     "User",
@@ -83,7 +78,6 @@ __all__ = [
     "UserCard",
     "UserCosmetic",
     "UserDailyQuestBonus",
-    "UserLostMediaArchive",
     "UserQuest",
     "WishlistEntry",
 ]

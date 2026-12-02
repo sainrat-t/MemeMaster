@@ -3,13 +3,11 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from '
 import { AppShell } from './components/AppShell';
 import { AppProvider, useApp } from './context/AppContext';
 import { AccountPage } from './pages/AccountPage';
-import { BoxSetPage } from './pages/BoxSetPage';
+// Box sets kept dormant in codebase until cinema equivalent is decided (SPEC §6 / Lot 0)
+// import { BoxSetPage } from './pages/BoxSetPage';
 import { ClubHallOfFamePage } from './pages/ClubHallOfFamePage';
 import { ClubHubPage } from './pages/ClubHubPage';
-import { ClubSuggestPage } from './pages/ClubSuggestPage';
-import { ClubVotePage } from './pages/ClubVotePage';
 import { CompartmentPage } from './pages/CompartmentPage';
-import { CurationPage } from './pages/CurationPage';
 import { EventPage } from './pages/EventPage';
 import { HomePage } from './pages/HomePage';
 import { LibraryTapePage } from './pages/LibraryTapePage';
@@ -68,14 +66,15 @@ function AppRouter() {
     );
   }
 
-  // Desktop-first Back-Office Video Curation Deck (renders full-width outside mobile AppShell)
+  // Desktop-first Back-Office Pool Deck (replaces archived Shorts CurationPage in Lot 1 · SPEC §5.6)
   if (pathname === '/curation' || pathname.startsWith('/admin/curation')) {
     return (
-      <Routes>
-        <Route path="/curation" element={<Navigate to="/admin/curation" replace />} />
-        <Route path="/admin/curation" element={<CurationPage />} />
-        <Route path="*" element={<Navigate to="/admin/curation" replace />} />
-      </Routes>
+      <div className="mm-page" style={{ minHeight: '100dvh', justifyContent: 'center', alignItems: 'center', gap: 12, padding: 24, textAlign: 'center' }}>
+        <span className="lcd-chip">BACK-OFFICE POOL CINÉMA · LOT 1</span>
+        <p className="dim-text" style={{ maxWidth: 420, margin: 0 }}>
+          L&apos;ancien écran de curation Shorts a été archivé dans <code>archive/shorts/</code>. Le back-office du pool de films arrive au Lot 1 (SPEC §5.6).
+        </p>
+      </div>
     );
   }
 
@@ -140,7 +139,7 @@ function AppRouter() {
 
         {/* 3. Collection (TAPES) */}
         <Route path="/tapes" element={<TapesCaddyPage />} />
-        <Route path="/box/:slug" element={<BoxSetPage />} />
+        {/* Box sets dormant: route masked, code kept in place (SPEC §6 / Lot 0) */}
         <Route path="/tapes/:archetype" element={<CompartmentPage />} />
         <Route path="/tape/:cardId" element={<TapeDetailPage />} />
         <Route path="/tape/:cardId/play" element={<TapePlayPage />} />
@@ -152,10 +151,8 @@ function AppRouter() {
         <Route path="/swap/:code" element={<SwapLinkPage />} />
         <Route path="/t/:code" element={<SwapReceivedPage />} />
 
-        {/* 5. Community & Le Videoclub (CLUB) */}
+        {/* 5. Community & Ciné-Clubs (CLUB) */}
         <Route path="/club" element={<ClubHubPage />} />
-        <Route path="/club/vote" element={<ClubVotePage />} />
-        <Route path="/club/suggest" element={<ClubSuggestPage />} />
         <Route path="/club/hall-of-fame" element={<ClubHallOfFamePage />} />
 
         {/* 6. Profile (ME) */}

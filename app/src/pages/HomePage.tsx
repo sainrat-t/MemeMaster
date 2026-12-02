@@ -27,6 +27,9 @@ const PULL_TEXT: Record<HallOfFameEntry['pull_type'], { pre: string; tag: string
   serial_1: { pre: 'pulled', tag: 'SERIAL #1' },
 };
 
+/** Box sets dormant until cinema equivalent is decided (SPEC §6 / Lot 0). */
+const BOX_SETS_ENABLED: boolean = false;
+
 export function HomePage() {
   const navigate = useNavigate();
   const { user, boosterStatus, config, prefs, refreshAll, showToast } = useApp();
@@ -145,7 +148,7 @@ export function HomePage() {
         />
       </section>
 
-      {boxSets.length > 0 && (
+      {BOX_SETS_ENABLED && boxSets.length > 0 && (
         <Link
           to={pinnedBox && !pinnedCompleted ? `/box/${pinnedBox.slug}` : '/tapes#box-sets'}
           className={s.boxBar}

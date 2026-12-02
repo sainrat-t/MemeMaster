@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { HOLO_META, RARITIES, RARITY_LIST, STICKER_CATALOG, THEMES } from '../catalog.js';
 import { BoosterCase3D } from './BoosterCase3D.js';
-import { resolvePackSkin } from '../packThemes.js';
+import { resolvePackSkin } from '../boosterSkin.js';
 import { Cassette3D, createEmptyParadeCase } from './Cassette3D.js';
 import { formatErasedDateLabel } from './CassetteTextures.js';
 

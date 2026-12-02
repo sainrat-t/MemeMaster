@@ -148,26 +148,13 @@ async def test_social_wishlist_mystery_votes_videoclub_and_account_delete(
     assert me1.json()["booster_fragments"] == 1
     assert me1.json()["shards_balance"] >= 50
 
-    # 3. Community submission + vote gating
-    sub = await client.post(
+    # 3. Shorts community submissions & voting are archived (Lot 0 pivot)
+    sub_archived = await client.post(
         "/api/submissions",
         headers=h1,
         json={"url": "https://www.youtube.com/shorts/dQw4w9WgXcQ"},
     )
-    assert sub.status_code == 201
-    sub_id = sub.json()["id"]
-
-    # User 2 hasn't opened a booster or completed a regular trade yet -> vote rejected (403)
-    bad_vote = await client.post(f"/api/submissions/{sub_id}/vote", headers=h2)
-    assert bad_vote.status_code == 403
-
-    # User 2 opens 1 booster -> now allowed to vote once
-    await client.post("/api/boosters/open", headers=h2)
-    good_vote = await client.post(f"/api/submissions/{sub_id}/vote", headers=h2)
-    assert good_vote.status_code == 200
-    assert good_vote.json()["vote_count"] == 1
-    dup_vote = await client.post(f"/api/submissions/{sub_id}/vote", headers=h2)
-    assert dup_vote.status_code == 409
+    assert sub_archived.status_code == 404
 
     # 4. Le Videoclub hub presence & emotes (free text rejected)
     em_bad = await client.post("/api/hub/emote", headers=h1, json={"emote": "hello!", "room": "humor"})

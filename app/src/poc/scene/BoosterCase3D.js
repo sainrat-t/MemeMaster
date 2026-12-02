@@ -8,7 +8,7 @@
  */
 
 import * as THREE from 'three';
-import { resolvePackSkin } from '../packThemes.js';
+import { resolvePackSkin } from '../boosterSkin.js';
 import {
   createBoosterLidTexture,
   createBoosterFrontPlateTexture,
