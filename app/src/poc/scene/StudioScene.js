@@ -1120,9 +1120,10 @@ export class StudioScene {
   }
 
   /**
-   * STEP 2 -> STEP 3 (VIDEO PLAYBACK):
-   * From ANY arbitrary 3D rotation of the bare extracted cassette, lock 3D input and
-   * smoothly flip/align its embedded 9:16 monitor back face dead-flat facing the viewer!
+   * STEP 2 -> STEP 3 (HORIZONTAL 16:9 TRAILER PLAYBACK):
+   * 0 -> 280ms: quarter-turn the bare cassette horizontally (-Math.PI / 2) and flip its back screen
+   * dead-flat facing the viewer with screen black (no video while turning!).
+   * 280 -> 420ms: screen settles flat ready for CRT horizontal-line power-on & 16:9 YouTube trailer.
    */
   async alignBareCassetteForPlayback({ onFlip = null } = {}) {
     if (!this.cassette) return;
@@ -1134,29 +1135,30 @@ export class StudioScene {
     this.rotY = normalizeAngle(this.rotY);
     this.rotX = normalizeAngle(this.rotX);
 
-    // Choose shortest path to exact back-facing (±Math.PI) so front -> flips 180°, back -> straightens cleanly
+    // Choose shortest path to exact back-facing (±Math.PI) + horizontal quarter-turn
     const targetBackY = this.rotY < 0 ? -Math.PI : Math.PI;
     this.targetRotX = 0;
     this.targetRotY = targetBackY;
     this.targetZoom = 1.04;
     this.targetStageOffsetY = 0;
 
+    this.cassette.setPlaybackRollTarget(-Math.PI / 2);
     this.cassette.setSpinSpeed(6.5);
     onFlip?.();
 
     const wait = (ms) => new Promise((r) => setTimeout(r, this.reducedMotion ? 20 : ms));
-    await wait(420);
+    await wait(280);
 
-    // Lock exact flat face-forward zero tilt
+    // Lock exact flat face-forward horizontal orientation (zero video during rotation)
     this.rotX = 0;
     this.rotY = targetBackY;
     this.stageRoot.rotation.set(0, targetBackY, 0);
+    this.cassette.setPlaybackRollImmediate(-Math.PI / 2);
   }
 
   /**
    * STEP 3 -> STEP 2 (EJECT):
-   * Mark bare cassette WATCHED (grey tab + tape wound to right reel),
-   * flip it back to its handwritten front label, and re-enable 360° bare-cassette manipulation!
+   * Quarter-turn back upright (0 rad), flip to front label, and re-enable 360° bare-cassette inspection.
    */
   async returnFromPlaybackToBareCassette(markWatched = true, { onFlipBack = null } = {}) {
     if (!this.cassette) return;
@@ -1166,6 +1168,7 @@ export class StudioScene {
       this.cassette.setWatched(true);
     }
 
+    this.cassette.setPlaybackRollTarget(0);
     this.cassette.setSpinSpeed(0.35);
     this.rotY = normalizeAngle(this.rotY);
     this.targetRotX = 0.06;
@@ -1174,7 +1177,8 @@ export class StudioScene {
     this.targetStageOffsetY = 0.28;
     onFlipBack?.();
 
-    await wait(360);
+    await wait(320);
+    this.cassette.setPlaybackRollImmediate(0);
     this.mode = 'inspect';
   }
 

@@ -17,10 +17,7 @@ import {
   createCaseStickerOverlayTexture,
   createCaseStickerFxMaskTexture,
   createGhostSlotsOverlayTexture,
-  createFoundersSeal3DAssets,
-  createFirstPressing3DAssets,
-  createOgVelvet3DAssets,
-  createPixelHeart3DAssets,
+  createLlamaVelvet3DAssets,
   createSerialStampStickerTexture,
   createSingleStickerTexture,
   redrawSingleStickerTexture,
@@ -397,10 +394,11 @@ function createVinylGroovesShader(mapTex) {
 }
 
 /**
- * Bespoke 3D Sticker #2 (`og` — Flocage velours):
- * Pixel-exact black flocked velvet "OG" letters with tactile electrostatic micro-pile grain,
- * Charlie grazing fabric sheen, and a soft velvety highlight gliding with tilt — contrasted
- * against gleaming metallic gold strokes.
+ * Bespoke 3D Sticker (`llama` — Lama copieur, flocage velours sur deux silhouettes):
+ *  - R channel = front black velvet llama silhouette (#0D0E11)
+ *  - B channel = back grey carbon-copy velvet llama silhouette (#4A4D57)
+ *  - G channel = unused (0)
+ *  - White die-cut border (R=0, B=0) stays untouched crisp white vinyl!
  */
 function createVelvetFlockShader(mapTex, maskTex) {
   return new THREE.ShaderMaterial({
@@ -450,53 +448,46 @@ function createVelvetFlockShader(mapTex, maskTex) {
         if (tex.a < 0.01) discard;
 
         vec3 m = texture2D(uMask, vUv).rgb;
-        float velvetMask = m.r;
-        float goldMask = m.g;
-        float innerCore = m.b;
+        float blackVelvet = m.r;
+        float greyVelvet = m.b;
 
         vec3 V = normalize(vViewPos);
         vec3 N = normalize(vNormal);
         vec3 col = tex.rgb;
 
-        // 1. Plush jet-black velvet flock strictly inside the "OG" letter glyphs
-        if (velvetMask > 0.01) {
-          vec2 lx = vec2((vUv.x - 0.5) * 320.0, (vUv.y - 0.5) * 240.0);
-          // OG letters live centered around (0, +10) in Y-up logical coords
-          vec2 letterUv = vec2((lx.x + 98.0) / 196.0, (lx.y - 10.0 + 44.0) / 88.0);
-
-          // Focused soft velvety nap highlight gliding smoothly across the black letters with tilt
+        float anyVelvet = max(blackVelvet, greyVelvet);
+        if (anyVelvet > 0.01) {
+          // Soft velvety nap highlight gliding smoothly with 3D tilt across both silhouettes
           vec2 sheenPos = vec2(
-            0.46 + clamp(uTilt.x * 0.62 + sin(uTime * 0.72) * 0.06, -0.48, 0.48),
-            0.54 + clamp(-uTilt.y * 0.52, -0.42, 0.42)
+            0.48 + clamp(uTilt.x * 0.58 + sin(uTime * 0.72) * 0.05, -0.45, 0.45),
+            0.52 + clamp(-uTilt.y * 0.48, -0.40, 0.40)
           );
-          vec2 d = (letterUv - sheenPos) * vec2(1.45, 2.05);
-          float softSheen = exp(-dot(d, d) * 4.8);
+          vec2 d = (vUv - sheenPos) * vec2(1.65, 1.85);
+          float softSheen = exp(-dot(d, d) * 4.4);
 
-          // Subtle velvet grazing rim-sheen (Charlie sheen + fuzzy flocked letter edge)
           float ndotv = max(dot(N, V), 0.0);
-          float grazing = pow(1.0 - ndotv, 2.3);
-          float edgeFuzz = smoothstep(0.85, 0.16, innerCore);
+          float grazing = pow(1.0 - ndotv, 2.2);
 
           // Tactile electrostatic velvet flock micro-fibers (visible fine suede grain)
-          float grain = velvetFlockGrain(vUv * vec2(480.0, 360.0));
-          float fiberMod = 0.52 + 0.96 * grain;
+          float grain = velvetFlockGrain(vUv * vec2(520.0, 390.0));
+          float fiberMod = 0.54 + 0.92 * grain;
+          float sheenAmount = softSheen * 1.0 + grazing * 0.44 + 0.08;
 
-          // Linear-calibrated obsidian jet-black base + silky charcoal-silver velvet nap glow
-          vec3 deepObsidian = vec3(0.0025, 0.0024, 0.0036);
-          vec3 velvetNapTint = vec3(0.068, 0.065, 0.084);
-          float sheenAmount = softSheen * 1.0 + grazing * 0.42 + edgeFuzz * (0.10 + softSheen * 0.28);
-          vec3 velvetCol = deepObsidian + velvetNapTint * sheenAmount * fiberMod;
+          // 1. Back grey carbon-copy velvet llama (#4A4D57 calibrated linear base)
+          if (greyVelvet > 0.01) {
+            vec3 greyBase = vec3(0.068, 0.072, 0.092);
+            vec3 greyNap = vec3(0.095, 0.100, 0.125);
+            vec3 gCol = greyBase + greyNap * sheenAmount * fiberMod;
+            col = mix(col, gCol, greyVelvet);
+          }
 
-          // Subtle plush shadow crease right where the raised velvet flock meets the gold rim
-          velvetCol *= mix(0.68, 1.0, smoothstep(0.0, 0.32, innerCore));
-          col = mix(col, velvetCol, velvetMask);
-        }
-
-        // 2. Gleaming metallic gold contrast on the "OG" border & "SINCE DAY ONE" trim
-        if (goldMask > 0.01) {
-          float diag = vUv.x * 1.6 + vUv.y * 0.85;
-          float sweep = exp(-pow((fract(diag + uTilt.x * 0.85 - uTilt.y * 0.45 + uTime * 0.14) - 0.5) * 7.5, 2.0));
-          col += vec3(1.0, 0.91, 0.56) * sweep * goldMask * 0.65;
+          // 2. Front jet-black velvet llama (#0D0E11 calibrated obsidian base)
+          if (blackVelvet > 0.01) {
+            vec3 deepObsidian = vec3(0.0028, 0.0030, 0.0042);
+            vec3 blackNap = vec3(0.068, 0.068, 0.084);
+            vec3 bCol = deepObsidian + blackNap * sheenAmount * fiberMod;
+            col = mix(col, bCol, blackVelvet);
+          }
         }
 
         gl_FragColor = vec4(col, tex.a);
@@ -977,6 +968,8 @@ export class Cassette3D {
     this.targetExtractProgress = 0;
     this.flipAngle = 0;
     this.targetFlipAngle = 0;
+    this.playbackRoll = 0;
+    this.targetPlaybackRoll = 0;
     this.caseRetreat = 0;
     this.targetCaseRetreat = 0;
 
@@ -1068,11 +1061,20 @@ export class Cassette3D {
     const isNeonCase = holo === 'neon90s';
     const hasCaseHolo = holo !== 'none';
 
+    const statusUpper = String(this.tape.filmStatus || this.tape.status || '').toUpperCase();
+    const hasStatusMark =
+      statusUpper === 'UPCOMING' ||
+      statusUpper === 'MERCREDI_PROCHAIN' ||
+      statusUpper === 'POSTPONED' ||
+      statusUpper === 'REPORTE' ||
+      statusUpper === 'ARCHIVED';
+
     const hasStickers =
       (Array.isArray(this.tape.stickers) && this.tape.stickers.length > 0) ||
       Boolean(this.tape.serial) ||
       Boolean(this.tape.earlyFrom) ||
-      isLost;
+      isLost ||
+      hasStatusMark;
 
     // -------------------------------------------------------------------------
     // 1. OUTER JEWEL CASE MATERIALS ("LA CASE")
@@ -1460,8 +1462,12 @@ export class Cassette3D {
         const targetX = (tf.x / 768 - 0.5) * lidW;
         const targetY = lidCenterY + (0.5 - tf.y / 1152) * lidH;
         const initialState = computeAnimatedStickerState(id, 0, 0, this._reducedMotion);
+        const meta = {
+          pulledAt: this.tape?.pulledAt,
+          name: typeof item === 'object' ? (item.name || item.paramValue || item.param_value || null) : null,
+        };
 
-        const animTex = this._track(createSingleStickerTexture(id, initialState));
+        const animTex = this._track(createSingleStickerTexture(id, initialState, meta));
         const animMat = this._track(
           new THREE.MeshStandardMaterial({
             map: animTex,
@@ -1481,6 +1487,7 @@ export class Cassette3D {
 
         this.animatedStickers.push({
           id,
+          meta,
           mesh: animMesh,
           tex: animTex,
           lastState: initialState,
@@ -1506,10 +1513,7 @@ export class Cassette3D {
       }
 
       // Dedicated 3D material stickers:
-      //  - `first_pressing`: rotating iridescent rainbow diffraction in gold vinyl grooves
-      //  - `og`: pixel-exact black velvet flock letters with soft tilt-following nap sheen
-      //  - `founders_seal`: 3D displaced glossy crimson wax seal with embossed relief in the mass
-      //  - `pixel_heart`: 3D displaced domed clear-epoxy resin heart with curved specular relief
+      //  - `llama` (Lama copieur): dual-silhouette velvet flock (back grey carbon copy + front jet black)
       let bespokeIdx = 0;
       for (const item of rawStickers) {
         const id = typeof item === 'string' ? item : item.id;
@@ -1525,45 +1529,12 @@ export class Cassette3D {
         let fxGeo = null;
         let fxMat = null;
 
-        if (id === 'first_pressing') {
-          const assets = createFirstPressing3DAssets();
-          this._track(assets.map);
-          fxGeo = this._track(new THREE.PlaneGeometry(w, h));
-          fxMat = this._track(createVinylGroovesShader(assets.map));
-        } else if (id === 'og') {
-          const assets = createOgVelvet3DAssets();
+        if (id === 'llama') {
+          const assets = createLlamaVelvet3DAssets();
           this._track(assets.map);
           this._track(assets.maskMap);
           fxGeo = this._track(new THREE.PlaneGeometry(w, h));
           fxMat = this._track(createVelvetFlockShader(assets.map, assets.maskMap));
-        } else if (id === 'founders_seal') {
-          const assets = createFoundersSeal3DAssets();
-          this._track(assets.map);
-          this._track(assets.normalMap);
-          this._track(assets.maskMap);
-          fxGeo = this._track(new THREE.PlaneGeometry(w, h, 56, 42));
-          displacePlaneGeometryFromHeight(
-            fxGeo,
-            assets.heightData,
-            assets.width,
-            assets.height,
-            Math.min(0.052, 0.028 * tf.scale),
-          );
-          fxMat = this._track(createWaxSealShader(assets.map, assets.normalMap, assets.maskMap));
-        } else if (id === 'pixel_heart') {
-          const assets = createPixelHeart3DAssets();
-          this._track(assets.map);
-          this._track(assets.normalMap);
-          this._track(assets.maskMap);
-          fxGeo = this._track(new THREE.PlaneGeometry(w, h, 48, 36));
-          displacePlaneGeometryFromHeight(
-            fxGeo,
-            assets.heightData,
-            assets.width,
-            assets.height,
-            Math.min(0.06, 0.034 * tf.scale),
-          );
-          fxMat = this._track(createPuffyResinShader(assets.map, assets.normalMap, assets.maskMap));
         }
 
         if (fxGeo && fxMat) {
@@ -1816,9 +1787,9 @@ export class Cassette3D {
       return { reelGroup, pack };
     };
 
-    const watched = Boolean(this.tape.watched);
-    const initLeftR = watched ? 0.17 : 0.285;
-    const initRightR = watched ? 0.285 : 0.17;
+    // Symmetric fixed reels (no vu / pas vu distinction per Cassette-Affiche brief §4)
+    const initLeftR = 0.23;
+    const initRightR = 0.23;
     this._recycleBaseLeftR = initLeftR;
     this._recycleBaseRightR = initRightR;
     const left = buildReel(-0.44, initLeftR);
@@ -1878,10 +1849,11 @@ export class Cassette3D {
       shellSubGroup.add(footerMesh);
     }
 
+    // Write-protect tab stays neutral grey (no red "vu / pas vu" state per brief §4)
     const tabMat = this._track(
       new THREE.MeshStandardMaterial({
-        color: this.tape.isNew && !watched ? 0xff453a : 0x6e6b65,
-        emissive: this.tape.isNew && !watched ? 0x55110d : 0x000000,
+        color: 0x6e6b65,
+        emissive: 0x000000,
         roughness: 0.35,
       }),
     );
@@ -1937,6 +1909,16 @@ export class Cassette3D {
     this.targetFlipAngle = rad;
   }
 
+  setPlaybackRollTarget(rad) {
+    this.targetPlaybackRoll = rad;
+  }
+
+  setPlaybackRollImmediate(rad) {
+    this.playbackRoll = rad;
+    this.targetPlaybackRoll = rad;
+    if (this.tapeGroup) this.tapeGroup.rotation.z = rad;
+  }
+
   setCaseRetreatTarget(val) {
     this.targetCaseRetreat = THREE.MathUtils.clamp(val, 0, 1);
   }
@@ -1948,19 +1930,8 @@ export class Cassette3D {
   }
 
   setWatched(isWatched) {
+    // Keep internal flag for backwards compatibility, without altering tab color or reel radii
     this.tape.watched = Boolean(isWatched);
-    if (this.writeTabMesh) {
-      const mat = this.writeTabMesh.material;
-      if (isWatched || !this.tape.isNew) {
-        mat.color.setHex(0x6e6b65);
-        mat.emissive.setHex(0x000000);
-      } else {
-        mat.color.setHex(0xff453a);
-        mat.emissive.setHex(0x55110d);
-      }
-    }
-    this._targetLeftR = isWatched ? 0.17 : 0.285;
-    this._targetRightR = isWatched ? 0.285 : 0.17;
   }
 
   setSpinSpeed(speed) {
@@ -2086,6 +2057,7 @@ export class Cassette3D {
       const kSlide = Math.min(1, dt * 9.5);
       this.extractProgress += (this.targetExtractProgress - this.extractProgress) * kSlide;
       this.flipAngle += (this.targetFlipAngle - this.flipAngle) * Math.min(1, dt * 8.5);
+      this.playbackRoll += (this.targetPlaybackRoll - this.playbackRoll) * Math.min(1, dt * 11.5);
       this.caseRetreat += (this.targetCaseRetreat - this.caseRetreat) * Math.min(1, dt * 7.5);
 
       if (this.tapeGroup) {
@@ -2093,7 +2065,7 @@ export class Cassette3D {
         let gx = 0;
         let gy = -0.02 * (1 - this.extractProgress);
         let gz = -0.015 * (1 - this.extractProgress) + pullOutArc;
-        let gRotZ = 0;
+        let gRotZ = this.playbackRoll;
 
         if (this.recyclePhase === 'strain') {
           const p = this.recycleProgress;
@@ -2101,7 +2073,7 @@ export class Cassette3D {
           gx += Math.sin(elapsed * 78) * amp;
           gy += Math.cos(elapsed * 92) * amp * 0.75;
           gz -= p * 0.09;
-          gRotZ = Math.sin(elapsed * 64) * p * 0.055;
+          gRotZ += Math.sin(elapsed * 64) * p * 0.055;
         }
 
         this.tapeGroup.position.set(gx, gy, gz);
@@ -2292,7 +2264,7 @@ export class Cassette3D {
         const nextState = computeAnimatedStickerState(entry.id, elapsed, tiltY, this._reducedMotion);
         if (nextState !== entry.lastState) {
           entry.lastState = nextState;
-          redrawSingleStickerTexture(entry.tex, entry.id, nextState);
+          redrawSingleStickerTexture(entry.tex, entry.id, nextState, entry.meta);
         }
       }
     }
@@ -2304,7 +2276,7 @@ export class Cassette3D {
         const nextState = computeAnimatedStickerState(item.id, elapsed, effectiveYaw, this._reducedMotion);
         if (nextState !== item.lastState) {
           item.lastState = nextState;
-          redrawSingleStickerTexture(item.tex, item.id, nextState);
+          redrawSingleStickerTexture(item.tex, item.id, nextState, item.meta);
         }
       }
     }
@@ -2502,6 +2474,8 @@ export class Cassette3D {
     this.targetExtractProgress = 0;
     this.flipAngle = 0;
     this.targetFlipAngle = 0;
+    this.playbackRoll = 0;
+    this.targetPlaybackRoll = 0;
     this.caseRetreat = 0;
     this.targetCaseRetreat = 0;
 
@@ -2656,9 +2630,16 @@ export class Cassette3D {
       const basePositions = new Float32Array(geo.attributes.position.array);
       const isAnimated = !isSerial && ANIMATED_STICKER_IDS.has(id);
       const initialState = isAnimated ? computeAnimatedStickerState(id, 0, 0, this._reducedMotion) : null;
+      const meta = {
+        pulledAt: this.tape?.pulledAt,
+        name:
+          entry.item && typeof entry.item === 'object'
+            ? entry.item.name || entry.item.paramValue || entry.item.param_value || null
+            : null,
+      };
       const tex = isSerial
         ? createSerialStampStickerTexture(this.tape.serial, this.tape.holo || 'none')
-        : createSingleStickerTexture(id, initialState, { pulledAt: this.tape?.pulledAt });
+        : createSingleStickerTexture(id, initialState, meta);
       const mat = new THREE.MeshStandardMaterial({
         map: tex,
         transparent: true,
@@ -2682,6 +2663,10 @@ export class Cassette3D {
       const slapItem = {
         id,
         name: def.name,
+        meta,
+        paramName: meta.name,
+        family: def.family || null,
+        rule: def.rule || null,
         rarity: rMeta.id,
         rank: rMeta.rank ?? 0,
         glowHex: rMeta.glowHex,
@@ -3157,7 +3142,7 @@ export class Cassette3D {
       opacity: 1,
       roughness: 0.42,
       metalness: 0.06,
-      emissive: new THREE.Color(isErased ? '#D62828' : '#2F8F4E'),
+      emissive: new THREE.Color(isErased ? '#5B2D8E' : '#2F8F4E'),
       emissiveIntensity: 0,
       side: THREE.DoubleSide,
       depthWrite: false,
@@ -3181,7 +3166,7 @@ export class Cassette3D {
       targetY,
       targetZ,
       targetRotZ,
-      glowHex: isErased ? '#D62828' : '#2F8F4E',
+      glowHex: isErased ? '#5B2D8E' : '#2F8F4E',
     };
     return this._mechSlapItem;
   }

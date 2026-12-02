@@ -1,15 +1,16 @@
 import React, { useEffect, useRef } from 'react';
 import {
-  ARCHETYPE_META,
   HOLO_LABELS,
   normalizeRarity,
-  normalizeTheme,
   RARITY_LABELS,
-  resolveMmDvNumber,
   userCardToPocTape,
 } from '../api/cardMapper';
 import type { UserCard } from '../api/types';
-import { getContrastInk } from '../poc/catalog.js';
+import {
+  formatSpineDayMonth,
+  resolveFilmGenres,
+  type FilmCollectionLink,
+} from '../poc/cinemaMeta.js';
 import { HoverCassetteStage } from '../poc/scene/HoverCassette3D.js';
 
 export interface HoveredSpineTarget {
@@ -49,15 +50,18 @@ interface CaddySpineRowProps {
   active3DCardId: string | null;
   hoveredBayCode: string | null;
   hoveredIndex: number;
+  ownedCountByVideoId?: Map<string, number>;
+  linksByCardId?: Map<string, FilmCollectionLink[]>;
+  linkedCardIds?: Set<string>;
   onHoverCard: (target: HoveredSpineTarget | null) => void;
   onSelectCard: (card: UserCard) => void;
 }
 
 /**
- * Lightweight, zoomed, straight-on 2D cassette spines for the resting shelf state.
- * Zero WebGL cost at rest (scales cleanly to 1,000+ cassettes), styled to faithfully
- * mirror our 3D Norelco jewel case finishes (Standard / Foil / Prisma / Gold 24K / Glitch)
- * and 7-tier inner cassette rarities with a crisp, readable vertical sticker.
+ * Lightweight, straight-on 2D cassette spines for the resting Caddy shelf (50×170px).
+ * Displays 2 genre rayon headers, 2-column handwritten title, dashed divider + country oval
+ * + LCD status (`S3·186`, `9/12`, `REP.`, `FIN`), rarity footer, yellow `×N` duplicate badge,
+ * and red `fil rouge` ring for shared actor/director links across playable films.
  */
 export function CaddySpineRow({
   bayCode,
@@ -65,6 +69,9 @@ export function CaddySpineRow({
   active3DCardId,
   hoveredBayCode,
   hoveredIndex,
+  ownedCountByVideoId,
+  linksByCardId,
+  linkedCardIds,
   onHoverCard,
   onSelectCard,
 }: CaddySpineRowProps) {
@@ -76,13 +83,47 @@ export function CaddySpineRow({
         const rarity = normalizeRarity(card.current_rarity);
         const rInfo = RARITY_LABELS[rarity] || RARITY_LABELS.common;
         const hInfo = HOLO_LABELS[card.holo_variant] || HOLO_LABELS.none;
-        const theme = normalizeTheme(card.short.theme);
-        const tInfo = ARCHETYPE_META[theme] || ARCHETYPE_META.humor;
-        const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media');
         const holoId = hInfo.pocId;
-        const isUnwatched = !isLost && !card.watched_at;
+        const filmStatus = String(card.short.film_status || '').toUpperCase();
+        const isArchived = Boolean(
+          card.is_lost_media || card.short.status === 'lost_media' || filmStatus === 'ARCHIVED',
+        );
+        const isUpcoming = !isArchived && (filmStatus === 'UPCOMING' || filmStatus === 'MERCREDI_PROCHAIN');
+        const isPostponed = !isArchived && (filmStatus === 'POSTPONED' || filmStatus === 'REPORTE');
         const isActive3D = active3DCardId === card.id;
-        const cardNum = resolveMmDvNumber(card.short.mm_dv_number, card.video_id);
+
+        const [g1, g2] = resolveFilmGenres({
+          genres: card.short.genres,
+          theme: card.short.theme,
+        });
+
+        const rawCountry = Array.isArray(card.short.origin_country)
+          ? card.short.origin_country[0]
+          : card.short.origin_country;
+        const countryCode = String(rawCountry || 'FR').toUpperCase().slice(0, 2);
+
+        let lcdText = '';
+        let lcdRed = false;
+        if (isArchived) {
+          lcdText = 'FIN';
+        } else if (isPostponed) {
+          lcdText = 'REP.';
+          lcdRed = true;
+        } else if (isUpcoming) {
+          lcdText = formatSpineDayMonth(card.short.release_date) || 'MER.';
+        } else {
+          const wk = card.short.week_number ?? 1;
+          const copies = card.short.release_copies;
+          lcdText = copies != null && copies > 0 ? `S${wk}·${copies}` : `S${wk}`;
+        }
+
+        const ownedCopies = Math.max(
+          Number(card.owned_copies ?? 0),
+          ownedCountByVideoId?.get(card.video_id) ?? 1,
+        );
+        const cardLinks = !isArchived ? linksByCardId?.get(card.id) || [] : [];
+        const hasFilRouge = cardLinks.length > 0;
+        const isLinkedLift = Boolean(!isActive3D && linkedCardIds?.has(card.id));
 
         let partClass = '';
         if (isThisBayHovered && idx < hoveredIndex) partClass = ' part-left';
@@ -92,18 +133,18 @@ export function CaddySpineRow({
           <button
             key={card.id}
             type="button"
-            className={`caddy-spine-v2${isActive3D ? ' is-3d-active' : ''}${partClass}`}
+            className={`caddy-spine-v2${isActive3D ? ' is-3d-active' : ''}${isLinkedLift ? ' is-linked-lift' : ''}${partClass}`}
             data-holo={holoId}
             data-rarity={rarity}
-            data-lost={isLost ? 'true' : undefined}
+            data-lost={isArchived ? 'true' : undefined}
             style={{
               ['--rarity-color' as string]: rInfo.color,
               ['--rarity-bg' as string]: rInfo.bg,
               ['--rarity-fg' as string]: rInfo.fg,
-              ['--theme-color' as string]: tInfo.color,
-              ['--theme-ink' as string]: getContrastInk(tInfo.color),
+              ['--theme-color' as string]: g1.bg,
+              ['--theme-ink' as string]: g1.ink,
             }}
-            aria-label={`${isLost ? `Erased tape #${cardNum}` : card.short.clean_title}, ${rInfo.name}${card.holo_variant !== 'none' ? `, ${hInfo.name} case` : ''}`}
+            aria-label={`${card.short.clean_title}, ${rInfo.name}${ownedCopies >= 2 ? `, ${ownedCopies} exemplaires` : ''}${card.holo_variant !== 'none' ? `, case ${hInfo.name}` : ''}`}
             onPointerEnter={(e) => {
               if (e.pointerType === 'touch') return;
               const el = e.currentTarget;
@@ -117,7 +158,6 @@ export function CaddySpineRow({
               onHoverCard(null);
             }}
             onFocus={(e) => {
-              // Keyboard accessibility: show 3D peek on focus-visible as well
               if (!e.currentTarget.matches(':focus-visible')) return;
               const el = e.currentTarget;
               const rect = el.getBoundingClientRect();
@@ -128,26 +168,62 @@ export function CaddySpineRow({
             onBlur={() => onHoverCard(null)}
             onClick={() => onSelectCard(card)}
           >
-            {/* Outer 3D Norelco jewel case hinge ear + bevel highlights */}
-            <span className="cs2-hinge" aria-hidden="true" />
-            <span className="cs2-bevel-l" aria-hidden="true" />
-            <span className="cs2-bevel-r" aria-hidden="true" />
-            <span className="cs2-holo-sheen" aria-hidden="true" />
+            {/* Outer clip shell for bevels + holo sheen so protruding badges stay unclipped */}
+            <span className="cs2-body-clip" aria-hidden="true">
+              <span className="cs2-hinge" />
+              <span className="cs2-bevel-l" />
+              <span className="cs2-bevel-r" />
+              <span className="cs2-holo-sheen" />
+            </span>
 
-            {/* Zoomed vertical archival spine sticker */}
+            {/* Protruding top-left yellow duplicate badge ×N */}
+            {ownedCopies >= 2 && (
+              <span className="cs2-dup-badge" aria-label={`${ownedCopies} exemplaires`}>
+                ×{ownedCopies}
+              </span>
+            )}
+
+            {/* Protruding top-right red thread + ring (fil rouge — playable linked films only) */}
+            {hasFilRouge && (
+              <span
+                className="cs2-fil-rouge"
+                aria-label={`Lié par ${cardLinks[0].who}`}
+                title={`${cardLinks[0].who} (${cardLinks[0].kind})`}
+              />
+            )}
+
+            {/* Vertical archival spine sticker */}
             <span className="cs2-sticker">
-              <span className="cs2-top-cap">
-                <span className={`cs2-new-pip${isUnwatched ? ' new' : ''}`} aria-hidden="true" />
-                <span className="cs2-num">#{cardNum}</span>
-              </span>
-              <span className="cs2-title-wrap">
+              {/* Top genre rayon cap: 2 stacked genres (no red vu/pas vu pip, no #num) */}
+              <span className="cs2-genre-stack">
                 <span
-                  className="cs2-title"
-                  style={isLost ? { color: '#d62828', fontFamily: 'var(--font-display)', fontSize: 9, letterSpacing: '0.14em' } : undefined}
+                  className="cs2-genre-chip"
+                  style={{ background: g1.bg, color: g1.ink }}
                 >
-                  {isLost ? 'ERASED' : card.short.clean_title}
+                  {g1.code}
                 </span>
+                {g2 && (
+                  <span
+                    className="cs2-genre-chip"
+                    style={{ background: g2.bg, color: g2.ink }}
+                  >
+                    {g2.code}
+                  </span>
+                )}
               </span>
+
+              {/* Vertical 2-column title */}
+              <span className="cs2-title-wrap">
+                <span className="cs2-title">{card.short.clean_title}</span>
+              </span>
+
+              {/* Dashed divider + oval country plate + LCD status */}
+              <span className="cs2-meta-foot">
+                <span className="cs2-country-oval">{countryCode}</span>
+                <span className={`cs2-lcd${lcdRed ? ' is-red' : ''}`}>{lcdText}</span>
+              </span>
+
+              {/* Rarity code footer */}
               <span className="cs2-rarity-cap">
                 <span className="cs2-rarity-code">{rInfo.code}</span>
               </span>
@@ -167,9 +243,7 @@ interface CaddyHoverOverlay3DProps {
 
 /**
  * Single shared WebGL 3D overlay for the entire Library page.
- * Renders ONLY the 1 hovered cassette in true 3D (pulling out, leaning left,
- * pivoting into 3/4 view with live holo shaders & spinning reels), then returns
- * cleanly to 0 GPU load at rest.
+ * Renders ONLY the 1 hovered cassette in true 3D, then returns cleanly to 0 GPU load at rest.
  */
 export function CaddyHoverOverlay3D({
   target,
@@ -221,7 +295,7 @@ export function CaddyHoverOverlay3D({
       wrap.style.top = `${top}px`;
       wrap.style.visibility = 'visible';
 
-      const cacheKey = `${target.card.id}:${target.card.current_rarity}:${target.card.holo_variant}:${target.card.watched_at ? 1 : 0}:${target.card.is_lost_media ? 1 : 0}`;
+      const cacheKey = `${target.card.id}:${target.card.current_rarity}:${target.card.holo_variant}:${target.card.is_lost_media ? 1 : 0}:${target.card.short.film_status || ''}`;
       const pocTape = userCardToPocTape(target.card);
       stage.resize(OVERLAY_W, OVERLAY_H, target.rect.height || 170);
       stage.showTape(cacheKey, pocTape, dxPx);
@@ -233,6 +307,12 @@ export function CaddyHoverOverlay3D({
   const activeCard = target?.card ?? null;
   const rInfo = activeCard ? RARITY_LABELS[normalizeRarity(activeCard.current_rarity)] || RARITY_LABELS.common : null;
   const hInfo = activeCard ? HOLO_LABELS[activeCard.holo_variant] || HOLO_LABELS.none : null;
+  const isArchived = Boolean(
+    activeCard &&
+      (activeCard.is_lost_media ||
+        activeCard.short.status === 'lost_media' ||
+        String(activeCard.short.film_status || '').toUpperCase() === 'ARCHIVED'),
+  );
 
   return (
     <div
@@ -250,11 +330,8 @@ export function CaddyHoverOverlay3D({
         <div className="caddy-hover-3d-pill">
           <span className="caddy-shelf-peek-dot" style={{ background: rInfo.color }} />
           <span className="caddy-shelf-peek-title">
-            {activeCard.is_lost_media
-              ? activeCard.copies_left != null || activeCard.short.copies_left != null
-                ? `ERASED · ${activeCard.copies_left ?? activeCard.short.copies_left} COPIES LEFT`
-                : 'ERASED'
-              : activeCard.short.clean_title}
+            {activeCard.short.clean_title}
+            {isArchived ? ' · ARCHIVÉ' : ''}
           </span>
           <span className="caddy-shelf-peek-meta">
             {rInfo.code}

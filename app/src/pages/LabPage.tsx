@@ -28,6 +28,7 @@ interface LabSticker {
   y: number;
   rot: number;
   scale: number;
+  name?: string;
 }
 
 interface LabTape {
@@ -36,7 +37,24 @@ interface LabTape {
   title: string;
   shortTitle: string;
   creator: string;
+  director: string;
+  year: number;
+  runtimeMinutes: number;
   duration: string;
+  genres: string[];
+  country: string;
+  originalLanguage: string;
+  certificationFr: string | null;
+  cast: string[];
+  posterPath: string | null;
+  releaseCopies: number;
+  weekNumber: number;
+  lastWeekScreenings: number;
+  lastWeekRank: number | null;
+  filmStatus: 'IN_THEATERS' | 'UPCOMING' | 'POSTPONED' | 'ARCHIVED';
+  releaseDate: string;
+  newReleaseDate: string;
+  lastShowingDate: string;
   date: string;
   views: number;
   likes: number;
@@ -80,8 +98,9 @@ interface CaseItem {
 
 interface StickerItem {
   id: string;
+  name?: string;
   shortLabel: string;
-  category?: string;
+  family?: 'acquis' | 'pari' | 'surcharge' | 'joker';
   poolType?: string;
 }
 
@@ -111,23 +130,43 @@ const EARLY_FROM_OPTIONS = [
   { value: 'L', label: 'L (Legendary)' },
 ];
 
+const CAMEO_PRESETS = ['OMAR SY', 'LÉA SEYDOUX', 'JEAN-PIERRE DARROUSSIN'] as const;
+const AUTEUR_PRESETS = ['Céline Sciamma', 'Jacques Audiard', 'Apichatpong Weerasethakul'] as const;
+
 function createInitialLabTape(): LabTape {
   const tape: LabTape = {
-    videoId: 'RhDK9qe1TWs',
+    videoId: 'Way9Dexny3w',
     num: '0731',
-    title: 'mj we gotta go',
-    shortTitle: 'mj we gotta go',
-    creator: '@SidequestTre',
-    duration: '0:41',
-    date: 'AUG 22 2026',
+    title: 'Les Nuages de Kerlouan',
+    shortTitle: 'Kerlouan',
+    creator: 'Claire Vasseur',
+    director: 'Claire Vasseur',
+    year: 2026,
+    runtimeMinutes: 112,
+    duration: '1h52',
+    genres: ['DRA', 'POL'],
+    country: 'FR',
+    originalLanguage: 'fr',
+    certificationFr: '-12',
+    cast: ['Adèle Kerguen', 'Samir Bendaoud', 'Louis Ferrand'],
+    posterPath: '/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg',
+    releaseCopies: 186,
+    weekNumber: 3,
+    lastWeekScreenings: 4820,
+    lastWeekRank: 6,
+    filmStatus: 'IN_THEATERS',
+    releaseDate: '2026-12-09',
+    newReleaseDate: '2027-01-14',
+    lastShowingDate: '2026-11-24',
+    date: '18 NOV 2026',
     views: 6950037,
     likes: 812400,
     engagement: '11.7%',
-    theme: 'humor',
-    tag: '#pov',
+    theme: 'culture',
+    tag: '#drame',
     rarity: 'rare',
     holo: 'foil',
-    isNew: true,
+    isNew: false,
     isDup: false,
     watched: false,
     recycled: false,
@@ -135,13 +174,14 @@ function createInitialLabTape(): LabTape {
     earlyFrom: '',
     serial: '',
     lost: false,
-    erasedDate: '30 NOV 2026',
+    erasedDate: '24 nov. 2026',
     copiesLeft: 47,
-    proposedBy: '@Thibaut',
-    tradedFrom: '',
-    stickers: buildStickerPlacements(['rewind', 'llama', 'master_tape'], {
+    proposedBy: '',
+    tradedFrom: '@MayaK',
+    stickers: buildStickerPlacements(['llama', 'marquee_cameo', 'carte_blanche'], {
       reserveSerial: false,
       reserveEarly: false,
+      cameoName: 'LÉA SEYDOUX',
     }) as LabSticker[],
     stickerScaleMult: 1.55,
     recycleValue: 60,
@@ -167,39 +207,56 @@ function labTapeToUserCard(tape: LabTape): UserCard {
     rarity_at_pull: tape.rarity,
     current_rarity: tape.rarity,
     is_early_pull: Boolean(tape.earlyFrom),
-    is_lost_media: tape.lost,
+    is_lost_media: tape.lost || tape.filmStatus === 'ARCHIVED',
     holo_variant: holoMap[tape.holo] || 'none',
+    stickers: tape.stickers,
     edition_id: tape.serial ? 'lab-edition' : null,
     edition_name: tape.serial ? 'Lab Test Edition' : null,
     serial_number: Number.isFinite(parsedSerial) ? parsedSerial : null,
     edition_max_supply: Number.isFinite(parsedMax) ? parsedMax : null,
     locked_by_trade_id: null,
     is_recycled: false,
-    pulled_at: '2026-08-22T12:00:00Z',
-    watched_at: tape.watched ? '2026-08-22T12:05:00Z' : null,
+    pulled_at: '2026-11-18T12:00:00Z',
+    watched_at: null,
     traded_from_username: tape.tradedFrom || null,
     recycle_value_shards: tape.recycleValue,
     short: {
       video_id: tape.videoId,
       mm_dv_number: `MM-DV #${tape.num}`,
       channel_id: null,
-      channel_title: tape.lost ? '' : tape.creator,
-      clean_title: tape.lost ? '' : tape.title,
+      channel_title: tape.director,
+      clean_title: tape.title,
       theme: tape.theme,
       tag: tape.tag || null,
-      status: tape.lost ? 'lost_media' : 'active',
+      status: tape.lost || tape.filmStatus === 'ARCHIVED' ? 'lost_media' : 'active',
       current_rarity: tape.rarity,
-      view_count: tape.lost ? 0 : tape.views,
-      like_count: tape.lost ? 0 : tape.likes,
-      comment_count: tape.lost ? 0 : 14200,
-      engagement_rate: tape.lost ? 0 : 0.117,
-      duration_sec: tape.lost ? 0 : 41,
-      published_at: tape.lost ? null : '2026-08-22T12:00:00Z',
-      erased_at: tape.lost ? tape.erasedDate : null,
+      view_count: tape.views,
+      like_count: tape.likes,
+      comment_count: 14200,
+      engagement_rate: 0.117,
+      duration_sec: tape.runtimeMinutes * 60,
+      published_at: '2026-11-18T12:00:00Z',
+      erased_at: tape.lost || tape.filmStatus === 'ARCHIVED' ? tape.lastShowingDate : null,
       copies_left: tape.copiesLeft,
-      embed_url: tape.lost ? '' : `https://www.youtube.com/embed/${tape.videoId}`,
-      thumbnail_url: tape.lost ? '' : `https://i.ytimg.com/vi/${tape.videoId}/hqdefault.jpg`,
-      proposed_by_username: tape.proposedBy || null,
+      embed_url: `https://www.youtube.com/embed/${tape.videoId}`,
+      thumbnail_url: `https://i.ytimg.com/vi/${tape.videoId}/hqdefault.jpg`,
+      poster_path: tape.posterPath,
+      origin_country: [tape.country],
+      original_language: tape.originalLanguage,
+      certification_fr: tape.certificationFr,
+      genres: tape.genres,
+      cast: tape.cast,
+      director: tape.director,
+      runtime_minutes: tape.runtimeMinutes,
+      release_year: tape.year,
+      release_copies: tape.releaseCopies,
+      week_number: tape.weekNumber,
+      last_week_screenings: tape.lastWeekScreenings,
+      last_week_rank: tape.lastWeekRank,
+      film_status: tape.filmStatus,
+      release_date: tape.releaseDate,
+      new_release_date: tape.newReleaseDate,
+      last_showing_date: tape.lastShowingDate,
     },
   };
 }
@@ -252,7 +309,9 @@ export function LabPage() {
   const [harvestBurst, setHarvestBurst] = useState<{ id: number; amount: number; color: string } | null>(null);
   const [stickerPop, setStickerPop] = useState<{ id: number; text: string; color: string } | null>(null);
   const [sfxEnabled, setSfxEnabled] = useState(true);
-  const [stickerFilter, setStickerFilter] = useState<'all' | 'founder' | 'permanent' | 'other'>('all');
+  const [stickerFilter, setStickerFilter] = useState<'all' | 'acquis' | 'pari' | 'surcharge' | 'joker'>('all');
+  const [cameoName, setCameoName] = useState<string>(CAMEO_PRESETS[1]);
+  const [auteurName, setAuteurName] = useState<string>(AUTEUR_PRESETS[0]);
   const [toast, setToast] = useState<string | null>(null);
   const respawnTimerRef = useRef<number | undefined>(undefined);
   const harvestTimerRef = useRef<number | undefined>(undefined);
@@ -309,16 +368,13 @@ export function LabPage() {
   );
 
   const buildSceneTape = useCallback(
-    (src: LabTape, opts?: { keepTitleForErase?: boolean }): LabTape => {
-      const hideYt = src.lost && !opts?.keepTitleForErase;
-      return {
-        ...src,
-        title: hideYt ? '' : src.title || 'untitled tape',
-        shortTitle: hideYt ? '' : (src.title || 'untitled tape').slice(0, 22),
-        creator: hideYt ? '' : src.creator || '@creator',
-        duration: hideYt ? '' : src.duration,
-      };
-    },
+    (src: LabTape): LabTape => ({
+      ...src,
+      title: src.title || 'Sans titre',
+      shortTitle: (src.title || 'Sans titre').slice(0, 22),
+      creator: src.director || src.creator || 'Claire Vasseur',
+      lost: src.lost || src.filmStatus === 'ARCHIVED',
+    }),
     [],
   );
 
@@ -728,7 +784,7 @@ export function LabPage() {
     setTapeReportBanner({ text: 'SIGNAL LOST', color: '#4E8EFF', hold: false });
 
     await scene.playErasedAnimation({
-      tape: buildSceneTape(current, { keepTitleForErase: true }),
+      tape: buildSceneTape(current),
       erasedDate: current.erasedDate || '30 NOV 2026',
       copiesLeft: current.copiesLeft,
       reducedMotion: labReducedMotion,
@@ -887,9 +943,10 @@ export function LabPage() {
         lost: false,
         watched: false,
         isNew: true,
-        stickers: buildStickerPlacements(['day_one', 'god_pull', 'halloween'], {
+        stickers: buildStickerPlacements(['carte_blanche', 'llama', 'cyanotype_auteur'], {
           reserveSerial: true,
           reserveEarly: true,
+          auteurName,
         }) as LabSticker[],
         proposedBy: '@Thibaut',
         tradedFrom: '@Founder',
@@ -1344,13 +1401,14 @@ export function LabPage() {
                 </button>
               ))}
             </div>
-            <div className="lab-toggles-row" role="group" aria-label="Sticker collection filter">
+            <div className="lab-toggles-row" role="group" aria-label="Sticker family filter">
               {(
                 [
-                  { id: 'all', label: `ALL (${STICKER_ITEMS.length})` },
-                  { id: 'founder', label: '⚡ FOUNDER (10)' },
-                  { id: 'permanent', label: 'PERM (20)' },
-                  { id: 'other', label: 'OTHER' },
+                  { id: 'all', label: `ALL (${STICKER_ITEMS.filter((s) => s.poolType === 'permanent').length})` },
+                  { id: 'acquis', label: 'ACQUIS' },
+                  { id: 'pari', label: 'PARI' },
+                  { id: 'surcharge', label: 'SURCHARGE' },
+                  { id: 'joker', label: 'JOKER' },
                 ] as const
               ).map((tab) => (
                 <button
@@ -1369,10 +1427,9 @@ export function LabPage() {
             </div>
             <div className="lab-chip-grid">
               {STICKER_ITEMS.filter((s) => {
+                if (s.poolType !== 'permanent') return false;
                 if (stickerFilter === 'all') return true;
-                if (stickerFilter === 'founder') return s.category === 'founder';
-                if (stickerFilter === 'permanent') return s.poolType === 'permanent';
-                return s.category !== 'founder' && s.poolType !== 'permanent';
+                return s.family === stickerFilter;
               }).map((s) => (
                 <button
                   key={s.id}
@@ -1385,17 +1442,69 @@ export function LabPage() {
                 </button>
               ))}
             </div>
+            <div className="lab-toggles-row" role="group" aria-label="Caméo name length test">
+              {CAMEO_PRESETS.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className="lab-chip"
+                  aria-pressed={cameoName === n}
+                  onClick={() => {
+                    sound.click(1.02);
+                    setCameoName(n);
+                    updateTape((prev) => {
+                      const has = prev.stickers.some((st) => st.id === 'marquee_cameo');
+                      const nextStickers = has
+                        ? prev.stickers.map((st) => (st.id === 'marquee_cameo' ? { ...st, name: n } : st))
+                        : [
+                            ...prev.stickers.slice(0, 2),
+                            ...(buildStickerPlacements(['marquee_cameo'], { cameoName: n }) as LabSticker[]),
+                          ];
+                      return { ...prev, stickers: nextStickers };
+                    });
+                  }}
+                >
+                  💡 {n}
+                </button>
+              ))}
+            </div>
+            <div className="lab-toggles-row" role="group" aria-label="Un film de… name length test">
+              {AUTEUR_PRESETS.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className="lab-chip"
+                  aria-pressed={auteurName === n}
+                  onClick={() => {
+                    sound.click(1.02);
+                    setAuteurName(n);
+                    updateTape((prev) => {
+                      const has = prev.stickers.some((st) => st.id === 'cyanotype_auteur');
+                      const nextStickers = has
+                        ? prev.stickers.map((st) => (st.id === 'cyanotype_auteur' ? { ...st, name: n } : st))
+                        : [
+                            ...prev.stickers.slice(0, 2),
+                            ...(buildStickerPlacements(['cyanotype_auteur'], { auteurName: n }) as LabSticker[]),
+                          ];
+                      return { ...prev, stickers: nextStickers };
+                    });
+                  }}
+                >
+                  🎬 {n}
+                </button>
+              ))}
+            </div>
           </fieldset>
 
-          {/* 4. Collector & Mechanical States */}
+          {/* 4. Film Statuses & Mechanical Stamps */}
           <fieldset className="lab-section">
             <div className="lab-section-head">
-              <legend className="lab-legend">4 · ÉTATS &amp; TAMPONS</legend>
+              <legend className="lab-legend">4 · STATUT FILM &amp; TAMPONS</legend>
               <button
                 type="button"
                 className={`lab-mini-btn${labReducedMotion ? ' accent' : ''}`}
                 aria-pressed={labReducedMotion}
-                title="Test short reduced-motion version of RE-RECORD & ERASED"
+                title="Test short reduced-motion version of animations"
                 onClick={() => {
                   sound.click(1.06);
                   setLabReducedMotion((v) => !v);
@@ -1404,22 +1513,34 @@ export function LabPage() {
                 REDUCE MOTION: {labReducedMotion ? 'ON' : 'OFF'}
               </button>
             </div>
+            <div className="lab-toggles-row" role="group" aria-label="Film status presets">
+              {(
+                [
+                  { id: 'IN_THEATERS', label: 'EN SALLE' },
+                  { id: 'UPCOMING', label: 'MER. PROCHAIN' },
+                  { id: 'POSTPONED', label: 'REPORTÉ' },
+                  { id: 'ARCHIVED', label: 'DERNIÈRE SÉANCE' },
+                ] as const
+              ).map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  className={`lab-chip${st.id === 'ARCHIVED' ? ' danger' : ''}`}
+                  aria-pressed={tape.filmStatus === st.id}
+                  onClick={() => {
+                    sound.click(st.id === 'ARCHIVED' ? 0.78 : 1.05);
+                    updateTape((prev) => ({
+                      ...prev,
+                      filmStatus: st.id,
+                      lost: st.id === 'ARCHIVED',
+                    }));
+                  }}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
             <div className="lab-toggles-row">
-              <button
-                type="button"
-                className="lab-chip"
-                aria-pressed={tape.watched}
-                onClick={() => {
-                  sound.click(1.05);
-                  updateTape((prev) => ({
-                    ...prev,
-                    watched: !prev.watched,
-                    isNew: prev.watched,
-                  }));
-                }}
-              >
-                {tape.watched ? 'WATCHED (GRIS)' : 'NEW (ROUGE)'}
-              </button>
               <button
                 type="button"
                 className="lab-chip"
@@ -1434,7 +1555,7 @@ export function LabPage() {
                   }));
                 }}
               >
-                EARLY PULL
+                UPGRADED
               </button>
               <button
                 type="button"
@@ -1451,17 +1572,6 @@ export function LabPage() {
                 }}
               >
                 SÉRIE No.
-              </button>
-              <button
-                type="button"
-                className="lab-chip danger"
-                aria-pressed={tape.lost}
-                onClick={() => {
-                  sound.click(0.75);
-                  updateTape((prev) => ({ ...prev, lost: !prev.lost }));
-                }}
-              >
-                LOST MEDIA
               </button>
             </div>
 

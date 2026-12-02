@@ -1,16 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import {
-  ARCHETYPE_META,
-  formatCount,
   formatDuration,
   formatErasedDate,
   normalizeRarity,
-  normalizeTheme,
   RARITY_LABELS,
-  resolveMmDvNumber,
 } from '../api/cardMapper';
 import type { UserCard } from '../api/types';
+import {
+  formatFilmRuntime,
+  LANGUAGE_FR,
+  normalizeVisa,
+  resolveFilmGenres,
+} from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
 
 interface CamcorderPlayerProps {
@@ -62,14 +64,11 @@ function disableCaptions(target: YTPlayerInstance | null | undefined) {
 }
 
 /**
- * Strictly flat 2D front-facing 9:16 Camcorder Player (never 3D-transformed).
- * Enforces SPEC_V1 §5.6 & POC TapePlayer behavior:
- *  - Sound ON by default when video reveals; automatically falls back to muted only if browser blocks unmuted autoplay
- *  - Subtitles / closed captions disabled (cc_load_policy: 0 + unloadModule('captions'/'cc'))
- *  - hqdefault.jpg thumbnail behind iframe (never black screen)
- *  - Tracking overlay covers YouTube's startup banner
- *  - Manual loop on ENDED (no playlist= param)
- *  - pointer-events: none on iframe via CSS
+ * Strictly flat 2D front-facing HORIZONTAL 16:9 Trailer Camcorder Player (brief §8).
+ *  - Screen aspect ratio 1.43:1 (252/176 — ~327×228px on 375px phone, >= 200×200 YouTube min)
+ *  - ZERO overlays on top of the YouTube iframe (only the brief startup TRACKING veil)
+ *  - Sound toggle, DISPLAY toggle, EJECT button, paper strip & DISPLAY panel all sit BELOW the screen
+ *  - Brief CRT horizontal-line power-on animation on mount (140ms)
  */
 export function CamcorderPlayer({
   card,
@@ -100,13 +99,36 @@ export function CamcorderPlayer({
 
   const rarity = normalizeRarity(card.current_rarity);
   const rarityInfo = RARITY_LABELS[rarity] || RARITY_LABELS.common;
-  const theme = normalizeTheme(card.short.theme);
-  const themeInfo = ARCHETYPE_META[theme] || ARCHETYPE_META.humor;
-  const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media');
-  const isSuspended = !isLost && card.short.status === 'suspended';
-  const isNoSignal = isLost || isSuspended;
-  const erasedDate = isLost ? formatErasedDate(card.short.erased_at) : '';
-  const mmDvLabel = `MM-DV #${resolveMmDvNumber(card.short.mm_dv_number, card.video_id)}`;
+  const filmStatus = String(card.short.film_status || '').toUpperCase();
+  const isArchived = Boolean(
+    card.is_lost_media || card.short.status === 'lost_media' || filmStatus === 'ARCHIVED',
+  );
+  const isSuspended = !isArchived && card.short.status === 'suspended';
+  const isNoSignal = isSuspended || (!card.video_id && isArchived);
+  const erasedDate = isArchived
+    ? formatErasedDate(card.short.last_showing_date || card.short.erased_at)
+    : '';
+
+  const genres = resolveFilmGenres({ genres: card.short.genres, theme: card.short.theme });
+  const visa = normalizeVisa(card.short.certification_fr);
+  const weekNum = card.short.week_number ?? null;
+  const runtimeLabel = card.short.runtime_minutes
+    ? formatFilmRuntime(card.short.runtime_minutes)
+    : formatDuration(card.short.duration_sec);
+  const rawCountry = Array.isArray(card.short.origin_country)
+    ? card.short.origin_country[0]
+    : card.short.origin_country;
+  const countryCode = String(rawCountry || 'FR').toUpperCase().slice(0, 2);
+  const langKey = String(card.short.original_language || 'fr').toLowerCase().slice(0, 2);
+  const langLabel = LANGUAGE_FR[langKey] || langKey;
+  const castList = Array.isArray(card.short.cast) ? card.short.cast.slice(0, 3) : [];
+  const stripMeta = [
+    rarityInfo.code,
+    weekNum ? `S${weekNum}` : genres[0]?.code || null,
+    visa?.label || null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   useEffect(() => {
     sound.crtPowerOn();
@@ -131,7 +153,6 @@ export function CamcorderPlayer({
       }, delayMs);
     };
 
-    // Lost Media & Suspended tapes NEVER load the YouTube IFrame API or any thumbnail (§19.3 / brief §2.4)
     if (isNoSignal) {
       setTrackingVisible(false);
       setUnavailable(false);
@@ -170,7 +191,6 @@ export function CamcorderPlayer({
           target.setVolume?.(100);
           target.playVideo();
 
-          // Fallback to muted ONLY if browser autoplay policy blocks unmuted playback
           window.clearTimeout(soundFallbackTimer);
           soundFallbackTimer = window.setTimeout(() => {
             if (cancelled || playerRef.current !== target) return;
@@ -207,7 +227,7 @@ export function CamcorderPlayer({
         videoId: card.video_id,
         playerVars: {
           autoplay: 1,
-          mute: 1, // Stay silent during TRACKING buffer; unmute in exact sync on reveal
+          mute: 1,
           controls: 0,
           playsinline: 1,
           rel: 0,
@@ -215,7 +235,7 @@ export function CamcorderPlayer({
           disablekb: 1,
           fs: 0,
           iv_load_policy: 3,
-          cc_load_policy: 0, // Subtitles OFF by default
+          cc_load_policy: 0,
           origin: window.location.origin,
         },
         events: {
@@ -307,16 +327,17 @@ export function CamcorderPlayer({
   };
 
   return (
-    <div className="cam-player" aria-label="Camcorder tape playback">
-      <div className="cam-frame">
-        <div className="cam-screen">
+    <div className="cam-player cam-player-horizontal" aria-label="Lecture bande-annonce">
+      {/* Horizontal cassette frame — ZERO controls or panels overlaid on the YouTube screen */}
+      <div className="cam-frame cam-frame-landscape">
+        <div className="cam-screen cam-screen-landscape cam-crt-on">
           {isNoSignal ? (
             <div className="cam-no-signal" role="status" aria-live="polite">
               <span className="cam-no-signal-play">▶ PLAY&nbsp;&nbsp;0:00</span>
               <div className="cam-no-signal-center">
                 <span className="cam-no-signal-title">NO SIGNAL</span>
-                {isLost && <span className="cam-no-signal-erased">ERASED</span>}
-                {isLost && erasedDate && <span className="cam-no-signal-date">{erasedDate}</span>}
+                {isArchived && <span className="cam-no-signal-erased">DERNIÈRE SÉANCE</span>}
+                {isArchived && erasedDate && <span className="cam-no-signal-date">{erasedDate}</span>}
               </div>
             </div>
           ) : (
@@ -335,136 +356,37 @@ export function CamcorderPlayer({
               )}
 
               {unavailable && !trackingVisible && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    background: 'rgba(10,12,16,0.72)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: 16,
-                    textAlign: 'center',
-                    gap: 6,
-                    zIndex: 5,
-                  }}
-                >
-                  <span style={{ fontFamily: 'var(--font-display)', fontSize: 11, letterSpacing: '0.12em' }}>
-                    SHORT · 9:16 PREVIEW
-                  </span>
-                  <span className="dim-text">Playback unavailable offline or for placeholder ID.</span>
+                <div className="cam-unavail">
+                  <span className="cam-unavail-title">BANDE-ANNONCE · 16:9</span>
+                  <span className="dim-text">Indisponible hors-ligne ou sans identifiant YouTube.</span>
                 </div>
               )}
-
-              <div className="cam-osd">
-                <button
-                  type="button"
-                  className="cam-sound-btn"
-                  data-tuto-target="cam-sound"
-                  onClick={toggleSound}
-                  aria-label={muted ? 'Unmute Short' : 'Mute Short'}
-                  aria-pressed={!muted}
-                >
-                  {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-                </button>
-              </div>
             </>
-          )}
-
-          {displayOpen && (
-            <div className="cam-display-panel" aria-live="polite">
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #2b4a26', paddingBottom: 4 }}>
-                <span>DISPLAY</span>
-                <span>{rarityInfo.name.toUpperCase()}</span>
-              </div>
-              {isLost ? (
-                <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>STATUS</span>
-                    <span>ERASED</span>
-                  </div>
-                  {erasedDate && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>DATE</span>
-                      <span>{erasedDate}</span>
-                    </div>
-                  )}
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>COPIES LEFT</span>
-                    <span>
-                      {card.short.copies_left !== null && card.short.copies_left !== undefined
-                        ? card.short.copies_left
-                        : '—'}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>ARCHETYPE</span>
-                    <span>{themeInfo.short}</span>
-                  </div>
-                  {card.owner_rank && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>PULL RANK</span>
-                      <span>#{card.owner_rank}</span>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>VIEWS</span>
-                    <span>{formatCount(card.short.view_count)}</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>LIKES</span>
-                    <span>{formatCount(card.short.like_count)}</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>LENGTH</span>
-                    <span>{formatDuration(card.short.duration_sec)}</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>CREATOR</span>
-                    <span>{card.short.channel_title}</span>
-                  </div>
-                  {card.owner_rank && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>PULL RANK</span>
-                      <span>#{card.owner_rank}</span>
-                    </div>
-                  )}
-                  <a
-                    href={`https://www.youtube.com/shorts/${card.video_id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      marginTop: 'auto',
-                      padding: '8px 10px',
-                      borderRadius: 6,
-                      border: '1px solid var(--lcd-green)',
-                      textAlign: 'center',
-                      fontSize: 18,
-                    }}
-                  >
-                    WATCH ON YOUTUBE &rsaquo;
-                  </a>
-                </>
-              )}
-            </div>
           )}
         </div>
 
-        <div className={`cam-strip${isLost ? ' erased' : ''}`}>
-          <span className={isLost ? 'cam-strip-mmdv' : 'cam-strip-title'}>
-            {isLost ? mmDvLabel : card.short.clean_title}
-          </span>
-          <span className="cam-strip-grade">
-            {rarityInfo.code} · {themeInfo.short}
-          </span>
+        {/* Archival paper strip strictly UNDER the screen */}
+        <div className="cam-strip">
+          <span className="cam-strip-title">{card.short.clean_title}</span>
+          <span className="cam-strip-grade">{stripMeta}</span>
         </div>
       </div>
 
-      <div className="cam-controls">
+      {/* Tactile controls strictly UNDER the screen: SON, DISPLAY, EJECT */}
+      <div className="cam-controls cam-controls-landscape">
+        {!isNoSignal && (
+          <button
+            type="button"
+            className="hw-btn secondary cam-btn-son"
+            data-tuto-target="cam-sound"
+            aria-label={muted ? 'Activer le son' : 'Couper le son'}
+            aria-pressed={!muted}
+            onClick={toggleSound}
+          >
+            {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            <span>{muted ? 'MUET' : 'SON'}</span>
+          </button>
+        )}
         <button
           type="button"
           className="hw-btn secondary"
@@ -488,6 +410,62 @@ export function CamcorderPlayer({
           EJECT
         </button>
       </div>
+
+      {/* Expandable DISPLAY film card strictly UNDER the controls (never over the video!) */}
+      {displayOpen && (
+        <div className="cam-display-drawer" aria-live="polite">
+          <div className="cam-display-head">
+            <span>FICHE FILM</span>
+            <span>{rarityInfo.name.toUpperCase()}</span>
+          </div>
+          {card.short.director && (
+            <div className="cam-display-row">
+              <span>RÉAL.</span>
+              <span>{card.short.director}</span>
+            </div>
+          )}
+          {castList.length > 0 && (
+            <div className="cam-display-row">
+              <span>AVEC</span>
+              <span>{castList.join(', ')}</span>
+            </div>
+          )}
+          <div className="cam-display-row">
+            <span>PAYS · GENRES</span>
+            <span>
+              {countryCode} · {genres.map((g) => g.name).join(' / ')}
+            </span>
+          </div>
+          <div className="cam-display-row">
+            <span>VO · DURÉE</span>
+            <span>
+              VO {langLabel} · {runtimeLabel}
+              {visa?.label ? ` · ${visa.label}` : ''}
+            </span>
+          </div>
+          {(card.short.release_copies || weekNum) && (
+            <div className="cam-display-row">
+              <span>EXPLOITATION</span>
+              <span>
+                {card.short.release_copies ? `${card.short.release_copies} COP.` : ''}
+                {card.short.release_copies && weekNum ? ' · ' : ''}
+                {weekNum ? `S${weekNum}` : ''}
+                {card.short.last_week_rank ? ` · #${card.short.last_week_rank}` : ''}
+              </span>
+            </div>
+          )}
+          {!isNoSignal && card.video_id && !card.video_id.startsWith('DM') && (
+            <a
+              href={`https://www.youtube.com/watch?v=${card.video_id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="cam-yt-link"
+            >
+              VOIR SUR YOUTUBE &rsaquo;
+            </a>
+          )}
+        </div>
+      )}
     </div>
   );
 }

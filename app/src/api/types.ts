@@ -166,6 +166,28 @@ export interface ShortMeta {
   thumbnail_url: string;
   proposed_by_username?: string | null;
   box_tracks?: ShortBoxTrack[];
+  // Fantasy Box-Office cinema fields (populated progressively as Lot 1/2 film pipeline ships)
+  poster_path?: string | null;
+  origin_country?: string[] | string | null;
+  original_language?: string | null;
+  certification_fr?: string | null;
+  genres?: Array<string | number> | null;
+  cast?: string[] | null;
+  director?: string | null;
+  runtime_minutes?: number | null;
+  release_year?: number | null;
+  release_copies?: number | null;
+  week_number?: number | null;
+  last_week_screenings?: number | null;
+  last_week_rank?: number | null;
+  film_status?: 'IN_THEATERS' | 'UPCOMING' | 'POSTPONED' | 'ARCHIVED' | string | null;
+  release_date?: string | null;
+  new_release_date?: string | null;
+  last_showing_date?: string | null;
+  career_best_rank?: number | null;
+  career_total_screenings?: number | null;
+  career_weeks?: number | null;
+  critic_score?: number | null;
 }
 
 export interface CaseSticker {
@@ -175,6 +197,8 @@ export interface CaseSticker {
   y: number;
   rot: number;
   scale: number;
+  name?: string | null;
+  param_value?: string | null;
 }
 
 export interface StickerDropItem {
@@ -215,6 +239,8 @@ export interface UserCard {
   copies_left?: number;
   erased_at?: string | null;
   recycle_value_shards: number;
+  owned_copies?: number | null;
+  best_owned_case?: string | null;
   short: ShortMeta;
   box_track?: BoxTrackPull | null;
   box_tracks?: UserCardBoxTrack[];

@@ -7,11 +7,12 @@ import type { BoxSetSummary, CollectionStats, UserCard } from '../api/types';
 import { CaddyHoverOverlay3D, CaddySpineRow, type HoveredSpineTarget } from '../components/CaddyShelf3D';
 import { Key, LcdPanel, SectionLabel } from '../components/ui';
 import { useApp } from '../context/AppContext';
+import { computePlayableCollectionLinks } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
 import { hasSeenPostTutoHint, markPostTutoHintSeen, POST_TUTO_HINT_COPY } from '../utils/postTutoHints';
 import s from './TapesCaddyPage.module.css';
 
-type Filter = 'all' | 'new' | 'dup' | 'lost' | 'num';
+type Filter = 'all' | 'dup' | 'lost' | 'num';
 type SortKey = 'RAREST' | 'NEWEST' | 'A-Z' | 'CHAOS';
 
 const SORTS: SortKey[] = ['RAREST', 'NEWEST', 'A-Z'];
@@ -21,9 +22,8 @@ const MAX_SPINES_PER_BAY = 30;
 
 const CHIPS: Array<{ key: Filter; label: string; dot: string }> = [
   { key: 'all', label: 'ALL', dot: 'transparent' },
-  { key: 'new', label: 'NEW', dot: 'var(--rec)' },
   { key: 'dup', label: 'DUPLICATES', dot: 'var(--yellow)' },
-  { key: 'lost', label: 'LOST MEDIA', dot: '#8a877f' },
+  { key: 'lost', label: 'ARCHIVÉS', dot: '#8a877f' },
   { key: 'num', label: 'NUMBERED', dot: 'var(--red-tab)' },
 ];
 
@@ -116,11 +116,37 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
     }
   }, [location.hash, status, prefs.reduced_motion]);
 
-  const dupVideoIds = useMemo(() => {
+  const ownedCountByVideoId = useMemo(() => {
     const counts = new Map<string, number>();
     cards.forEach((c) => counts.set(c.video_id, (counts.get(c.video_id) || 0) + 1));
-    return new Set(Array.from(counts.entries()).filter(([, n]) => n > 1).map(([k]) => k));
+    return counts;
   }, [cards]);
+
+  const dupVideoIds = useMemo(() => {
+    return new Set(Array.from(ownedCountByVideoId.entries()).filter(([, n]) => n > 1).map(([k]) => k));
+  }, [ownedCountByVideoId]);
+
+  const linksByCardId = useMemo(() => {
+    return computePlayableCollectionLinks(
+      cards.map((c) => ({
+        id: c.id,
+        title: c.short.clean_title,
+        director: c.short.director,
+        cast: c.short.cast,
+        filmStatus: c.short.film_status,
+        lost: c.is_lost_media || c.short.status === 'lost_media',
+      })),
+    );
+  }, [cards]);
+
+  const hoveredLinks = useMemo(() => {
+    if (!hoveredTarget) return [];
+    return linksByCardId.get(hoveredTarget.card.id) || [];
+  }, [hoveredTarget, linksByCardId]);
+
+  const linkedCardIds = useMemo(() => {
+    return new Set(hoveredLinks.map((l) => l.film_id));
+  }, [hoveredLinks]);
 
   useEffect(() => {
     if (!user?.tutorial_completed || dupVideoIds.size === 0) return;
@@ -134,13 +160,18 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
 
   const visible = useMemo(() => {
     const list = cards.filter((c) => {
-      if (filter === 'new' && c.watched_at) return false;
       if (filter === 'dup' && !dupVideoIds.has(c.video_id)) return false;
-      if (filter === 'lost' && !c.is_lost_media) return false;
+      if (
+        filter === 'lost' &&
+        !c.is_lost_media &&
+        String(c.short.film_status || '').toUpperCase() !== 'ARCHIVED'
+      ) {
+        return false;
+      }
       if (filter === 'num' && !c.serial_number) return false;
       if (needle) {
         const title = c.short.clean_title.toLowerCase();
-        const creator = (c.short.channel_title || '').toLowerCase().replace(/^@/, '');
+        const creator = (c.short.director || c.short.channel_title || '').toLowerCase().replace(/^@/, '');
         if (!title.includes(needle) && !creator.includes(needle)) return false;
       }
       return true;
@@ -388,6 +419,9 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
                       active3DCardId={active3DCardId}
                       hoveredBayCode={hoveredTarget?.bayCode ?? null}
                       hoveredIndex={hoveredTarget?.index ?? -1}
+                      ownedCountByVideoId={ownedCountByVideoId}
+                      linksByCardId={linksByCardId}
+                      linkedCardIds={linkedCardIds}
                       onHoverCard={handleHoverCard}
                       onSelectCard={(card) => {
                         sound.click(1.05);
@@ -416,6 +450,18 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
           {status === 'ready' && bays.length === 0 && <p className={s.empty}>NO TAPE ON THIS SHELF</p>}
         </div>
         </>
+      )}
+
+      {/* Fil rouge shared actor/director caption under Caddy on hover */}
+      {hoveredTarget && hoveredLinks.length > 0 && (
+        <div className="caddy-link-caption" role="status" aria-live="polite">
+          <span className="caddy-link-dot" aria-hidden="true" />
+          <span>
+            {hoveredLinks[0].who} ({hoveredLinks[0].kind}) :{' '}
+            <strong>{hoveredTarget.card.short.clean_title.toUpperCase()}</strong> ↔{' '}
+            <strong>{(hoveredLinks[0].film_title || '').toUpperCase()}</strong>
+          </span>
+        </div>
       )}
 
       {/* Single shared WebGL 3D hover peek across all compartments */}

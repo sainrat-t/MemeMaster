@@ -22,7 +22,15 @@ import {
   setTutorialStage,
 } from '../components/ui/onboarding/tutorialStage';
 import { useApp } from '../context/AppContext';
-import { HOLO_META, RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
+import { formatStickerRule, HOLO_META, RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
+import {
+  CASE_TIERS,
+  getCaseRevealRuleText,
+  getCaseTier,
+  STICKER_FAMILIES,
+  type StickerFamilyMeta,
+} from '../poc/cinemaMeta.js';
+type StickerFamilyId = StickerFamilyMeta['id'];
 import { resolvePackSkin } from '../poc/boosterSkin.js';
 import { sound } from '../poc/sound.js';
 import { trackEvent } from '../utils/analytics';
@@ -95,7 +103,16 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const [recycledIds, setRecycledIds] = useState<Set<string>>(new Set());
   const [recycling, setRecycling] = useState(false);
   const [harvestBurst, setHarvestBurst] = useState<{ id: number; amount: number; color: string } | null>(null);
-  const [revealPop, setRevealPop] = useState<{ id: number; text: string; color: string } | null>(null);
+  const [revealPop, setRevealPop] = useState<{
+    id: number;
+    text: string;
+    color: string;
+    dupCount?: number;
+    subLine?: string;
+    family?: StickerFamilyId | null;
+    ruleText?: string;
+    condLine?: string;
+  } | null>(null);
   const [revealStage, setRevealStage] = useState<RevealStageState | null>(null);
   const [revealing, setRevealing] = useState(false);
   const [guidedStop, setGuidedStop] = useState<GuidedStopId | null>(null);
@@ -149,14 +166,36 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     }
   }, [boosterType, screen, themeCount]);
 
-  const flashRevealPop = useCallback((text: string, color: string) => {
-    window.clearTimeout(revealPopTimerRef.current);
-    setRevealPop({
-      id: Date.now() + Math.random(),
-      text,
-      color,
-    });
-  }, []);
+  const flashRevealPop = useCallback(
+    (
+      text: string,
+      color: string,
+      extra?: {
+        dupCount?: number;
+        subLine?: string;
+        family?: StickerFamilyId | null;
+        ruleText?: string;
+        condLine?: string;
+      },
+      delayMs = 0,
+    ) => {
+      window.clearTimeout(revealPopTimerRef.current);
+      const show = () => {
+        setRevealPop({
+          id: Date.now() + Math.random(),
+          text,
+          color,
+          ...extra,
+        });
+      };
+      if (delayMs > 0) {
+        revealPopTimerRef.current = window.setTimeout(show, delayMs);
+      } else {
+        show();
+      }
+    },
+    [],
+  );
 
   const runThreeStageReveal = useCallback(
     async (card: UserCard, useGuided = false, opts?: { startAtCase?: boolean }) => {
@@ -229,7 +268,12 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             if (revealSeqRef.current !== seq) return;
             sound.cassetteReveal(info.rank);
             const star = info.rank >= 4;
-            flashRevealPop(`${star ? '★ ' : ''}CASSETTE · ${info.name}${star ? ' ★' : ''}`, info.glowHex);
+            const dupCount = Number(card.owned_copies ?? 1);
+            flashRevealPop(
+              `${star ? '★ ' : ''}CASSETTE · ${info.name}${star ? ' ★' : ''}`,
+              info.glowHex,
+              { dupCount: dupCount >= 2 ? dupCount : undefined },
+            );
           },
           onCaseApproach: (info) => {
             if (revealSeqRef.current !== seq) return;
@@ -251,7 +295,19 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             if (revealSeqRef.current !== seq) return;
             sound.caseClose(info.rank, info.holo);
             const star = info.rank >= 4;
-            flashRevealPop(`${star ? '★ ' : ''}CASE · ${info.caseLabel}${star ? ' ★' : ''}`, info.glowHex);
+            const dupCount = Number(card.owned_copies ?? 1);
+            const newTierNum = getCaseTier(card.holo_variant);
+            const prevTierNum = card.best_owned_case ? getCaseTier(card.best_owned_case) : null;
+            const prevTierInfo = prevTierNum != null ? CASE_TIERS[prevTierNum] : null;
+            const isUpgrade = Boolean(dupCount >= 2 && prevTierNum != null && newTierNum > prevTierNum);
+            const subLine = isUpgrade && prevTierInfo
+              ? `TA COPIE : ${prevTierInfo.label}`
+              : getCaseRevealRuleText(card.holo_variant) || undefined;
+            flashRevealPop(
+              `${star || isUpgrade ? '★ ' : ''}CASE · ${info.caseLabel}${star || isUpgrade ? ' ★' : ''}`,
+              info.glowHex,
+              { subLine },
+            );
           },
           onStickerStage: ({ count }) => {
             if (revealSeqRef.current !== seq) return;
@@ -276,9 +332,28 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             if (st.isSerial) {
               flashRevealPop(`★ LIMITED · ${st.name} ★`, st.glowHex);
             } else {
+              const def = (STICKER_CATALOG as Record<string, { family?: StickerFamilyId; name?: string }>)[st.id];
+              const fam = def?.family ?? null;
+              const paramName =
+                (st as { paramName?: string | null }).paramName ??
+                (card.stickers || []).find((s) => s.id === st.id)?.name ??
+                null;
+              const ruleText = formatStickerRule(st.id, paramName);
+              const famLabel = fam ? STICKER_FAMILIES[fam]?.name : null;
+              const condLine = famLabel ? `${famLabel} · ${card.short.clean_title}` : undefined;
               const prefix = st.rank >= 4 ? '★ ' : '+ ';
               const suffix = st.rank >= 4 ? ' ★' : '';
-              flashRevealPop(`${prefix}STICKER · ${st.name.toUpperCase()}${suffix}`, st.glowHex);
+              const revealDelay = prefs.reduced_motion || prefs.fast_mode ? 0 : 600;
+              flashRevealPop(
+                `${prefix}${st.name.toUpperCase()}${suffix}`,
+                st.glowHex,
+                {
+                  family: fam,
+                  ruleText: ruleText || undefined,
+                  condLine,
+                },
+                revealDelay,
+              );
             }
             setRevealStage((prev) =>
               prev
@@ -1093,10 +1168,31 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             {revealPop ? (
               <div
                 key={revealPop.id}
-                className="stage-callout-pill"
+                className={`stage-callout-pill${revealPop.ruleText || revealPop.subLine ? ' is-rich' : ''}`}
                 style={{ '--harvest-color': revealPop.color } as React.CSSProperties}
               >
-                {revealPop.text}
+                <div className="stage-callout-head">
+                  {revealPop.family && STICKER_FAMILIES[revealPop.family] && (
+                    <span
+                      className="stage-callout-fam-icon"
+                      aria-hidden="true"
+                      dangerouslySetInnerHTML={{ __html: STICKER_FAMILIES[revealPop.family].iconSvg }}
+                    />
+                  )}
+                  <span className="stage-callout-title">{revealPop.text}</span>
+                  {revealPop.dupCount != null && revealPop.dupCount >= 2 && (
+                    <span className="stage-callout-dup">×{revealPop.dupCount}</span>
+                  )}
+                </div>
+                {revealPop.subLine && (
+                  <div className="stage-callout-sub">{revealPop.subLine}</div>
+                )}
+                {revealPop.ruleText && (
+                  <div className="stage-callout-rule">{revealPop.ruleText}</div>
+                )}
+                {revealPop.condLine && (
+                  <div className="stage-callout-cond">{revealPop.condLine}</div>
+                )}
               </div>
             ) : (
               <span className="stage-footer-hint">{stageHintText}</span>
@@ -1160,7 +1256,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
               onClick={handleExtractOrPlay}
             >
               <Play size={11} />
-              {inspectStage === 'out_of_case' ? 'PLAY SHORT' : 'OPEN CASE'}
+              {inspectStage === 'out_of_case' ? 'BANDE-ANNONCE' : 'OPEN CASE'}
             </button>
           </div>
         ) : (
@@ -1207,7 +1303,6 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
               const isSel = idx === selectedIdx;
               const isNextUp = idx === nextUnrevealed;
               const isRec = recycledIds.has(card.id);
-              const isWat = watchedIds.has(card.id);
 
               if (!isRev) {
                 return (
@@ -1234,6 +1329,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
               const rMeta = (RARITIES as Record<string, { shellCss: string; code: string }>)[norm] || RARITIES.common;
               const hInfo = HOLO_LABELS[card.holo_variant] || HOLO_LABELS.none;
               const hideCaseSwatch = isSel && Boolean(revealStage && !revealStage.caseRevealed);
+              const ownedCopies = Number(card.owned_copies ?? 1);
 
               return (
                 <button
@@ -1242,7 +1338,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                   role="option"
                   aria-selected={isSel}
                   aria-pressed={isSel}
-                  aria-label={`Tape ${idx + 1}: ${card.short.clean_title}, ${norm}`}
+                  aria-label={`Cassette ${idx + 1}: ${card.short.clean_title}, ${norm}${ownedCopies >= 2 ? `, ×${ownedCopies}` : ''}`}
                   data-tuto-target={`tape-slot-${idx}`}
                   className={`poc-mini-tape${isRec ? ' recycled' : ''}`}
                   onClick={() => selectTape(idx)}
@@ -1258,12 +1354,14 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                   >
                     <span className="poc-mini-label">{card.short.clean_title}</span>
                     <span className="poc-mini-win" />
-                    {isWat && !isRec && (
-                      <span className="poc-mini-seen" aria-label="Watched">✓</span>
+                    {ownedCopies >= 2 && !isRec && (
+                      <span className="poc-mini-dup" aria-label={`${ownedCopies} exemplaires`}>
+                        ×{ownedCopies}
+                      </span>
                     )}
-                    <span className={`poc-mini-tab${isWat ? ' watched' : ''}`} />
+                    <span className="poc-mini-tab" />
                   </span>
-                  <span className={`poc-mini-tag${isWat ? ' watched' : ' new'}`}>
+                  <span className="poc-mini-tag">
                     {isRec ? 'SOLD' : rMeta.code}
                   </span>
                 </button>
@@ -1302,13 +1400,11 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                   }}
                 >
                   <span className="dim-text" style={{ fontSize: 12 }}>
-                    {(activeCard.stickers || []).some((st) => st.id === 'first_tape')
-                      ? 'This First Tape sticker will be lost for good.'
-                      : (activeCard.stickers || []).some((st) => st.id === 'day_one')
-                        ? 'This Day One sticker will be lost for good.'
-                        : (activeCard.stickers || []).length > 0
-                          ? 'Its stickers will be lost.'
-                          : 'Keep to swap, or recycle selected tape'}
+                    {Number(activeCard.owned_copies ?? 1) >= 2
+                      ? `Tu en as ${activeCard.owned_copies} : garde-la pour l'échange, ou recycle-la.`
+                      : (activeCard.stickers || []).length > 0
+                        ? 'Ses stickers seront perdus au recyclage.'
+                        : 'Garde-la pour ton affiche, ou recycle-la.'}
                   </span>
                   <button
                     type="button"
