@@ -1,6 +1,6 @@
 # Documentation fonctionnelle — EPICs du pivot **filmarena**
 
-> **Statut :** Mis à jour le **4 décembre 2026** pour intégrer la **Phase manuelle des playtests** (`M§2.5`) et le **lexique officiel en français** (`M§1.1`). Prêt pour relecture par Thibaut avant `GO`.
+> **Statut :** Mis à jour le **6 décembre 2026** (Phase manuelle `M§2.5`, lexique `M§1.1`, wireframes v3 + brief **v0 prête pour la DA village B3** + [`PLAN_FRONT.md`](../../design/pivot-boxoffice/PLAN_FRONT.md)). Prêt pour relecture par Thibaut avant `GO`.
 > **Sources de vérité :**
 > - Game Design, lexique & barèmes : [`docs/MANIFESTE_GAME_DESIGN.md`](../MANIFESTE_GAME_DESIGN.md) (`M§`, mis à jour le 04/12/2026)
 > - Cahier des charges V1 : [`docs/SPEC_V1.md`](../SPEC_V1.md) (`SPEC §`)
@@ -34,7 +34,7 @@ Ce découpage permet d'attribuer chaque User Story / livrable au bon agent sans 
 | **EPIC-03** | Packs, algorithme de tirage serveur (40–60 & 200 films) & Reveal Impact | Lot 2 (moteur + UI) | ⏳ **À faire** (Sprint 1) | Thibaut · Claude Code · Antigravity | EPIC-01 (Ph.1), EPIC-02 | [EPIC-03](./EPIC-03-boosters-tirage-reveal.md) |
 | **EPIC-04** | Mon Top 5, verrouillage mardi 17h00 & moteur de score (`entrees` & `seances`) | Lot 3 (cœur de jeu) | ⏳ **À faire** (Sprint 2) | Antigravity · Claude Code | EPIC-01 (Ph.1), EPIC-02, EPIC-03 | [EPIC-04](./EPIC-04-affiche-lock-score-balatro.md) |
 | **EPIC-05** | Tape Report (publication manuelle validée, puis auto 15h00) & restitution juicy | Lot 3 (restitution) | ⏳ **À faire** (socle Sprint 2 · anim définitive Sprint 3) | Thibaut · Claude Code · Antigravity | EPIC-04 | [EPIC-05](./EPIC-05-tape-report-hebdomadaire.md) |
-| **EPIC-06** | Refonte Front : shell 5 onglets, maquettes & intégration écrans | Lot F | 🔴 **Bloqué validation wireframes v2 + `PLAN_FRONT.md`** (ne bloque pas le 1er playtest) | Thibaut · Claude Code · Antigravity | EPIC-00, EPIC-02 | [EPIC-06](./EPIC-06-nouveau-front-shell-ux.md) |
+| **EPIC-06** | Refonte Front : shell v0 (5 onglets), prête pour la DA « village » (B3) | Lot F + Brief B3 | ⏳ **Prêt pour Sprint 3** (wireframes v3 + `PLAN_FRONT.md` validés le 06/12) | Thibaut · Claude Code · Antigravity | EPIC-00, EPIC-02 | [EPIC-06](./EPIC-06-nouveau-front-shell-ux.md) |
 | **EPIC-07** | Social (**Cinéma**) : Box-Office Hebdo, Hall of Fame & Ciné-Clubs | Lots 4 & 5 | ⏳ **À faire** (Sprint 4 · format Ciné-Club à trancher) | Thibaut · Claude Code · Antigravity | EPIC-04, EPIC-05, EPIC-06 | [EPIC-07](./EPIC-07-social-classements-cineclubs.md) |
 | **EPIC-08** | Échanges 1v1 sur exemplaire, économie Bobines, craft & recyclage | Lot 6 | ⏳ **À faire** (Sprint 4) | Claude Code · Antigravity | EPIC-02, EPIC-04, EPIC-05 | [EPIC-08](./EPIC-08-echanges-economie-craft-recyclage.md) |
 | **EPIC-09** | Onboarding, quêtes, vitrine, partage, parrainage & instrumentation playtests | Lot 7 + SPEC §5.5/§5.7 | ⏳ **Instrumentation Sprint 2** · Reste Sprint 5 | Claude Code · Antigravity | EPIC-01 à EPIC-08 | [EPIC-09](./EPIC-09-onboarding-quetes-vitrine-playtests.md) |
@@ -43,7 +43,7 @@ Ce découpage permet d'attribuer chaque User Story / livrable au bon agent sans 
 
 ## 3. Synthèse des décisions à arbitrer
 
-> **Déjà tranchés les 03–04/12 :** langue de l'app = **français** (sauf termes anglais du `M§1.1`), nom temporaire **filmarena**, **Mon Top 5**, étiquette orange avant-sortie permanente (sans `REPORTÉ`), et **Phase manuelle des playtests** (`M§2.5`).
+> **Déjà tranchés les 03–06/12 :** langue de l'app = **français** (`M§1.1`), nom temporaire **filmarena**, **Mon Top 5** en 5 salles `1..5`, étiquette orange avant-sortie permanente (sans `REPORTÉ`), **Phase manuelle des playtests** (`M§2.5`), **wireframes v3 « petit cinéma »**, **DA B3 « Le village pour de vrai »** et **`PLAN_FRONT.md`** (`shard_ledger` OK, `Segment` & `CompteurScore` OK, `avatar_json` plus tard, pas de migration `antigravity.css` en v0).
 
 ### 🔴 Bloquant dès maintenant (pour lancer le 1er playtest)
 
@@ -57,8 +57,7 @@ Ce découpage permet d'attribuer chaque User Story / livrable au bon agent sans 
 
 | Sujet | Horizon | Porteur | EPIC |
 |---|---|---|---|
-| **Verdict sur les wireframes v2** (`design/app-boxoffice/`), noms définitifs des 5 onglets (`ACCUEIL · TOP 5 · VIDÉOTHÈQUE · CINÉMA · MOI`) & emplacement d'*Échange* | Avant Sprint 3 | **Thibaut** | [EPIC-06](./EPIC-06-nouveau-front-shell-ux.md) |
-| **Validation de `PLAN_FRONT.md`** & maquettes haute fidélité (dont Tape Report juicy) | Avant Sprint 3 | **Thibaut** + **Claude Code** | [EPIC-05](./EPIC-05-tape-report-hebdomadaire.md), [EPIC-06](./EPIC-06-nouveau-front-shell-ux.md) |
+| **Maquettes haute fidélité** (dont Tape Report juicy) | Avant Sprint 3 | **Claude Code** → **Thibaut** | [EPIC-05](./EPIC-05-tape-report-hebdomadaire.md), [EPIC-06](./EPIC-06-nouveau-front-shell-ux.md) |
 | **Seuils Walkout valeur de jeu**, confirmation **montée de rareté / `UPGRADED`**, moment d'injection nouveautés (mardi 17h01 vs mercredi 15h00) | Avant Sprints 2–3 | **Thibaut** + **Claude Code** | [EPIC-03](./EPIC-03-boosters-tirage-reveal.md), [EPIC-05](./EPIC-05-tape-report-hebdomadaire.md) |
 | **Format des Ciné-Clubs** (duels 1v1 vs cumul 6/8) & définition de **Plus Gros Braquage** | Avant Sprint 4 | **Thibaut** + **Claude Code** | [EPIC-07](./EPIC-07-social-classements-cineclubs.md) |
 | **Recalibrage `econModel.js`** (recyclage ~40 % vs 51 %, bonus 1re BA) | Avant Sprint 4 | **Claude Code** → **Thibaut** | [EPIC-08](./EPIC-08-echanges-economie-craft-recyclage.md) |
@@ -92,7 +91,7 @@ Objectif : **jouer une vraie première semaine complète dès la fin du Sprint 2
 
 | Sprint | Objectif | Contenu & EPICs | Agents |
 |---|---|---|---|
-| **Sprint 0** *(2–3 j)* | **Clôture hygiène & préparation** | • Solder [EPIC-00](./EPIC-00-sauvegarde-archivage-hygiene.md) (retrait *fil rouge*, commit propre)<br>• Livrer `PLAN_FRONT.md` ([EPIC-06](./EPIC-06-nouveau-front-shell-ux.md) `E6-S2`)<br>• Fournir la **clé TMDB** + trancher les cas limites du pool 40–60 films | **Antigravity** (EPIC-00, `PLAN_FRONT.md`) · **Thibaut** (clé TMDB, arbitrages) · **Claude Code** (cas limites pool 40–60) |
+| **Sprint 0** *(2–3 j)* | **Clôture hygiène & déblocage** | • Solder [EPIC-00](./EPIC-00-sauvegarde-archivage-hygiene.md) (retrait *fil rouge*, commit propre)<br>• Fournir la **clé TMDB** + trancher les cas limites du pool 40–60 films (`PLAN_FRONT.md` ✅ validé) | **Antigravity** (EPIC-00) · **Thibaut** (clé TMDB, arbitrages) · **Claude Code** (cas limites pool 40–60) |
 | **Sprint 1** *(~1 sem.)* | **Pool manuel + Packs & Reveal** | • **[EPIC-01 Phase 1](./EPIC-01-pool-films-pipeline-donnees.md)** : schéma unifié, import TMDB (traits figés auto), back-office/CSV de saisie (40–60 films, rareté, salles S1, Score Critique, mercredi entrées/rang/salles, journal d'audit)<br>• **[EPIC-02](./EPIC-02-cartes-3d-cases-stickers.md)** (`E2-S5`/`S6`) : DB `case_tiers`/`case_finishes`, params stickers, règles dynamiques `entrees`/`seances`<br>• **[EPIC-03](./EPIC-03-boosters-tirage-reveal.md)** : tirage 8 étapes validé sur 40–60 films (10k sims), cadence 12h, Reveal **Impact** | **Antigravity** (dev) · **Thibaut** (1er import de 40–60 films en fin de sprint) |
 | **Sprint 2** *(~1 sem.)* | **Boucle hebdo jouable (Mon Top 5, Verrouillage, Score, Tape Report playtest)** | • **[EPIC-04](./EPIC-04-affiche-lock-score-balatro.md)** : double Top 5, combos en direct sans aide, verrouillage mardi 17h00 + gel + reconduction, étanchéité, moteur de score (`entrees` + `seances`, tests `model.mjs`), UI fonctionnelle `/lab`<br>• **[EPIC-05](./EPIC-05-tape-report-hebdomadaire.md)** (`E5-S1` à `S4`) : publication manuelle validée par Thibaut (15h00 visé), montées sur rang saisi, archivages, recalcul post-correction + notif, récap détaillé playtest<br>• **[EPIC-09](./EPIC-09-onboarding-quetes-vitrine-playtests.md)** (`E9-S1`) : 100 % `game_configs` + dashboard métriques `M§20`, **temps de saisie Thibaut** et **corrections post-publication** | **Antigravity** (dev) · **Claude Code** (en parallèle : maquettes HF shell & Tape Report juicy) |
 | **🎬 JALON — PLAYTEST #1** *(semaine réelle)* | **Première vraie semaine cinéma** | **Thibaut alimente le pool (40–60 films), les joueurs ouvrent des packs, composent Mon prochain Top 5 avant mardi 17h00, Thibaut saisit le box-office mercredi et publie le Tape Report.** On mesure le fun `Jetons × Multi`, les paliers d'entrées et le temps de saisie hebdo. | **Thibaut** + playtesteurs · **Claude Code** (ajustement barèmes dans `game_configs`) |

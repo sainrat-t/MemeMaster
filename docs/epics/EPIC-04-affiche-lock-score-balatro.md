@@ -31,9 +31,10 @@ Offrir la boucle stratégique centrale façon *Balatro* : chaque semaine, le jou
 
 ## 3. Règles métier & expérience
 
-- **Deux Top 5 à ne jamais confondre (M§0.3 #2, M§1.1, M§8)** :
+- **Deux Top 5 à ne jamais confondre (M§0.3 #2, M§1.1, M§8) — en 5 salles fixes numérotées `1..5` (brief B3 règle 5)** :
+  - **Mon Top 5** est composé de **5 places fixes numérotées de 1 à 5 (`salle = 1…5`)**, chacune portant une cassette ou restant vide (jamais une liste triée/compressée). La salle 3 reste la salle 3 d'une semaine à l'autre pour permettre de lui attacher un `decor` dans la DA village (M§22.3).
   - **Mon Top 5 en salle** : verrouillé au dernier mardi 17h00, reste en jeu **8 jours** jusqu'au Tape Report du mercredi suivant. Entre le verrouillage et le Tape Report, **aucun chiffre de la semaine ni projection** n'est exposé.
-  - **Mon prochain Top 5** : modifiable jusqu'au prochain mardi 17h00. Montre uniquement les 5 emplacements, le multi connu et les **combos déjà remplis** (jamais les combos partiels).
+  - **Mon prochain Top 5** : modifiable jusqu'au prochain mardi 17h00. Montre uniquement les 5 salles, le multi connu et les **combos déjà remplis** (jamais les combos partiels).
 - **Combos (M§9.3)** :
   - 4 familles, 10 combos : **Origine** (*Exception Culturelle* 5/5 FR +1,0 ; *Tour du Monde* 5 pays +0,8 ; *Nuit US* 5/5 US +0,3), **Programme** (*Quinte de genre* 5 même genre +1,0 ; *Circuit Indé* 5 <300 copies +0,6 ; *Trio de genre* 3 même genre +0,3 ; *Marathon* ≥660 min +0,3), **Calendrier** (*Les Increvables* ≥3 films S4+ +0,5), **Lien** (*Cycle Acteur* 2 films +0,6 / 3 films +1,0 ; *Double Réal* 2 films +0,6).
   - **1 seul combo max par famille** (le meilleur) ; **2 surcharges max par combo**. `carte_blanche` compte comme surcharge sur chaque combo.
@@ -60,7 +61,7 @@ Offrir la boucle stratégique centrale façon *Balatro* : chaque semaine, le jou
 
 | ID | Story / Livrable | Agent | Statut | Critères d'acceptation |
 |---|---|---|---|---|
-| **E4-S1** | Modèle DB `lineups` (Top 5 par joueur/semaine, statut `draft` / `locked` / `scored`, `is_auto_renewed`), `lineup_slots` avec **instantané JSON immuable au verrouillage** (traits figés, boîtier + palier, stickers bonus + paramètres) et table `lineup_scores` (détail ligne par ligne, mesure utilisée `entrees`/`seances`, version `game_configs`) | **Antigravity** | ⏳ **À faire (Sprint 2)** | Un joueur dispose toujours de *Mon prochain Top 5* et (s'il a verrouillé) de *Mon Top 5 en salle* ; l'historique est rejouable sans relire l'état mutable de la cassette. |
+| **E4-S1** | Modèle DB `lineups` (Top 5 par joueur/semaine, statut `draft` / `locked` / `scored`, `is_auto_renewed`), `lineup_slots` avec **numéro de salle fixe `room_number` (`1..5`, `UniqueConstraint(lineup_id, room_number)`)** et **instantané JSON immuable au verrouillage** (traits figés, boîtier + palier, stickers bonus + paramètres), et table `lineup_scores` (détail ligne par ligne, mesure utilisée `entrees`/`seances`, version `game_configs`) | **Antigravity** | ⏳ **À faire (Sprint 2)** | Un joueur dispose toujours de *Mon prochain Top 5* et (s'il a verrouillé) de *Mon Top 5 en salle*, en 5 salles fixes `1..5` ; l'historique est rejouable sans relire l'état mutable de la cassette. |
 | **E4-S2** | API de composition & prévisualisation du multi (`GET/PUT /api/lineup/draft`) | **Antigravity** | ⏳ **À faire (Sprint 2)** | Refuse les doublons de films et les films `ARCHIVED` ; calcule uniquement les combos remplis et le multi statique ; n'expose **aucune** route d'aide au choix / suggestion. |
 | **E4-S3** | Job atomique de **Verrouillage mardi 17h00** (`Europe/Paris`) + levée du brouillard **17h01** | **Antigravity** | ⏳ **À faire (Sprint 2)** | Transaction atomique à 17h00 : verrouillage, instantané des slots, gel des 5 exemplaires, reconduction des joueurs sans nouveau Top 5 ; après 17h01, `% d'alignement` et Top 5 des amis/adversaires visibles ; zéro fuite avant validation du Tape Report. |
 | **E4-S4** | **Moteur de score pur & déterministe** (`scoring_engine.py`) : support complet des **2 mesures** (`entrees` & `seances`) via `game_configs`, paliers Top 20, 10 combos (cap 2 surcharges), 21 stickers bonus (dont `prime_time` / `prolongation` selon mesure & `llama`), détail ligne par ligne, versionnage du barème | **Antigravity** | ⏳ **À faire (Sprint 2)** | **Tests couvrant obligatoirement les deux mesures (`entrees` et `seances`)**, les 10 combos, les 21 stickers, l'exemple du manifeste (+1,4 multi) et la concordance exacte avec `scoreBalatro` de `model.mjs`. |
@@ -76,7 +77,7 @@ Offrir la boucle stratégique centrale façon *Balatro* : chaque semaine, le jou
   - Barème complet des **9 paliers d'entrées** (`M§2.5`) **et** des **9 paliers de séances** (`M§9.1`), + **paliers Top 20** (`+200 / +150 / +100 / +50 / +0`).
   - Table des **10 combos** (conditions, valeurs `+multi`, plafond `2` surcharges).
   - Paramètres des **21 stickers bonus** pour chaque mesure (`prime_time`: `800 entrées/salle` vs `4,5 séances/salle/j` ; `prolongation` ; score critique `75`/`50` ; `echo 20 %` ; `increvable` S3-S4 / S5+).
-  - Heure de verrouillage (`tuesday 17:00 Europe/Paris`) et `config_version` incrémenté à chaque changement.
+  - Heure de verrouillage (`tuesday 17:00 Europe/Paris`), seuils `momentDuJour()` (`jour` < 17h, `soir` 17h–22h, `nuit` ≥ 22h — brief B3 règle 7) et `config_version` incrémenté à chaque changement.
 - **Étanchéité** : les endpoints joueurs filtrent strictement toute donnée hebdo en cours (`entrees`, `seances`, `rank`, `partial_score`) tant que le Tape Report de la semaine n'est pas publié (`published_at IS NOT NULL`).
 
 ---

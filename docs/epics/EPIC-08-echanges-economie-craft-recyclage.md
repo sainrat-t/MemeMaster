@@ -61,6 +61,7 @@ Adapter les **échanges**, le **craft** et le **recyclage** au fait que **chaque
 
 - **Dans `game_configs` (sans livrer de code)** :
   - Barème de recyclage par rareté (`5 → 1 250` Bobines), multiplicateur de coût de craft (`20×`), limites quotidiennes (`5` échanges, `1` craft), bonus d'échange (`50` Bobines + `1` fragment, `5` fragments = `1` pack).
+- **Traçabilité des mouvements de Bobines (brief B3 règle 9 — ✅ validé 06/12)** : ajout de la table `shard_ledger` (`user_id`, `delta`, `balance_after`, `motif` : `pack` / `recyclage` / `echange` / `quete` / `craft`, extensible à `cosmetique` après la v0).
 - **Transactions atomiques** : verrou SQL sur les cassettes impliquées dans un échange ou recyclage afin d'éviter toute race condition avec le job de verrouillage du mardi 17h00.
 
 ---
