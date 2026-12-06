@@ -11,6 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user, get_current_user_optional, require_non_guest
 from app.core.constants import AUTHORIZED_TAGS, RARITY_ORDER, ShortStatus, TradeStatus
 from app.core.game_config import get_all_game_configs
+from app.services.case_service import (
+    compute_effective_case_distribution,
+    load_case_finishes,
+    load_case_tiers,
+)
 from app.db.session import get_db
 from app.models.catalog import ShortCatalog, SpecialEdition
 from app.models.config import ThemeDefinition
@@ -47,6 +52,9 @@ ALLOWED_HUB_EMOTES = {"👋", "🔥", "📼", "🤝", "✨", "👀"}
 async def get_public_config(db: AsyncSession = Depends(get_db)) -> dict:
     configs = await get_all_game_configs(db)
     themes = (await db.execute(select(ThemeDefinition).where(ThemeDefinition.is_active.is_(True)))).scalars().all()
+    tiers = await load_case_tiers(db)
+    finishes = await load_case_finishes(db)
+    eff = dict((spec.code, round(prob, 6)) for spec, prob in compute_effective_case_distribution(tiers, finishes))
     return {
         "themes": [
             {
@@ -59,6 +67,33 @@ async def get_public_config(db: AsyncSession = Depends(get_db)) -> dict:
         ],
         "tags": list(AUTHORIZED_TAGS),
         "rarities": [r.value for r in RARITY_ORDER],
+        "weekly_metric": configs.get("weekly_metric", {}),
+        "pool_rules": configs.get("pool_rules", {}),
+        "walkout_thresholds": configs.get("walkout_thresholds", {}),
+        "case_tiers": [
+            {
+                "tier": t.tier,
+                "code": t.code,
+                "display_name": t.display_name,
+                "multi_add": t.multi_add,
+                "multi_times": t.multi_times,
+                "recycle_multiplier": t.recycle_multiplier,
+                "drop_budget": t.drop_budget,
+            }
+            for _, t in sorted(tiers.items())
+        ],
+        "case_finishes": [
+            {
+                "code": f.code,
+                "tier": f.tier,
+                "display_name": f.display_name,
+                "visual_code": f.visual_code,
+                "effective_drop_rate": eff.get(f.code, 0.0),
+                "is_active": f.is_active,
+            }
+            for f in finishes
+            if f.is_active
+        ],
         "booster_probabilities": configs.get("booster_probabilities", {}),
         "holo_probabilities": configs.get("holo_probabilities", {}),
         "pity_thresholds": configs.get("pity_thresholds", {}),

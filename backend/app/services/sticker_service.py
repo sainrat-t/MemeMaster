@@ -22,7 +22,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import (
+    DEFAULT_STICKER_EFFECT_PARAMS,
     DEFAULT_STICKERS,
+    DROPPABLE_FILM_STATUSES,
+    RARITY_RANK,
     STICKER_MAX_PER_CARD,
     STICKER_METADATA_BY_CODE,
     STICKER_PARAM_SAMPLE_NAMES,
@@ -30,7 +33,9 @@ from app.core.constants import (
     StickerPoolType,
 )
 from app.models.catalog import StickerDefinition
+from app.models.film import Film, FilmWeeklyStat
 from app.schemas import StickerDefinitionOut
+from app.services.case_service import format_sticker_rule_line
 
 
 @dataclass(frozen=True)
@@ -122,6 +127,99 @@ def is_sticker_eligible_at(spec: StickerSpec, now: datetime) -> bool:
     return False
 
 
+async def load_parametric_sticker_pools(
+    session: AsyncSession,
+) -> tuple[list[str], list[str], str]:
+    """Load actor & director pools for `marquee_cameo` & `cyanotype_auteur` (E3-S1 validated 06/12).
+
+    Priority:
+      1. Latest published Top 20 (`FilmWeeklyStat.is_published == True`, `rank <= 20`).
+      2. Fallback before 1st Top 20 entered: active pool (`UPCOMING` / `IN_THEATERS`) sorted by highest rarity first.
+      3. Last-resort fallback (empty `films` table / legacy Shorts tests): `STICKER_PARAM_SAMPLE_NAMES`.
+    Returns `(actors, directors, source_label)`.
+    """
+    latest_wk = (
+        await session.execute(
+            select(FilmWeeklyStat.week_key)
+            .where(
+                FilmWeeklyStat.is_published.is_(True),
+                FilmWeeklyStat.rank.is_not(None),
+                FilmWeeklyStat.rank <= 20,
+            )
+            .order_by(FilmWeeklyStat.week_start_date.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+    actors: list[str] = []
+    directors: list[str] = []
+
+    if latest_wk is not None:
+        top20_films = (
+            await session.execute(
+                select(Film)
+                .join(FilmWeeklyStat, FilmWeeklyStat.film_id == Film.id)
+                .where(
+                    FilmWeeklyStat.week_key == latest_wk,
+                    FilmWeeklyStat.is_published.is_(True),
+                    FilmWeeklyStat.rank.is_not(None),
+                    FilmWeeklyStat.rank <= 20,
+                )
+                .order_by(FilmWeeklyStat.rank.asc())
+            )
+        ).scalars().all()
+        for f in top20_films:
+            for a in f.cast_json or []:
+                s = str(a).strip()
+                if s and s not in actors:
+                    actors.append(s)
+            for d in f.directors_json or []:
+                s = str(d).strip()
+                if s and s not in directors:
+                    directors.append(s)
+        if actors or directors:
+            return (
+                actors or list(STICKER_PARAM_SAMPLE_NAMES["marquee_cameo"]),
+                directors or list(STICKER_PARAM_SAMPLE_NAMES["cyanotype_auteur"]),
+                f"top20:{latest_wk}",
+            )
+
+    # Fallback before 1st Top 20: active pool ordered by highest rarity first (arbitrated 06/12)
+    active_films = (
+        await session.execute(
+            select(Film).where(Film.status.in_(DROPPABLE_FILM_STATUSES))
+        )
+    ).scalars().all()
+    if active_films:
+        active_sorted = sorted(
+            active_films,
+            key=lambda f: (-RARITY_RANK.get(f.current_rarity, 0), f.title),
+        )
+        # Prioritize top-tier / rarest half of the active pool when sufficiently populated
+        priority_slice = active_sorted[: max(10, min(20, len(active_sorted)))]
+        for f in priority_slice:
+            for a in f.cast_json or []:
+                s = str(a).strip()
+                if s and s not in actors:
+                    actors.append(s)
+            for d in f.directors_json or []:
+                s = str(d).strip()
+                if s and s not in directors:
+                    directors.append(s)
+        if actors or directors:
+            return (
+                actors or list(STICKER_PARAM_SAMPLE_NAMES["marquee_cameo"]),
+                directors or list(STICKER_PARAM_SAMPLE_NAMES["cyanotype_auteur"]),
+                "active_pool_rare_first",
+            )
+
+    return (
+        list(STICKER_PARAM_SAMPLE_NAMES["marquee_cameo"]),
+        list(STICKER_PARAM_SAMPLE_NAMES["cyanotype_auteur"]),
+        "sample_fallback",
+    )
+
+
 def build_sticker_placements(
     sticker_codes: list[str],
     *,
@@ -129,6 +227,8 @@ def build_sticker_placements(
     reserve_early: bool = False,
     rng: random.Random | None = None,
     param_overrides: dict[str, str] | None = None,
+    actor_pool: list[str] | None = None,
+    director_pool: list[str] | None = None,
 ) -> list[dict]:
     """Assign organic, well-spaced safe-zone coordinates matching CassetteTextures.js."""
     if not sticker_codes:
@@ -192,9 +292,18 @@ def build_sticker_placements(
             "rot": round(rot, 3),
             "scale": round(scale, 3),
         }
-        if code in STICKER_PARAM_SAMPLE_NAMES:
+        if code == "marquee_cameo":
             override = (param_overrides or {}).get(code)
-            entry["name"] = override or gen.choice(STICKER_PARAM_SAMPLE_NAMES[code])
+            pool_a = actor_pool or list(STICKER_PARAM_SAMPLE_NAMES["marquee_cameo"])
+            chosen_actor = override or gen.choice(pool_a)
+            entry["name"] = chosen_actor
+            entry["actor_name"] = chosen_actor
+        elif code == "cyanotype_auteur":
+            override = (param_overrides or {}).get(code)
+            pool_d = director_pool or list(STICKER_PARAM_SAMPLE_NAMES["cyanotype_auteur"])
+            chosen_dir = override or gen.choice(pool_d)
+            entry["name"] = chosen_dir
+            entry["director_name"] = chosen_dir
         placements.append(entry)
     return placements
 
@@ -202,8 +311,10 @@ def build_sticker_placements(
 def serialize_sticker_definition(
     row: StickerDefinition,
     now: datetime | None = None,
+    *,
+    weekly_metric: str = "entrees",
 ) -> StickerDefinitionOut:
-    """Serialize a sticker row with collection, rarity tier, and live-window status."""
+    """Serialize a sticker row with collection, family, rarity, effect params, dynamic rule text & live status."""
     ref = _ensure_utc(now) or datetime.now(timezone.utc)
     meta = STICKER_METADATA_BY_CODE.get(row.code)
     collection = (
@@ -217,7 +328,16 @@ def serialize_sticker_definition(
             else "conditional"
         )
     )
-    rarity = meta.get("rarity") if meta else None
+    family = getattr(row, "family", None) or (meta.get("family") if meta else None)
+    rarity = getattr(row, "rarity", None) or (meta.get("rarity") if meta else None)
+    effect_params = getattr(row, "effect_params_json", None) or DEFAULT_STICKER_EFFECT_PARAMS.get(
+        row.code
+    )
+    rule_text = format_sticker_rule_line(
+        row.code,
+        effect_params=effect_params,
+        weekly_metric=weekly_metric,
+    )
 
     starts_at = _ensure_utc(row.starts_at)
     ends_at = _ensure_utc(row.ends_at)
@@ -232,12 +352,15 @@ def serialize_sticker_definition(
         name=row.name,
         pool_type=row.pool_type,
         collection=collection,
+        family=family,
         rarity=rarity,
         drop_rate=float(row.drop_rate),
         condition_code=row.condition_code,
         starts_at=row.starts_at,
         ends_at=row.ends_at,
         recycle_bonus=float(row.recycle_bonus),
+        effect_params=effect_params,
+        rule_text=rule_text,
         is_active=bool(row.is_active),
         is_live=is_live,
     )
@@ -294,6 +417,8 @@ def roll_stickers_for_card(
     now: datetime | None = None,
     rng: random.Random | None = None,
     max_stickers: int = STICKER_MAX_PER_CARD,
+    actor_pool: list[str] | None = None,
+    director_pool: list[str] | None = None,
 ) -> list[dict]:
     """
     Rolls case stickers for a single pulled cassette:
@@ -347,4 +472,6 @@ def roll_stickers_for_card(
         reserve_serial=has_serial,
         reserve_early=has_early_pull,
         rng=gen,
+        actor_pool=actor_pool,
+        director_pool=director_pool,
     )

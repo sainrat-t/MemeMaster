@@ -103,6 +103,11 @@ async def create_trade_offer(
         raise HTTPException(status_code=400, detail="Cannot trade a recycled card.")
     if card.locked_by_trade_id is not None:
         raise HTTPException(status_code=409, detail="Card is already locked in another trade.")
+    if card.locked_in_top5_week is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="Cette cassette est verrouillée dans Mon Top 5 en salle jusqu'au Tape Report.",
+        )
 
     short = await session.get(ShortCatalog, card.video_id)
     assert short is not None
@@ -246,6 +251,11 @@ async def propose_trade_counterpart(
         raise HTTPException(status_code=400, detail="Cannot trade a recycled card.")
     if r_card.locked_by_trade_id is not None:
         raise HTTPException(status_code=409, detail="Card is already locked in another trade.")
+    if r_card.locked_in_top5_week is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="Cette cassette est verrouillée dans Mon Top 5 en salle jusqu'au Tape Report.",
+        )
 
     r_short = await session.get(ShortCatalog, r_card.video_id)
     assert r_short is not None
@@ -566,6 +576,11 @@ async def start_mystery_trade_atomic(
         raise HTTPException(status_code=404, detail="Card not found.")
     if my_card.locked_by_trade_id is not None:
         raise HTTPException(status_code=409, detail="Card is already locked in a trade.")
+    if my_card.locked_in_top5_week is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="Cette cassette est verrouillée dans Mon Top 5 en salle jusqu'au Tape Report.",
+        )
 
     my_short = await session.get(ShortCatalog, my_card.video_id)
     assert my_short is not None

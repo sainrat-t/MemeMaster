@@ -14,6 +14,7 @@ from app.core.constants import (
     HoloVariant,
     QuestActionType,
     RARITY_RANK,
+    ShardLedgerMotif,
     ShortStatus,
 )
 from app.core.game_config import get_all_game_configs, get_game_config
@@ -37,6 +38,8 @@ from app.services.box_set_service import (
     recompute_user_box_progress,
 )
 from app.services.card_presenter import compute_recycle_shards, serialize_short, serialize_user_card
+from app.services.case_service import load_case_finishes, load_case_tiers
+from app.services.ledger_service import record_shard_movement
 from app.services.quest_service import record_quest_progress, unlock_achievement
 from app.services.tape_report_service import get_copies_left_map
 
@@ -54,7 +57,12 @@ async def list_user_inventory(
     limit: int = 100,
     offset: int = 0,
 ) -> list[UserCardOut]:
-    eco = await get_game_config(session, "economy")
+    configs = await get_all_game_configs(session)
+    eco = configs["economy"]
+    weekly_metric = str(configs.get("weekly_metric", {}).get("metric", "entrees"))
+    walkout_cfg = configs.get("walkout_thresholds")
+    case_tiers = await load_case_tiers(session)
+    case_finishes = {f.code: f for f in await load_case_finishes(session)}
     stmt = (
         select(UserCard)
         .join(ShortCatalog, ShortCatalog.video_id == UserCard.video_id)
@@ -104,6 +112,10 @@ async def list_user_inventory(
             proposed_by_username=proposed_by,
             copies_left=copies_left_map.get(card.video_id, 1),
             box_tracks=box_tracks_map.get(card.video_id, []),
+            weekly_metric=weekly_metric,
+            case_tiers=case_tiers,
+            case_finishes=case_finishes,
+            walkout_cfg=walkout_cfg,
         )
         if early_pull_only and not item.is_early_pull:
             continue
@@ -299,6 +311,11 @@ async def recycle_card_atomic(
             status_code=status.HTTP_409_CONFLICT,
             detail="Card is currently locked in an active trade.",
         )
+    if card.locked_in_top5_week is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cette cassette est verrouillée dans Mon Top 5 en salle jusqu'au Tape Report.",
+        )
 
     short = await session.get(ShortCatalog, card.video_id)
     assert short is not None
@@ -319,6 +336,14 @@ async def recycle_card_atomic(
     card.is_recycled = True
     card.recycled_at = now
     user.shards_balance += shards_awarded
+    record_shard_movement(
+        session,
+        user_id=user.id,
+        delta=shards_awarded,
+        balance_after=user.shards_balance,
+        motif=ShardLedgerMotif.RECYCLAGE.value,
+        ref_id=str(card.id),
+    )
 
     await session.execute(
         delete(ShowcaseSlot).where(ShowcaseSlot.user_card_id == card.id)
@@ -366,7 +391,12 @@ async def get_user_card_detail(
     user_id: uuid.UUID,
     card_id: uuid.UUID,
 ) -> UserCardOut:
-    eco = await get_game_config(session, "economy")
+    configs = await get_all_game_configs(session)
+    eco = configs["economy"]
+    weekly_metric = str(configs.get("weekly_metric", {}).get("metric", "entrees"))
+    walkout_cfg = configs.get("walkout_thresholds")
+    case_tiers = await load_case_tiers(session)
+    case_finishes = {f.code: f for f in await load_case_finishes(session)}
     res = await session.execute(
         select(UserCard).where(UserCard.id == card_id, UserCard.user_id == user_id)
     )
@@ -408,6 +438,10 @@ async def get_user_card_detail(
         trade_history=history,
         copies_left=copies_left_map.get(card.video_id, 0 if card.is_recycled else 1),
         box_tracks=box_tracks_map.get(card.video_id, []),
+        weekly_metric=weekly_metric,
+        case_tiers=case_tiers,
+        case_finishes=case_finishes,
+        walkout_cfg=walkout_cfg,
     )
 
 
