@@ -1,0 +1,540 @@
+"""Admin Back-Office Pool & Case Config routes (EPIC-01 Phase 1 E1-M3/M4/M5 & EPIC-02 E2-S5)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import require_admin
+from app.core.constants import CASE_MAX_TIER
+from app.db.session import get_db
+from app.models.film import AdminAuditLog, CaseFinish, CaseTier, Film
+from app.models.user import User
+from app.services.case_service import (
+    compute_effective_case_distribution,
+    load_case_finishes,
+    load_case_tiers,
+    validate_tier_number,
+)
+from app.services.film_pool_service import (
+    current_cinema_week_key,
+    get_pool_summary,
+    import_csv_or_tsv,
+    import_film_from_tmdb,
+    preview_tmdb_film,
+    publish_weekly_stats,
+    serialize_film_for_admin,
+    update_film_pool_fields,
+    upsert_weekly_stats_batch,
+)
+
+router = APIRouter(
+    prefix="/api/admin",
+    tags=["admin-pool"],
+)
+
+
+def _actor_label(admin_user: User | None) -> str:
+    if admin_user is None:
+        return "admin_token"
+    return admin_user.username or f"admin:{str(admin_user.id)[:8]}"
+
+
+# --- Pydantic request payloads ---
+class ImportFilmItemIn(BaseModel):
+    tmdb_id: int = Field(ge=1)
+    rarity: str = "common"
+    release_copies: int | None = Field(default=None, ge=0)
+    critic_score: int | None = Field(default=None, ge=0, le=100)
+    status: str | None = None
+    week_number: int | None = Field(default=None, ge=0)
+    wave_key: str | None = None
+    wave_rank: int | None = Field(default=None, ge=1)
+
+
+class ImportFilmsBatchRequest(BaseModel):
+    items: list[ImportFilmItemIn] = Field(min_length=1, max_length=100)
+
+
+class UpdateFilmPoolRequest(BaseModel):
+    current_rarity: str | None = None
+    release_copies: int | None = Field(default=None, ge=0)
+    critic_score: int | None = Field(default=None, ge=0, le=100)
+    status: str | None = None
+    effective_release_date: date | None = None
+    week_number: int | None = Field(default=None, ge=0)
+    wave_key: str | None = None
+    wave_rank: int | None = Field(default=None, ge=1)
+    last_showing_date: date | None = None
+    notes: str | None = Field(default=None, max_length=500)
+    session_duration_seconds: int | None = Field(default=None, ge=0)
+
+
+class WeeklyStatRowIn(BaseModel):
+    film_id: uuid.UUID | None = None
+    tmdb_id: int | None = Field(default=None, ge=1)
+    entrees: int | None = Field(default=None, ge=0)
+    seances: int | None = Field(default=None, ge=0)
+    salles: int | None = Field(default=None, ge=0)
+    rank: int | None = Field(default=None, ge=1)
+    critic_score: int | None = Field(default=None, ge=0, le=100)
+
+
+class WeeklyStatsBatchRequest(BaseModel):
+    week_key: str | None = Field(default=None, max_length=16)
+    week_start_date: date | None = None
+    rows: list[WeeklyStatRowIn] = Field(min_length=1, max_length=300)
+    session_duration_seconds: int | None = Field(default=None, ge=0)
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class ImportTableRequest(BaseModel):
+    mode: Literal["pool", "weekly"]
+    raw_text: str = Field(min_length=1)
+    week_key: str | None = Field(default=None, max_length=16)
+    week_start_date: date | None = None
+    session_duration_seconds: int | None = Field(default=None, ge=0)
+
+
+class PublishWeekRequest(BaseModel):
+    is_recalc: bool = False
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class UpdateCaseTierRequest(BaseModel):
+    display_name: str | None = Field(default=None, min_length=1, max_length=64)
+    multi_add: float | None = Field(default=None, ge=0.0, le=10.0)
+    multi_times: float | None = Field(default=None, ge=1.0, le=10.0)
+    recycle_multiplier: float | None = Field(default=None, ge=1.0, le=100.0)
+    drop_budget: float | None = Field(default=None, ge=0.0, le=1.0)
+
+
+class CreateCaseFinishRequest(BaseModel):
+    code: str = Field(min_length=2, max_length=48, pattern=r"^[a-z0-9_]+$")
+    tier: int
+    display_name: str = Field(min_length=1, max_length=64)
+    visual_code: str = Field(min_length=1, max_length=48)
+    drop_rate: float = Field(ge=0.0, le=1.0)
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+    is_active: bool = True
+    is_default_for_tier: bool = False
+
+
+class UpdateCaseFinishRequest(BaseModel):
+    tier: int | None = None
+    display_name: str | None = Field(default=None, min_length=1, max_length=64)
+    visual_code: str | None = Field(default=None, min_length=1, max_length=48)
+    drop_rate: float | None = Field(default=None, ge=0.0, le=1.0)
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+    is_active: bool | None = None
+    is_default_for_tier: bool | None = None
+
+
+# --- Pool Back-Office Routes ---
+@router.get("/pool/summary")
+async def admin_pool_summary(
+    _admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    return await get_pool_summary(db)
+
+
+@router.get("/pool/films")
+async def admin_pool_list_films(
+    film_status: str | None = Query(default=None, alias="status"),
+    rarity: str | None = None,
+    q: str | None = None,
+    week_key: str | None = None,
+    limit: int = Query(default=120, ge=1, le=300),
+    offset: int = Query(default=0, ge=0),
+    _admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict]:
+    stmt = select(Film)
+    if film_status:
+        stmt = stmt.where(Film.status == film_status.upper())
+    if rarity:
+        stmt = stmt.where(Film.current_rarity == rarity.lower())
+    if q and q.strip():
+        pat = f"%{q.strip()}%"
+        stmt = stmt.where(Film.title.ilike(pat) | Film.original_title.ilike(pat))
+    stmt = stmt.order_by(Film.status.asc(), Film.release_date.desc().nullslast(), Film.title.asc())
+    films = (await db.execute(stmt.offset(offset).limit(limit))).scalars().all()
+    return [await serialize_film_for_admin(db, f, week_key=week_key) for f in films]
+
+
+@router.get("/pool/tmdb-preview/{tmdb_id}")
+async def admin_pool_tmdb_preview(
+    tmdb_id: int,
+    _admin: User | None = Depends(require_admin),
+) -> dict:
+    return await preview_tmdb_film(tmdb_id)
+
+
+@router.post("/pool/films/import", status_code=status.HTTP_201_CREATED)
+async def admin_pool_import_films(
+    payload: ImportFilmsBatchRequest,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    actor = _actor_label(admin)
+    results: list[dict] = []
+    errors: list[dict] = []
+
+    for item in payload.items:
+        try:
+            film, created = await import_film_from_tmdb(
+                db,
+                tmdb_id=item.tmdb_id,
+                actor=actor,
+                rarity=item.rarity,
+                release_copies=item.release_copies,
+                critic_score=item.critic_score,
+                film_status=item.status,
+                week_number=item.week_number,
+                wave_key=item.wave_key,
+                wave_rank=item.wave_rank,
+                source="manual",
+            )
+            results.append(
+                {
+                    "created": created,
+                    "film": await serialize_film_for_admin(db, film),
+                }
+            )
+        except HTTPException as exc:
+            errors.append({"tmdb_id": item.tmdb_id, "error": exc.detail})
+        except Exception as exc:
+            errors.append({"tmdb_id": item.tmdb_id, "error": str(exc)})
+
+    await db.commit()
+    return {
+        "imported_count": sum(1 for r in results if r["created"]),
+        "updated_count": sum(1 for r in results if not r["created"]),
+        "results": results,
+        "errors": errors,
+    }
+
+
+@router.patch("/pool/films/{film_id}")
+async def admin_pool_update_film(
+    film_id: uuid.UUID,
+    request: Request,
+    payload: UpdateFilmPoolRequest,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    # Also inspect raw JSON keys so attempts to mutate frozen traits are explicitly rejected
+    raw_body = await request.json()
+    updates = payload.model_dump(exclude_unset=True)
+    notes = updates.pop("notes", None)
+    session_dur = updates.pop("session_duration_seconds", None)
+    if isinstance(raw_body, dict):
+        for forbidden in (
+            "origin_country",
+            "genres",
+            "genres_json",
+            "cast",
+            "cast_json",
+            "directors",
+            "directors_json",
+            "runtime_minutes",
+            "certification_fr",
+            "original_language",
+            "frozen_traits_json",
+        ):
+            if forbidden in raw_body:
+                updates[forbidden] = raw_body[forbidden]
+
+    film = await update_film_pool_fields(
+        db,
+        film_id=film_id,
+        updates=updates,
+        actor=_actor_label(admin),
+        notes=notes,
+        session_duration_seconds=session_dur,
+    )
+    await db.commit()
+    return await serialize_film_for_admin(db, film)
+
+
+@router.post("/pool/weekly-stats")
+async def admin_pool_upsert_weekly_stats(
+    payload: WeeklyStatsBatchRequest,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    default_wk, default_wed = current_cinema_week_key()
+    wk = payload.week_key or default_wk
+    wed = payload.week_start_date or default_wed
+    res = await upsert_weekly_stats_batch(
+        db,
+        week_key=wk,
+        week_start_date=wed,
+        rows=[r.model_dump() for r in payload.rows],
+        actor=_actor_label(admin),
+        source="manual",
+        session_duration_seconds=payload.session_duration_seconds,
+        notes=payload.notes,
+    )
+    await db.commit()
+    return res
+
+
+@router.post("/pool/import-table")
+async def admin_pool_import_table(
+    payload: ImportTableRequest,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    res = await import_csv_or_tsv(
+        db,
+        raw_text=payload.raw_text,
+        mode=payload.mode,
+        actor=_actor_label(admin),
+        week_key=payload.week_key,
+        week_start_date=payload.week_start_date,
+        session_duration_seconds=payload.session_duration_seconds,
+    )
+    await db.commit()
+    return res
+
+
+@router.post("/pool/weeks/{week_key}/publish")
+async def admin_pool_publish_week(
+    week_key: str,
+    payload: PublishWeekRequest | None = None,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    req = payload or PublishWeekRequest()
+    res = await publish_weekly_stats(
+        db,
+        week_key=week_key,
+        actor=_actor_label(admin),
+        is_recalc=req.is_recalc,
+        notes=req.notes,
+    )
+    await db.commit()
+    return res
+
+
+@router.get("/pool/audit-logs")
+async def admin_pool_audit_logs(
+    after_publication: bool | None = None,
+    entity_type: str | None = None,
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    _admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict]:
+    stmt = select(AdminAuditLog)
+    if after_publication is not None:
+        stmt = stmt.where(AdminAuditLog.after_publication.is_(after_publication))
+    if entity_type:
+        stmt = stmt.where(AdminAuditLog.entity_type == entity_type)
+    stmt = stmt.order_by(AdminAuditLog.created_at.desc()).offset(offset).limit(limit)
+    rows = (await db.execute(stmt)).scalars().all()
+    return [
+        {
+            "id": str(r.id),
+            "actor": r.actor,
+            "action": r.action,
+            "entity_type": r.entity_type,
+            "entity_id": r.entity_id,
+            "field_name": r.field_name,
+            "old_value": r.old_value_json,
+            "new_value": r.new_value_json,
+            "after_publication": r.after_publication,
+            "session_duration_seconds": r.session_duration_seconds,
+            "notes": r.notes,
+            "created_at": r.created_at.isoformat(),
+        }
+        for r in rows
+    ]
+
+
+# --- Decoupled Case Tiers & Finishes Admin Config (EPIC-02 E2-S5) ---
+@router.get("/cases/tiers")
+async def admin_list_case_tiers(
+    _admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict]:
+    tiers = await load_case_tiers(db)
+    return [
+        {
+            "tier": t.tier,
+            "code": t.code,
+            "display_name": t.display_name,
+            "multi_add": t.multi_add,
+            "multi_times": t.multi_times,
+            "recycle_multiplier": t.recycle_multiplier,
+            "drop_budget": t.drop_budget,
+        }
+        for _, t in sorted(tiers.items())
+    ]
+
+
+@router.put("/cases/tiers/{tier}")
+async def admin_update_case_tier(
+    tier: int,
+    payload: UpdateCaseTierRequest,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    validate_tier_number(tier)
+    row = await db.get(CaseTier, tier)
+    if row is None:
+        raise HTTPException(status_code=404, detail=f"Palier {tier} introuvable.")
+    updates = payload.model_dump(exclude_unset=True)
+    actor = _actor_label(admin)
+    for k, v in updates.items():
+        old_v = getattr(row, k)
+        if old_v != v:
+            setattr(row, k, v)
+            db.add(
+                AdminAuditLog(
+                    actor=actor,
+                    action="update_case_tier",
+                    entity_type="case_tier",
+                    entity_id=str(tier),
+                    field_name=k,
+                    old_value_json=old_v,
+                    new_value_json=v,
+                )
+            )
+    await db.commit()
+    await db.refresh(row)
+    return {
+        "tier": row.tier,
+        "code": row.code,
+        "display_name": row.display_name,
+        "multi_add": row.multi_add,
+        "multi_times": row.multi_times,
+        "recycle_multiplier": row.recycle_multiplier,
+        "drop_budget": row.drop_budget,
+    }
+
+
+@router.get("/cases/finishes")
+async def admin_list_case_finishes(
+    _admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    tiers = await load_case_tiers(db)
+    finishes = await load_case_finishes(db)
+    eff = dict((spec.code, round(prob, 6)) for spec, prob in compute_effective_case_distribution(tiers, finishes))
+    return {
+        "max_tier": CASE_MAX_TIER,
+        "finishes": [
+            {
+                "code": f.code,
+                "tier": f.tier,
+                "display_name": f.display_name,
+                "visual_code": f.visual_code,
+                "drop_rate": f.drop_rate,
+                "effective_drop_rate": eff.get(f.code, 0.0),
+                "starts_at": f.starts_at.isoformat() if f.starts_at else None,
+                "ends_at": f.ends_at.isoformat() if f.ends_at else None,
+                "is_active": f.is_active,
+                "is_default_for_tier": f.is_default_for_tier,
+            }
+            for f in finishes
+        ],
+    }
+
+
+@router.post("/cases/finishes", status_code=status.HTTP_201_CREATED)
+async def admin_create_case_finish(
+    payload: CreateCaseFinishRequest,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    validate_tier_number(payload.tier)
+    if await db.get(CaseFinish, payload.code) is not None:
+        raise HTTPException(status_code=409, detail=f"Le boîtier '{payload.code}' existe déjà.")
+    tier_row = await db.get(CaseTier, payload.tier)
+    if tier_row is None:
+        raise HTTPException(status_code=404, detail=f"Palier {payload.tier} introuvable.")
+
+    finish = CaseFinish(
+        code=payload.code,
+        tier=payload.tier,
+        display_name=payload.display_name,
+        visual_code=payload.visual_code,
+        drop_rate=payload.drop_rate,
+        starts_at=payload.starts_at,
+        ends_at=payload.ends_at,
+        is_active=payload.is_active,
+        is_default_for_tier=payload.is_default_for_tier,
+    )
+    db.add(finish)
+    db.add(
+        AdminAuditLog(
+            actor=_actor_label(admin),
+            action="create_case_finish",
+            entity_type="case_finish",
+            entity_id=payload.code,
+            new_value_json=payload.model_dump(mode="json"),
+        )
+    )
+    await db.commit()
+    return {
+        "code": finish.code,
+        "tier": finish.tier,
+        "display_name": finish.display_name,
+        "visual_code": finish.visual_code,
+        "drop_rate": finish.drop_rate,
+        "is_active": finish.is_active,
+        "is_default_for_tier": finish.is_default_for_tier,
+    }
+
+
+@router.patch("/cases/finishes/{code}")
+async def admin_update_case_finish(
+    code: str,
+    payload: UpdateCaseFinishRequest,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    finish = await db.get(CaseFinish, code)
+    if finish is None:
+        raise HTTPException(status_code=404, detail=f"Boîtier '{code}' introuvable.")
+    updates = payload.model_dump(exclude_unset=True)
+    if "tier" in updates and updates["tier"] is not None:
+        validate_tier_number(int(updates["tier"]))
+    actor = _actor_label(admin)
+    for k, v in updates.items():
+        old_v = getattr(finish, k)
+        if old_v != v:
+            setattr(finish, k, v)
+            db.add(
+                AdminAuditLog(
+                    actor=actor,
+                    action="update_case_finish",
+                    entity_type="case_finish",
+                    entity_id=code,
+                    field_name=k,
+                    old_value_json=old_v.isoformat() if isinstance(old_v, datetime) else old_v,
+                    new_value_json=v.isoformat() if isinstance(v, datetime) else v,
+                )
+            )
+    await db.commit()
+    await db.refresh(finish)
+    return {
+        "code": finish.code,
+        "tier": finish.tier,
+        "display_name": finish.display_name,
+        "visual_code": finish.visual_code,
+        "drop_rate": finish.drop_rate,
+        "is_active": finish.is_active,
+        "is_default_for_tier": finish.is_default_for_tier,
+    }

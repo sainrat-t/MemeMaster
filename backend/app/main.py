@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.admin import router as admin_router
+from app.api.routes.admin_pool import router as admin_pool_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.boosters import router as boosters_router
 from app.api.routes.box_sets import router as box_sets_router
@@ -51,3 +52,4 @@ app.include_router(showcase_router)
 app.include_router(social_hub_router)
 app.include_router(tape_report_router)
 app.include_router(admin_router)
+app.include_router(admin_pool_router)

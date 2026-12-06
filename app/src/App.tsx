@@ -31,6 +31,9 @@ import { TutorialPage } from './pages/TutorialPage';
 import { WelcomePage } from './pages/WelcomePage';
 
 const LabPage = React.lazy(() => import('./pages/LabPage').then((m) => ({ default: m.LabPage })));
+const AdminPoolPage = React.lazy(() =>
+  import('./pages/AdminPoolPage').then((m) => ({ default: m.AdminPoolPage })),
+);
 const LAB_ENABLED =
   (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env?.VITE_DISABLE_LAB !== 'true';
 
@@ -66,15 +69,26 @@ function AppRouter() {
     );
   }
 
-  // Desktop-first Back-Office Pool Deck (replaces archived Shorts CurationPage in Lot 1 · SPEC §5.6)
-  if (pathname === '/curation' || pathname.startsWith('/admin/curation')) {
+  // Desktop-first Back-Office Pool Cinéma (EPIC-01 Phase 1 · /admin/pool)
+  if (
+    pathname === '/admin/pool' ||
+    pathname.startsWith('/admin/pool/') ||
+    pathname === '/curation' ||
+    pathname.startsWith('/admin/curation')
+  ) {
     return (
-      <div className="mm-page" style={{ minHeight: '100dvh', justifyContent: 'center', alignItems: 'center', gap: 12, padding: 24, textAlign: 'center' }}>
-        <span className="lcd-chip">BACK-OFFICE POOL CINÉMA · LOT 1</span>
-        <p className="dim-text" style={{ maxWidth: 420, margin: 0 }}>
-          L&apos;ancien écran de curation Shorts a été archivé dans <code>archive/shorts/</code>. Le back-office du pool de films arrive au Lot 1 (SPEC §5.6).
-        </p>
-      </div>
+      <Suspense
+        fallback={
+          <div className="mm-page" style={{ minHeight: '100dvh', justifyContent: 'center', alignItems: 'center' }}>
+            <span className="lcd-chip">CHARGEMENT BACK-OFFICE POOL…</span>
+          </div>
+        }
+      >
+        <Routes>
+          <Route path="/admin/pool" element={<AdminPoolPage />} />
+          <Route path="*" element={<Navigate to="/admin/pool" replace />} />
+        </Routes>
+      </Suspense>
     );
   }
 
