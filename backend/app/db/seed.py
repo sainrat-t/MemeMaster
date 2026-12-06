@@ -12,13 +12,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.constants import (
     AUTHORIZED_TAGS,
     ChannelStatus,
+    DEFAULT_CASE_FINISHES,
+    DEFAULT_CASE_TIERS,
     DEFAULT_COSMETICS,
     DEFAULT_GAME_CONFIGS,
+    DEFAULT_STICKER_EFFECT_PARAMS,
     DEFAULT_STICKERS,
     DEFAULT_THEMES,
+    FilmStatus,
     QuestActionType,
     QuestFrequency,
     RARITY_ORDER,
+    STICKER_METADATA_BY_CODE,
     ShortStatus,
     compute_rarity_for_views,
 )
@@ -31,6 +36,7 @@ from app.models.catalog import (
     StickerDefinition,
 )
 from app.models.config import GameConfig, ThemeDefinition
+from app.models.film import CaseFinish, CaseTier, Film, FilmCareerStat, FilmWeeklyStat
 from app.models.game import Achievement, Quest
 from app.models.social import CosmeticItem
 
@@ -192,11 +198,14 @@ DEFAULT_ACHIEVEMENTS: list[dict] = [
 ]
 
 CONFIG_DESCRIPTIONS: dict[str, str] = {
-    "booster_probabilities": "Manifeste §3.3-3.4 standard 7-rarity & God Pack compositions",
-    "pity_thresholds": "Manifeste §3.5 personal pity guarantees (30/80/200/500)",
-    "holo_probabilities": "Manifeste §4.2 per-rarity case finish rates including Glitch",
-    "rarity_thresholds": "View thresholds mapping Shorts to Common -> Iconic",
-    "economy": "Manifeste §10 Shards sources, sinks, recycling, fragments, showcase slots",
+    "weekly_metric": "Phase 1 (entrees, M§2.5) vs Phase 2 (seances, M§9.1) scoring tiers and Top 20 bonus",
+    "pool_rules": "Pool size target (40-60), wave quotas (M§3.2), auto-archive & runtime thresholds",
+    "booster_probabilities": "Manifeste §3.4 & §6 standard 7-rarity, God Pack, novelty slot, headliner weights & pool edge cases",
+    "pity_thresholds": "Manifeste §3.4 personal pity guarantees (30/80/200/500)",
+    "walkout_thresholds": "Manifeste §7 Walkout triggers (Legendary+ or high gameplay value)",
+    "holo_probabilities": "Manifeste §4.1-4.2 independent case finish drop rates across all rarities",
+    "rarity_thresholds": "Legacy view thresholds (kept for compatibility)",
+    "economy": "Manifeste §6.1 & §13 Bobines cadence (12h/cap 2), pack pricing, recycling, craft",
     "social_limits": "Anti-abuse caps and rewards for trades, votes, submissions, and referrals",
     "feature_flags": "Configurable game switches (first watch reward, etc.)",
     "box_sets": "Box Sets test switches (pinned_slot_enabled) and milestone Spool rewards",
@@ -228,11 +237,32 @@ async def seed_core_config(session: AsyncSession) -> None:
         if existing is None:
             session.add(CosmeticItem(**cos))
 
+    for tier_data in DEFAULT_CASE_TIERS:
+        existing_tier = await session.get(CaseTier, tier_data["tier"])
+        if existing_tier is None:
+            session.add(CaseTier(**tier_data))
+
+    await session.flush()
+
+    for finish_data in DEFAULT_CASE_FINISHES:
+        existing_finish = await session.get(CaseFinish, finish_data["code"])
+        if existing_finish is None:
+            session.add(CaseFinish(**finish_data))
+
     active_sticker_codes = {s["code"] for s in DEFAULT_STICKERS}
     for sticker_data in DEFAULT_STICKERS:
+        meta = STICKER_METADATA_BY_CODE.get(sticker_data["code"], {})
+        effect_params = DEFAULT_STICKER_EFFECT_PARAMS.get(sticker_data["code"], {})
         existing = await session.get(StickerDefinition, sticker_data["code"])
         if existing is None:
-            session.add(StickerDefinition(**sticker_data))
+            session.add(
+                StickerDefinition(
+                    **sticker_data,
+                    family=meta.get("family"),
+                    rarity=meta.get("rarity"),
+                    effect_params_json=effect_params,
+                )
+            )
         else:
             existing.name = sticker_data["name"]
             existing.pool_type = sticker_data["pool_type"]
@@ -242,6 +272,12 @@ async def seed_core_config(session: AsyncSession) -> None:
             existing.ends_at = sticker_data["ends_at"]
             existing.recycle_bonus = sticker_data["recycle_bonus"]
             existing.is_active = sticker_data["is_active"]
+            if existing.family is None:
+                existing.family = meta.get("family")
+            if existing.rarity is None:
+                existing.rarity = meta.get("rarity")
+            if existing.effect_params_json is None:
+                existing.effect_params_json = effect_params
 
     # Deactivate any legacy Shorts / Founder sticker rows instead of deleting them (brief §6)
     all_stickers = (await session.execute(select(StickerDefinition))).scalars().all()

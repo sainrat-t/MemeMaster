@@ -56,12 +56,73 @@ RARITY_ORDER: tuple[Rarity, ...] = (
 
 RARITY_RANK: dict[str, int] = {r.value: i for i, r in enumerate(RARITY_ORDER)}
 
-HOLO_ELIGIBLE_RARITIES: set[str] = {
-    Rarity.RARE.value,
-    Rarity.EPIC.value,
-    Rarity.LEGENDARY.value,
-    Rarity.MYTHIC.value,
-    Rarity.ICONIC.value,
+
+class FilmStatus(StrEnum):
+    UPCOMING = "UPCOMING"        # EN SALLE MERCREDI PROCHAIN
+    IN_THEATERS = "IN_THEATERS"  # EN SALLE
+    POSTPONED = "POSTPONED"      # SORTIE REPORTÉE
+    ARCHIVED = "ARCHIVED"        # ARCHIVED
+
+
+DROPPABLE_FILM_STATUSES: tuple[str, ...] = (
+    FilmStatus.UPCOMING.value,
+    FilmStatus.IN_THEATERS.value,
+)
+
+
+class ShardLedgerMotif(StrEnum):
+    PACK = "pack"
+    RECYCLAGE = "recyclage"
+    ECHANGE = "echange"
+    QUETE = "quete"
+    CRAFT = "craft"
+    COSMETIQUE = "cosmetique"
+    AUTRE = "autre"
+
+
+# 18 TMDB genre IDs -> 3-letter rayon codes (matches app/src/poc/cinemaMeta.js)
+TMDB_GENRE_ID_TO_CODE: dict[int, str] = {
+    28: "ACT",
+    12: "AVE",
+    16: "ANI",
+    35: "COM",
+    80: "CRI",
+    99: "DOC",
+    18: "DRA",
+    10751: "FAM",
+    14: "FAN",
+    10752: "GUE",
+    36: "HIS",
+    27: "HOR",
+    10402: "MUS",
+    9648: "MYS",
+    10749: "ROM",
+    878: "SF",
+    53: "THR",
+    37: "WES",
+}
+
+GENRE_CODE_TO_THEME: dict[str, str] = {
+    "COM": "humor",
+    "SF": "science",
+    "SFI": "science",
+    "ACT": "sports",
+    "AVE": "sports",
+    "ANI": "animals",
+    "FAM": "animals",
+    "MUS": "music",
+    "DOC": "irl",
+    "DRA": "culture",
+    "HIS": "culture",
+    "CRI": "culture",
+    "POL": "culture",
+    "THR": "gaming",
+    "HOR": "gaming",
+    "FAN": "gaming",
+    "MYS": "gaming",
+    "GUE": "culture",
+    "ROM": "culture",
+    "WES": "culture",
 }
 
 
@@ -71,6 +132,107 @@ class HoloVariant(StrEnum):
     HOLO_PRISMATIC = "holo_prismatic"
     HOLO_GOLD = "holo_gold"
     HOLO_GLITCH = "holo_glitch"
+
+
+# Manifeste §4.2 — Decoupled case tiers (strictly 0..4, no tier > 4 allowed)
+CASE_MAX_TIER = 4
+
+DEFAULT_CASE_TIERS: list[dict] = [
+    {
+        "tier": 0,
+        "code": "standard",
+        "display_name": "Standard",
+        "multi_add": 0.0,
+        "multi_times": 1.0,
+        "recycle_multiplier": 1.0,
+        "drop_budget": 0.9145,
+    },
+    {
+        "tier": 1,
+        "code": "foil",
+        "display_name": "Foil",
+        "multi_add": 0.1,
+        "multi_times": 1.0,
+        "recycle_multiplier": 1.5,
+        "drop_budget": 0.06,
+    },
+    {
+        "tier": 2,
+        "code": "prismatic",
+        "display_name": "Prismatique",
+        "multi_add": 0.2,
+        "multi_times": 1.0,
+        "recycle_multiplier": 2.5,
+        "drop_budget": 0.02,
+    },
+    {
+        "tier": 3,
+        "code": "gold",
+        "display_name": "Gold",
+        "multi_add": 0.4,
+        "multi_times": 1.0,
+        "recycle_multiplier": 5.0,
+        "drop_budget": 0.005,
+    },
+    {
+        "tier": 4,
+        "code": "glitch",
+        "display_name": "Glitch",
+        "multi_add": 0.0,
+        "multi_times": 1.5,
+        "recycle_multiplier": 10.0,
+        "drop_budget": 0.0005,
+    },
+]
+
+# Manifeste §4.3 — Core visual finishes attached to CaseTier 0..4
+DEFAULT_CASE_FINISHES: list[dict] = [
+    {
+        "code": HoloVariant.NONE.value,
+        "tier": 0,
+        "display_name": "Standard",
+        "visual_code": "none",
+        "drop_rate": 0.9145,
+        "is_active": True,
+        "is_default_for_tier": True,
+    },
+    {
+        "code": HoloVariant.HOLO_FOIL.value,
+        "tier": 1,
+        "display_name": "Foil",
+        "visual_code": "foil",
+        "drop_rate": 0.06,
+        "is_active": True,
+        "is_default_for_tier": True,
+    },
+    {
+        "code": HoloVariant.HOLO_PRISMATIC.value,
+        "tier": 2,
+        "display_name": "Prismatique",
+        "visual_code": "prisma",
+        "drop_rate": 0.02,
+        "is_active": True,
+        "is_default_for_tier": True,
+    },
+    {
+        "code": HoloVariant.HOLO_GOLD.value,
+        "tier": 3,
+        "display_name": "Gold",
+        "visual_code": "gold",
+        "drop_rate": 0.005,
+        "is_active": True,
+        "is_default_for_tier": True,
+    },
+    {
+        "code": HoloVariant.HOLO_GLITCH.value,
+        "tier": 4,
+        "display_name": "Glitch",
+        "visual_code": "glitch",
+        "drop_rate": 0.0005,
+        "is_active": True,
+        "is_default_for_tier": True,
+    },
+]
 
 
 class StickerPoolType(StrEnum):
@@ -402,6 +564,56 @@ STICKER_METADATA_BY_CODE: dict[str, dict[str, str | None]] = {
     "god_pull": {"collection": "conditional", "rarity": Rarity.LEGENDARY.value, "family": "acquis"},
 }
 
+# Configurable gameplay parameters for all 21 bonus stickers (M§2.5 & M§5.3).
+# Rules text shown in the app is generated dynamically from these params and `weekly_metric`.
+DEFAULT_STICKER_EFFECT_PARAMS: dict[str, dict] = {
+    "ticket_stub": {"kind": "multi_add", "multi_add": 0.1},
+    "premiere_seance": {"kind": "pari_week", "multi_add": 0.2, "target_week": 1},
+    "visa_cnc": {"kind": "surcharge_country", "country": "FR"},
+    "prime_time": {
+        "kind": "pari_density",
+        "multi_add": 0.2,
+        "entrees_per_salle_min": 800,
+        "seances_per_salle_day_min": 4.5,
+    },
+    "prolongation": {
+        "kind": "pari_growth",
+        "multi_add": 0.3,
+        "metric_modes": ["entrees", "seances"],
+    },
+    "version_us": {"kind": "surcharge_country", "country": "US"},
+    "sceau_critique": {"kind": "pari_critic", "multi_add": 0.3, "min_critic_score": 75},
+    "frisson": {"kind": "surcharge_genre", "genre": "HOR"},
+    "director_cut": {"kind": "surcharge_runtime", "add_minutes": 45},
+    "echo": {"kind": "pari_echo", "prev_week_chips_pct": 20},
+    "increvable": {
+        "kind": "pari_longevity",
+        "week_3_4_multi_add": 0.3,
+        "week_5_plus_multi_add": 0.5,
+    },
+    "plaisir_coupable": {
+        "kind": "pari_guilty_pleasure",
+        "multi_add": 0.5,
+        "max_critic_score": 50,
+        "top_rank_max": 20,
+    },
+    "outsider": {
+        "kind": "pari_outsider",
+        "multi_add": 0.5,
+        "eligible_pull_rarities": ["common", "uncommon"],
+        "top_rank_max": 20,
+    },
+    "passeport": {"kind": "surcharge_unique_country"},
+    "immunite_cut": {"kind": "acquis_floor", "multi_add": 0.3, "min_top20_chips": 50},
+    "marquee_cameo": {"kind": "surcharge_actor", "param_key": "actor_name"},
+    "label_art_essai": {"kind": "surcharge_indie", "max_release_copies": 300},
+    "llama": {"kind": "joker_copy"},
+    "cyanotype_auteur": {"kind": "surcharge_director", "param_key": "director_name"},
+    "copie_zero": {"kind": "multi_times", "multi_times": 1.5},
+    "carte_blanche": {"kind": "joker_wildcard", "multi_times": 1.5},
+    "god_pull": {"kind": "decorative"},
+}
+
 
 class ShortStatus(StrEnum):
     PENDING_REVIEW = "pending_review"
@@ -603,11 +815,67 @@ DEFAULT_THEMES: list[dict[str, str]] = [
     },
 ]
 
-# Default game configuration aligned on MANIFESTE_GAME_DESIGN.md (§3, §4, §5, §7, §8, §10)
+# Default game configuration aligned on MANIFESTE_GAME_DESIGN.md (§2.5, §3, §4, §5, §6, §7, §9, §13)
 DEFAULT_GAME_CONFIGS: dict[str, dict] = {
+    "weekly_metric": {
+        "metric": "entrees",  # Phase 1: "entrees" (M§2.5) | Phase 2: "seances" (M§9.1)
+        "entrees_tiers": [
+            {"min": 600_000, "chips": 400},
+            {"min": 400_000, "chips": 350},
+            {"min": 275_000, "chips": 300},
+            {"min": 190_000, "chips": 250},
+            {"min": 125_000, "chips": 200},
+            {"min": 80_000, "chips": 160},
+            {"min": 50_000, "chips": 120},
+            {"min": 30_000, "chips": 90},
+            {"min": 0, "chips": 60},
+        ],
+        "seances_tiers": [
+            {"min": 24_000, "chips": 400},
+            {"min": 16_000, "chips": 350},
+            {"min": 11_000, "chips": 300},
+            {"min": 7_500, "chips": 250},
+            {"min": 5_000, "chips": 200},
+            {"min": 3_200, "chips": 160},
+            {"min": 2_000, "chips": 120},
+            {"min": 1_200, "chips": 90},
+            {"min": 0, "chips": 60},
+        ],
+        "top20_bonus": {"1": 200, "2-3": 150, "4-10": 100, "11-20": 50},
+    },
+    "pool_rules": {
+        "target_min_films": 40,
+        "target_max_films": 60,
+        "auto_archive_min_seances": 80,
+        "min_runtime_minutes": 60,
+        "novelty_injection_timing": "tuesday_1701",
+        "wave_quotas": {
+            "1": "legendary",
+            "2": "epic",
+            "3-4": "rare",
+            "5-8": "uncommon",
+            "default": "common",
+        },
+    },
     "booster_probabilities": {
         "cards_per_booster": 5,
         "god_pack_chance": 0.0015,
+        "novelty_slot_enabled": True,
+        "novelty_slot_count": 1,
+        "headliner_weights": {
+            "upcoming": 3.0,
+            "s1": 3.0,
+            "s2_s3": 2.0,
+            "other": 1.0,
+        },
+        # Arbitrated 06/12/2026 (E3-S1) for reduced 40-60 film pool
+        "pool_edge_cases": {
+            "god_pack_under_5_epic_plus": "step_down",
+            "anti_dup_exhausted_rarity": "step_down",
+            "novelty_slot_empty": "fallback_in_theaters",
+            "pity_absent_rarity": "keep_armed",
+            "parametric_sticker_no_top20": "fallback_active_pool_rare_first",
+        },
         "standard_table": {
             "common": 0.5200,
             "uncommon": 0.2800,
@@ -628,41 +896,28 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
             {"weight": 0.002, "slots": ["legendary", "legendary", "legendary", "mythic", "iconic"]},
         ],
     },
-    # Manifeste §3.5 personal pity thresholds
+    # Manifeste §3.4 personal pity thresholds
     "pity_thresholds": {
         "epic": 30,
         "legendary": 80,
         "mythic": 200,
         "iconic": 500,
     },
-    # Manifeste §4.2 finish drop rates per rarity
+    # Arbitrated 06/12/2026 (E3-S5): Walkout triggers on Legendary+ OR high gameplay value
+    "walkout_thresholds": {
+        "min_rarity": "legendary",
+        "min_case_tier": 3,
+        "min_bonus_stickers": 2,
+        "min_bonus_sticker_rarity": "epic",
+    },
+    # Manifeste §4.1–§4.2 — Independent case finish drop rates (same distribution on ALL rarities!)
     "holo_probabilities": {
-        "standard_by_rarity": {
-            "common": {"none": 1.0},
-            "uncommon": {"none": 1.0},
-            "rare": {"none": 0.85, "holo_foil": 0.15},
-            "epic": {"none": 0.70, "holo_foil": 0.20, "holo_prismatic": 0.10},
-            "legendary": {"none": 0.55, "holo_foil": 0.25, "holo_prismatic": 0.15, "holo_gold": 0.05},
-            "mythic": {"none": 0.40, "holo_foil": 0.30, "holo_prismatic": 0.20, "holo_gold": 0.10},
-            "iconic": {
-                "none": 0.25,
-                "holo_foil": 0.30,
-                "holo_prismatic": 0.25,
-                "holo_gold": 0.18,
-                "holo_glitch": 0.02,
-            },
-        },
-        "god_pack_by_rarity": {
-            "epic": {"none": 0.50, "holo_foil": 0.30, "holo_prismatic": 0.15, "holo_gold": 0.05},
-            "legendary": {"none": 0.35, "holo_foil": 0.30, "holo_prismatic": 0.22, "holo_gold": 0.13},
-            "mythic": {"none": 0.20, "holo_foil": 0.30, "holo_prismatic": 0.28, "holo_gold": 0.22},
-            "iconic": {
-                "none": 0.10,
-                "holo_foil": 0.25,
-                "holo_prismatic": 0.30,
-                "holo_gold": 0.30,
-                "holo_glitch": 0.05,
-            },
+        "independent_distribution": {
+            "none": 0.9145,
+            "holo_foil": 0.06,
+            "holo_prismatic": 0.02,
+            "holo_gold": 0.005,
+            "holo_glitch": 0.0005,
         },
     },
     "rarity_thresholds": {
@@ -675,8 +930,9 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "iconic": 200_000_000,
     },
     "economy": {
-        "booster_recharge_hours": 4,
-        "booster_max_charges": 3,
+        # Manifeste §6.1: 1 free pack every 12h, stock cap 2; unlimited Shards purchase
+        "booster_recharge_hours": 12,
+        "booster_max_charges": 2,
         "tutorial_free_boosters": 5,
         "global_booster_cost_shards": 250,
         "theme_booster_cost_shards": 320,
@@ -694,7 +950,8 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "first_watch_shards": 5,
         "first_watch_daily_cap_shards": 20,
         "lost_media_multiplier": 2.5,
-        # Manifeste §10.5: recycling a full pack returns ~51% of its price (always < 100%)
+        "archived_recycle_multiplier": 1.0,
+        # Manifeste §13.2–§13.3: recycling a full pack returns ~40% of its price (always < 100%)
         "recycle_shards": {
             "common": 5,
             "uncommon": 10,

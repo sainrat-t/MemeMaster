@@ -66,6 +66,20 @@ class UserCard(Base):
     box_slot_box_set_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("box_sets.id", ondelete="SET NULL"), nullable=True
     )
+    # filmarena exemplar fields (EPIC-02 E2-S6)
+    film_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("films.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    case_finish_code: Mapped[str | None] = mapped_column(
+        String(48), ForeignKey("case_finishes.code", ondelete="SET NULL"), nullable=True
+    )
+    pulled_before_release: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    locked_in_top5_week: Mapped[str | None] = mapped_column(String(16), nullable=True, index=True)
+    sticker_params_json: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
     is_recycled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     recycled_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -73,6 +87,9 @@ class UserCard(Base):
 
     short = relationship("ShortCatalog", lazy="joined")
     edition = relationship("SpecialEdition", lazy="joined")
+    film = relationship("Film", lazy="joined")
+    case_finish = relationship("CaseFinish", lazy="joined")
+    card_stickers = relationship("CardSticker", lazy="selectin", cascade="all, delete-orphan")
 
 
 class BoosterOpening(Base):

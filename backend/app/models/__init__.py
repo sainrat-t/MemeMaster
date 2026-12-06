@@ -17,6 +17,17 @@ from app.models.catalog import (
     StickerDefinition,
 )
 from app.models.config import GameConfig, ThemeDefinition
+from app.models.film import (
+    AdminAuditLog,
+    BoosterOpenLog,
+    CardSticker,
+    CaseFinish,
+    CaseTier,
+    Film,
+    FilmCareerStat,
+    FilmWeeklyStat,
+    ShardLedger,
+)
 from app.models.game import (
     Achievement,
     BoosterOpening,
@@ -43,16 +54,24 @@ from app.models.user import OAuthAccount, Referral, RefreshToken, User
 
 __all__ = [
     "Achievement",
+    "AdminAuditLog",
+    "BoosterOpenLog",
     "BoosterOpening",
     "BoxAnalyticsEvent",
     "BoxSet",
     "BoxSetTrack",
     "CardChangeLog",
+    "CardSticker",
     "CardTradeHistory",
+    "CaseFinish",
+    "CaseTier",
     "CatalogRefreshRun",
     "CosmeticItem",
     "CuratedChannel",
     "CurationBatch",
+    "Film",
+    "FilmCareerStat",
+    "FilmWeeklyStat",
     "GameConfig",
     "HallOfFameEntry",
     "MysteryTradeEntry",
@@ -63,6 +82,7 @@ __all__ = [
     "Quest",
     "Referral",
     "RefreshToken",
+    "ShardLedger",
     "ShortCatalog",
     "ShowcaseSlot",
     "SpecialEdition",

@@ -40,6 +40,7 @@ git checkout -b restore/shorts shorts-final
 | `backend/app/services/submission_service.py` | Service de soumission communautaire de Shorts |
 | `backend/app/api/routes/submissions.py` | Routes `/api/submissions` (soumissions et votes) |
 | `backend/app/models/shorts_legacy_models.py` | Extraction des modèles ORM `ShortSubmission`, `SubmissionVote`, `UserLostMediaArchive` (les tables PostgreSQL correspondantes **ne sont pas supprimées**) |
+| `backend/app/models/shorts_catalog_legacy_models.py` | Snapshot archivé (Sprint 1 / E1-M2) des modèles ORM Shorts `CuratedChannel`, `CurationBatch`, `ShortCatalog` remplacés par le schéma unifié `films` / `film_weekly_stats` / `film_career_stats` (aucun `DROP TABLE`) |
 | `app/src/pages/ClubVotePage.*` | Écran `/club/vote` (votes Shorts) |
 | `app/src/pages/ClubSuggestPage.*` | Écran `/club/suggest` (suggestions Shorts) |
 | `app/src/pages/CurationPage.tsx`, `app/src/styles/curation.css`, `app/src/api/adminApi.ts` | Ancien back-office curation Shorts `/admin/curation` (refait en back-office du pool de films au Lot 1, SPEC §5.6) |

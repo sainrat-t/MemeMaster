@@ -45,7 +45,13 @@ class Settings(BaseSettings):
     DISCORD_CLIENT_SECRET: str = ""
     DISCORD_REDIRECT_URI: str = "http://localhost:8080/api/auth/oauth/discord/callback"
 
-    # Optional external APIs (not required for tests/demo)
+    # Cinema APIs (filmarena)
+    TMDB_API_KEY: str = ""
+    TMDB_READ_ACCESS_TOKEN: str = ""
+    MDBLIST_API_KEY: str = ""
+    API_CINEMA_KEY: str = ""
+
+    # Optional / Phase 2 & legacy external APIs (not required for tests/demo)
     YOUTUBE_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash-lite"
