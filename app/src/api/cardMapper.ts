@@ -23,7 +23,7 @@ export const RARITY_LABELS: Record<string, { code: string; name: string; color: 
 export const HOLO_LABELS: Record<string, { pocId: string; name: string; mult: number; swatch: string }> = {
   none: { pocId: 'none', name: 'Standard', mult: 1, swatch: '#F2EEE2' },
   holo_foil: { pocId: 'foil', name: 'Foil', mult: 1.5, swatch: 'linear-gradient(180deg, #E9ECEF 0%, #FFFFFF 28%, #C9CED4 50%, #F4F6F8 70%, #D5D9DE 100%)' },
-  holo_prismatic: { pocId: 'prisma', name: 'Prismatic', mult: 2.5, swatch: 'linear-gradient(180deg, #FFD6E0 0%, #FFF3C4 25%, #D4FFE4 50%, #D6ECFF 75%, #EBD9FF 100%)' },
+  holo_prismatic: { pocId: 'prisma', name: 'Prismatique', mult: 2.5, swatch: 'linear-gradient(180deg, #FFD6E0 0%, #FFF3C4 25%, #D4FFE4 50%, #D6ECFF 75%, #EBD9FF 100%)' },
   holo_gold: { pocId: 'gold', name: 'Gold', mult: 5, swatch: 'linear-gradient(180deg, #C9A24A 0%, #F6E3A1 30%, #B8892F 55%, #F2D88A 80%, #A87A22 100%)' },
   holo_glitch: { pocId: 'glitch', name: 'Glitch', mult: 10, swatch: 'linear-gradient(180deg, #00F5D4 0%, #1F2126 48%, #FF006E 100%)' },
 };
@@ -164,6 +164,7 @@ export function userCardToPocTape(
     lastWeekScreenings: card.short.last_week_screenings ?? null,
     lastWeekRank: card.short.last_week_rank ?? null,
     filmStatus: filmStatus || (isLost ? 'ARCHIVED' : 'IN_THEATERS'),
+    pulledBeforeRelease: Boolean(card.pulled_before_release),
     releaseDate: card.short.release_date ?? null,
     newReleaseDate: card.short.new_release_date ?? null,
     lastShowingDate: card.short.last_showing_date ?? card.short.erased_at ?? null,

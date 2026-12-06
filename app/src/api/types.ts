@@ -183,13 +183,16 @@ export interface ShortMeta {
   release_year?: number | null;
   release_copies?: number | null;
   week_number?: number | null;
+  last_week_entrees?: number | null;
   last_week_screenings?: number | null;
+  last_week_salles?: number | null;
   last_week_rank?: number | null;
   film_status?: 'IN_THEATERS' | 'UPCOMING' | 'POSTPONED' | 'ARCHIVED' | string | null;
   release_date?: string | null;
   new_release_date?: string | null;
   last_showing_date?: string | null;
   career_best_rank?: number | null;
+  career_total_entrees?: number | null;
   career_total_screenings?: number | null;
   career_weeks?: number | null;
   critic_score?: number | null;
@@ -204,6 +207,36 @@ export interface CaseSticker {
   scale: number;
   name?: string | null;
   param_value?: string | null;
+  actor_name?: string | null;
+  director_name?: string | null;
+  family?: string | null;
+  rarity?: string | null;
+  rule_text?: string | null;
+  current_data_line?: string | null;
+  is_decorative?: boolean;
+}
+
+export interface CaseImpact {
+  finish_code: string;
+  tier: number;
+  display_name: string;
+  visual_code: string;
+  multi_add: number;
+  multi_times: number;
+  recycle_multiplier: number;
+  rule_text: string | null;
+}
+
+export interface StickerImpact {
+  code: string;
+  name: string;
+  family: string | null;
+  rarity: string | null;
+  rule_text: string;
+  current_data_line: string | null;
+  actor_name?: string | null;
+  director_name?: string | null;
+  is_decorative?: boolean;
 }
 
 export interface StickerDropItem {
@@ -245,6 +278,17 @@ export interface UserCard {
   erased_at?: string | null;
   recycle_value_shards: number;
   owned_copies?: number | null;
+  film_id?: string | null;
+  case_finish_code?: string | null;
+  case_tier?: number;
+  case_impact?: CaseImpact | null;
+  sticker_impacts?: StickerImpact[];
+  pulled_before_release?: boolean;
+  locked_in_top5_week?: string | null;
+  is_locked_for_trade_or_recycle?: boolean;
+  weekly_metric?: 'entrees' | 'seances' | string;
+  walkout_triggered?: boolean;
+  walkout_reason?: string | null;
   short: ShortMeta;
   box_track?: BoxTrackPull | null;
   box_tracks?: UserCardBoxTrack[];
@@ -515,6 +559,13 @@ export interface PublicGameConfig {
   booster_probabilities: Record<string, unknown>;
   holo_probabilities: Record<string, unknown>;
   pity_thresholds: Record<string, number>;
+  walkout_thresholds?: {
+    min_rarity?: string;
+    min_case_tier?: number;
+    min_bonus_stickers?: number;
+    min_bonus_sticker_rarity?: string;
+  };
+  weekly_metric?: { metric?: string };
   economy: Record<string, unknown>;
   social_limits: Record<string, unknown>;
   feature_flags: Record<string, boolean>;

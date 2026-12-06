@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ARCHETYPE_META,
-  formatCount,
+  HOLO_LABELS,
   normalizeRarity,
   normalizeTheme,
   RARITY_LABELS,
@@ -9,6 +9,15 @@ import {
 } from '../api/cardMapper';
 import type { UserCard } from '../api/types';
 import { RARITIES } from '../poc/catalog.js';
+import {
+  formatCountryNameFr,
+  formatDirectorsShort,
+  formatFilmRuntime,
+  getCaseRevealRuleText,
+  getCaseTier,
+  resolveFilmGenres,
+  resolveTmdbPosterUrl,
+} from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
 import { StudioStage3D, type StudioStage3DHandle } from './StudioStage3D';
 
@@ -34,16 +43,10 @@ export interface WalkoutOverlayProps {
 }
 
 /**
- * FUT-Inspired 3D Progressive Walkout Cinematic (Manifeste §6.2–§6.4 & wf-walkout):
- *  - Legendary: 3.8s (3–4s) | Mythic: 6.0s (5–7s) | Iconic: 9.0s (8–10s)
- *  - God Pack: 10.8s (10–12s) | God Pack + Iconic: 15.0s (15s+)
- *  - First Iconic is non-skippable; otherwise skippable after 2s; Fast Mode skips non-first-Iconic immediately.
- *  - 5-Beat Progressive 3D Unveiling:
- *      0. Blackout & tape-stop signal cut
- *      1. Tier flare + backlit 3D cassette shell silhouette & bottom stamp
- *      2. Macro upper camera cut + laser wipe unveils Archetype header band ("FUT Nation")
- *      3. Macro lower camera sweep + high-RPM reels unveils @Creator ("FUT Club")
- *      4. Climax drop + central veil splits to reveal handwritten Short Title!
+ * Cinema 3D Progressive Walkout (Manifeste §7 & EPIC-03 E3-S5/S6):
+ *  - Triggered on Legendary+ AND on high gameplay value (Gold/Glitch case, >=2 stickers, or Epic+ sticker)
+ *  - Progressive cinema clues: COQUE / IMPACT -> GENRE -> RÉALISATION -> TITRE DU FILM
+ *  - Lexique français M§1.1 (zero Shorts `VIEWS` / `ARCHETYPE` / `CREATOR` labels)
  */
 export function WalkoutOverlay({
   card,
@@ -69,6 +72,19 @@ export function WalkoutOverlay({
   const themeKey = normalizeTheme(card.short.theme);
   const themeInfo = ARCHETYPE_META[themeKey] || ARCHETYPE_META.humor;
 
+  const caseTier = card.case_tier ?? getCaseTier(card.holo_variant);
+  const caseLabel =
+    card.case_impact?.display_name || HOLO_LABELS[card.holo_variant]?.name || 'Standard';
+  const caseRule = card.case_impact?.rule_text || getCaseRevealRuleText(card.holo_variant);
+  const bonusStickers = useMemo(
+    () =>
+      (card.sticker_impacts && card.sticker_impacts.length > 0
+        ? card.sticker_impacts.filter((s) => !s.is_decorative)
+        : (card.stickers || []).filter((s) => s.id !== 'god_pull')),
+    [card.sticker_impacts, card.stickers],
+  );
+  const isValueWalkout = rMeta.rank < 4 && (card.walkout_triggered || caseTier >= 3 || bonusStickers.length >= 1);
+
   const nonSkippableFirstIconic = rarity === 'iconic' && isFirstIconic;
 
   const totalMs = useMemo(() => {
@@ -86,10 +102,29 @@ export function WalkoutOverlay({
   const [canSkip, setCanSkip] = useState(() => Boolean(immediateSkip && !nonSkippableFirstIconic));
   const [usingFallbackStage] = useState(() => !stageRef);
 
-  const creatorHandle = card.short.channel_title.startsWith('@')
-    ? card.short.channel_title
-    : `@${card.short.channel_title}`;
-  const viewsFormatted = formatCount(card.short.view_count);
+  const genres = useMemo(
+    () => resolveFilmGenres({ genres: card.short.genres, theme: card.short.theme }),
+    [card.short.genres, card.short.theme],
+  );
+  const primaryGenre = genres[0];
+  const directorsLabel =
+    formatDirectorsShort({
+      directors: card.short.directors,
+      director: card.short.director || card.short.channel_title,
+    }) || card.short.channel_title;
+  const countryCode = Array.isArray(card.short.origin_country)
+    ? card.short.origin_country[0]
+    : card.short.origin_country;
+  const countryLabel = countryCode ? formatCountryNameFr(countryCode) : '';
+  const runtimeLabel = formatFilmRuntime(card.short.runtime_minutes ?? null);
+  const cinemaMetaLine = [
+    card.short.release_year ? String(card.short.release_year) : null,
+    countryLabel || null,
+    runtimeLabel || null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   const serialBadge = card.serial_number
     ? `No. ${String(card.serial_number).padStart(3, '0')}${card.edition_max_supply ? `/${card.edition_max_supply}` : ''}`
     : null;
@@ -111,7 +146,6 @@ export function WalkoutOverlay({
     completeWalkout(true, Boolean(stageRef?.current?.scene));
   }, [canSkip, completeWalkout, nonSkippableFirstIconic, stageRef]);
 
-  // Keyboard Escape skip support once skippable
   useEffect(() => {
     if (!canSkip || nonSkippableFirstIconic) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -124,7 +158,6 @@ export function WalkoutOverlay({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [canSkip, handleSkip, nonSkippableFirstIconic]);
 
-  // Main 3D Walkout orchestration & audio sync
   useEffect(() => {
     finishedRef.current = false;
 
@@ -147,7 +180,6 @@ export function WalkoutOverlay({
       immediateSkip ? 0 : 2000,
     );
 
-    // Failsafe timer in case WebGL is unavailable in headless/test environments
     const failsafeTimer = window.setTimeout(() => {
       completeWalkout(false, Boolean(stageRef?.current?.scene));
     }, effectiveTotalMs + 600);
@@ -156,8 +188,9 @@ export function WalkoutOverlay({
     const hasStickers =
       (Array.isArray(card.stickers) && card.stickers.length > 0) || Boolean(card.serial_number);
     const pocTape = pocTapeOverride ?? userCardToPocTape(card, { isNew: !card.watched_at });
+    const audioRank = Math.max(rMeta.rank, isValueWalkout ? 4 : rMeta.rank);
 
-    sound.walkoutBlackout(rMeta.rank, isGodPack);
+    sound.walkoutBlackout(audioRank, isGodPack);
 
     if (activeScene) {
       void activeScene
@@ -170,17 +203,17 @@ export function WalkoutOverlay({
             setPhase(nextPhase);
 
             if (nextPhase === 'tier') {
-              sound.walkoutClueHit(1, rMeta.rank, isGodPack);
+              sound.walkoutClueHit(1, audioRank, isGodPack);
               triggerSmoothBloom(280);
             } else if (nextPhase === 'archetype') {
-              sound.walkoutClueHit(2, rMeta.rank, isGodPack);
+              sound.walkoutClueHit(2, audioRank, isGodPack);
             } else if (nextPhase === 'creator') {
-              sound.walkoutClueHit(3, rMeta.rank, isGodPack);
+              sound.walkoutClueHit(3, audioRank, isGodPack);
               if (info.riserSec && !reducedMotion) {
-                sound.walkoutRiser(info.riserSec, rMeta.rank);
+                sound.walkoutRiser(info.riserSec, audioRank);
               }
             } else if (nextPhase === 'reveal') {
-              sound.walkoutClimax(rMeta.rank, isGodPack);
+              sound.walkoutClimax(audioRank, isGodPack);
               triggerSmoothBloom(rarity === 'iconic' ? 520 : 320);
             }
           },
@@ -205,6 +238,7 @@ export function WalkoutOverlay({
     fastMode,
     immediateSkip,
     isGodPack,
+    isValueWalkout,
     nonSkippableFirstIconic,
     pocTapeOverride,
     rMeta.rank,
@@ -214,90 +248,104 @@ export function WalkoutOverlay({
   ]);
 
   const tierRevealed = phase !== 'blackout';
-  const archetypeRevealed = phase === 'archetype' || phase === 'creator' || phase === 'reveal';
-  const creatorRevealed = phase === 'creator' || phase === 'reveal';
+  const genreRevealed = phase === 'archetype' || phase === 'creator' || phase === 'reveal';
+  const directorRevealed = phase === 'creator' || phase === 'reveal';
   const titleRevealed = phase === 'reveal';
 
-  const accentHex = isGodPack ? '#FFD43B' : rMeta.glowHex;
-  const thumbUrl = card.short.thumbnail_url || `https://i.ytimg.com/vi/${card.video_id}/hqdefault.jpg`;
+  const accentHex = isGodPack
+    ? 'var(--yellow)'
+    : isValueWalkout && caseTier >= 3
+      ? 'var(--yellow)'
+      : rMeta.glowHex;
+  const genreAccent = primaryGenre?.bg || themeInfo.color;
+  const posterUrl =
+    resolveTmdbPosterUrl(card.short.poster_path) ||
+    card.short.thumbnail_url ||
+    `https://i.ytimg.com/vi/${card.video_id}/hqdefault.jpg`;
+
+  const crestText = (() => {
+    if (!tierRevealed) return 'WALKOUT';
+    if (isGodPack) return `★ GOD PACK · ${rarityInfo.name.toUpperCase()} ★`;
+    if (isValueWalkout) {
+      if (card.walkout_reason === 'case_tier' || caseTier >= 3) {
+        return `★ WALKOUT IMPACT · BOÎTIER ${caseLabel.toUpperCase()} ★`;
+      }
+      if (card.walkout_reason === 'multi_stickers' || bonusStickers.length >= 2) {
+        return `★ WALKOUT IMPACT · ${bonusStickers.length} STICKERS BONUS ★`;
+      }
+      return '★ WALKOUT IMPACT · STICKER RARE ★';
+    }
+    return `WALKOUT · ${rarityInfo.name.toUpperCase()}`;
+  })();
 
   return (
     <>
-      {/* LAYER 1 (z-index 62): Dark Stadium Arena Atmosphere + Veiled 9:16 Short Projection BEHIND 3D WebGL Stage */}
       <div
         className={`walkout-backdrop-layer tier-${rarity}${isGodPack ? ' is-god' : ''}${
           tierRevealed ? ' is-lit' : ''
         }${titleRevealed ? ' is-revealed' : ''}`}
-        style={{ '--walkout-accent': accentHex, '--walkout-theme': themeInfo.color } as React.CSSProperties}
+        style={{ '--walkout-accent': accentHex, '--walkout-theme': genreAccent } as React.CSSProperties}
         aria-hidden="true"
       >
         <div className="walkout-short-projection">
-          <img className="walkout-short-thumb" src={thumbUrl} alt="" />
+          <img className="walkout-short-thumb" src={posterUrl} alt="" />
           <div className="walkout-short-scanlines" />
         </div>
 
-        {/* Single smooth cinema bloom wash (WCAG 2.3.1 safe: zero rapid strobing) */}
         <div className={`walkout-bloom-wash${bloomActive ? ' active' : ''}${rarity === 'iconic' ? ' iconic' : ''}`} />
         <div className="walkout-vignette" />
       </div>
 
-      {/* Standalone 3D Stage Fallback (only mounted if caller did not share a StudioStage3D ref) */}
       {usingFallbackStage && (
         <div className="walkout-stage-fallback">
           <StudioStage3D ref={fallbackStageRef} fullStage reducedMotion={reducedMotion} />
         </div>
       )}
 
-      {/* LAYER 3 (z-index 70): Tactile FUT × MemeMasters Walkout HUD IN FRONT OF 3D WebGL Stage */}
       <div
         className={`walkout-hud-layer${titleRevealed ? ' is-revealed' : ''}`}
-        style={{ '--walkout-accent': accentHex, '--walkout-theme': themeInfo.color } as React.CSSProperties}
+        style={{ '--walkout-accent': accentHex, '--walkout-theme': genreAccent } as React.CSSProperties}
         aria-live="assertive"
       >
-        {/* Top Cinema Bar */}
         <header className="walkout-top-bar">
           <div className={`walkout-crest${tierRevealed ? ' is-lit' : ''}`}>
             <span className="walkout-crest-dot" aria-hidden="true" />
-            <span>
-              {!tierRevealed
-                ? 'WALKOUT'
-                : isGodPack
-                  ? `★ GOD PACK · ${rarityInfo.name.toUpperCase()} ★`
-                  : `${rarityInfo.name.toUpperCase()} WALKOUT`}
-            </span>
+            <span>{crestText}</span>
           </div>
 
           {canSkip && !nonSkippableFirstIconic ? (
             <button type="button" className="walkout-skip-btn" onClick={handleSkip}>
-              SKIP
+              PASSER
             </button>
           ) : nonSkippableFirstIconic ? (
-            <span className="walkout-first-pill">1ST ICONIC</span>
+            <span className="walkout-first-pill">1RE ICONIC</span>
           ) : null}
         </header>
 
-        {/* Center Spacer — 100% unobstructed for the full-screen 3D Cassette & Spotlights */}
         <div className="walkout-stage-window" aria-hidden="true" />
 
-        {/* Bottom Deck: Progressive 3-Clue FUT Strip -> Grand Reveal Plaque */}
         <footer className="walkout-bottom-deck">
-          <div className="walkout-clue-grid" role="group" aria-label="Progressive cassette clues">
-            {/* CLUE 1: RARITY TIER */}
+          <div className="walkout-clue-grid" role="group" aria-label="Indices progressifs du film">
+            {/* INDICE 1 : COQUE / IMPACT */}
             <div className={`walkout-clue-card${tierRevealed ? ' is-locked' : ''}`}>
-              <span className="walkout-clue-kicker">SHELL</span>
+              <span className="walkout-clue-kicker">{isValueWalkout ? 'IMPACT' : 'COQUE'}</span>
               <span className="walkout-clue-val accent">
-                {tierRevealed ? `${rMeta.code} · ${rMeta.name}` : '—'}
+                {tierRevealed
+                  ? isValueWalkout && caseTier >= 3
+                    ? `${caseLabel.toUpperCase()} · ${rMeta.code}`
+                    : `${rMeta.code} · ${rMeta.name}`
+                  : '—'}
               </span>
             </div>
 
-            {/* CLUE 2: ARCHETYPE ("FUT NATION") */}
-            <div className={`walkout-clue-card theme${archetypeRevealed ? ' is-locked' : ''}`}>
-              <span className="walkout-clue-kicker">ARCHETYPE</span>
+            {/* INDICE 2 : GENRE */}
+            <div className={`walkout-clue-card theme${genreRevealed ? ' is-locked' : ''}`}>
+              <span className="walkout-clue-kicker">GENRE</span>
               <span className="walkout-clue-val">
-                {archetypeRevealed ? (
+                {genreRevealed ? (
                   <>
                     <span className="walkout-theme-pip" aria-hidden="true" />
-                    <span>{themeInfo.short}</span>
+                    <span>{primaryGenre ? primaryGenre.name.toUpperCase() : themeInfo.short}</span>
                   </>
                 ) : (
                   '—'
@@ -305,10 +353,10 @@ export function WalkoutOverlay({
               </span>
             </div>
 
-            {/* CLUE 3: CREATOR & VIEWS ("FUT CLUB") */}
-            <div className={`walkout-clue-card${creatorRevealed ? ' is-locked' : ''}`}>
-              <span className="walkout-clue-kicker">CREATOR</span>
-              <span className="walkout-clue-val">{creatorRevealed ? creatorHandle : '—'}</span>
+            {/* INDICE 3 : RÉALISATION */}
+            <div className={`walkout-clue-card${directorRevealed ? ' is-locked' : ''}`}>
+              <span className="walkout-clue-kicker">RÉALISATION</span>
+              <span className="walkout-clue-val">{directorRevealed ? directorsLabel : '—'}</span>
             </div>
           </div>
 
@@ -316,14 +364,16 @@ export function WalkoutOverlay({
             <div className="walkout-climax-plaque">
               <div className="walkout-paper-strip">
                 <span className="walkout-paper-title">{card.short.clean_title}</span>
-                <span className="walkout-paper-meta">
-                  {viewsFormatted} VIEWS{card.short.tag ? ` · ${card.short.tag}` : ''}
-                </span>
+                {cinemaMetaLine && <span className="walkout-paper-meta">{cinemaMetaLine}</span>}
               </div>
-              {(card.is_first_pull || card.owner_rank || serialBadge) && (
+              {(caseRule || bonusStickers.length > 0 || serialBadge) && (
                 <div className="walkout-prestige-row">
-                  {card.is_first_pull && <span className="walkout-prestige-chip gold">★ FIRST PULL</span>}
-                  {card.owner_rank && <span className="walkout-prestige-chip">OWNER #{card.owner_rank}</span>}
+                  {caseRule && <span className="walkout-prestige-chip gold">{caseLabel} · {caseRule}</span>}
+                  {bonusStickers.length > 0 && (
+                    <span className="walkout-prestige-chip">
+                      {bonusStickers.length} STICKER{bonusStickers.length > 1 ? 'S' : ''} BONUS
+                    </span>
+                  )}
                   {serialBadge && <span className="walkout-prestige-chip gold">{serialBadge}</span>}
                 </div>
               )}
