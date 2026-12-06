@@ -96,7 +96,7 @@ export function resolveMmDvNumber(mmDvNumber?: string | null, videoId = ''): str
  */
 export function userCardToPocTape(
   card: UserCard,
-  extra?: { isNew?: boolean; isDup?: boolean; ownedCopies?: number; bestOwnedCase?: string | null },
+  extra?: { isNew?: boolean; isDup?: boolean; ownedCopies?: number },
 ) {
   const rarity = normalizeRarity(card.current_rarity);
   const pullRarity = normalizeRarity(card.rarity_at_pull);
@@ -120,8 +120,14 @@ export function userCardToPocTape(
     : '';
   const earlyFrom = card.is_early_pull ? RARITY_LABELS[pullRarity]?.code || 'C' : '';
   const persistedStickers = Array.isArray(card.stickers) ? card.stickers : [];
-  const rawCreator = (card.short.director || card.short.channel_title || '').trim();
+  const rawDirectors = Array.isArray(card.short.directors) && card.short.directors.length > 0
+    ? card.short.directors.filter((d): d is string => Boolean(d && d.trim())).map((d) => d.trim())
+    : card.short.director
+      ? card.short.director.split(/\s*[·•,]\s*/).map((d) => d.trim()).filter(Boolean)
+      : [];
+  const rawCreator = (rawDirectors.join(' · ') || card.short.director || card.short.channel_title || '').trim();
   const creator = rawCreator.replace(/^@/, '');
+  const directors = rawDirectors.length > 0 ? rawDirectors : creator ? [creator] : [];
   const originCountry = Array.isArray(card.short.origin_country)
     ? card.short.origin_country[0] || ''
     : card.short.origin_country || '';
@@ -132,12 +138,15 @@ export function userCardToPocTape(
 
   return {
     cardId: card.id,
-    videoId: card.video_id,
+    videoId: card.short.trailer_youtube_key || card.video_id,
+    trailerKey: card.short.trailer_youtube_key ?? card.video_id ?? null,
     num,
     title: card.short.clean_title,
     shortTitle: card.short.clean_title,
+    tagline: card.short.tagline ?? null,
     creator,
-    director: card.short.director || creator,
+    director: directors.join(' · '),
+    directors,
     year: releaseYear,
     runtimeMinutes: card.short.runtime_minutes ?? null,
     duration: card.short.runtime_minutes
@@ -178,7 +187,6 @@ export function userCardToPocTape(
     isNew: extra?.isNew ?? false,
     isDup: extra?.isDup ?? (Number(extra?.ownedCopies ?? card.owned_copies ?? 1) >= 2),
     ownedCopies: Number(extra?.ownedCopies ?? card.owned_copies ?? 1),
-    bestOwnedCase: extra?.bestOwnedCase ?? card.best_owned_case ?? null,
     watched: Boolean(card.watched_at),
     recycled: card.is_recycled,
     revealed: true,

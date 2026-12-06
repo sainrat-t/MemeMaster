@@ -167,7 +167,7 @@
 .lab-stage-wrap {
   position: relative;
   flex: 1 1 0;
-  min-height: 240px;
+  min-height: 320px;
   display: flex;
   flex-direction: column;
   border-radius: 14px;
@@ -178,7 +178,7 @@
 
 .lab-stage-wrap .stage-box.full-stage {
   flex: 1 1 0;
-  min-height: 0;
+  min-height: 210px;
 }
 
 .lab-hud-bar {

@@ -9,7 +9,6 @@ import type { UserCard } from '../api/types';
 import {
   formatSpineDayMonth,
   resolveFilmGenres,
-  type FilmCollectionLink,
 } from '../poc/cinemaMeta.js';
 import { HoverCassetteStage } from '../poc/scene/HoverCassette3D.js';
 
@@ -51,8 +50,6 @@ interface CaddySpineRowProps {
   hoveredBayCode: string | null;
   hoveredIndex: number;
   ownedCountByVideoId?: Map<string, number>;
-  linksByCardId?: Map<string, FilmCollectionLink[]>;
-  linkedCardIds?: Set<string>;
   onHoverCard: (target: HoveredSpineTarget | null) => void;
   onSelectCard: (card: UserCard) => void;
 }
@@ -60,8 +57,7 @@ interface CaddySpineRowProps {
 /**
  * Lightweight, straight-on 2D cassette spines for the resting Caddy shelf (50×170px).
  * Displays 2 genre rayon headers, 2-column handwritten title, dashed divider + country oval
- * + LCD status (`S3·186`, `9/12`, `REP.`, `FIN`), rarity footer, yellow `×N` duplicate badge,
- * and red `fil rouge` ring for shared actor/director links across playable films.
+ * + LCD status (`S3·186`, `9/12`, `FIN`), rarity footer, and yellow `×N` duplicate badge.
  */
 export function CaddySpineRow({
   bayCode,
@@ -70,8 +66,6 @@ export function CaddySpineRow({
   hoveredBayCode,
   hoveredIndex,
   ownedCountByVideoId,
-  linksByCardId,
-  linkedCardIds,
   onHoverCard,
   onSelectCard,
 }: CaddySpineRowProps) {
@@ -88,8 +82,12 @@ export function CaddySpineRow({
         const isArchived = Boolean(
           card.is_lost_media || card.short.status === 'lost_media' || filmStatus === 'ARCHIVED',
         );
-        const isUpcoming = !isArchived && (filmStatus === 'UPCOMING' || filmStatus === 'MERCREDI_PROCHAIN');
-        const isPostponed = !isArchived && (filmStatus === 'POSTPONED' || filmStatus === 'REPORTE');
+        const isFutureRelease =
+          !isArchived &&
+          (filmStatus === 'UPCOMING' ||
+            filmStatus === 'MERCREDI_PROCHAIN' ||
+            filmStatus === 'POSTPONED' ||
+            filmStatus === 'REPORTE');
         const isActive3D = active3DCardId === card.id;
 
         const [g1, g2] = resolveFilmGenres({
@@ -103,14 +101,11 @@ export function CaddySpineRow({
         const countryCode = String(rawCountry || 'FR').toUpperCase().slice(0, 2);
 
         let lcdText = '';
-        let lcdRed = false;
         if (isArchived) {
           lcdText = 'FIN';
-        } else if (isPostponed) {
-          lcdText = 'REP.';
-          lcdRed = true;
-        } else if (isUpcoming) {
-          lcdText = formatSpineDayMonth(card.short.release_date) || 'MER.';
+        } else if (isFutureRelease) {
+          lcdText =
+            formatSpineDayMonth(card.short.new_release_date || card.short.release_date) || 'MER.';
         } else {
           const wk = card.short.week_number ?? 1;
           const copies = card.short.release_copies;
@@ -121,9 +116,6 @@ export function CaddySpineRow({
           Number(card.owned_copies ?? 0),
           ownedCountByVideoId?.get(card.video_id) ?? 1,
         );
-        const cardLinks = !isArchived ? linksByCardId?.get(card.id) || [] : [];
-        const hasFilRouge = cardLinks.length > 0;
-        const isLinkedLift = Boolean(!isActive3D && linkedCardIds?.has(card.id));
 
         let partClass = '';
         if (isThisBayHovered && idx < hoveredIndex) partClass = ' part-left';
@@ -133,7 +125,7 @@ export function CaddySpineRow({
           <button
             key={card.id}
             type="button"
-            className={`caddy-spine-v2${isActive3D ? ' is-3d-active' : ''}${isLinkedLift ? ' is-linked-lift' : ''}${partClass}`}
+            className={`caddy-spine-v2${isActive3D ? ' is-3d-active' : ''}${partClass}`}
             data-holo={holoId}
             data-rarity={rarity}
             data-lost={isArchived ? 'true' : undefined}
@@ -183,15 +175,6 @@ export function CaddySpineRow({
               </span>
             )}
 
-            {/* Protruding top-right red thread + ring (fil rouge — playable linked films only) */}
-            {hasFilRouge && (
-              <span
-                className="cs2-fil-rouge"
-                aria-label={`Lié par ${cardLinks[0].who}`}
-                title={`${cardLinks[0].who} (${cardLinks[0].kind})`}
-              />
-            )}
-
             {/* Vertical archival spine sticker */}
             <span className="cs2-sticker">
               {/* Top genre rayon cap: 2 stacked genres (no red vu/pas vu pip, no #num) */}
@@ -220,7 +203,7 @@ export function CaddySpineRow({
               {/* Dashed divider + oval country plate + LCD status */}
               <span className="cs2-meta-foot">
                 <span className="cs2-country-oval">{countryCode}</span>
-                <span className={`cs2-lcd${lcdRed ? ' is-red' : ''}`}>{lcdText}</span>
+                <span className="cs2-lcd">{lcdText}</span>
               </span>
 
               {/* Rarity code footer */}

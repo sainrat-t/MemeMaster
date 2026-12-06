@@ -81,15 +81,14 @@ class StickerPoolType(StrEnum):
 
 STICKER_MAX_PER_CARD = 3
 
-# Exact safe zones on the 768x1152 outer jewel-case lid (mirrors app/src/poc/catalog.js)
+# Exact safe zones on the 768x1152 outer jewel-case lid (mirrors app/src/poc/catalog.js — Piste D)
 STICKER_SAFE_ZONES: tuple[dict, ...] = (
-    {"id": "top_left", "cx": 162, "cy": 118, "jx": 28, "jy": 18, "rot_min": -0.22, "rot_max": 0.14},
-    {"id": "top_right", "cx": 606, "cy": 118, "jx": 28, "jy": 18, "rot_min": -0.14, "rot_max": 0.22},
-    {"id": "bottom_left", "cx": 170, "cy": 1018, "jx": 30, "jy": 22, "rot_min": -0.18, "rot_max": 0.16},
-    {"id": "bottom_right", "cx": 598, "cy": 1018, "jx": 30, "jy": 22, "rot_min": -0.16, "rot_max": 0.18},
+    {"id": "top_left", "cx": 152, "cy": 118, "jx": 24, "jy": 18, "rot_min": -0.22, "rot_max": 0.14},
+    {"id": "top_right", "cx": 616, "cy": 118, "jx": 24, "jy": 18, "rot_min": -0.14, "rot_max": 0.22},
+    {"id": "bottom_left", "cx": 156, "cy": 1018, "jx": 26, "jy": 22, "rot_min": -0.18, "rot_max": 0.16},
+    {"id": "bottom_right", "cx": 612, "cy": 1018, "jx": 26, "jy": 22, "rot_min": -0.16, "rot_max": 0.18},
     {"id": "mid_left", "cx": 96, "cy": 795, "jx": 12, "jy": 36, "rot_min": -0.24, "rot_max": 0.18},
     {"id": "mid_right", "cx": 672, "cy": 795, "jx": 12, "jy": 36, "rot_min": -0.18, "rot_max": 0.24},
-    {"id": "top_center", "cx": 384, "cy": 106, "jx": 36, "jy": 14, "rot_min": -0.09, "rot_max": 0.09},
 )
 
 # Sample parameter pools for variable-text stickers (`marquee_cameo`, `cyanotype_auteur`)

@@ -24,9 +24,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { formatStickerRule, HOLO_META, RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
 import {
-  CASE_TIERS,
   getCaseRevealRuleText,
-  getCaseTier,
   STICKER_FAMILIES,
   type StickerFamilyMeta,
 } from '../poc/cinemaMeta.js';
@@ -295,16 +293,9 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             if (revealSeqRef.current !== seq) return;
             sound.caseClose(info.rank, info.holo);
             const star = info.rank >= 4;
-            const dupCount = Number(card.owned_copies ?? 1);
-            const newTierNum = getCaseTier(card.holo_variant);
-            const prevTierNum = card.best_owned_case ? getCaseTier(card.best_owned_case) : null;
-            const prevTierInfo = prevTierNum != null ? CASE_TIERS[prevTierNum] : null;
-            const isUpgrade = Boolean(dupCount >= 2 && prevTierNum != null && newTierNum > prevTierNum);
-            const subLine = isUpgrade && prevTierInfo
-              ? `TA COPIE : ${prevTierInfo.label}`
-              : getCaseRevealRuleText(card.holo_variant) || undefined;
+            const subLine = getCaseRevealRuleText(card.holo_variant) || undefined;
             flashRevealPop(
-              `${star || isUpgrade ? '★ ' : ''}CASE · ${info.caseLabel}${star || isUpgrade ? ' ★' : ''}`,
+              `${star ? '★ ' : ''}CASE · ${info.caseLabel}${star ? ' ★' : ''}`,
               info.glowHex,
               { subLine },
             );
@@ -666,17 +657,14 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       });
       setInspectStage('out_of_case');
     } else if (inspectStage === 'out_of_case') {
+      const trailerKey = String(activeCard.short.trailer_youtube_key || activeCard.video_id || '').trim();
+      if (!trailerKey) return;
       if (fromTutorial && getTutorialStage() === 'pack1' && selectedIdx === 0) {
         trackEvent('tuto_play_step', { action: 'play' });
       }
       setCamSoundBlocked(false);
       setCamEjectReady(false);
-      setInspectStage('transitioning');
-      await scene.alignBareCassetteForPlayback({
-        onFlip: () => sound.tapeFlip(),
-      });
       setScreen('playing');
-      setInspectStage('out_of_case');
     }
   };
 
@@ -697,7 +685,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     }
   };
 
-  const handleEjectPlayer = async () => {
+  const handleEjectPlayer = () => {
     const card = activeCard;
     if (fromTutorial && getTutorialStage() === 'pack1' && selectedIdx === 0) {
       trackEvent('tuto_play_step', { action: 'eject' });
@@ -705,13 +693,9 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     setCamSoundBlocked(false);
     setCamEjectReady(false);
     setScreen('recap');
+    setInspectStage('out_of_case');
     if (card) {
       setWatchedIds((prev) => new Set(prev).add(card.id));
-    }
-    if (stageRef.current?.scene) {
-      await stageRef.current.scene.returnFromPlaybackToBareCassette(true, {
-        onFlipBack: () => sound.tapeFlip(),
-      });
     }
   };
 
@@ -976,26 +960,6 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         />
       )}
 
-      {screen === 'playing' && activeCard && (
-        <CamcorderPlayer
-          card={activeCard}
-          onEject={handleEjectPlayer}
-          onSoundBlockedChange={setCamSoundBlocked}
-          onEjectPromptReady={() => setCamEjectReady(true)}
-          onFirstWatch={() =>
-            api
-              .markCardWatched(activeCard.id)
-              .then((r) => {
-                if (r.shards_awarded > 0) {
-                  showToast(`First watch! +${r.shards_awarded} Spools`);
-                  refreshAll();
-                }
-              })
-              .catch(() => {})
-          }
-        />
-      )}
-
       {/* Compact POC Sub-Header (hidden in tutorial since StepBar occupies the top bar) */}
       {!fromTutorial && (
       <div className="back-row" style={{ flex: 'none' }}>
@@ -1146,10 +1110,33 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       <StudioStage3D
         ref={stageRef}
         fullStage
+        vcrPlaybackActive={screen === 'playing'}
         reducedMotion={prefs.reduced_motion}
         onReady={(scene) => scene.showBooster({ boosterType, isGodPack: false, themeCount })}
         onTapObject={handleStageTap}
-      />
+      >
+        {screen === 'playing' && activeCard && (
+          <CamcorderPlayer
+            card={activeCard}
+            scene={stageRef.current?.scene ?? null}
+            extractFromCase={false}
+            onEject={handleEjectPlayer}
+            onSoundBlockedChange={setCamSoundBlocked}
+            onEjectPromptReady={() => setCamEjectReady(true)}
+            onFirstWatch={() =>
+              api
+                .markCardWatched(activeCard.id)
+                .then((r) => {
+                  if (r.shards_awarded > 0) {
+                    showToast(`First watch! +${r.shards_awarded} Spools`);
+                    refreshAll();
+                  }
+                })
+                .catch(() => {})
+            }
+          />
+        )}
+      </StudioStage3D>
 
       {/* Bottom Stage Footer Rail (hidden during guided pauses A-E) */}
       {!guidedStop && (

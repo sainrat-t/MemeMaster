@@ -139,9 +139,13 @@ export function CamcorderPlayer({
   const isArchived = Boolean(
     card.is_lost_media || card.short.status === 'lost_media' || filmStatus === 'ARCHIVED',
   );
-  const isPostponed = !isArchived && (filmStatus === 'SORTIE REPORTÉE' || filmStatus === 'POSTPONED');
-  const isUpcoming = !isArchived && (filmStatus === 'EN SALLE MERCREDI PROCHAIN' || filmStatus === 'UPCOMING');
-  const isInTheaters = !isArchived && !isPostponed && !isUpcoming;
+  const isFutureRelease =
+    !isArchived &&
+    (filmStatus === 'EN SALLE MERCREDI PROCHAIN' ||
+      filmStatus === 'UPCOMING' ||
+      filmStatus === 'SORTIE REPORTÉE' ||
+      filmStatus === 'POSTPONED');
+  const isInTheaters = !isArchived && !isFutureRelease;
   const isSuspended = !isArchived && card.short.status === 'suspended';
   const isDemoFakeId = trailerKey.startsWith('DM');
   const isNoSignal = isArchived || isSuspended || !trailerKey;
@@ -165,15 +169,15 @@ export function CamcorderPlayer({
   const countryName = formatCountryNameFr(rawCountry || 'FR');
   const langName = formatLanguageNameFr(card.short.original_language || 'fr');
 
-  const releaseTag = formatFrenchReleaseTag(card.short.release_date, true);
+  const releaseTag = formatFrenchReleaseTag(
+    card.short.new_release_date || card.short.release_date,
+    true,
+  );
   const copiesVal = card.short.release_copies ?? null;
   const weekNum = card.short.week_number ?? null;
   let sortieSummary = '';
-  if (isPostponed) {
-    const nd = formatFrenchReleaseTag(card.short.new_release_date, false);
-    sortieSummary = nd ? `REPORTÉE · ${nd}` : 'REPORTÉE';
-  } else if (isUpcoming) {
-    sortieSummary = releaseTag || 'MERCREDI PROCHAIN';
+  if (isFutureRelease) {
+    sortieSummary = releaseTag || 'BIENTÔT EN SALLE';
   } else {
     sortieSummary = [
       releaseTag,

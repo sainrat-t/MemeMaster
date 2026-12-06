@@ -238,7 +238,6 @@ class UserCardOut(BaseModel):
     erased_at: datetime | None = None
     recycle_value_shards: int
     owned_copies: int | None = None
-    best_owned_case: str | None = None
     short: ShortMetaOut
     trade_history: list[CardTradeHistoryOut] = []
     box_track: BoxTrackPullOut | None = None

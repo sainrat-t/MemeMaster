@@ -2062,10 +2062,11 @@ export function drawDerniereSeanceStamp(ctx, dateLabel = '') {
 }
 
 /**
- * Orange videoclub price tag for `EN SALLE MERCREDI PROCHAIN` (and crossed out for `SORTIE REPORTÉE`).
- * Placed top-right around (539, 120) tilted +4° (or shifted if top_right is occupied by a sticker).
+ * Permanent orange videoclub price tag placed on any case pulled before the film's official release date.
+ * Stays on the case after release as a collector marker; if the release date shifts, its date simply updates.
+ * Placed top-right around (539, 120) tilted +4° (or shifted left if top_right is occupied by a sticker).
  */
-export function drawUpcomingPriceTag(ctx, releaseLabel = 'MER. 9 DÉC.', crossedOut = false) {
+export function drawUpcomingPriceTag(ctx, releaseLabel = 'MER. 9 DÉC.') {
   ctx.save();
   ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
   ctx.shadowBlur = 10;
@@ -2092,58 +2093,5 @@ export function drawUpcomingPriceTag(ctx, releaseLabel = 'MER. 9 DÉC.', crossed
 
   ctx.font = '400 42px "VT323", monospace';
   ctx.fillText(String(releaseLabel || 'BIENTÔT').toUpperCase(), 0, 14);
-
-  if (crossedOut) {
-    // Bold black felt-pen slash across the postponed tag
-    ctx.strokeStyle = '#141518';
-    ctx.lineWidth = 9;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-104, 34);
-    ctx.lineTo(104, -34);
-    ctx.moveTo(-98, -28);
-    ctx.lineTo(96, 30);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/**
- * Red paper `REPORTÉ` stamp with blue felt-pen new date (`20 JANV.`), tilted -8° near (458, 800).
- */
-export function drawReporteStamp(ctx, newDateLabel = '') {
-  const RED = '#D62828';
-  ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
-  ctx.shadowBlur = 12;
-  ctx.shadowOffsetY = 3;
-
-  ctx.fillStyle = '#F2EEE2';
-  ctx.beginPath();
-  ctx.roundRect(-156, -58, 312, 116, 8);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
-
-  ctx.strokeStyle = RED;
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.roundRect(-146, -48, 292, 96, 6);
-  ctx.stroke();
-
-  ctx.lineWidth = 2;
-  ctx.strokeRect(-136, -38, 272, 76);
-
-  ctx.fillStyle = RED;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = '400 28px "Michroma", sans-serif';
-  ctx.fillText('REPORTÉ', 0, newDateLabel ? -14 : 2);
-
-  if (newDateLabel) {
-    ctx.fillStyle = '#1D3BA8'; // blue felt pen
-    ctx.font = '400 32px "Permanent Marker", cursive';
-    ctx.fillText(String(newDateLabel).toUpperCase(), 0, 22);
-  }
   ctx.restore();
 }

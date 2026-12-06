@@ -245,7 +245,6 @@ export interface UserCard {
   erased_at?: string | null;
   recycle_value_shards: number;
   owned_copies?: number | null;
-  best_owned_case?: string | null;
   short: ShortMeta;
   box_track?: BoxTrackPull | null;
   box_tracks?: UserCardBoxTrack[];

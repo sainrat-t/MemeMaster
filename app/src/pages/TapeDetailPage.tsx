@@ -119,6 +119,7 @@ export function TapeDetailPage() {
   const [copies, setCopies] = useState<UserCard[]>([]);
   const [stage, setStage] = useState<StageState>('in_case');
   const [playing, setPlaying] = useState(false);
+  const [vcrExtractOnPlay, setVcrExtractOnPlay] = useState(false);
   const [recycleOpen, setRecycleOpen] = useState(false);
   const [recycling, setRecycling] = useState(false);
   const [recycleResult, setRecycleResult] = useState<{
@@ -225,10 +226,10 @@ export function TapeDetailPage() {
     [refreshAll, showToast],
   );
 
-  /** Stage tap skips an active 3-stage reveal, or keeps the POC two steps: open the case, then play. */
+  /** Stage tap skips an active 3-stage reveal, opens the case, or starts the 3D VCR + TV trailer sequence. */
   const handleStageTap = async (mode?: string) => {
     const scene = stageRef.current?.scene;
-    if (!scene || stage === 'transitioning') return;
+    if (!scene || !card || stage === 'transitioning' || playing) return;
     if (mode === 'revealing' || scene.mode === 'revealing') {
       scene.skipActiveReveal();
       return;
@@ -239,38 +240,33 @@ export function TapeDetailPage() {
       setStage('out_of_case');
       return;
     }
-    setStage('transitioning');
-    await scene.alignBareCassetteForPlayback({ onFlip: () => sound.tapeFlip() });
-    setStage('out_of_case');
+    const trailerKey = String(card.short.trailer_youtube_key || card.video_id || '').trim();
+    if (!trailerKey) return;
+    setVcrExtractOnPlay(false);
     setPlaying(true);
   };
 
-  /** PLAY ON CAMCORDER chains both steps. */
-  const handlePlay = async () => {
+  /** ▶ LECTURE mounts the hidden YouTube player at t=0 and drives the 3D VCR + 4:3 CRT TV sequence. */
+  const handlePlay = () => {
     const scene = stageRef.current?.scene;
     if (!card) return;
+    const trailerKey = String(card.short.trailer_youtube_key || card.video_id || '').trim();
+    if (!trailerKey) return;
     if (!scene) {
       navigate(`/tape/${card.id}/play`);
       return;
     }
-    if (stage === 'transitioning') return;
+    if (stage === 'transitioning' || playing) return;
     if (scene.mode === 'revealing') {
       scene.skipActiveReveal();
     }
-    const wasInCase = stage === 'in_case';
-    setStage('transitioning');
-    if (wasInCase) {
-      await scene.extractCassetteFromCase({ onLidOpen: () => sound.lidOpen(), onSlideOut: () => sound.tapeSlide(true) });
-    }
-    await scene.alignBareCassetteForPlayback({ onFlip: () => sound.tapeFlip() });
-    setStage('out_of_case');
+    setVcrExtractOnPlay(stage === 'in_case');
     setPlaying(true);
   };
 
-  const handleEjectPlayer = async () => {
+  const handleEjectPlayer = () => {
     setPlaying(false);
-    const scene = stageRef.current?.scene;
-    if (scene) await scene.returnFromPlaybackToBareCassette(true, { onFlipBack: () => sound.tapeFlip() });
+    setStage('out_of_case');
   };
 
   const handleFlip = () => {
@@ -415,29 +411,38 @@ export function TapeDetailPage() {
   const recyclable = copies.filter((c) => !c.locked_by_trade_id);
   const locked = Boolean(card.locked_by_trade_id);
   const tradedFrom = card.traded_from_username?.replace(/^@/, '');
+  const hasTrailer = Boolean(String(card.short.trailer_youtube_key || card.video_id || '').trim());
 
   return (
     <div className={s.page}>
-      {playing && <CamcorderPlayer card={card} onEject={handleEjectPlayer} onFirstWatch={() => markWatched(card)} />}
-
       <ScreenHeader title="TAPE" right={flipKey} />
 
       <section className={s.stage} aria-label={tapeA11y(card, copyCount)}>
         <StudioStage3D
           ref={stageRef}
           height={STAGE_HEIGHT}
+          vcrPlaybackActive={playing}
           reducedMotion={prefs.reduced_motion}
           onReady={(scene) => {
             mountCardOnScene(scene, card);
           }}
           onTapObject={handleStageTap}
         >
-          {copyCount > 1 && (
+          {playing && (
+            <CamcorderPlayer
+              card={card}
+              scene={stageRef.current?.scene ?? null}
+              extractFromCase={vcrExtractOnPlay}
+              onEject={handleEjectPlayer}
+              onFirstWatch={() => markWatched(card)}
+            />
+          )}
+          {!playing && copyCount > 1 && (
             <span className={s.dupBadge} aria-hidden="true">
               ×{copyCount}
             </span>
           )}
-          {harvestBurst && (
+          {!playing && harvestBurst && (
             <div
               key={harvestBurst.id}
               className="stage-harvest-pop"
@@ -547,8 +552,15 @@ export function TapeDetailPage() {
       )}
 
       <div className={s.actions}>
-        <Key variant="alu" size="lg" block onClick={handlePlay} disabled={stage === 'transitioning' || playing} icon={<PlayGlyph />}>
-          PLAY ON CAMCORDER
+        <Key
+          variant="alu"
+          size="lg"
+          block
+          onClick={handlePlay}
+          disabled={!hasTrailer || stage === 'transitioning' || playing}
+          icon={<PlayGlyph />}
+        >
+          LECTURE
         </Key>
         <div className={s.actionRow}>
           {locked ? (

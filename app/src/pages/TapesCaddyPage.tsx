@@ -7,7 +7,6 @@ import type { BoxSetSummary, CollectionStats, UserCard } from '../api/types';
 import { CaddyHoverOverlay3D, CaddySpineRow, type HoveredSpineTarget } from '../components/CaddyShelf3D';
 import { Key, LcdPanel, SectionLabel } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { computePlayableCollectionLinks } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
 import { hasSeenPostTutoHint, markPostTutoHintSeen, POST_TUTO_HINT_COPY } from '../utils/postTutoHints';
 import s from './TapesCaddyPage.module.css';
@@ -125,28 +124,6 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
   const dupVideoIds = useMemo(() => {
     return new Set(Array.from(ownedCountByVideoId.entries()).filter(([, n]) => n > 1).map(([k]) => k));
   }, [ownedCountByVideoId]);
-
-  const linksByCardId = useMemo(() => {
-    return computePlayableCollectionLinks(
-      cards.map((c) => ({
-        id: c.id,
-        title: c.short.clean_title,
-        director: c.short.director,
-        cast: c.short.cast,
-        filmStatus: c.short.film_status,
-        lost: c.is_lost_media || c.short.status === 'lost_media',
-      })),
-    );
-  }, [cards]);
-
-  const hoveredLinks = useMemo(() => {
-    if (!hoveredTarget) return [];
-    return linksByCardId.get(hoveredTarget.card.id) || [];
-  }, [hoveredTarget, linksByCardId]);
-
-  const linkedCardIds = useMemo(() => {
-    return new Set(hoveredLinks.map((l) => l.film_id));
-  }, [hoveredLinks]);
 
   useEffect(() => {
     if (!user?.tutorial_completed || dupVideoIds.size === 0) return;
@@ -420,8 +397,6 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
                       hoveredBayCode={hoveredTarget?.bayCode ?? null}
                       hoveredIndex={hoveredTarget?.index ?? -1}
                       ownedCountByVideoId={ownedCountByVideoId}
-                      linksByCardId={linksByCardId}
-                      linkedCardIds={linkedCardIds}
                       onHoverCard={handleHoverCard}
                       onSelectCard={(card) => {
                         sound.click(1.05);
@@ -450,18 +425,6 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
           {status === 'ready' && bays.length === 0 && <p className={s.empty}>NO TAPE ON THIS SHELF</p>}
         </div>
         </>
-      )}
-
-      {/* Fil rouge shared actor/director caption under Caddy on hover */}
-      {hoveredTarget && hoveredLinks.length > 0 && (
-        <div className="caddy-link-caption" role="status" aria-live="polite">
-          <span className="caddy-link-dot" aria-hidden="true" />
-          <span>
-            {hoveredLinks[0].who} ({hoveredLinks[0].kind}) :{' '}
-            <strong>{hoveredTarget.card.short.clean_title.toUpperCase()}</strong> ↔{' '}
-            <strong>{(hoveredLinks[0].film_title || '').toUpperCase()}</strong>
-          </span>
-        </div>
       )}
 
       {/* Single shared WebGL 3D hover peek across all compartments */}

@@ -645,10 +645,10 @@ export function rollRandomStickers(forcedCount = null, opts = {}) {
 }
 
 const TEST_FILM_SHOWCASE_PRESETS = [
-  // 0: Spider-Man: Brand New Day
-  { rarity: 'iconic', holo: 'glitch', serial: '001/100', copies: 840, week: 1, screenings: 18420, rank: 1, filmStatus: 'IN_THEATERS', stickers: [{ id: 'copie_zero', zone: 'top_right', x: 604, y: 116, rot: 0.1, scale: 1.0 }, { id: 'god_pull', zone: 'bottom_left', x: 164, y: 1014, rot: -0.1, scale: 1.0 }] },
+  // 0: Spider-Man: Brand New Day (pulledBeforeRelease: permanent orange pre-release marker stays on case!)
+  { rarity: 'iconic', holo: 'glitch', serial: '001/100', copies: 840, week: 1, screenings: 18420, rank: 1, filmStatus: 'IN_THEATERS', pulledBeforeRelease: true, stickers: [{ id: 'copie_zero', zone: 'top_right', x: 604, y: 116, rot: 0.1, scale: 1.0 }, { id: 'god_pull', zone: 'bottom_left', x: 164, y: 1014, rot: -0.1, scale: 1.0 }] },
   // 1: Dune : Deuxième Partie
-  { rarity: 'mythic', holo: 'gold', serial: '007/100', copies: 790, week: 3, screenings: 14950, rank: 2, filmStatus: 'IN_THEATERS', ownedCopies: 2, bestOwnedCase: 'foil', tradedFrom: '@MayaK', stickers: [{ id: 'carte_blanche', zone: 'top_left', x: 156, y: 118, rot: -0.14, scale: 1.02 }, { id: 'marquee_cameo', name: 'LÉA SEYDOUX', zone: 'bottom_left', x: 166, y: 1018, rot: 0.09, scale: 0.96 }] },
+  { rarity: 'mythic', holo: 'gold', serial: '007/100', copies: 790, week: 3, screenings: 14950, rank: 2, filmStatus: 'IN_THEATERS', ownedCopies: 2, tradedFrom: '@MayaK', stickers: [{ id: 'carte_blanche', zone: 'top_left', x: 156, y: 118, rot: -0.14, scale: 1.02 }, { id: 'marquee_cameo', name: 'LÉA SEYDOUX', zone: 'bottom_left', x: 166, y: 1018, rot: 0.09, scale: 0.96 }] },
   // 2: De la Comédie-française
   { rarity: 'common', holo: 'none', copies: 142, week: 2, screenings: 2480, rank: 16, filmStatus: 'IN_THEATERS', ownedCopies: 3, stickers: [{ id: 'ticket_stub', zone: 'top_left', x: 164, y: 116, rot: -0.09, scale: 0.95 }] },
   // 3: Coyote vs. ACME
@@ -660,7 +660,7 @@ const TEST_FILM_SHOWCASE_PRESETS = [
   // 6: La Dernière Tentation du Christ
   { rarity: 'rare', holo: 'none', copies: 68, week: 5, screenings: 840, rank: null, filmStatus: 'ARCHIVED', lastShowingDate: '2026-11-18', careerBestRank: 11, careerTotalScreenings: 12450, careerWeeks: 5, stickers: [{ id: 'label_art_essai', zone: 'bottom_left', x: 168, y: 1018, rot: -0.08, scale: 0.96 }] },
   // 7: Disclosure Day
-  { rarity: 'epic', holo: 'foil', copies: 615, week: 2, screenings: 10680, rank: 4, filmStatus: 'IN_THEATERS', ownedCopies: 2, bestOwnedCase: 'none', stickers: [{ id: 'prime_time', zone: 'top_right', x: 604, y: 118, rot: 0.1, scale: 0.96 }] },
+  { rarity: 'epic', holo: 'foil', copies: 615, week: 2, screenings: 10680, rank: 4, filmStatus: 'IN_THEATERS', ownedCopies: 2, stickers: [{ id: 'prime_time', zone: 'top_right', x: 604, y: 118, rot: 0.1, scale: 0.96 }] },
   // 8: Hostiles
   { rarity: 'uncommon', holo: 'none', copies: 175, week: 3, screenings: 1960, rank: 18, filmStatus: 'IN_THEATERS', stickers: [{ id: 'version_us', zone: 'top_right', x: 600, y: 116, rot: 0.12, scale: 0.96 }] },
   // 9: Eternal Sunshine of the Spotless Mind
@@ -671,8 +671,8 @@ const TEST_FILM_SHOWCASE_PRESETS = [
   { rarity: 'mythic', holo: 'gold', copies: 520, week: 6, screenings: 9420, rank: 5, filmStatus: 'IN_THEATERS', stickers: [{ id: 'increvable', zone: 'top_right', x: 598, y: 112, rot: 0.08, scale: 1.0 }] },
   // 12: Jack Mimoun & les secrets de Val Verde
   { rarity: 'common', holo: 'none', copies: 320, week: 2, screenings: 3840, rank: 14, filmStatus: 'IN_THEATERS', stickers: [{ id: 'visa_cnc', zone: 'top_left', x: 164, y: 118, rot: -0.1, scale: 0.96 }] },
-  // 13: Mortal Kombat II
-  { rarity: 'rare', holo: 'none', copies: 480, week: 0, screenings: 0, rank: null, filmStatus: 'POSTPONED', releaseDate: '2026-12-09', newReleaseDate: '2027-01-14', stickers: [{ id: 'frisson', zone: 'top_right', x: 604, y: 116, rot: 0.1, scale: 0.96 }] },
+  // 13: Mortal Kombat II (future release with updated date on orange sticker)
+  { rarity: 'rare', holo: 'none', copies: 480, week: 0, screenings: 0, rank: null, filmStatus: 'UPCOMING', releaseDate: '2027-01-14', stickers: [{ id: 'frisson', zone: 'top_right', x: 604, y: 116, rot: 0.1, scale: 0.96 }] },
   // 14: Batman Begins
   { rarity: 'uncommon', holo: 'none', copies: 240, week: 3, screenings: 2890, rank: 15, filmStatus: 'IN_THEATERS', stickers: [{ id: 'director_cut', zone: 'bottom_left', x: 168, y: 1018, rot: -0.08, scale: 0.96 }] },
   // 15: Vaiana, la légende du bout du monde
@@ -738,6 +738,7 @@ export const CATALOG_TAPES = TEST_FILMS.map((film, idx) => {
     lastWeekScreenings: preset.screenings,
     lastWeekRank: preset.rank,
     filmStatus: preset.filmStatus,
+    pulledBeforeRelease: Boolean(preset.pulledBeforeRelease || preset.filmStatus === 'UPCOMING'),
     releaseDate: preset.releaseDate || film.release_date,
     newReleaseDate: preset.newReleaseDate || null,
     lastShowingDate: preset.lastShowingDate || null,
@@ -756,7 +757,6 @@ export const CATALOG_TAPES = TEST_FILMS.map((film, idx) => {
     serial: preset.serial || '',
     earlyFrom: preset.earlyFrom || '',
     ownedCopies: preset.ownedCopies || 1,
-    bestOwnedCase: preset.bestOwnedCase || null,
     tradedFrom: preset.tradedFrom || '',
     lost: isArchived,
     stickers: preset.stickers || [],

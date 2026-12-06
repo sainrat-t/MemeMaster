@@ -115,14 +115,133 @@ export const LANGUAGE_FR = {
 };
 
 export function formatOriginalLanguage(code, explicitLabel = null) {
+  const name = formatLanguageNameFr(code, explicitLabel);
+  if (!name) return null;
+  return name.toLowerCase().startsWith('vo ') ? name : `VO ${name}`;
+}
+
+export function formatLanguageNameFr(code, explicitLabel = null) {
   if (explicitLabel && String(explicitLabel).trim()) {
     const clean = String(explicitLabel).trim();
-    return clean.toLowerCase().startsWith('vo') ? clean : `VO ${clean}`;
+    return clean.replace(/^vo\s+/i, '').trim() || null;
   }
   if (!code) return null;
   const norm = String(code).trim().toLowerCase();
-  const label = LANGUAGE_FR[norm] || norm;
-  return `VO ${label}`;
+  return LANGUAGE_FR[norm] || norm;
+}
+
+export const COUNTRY_FR = {
+  FR: 'France',
+  US: 'États-Unis',
+  GB: 'Royaume-Uni',
+  UK: 'Royaume-Uni',
+  JP: 'Japon',
+  KR: 'Corée du Sud',
+  IT: 'Italie',
+  ES: 'Espagne',
+  DE: 'Allemagne',
+  BE: 'Belgique',
+  CA: 'Canada',
+  CH: 'Suisse',
+  IR: 'Iran',
+  SE: 'Suède',
+  DK: 'Danemark',
+  NO: 'Norvège',
+  FI: 'Finlande',
+  BR: 'Brésil',
+  MX: 'Mexique',
+  CN: 'Chine',
+  TW: 'Taïwan',
+  HK: 'Hong Kong',
+  IN: 'Inde',
+  AU: 'Australie',
+  NZ: 'Nouvelle-Zélande',
+  IE: 'Irlande',
+  PL: 'Pologne',
+  PT: 'Portugal',
+  AR: 'Argentine',
+  NL: 'Pays-Bas',
+  AT: 'Autriche',
+  CZ: 'Tchéquie',
+  RO: 'Roumanie',
+  GR: 'Grèce',
+  TR: 'Turquie',
+  MA: 'Maroc',
+  DZ: 'Algérie',
+  TN: 'Tunisie',
+  SN: 'Sénégal',
+};
+
+let _frRegionNames = null;
+export function formatCountryNameFr(code) {
+  if (!code) return '';
+  const iso = String(code).trim().toUpperCase().slice(0, 2);
+  if (!iso) return '';
+  if (COUNTRY_FR[iso]) return COUNTRY_FR[iso];
+  try {
+    if (!_frRegionNames && typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function') {
+      _frRegionNames = new Intl.DisplayNames(['fr'], { type: 'region' });
+    }
+    return _frRegionNames?.of(iso) || iso;
+  } catch {
+    return iso;
+  }
+}
+
+/** Normalizes single or multi-director fields into a deduplicated string array. */
+export function resolveDirectors(tapeOrDirectors) {
+  if (!tapeOrDirectors) return [];
+  const rawList = Array.isArray(tapeOrDirectors)
+    ? tapeOrDirectors
+    : Array.isArray(tapeOrDirectors?.directors)
+      ? tapeOrDirectors.directors
+      : typeof tapeOrDirectors === 'string'
+        ? [tapeOrDirectors]
+        : tapeOrDirectors?.director
+          ? [tapeOrDirectors.director]
+          : [];
+  const out = [];
+  for (const entry of rawList) {
+    if (!entry) continue;
+    for (const part of String(entry).split(/\s*[·•,]\s*/)) {
+      const clean = part.trim();
+      if (clean && !out.some((d) => d.toLowerCase() === clean.toLowerCase())) {
+        out.push(clean);
+      }
+    }
+  }
+  return out;
+}
+
+/** Full director list separated by " · " (for J-card & INFOS drawer). */
+export function formatDirectorsFull(tapeOrDirectors) {
+  return resolveDirectors(tapeOrDirectors).join(' · ');
+}
+
+/**
+ * Compact director line for the cassette back label:
+ * Single director -> full name ("Claire Vasseur");
+ * Multiple directors -> first-name initial + surname ("M. Rumani, N. Slomka").
+ */
+export function formatDirectorsShort(tapeOrDirectors) {
+  const list = resolveDirectors(tapeOrDirectors);
+  if (list.length <= 1) return list[0] || '';
+  return list
+    .map((full) => {
+      const parts = full.split(/\s+/).filter(Boolean);
+      if (parts.length <= 1) return full;
+      const first = parts[0];
+      const surname = parts.slice(1).join(' ');
+      return `${first[0].toUpperCase()}. ${surname}`;
+    })
+    .join(', ');
+}
+
+export function formatVisaTextFr(certificationFr) {
+  const visa = normalizeVisa(certificationFr);
+  if (!visa) return '';
+  if (visa.label === 'TP') return 'tous publics';
+  return visa.label;
 }
 
 /**
@@ -203,6 +322,58 @@ export function formatSpineDayMonth(dateInput) {
   return `${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
 }
 
+/** Resolves the effective release date (if postponed, the updated date replaces the old one). */
+export function resolveEffectiveReleaseDate(tape) {
+  if (!tape) return null;
+  return (
+    tape.newReleaseDate ||
+    tape.new_release_date ||
+    tape.releaseDate ||
+    tape.release_date ||
+    null
+  );
+}
+
+/**
+ * True when the cassette carries the permanent orange pre-release sticker on its case lid:
+ *  - Explicitly flagged (`pulledBeforeRelease`)
+ *  - Film is currently upcoming / future release (`UPCOMING` / `POSTPONED`)
+ *  - Or the copy was pulled before the film's official release date (`pulledAt < releaseDate`).
+ * Once placed on a case, the orange sticker stays permanently even after the film releases!
+ */
+export function hasPreReleaseTag(tape) {
+  if (!tape) return false;
+  if (tape.pulledBeforeRelease === true || tape.pulled_before_release === true) return true;
+  if (tape.pulledBeforeRelease === false || tape.pulled_before_release === false) {
+    const st = String(tape.filmStatus || tape.film_status || '').toUpperCase();
+    return (
+      st === 'UPCOMING' ||
+      st === 'EN SALLE MERCREDI PROCHAIN' ||
+      st === 'POSTPONED' ||
+      st === 'SORTIE REPORTÉE'
+    );
+  }
+  const st = String(tape.filmStatus || tape.film_status || '').toUpperCase();
+  if (
+    st === 'UPCOMING' ||
+    st === 'EN SALLE MERCREDI PROCHAIN' ||
+    st === 'POSTPONED' ||
+    st === 'SORTIE REPORTÉE'
+  ) {
+    return true;
+  }
+  const rel = resolveEffectiveReleaseDate(tape);
+  const pulled = tape.pulledAt || tape.pulled_at;
+  if (rel && pulled) {
+    const relDate = new Date(String(rel).length === 10 ? `${rel}T00:00:00Z` : rel);
+    const pulledDate = new Date(pulled);
+    if (!Number.isNaN(relDate.getTime()) && !Number.isNaN(pulledDate.getTime())) {
+      return pulledDate.getTime() < relDate.getTime();
+    }
+  }
+  return false;
+}
+
 /** Formats a French integer with narrow non-breaking spaces ("2 140"). */
 export function formatFrenchInt(val) {
   if (val == null || !Number.isFinite(Number(val))) return '—';
@@ -210,15 +381,22 @@ export function formatFrenchInt(val) {
 }
 
 /**
- * Resolves TMDB poster URL (`w500` covers the 442px J-card slot cleanly; CORS verified).
+ * Resolves TMDB poster URL (`w500` covers the 2:3 front poster cleanly).
+ * Routes `image.tmdb.org` through the same-origin `/tmdb-img` reverse proxy (Vite dev & Caddy prod)
+ * because `image.tmdb.org` does not send `Access-Control-Allow-Origin` for WebGL Canvas textures.
  */
 export function resolveTmdbPosterUrl(posterPath) {
   if (!posterPath || typeof posterPath !== 'string') return null;
   const clean = posterPath.trim();
   if (!clean) return null;
-  if (/^https?:\/\//i.test(clean)) return clean;
+  if (/^https?:\/\//i.test(clean)) {
+    const tmdbMatch = clean.match(/^https?:\/\/image\.tmdb\.org(\/t\/p\/.+)$/i);
+    if (tmdbMatch) return `/tmdb-img${tmdbMatch[1]}`;
+    return clean;
+  }
+  if (clean.startsWith('/tmdb-img/')) return clean;
   const path = clean.startsWith('/') ? clean : `/${clean}`;
-  return `https://image.tmdb.org/t/p/w500${path}`;
+  return `/tmdb-img/t/p/w500${path}`;
 }
 
 /**
@@ -292,57 +470,3 @@ export const STICKER_FAMILIES = {
       '<svg viewBox="0 0 22 14" aria-hidden="true"><rect x="2" y="6" width="18" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2,5 L19,1.6 L19.6,4 L2.6,7.3 Z" fill="currentColor"/></svg>',
   },
 };
-
-/**
- * Computes "fil rouge" links (shared top-3 actor or director) among playable films in a collection.
- * ARCHIVED films never get a fil rouge (brief cassette §4).
- */
-export function computePlayableCollectionLinks(cards = []) {
-  const playable = cards.filter((c) => {
-    const st = String(c?.film_status || c?.short?.film_status || c?.short?.status || '').toUpperCase();
-    if (c?.is_lost_media || st === 'ARCHIVED' || st === 'LOST_MEDIA') return false;
-    return true;
-  });
-
-  // Deduplicate by film id so multiple copies of the SAME film don't link to themselves
-  const byFilm = new Map();
-  for (const c of playable) {
-    const filmId = c.film_id || c.video_id;
-    if (!filmId || byFilm.has(filmId)) continue;
-    const title = c.short?.clean_title || c.title || '';
-    const cast = Array.isArray(c.short?.cast) ? c.short.cast.slice(0, 3) : Array.isArray(c.cast) ? c.cast.slice(0, 3) : [];
-    const director = c.short?.director || c.director || null;
-    byFilm.set(filmId, { filmId, title, cast, director });
-  }
-
-  const films = Array.from(byFilm.values());
-  const linksByFilm = new Map();
-  const pushLink = (filmId, entry) => {
-    if (!linksByFilm.has(filmId)) linksByFilm.set(filmId, []);
-    const list = linksByFilm.get(filmId);
-    if (!list.some((x) => x.film_id === entry.film_id && x.who === entry.who && x.kind === entry.kind)) {
-      list.push(entry);
-    }
-  };
-
-  for (let i = 0; i < films.length; i++) {
-    for (let j = i + 1; j < films.length; j++) {
-      const a = films[i];
-      const b = films[j];
-      if (a.director && b.director && a.director.toLowerCase() === b.director.toLowerCase()) {
-        pushLink(a.filmId, { who: a.director, kind: 'réal.', film_id: b.filmId, film_title: b.title });
-        pushLink(b.filmId, { who: b.director, kind: 'réal.', film_id: a.filmId, film_title: a.title });
-      }
-      for (const actorA of a.cast) {
-        if (!actorA) continue;
-        const normA = actorA.toLowerCase();
-        if (b.cast.some((actorB) => actorB && actorB.toLowerCase() === normA)) {
-          pushLink(a.filmId, { who: actorA, kind: 'acteur', film_id: b.filmId, film_title: b.title });
-          pushLink(b.filmId, { who: actorA, kind: 'acteur', film_id: a.filmId, film_title: a.title });
-        }
-      }
-    }
-  }
-
-  return linksByFilm;
-}

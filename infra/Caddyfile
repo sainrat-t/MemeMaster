@@ -23,6 +23,13 @@
         reverse_proxy backend:8000
     }
 
+    # Same-origin proxy for TMDB posters drawn onto 3D WebGL Canvas textures (avoids CORS taint)
+    handle_path /tmdb-img/* {
+        reverse_proxy https://image.tmdb.org {
+            header_up Host image.tmdb.org
+        }
+    }
+
     # Static showcase image exports (9:16 Story & 16:9 OG)
     handle_path /exports/* {
         root * /srv/exports

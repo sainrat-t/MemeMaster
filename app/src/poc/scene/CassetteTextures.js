@@ -2,11 +2,12 @@
  * High-DPI Procedural Canvas Textures for MemeMasters 3D Hardware:
  *  - createCaseStickerOverlayTexture: Collector, seasonal & retro stickers pasted ON the outer 3D Jewel Case
  *    (in safe zones with random jitter/rotation; ZERO redundant "FOIL CASE" text stickers — the 3D material speaks for itself!)
- *  - createFrontLabelTexture: Authentic 90s handwritten paper label on the inner mini-cassette
- *  - createCassetteBackScreenTexture: Embedded 9:16 dark glass LCD screen on the back of the inner mini-cassette
- *  - createShellFooterTexture: Rarity stamp on the inner mini-cassette bottom
+ *  - createFrontPosterTexture: Piste D full 2:3 movie poster on the front face of the inner mini-cassette
+ *  - createFrontPosterFooterTexture: Piste D compact genre ticks + country oval + rarity name footer on the front face
+ *  - createFrontLabelTexture: Authentic 90s handwritten paper label on the back (mechanical) face of the inner mini-cassette
+ *  - createShellFooterTexture: Rarity stamp on the back (mechanical) face of the inner mini-cassette bottom
  *  - createSpineTexture: J-card spine visible through the clear left side of the jewel case
- *  - createBackJCardTexture: Detailed back J-card verso (stats, #tag, stickers, handwritten provenance — NO barcode!)
+ *  - createBackJCardTexture: Piste D full film sheet J-card verso (no poster, tagline, 6 rows, LCD, VHS tech band)
  *  - createBoosterLidTexture & createBoosterFrontPlateTexture: 5-Pack Booster Caddy art
  */
 
@@ -14,13 +15,19 @@ import * as THREE from 'three';
 import { RARITIES, THEMES, HOLO_META, STICKER_CATALOG, STICKER_SAFE_ZONES, getContrastInk } from '../catalog.js';
 import { PACK_STRIPE_ANGLE, resolvePackSkin } from '../boosterSkin.js';
 import {
+  formatCountryNameFr,
+  formatDirectorsFull,
+  formatDirectorsShort,
   formatFilmRuntime,
   formatFrenchInt,
   formatFrenchReleaseTag,
   formatFrenchStampDate,
+  formatLanguageNameFr,
   formatOriginalLanguage,
   formatSpineDayMonth,
+  hasPreReleaseTag,
   normalizeVisa,
+  resolveEffectiveReleaseDate,
   resolveFilmGenres,
   resolveTmdbPosterUrl,
 } from '../cinemaMeta.js';
@@ -32,7 +39,6 @@ import {
   createLlamaVelvet3DAssets,
   drawDerniereSeanceStamp,
   drawGameSticker,
-  drawReporteStamp,
   drawUpcomingPriceTag,
   traceGameStickerFxSilhouette,
 } from './GameStickerArt.js';
@@ -54,6 +60,7 @@ const CANVAS_FONT_SPECS = [
   '700 32px "DM Sans"',
   '400 30px "Bebas Neue"',
   'italic 400 25px "DM Serif Display"',
+  'italic 700 27px "Playfair Display"',
 ];
 
 let _canvasFontsReady = false;
@@ -2723,10 +2730,10 @@ export function createSerialStampStickerTexture(serial, holo = 'none') {
   return configureTexture(canvas, true);
 }
 
-export const UPGRADED_STAMP_POS = { x: 564, y: 816, rot: -0.157 };
-export const ERASED_STAMP_POS = { x: 397, y: 786, rot: -0.122 }; // -7 deg (DERNIÈRE SÉANCE)
-export const UPCOMING_TAG_POS = { x: 539, y: 120, rot: 0.07 };  // +4 deg orange price tag
-export const REPORTE_STAMP_POS = { x: 458, y: 800, rot: -0.14 }; // -8 deg REPORTÉ stamp
+// Piste D lid stamp positions (768×1152): kept near left/right edges so poster center stays unobstructed
+export const UPGRADED_STAMP_POS = { x: 178, y: 768, rot: -0.157 }; // left edge, lower third
+export const ERASED_STAMP_POS = { x: 204, y: 836, rot: -0.122 };   // -7 deg (DERNIÈRE SÉANCE, left edge)
+export const UPCOMING_TAG_POS = { x: 626, y: 114, rot: 0.07 };     // +4 deg orange pre-release tag, top-right edge
 
 export function formatErasedDateLabel(erasedDate, erasedAt) {
   if (erasedDate && typeof erasedDate === 'string' && erasedDate.trim()) {
@@ -2886,41 +2893,30 @@ export function createCaseStickerOverlayTexture(
       ctx.restore();
     }
 
-    // 4. Film status marks on the outer lid (brief cassette §7 — zero gameplay effect, fall off on status change)
+    // 4. Permanent orange pre-release sticker (stays on the case once pulled before release;
+    //    if the film's release date is moved/postponed, we simply show the updated date).
     const filmStatus = String(tape.filmStatus || tape.film_status || '').toUpperCase();
     const isArchived = Boolean(tape.lost) || filmStatus === 'ARCHIVED';
-    const isUpcoming = filmStatus === 'EN SALLE MERCREDI PROCHAIN' || filmStatus === 'UPCOMING';
-    const isPostponed = filmStatus === 'SORTIE REPORTÉE' || filmStatus === 'POSTPONED';
+    const showPreReleaseTag = hasPreReleaseTag(tape);
 
-    if ((isUpcoming || isPostponed) && !skipErased) {
-      // Avoid a sticker already placed in top_right by shifting left to top_center/top_left
-      const tagX = occupiedZones.has('top_right')
-        ? occupiedZones.has('top_left')
-          ? 384
-          : 220
-        : UPCOMING_TAG_POS.x;
-      const releaseTag = formatFrenchReleaseTag(tape.releaseDate || tape.release_date, true) || 'MER. PROCHAIN';
+    if (showPreReleaseTag && !skipErased) {
+      // Stay on right or left edge — never top_center over the poster title
+      const tagX = occupiedZones.has('top_right') ? 142 : UPCOMING_TAG_POS.x;
+      const releaseTag = formatFrenchReleaseTag(resolveEffectiveReleaseDate(tape), true) || 'MER. PROCHAIN';
       ctx.save();
       ctx.translate(tagX, UPCOMING_TAG_POS.y);
       ctx.rotate(UPCOMING_TAG_POS.rot);
-      drawUpcomingPriceTag(ctx, releaseTag, isPostponed);
+      drawUpcomingPriceTag(ctx, releaseTag);
       ctx.restore();
     }
 
-    if (isPostponed && !skipErased) {
-      const newDate = formatFrenchReleaseTag(tape.newReleaseDate || tape.new_release_date, false);
-      ctx.save();
-      ctx.translate(REPORTE_STAMP_POS.x, REPORTE_STAMP_POS.y);
-      ctx.rotate(REPORTE_STAMP_POS.rot);
-      drawReporteStamp(ctx, newDate);
-      ctx.restore();
-    }
+    const hasUpgradedOnLeft = Boolean(tape.earlyFrom && !skipUpgraded);
 
     // 5. ARCHIVED ("DERNIÈRE SÉANCE" + French date) purple card stamp ON THE CASE (replaces ERASED)
     if (isArchived && !skipErased) {
       const stampDate = formatFrenchStampDate(tape.lastShowingDate || tape.erasedDate || tape.erasedAt || erasedDate);
       ctx.save();
-      ctx.translate(ERASED_STAMP_POS.x, ERASED_STAMP_POS.y);
+      ctx.translate(hasUpgradedOnLeft ? 564 : ERASED_STAMP_POS.x, ERASED_STAMP_POS.y);
       ctx.rotate(ERASED_STAMP_POS.rot);
       drawDerniereSeanceStamp(ctx, stampDate);
       ctx.restore();
@@ -4038,7 +4034,7 @@ function paintFrontLabel(ctx, tape, eraseCover = 0) {
   const genres = resolveFilmGenres(tape);
   const countryCode = tape.country || tape.origin_country || 'FR';
   const visa = normalizeVisa(tape.certificationFr || tape.certification_fr || tape.visa);
-  const director = (tape.director || '').trim();
+  const directorShort = formatDirectorsShort(tape);
   const year = tape.year || tape.releaseYear || '';
   const runtimeStr = formatFilmRuntime(tape.runtimeMinutes || tape.runtime || tape.duration, true);
 
@@ -4072,8 +4068,8 @@ function paintFrontLabel(ctx, tape, eraseCover = 0) {
     ctx.restore();
   }
 
-  // Bottom-left: Réal. {réalisation} · {année} (creator Shorts field removed!)
-  const realLine = [director ? `Réal. ${director}` : '', year ? String(year) : '']
+  // Bottom-left: Réal. M. Rumani, N. Slomka · 2026 (initials when multiple directors)
+  const realLine = [directorShort ? `Réal. ${directorShort}` : '', year ? String(year) : '']
     .filter(Boolean)
     .join(' · ');
   if (realLine) {
@@ -4084,7 +4080,7 @@ function paintFrontLabel(ctx, tape, eraseCover = 0) {
     ctx.fillText(realLine, 34, 456, visa ? 460 : 540);
   }
 
-  // Bottom-right: duration ("1 h 52") + visa disc (only if known!)
+  // Bottom-right: duration ("1 h 32") + visa disc (only if known!)
   const visaR = 26;
   const visaCx = 716;
   const visaCy = 454;
@@ -4128,186 +4124,192 @@ export function redrawFrontLabelTexture(tex, tape, eraseCover = 0) {
   tex.needsUpdate = true;
 }
 
-function paintCassetteBackScreen(ctx, tape, signalState = null) {
-  const rarity = RARITIES[tape.rarity] || RARITIES.common;
+/**
+ * Piste D — Front face movie poster (exact 2:3 canvas 768×1152 for 186×279 u plane).
+ *  - Rounded 3 u corners (12px) + thin dark framing hairline
+ *  - Cover-fit TMDB w500 FR poster loaded with CORS + live redraw
+ *  - Fallback: flat genre-1 background + genre label + felt-pen title sized to longest word (never splits a word)
+ */
+export function createFrontPosterTexture(tape) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = 1152;
   const genres = resolveFilmGenres(tape);
   const g1 = genres[0];
-  const isArchived =
-    Boolean(tape.lost) ||
-    String(tape.filmStatus || tape.status || '').toUpperCase() === 'ARCHIVED';
-  const erasedDate = formatErasedDateLabel(
-    tape.lastShowingDate || tape.erasedDate,
-    tape.erasedAt,
-  );
+  const posterUrl = resolveTmdbPosterUrl(tape.posterPath || tape.poster_path || tape.posterUrl);
+  let loadedPosterImg = null;
 
-  // Shell keeps its fixed rarity color
-  if (rarity.id === 'legendary') {
-    const g = ctx.createLinearGradient(0, 0, 640, 960);
-    g.addColorStop(0, '#8C6A2E');
-    g.addColorStop(0.4, '#F4DC97');
-    g.addColorStop(0.65, '#A8823A');
-    g.addColorStop(1, '#E9CB7E');
-    ctx.fillStyle = g;
-  } else if (rarity.id === 'iconic') {
-    const g = ctx.createLinearGradient(0, 0, 640, 960);
-    g.addColorStop(0, '#FFFFFF');
-    g.addColorStop(0.45, '#F2EBDC');
-    g.addColorStop(1, '#E5D6B5');
-    ctx.fillStyle = g;
-  } else if (rarity.id === 'mythic') {
-    const g = ctx.createLinearGradient(0, 0, 640, 960);
-    g.addColorStop(0, '#A31036');
-    g.addColorStop(0.5, '#FF2E5B');
-    g.addColorStop(1, '#C9184A');
-    ctx.fillStyle = g;
-  } else {
-    ctx.fillStyle = rarity.shellHex;
-  }
-  ctx.fillRect(0, 0, 640, 960);
+  const draw = (ctx) => {
+    ctx.clearRect(0, 0, 768, 1152);
+    const r = 12; // 3 u on 186 u width (~12.4px)
 
-  const shade = ctx.createLinearGradient(0, 0, 640, 960);
-  shade.addColorStop(0, 'rgba(255,255,255,0.2)');
-  shade.addColorStop(0.4, 'rgba(0,0,0,0.06)');
-  shade.addColorStop(1, 'rgba(0,0,0,0.28)');
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, 640, 960);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(2, 2, 764, 1148, r);
+    ctx.clip();
 
-  // Embedded camcorder screen viewport (black at rest — plays trailer horizontally on PLAY)
-  const scrX = 36;
-  const scrY = 36;
-  const scrW = 568;
-  const scrH = 806;
-
-  if (signalState) {
-    const wipe = Math.max(0, Math.min(1, signalState.blueWipe ?? 0));
-    const timeSec = signalState.timeSec ?? 0;
-
-    ctx.fillStyle = '#1E2028';
-    ctx.fillRect(scrX, scrY, scrW, scrH);
-
-    const snowH = Math.ceil(scrH * (1 - wipe));
-    if (snowH > 0) {
-      let seed = Math.floor(timeSec * 48) * 1664525 + 1013904223;
-      const nextRand = () => {
-        seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-        return (seed >>> 0) / 4294967296;
-      };
-      for (let b = 0; b < 5; b++) {
-        const by = scrY + nextRand() * Math.max(1, snowH - 22);
-        const bh = 6 + nextRand() * 18;
-        ctx.fillStyle = `rgba(225, 228, 236, ${0.06 + nextRand() * 0.12})`;
-        ctx.fillRect(scrX, by, scrW, bh);
+    if (loadedPosterImg && loadedPosterImg.naturalWidth > 0) {
+      const imgRatio = loadedPosterImg.naturalWidth / loadedPosterImg.naturalHeight;
+      const boxRatio = 764 / 1148;
+      let sx = 0;
+      let sy = 0;
+      let sw = loadedPosterImg.naturalWidth;
+      let sh = loadedPosterImg.naturalHeight;
+      if (imgRatio > boxRatio) {
+        sw = loadedPosterImg.naturalHeight * boxRatio;
+        sx = (loadedPosterImg.naturalWidth - sw) * 0.5;
+      } else {
+        sh = loadedPosterImg.naturalWidth / boxRatio;
+        sy = (loadedPosterImg.naturalHeight - sh) * 0.5;
       }
-      for (let i = 0; i < 680; i++) {
-        const g = Math.floor(95 + nextRand() * 160);
-        const sx = scrX + nextRand() * (scrW - 10);
-        const sy = scrY + nextRand() * snowH;
-        const sw = 3 + nextRand() * 12;
-        const sh = 2 + nextRand() * 3.5;
-        ctx.fillStyle = `rgb(${g},${g},${g})`;
-        ctx.fillRect(sx, sy, sw, sh);
-      }
-    }
-
-    if (wipe > 0.005) {
-      const blueTop = scrY + Math.floor(scrH * (1 - wipe));
-      const blueH = scrY + scrH - blueTop;
-      const blueGrad = ctx.createLinearGradient(0, blueTop, 0, scrY + scrH);
-      blueGrad.addColorStop(0, '#2447D8');
-      blueGrad.addColorStop(1, '#1834A8');
-      ctx.fillStyle = blueGrad;
-      ctx.fillRect(scrX, blueTop, scrW, blueH);
-
-      ctx.fillStyle = 'rgba(0,0,0,0.14)';
-      for (let y = blueTop + 4; y < scrY + scrH - 2; y += 8) {
-        ctx.fillRect(scrX + 2, y, scrW - 4, 2);
-      }
-
-      if (wipe < 0.995) {
-        ctx.fillStyle = 'rgba(232, 230, 225, 0.82)';
-        ctx.fillRect(scrX, Math.max(scrY, blueTop - 5), scrW, 10);
-      }
-
-      if (wipe > 0.32) {
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, (wipe - 0.32) / 0.28);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#F2EEE2';
-        ctx.font = '400 78px "VT323", monospace';
-        ctx.fillText('FIN', 320, scrY + scrH * 0.44);
-        if (signalState.showErasedMeta) {
-          ctx.font = '400 22px "Michroma", sans-serif';
-          ctx.fillText('DERNIÈRE SÉANCE', 320, scrY + scrH * 0.56);
-          if (erasedDate) {
-            ctx.font = '400 36px "VT323", monospace';
-            ctx.fillText(erasedDate, 320, scrY + scrH * 0.64);
-          }
-        }
-        ctx.restore();
-      }
-    }
-  } else {
-    // At rest: screen stays pitch black (brief Piste C: "L'écran au dos de la cassette reste noir au repos et ne sert qu'à la bande-annonce")
-    ctx.fillStyle = '#07080A';
-    ctx.fillRect(scrX, scrY, scrW, scrH);
-
-    ctx.fillStyle = 'rgba(255,255,255,0.025)';
-    for (let y = scrY + 4; y < scrY + scrH - 4; y += 8) {
-      ctx.fillRect(scrX + 2, y, scrW - 4, 2);
-    }
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    if (isArchived) {
-      ctx.fillStyle = 'rgba(242, 238, 226, 0.42)';
-      ctx.font = '400 22px "Michroma", sans-serif';
-      ctx.fillText('DERNIÈRE SÉANCE', 320, scrY + scrH * 0.5);
+      ctx.drawImage(loadedPosterImg, sx, sy, sw, sh, 2, 2, 764, 1148);
     } else {
-      ctx.fillStyle = 'rgba(244, 241, 208, 0.28)';
-      ctx.font = '400 28px "VT323", monospace';
-      ctx.fillText('BANDE-ANNONCE', 320, scrY + scrH * 0.5);
+      // Flat genre-1 fallback with title sized to longest word (never cuts a word)
+      ctx.fillStyle = g1.bg;
+      ctx.fillRect(0, 0, 768, 1152);
+
+      const pad = 58; // 14 u
+      const maxW = 768 - pad * 2;
+      const title = String(tape.title || 'SANS TITRE').trim().toUpperCase();
+      const words = title.split(/\s+/).filter(Boolean);
+      const longestLen = Math.max(1, ...words.map((w) => w.length));
+      // Mirror piste-d.html: fs = clamp(200 / maxWordLen, 13, 26) in u -> ~4.13 px/u
+      let fontSize = Math.round(Math.min(26, Math.max(13, 200 / longestLen)) * (768 / 186));
+      ctx.font = `400 ${fontSize}px "Permanent Marker", cursive`;
+      while (fontSize > 38) {
+        const widestWord = Math.max(...words.map((w) => ctx.measureText(w).width));
+        if (widestWord <= maxW) break;
+        fontSize -= 4;
+        ctx.font = `400 ${fontSize}px "Permanent Marker", cursive`;
+      }
+
+      // Wrap words cleanly onto lines without splitting any word
+      const lines = [];
+      let cur = '';
+      for (const word of words) {
+        const test = cur ? `${cur} ${word}` : word;
+        if (cur && ctx.measureText(test).width > maxW) {
+          lines.push(cur);
+          cur = word;
+        } else {
+          cur = test;
+        }
+      }
+      if (cur) lines.push(cur);
+
+      const lineH = Math.round(fontSize * 1.04);
+      const totalTitleH = lines.length * lineH;
+      const titleTopY = 1152 - pad - totalTitleH;
+
+      ctx.fillStyle = g1.ink;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      lines.forEach((ln, idx) => {
+        ctx.fillText(ln, pad, titleTopY + idx * lineH);
+      });
+
+      // Genre label just above the fallback title
+      const genreStr = genres.map((g) => g.name.toUpperCase()).join(' · ');
+      ctx.font = '400 26px "Michroma", sans-serif';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(genreStr, pad, titleTopY - 18, maxW);
     }
+
+    // Subtle printed-under-varnish specular gradient + thin dark border
+    const sheen = ctx.createLinearGradient(0, 0, 768, 1152);
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+    sheen.addColorStop(0.32, 'rgba(255, 255, 255, 0)');
+    sheen.addColorStop(0.72, 'rgba(255, 255, 255, 0)');
+    sheen.addColorStop(1, 'rgba(255, 255, 255, 0.05)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, 768, 1152);
+
+    ctx.restore();
+
+    // Thin dark outer hairline (0.8 u)
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.roundRect(2, 2, 764, 1148, r);
+    ctx.stroke();
+  };
+
+  let disposed = false;
+  let tex = null;
+  if (posterUrl) {
+    loadedPosterImg = loadPosterImage(posterUrl, (img) => {
+      if (disposed || !tex) return;
+      loadedPosterImg = img;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      draw(ctx);
+      tex.needsUpdate = true;
+    });
   }
 
-  ctx.strokeStyle = rarity.id === 'iconic' ? '#C9A24A' : '#2B2E36';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(scrX, scrY, scrW, scrH);
-
-  // Archival paper strip on the cassette back bezel
-  ctx.fillStyle = '#F2EEE2';
-  ctx.fillRect(36, 862, 568, 66);
-  ctx.fillStyle = '#1D3BA8';
-  ctx.font = '400 30px "Permanent Marker", cursive';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  let t = String(tape.title || 'SANS TITRE').toUpperCase();
-  if (t.length > 20) t = t.slice(0, 19) + '…';
-  ctx.fillText(t, 54, 896);
-
-  const visa = normalizeVisa(tape.certificationFr ?? tape.visa);
-  const weekNum = Number(tape.weekNumber ?? tape.week_number ?? 0);
-  const metaParts = [rarity.code];
-  if (weekNum > 0) metaParts.push(`S${weekNum}`);
-  else if (g1?.code) metaParts.push(g1.code);
-  if (visa?.label) metaParts.push(visa.label);
-
-  ctx.fillStyle = '#4A4D55';
-  ctx.font = '400 16px "Michroma", sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText(metaParts.join(' · '), 586, 896);
+  draw(canvas.getContext('2d'));
+  tex = configureTexture(canvas, true);
+  const origDispose = tex.dispose.bind(tex);
+  tex.dispose = () => {
+    disposed = true;
+    origDispose();
+  };
+  redrawWhenFontsReady(canvas, tex, draw);
+  return tex;
 }
 
 /**
- * Generates the BACK FACE of the INNER MINI-CASSETTE:
- * Embedded 9:16 camcorder video screen framed in the CASSETTE'S RARITY SHELL COLOR!
+ * Piste D — Front face compact footer (y 289..302 u):
+ * Left: genre rayon ticks (16×5.5 u) + small country oval (17×10 u).
+ * Right: rarity name in Michroma (dark ink on light shells: legendary, iconic).
  */
-export function createCassetteBackScreenTexture(tape) {
+export function createFrontPosterFooterTexture(tape) {
   const canvas = document.createElement('canvas');
-  canvas.width = 640;
-  canvas.height = 960;
+  canvas.width = 768;
+  canvas.height = 58;
+  const rarity = RARITIES[tape.rarity] || RARITIES.common;
+  const genres = resolveFilmGenres(tape);
+  const countryCode = tape.country || tape.origin_country || 'FR';
+  const isLightShell = rarity.id === 'legendary' || rarity.id === 'iconic';
 
-  const draw = (ctx) => paintCassetteBackScreen(ctx, tape, null);
+  const draw = (ctx) => {
+    ctx.clearRect(0, 0, 768, 58);
+    const scale = 768 / 198; // plane width 1.98 (198 u)
+    const cy = 29;
+    let curX = Math.round(8 * scale); // aligns with x = 10 u on 202 u shell
+
+    // Genre color ticks (16 × 5.5 u)
+    const tickW = Math.round(16 * scale);
+    const tickH = Math.round(5.5 * scale);
+    const gap = Math.round(3 * scale);
+    for (const g of genres) {
+      ctx.save();
+      ctx.fillStyle = g.bg;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.42)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.roundRect(curX, cy - tickH / 2, tickW, tickH, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      curX += tickW + gap;
+    }
+
+    // Small country oval (17 × 10 u)
+    if (countryCode) {
+      const ovalRx = Math.round((17 * scale) / 2);
+      const ovalRy = Math.round((10 * scale) / 2);
+      drawCountryOval(ctx, curX + ovalRx, cy, ovalRx, ovalRy, countryCode);
+    }
+
+    // Rarity name on the right (Michroma 6.5 u)
+    ctx.fillStyle = isLightShell ? '#141518' : 'rgba(255, 255, 255, 0.95)';
+    ctx.font = `400 ${Math.round(6.5 * scale)}px "Michroma", sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(rarity.name, 768 - Math.round(8 * scale), cy + 1);
+  };
 
   draw(canvas.getContext('2d'));
   const tex = configureTexture(canvas, true);
@@ -4316,31 +4318,20 @@ export function createCassetteBackScreenTexture(tape) {
 }
 
 /**
- * Updates the inner cassette's embedded 9:16 back screen in-place (used during ERASED Step 1
- * to play live CRT static snow -> blue NO SIGNAL directly inside the cassette's back monitor).
- */
-export function redrawCassetteBackScreenTexture(tex, tape, signalState = null) {
-  if (!tex?.image) return;
-  const ctx = tex.image.getContext('2d');
-  if (!ctx) return;
-  paintCassetteBackScreen(ctx, tape, signalState);
-  tex.needsUpdate = true;
-}
-
-/**
- * Generates the bottom printed RARITY footer on the INNER MINI-CASSETTE shell
+ * Generates the bottom printed RARITY footer on the BACK (mechanical) face of the INNER MINI-CASSETTE shell
  */
 export function createShellFooterTexture(tape) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 96;
   const rarity = RARITIES[tape.rarity] || RARITIES.common;
+  const isLightShell = rarity.id === 'legendary' || rarity.id === 'iconic';
 
   const draw = (ctx) => {
-    ctx.fillStyle = rarity.id === 'iconic' ? 'rgba(20, 21, 24, 0.78)' : 'rgba(0, 0, 0, 0.36)';
+    ctx.fillStyle = isLightShell ? 'rgba(0, 0, 0, 0.20)' : 'rgba(0, 0, 0, 0.36)';
     ctx.fillRect(0, 0, 512, 96);
 
-    ctx.fillStyle = rarity.id === 'iconic' ? '#FFE89E' : 'rgba(255, 255, 255, 0.94)';
+    ctx.fillStyle = isLightShell ? '#141518' : 'rgba(255, 255, 255, 0.94)';
     ctx.font = '400 26px "Michroma", sans-serif';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
@@ -4511,8 +4502,11 @@ export function createSpineTexture(tape) {
   // Dashed divider + Country oval + LCD trait line above rarity cap (brief cassette §4)
   const filmStatus = String(tape.filmStatus || tape.film_status || '').toUpperCase();
   const isArchived = isLost || filmStatus === 'ARCHIVED';
-  const isUpcoming = filmStatus === 'EN SALLE MERCREDI PROCHAIN' || filmStatus === 'UPCOMING';
-  const isPostponed = filmStatus === 'SORTIE REPORTÉE' || filmStatus === 'POSTPONED';
+  const isFutureRelease =
+    filmStatus === 'EN SALLE MERCREDI PROCHAIN' ||
+    filmStatus === 'UPCOMING' ||
+    filmStatus === 'SORTIE REPORTÉE' ||
+    filmStatus === 'POSTPONED';
   const countryCode = tape.country || tape.origin_country || 'FR';
 
   ctx.save();
@@ -4529,14 +4523,11 @@ export function createSpineTexture(tape) {
   drawCountryOval(ctx, 80, 784, 42, 24, countryCode);
 
   let spineLcd = '';
-  let spineLcdColor = holo === 'glitch' || holo === 'halloween' ? '#E8E6E1' : '#141518';
+  const spineLcdColor = holo === 'glitch' || holo === 'halloween' ? '#E8E6E1' : '#141518';
   if (isArchived) {
     spineLcd = 'FIN';
-  } else if (isPostponed) {
-    spineLcd = 'REP.';
-    spineLcdColor = '#D62828';
-  } else if (isUpcoming) {
-    spineLcd = formatSpineDayMonth(tape.releaseDate || tape.release_date) || 'MER.';
+  } else if (isFutureRelease) {
+    spineLcd = formatSpineDayMonth(resolveEffectiveReleaseDate(tape)) || 'MER.';
   } else {
     const wk = tape.weekNumber || tape.week || 1;
     const cop = tape.releaseCopies || tape.copies || null;
@@ -4604,22 +4595,40 @@ export function createSpineTexture(tape) {
  *  - Provenance ("Échangé avec @pseudo" only), LCD status footer bar
  *  - Removed: YouTube stats, case finish, stickers, recycle value, "Proposé par"
  */
+/**
+ * Piste D — Back J-Card sticker on the outer case back (768×1152, paper 664×1048 at 52,52):
+ *  - NO poster (the poster moved to the cassette front face)
+ *  - Rayon header band (genres + oval country plate), y 52..117
+ *  - Felt-pen title (≈68px, 1 line)
+ *  - Optional TMDB tagline (Playfair Display italic serif ≈27px, max 2 lines; collapses if absent)
+ *  - 6 metadata rows (RÉAL., AVEC 1/line, PAYS · VO, GENRE, SORTIE, SEMAINE)
+ *  - LCD status line right below rows (hidden on UPCOMING / POSTPONED)
+ *  - Optional handwritten provenance ("Échangé avec @pseudo")
+ *  - VHS technical footer band: visa disc (if known), DURÉE box (if known), VO box, rarity code square
+ */
 export function createBackJCardTexture(tape) {
   const canvas = document.createElement('canvas');
   canvas.width = 768;
   canvas.height = 1152;
+  const rarity = RARITIES[tape.rarity] || RARITIES.common;
+  const isLightShell = rarity.id === 'legendary' || rarity.id === 'iconic';
   const genres = resolveFilmGenres(tape);
-  const g1 = genres[0];
-  const countryCode = tape.country || tape.origin_country || 'FR';
+  const countryCode = tape.country || (Array.isArray(tape.originCountry) ? tape.originCountry[0] : tape.origin_country) || 'FR';
+  const countryName = formatCountryNameFr(countryCode);
+  const langName = formatLanguageNameFr(
+    tape.originalLanguage || tape.original_language,
+    tape.originalLanguageLabel || tape.original_language_label,
+  );
   const visa = normalizeVisa(tape.certificationFr || tape.certification_fr || tape.visa);
-  const posterUrl = resolveTmdbPosterUrl(tape.posterPath || tape.poster_path || tape.posterUrl);
   const filmStatus = String(tape.filmStatus || tape.film_status || '').toUpperCase();
   const isArchived = Boolean(tape.lost) || filmStatus === 'ARCHIVED';
-  const isUpcoming = filmStatus === 'EN SALLE MERCREDI PROCHAIN' || filmStatus === 'UPCOMING';
-  const isPostponed = filmStatus === 'SORTIE REPORTÉE' || filmStatus === 'POSTPONED';
-  const isInTheaters = !isArchived && !isUpcoming && !isPostponed;
-
-  let loadedPosterImg = null;
+  const isFutureRelease =
+    !isArchived &&
+    (filmStatus === 'EN SALLE MERCREDI PROCHAIN' ||
+      filmStatus === 'UPCOMING' ||
+      filmStatus === 'SORTIE REPORTÉE' ||
+      filmStatus === 'POSTPONED');
+  const isInTheaters = !isArchived && !isFutureRelease;
 
   const draw = (ctx) => {
     ctx.clearRect(0, 0, 768, 1152);
@@ -4636,150 +4645,144 @@ export function createBackJCardTexture(tape) {
     // 1. Rayon header (y 52 -> 117, height 65)
     drawRayonHeader(ctx, 52, 52, 664, 65, genres, countryCode, { useFullNames: true });
 
-    // 2. Movie poster 2:3 at (x=87, y=141, w=442, h=662)
-    const px = 87;
-    const py = 141;
-    const pw = 442;
-    const ph = 662;
+    const leftX = 87;
+    const rightX = 681;
+    const contentW = rightX - leftX; // 594
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(px, py, pw, ph);
-    ctx.clip();
-    if (loadedPosterImg && loadedPosterImg.naturalWidth > 0) {
-      // Cover-fit 2:3 poster cleanly without distortion
-      const imgRatio = loadedPosterImg.naturalWidth / loadedPosterImg.naturalHeight;
-      const boxRatio = pw / ph;
-      let sx = 0, sy = 0, sw = loadedPosterImg.naturalWidth, sh = loadedPosterImg.naturalHeight;
-      if (imgRatio > boxRatio) {
-        sw = loadedPosterImg.naturalHeight * boxRatio;
-        sx = (loadedPosterImg.naturalWidth - sw) * 0.5;
-      } else {
-        sh = loadedPosterImg.naturalWidth / boxRatio;
-        sy = (loadedPosterImg.naturalHeight - sh) * 0.5;
-      }
-      ctx.drawImage(loadedPosterImg, sx, sy, sw, sh, px, py, pw, ph);
-    } else {
-      // Flat genre-1 fallback with handwritten title while TMDB poster loads or if absent
-      const pGrad = ctx.createLinearGradient(px, py, px, py + ph);
-      pGrad.addColorStop(0, g1.bg);
-      pGrad.addColorStop(1, '#141518');
-      ctx.fillStyle = pGrad;
-      ctx.fillRect(px, py, pw, ph);
-
-      ctx.fillStyle = g1.ink === '#141518' ? 'rgba(20, 21, 24, 0.88)' : 'rgba(242, 238, 226, 0.94)';
-      ctx.font = '400 44px "Permanent Marker", cursive';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      drawWrappedText(ctx, (tape.title || 'AFFICHE').toUpperCase(), px + pw * 0.5, py + ph * 0.44, pw - 48, 54, 4);
-
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.font = '400 18px "Michroma", sans-serif';
-      ctx.fillText(g1.name.toUpperCase(), px + pw * 0.5, py + ph - 52);
-    }
-    ctx.restore();
-
-    // Thin dark framing border around poster
-    ctx.strokeStyle = '#141518';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(px, py, pw, ph);
-
-    // 3. Right column (x 559 -> 681, starting y 141): visa disc + outline pills
-    const colCx = 620;
-    let colY = 141;
-
-    if (visa) {
-      drawVisaDisc(ctx, colCx, colY + 34, 34, visa);
-      colY += 90;
-    }
-
-    const drawOutlinePill = (topLabel, mainVal) => {
-      const pillW = 122;
-      const pillH = 66;
-      const rx = colCx - pillW * 0.5;
-      ctx.save();
-      ctx.fillStyle = '#F7F4EA';
-      ctx.strokeStyle = '#141518';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.roundRect(rx, colY, pillW, pillH, 10);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      if (topLabel) {
-        ctx.fillStyle = '#555963';
-        ctx.font = '700 13px "DM Sans", sans-serif';
-        ctx.fillText(topLabel, colCx, colY + 18);
-        ctx.fillStyle = '#141518';
-        ctx.font = '400 32px "VT323", monospace';
-        ctx.fillText(mainVal, colCx, colY + 46, pillW - 12);
-      } else {
-        ctx.fillStyle = '#141518';
-        ctx.font = '400 34px "VT323", monospace';
-        ctx.fillText(mainVal, colCx, colY + 35, pillW - 12);
-      }
-      ctx.restore();
-      colY += pillH + 16;
-    };
-
-    if (isInTheaters) {
-      const copies = tape.releaseCopies || tape.copies;
-      if (copies) drawOutlinePill('SORTIE', `${copies} COP.`);
-      const wk = tape.weekNumber || tape.week;
-      if (wk) drawOutlinePill('SEMAINE', `S${wk}`);
-    }
-    const rt = formatFilmRuntime(tape.runtimeMinutes || tape.runtime || tape.duration, false);
-    if (rt) drawOutlinePill('DURÉE', rt);
-
-    // 4. Handwritten title (single line, truncated with … at y ≈ 817)
+    // 2. Title (Permanent Marker, ≈68px, single line, top ≈ 137)
     ctx.fillStyle = '#0D216B';
-    ctx.font = '400 42px "Permanent Marker", cursive';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    let singleTitle = (tape.title || '').toUpperCase();
-    const maxTitleW = 594;
-    while (ctx.measureText(singleTitle).width > maxTitleW && singleTitle.length > 4) {
+    let titleFontSize = 68;
+    const rawTitle = String(tape.title || 'SANS TITRE').toUpperCase();
+    ctx.font = `400 ${titleFontSize}px "Permanent Marker", cursive`;
+    while (titleFontSize > 40 && ctx.measureText(rawTitle).width > contentW) {
+      titleFontSize -= 3;
+      ctx.font = `400 ${titleFontSize}px "Permanent Marker", cursive`;
+    }
+    let singleTitle = rawTitle;
+    while (ctx.measureText(singleTitle).width > contentW && singleTitle.length > 4) {
       singleTitle = singleTitle.slice(0, -2) + '…';
     }
-    ctx.fillText(singleTitle, 87, 817);
+    ctx.fillText(singleTitle, leftX, 137);
 
-    // 5. Director · Year · VO language (y ≈ 871)
-    const director = (tape.director || '').trim();
-    const year = tape.year || tape.releaseYear || '';
-    const voStr = formatOriginalLanguage(
-      tape.originalLanguage || tape.original_language,
-      tape.originalLanguageLabel || tape.original_language_label,
-    );
-    const metaParts = [director ? `Réal. ${director}` : '', year ? String(year) : '', voStr || ''].filter(Boolean);
-    ctx.fillStyle = '#1C1F26';
-    ctx.font = '700 22px "DM Sans", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText(metaParts.join(' · '), 87, 871, 594);
-
-    // 6. Top 3 billed cast: AVEC ... (y ≈ 916, max 2 lines)
-    const castList = Array.isArray(tape.cast) ? tape.cast.slice(0, 3).filter(Boolean) : [];
-    if (castList.length > 0) {
-      ctx.fillStyle = '#33363D';
-      ctx.font = '700 20px "DM Sans", sans-serif';
-      drawWrappedText(ctx, `AVEC ${castList.join(', ')}`, 87, 912, 594, 28, 2);
-    }
-
-    // 7. Provenance: Échangé avec @pseudo ONLY if traded (y ≈ 1002)
-    const tradedFrom = (tape.tradedFrom || tape.traded_from || '').trim();
-    if (tradedFrom) {
-      ctx.save();
-      ctx.fillStyle = '#141518';
-      ctx.font = '400 24px "Permanent Marker", cursive';
+    // 3. Optional TMDB Tagline (italic serif ≈27px, max 2 lines, top ≈ 223; absent -> everything shifts up)
+    const tagline = String(tape.tagline || '').trim();
+    let curY = 230;
+    if (tagline) {
+      ctx.fillStyle = '#3C3F47';
+      ctx.font = 'italic 700 27px "Playfair Display", "DM Serif Display", Georgia, serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText(`Échangé avec ${tradedFrom}`, 87, 986, 594);
-      ctx.restore();
+      // Measure lines (max 2)
+      const tWords = tagline.split(/\s+/).filter(Boolean);
+      const tLines = [];
+      let tCur = '';
+      for (const w of tWords) {
+        const test = tCur ? `${tCur} ${w}` : w;
+        if (tCur && ctx.measureText(test).width > contentW) {
+          tLines.push(tCur);
+          tCur = w;
+          if (tLines.length === 1) break;
+        } else {
+          tCur = test;
+        }
+      }
+      if (tCur) {
+        // Put remaining words on line 2 and truncate cleanly if overflow
+        const consumed = tLines.length === 0 ? tWords.length : tLines[0].split(/\s+/).length;
+        let line2 = tLines.length === 0 ? tCur : tWords.slice(consumed).join(' ');
+        while (ctx.measureText(line2).width > contentW && line2.length > 4) {
+          line2 = line2.slice(0, -2) + '…';
+        }
+        tLines.push(line2);
+      }
+      tLines.slice(0, 2).forEach((ln, idx) => {
+        ctx.fillText(ln, leftX, 223 + idx * 33);
+      });
+      curY = 223 + Math.min(2, tLines.length) * 33 + 22;
     }
 
-    // 8. Bottom LCD status bar (y ≈ 1038..1088)
+    // 4. Metadata rows (key Michroma 16px left, value DM Sans 700 25px right, hairline below each)
+    const directorsFull = formatDirectorsFull(tape);
+    const castList = Array.isArray(tape.cast) ? tape.cast.slice(0, 3).filter(Boolean) : [];
+    const paysVo = [countryName, langName].filter(Boolean).join(' · ');
+    const genreLine = genres.map((g) => g.name).join(', ');
+
+    const releaseTag = formatFrenchReleaseTag(resolveEffectiveReleaseDate(tape), true);
+    const copiesVal = tape.releaseCopies || tape.copies;
+    let sortieVal = '';
+    if (isFutureRelease) {
+      sortieVal = releaseTag || 'BIENTÔT EN SALLE';
+    } else {
+      sortieVal = [releaseTag, copiesVal ? `${copiesVal} copies` : ''].filter(Boolean).join(' · ');
+    }
+
+    const weekVal = isInTheaters && (tape.weekNumber || tape.week) ? `S${tape.weekNumber || tape.week}` : '';
+
+    const rows = [];
+    if (directorsFull) rows.push({ k: 'RÉAL.', v: [directorsFull], wrap: true });
+    if (castList.length > 0) rows.push({ k: 'AVEC', v: castList, wrap: false });
+    if (paysVo) rows.push({ k: 'PAYS · VO', v: [paysVo], wrap: false });
+    if (genreLine) rows.push({ k: 'GENRE', v: [genreLine], wrap: false });
+    if (sortieVal) rows.push({ k: 'SORTIE', v: [sortieVal], wrap: false });
+    if (weekVal) rows.push({ k: 'SEMAINE', v: [weekVal], wrap: false });
+
+    const valueMaxW = 420;
+    const rowLineH = 31;
+    const rowPadBottom = 10;
+    const rowGap = 18;
+
+    for (const row of rows) {
+      // Split single wrapped strings (e.g. long multi-director string) into at most 2 right-aligned lines
+      ctx.font = '700 25px "DM Sans", sans-serif';
+      let vLines = row.v;
+      if (row.wrap && vLines.length === 1 && ctx.measureText(vLines[0]).width > valueMaxW) {
+        const parts = vLines[0].split(' · ');
+        if (parts.length >= 2) {
+          vLines = [parts[0], parts.slice(1).join(' · ')];
+        } else {
+          const words = vLines[0].split(/\s+/);
+          let l1 = '';
+          let splitIdx = words.length;
+          for (let i = 0; i < words.length; i++) {
+            const test = l1 ? `${l1} ${words[i]}` : words[i];
+            if (l1 && ctx.measureText(test).width > valueMaxW) {
+              splitIdx = i;
+              break;
+            }
+            l1 = test;
+          }
+          const l2 = words.slice(splitIdx).join(' ');
+          vLines = l2 ? [l1, l2] : [l1];
+        }
+      }
+
+      // Draw left key (baseline aligned with first value line)
+      ctx.fillStyle = '#1C1F26';
+      ctx.font = '400 16px "Michroma", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(row.k, leftX, curY + 6);
+
+      // Draw right-aligned value line(s)
+      ctx.fillStyle = '#08090C';
+      ctx.font = '700 25px "DM Sans", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      vLines.forEach((ln, idx) => {
+        ctx.fillText(ln, rightX, curY + idx * rowLineH, valueMaxW);
+      });
+
+      const blockH = Math.max(1, vLines.length) * rowLineH;
+      const ruleY = curY + blockH + rowPadBottom;
+      ctx.fillStyle = 'rgba(14, 16, 20, 0.24)';
+      ctx.fillRect(leftX, ruleY, contentW, 2);
+
+      curY = ruleY + rowGap;
+    }
+
+    // 5. LCD line right below rows (according to film status; empty on UPCOMING / POSTPONED)
     let lcdText = '';
     if (isArchived) {
       const bestR = tape.careerBestRank || tape.best_rank;
@@ -4790,61 +4793,117 @@ export function createBackJCardTexture(tape) {
         totS ? `${formatFrenchInt(totS)} SÉANCES` : null,
         totW ? `${totW} SEM.` : null,
       ].filter(Boolean);
-      lcdText = parts.length ? `CARRIÈRE : ${parts.join(' · ')}` : 'ARCHIVÉ · FIN D’EXPLOITATION';
-    } else if (isPostponed) {
-      const nd = formatFrenchReleaseTag(tape.newReleaseDate || tape.new_release_date, false);
-      lcdText = nd ? `SORTIE REPORTÉE · ${nd}` : 'SORTIE REPORTÉE';
-    } else if (isUpcoming) {
-      const rd = formatFrenchReleaseTag(tape.releaseDate || tape.release_date, true);
-      lcdText = rd ? `SORTIE ${rd}` : 'EN SALLE MERCREDI PROCHAIN';
-    } else {
+      lcdText = parts.length ? `CARRIÈRE : ${parts.join(' · ')}` : 'CARRIÈRE TERMINÉE';
+    } else if (isInTheaters) {
       const lastW = tape.lastWeekNumber || Math.max(1, (tape.weekNumber || tape.week || 2) - 1);
       const scr = tape.lastWeekScreenings ?? tape.screenings;
       const rank = tape.lastWeekRank ?? tape.top20Rank ?? tape.rank;
       if (scr != null) {
         lcdText = `S${lastW} : ${formatFrenchInt(scr)} SÉANCES${rank && rank <= 20 ? ` · #${rank}` : ''}`;
-      } else {
-        lcdText = 'EN SALLE · RÉSULTATS MERCREDI 15H';
       }
     }
 
-    ctx.fillStyle = '#141518';
-    ctx.beginPath();
-    ctx.roundRect(76, 1034, 616, 48, 8);
-    ctx.fill();
+    if (lcdText) {
+      ctx.fillStyle = '#141518';
+      ctx.font = '400 36px "VT323", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(lcdText, leftX, Math.min(curY + 4, 868), contentW);
+    }
 
-    ctx.fillStyle = isPostponed ? '#FF6B6B' : '#A8F07A';
-    ctx.font = '400 30px "VT323", monospace';
+    // 6. Provenance ("Échangé avec @pseudo" in felt pen ONLY if traded, y ≈ 920)
+    const tradedFrom = (tape.tradedFrom || tape.traded_from || '').trim();
+    if (tradedFrom) {
+      ctx.save();
+      ctx.translate(leftX, 920);
+      ctx.rotate(0.017); // +1 deg like piste-d.html
+      ctx.fillStyle = '#0B0C10';
+      ctx.font = '400 29px "Permanent Marker", cursive';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(`Échangé avec ${tradedFrom}`, 0, 0, contentW);
+      ctx.restore();
+    }
+
+    // 7. VHS technical footer band (y ≈ 977 -> 1066)
+    const specTopY = 977;
+    const specCy = 1030;
+    ctx.fillStyle = '#111111';
+    ctx.fillRect(leftX, specTopY, contentW, 3);
+
+    let bxX = leftX;
+    const bxGap = 14;
+
+    // Visa disc (ONLY if known — NEVER default to TP!)
+    if (visa) {
+      const visaR = 26;
+      drawVisaDisc(ctx, bxX + visaR, specCy, visaR, visa);
+      bxX += visaR * 2 + bxGap;
+    }
+
+    const drawSpecBox = (smallLabel, mainVal) => {
+      ctx.save();
+      ctx.font = '400 13px "Michroma", sans-serif';
+      const wSmall = ctx.measureText(smallLabel).width;
+      ctx.font = '700 22px "DM Sans", sans-serif';
+      const wMain = ctx.measureText(mainVal).width;
+      const boxW = Math.ceil(Math.max(wSmall, wMain)) + 24;
+      const boxH = 54;
+      const boxY = specCy - boxH / 2;
+
+      ctx.strokeStyle = '#111111';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(bxX, boxY, boxW, boxH, 6);
+      ctx.stroke();
+
+      ctx.fillStyle = '#111111';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.font = '400 13px "Michroma", sans-serif';
+      ctx.fillText(smallLabel, bxX + 12, boxY + 8);
+      ctx.font = '700 22px "DM Sans", sans-serif';
+      ctx.fillText(mainVal, bxX + 12, boxY + 25);
+      ctx.restore();
+      bxX += boxW + bxGap;
+    };
+
+    // DURÉE box (ONLY if runtimeMinutes > 0!)
+    const rtMin = Number(tape.runtimeMinutes || tape.runtime_minutes || 0);
+    if (Number.isFinite(rtMin) && rtMin > 0) {
+      drawSpecBox('DURÉE', `${Math.round(rtMin)} MIN`);
+    }
+
+    // VO box
+    if (langName) {
+      drawSpecBox('VO', langName.toUpperCase());
+    }
+
+    // Rarity code square on the far right (59×59 px, shell color + rarity code)
+    const sqSize = 59;
+    const sqX = rightX - sqSize;
+    const sqY = specCy - sqSize / 2;
+    ctx.save();
+    ctx.fillStyle = rarity.shellHex;
+    ctx.beginPath();
+    ctx.roundRect(sqX, sqY, sqSize, sqSize, 10);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+
+    ctx.fillStyle = isLightShell ? '#141518' : '#FFFFFF';
+    ctx.font = '400 23px "Michroma", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(lcdText, 384, 1059, 588);
+    ctx.fillText(rarity.code, sqX + sqSize / 2, sqY + sqSize / 2 + 1);
+    ctx.restore();
 
     ctx.restore();
   };
 
-  let disposed = false;
-  let tex = null;
-
-  // Kick off live TMDB poster fetch with CORS; redraw cleanly once loaded
-  if (posterUrl) {
-    loadedPosterImg = loadPosterImage(posterUrl, (img) => {
-      if (disposed || !tex) return;
-      loadedPosterImg = img;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      draw(ctx);
-      tex.needsUpdate = true;
-    });
-  }
-
   draw(canvas.getContext('2d'));
-  tex = configureTexture(canvas, true);
-  const origDispose = tex.dispose.bind(tex);
-  tex.dispose = () => {
-    disposed = true;
-    origDispose();
-  };
+  const tex = configureTexture(canvas, true);
   redrawWhenFontsReady(canvas, tex, draw);
   return tex;
 }

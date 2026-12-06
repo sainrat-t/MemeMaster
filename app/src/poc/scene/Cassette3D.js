@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { RARITIES, STICKER_CATALOG, THEMES } from '../catalog.js';
+import { hasPreReleaseTag } from '../cinemaMeta.js';
 import {
   ANIMATED_STICKER_IDS,
   BESPOKE_3D_STICKER_IDS,
@@ -23,10 +24,10 @@ import {
   redrawSingleStickerTexture,
   DEFAULT_STICKER_RENDER_SCALE,
   resolveStickerTransform,
+  createFrontPosterTexture,
+  createFrontPosterFooterTexture,
   createFrontLabelTexture,
   redrawFrontLabelTexture,
-  createCassetteBackScreenTexture,
-  redrawCassetteBackScreenTexture,
   createShellFooterTexture,
   createSpineTexture,
   createBackJCardTexture,
@@ -1011,11 +1012,14 @@ export class Cassette3D {
     this.shellEdgeLine = null;
     this._baseEdgeColor = null;
     this.pearlPlanes = [];
+    this.posterMesh = null;
+    this.posterTex = null;
+    this.frontFooterMesh = null;
     this.labelMesh = null;
     this.labelTex = null;
     this._lastEraseCover = -1;
     this.footerMesh = null;
-    this.screenBackMesh = null;
+    this._vcrPose = null;
     this.spineMesh = null;
     this.backJCardMesh = null;
     this._reRecordWipeMesh = null;
@@ -1062,12 +1066,7 @@ export class Cassette3D {
     const hasCaseHolo = holo !== 'none';
 
     const statusUpper = String(this.tape.filmStatus || this.tape.status || '').toUpperCase();
-    const hasStatusMark =
-      statusUpper === 'UPCOMING' ||
-      statusUpper === 'MERCREDI_PROCHAIN' ||
-      statusUpper === 'POSTPONED' ||
-      statusUpper === 'REPORTE' ||
-      statusUpper === 'ARCHIVED';
+    const hasStatusMark = statusUpper === 'ARCHIVED' || hasPreReleaseTag(this.tape);
 
     const hasStickers =
       (Array.isArray(this.tape.stickers) && this.tape.stickers.length > 0) ||
@@ -1654,7 +1653,57 @@ export class Cassette3D {
     coreMesh.position.z = -0.01;
     shellSubGroup.add(coreMesh);
 
-    // Top horizontal molded grip ribs
+    // -------------------------------------------------------------------------
+    // 3a. FRONT FACE OF INNER MINI-CASSETTE (Piste D): FULL 2:3 MOVIE POSTER + COMPACT FOOTER
+    //     Shell color forms the 8 u frame around the 186×279 u poster; clearcoat varnish over poster.
+    // -------------------------------------------------------------------------
+    const posterTex = this._track(createFrontPosterTexture(this.tape));
+    this.posterTex = posterTex;
+    const posterMesh = new THREE.Mesh(
+      this._track(new THREE.PlaneGeometry(1.86, 2.79)),
+      this._track(
+        new THREE.MeshPhysicalMaterial({
+          map: posterTex,
+          transparent: true,
+          roughness: 0.14,
+          metalness: 0.04,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.06,
+          envMapIntensity: 1.35,
+        }),
+      ),
+    );
+    posterMesh.position.set(0, 0.045, TAPE_D / 2 + 0.008);
+    this.posterMesh = posterMesh;
+    shellSubGroup.add(posterMesh);
+
+    if (!this.compact) {
+      const frontFooterTex = this._track(createFrontPosterFooterTexture(this.tape));
+      const frontFooterMesh = new THREE.Mesh(
+        this._track(new THREE.PlaneGeometry(TAPE_W - 0.04, 0.15)),
+        this._track(new THREE.MeshBasicMaterial({ map: frontFooterTex, transparent: true })),
+      );
+      frontFooterMesh.position.set(0, -1.435, TAPE_D / 2 + 0.008);
+      this.frontFooterMesh = frontFooterMesh;
+      shellSubGroup.add(frontFooterMesh);
+    }
+
+    // -------------------------------------------------------------------------
+    // 3b. BACK FACE OF INNER MINI-CASSETTE (Piste D): MECHANICAL HARDWARE
+    //     Rotated π around Y at -TAPE_D / 2: grip ribs, 4 corner screws, archival paper label,
+    //     recessed tape window + fixed 0.23 reels, rarity footer, neutral grey write-protect tab.
+    //     Back camcorder screen is completely removed.
+    // -------------------------------------------------------------------------
+    const backMechGroup = new THREE.Group();
+    backMechGroup.rotation.y = Math.PI;
+    shellSubGroup.add(backMechGroup);
+
+    // Independent mechanical parts (screws, reels, ribbons) rotated π around Y for recycle ejection
+    const backPartsGroup = new THREE.Group();
+    backPartsGroup.rotation.y = Math.PI;
+    tapeGroup.add(backPartsGroup);
+
+    // Top horizontal molded grip ribs (back face)
     const ribGeo = this._track(new THREE.BoxGeometry(TAPE_W * 0.68, 0.032, 0.02));
     const ribMat = this._track(
       new THREE.MeshStandardMaterial({
@@ -1666,7 +1715,7 @@ export class Cassette3D {
     for (let i = 0; i < 4; i++) {
       const rib = new THREE.Mesh(ribGeo, ribMat);
       rib.position.set(0, TAPE_H / 2 - 0.11 - i * 0.06, TAPE_D / 2 + 0.004);
-      shellSubGroup.add(rib);
+      backMechGroup.add(rib);
     }
 
     // 4 metallic corner screws (24K gold screws on Iconic!) — pop out during recycling!
@@ -1690,10 +1739,10 @@ export class Cassette3D {
       screw.userData.basePos = new THREE.Vector3(sx, sy, TAPE_D / 2 + 0.004);
       screw.userData.ejectDir = new THREE.Vector3(dx * 0.95, dy * 0.72, 1.35);
       this.screwMeshes.push(screw);
-      tapeGroup.add(screw);
+      backPartsGroup.add(screw);
     });
 
-    // Front archival paper label
+    // Archival paper label (on back mechanical face)
     const labelW = TAPE_W - 0.24;
     const labelH = 1.3;
     const labelTex = this._track(createFrontLabelTexture(this.tape));
@@ -1704,7 +1753,7 @@ export class Cassette3D {
     );
     labelMesh.position.set(0, 0.44, TAPE_D / 2 + 0.008);
     this.labelMesh = labelMesh;
-    shellSubGroup.add(labelMesh);
+    backMechGroup.add(labelMesh);
 
     // Recessed Dark Tape Window + Empty Interior Spindle Sockets (revealed when reels are ripped!)
     const winW = 1.46;
@@ -1715,7 +1764,7 @@ export class Cassette3D {
       this._track(new THREE.MeshStandardMaterial({ color: 0x0a0a0d, roughness: 0.4 })),
     );
     winFrame.position.set(0, winY, TAPE_D / 2 - 0.006);
-    shellSubGroup.add(winFrame);
+    backMechGroup.add(winFrame);
 
     const socketGeo = this._track(new THREE.CylinderGeometry(0.16, 0.16, 0.012, 20));
     socketGeo.rotateX(Math.PI / 2);
@@ -1728,10 +1777,10 @@ export class Cassette3D {
     [-0.44, 0.44].forEach((sx) => {
       const sock = new THREE.Mesh(socketGeo, socketMat);
       sock.position.set(sx, winY, TAPE_D / 2 + 0.009);
-      shellSubGroup.add(sock);
+      backMechGroup.add(sock);
       const pin = new THREE.Mesh(spindlePinGeo, spindlePinMat);
       pin.position.set(sx, winY, TAPE_D / 2 + 0.006);
-      shellSubGroup.add(pin);
+      backMechGroup.add(pin);
     });
 
     const buildReel = (xPos, initialRadius) => {
@@ -1783,11 +1832,11 @@ export class Cassette3D {
         reelGroup.add(tooth);
       }
 
-      tapeGroup.add(reelGroup);
+      backPartsGroup.add(reelGroup);
       return { reelGroup, pack };
     };
 
-    // Symmetric fixed reels (no vu / pas vu distinction per Cassette-Affiche brief §4)
+    // Symmetric fixed reels (no vu / pas vu distinction per Cassette-Affiche brief)
     const initLeftR = 0.23;
     const initRightR = 0.23;
     this._recycleBaseLeftR = initLeftR;
@@ -1830,14 +1879,14 @@ export class Cassette3D {
         mesh.visible = false;
         mesh.frustumCulled = false;
         mesh.userData.segments = segments;
-        tapeGroup.add(mesh);
+        backPartsGroup.add(mesh);
         return mesh;
       };
       this.ribbonMainMesh = createRibbon(28, rarity.glowHex || '#FFD43B');
       this.ribbonTailMesh = createRibbon(18, rarity.glowHex || '#FFD43B');
     }
 
-    // Bottom cassette model stamp & physical write-protect tab (Red = NEW, Grey = WATCHED)
+    // Bottom cassette rarity footer on back mechanical face
     if (!this.compact) {
       const footerTex = this._track(createShellFooterTexture(this.tape));
       const footerMesh = new THREE.Mesh(
@@ -1846,10 +1895,10 @@ export class Cassette3D {
       );
       footerMesh.position.set(0, -TAPE_H / 2 + 0.22, TAPE_D / 2 + 0.008);
       this.footerMesh = footerMesh;
-      shellSubGroup.add(footerMesh);
+      backMechGroup.add(footerMesh);
     }
 
-    // Write-protect tab stays neutral grey (no red "vu / pas vu" state per brief §4)
+    // Write-protect tab stays neutral grey (on back mechanical face)
     const tabMat = this._track(
       new THREE.MeshStandardMaterial({
         color: 0x6e6b65,
@@ -1859,30 +1908,7 @@ export class Cassette3D {
     );
     this.writeTabMesh = new THREE.Mesh(this._track(new THREE.BoxGeometry(0.24, 0.12, 0.032)), tabMat);
     this.writeTabMesh.position.set(TAPE_W / 2 - 0.26, -TAPE_H / 2 + 0.22, TAPE_D / 2 + 0.012);
-    shellSubGroup.add(this.writeTabMesh);
-
-    // BACK FACE OF INNER MINI-CASSETTE: EMBEDDED 9:16 CAMCORDER LCD VIDEO SCREEN!
-    if (!this.compact && !this.shelfMode) {
-      const screenBackTex = this._track(createCassetteBackScreenTexture(this.tape));
-      this.screenBackTex = screenBackTex;
-      this._backScreenSignalActive = false;
-      const screenBackMesh = new THREE.Mesh(
-        this._track(new THREE.PlaneGeometry(TAPE_W - 0.04, TAPE_H - 0.04)),
-        this._track(
-          new THREE.MeshPhysicalMaterial({
-            map: screenBackTex,
-            roughness: 0.14,
-            metalness: 0.12,
-            clearcoat: 0.9,
-            clearcoatRoughness: 0.08,
-          }),
-        ),
-      );
-      screenBackMesh.rotation.y = Math.PI;
-      screenBackMesh.position.z = -TAPE_D / 2 - 0.006;
-      this.screenBackMesh = screenBackMesh;
-      shellSubGroup.add(screenBackMesh);
-    }
+    backMechGroup.add(this.writeTabMesh);
   }
 
   setLidTarget(rad) {
@@ -1936,6 +1962,17 @@ export class Cassette3D {
 
   setSpinSpeed(speed) {
     this.spinSpeed = speed;
+  }
+
+  /**
+   * Overrides the bare cassette transform during 3D VCR loading/eject choreography.
+   * Pass null to release control back to standard inspection / extraction state.
+   */
+  setVcrPose(pose = null) {
+    this._vcrPose = pose;
+    if (!pose && this.tapeGroup) {
+      this.tapeGroup.visible = true;
+    }
   }
 
   /**
@@ -2061,25 +2098,35 @@ export class Cassette3D {
       this.caseRetreat += (this.targetCaseRetreat - this.caseRetreat) * Math.min(1, dt * 7.5);
 
       if (this.tapeGroup) {
-        const pullOutArc = Math.sin(this.extractProgress * Math.PI) * 0.72;
-        let gx = 0;
-        let gy = -0.02 * (1 - this.extractProgress);
-        let gz = -0.015 * (1 - this.extractProgress) + pullOutArc;
-        let gRotZ = this.playbackRoll;
+        if (this._vcrPose) {
+          const vp = this._vcrPose;
+          this.tapeGroup.position.set(vp.x ?? 0, vp.y ?? 0, vp.z ?? 0);
+          this.tapeGroup.rotation.set(vp.rotX ?? 0, vp.rotY ?? 0, vp.rotZ ?? 0);
+          this.tapeGroup.scale.setScalar(vp.scale ?? 1);
+          this.tapeGroup.visible = vp.visible !== false;
+        } else {
+          const pullOutArc = Math.sin(this.extractProgress * Math.PI) * 0.72;
+          let gx = 0;
+          let gy = -0.02 * (1 - this.extractProgress);
+          let gz = -0.015 * (1 - this.extractProgress) + pullOutArc;
+          let gRotZ = this.playbackRoll;
 
-        if (this.recyclePhase === 'strain') {
-          const p = this.recycleProgress;
-          const amp = p * p * 0.055;
-          gx += Math.sin(elapsed * 78) * amp;
-          gy += Math.cos(elapsed * 92) * amp * 0.75;
-          gz -= p * 0.09;
-          gRotZ += Math.sin(elapsed * 64) * p * 0.055;
+          if (this.recyclePhase === 'strain') {
+            const p = this.recycleProgress;
+            const amp = p * p * 0.055;
+            gx += Math.sin(elapsed * 78) * amp;
+            gy += Math.cos(elapsed * 92) * amp * 0.75;
+            // Mechanical face is on back (-Z), which faces camera when flipped π; recoil away (+Z local)
+            gz += p * 0.09;
+            gRotZ += Math.sin(elapsed * 64) * p * 0.055;
+          }
+
+          this.tapeGroup.position.set(gx, gy, gz);
+          this.tapeGroup.rotation.set(0, this.flipAngle, gRotZ);
+          const s = 1 + this.extractProgress * 0.14;
+          this.tapeGroup.scale.setScalar(s);
+          this.tapeGroup.visible = true;
         }
-
-        this.tapeGroup.position.set(gx, gy, gz);
-        this.tapeGroup.rotation.set(0, this.flipAngle, gRotZ);
-        const s = 1 + this.extractProgress * 0.14;
-        this.tapeGroup.scale.setScalar(s);
       }
 
       if (this.caseHousingGroup) {
@@ -2173,17 +2220,17 @@ export class Cassette3D {
           this.rightTapePack.scale.set(rr, rr, 1);
         }
 
-        // 3. Gutted cassette shell recoils backward & drops downward out of frame!
+        // 3. Gutted cassette shell recoils backward (away from camera on flipped back face) & drops downward!
         if (this.shellSubGroup) {
           const dropT = Math.max(0, (p - 0.08) / 0.92);
           const dropEase = dropT * dropT;
           this.shellSubGroup.position.set(
             0,
             -dropEase * 2.65,
-            -0.38 * easeOut - dropEase * 1.45,
+            0.38 * easeOut + dropEase * 1.45,
           );
           this.shellSubGroup.rotation.set(
-            -0.24 * easeOut - dropEase * 0.72,
+            0.24 * easeOut + dropEase * 0.72,
             0.16 * dropEase,
             -0.22 * dropEase,
           );
@@ -2210,7 +2257,7 @@ export class Cassette3D {
           const winOrigin = new THREE.Vector3(
             0,
             -0.66 + this.shellSubGroup.position.y,
-            TAPE_D / 2 + 0.02 + this.shellSubGroup.position.z,
+            TAPE_D / 2 + 0.02 - this.shellSubGroup.position.z,
           );
           const pEnd = this.leftReelGroup.position.clone().lerp(this.rightReelGroup.position, 0.42);
           const pMid = winOrigin.clone().lerp(pEnd, 0.5);
@@ -2336,27 +2383,25 @@ export class Cassette3D {
     const theme = THEMES[this.tape?.theme] || THEMES.humor;
     const resolvedThemeHex = themeHex || theme.color || '#C98F00';
 
-    const labelW = TAPE_W - 0.24;
-    const labelH = 1.3;
-    const veilGeo = new THREE.PlaneGeometry(labelW + 0.008, labelH + 0.008);
+    const veilGeo = new THREE.PlaneGeometry(1.88, 2.81);
     const veilMat = createWalkoutLabelVeilShader({
       accentHex,
       themeHex: resolvedThemeHex,
       isMythic,
     });
     const veilMesh = new THREE.Mesh(veilGeo, veilMat);
-    veilMesh.position.set(0, 0.44, TAPE_D / 2 + 0.012);
+    veilMesh.position.set(0, 0.045, TAPE_D / 2 + 0.012);
     veilMesh.renderOrder = 9;
     this.shellSubGroup.add(veilMesh);
     this.walkoutLabelVeilMesh = veilMesh;
     this._walkoutDisposables.push(veilGeo, veilMat);
 
-    if (this.screenBackMesh) {
+    if (!this.compact && !this.shelfMode) {
       const backGeo = new THREE.PlaneGeometry(TAPE_W - 0.04, TAPE_H - 0.04);
       const backMat = createWalkoutBackVeilShader(accentHex);
       const backMesh = new THREE.Mesh(backGeo, backMat);
       backMesh.rotation.y = Math.PI;
-      backMesh.position.z = -TAPE_D / 2 - 0.01;
+      backMesh.position.z = -TAPE_D / 2 - 0.022;
       backMesh.renderOrder = 9;
       this.shellSubGroup.add(backMesh);
       this.walkoutBackVeilMesh = backMesh;
@@ -2411,6 +2456,10 @@ export class Cassette3D {
       this.footerMesh.visible = fr > 0.01;
       this.footerMesh.material.opacity = fr;
     }
+    if (this.frontFooterMesh?.material) {
+      this.frontFooterMesh.visible = fr > 0.01;
+      this.frontFooterMesh.material.opacity = fr;
+    }
 
     if (this.walkoutLabelVeilMesh) {
       const u = this.walkoutLabelVeilMesh.material.uniforms;
@@ -2459,6 +2508,10 @@ export class Cassette3D {
     if (this.footerMesh?.material) {
       this.footerMesh.visible = true;
       this.footerMesh.material.opacity = 1;
+    }
+    if (this.frontFooterMesh?.material) {
+      this.frontFooterMesh.visible = true;
+      this.frontFooterMesh.material.opacity = 1;
     }
   }
 
@@ -2879,31 +2932,7 @@ export class Cassette3D {
   }
 
   /**
-   * Drives live CRT static snow -> blue NO SIGNAL directly inside the embedded 9:16 screen
-   * on the back face of the inner cassette (pass null to restore permanent static back screen).
-   */
-  setBackScreenSignal(signalState = null) {
-    if (!this.screenBackTex || !this.screenBackMesh?.material) return;
-    redrawCassetteBackScreenTexture(this.screenBackTex, this.tape, signalState);
-    const active = Boolean(signalState);
-    if (active !== this._backScreenSignalActive) {
-      this._backScreenSignalActive = active;
-      const mat = this.screenBackMesh.material;
-      if (active) {
-        mat.emissiveMap = this.screenBackTex;
-        mat.emissive.setHex(0xffffff);
-        mat.emissiveIntensity = 0.28;
-      } else {
-        mat.emissiveMap = null;
-        mat.emissive.setHex(0x000000);
-        mat.emissiveIntensity = 0;
-      }
-      mat.needsUpdate = true;
-    }
-  }
-
-  /**
-   * Updates the cassette shell material, edges, footer, back screen, spine, and J-card
+   * Updates the cassette shell material, edges, footers, spine, and J-card
    * in-place to a new rarity tier during RE-RECORD passes.
    */
   applyShellRarity(rarityId) {
@@ -2935,20 +2964,15 @@ export class Cassette3D {
       this._baseEdgeOpacity = this.shellEdgeLine.material.opacity;
     }
 
+    if (this.frontFooterMesh?.material) {
+      const nextFrontFooter = this._track(createFrontPosterFooterTexture(this.tape));
+      this.frontFooterMesh.material.map = nextFrontFooter;
+      this.frontFooterMesh.material.needsUpdate = true;
+    }
     if (this.footerMesh?.material) {
       const nextFooter = this._track(createShellFooterTexture(this.tape));
       this.footerMesh.material.map = nextFooter;
       this.footerMesh.material.needsUpdate = true;
-    }
-    if (this.screenBackMesh?.material) {
-      const nextBack = this._track(createCassetteBackScreenTexture(this.tape));
-      this.screenBackTex = nextBack;
-      this._backScreenSignalActive = false;
-      this.screenBackMesh.material.map = nextBack;
-      this.screenBackMesh.material.emissiveMap = null;
-      this.screenBackMesh.material.emissive.setHex(0x000000);
-      this.screenBackMesh.material.emissiveIntensity = 0;
-      this.screenBackMesh.material.needsUpdate = true;
     }
     if (this.spineMesh?.material) {
       const nextSpine = this._track(createSpineTexture(this.tape));
@@ -3013,16 +3037,6 @@ export class Cassette3D {
       const nextSpine = this._track(createSpineTexture(this.tape));
       this.spineMesh.material.map = nextSpine;
       this.spineMesh.material.needsUpdate = true;
-    }
-    if (this.screenBackMesh?.material) {
-      const nextBack = this._track(createCassetteBackScreenTexture(this.tape));
-      this.screenBackTex = nextBack;
-      this._backScreenSignalActive = false;
-      this.screenBackMesh.material.map = nextBack;
-      this.screenBackMesh.material.emissiveMap = null;
-      this.screenBackMesh.material.emissive.setHex(0x000000);
-      this.screenBackMesh.material.emissiveIntensity = 0;
-      this.screenBackMesh.material.needsUpdate = true;
     }
   }
 

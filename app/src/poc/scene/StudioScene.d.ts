@@ -107,6 +107,28 @@ export class StudioScene {
     onSlideIn?: (() => void) | null;
     onLidClose?: (() => void) | null;
   }): Promise<void>;
+  setVcrLcd(text: string, active?: boolean, accentColor?: string): void;
+  getVcrViewportRects(): {
+    screen: { left: number; top: number; width: number; height: number };
+    keys: { left: number; top: number; width: number; height: number };
+  } | null;
+  playVcrInsertionSequence(opts?: {
+    extractFromCase?: boolean;
+    onLidOpen?: (() => void) | null;
+    onSlideOut?: (() => void) | null;
+    onFlapOpen?: (() => void) | null;
+    onInsert?: (() => void) | null;
+    onTvBounce?: (() => void) | null;
+    onCrtPowerOn?: (() => void) | null;
+    onVideoStart?: (() => void) | null;
+  }): Promise<void>;
+  playVcrEjectSequence(opts?: {
+    markWatched?: boolean;
+    onTvUp?: (() => void) | null;
+    onEjectSlide?: (() => void) | null;
+    onUpright?: (() => void) | null;
+    onVcrDown?: (() => void) | null;
+  }): Promise<void>;
   alignBareCassetteForPlayback(opts?: {
     onFlip?: (() => void) | null;
   }): Promise<void>;
@@ -205,4 +227,5 @@ export class StudioScene {
   }): Promise<{ skipped: boolean; cancelled: boolean }>;
   skipActiveTapeReport(): boolean;
   dispose(): void;
+  resize(): void;
 }

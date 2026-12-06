@@ -13,6 +13,11 @@ export default defineConfig({
         target: backendTarget,
         changeOrigin: true,
       },
+      '/tmdb-img': {
+        target: 'https://image.tmdb.org',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/tmdb-img/, ''),
+      },
       '^/@[^/]+/export\\.png': {
         target: backendTarget,
         changeOrigin: true,

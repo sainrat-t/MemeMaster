@@ -54,7 +54,8 @@ interface LabTape {
   weekNumber: number;
   lastWeekScreenings: number;
   lastWeekRank: number | null;
-  filmStatus: 'IN_THEATERS' | 'UPCOMING' | 'POSTPONED' | 'ARCHIVED';
+  filmStatus: 'IN_THEATERS' | 'UPCOMING' | 'ARCHIVED';
+  pulledBeforeRelease?: boolean;
   releaseDate: string;
   newReleaseDate: string;
   lastShowingDate: string;
@@ -164,8 +165,14 @@ function createLabTapeFromCatalogIndex(idx: number): LabTape {
     weekNumber: src.weekNumber ?? 2,
     lastWeekScreenings: src.lastWeekScreenings ?? 4500,
     lastWeekRank: src.lastWeekRank ?? null,
-    filmStatus: (src.filmStatus as LabTape['filmStatus']) || 'IN_THEATERS',
-    releaseDate: src.releaseDate || '2026-12-09',
+    filmStatus:
+      src.filmStatus === 'ARCHIVED'
+        ? 'ARCHIVED'
+        : src.filmStatus === 'UPCOMING' || src.filmStatus === 'POSTPONED'
+          ? 'UPCOMING'
+          : 'IN_THEATERS',
+    pulledBeforeRelease: Boolean(src.pulledBeforeRelease || src.filmStatus === 'UPCOMING' || src.filmStatus === 'POSTPONED'),
+    releaseDate: src.newReleaseDate || src.releaseDate || '2026-12-09',
     newReleaseDate: src.newReleaseDate || '2027-01-14',
     lastShowingDate: src.lastShowingDate || '2026-11-24',
     date: src.date || '2026-11-18',
@@ -189,6 +196,61 @@ function createLabTapeFromCatalogIndex(idx: number): LabTape {
     proposedBy: '',
     tradedFrom: src.tradedFrom || '',
     stickers: (src.stickers || []).map((st) => ({ ...st })) as LabSticker[],
+    stickerScaleMult: 1.55,
+    recycleValue: 60,
+  };
+  tape.recycleValue = computeRecycleValue(tape);
+  return tape;
+}
+
+function createCamembertPresetTape(): LabTape {
+  const tape: LabTape = {
+    videoId: 'KemlQpBeiJM',
+    num: '1613',
+    title: 'Camembert',
+    shortTitle: 'Camembert',
+    tagline: 'Chaque famille a ses règles du jeu.',
+    creator: 'Matthieu Rumani · Nicolas Slomka',
+    director: 'Matthieu Rumani · Nicolas Slomka',
+    directors: ['Matthieu Rumani', 'Nicolas Slomka'],
+    year: 2026,
+    runtimeMinutes: 92,
+    duration: '1h32',
+    genres: ['COM'],
+    country: 'FR',
+    originalLanguage: 'fr',
+    certificationFr: 'TP',
+    cast: ['Kristin Scott Thomas', 'Alex Lutz', 'Pascale Arbillot'],
+    posterPath: '/6SXZREznWh5vAQCcndzRuu2Q3Se.jpg',
+    releaseCopies: 412,
+    weekNumber: 3,
+    lastWeekScreenings: 5260,
+    lastWeekRank: 6,
+    filmStatus: 'IN_THEATERS',
+    releaseDate: '2026-11-18',
+    newReleaseDate: '2027-01-20',
+    lastShowingDate: '2026-11-24',
+    date: '18 NOV 2026',
+    views: 6950037,
+    likes: 812400,
+    engagement: '11.7%',
+    theme: 'humor',
+    tag: '#comédie',
+    rarity: 'rare',
+    holo: 'none',
+    isNew: false,
+    isDup: false,
+    watched: false,
+    recycled: false,
+    revealed: true,
+    earlyFrom: '',
+    serial: '',
+    lost: false,
+    erasedDate: '24 nov. 2026',
+    copiesLeft: 47,
+    proposedBy: '',
+    tradedFrom: '@Léa',
+    stickers: [],
     stickerScaleMult: 1.55,
     recycleValue: 60,
   };
@@ -1314,6 +1376,20 @@ export function LabPage() {
               <div className="lab-mini-actions">
                 <button
                   type="button"
+                  className="lab-mini-btn accent"
+                  title="Charger Camembert (film de référence piste-d.html)"
+                  onClick={() => {
+                    const cam = createCamembertPresetTape();
+                    setEarlyEnabled(false);
+                    setSerialEnabled(false);
+                    setTape(cam);
+                    sound.click(1.08);
+                  }}
+                >
+                  Camembert (D)
+                </button>
+                <button
+                  type="button"
                   className="lab-mini-btn"
                   title="Film précédent"
                   onClick={() => {
@@ -1598,8 +1674,7 @@ export function LabPage() {
               {(
                 [
                   { id: 'IN_THEATERS', label: 'EN SALLE' },
-                  { id: 'UPCOMING', label: 'MER. PROCHAIN' },
-                  { id: 'POSTPONED', label: 'REPORTÉ' },
+                  { id: 'UPCOMING', label: 'À VENIR (FUTUR)' },
                   { id: 'ARCHIVED', label: 'DERNIÈRE SÉANCE' },
                 ] as const
               ).map((st) => (
@@ -1614,6 +1689,8 @@ export function LabPage() {
                       ...prev,
                       filmStatus: st.id,
                       lost: st.id === 'ARCHIVED',
+                      // Moving to UPCOMING sticks the orange pre-release tag; once stuck it stays even when EN SALLE!
+                      pulledBeforeRelease: st.id === 'UPCOMING' ? true : prev.pulledBeforeRelease,
                     }));
                   }}
                 >
@@ -1622,6 +1699,21 @@ export function LabPage() {
               ))}
             </div>
             <div className="lab-toggles-row">
+              <button
+                type="button"
+                className="lab-chip"
+                aria-pressed={Boolean(tape.pulledBeforeRelease || tape.filmStatus === 'UPCOMING')}
+                title="Marqueur permanent : tiré avant la date de sortie officielle (reste collé sur la case)"
+                onClick={() => {
+                  sound.click(1.08);
+                  updateTape((prev) => ({
+                    ...prev,
+                    pulledBeforeRelease: !prev.pulledBeforeRelease,
+                  }));
+                }}
+              >
+                🏷 AVANT-SORTIE
+              </button>
               <button
                 type="button"
                 className="lab-chip"
@@ -1855,32 +1947,58 @@ export function LabPage() {
                       ...prev,
                       filmStatus: st,
                       lost: st === 'ARCHIVED',
+                      pulledBeforeRelease: st === 'UPCOMING' ? true : prev.pulledBeforeRelease,
                     }));
                   }}
                 >
-                  <option value="IN_THEATERS">En salle (S3)</option>
-                  <option value="UPCOMING">Mercredi prochain</option>
-                  <option value="POSTPONED">Sortie reportée</option>
+                  <option value="IN_THEATERS">En salle</option>
+                  <option value="UPCOMING">Sortie à venir (futur)</option>
                   <option value="ARCHIVED">Archivé (Dernière séance)</option>
                 </select>
+              </label>
+              <label className="lab-field">
+                <span>DATE SORTIE (STICKER ORANGE)</span>
+                <input
+                  type="date"
+                  value={tape.releaseDate || '2026-12-09'}
+                  onChange={(e) => {
+                    const nextDate = e.target.value;
+                    updateTape((prev) => ({
+                      ...prev,
+                      releaseDate: nextDate,
+                      newReleaseDate: '',
+                    }));
+                  }}
+                />
               </label>
             </div>
 
             <div className="lab-inline-fields">
               <label className="lab-field">
-                <span>AFFICHE TMDB</span>
+                <span>AFFICHE</span>
                 <select
-                  value={tape.posterPath ? 'tmdb' : 'none'}
+                  value={
+                    !tape.posterPath
+                      ? 'none'
+                      : tape.posterPath === '/6SXZREznWh5vAQCcndzRuu2Q3Se.jpg'
+                        ? 'camembert'
+                        : 'current'
+                  }
                   onChange={(e) => {
                     sound.click(1.0);
-                    const has = e.target.value === 'tmdb';
-                    updateTape((prev) => ({
-                      ...prev,
-                      posterPath: has ? '/6SXZREznWh5vAQCcndzRuu2Q3Se.jpg' : null,
-                    }));
+                    const mode = e.target.value;
+                    if (mode === 'none') {
+                      updateTape((prev) => ({ ...prev, posterPath: null }));
+                    } else if (mode === 'camembert') {
+                      updateTape((prev) => ({ ...prev, posterPath: '/6SXZREznWh5vAQCcndzRuu2Q3Se.jpg' }));
+                    } else {
+                      const src = CATALOG_TAPES[selectedFilmIdx] || CATALOG_TAPES[0];
+                      updateTape((prev) => ({ ...prev, posterPath: src.posterPath || null }));
+                    }
                   }}
                 >
-                  <option value="tmdb">Camembert (TMDB w500 FR)</option>
+                  <option value="current">Film sélectionné</option>
+                  <option value="camembert">Camembert (TMDB w500 FR)</option>
                   <option value="none">Absente (repli genre + titre)</option>
                 </select>
               </label>

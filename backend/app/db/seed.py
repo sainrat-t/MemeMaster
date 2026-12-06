@@ -416,7 +416,7 @@ _FILM_POOL_PRESETS: list[dict] = [
     {"rarity": "legendary", "copies": 590, "week": 1, "screenings": 12890, "rank": 2,    "film_status": "IN_THEATERS"},
     {"rarity": "mythic",    "copies": 520, "week": 6, "screenings": 9420,  "rank": 5,    "film_status": "IN_THEATERS"},
     {"rarity": "common",    "copies": 320, "week": 2, "screenings": 3840,  "rank": 14,   "film_status": "IN_THEATERS"},
-    {"rarity": "rare",      "copies": 480, "week": 0, "screenings": 0,     "rank": None, "film_status": "POSTPONED", "release_date": "2026-12-09", "new_release_date": "2027-01-14"},
+    {"rarity": "rare",      "copies": 480, "week": 0, "screenings": 0,     "rank": None, "film_status": "UPCOMING",  "release_date": "2027-01-14"},
     {"rarity": "uncommon",  "copies": 240, "week": 3, "screenings": 2890,  "rank": 15,   "film_status": "IN_THEATERS"},
     {"rarity": "epic",      "copies": 720, "week": 1, "screenings": 15100, "rank": 1,    "film_status": "IN_THEATERS"},
     {"rarity": "rare",      "copies": 545, "week": 2, "screenings": 8740,  "rank": 6,    "film_status": "IN_THEATERS"},
