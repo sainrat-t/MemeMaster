@@ -119,7 +119,7 @@ export function SwapPage() {
     const cap = cfgNum(config.social_limits, 'daily_trades_limit');
     return (
       <GuestLockWall
-        title="SAVE YOUR TAPES TO SWAP"
+        title="SAUVEGARDE TA VIDÉOTHÈQUE POUR ÉCHANGER"
         description={cap ? `1-for-1 with any player. Up to ${cap} a day.` : '1-for-1 with any player.'}
       />
     );
@@ -179,7 +179,7 @@ export function SwapPage() {
         showToast('Queued. Locked until matched.');
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Mystery swap failed');
+      showToast(err instanceof Error ? err.message : 'Échec de l’échange à l’aveugle');
     } finally {
       setBusy(false);
     }
@@ -273,7 +273,7 @@ export function SwapPage() {
               {t.is_featured && <span className={st.featTag}>FEATURED</span>}
             </span>
             <span className={st.rowWhat}>
-              Code {t.share_code} · {pending ? 'confirm the swap' : 'waiting for a taker'}
+              Code {t.share_code} · {pending ? 'confirmer l’échange' : 'en attente d’un joueur'}
             </span>
             {timer(t)}
           </span>
@@ -289,7 +289,7 @@ export function SwapPage() {
 
   return (
     <div className={st.page}>
-      <h1 className={st.title}>SWAP</h1>
+      <h1 className={st.title}>ÉCHANGES</h1>
 
       {(limit != null || hasBonus) && (
         <div className={st.stats}>
@@ -348,7 +348,7 @@ export function SwapPage() {
           variant="navy"
           size="lg"
           className={st.mysteryKey}
-          aria-label="Mystery swap: trade a tape for a random one of the same rarity"
+          aria-label="Échange à l’aveugle : échanger une cassette contre une cassette aléatoire de même rareté"
           onClick={() => setMysteryOpen(true)}
         >
           <span aria-hidden="true" className={st.qBox}>
@@ -359,7 +359,7 @@ export function SwapPage() {
       </div>
 
       <SegTabs<Tab>
-        label="Swap lists"
+        label="Listes d’échanges"
         className={st.tabs}
         value={tab}
         onChange={pickTab}
@@ -394,7 +394,7 @@ export function SwapPage() {
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value)}
                 placeholder="ENTER A CODE"
-                aria-label="Swap code"
+                aria-label="Code d’échange"
                 autoCapitalize="characters"
                 autoComplete="off"
                 autoCorrect="off"
@@ -502,13 +502,13 @@ export function SwapPage() {
         <h2 id={mysteryTitleId} className={st.sheetTitle}>
           MYSTERY SWAP
         </h2>
-        <p className={st.sheetNote}>Same rarity, random tape. Yours stays locked until matched.</p>
+        <p className={st.sheetNote}>Même rareté, cassette aléatoire. La tienne reste bloquée jusqu’à la correspondance.</p>
         {freeGroups.length === 0 ? (
           <LcdChip tone="dim" className={st.sheetEmpty}>
             0 FREE TAPES
           </LcdChip>
         ) : (
-          <div role="radiogroup" aria-label="Your free tapes" className={st.sheetGrid}>
+          <div role="radiogroup" aria-label="Tes cassettes disponibles" className={st.sheetGrid}>
             {freeGroups.map((g) => (
               <PickTape
                 key={g.key}
@@ -534,7 +534,7 @@ export function SwapPage() {
             aria-busy={busy}
             onClick={() => void handleMystery()}
           >
-            {busy ? 'MATCHING…' : 'SWAP BLIND'}
+            {busy ? 'RECHERCHE…' : 'ÉCHANGE À L’AVEUGLE'}
           </Key>
         </div>
       </Sheet>

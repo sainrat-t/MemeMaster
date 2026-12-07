@@ -69,7 +69,7 @@ export const StudioStage3D = forwardRef<StudioStage3DHandle, StudioStage3DProps>
         style={fullStage || vcrPlaybackActive ? undefined : { height }}
       >
         <div className="stage-canvas-frame">
-          <canvas ref={canvasRef} aria-label="Interactive 3D booster and mini-cassette viewer" />
+          <canvas ref={canvasRef} aria-label="Vue 3D interactive de la cassette et du pack" />
           {children}
         </div>
         <div className="vcr-drawer-host" />

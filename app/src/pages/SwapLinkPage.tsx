@@ -139,7 +139,7 @@ export function SwapLinkPage() {
   if (!trade) {
     return (
       <div className={st.page}>
-        <ScreenHeader title="SWAP OFFER" backTo="/swap" backLabel="Back to swaps" />
+        <ScreenHeader title="OFFRE D’ÉCHANGE" backTo="/swap" backLabel="Retour aux échanges" />
         {missing && (
           <div className={st.body}>
             <LcdChip tone="red" dot className={st.missing}>
@@ -173,9 +173,9 @@ export function SwapLinkPage() {
   const title = isOpen
     ? 'YOUR OFFER IS LIVE'
     : isPending
-      ? 'CONFIRM THE SWAP'
+      ? 'CONFIRMER L’ÉCHANGE'
       : isDone
-        ? 'SWAP DONE'
+        ? 'ÉCHANGE TERMINÉ'
         : expired
           ? 'OFFER EXPIRED'
           : 'OFFER CANCELLED';
@@ -225,7 +225,7 @@ export function SwapLinkPage() {
     run(async () => {
       await api.cancelTrade(trade.share_code);
       await refreshAll();
-      showToast('Offer cancelled. Tape unlocked.');
+      showToast('Offre annulée. Cassette déverrouillée.');
       navigate('/swap', { replace: true });
     }, 'Could not cancel');
 
@@ -240,13 +240,13 @@ export function SwapLinkPage() {
     <div className={st.page}>
       <ScreenHeader title={title} backTo="/swap" backLabel="Back to swaps" />
 
-      <section aria-label="The swap" className={st.stage}>
+      <section aria-label="L’échange" className={st.stage}>
         <div className={st.mine}>
           {myCard && !isDone ? (
             <Link
               to={`/tape/${myCard.id}`}
               className={st.tapeLink}
-              aria-label={`Your ${locked ? 'locked ' : ''}tape: ${myCard.is_lost_media ? 'Erased tape' : myCard.short.clean_title}, ${R}`}
+              aria-label={`Ta cassette${locked ? ' verrouillée' : ''} : ${myCard.short.clean_title}, ${R}`}
             >
               <span aria-hidden="true">
                 <CassetteFace data={cardToCassette(myCard)} asStatic className={st.bigTape} />
@@ -289,7 +289,7 @@ export function SwapLinkPage() {
             <Link
               to={`/tape/${theirCard.id}`}
               className={st.theirs}
-              aria-label={`Your new tape: ${theirCard.is_lost_media ? 'Erased tape' : theirCard.short.clean_title}, ${R}`}
+              aria-label={`Ta nouvelle cassette : ${theirCard.short.clean_title}, ${R}`}
             >
               <span aria-hidden="true">
                 <CassetteFace data={cardToCassette(theirCard)} asStatic className={st.sideTape} />
@@ -339,7 +339,7 @@ export function SwapLinkPage() {
         <div className={st.lcd}>
           <div className={st.lcdTop}>
             <span>
-              {isPending && taker ? `${taker.toUpperCase()} ANSWERED` : 'SWAP CODE'}
+              {isPending && taker ? `RÉPONSE DE ${taker.toUpperCase()}` : 'CODE D’ÉCHANGE'}
               {isOpen && trade.is_featured && <span className={st.featured}> · FEATURED</span>}
             </span>
             {left > 0 && (
@@ -373,7 +373,7 @@ export function SwapLinkPage() {
             FEATURE
             <ShardIcon size={10} />
             {featureCost}
-            <span className={st.srOnly}> Spools</span>
+            <span className={st.srOnly}> Bobines</span>
           </Key>
         </div>
       )}

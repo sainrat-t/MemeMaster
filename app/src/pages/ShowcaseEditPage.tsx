@@ -55,7 +55,7 @@ function rarestFirst(a: UserCard, b: UserCard): number {
 }
 
 function tapeLabel(c: UserCard): string {
-  const parts = [c.is_lost_media ? 'Erased tape' : c.short.clean_title, rarityName(c.current_rarity)];
+  const parts = [c.is_lost_media ? 'Cassette ARCHIVED' : c.short.clean_title, rarityName(c.current_rarity)];
   if (c.holo_variant && c.holo_variant !== 'none') parts.push(finishName(c.holo_variant));
   if (c.serial_number) parts.push(`numbered ${c.serial_number}`);
   return parts.join(', ');
@@ -195,7 +195,7 @@ export function ShowcaseEditPage() {
           <span className={s.lockBadge} aria-hidden="true">
             <LockIcon size={22} />
           </span>
-          <h2 className={s.lockedTitle}>SAVE YOUR TAPES TO BUILD A SHELF</h2>
+          <h2 className={s.lockedTitle}>SAUVEGARDE TA VIDÉOTHÈQUE POUR CRÉER TA VITRINE</h2>
           <KeyLink to="/account" state={{ from: 'showcase' }} variant="alu" size="lg" block icon={<LockIcon />}>
             SAVE MY TAPES
           </KeyLink>
@@ -375,7 +375,7 @@ export function ShowcaseEditPage() {
                       }}
                       type="button"
                       className={[s.slotBtn, moving === i ? s.slotMoving : ''].join(' ')}
-                      aria-label={`Slot ${n}: ${tapeLabel(card)}. ${moving === null ? 'Tap to remove' : moving === i ? 'Tap to cancel' : 'Tap to swap'}`}
+                      aria-label={`Place ${n} : ${tapeLabel(card)}. ${moving === null ? 'Touche pour retirer' : moving === i ? 'Touche pour annuler' : 'Touche pour permuter'}`}
                       aria-describedby="vt-hint"
                       aria-pressed={moving === i}
                       onPointerDown={() => startHold(i)}
@@ -508,7 +508,7 @@ export function ShowcaseEditPage() {
 
       {picker.length > 0 && (
         <section aria-labelledby="vt-pick" className={s.section}>
-          <SectionLabel id="vt-pick">YOUR TAPES · RAREST FIRST</SectionLabel>
+          <SectionLabel id="vt-pick">TES CASSETTES · PAR RARETÉ</SectionLabel>
           <ul className={s.picker}>
             {picker.map((c) => {
               const on = selected.includes(c.id);

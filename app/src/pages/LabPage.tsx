@@ -20,7 +20,9 @@ import {
 } from '../poc/catalog.js';
 import type { StudioScene } from '../poc/scene/StudioScene.js';
 import { hasPreReleaseTag } from '../poc/cinemaMeta.js';
+import { getMaterialMode, setMaterialMode } from '../poc/scene/materialFactory.js';
 import { sound } from '../poc/sound.js';
+import { getActiveTheme, toggleAppTheme } from '../styles/theme';
 import '../styles/lab.css';
 
 interface LabSticker {
@@ -1076,6 +1078,24 @@ export function LabPage() {
     : activeRarity.rank >= 4 || activeCase.id !== 'none';
   const playerCard = useMemo(() => labTapeToUserCard(tape), [tape]);
 
+  const [labTheme, setLabTheme] = useState<'vhs' | 'essai'>(() => getActiveTheme());
+  const [matMode, setMatMode] = useState<'pbr' | 'toon'>(() => getMaterialMode());
+
+  const handleToggleTheme = () => {
+    const next = toggleAppTheme();
+    setLabTheme(next);
+    showToast(`THEME · data-theme="${next}"`);
+  };
+
+  const handleToggleToon = () => {
+    const next = setMaterialMode(matMode === 'pbr' ? 'toon' : 'pbr');
+    setMatMode(next);
+    showToast(`3D MATERIALS · ${next.toUpperCase()}`);
+    if (stageRef.current?.scene) {
+      stageRef.current.scene.showCassette(tape, { direction: 0, rarityGlow: activeRarity.glowHex });
+    }
+  };
+
   return (
     <div className={`lab-root${walkoutDemo ? ' is-walkout' : ''}`}>
       {walkoutDemo && (
@@ -1113,6 +1133,12 @@ export function LabPage() {
         </div>
 
         <div className="lab-header-actions">
+          <button type="button" className="lab-action-btn" onClick={handleToggleTheme}>
+            THÈME: {labTheme.toUpperCase()}
+          </button>
+          <button type="button" className="lab-action-btn" onClick={handleToggleToon}>
+            3D: {matMode.toUpperCase()}
+          </button>
           <button type="button" className="lab-action-btn accent" onClick={handleRandomizeAll}>
             <Shuffle size={13} />
             RANDOM

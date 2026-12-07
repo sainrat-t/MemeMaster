@@ -53,7 +53,7 @@ export function WelcomePage() {
     <div className={s.screen}>
       <div className={s.topRow}>
         <div className={s.brand}>
-          <h1 className={s.brandTitle}>MEMEMASTERS</h1>
+          <h1 className={s.brandTitle}>filmarena</h1>
           <span className={s.rec}>
             <span aria-hidden="true" className={s.recDot} />
             REC
@@ -81,8 +81,8 @@ export function WelcomePage() {
       </div>
 
       <div className={s.intro}>
-        <h2 className={s.h1}>YOUR FIRST CADDY</h2>
-        <p className={s.body}>5 sealed tapes, each a real Short. Nobody knows which ones. Not even us.</p>
+        <h2 className={s.h1}>TON PREMIER PACK</h2>
+        <p className={s.body}>5 cassettes scellées de films en salle. Personne ne sait lesquelles.</p>
       </div>
 
       <Panel>

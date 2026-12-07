@@ -12,7 +12,7 @@ interface PushStepProps {
 }
 
 const PREVIEWS = [
-  { title: 'A fresh 5-pack is ready', body: 'Your caddy just charged. Tap to open.' },
+  { title: 'Un nouveau pack est prêt', body: 'Ton guichet vient de recharger. Touche pour ouvrir.' },
   { title: 'Full charge', body: 'Every pack slot is full.' },
   { title: 'Be kind, rewind', body: 'A new 5-pack is charged. Rewinding not required.' },
 ];
@@ -66,7 +66,7 @@ export function PushStep({ stepChip, onDone }: PushStepProps) {
           <span className={s.notifIcon} aria-hidden="true" />
           <span className={s.notifText}>
             <span className={s.notifApp}>
-              <span>MEMEMASTERS</span>
+              <span>filmarena</span>
               <span>now</span>
             </span>
             <span className={s.notifTitle}>{p.title}</span>
@@ -95,7 +95,7 @@ export function PushStep({ stepChip, onDone }: PushStepProps) {
           <ol className={s.steps}>
             <li>Tap Share in Safari.</li>
             <li>Tap Add to Home Screen.</li>
-            <li>Open MemeMasters from there and sign in.</li>
+            <li>Ouvre filmarena depuis ton écran d’accueil et connecte-toi.</li>
           </ol>
         </div>
       ) : (

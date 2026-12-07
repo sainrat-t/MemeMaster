@@ -39,7 +39,7 @@ export function AccountFlow({ stepChip, onDone }: AccountFlowProps) {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [tapes, setTapes] = useState<number | null>(null);
-  const [devEmail, setDevEmail] = useState('collector@mememasters.dev');
+  const [devEmail, setDevEmail] = useState('cinephile@filmarena.app');
 
   const needsOAuth = Boolean(user?.is_guest);
 
@@ -98,7 +98,7 @@ export function AccountFlow({ stepChip, onDone }: AccountFlowProps) {
       {stepChip && <div className={s.topRow}>{stepChip}</div>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <h1 className={[s.h1, s.left].join(' ')}>{tapes ? `SAVE YOUR ${tapes} TAPES` : 'SAVE YOUR TAPES'}</h1>
+        <h1 className={[s.h1, s.left].join(' ')}>{tapes ? `SAUVEGARDE TES ${tapes} CASSETTES` : 'SAUVEGARDE TA VIDÉOTHÈQUE'}</h1>
         <p className={[s.body, s.left].join(' ')}>They only live on this phone. Save them to play anywhere.</p>
       </div>
 
@@ -112,7 +112,7 @@ export function AccountFlow({ stepChip, onDone }: AccountFlowProps) {
               <ArrowLeftRight size={18} aria-hidden="true" />
               <span className={s.led} aria-hidden="true" />
             </span>
-            <span className={s.unlockName}>SWAP</span>
+            <span className={s.unlockName}>ÉCHANGE</span>
             <span className={s.unlockDesc}>Trade duplicates</span>
           </li>
           <li className={s.unlock}>
@@ -214,7 +214,7 @@ function LockedView({ name, tapes, onContinue }: LockedViewProps) {
       </LcdPanel>
 
       <ul className={s.onChips} aria-label="Now unlocked">
-        {['SWAP ON', 'VOTE ON', 'SHELF ON'].map((label) => (
+        {['ÉCHANGES ACTIFS', 'CINÉ-CLUB ACTIF', 'VITRINE ACTIVE'].map((label) => (
           <li key={label} className={s.onChip}>
             <span aria-hidden="true" className={[s.led, s.ledOn].join(' ')} />
             {label}

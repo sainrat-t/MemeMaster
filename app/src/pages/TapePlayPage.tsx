@@ -33,7 +33,7 @@ export function TapePlayPage() {
           .markCardWatched(card.id)
           .then((r) => {
             if (r.shards_awarded > 0) {
-              showToast(`+${r.shards_awarded} Spools · first watch`);
+              showToast(`+${r.shards_awarded} Bobines · premier visionnage`);
               refreshAll();
             }
           })

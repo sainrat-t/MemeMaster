@@ -6,9 +6,9 @@
 export type PostTutoHintId = 'day_one' | 'first_duplicate' | 'spools_250';
 
 export const POST_TUTO_HINT_COPY: Record<PostTutoHintId, string> = {
-  day_one: 'Day One: only the first players get this one.',
-  first_duplicate: 'Got it twice? Recycle the spare or swap it.',
-  spools_250: '250 Spools: enough for a pack.',
+  day_one: 'Tirage fondateur : réservé aux premiers joueurs.',
+  first_duplicate: 'Tu l’as en doublon ? Recycle-le en Bobines ou propose un échange.',
+  spools_250: '250 Bobines : de quoi ouvrir un pack en boutique.',
 };
 
 function storageKey(userId: string, hintId: PostTutoHintId): string {

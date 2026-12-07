@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Library, Share2 } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 import { api } from '../api/api';
 import { ARCHETYPE_META, normalizeTheme, resolveMmDvNumber } from '../api/cardMapper';
@@ -6,7 +7,6 @@ import type { ShowcaseData, UserCard } from '../api/types';
 import { CassetteFace, KeyLink, LcdPanel, ScreenHeader, SectionLabel, SectionRow, cardToCassette, rarityBg, rarityName } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { sound } from '../poc/sound.js';
-import { CaddyGlyph, ShareGlyph } from './ProfilePage';
 import s from './PlayerProfilePage.module.css';
 
 function SwapGlyph() {
@@ -142,7 +142,7 @@ export function PlayerProfilePage({ handleProp }: { handleProp?: string }) {
         <section aria-label="Identity" className={s.identity}>
           <span aria-hidden="true" className={s.stripe} />
           <span aria-hidden="true" className={s.caddyBox}>
-            <CaddyGlyph />
+            <Library size={22} aria-hidden="true" />
           </span>
           <div className={s.idText}>
             <h2 className={s.handle}>@{showcase.username}</h2>
@@ -153,7 +153,7 @@ export function PlayerProfilePage({ handleProp }: { handleProp?: string }) {
           <li>
             <LcdPanel className={s.stat}>
               <span className={s.statValue}>{showcase.total_cards}</span>
-              <span className={s.statKey}>TAPES</span>
+              <span className={s.statKey}>CASSETTES</span>
             </LcdPanel>
           </li>
         </ul>
@@ -177,7 +177,7 @@ export function PlayerProfilePage({ handleProp }: { handleProp?: string }) {
               <SectionLabel id="jr-wish">LOOKING FOR</SectionLabel>
               {knowsMine && matches.length > 0 && (
                 <span className={s.matchCount}>
-                  {matches.length} {matches.length === 1 ? 'MATCH' : 'MATCHES'} IN YOUR CADDY
+                  {matches.length} {matches.length === 1 ? 'DOUBLON' : 'DOUBLONS'} DANS TA VIDÉOTHÈQUE
                 </span>
               )}
             </SectionRow>
@@ -228,16 +228,16 @@ export function PlayerProfilePage({ handleProp }: { handleProp?: string }) {
             </KeyLink>
           ) : (
             <KeyLink to={swapTo} variant="alu" size="lg" block icon={<SwapGlyph />}>
-              PROPOSE A SWAP
+              PROPOSER UN ÉCHANGE
             </KeyLink>
           )}
           <button type="button" className={s.shareBtn} aria-label={`Share @${showcase.username}'s shelf`} onClick={share}>
-            <ShareGlyph size={18} />
+            <Share2 size={18} aria-hidden="true" />
           </button>
         </div>
         {!isMe && offerable && (
           <p className={s.consequence}>
-            The offer starts with your spare {offerable.is_lost_media ? 'erased tape' : offerable.short.clean_title}.
+            L’offre commence avec ton exemplaire {offerable.short.clean_title}.
           </p>
         )}
       </div>

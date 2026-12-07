@@ -6,6 +6,8 @@ import { Key, KeyLink, LockIcon, ScreenHeader, SectionLabel, Sheet, TextButton, 
 import { useApp } from '../context/AppContext';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { sound } from '../poc/sound.js';
+import { getActiveTheme, toggleAppTheme } from '../styles/theme';
+import { APP_NAME } from '../i18n/fr';
 import s from './SettingsPage.module.css';
 
 type BooleanPrefKey = {
@@ -59,6 +61,7 @@ export function SettingsPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [themeEssai, setThemeEssai] = useState(() => getActiveTheme() === 'essai');
   const codeTitleId = useId();
   const deleteTitleId = useId();
 
@@ -95,7 +98,7 @@ export function SettingsPage() {
   let notifHint: string | null = null;
   if (value('notifications_enabled')) {
     if (pwa.notificationPermission === 'denied') notifHint = 'Blocked in your browser settings.';
-    else if (pwa.pushRequiresInstall) notifHint = 'Add MemeMasters to your Home Screen first.';
+    else if (pwa.pushRequiresInstall) notifHint = `Ajoute ${APP_NAME} à ton écran d’accueil d’abord.`;
   }
 
   const quickUnlocked = prefs.fast_mode;
@@ -114,7 +117,7 @@ export function SettingsPage() {
     if (!referrals) return;
     sound.click(1.0);
     if (navigator.share) {
-      await navigator.share({ title: 'MemeMasters', url: referrals.share_url }).catch(() => {});
+      await navigator.share({ title: APP_NAME, url: referrals.share_url }).catch(() => {});
       return;
     }
     try {
@@ -163,9 +166,30 @@ export function SettingsPage() {
 
   return (
     <div className={s.screen}>
-      <ScreenHeader title="SETTINGS" backTo="/me" backLabel="Back to profile" />
+      <ScreenHeader title="RÉGLAGES" backTo="/me" backLabel="Retour au profil" />
 
       <div className={s.body}>
+        <section aria-labelledby="rg-theme" className={s.group}>
+          <SectionLabel id="rg-theme">THÈME (TEST B3)</SectionLabel>
+          <ul className={s.rows}>
+            <li className={s.row}>
+              <span className={s.rowText}>
+                <span className={s.rowLabel}>Palette essai village (B3)</span>
+                <span className={s.rowHint}>Bascule data-theme="essai" (Fredoka / Nunito)</span>
+              </span>
+              <Toggle
+                label="Palette essai village"
+                checked={themeEssai}
+                onChange={() => {
+                  const next = toggleAppTheme();
+                  setThemeEssai(next === 'essai');
+                  showToast(next === 'essai' ? 'Thème essai (B3) actif' : 'Thème VHS actif');
+                }}
+              />
+            </li>
+          </ul>
+        </section>
+
         <section aria-labelledby="rg-sound" className={s.group}>
           <SectionLabel id="rg-sound">SOUND</SectionLabel>
           <ul className={s.rows}>
@@ -265,7 +289,7 @@ export function SettingsPage() {
               <span className={s.rowText}>
                 <span className={s.inviteTitle}>Invite friends</span>
                 <span className={s.inviteHint}>
-                  {bonusCapped ? 'Monthly invite bonus reached.' : 'When a friend makes their first swap, you get a bonus too.'}
+                  {bonusCapped ? 'Plafond mensuel de parrainage atteint.' : 'Quand un ami fait son premier échange, tu gagnes un bonus aussi.'}
                 </span>
               </span>
               <span className={s.code}>{referrals.referral_code}</span>
@@ -353,7 +377,7 @@ export function SettingsPage() {
         <h2 id={deleteTitleId} className={s.sheetTitle}>
           DELETE MY DATA?
         </h2>
-        <p className={s.sheetText}>Your tapes, Spools and swaps are erased for good.</p>
+        <p className={s.sheetText}>Tes cassettes, Bobines et échanges seront définitivement supprimés.</p>
         <div className={s.sheetActions}>
           <Key variant="dark" size="lg" block autoFocus onClick={() => setDeleteOpen(false)}>
             CANCEL

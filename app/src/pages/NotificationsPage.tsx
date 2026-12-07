@@ -12,11 +12,11 @@ import s from './NotificationsPage.module.css';
 type Kind = NotificationItem['kind'];
 
 const KIND: Record<Kind, { label: string; tone: string; icon: string }> = {
-  trade_offer: { label: 'SWAP', tone: s.toneSwap, icon: 'M4 8h15l-3.5-3.5M20 16H5l3.5 3.5' },
-  early_pull: { label: 'EARLY PULL', tone: s.toneEarly, icon: 'M12 19V5M5 12l7-7 7 7' },
-  recharge: { label: 'BOOSTERS', tone: s.tonePacks, icon: 'M12 5l8 9H4zM4 18h16' },
-  lost_media: { label: 'LOST MEDIA', tone: s.toneLost, icon: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6' },
-  submission_votes: { label: 'CLUB', tone: s.toneClub, icon: 'M5 12l4.5 4.5L19 7' },
+  trade_offer: { label: 'ÉCHANGE', tone: s.toneSwap, icon: 'M4 8h15l-3.5-3.5M20 16H5l3.5 3.5' },
+  early_pull: { label: 'UPGRADED', tone: s.toneEarly, icon: 'M12 19V5M5 12l7-7 7 7' },
+  recharge: { label: 'PACKS', tone: s.tonePacks, icon: 'M12 5l8 9H4zM4 18h16' },
+  lost_media: { label: 'ARCHIVED', tone: s.toneLost, icon: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6' },
+  submission_votes: { label: 'CINÉMA', tone: s.toneClub, icon: 'M5 12l4.5 4.5L19 7' },
   event: {
     label: 'EVENT',
     tone: s.toneEvent,

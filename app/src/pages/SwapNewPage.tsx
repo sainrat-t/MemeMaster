@@ -95,7 +95,7 @@ export function SwapNewPage() {
     const cap = cfgNum(config.social_limits, 'daily_trades_limit');
     return (
       <GuestLockWall
-        title="SAVE YOUR TAPES TO SWAP"
+        title="SAUVEGARDE TA VIDÉOTHÈQUE POUR ÉCHANGER"
         description={cap ? `1-for-1 with any player. Up to ${cap} a day.` : '1-for-1 with any player.'}
       />
     );
@@ -162,7 +162,7 @@ export function SwapNewPage() {
 
       <section aria-labelledby="swap-new-pick" className={st.section}>
         <SectionRow>
-          <SectionLabel id="swap-new-pick">1 · PICK YOUR TAPE</SectionLabel>
+          <SectionLabel id="swap-new-pick">1 · CHOISIS TA CASSETTE</SectionLabel>
           {hasDuplicates && <span className={st.lcdNote}>DUPLICATES FIRST</span>}
         </SectionRow>
         {inventory && groups.length === 0 && (
@@ -171,7 +171,7 @@ export function SwapNewPage() {
           </LcdChip>
         )}
         {groups.length > 0 && (
-          <ul aria-label="Your tapes" className={st.grid}>
+          <ul aria-label="Tes cassettes" className={st.grid}>
             {groups.map((g) => (
               <li key={g.key}>
                 <PickTape
@@ -282,7 +282,7 @@ export function SwapNewPage() {
         </div>
       )}
 
-      {R && <p className={st.note}>Your tape stays locked until someone takes it or the offer ends.</p>}
+      {R && <p className={st.note}>Ta cassette reste bloquée jusqu’à acceptation ou expiration de l’offre.</p>}
 
       <div className={st.footer}>
         <Key
@@ -294,7 +294,7 @@ export function SwapNewPage() {
           aria-busy={busy}
           onClick={() => void handleCreate()}
         >
-          {busy ? 'LOCKING TAPE…' : 'CREATE THE SWAP LINK'}
+          {busy ? 'VERROUILLAGE…' : 'CRÉER LE LIEN D’ÉCHANGE'}
         </Key>
       </div>
     </div>

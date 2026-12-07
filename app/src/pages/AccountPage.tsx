@@ -43,7 +43,7 @@ function SignInView() {
   const navigate = useNavigate();
   const { refreshAll, showToast } = useApp();
   const [busy, setBusy] = useState(false);
-  const [devEmail, setDevEmail] = useState('collector@mememasters.dev');
+  const [devEmail, setDevEmail] = useState('cinephile@filmarena.app');
 
   const signIn = async (provider: Provider) => {
     setBusy(true);
@@ -76,7 +76,7 @@ function SignInView() {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <h1 className={[s.h1, s.left].join(' ')}>WELCOME BACK</h1>
-        <p className={[s.body, s.left].join(' ')}>Sign in with the account your tapes are saved to.</p>
+        <p className={[s.body, s.left].join(' ')}>Connecte-toi au compte sur lequel ta vidéothèque est sauvegardée.</p>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

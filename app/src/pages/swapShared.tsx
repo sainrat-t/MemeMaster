@@ -139,7 +139,7 @@ export function groupTapes(cards: UserCard[], owned: UserCard[] = cards): TapeGr
 
 export function tapeAria(card: UserCard, copies: number): string {
   const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media');
-  const parts = [isLost ? 'Erased tape' : card.short.clean_title, rarityWord(card.current_rarity)];
+  const parts = [isLost ? 'Cassette ARCHIVED' : card.short.clean_title, rarityWord(card.current_rarity)];
   if (card.holo_variant && card.holo_variant !== 'none') parts.push(finishName(card.holo_variant));
   if (card.serial_number) parts.push(`numbered ${card.serial_number}`);
   if (isLost) {

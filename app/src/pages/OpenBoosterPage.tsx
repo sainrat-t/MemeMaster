@@ -1,3 +1,4 @@
+// Lieu village (B3) : Le guichet
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Share2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -552,7 +553,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
 
       await refreshAll();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to open booster');
+      setErrorMsg(err instanceof Error ? err.message : 'Impossible d’ouvrir le pack');
       setScreen('ready');
     }
   }, [boosterType, fromTutorial, paymentMode, refreshAll, screen, themeCount]);
@@ -1168,7 +1169,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                 .markCardWatched(activeCard.id)
                 .then((r) => {
                   if (r.shards_awarded > 0) {
-                    showToast(`First watch! +${r.shards_awarded} Spools`);
+                    showToast(`Premier visionnage · +${r.shards_awarded} Bobines`);
                     refreshAll();
                   }
                 })
@@ -1324,7 +1325,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       {/* Bottom Deck: EXACT POC 5-TAPE STRIP WITH MASKED MYSTERY SLOTS ("?") */}
       {screen === 'recap' && !guidedStop && (
         <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div className="poc-tape-strip" role="listbox" aria-label="5 pulled mini-cassettes">
+          <div className="poc-tape-strip" role="listbox" aria-label="5 cassettes tirées">
             {packCards.map((card, idx) => {
               const isRev = revealed[idx];
               const isSel = idx === selectedIdx;

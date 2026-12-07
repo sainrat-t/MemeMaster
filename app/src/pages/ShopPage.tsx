@@ -97,7 +97,7 @@ export function ShopPage({
     <>
       {!tutorialMode && (
         <ScreenHeader
-          title="BOOSTER SHOP"
+          title="BOUTIQUE PACKS"
           right={
             <button
               type="button"
@@ -127,7 +127,7 @@ export function ShopPage({
       >
         {tutorialMode && (
           <div className={s.tutoShopHead}>
-            <span className={s.tutoShopTitle}>BOOSTER SHOP</span>
+            <span className={s.tutoShopTitle}>BOUTIQUE PACKS</span>
             <span className={k.shardsChip}>
               <ShardIcon size={12} color="#A8F07A" />
               {pack.shards}
@@ -162,7 +162,7 @@ export function ShopPage({
           </Key>
         </section>
 
-        <SectionLabel className={s.label}>WITH SPOOLS</SectionLabel>
+        <SectionLabel className={s.label}>AVEC DES BOBINES</SectionLabel>
         <section aria-label={`Global ${pk.toLowerCase()}`} className={s.global}>
           <span aria-hidden="true" className={s.stack}>
             {STACK.map((r, i) => (
@@ -238,10 +238,10 @@ export function ShopPage({
           </div>
         </div>
 
-        <section aria-label="Booster fragments" className={s.frags}>
+        <section aria-label="Fragments de pack" className={s.frags}>
           <div className={s.fragsRow}>
             <span className={s.fragsText}>
-              <span className={s.fragsTitle}>BOOSTER FRAGMENTS</span>
+              <span className={s.fragsTitle}>FRAGMENTS DE PACK</span>
               {fragNeeded !== null && (
                 <span className={s.fragsSub}>
                   {fragNeeded} = 1 free {pk.toLowerCase()}

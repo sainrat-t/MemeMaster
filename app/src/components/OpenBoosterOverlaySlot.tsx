@@ -220,36 +220,36 @@ const GUIDED_SHELL_BAND: Array<{ code: string; bg?: string; fg?: string; current
 ];
 
 const GUIDED_FINISHES = [
-  { name: 'STANDARD', min: 'ALL TAPES', active: true },
-  { name: 'FOIL', min: 'RARE+', active: false },
-  { name: 'PRISMA', min: 'EPIC+', active: false },
-  { name: 'GOLD', min: 'LEGENDARY+', active: false },
+  { name: 'STANDARD', min: 'TOUTES', active: true },
+  { name: 'FOIL', min: '+0,1 MULTI', active: false },
+  { name: 'PRISMA', min: '+0,2 MULTI', active: false },
+  { name: 'GOLD', min: '+0,4 MULTI', active: false },
 ];
 
 const STOP_COPY: Record<GuidedStopId, { bubble: string; banner: string; pills: ['active' | 'done' | 'todo', 'active' | 'done' | 'todo', 'active' | 'done' | 'todo'] }> = {
   A: {
-    bubble: 'Shell color = rarity. Seven levels. This one: Common.',
+    bubble: 'Couleur de la coque = rareté. Sept niveaux. Celle-ci : Common.',
     banner: 'CASSETTE · COMMON',
     pills: ['active', 'todo', 'todo'],
   },
   B: {
-    bubble: 'The case is the finish. Some are rare.',
-    banner: 'CASE · ?',
+    bubble: 'Le boîtier donne du multi sur toute ta programmation.',
+    banner: 'BOÎTIER · ?',
     pills: ['done', 'active', 'todo'],
   },
   C: {
-    bubble: 'Standard. Shiny cases start at Rare.',
-    banner: 'CASE · STANDARD',
+    bubble: 'Standard. Foil, Prismatique, Gold et Glitch multiplient ton score.',
+    banner: 'BOÎTIER · STANDARD',
     pills: ['done', 'active', 'todo'],
   },
   D: {
-    bubble: 'Stickers come last. This one marks your first tape.',
-    banner: '+ STICKER · FIRST TAPE',
+    bubble: 'Les stickers bonus arrivent en dernier sur le boîtier.',
+    banner: '+ STICKER BONUS',
     pills: ['done', 'done', 'active'],
   },
   E: {
-    bubble: 'Up to 3 per case. Sets and rarities vary.',
-    banner: '+ STICKER · FIRST TAPE',
+    bubble: 'Jusqu’à 3 stickers bonus par boîtier, chacun avec son effet de jeu.',
+    banner: '+ STICKER BONUS',
     pills: ['done', 'done', 'active'],
   },
 };
@@ -266,7 +266,7 @@ function GuidedPauseOverlay({
   onAdvance: () => void;
 }) {
   const meta = STOP_COPY[stop];
-  const pillLabels = ['1 · RARITY', '2 · CASE', '3 · STICKERS'];
+  const pillLabels = ['1 · RARETÉ', '2 · BOÎTIER', '3 · STICKERS'];
 
   const renderFriezeSets = (suffix: string) =>
     friezeGroups.map((g) => (
@@ -393,7 +393,7 @@ function GuidedPauseOverlay({
         )}
 
         <span className={s.guidedBanner}>{meta.banner}</span>
-        <span className={s.tapPrompt}>TAP TO CONTINUE</span>
+        <span className={s.tapPrompt}>TOUCHE POUR CONTINUER</span>
       </div>
     </div>
   );
@@ -449,7 +449,7 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
   // Track Step 1 & Step 2 views once each
   const currentStep = stage === 'pack2' ? 3 : playedFirst ? 2 : 1;
   const currentTitle =
-    currentStep === 1 ? 'YOUR FIRST TAPE' : currentStep === 2 ? 'REVEAL THE REST' : 'PICK YOUR PACK';
+    currentStep === 1 ? 'TA PREMIÈRE CASSETTE' : currentStep === 2 ? 'RÉVÈLE LA SUITE' : 'CHOISIS TON PACK';
 
   useEffect(() => {
     if (stepTrackedRef.current.has(currentStep)) return;
@@ -498,7 +498,7 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
   if (ctx.guidedStop) {
     return (
       <>
-        <StepBar step={1} title="YOUR FIRST TAPE" onSkip={skip} />
+        <StepBar step={1} title="TA PREMIÈRE CASSETTE" onSkip={skip} />
         <GuidedPauseOverlay
           stop={ctx.guidedStop}
           staticFrieze={Boolean(prefs.reduced_motion || prefs.fast_mode)}
@@ -516,36 +516,36 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
   if (stage === 'pack1') {
     if (ctx.screen === 'ready') {
       coachTarget = t('eject-pack');
-      coachText = 'Hit the latch. The rarest tape always comes out last.';
+      coachText = 'La plus rare sort toujours en dernier.';
     } else if (ctx.screen === 'playing' && !playedFirst) {
       if (ctx.camSoundBlocked) {
         coachTarget = t('cam-sound');
-        coachText = 'Tap for sound.';
+        coachText = 'Touche pour le son.';
       } else if (ctx.camEjectReady) {
         coachTarget = t('cam-eject');
-        coachText = "Eject when you're done. Four tapes left.";
+        coachText = 'Éjecte quand tu veux. Quatre cassettes restantes.';
       }
     } else if (ctx.screen === 'recap' && !ctx.revealing) {
       if (!playedFirst) {
         if (ctx.revealedCount === 0) {
           coachTarget = t('reveal-next');
-          coachText = 'Reveal your first tape.';
+          coachText = 'Révèle ta première cassette.';
         } else if (ctx.activeCard && ctx.inspectStage === 'in_case') {
           coachTarget = t('open-case-or-play');
-          coachText = 'Open the case.';
+          coachText = 'Ouvre le boîtier.';
         } else if (ctx.activeCard && ctx.inspectStage === 'out_of_case') {
           coachTarget = t('open-case-or-play');
-          coachText = "Press play. It's a real Short.";
+          coachText = 'Lance la bande-annonce.';
         }
       } else if (ctx.revealedCount === 1 && !ctx.allRevealed) {
         coachTarget = t('reveal-next');
-        coachText = 'Four to go. The rarest is last.';
+        coachText = 'Encore quatre. La plus rare sort en dernier.';
       }
     }
   } else if (stage === 'pack2') {
     if (ctx.screen === 'ready') {
       coachTarget = t('eject-pack');
-      coachText = 'Open your pack. One Epic is inside.';
+      coachText = 'Ouvre ton pack. Une Epic est dedans.';
     }
   }
 
@@ -556,8 +556,8 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
       {tape5FoilCallout && (
         <div className={s.floatingBubbleWrap} aria-live="polite">
           <div className={s.floatingBubbleStatic} role="note">
-            <span className={s.foilCaseTag}>CASE · FOIL</span>
-            <span>Told you: a Foil case!</span>
+            <span className={s.foilCaseTag}>BOÎTIER · FOIL</span>
+            <span>Boîtier Foil · +0,1 multi sur toute ta programmation.</span>
           </div>
         </div>
       )}
@@ -636,18 +636,18 @@ function GuestReminder(ctx: OpenBoosterOverlayContext) {
   return (
     <Sheet open={open && !ctx.walkoutActive} onClose={() => setOpen(false)} labelledBy="mm-keeper">
       <LcdChip tone="amber" dot className={s.chip}>
-        GUEST CADDY · NOT SAVED
+        VIDÉOTHÈQUE INVITÉ · NON SAUVEGARDÉE
       </LcdChip>
       <h2 id="mm-keeper" className={s.title}>
-        THIS ONE'S A KEEPER
+        CELLE-CI MÉRITE D’ÊTRE GARDÉE
       </h2>
       <p className={s.body}>
-        Your {rarityName(ctx.bestCard.current_rarity)} only lives on this phone. Lose the phone, lose the tape.
+        Ta {rarityName(ctx.bestCard.current_rarity)} n’existe que sur cet appareil. Lie un compte pour ne pas la perdre.
       </p>
       <KeyLink to="/account" variant="alu" size="lg" block icon={<LockIcon />}>
-        SAVE MY TAPES
+        SAUVEGARDER MA VIDÉOTHÈQUE
       </KeyLink>
-      <TextButton onClick={() => setOpen(false)}>Not now</TextButton>
+      <TextButton onClick={() => setOpen(false)}>Plus tard</TextButton>
     </Sheet>
   );
 }

@@ -1,12 +1,13 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { AppProvider, useApp } from './context/AppContext';
 import { AccountPage } from './pages/AccountPage';
 // Box sets kept dormant in codebase until cinema equivalent is decided (SPEC §6 / Lot 0)
 // import { BoxSetPage } from './pages/BoxSetPage';
+import { ChoisirFilmPage } from './pages/ChoisirFilmPage';
+import { CineClubPage } from './pages/CineClubPage';
 import { ClubHallOfFamePage } from './pages/ClubHallOfFamePage';
-import { ClubHubPage } from './pages/ClubHubPage';
 import { CompartmentPage } from './pages/CompartmentPage';
 import { EventPage } from './pages/EventPage';
 import { HomePage } from './pages/HomePage';
@@ -14,7 +15,9 @@ import { LibraryTapePage } from './pages/LibraryTapePage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { OpenBoosterPage } from './pages/OpenBoosterPage';
 import { PlayerProfilePage } from './pages/PlayerProfilePage';
+import { ProchaineProgrammationPage } from './pages/ProchaineProgrammationPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { ProgrammationEnCoursPage } from './pages/ProgrammationEnCoursPage';
 import { QuestsPage } from './pages/QuestsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ShowcaseEditPage } from './pages/ShowcaseEditPage';
@@ -29,6 +32,7 @@ import { TapeReportPage } from './pages/TapeReportPage';
 import { TapesCaddyPage } from './pages/TapesCaddyPage';
 import { TutorialPage } from './pages/TutorialPage';
 import { WelcomePage } from './pages/WelcomePage';
+import { applyAppTheme } from './styles/theme';
 
 const LabPage = React.lazy(() => import('./pages/LabPage').then((m) => ({ default: m.LabPage })));
 const PlaytestTop5Page = React.lazy(() =>
@@ -57,7 +61,15 @@ function AppRouter() {
   const { pathname, search } = useLocation();
   const { user, loadingAuth, pendingTapeReport } = useApp();
 
-  // Hidden 3D Cassette & Case Lab + Playtest #1 Top 5 & Tape Report routes (code-split)
+  // Permet de basculer à chaud via ?theme=essai ou ?theme=vhs sur n'importe quel écran v0
+  useEffect(() => {
+    const q = new URLSearchParams(search).get('theme');
+    if (q === 'essai' || q === 'vhs') {
+      applyAppTheme(q);
+    }
+  }, [search]);
+
+  // Outil interne 3D Lab + routes Playtest #1 (intactes pour le Playtest #1)
   if (
     LAB_ENABLED &&
     (pathname === '/lab' ||
@@ -69,7 +81,7 @@ function AppRouter() {
       <Suspense
         fallback={
           <div className="mm-page" style={{ minHeight: '100dvh', justifyContent: 'center', alignItems: 'center' }}>
-            <span className="lcd-chip">BOOTING PLAYTEST LAB…</span>
+            <span className="lcd-chip">CHARGEMENT PLAYTEST LAB…</span>
           </div>
         }
       >
@@ -88,7 +100,7 @@ function AppRouter() {
     );
   }
 
-  // Desktop-first Back-Office Pool Cinéma (EPIC-01 Phase 1 · /admin/pool)
+  // Back-Office Pool Cinéma (EPIC-01 Phase 1 · /admin/pool)
   if (
     pathname === '/admin/pool' ||
     pathname.startsWith('/admin/pool/') ||
@@ -115,7 +127,7 @@ function AppRouter() {
     return (
       <AppShell hideChrome>
         <div className="mm-page" style={{ minHeight: '100dvh', justifyContent: 'center', alignItems: 'center' }}>
-          <span className="lcd-chip">POWERING ON CAMCORDER…</span>
+          <span className="lcd-chip">ALLUMAGE…</span>
         </div>
       </AppShell>
     );
@@ -137,8 +149,7 @@ function AppRouter() {
     return <Navigate to="/tutorial" replace />;
   }
 
-  // Tape Report launches once before HOME whenever a catalog refresh changed the player's tapes (§19.5)
-  // Deep links (/t/, /swap/, /@handle, /library/, /tape/, /open) are NEVER interrupted.
+  // Lancement automatique du Tape Report à la première ouverture après publication
   if (
     user &&
     user.tutorial_completed &&
@@ -151,49 +162,54 @@ function AppRouter() {
 
   const isPlayRoute = /^\/tape\/[^/]+\/play$/.test(pathname);
   const hideChrome = isPlayRoute || FULLSCREEN_PREFIXES.some((p) => pathname.startsWith(p));
-  const noScroll = pathname.startsWith('/open') || pathname.startsWith('/tape-report');
+  const noScroll = pathname.startsWith('/open') || isPlayRoute;
 
   return (
     <AppShell hideChrome={hideChrome} noScroll={noScroll}>
       <Routes>
-        {/* 1. Entry & Account */}
+        {/* 1. Entrée & Compte */}
         <Route path="/welcome" element={<WelcomePage />} />
         <Route path="/tutorial" element={<TutorialPage />} />
         <Route path="/account" element={<AccountPage />} />
 
-        {/* 2. Home & Booster */}
+        {/* 2. ACCUEIL · La place & Le guichet & La grande salle */}
         <Route path="/" element={<HomePage />} />
         <Route path="/tape-report" element={<TapeReportPage />} />
+        <Route path="/tape-report/:weekKey" element={<TapeReportPage />} />
         <Route path="/shop" element={<ShopPage />} />
         <Route path="/open" element={<OpenBoosterPage />} />
         <Route path="/quests" element={<QuestsPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/event/:slug" element={<EventPage />} />
 
-        {/* 3. Collection (TAPES) */}
+        {/* 3. PROGRAMME · Le mur « Prochainement », Les 5 portes & Choisir un film */}
+        <Route path="/programme" element={<ProchaineProgrammationPage />} />
+        <Route path="/programme/prochaine" element={<ProchaineProgrammationPage />} />
+        <Route path="/programme/en-cours" element={<ProgrammationEnCoursPage />} />
+        <Route path="/programme/choisir/:salle" element={<ChoisirFilmPage />} />
+
+        {/* 4. VIDÉOTHÈQUE · La vitrine & Le magnétoscope & Échanges */}
         <Route path="/tapes" element={<TapesCaddyPage />} />
-        {/* Box sets dormant: route masked, code kept in place (SPEC §6 / Lot 0) */}
         <Route path="/tapes/:archetype" element={<CompartmentPage />} />
         <Route path="/tape/:cardId" element={<TapeDetailPage />} />
         <Route path="/tape/:cardId/play" element={<TapePlayPage />} />
         <Route path="/library/:videoId" element={<LibraryTapePage />} />
-
-        {/* 4. Swaps (SWAP) */}
         <Route path="/swap" element={<SwapPage />} />
         <Route path="/swap/new" element={<SwapNewPage />} />
         <Route path="/swap/:code" element={<SwapLinkPage />} />
         <Route path="/t/:code" element={<SwapReceivedPage />} />
 
-        {/* 5. Community & Ciné-Clubs (CLUB) */}
-        <Route path="/club" element={<ClubHubPage />} />
+        {/* 5. CINÉMA · Le tableau du Ciné-Club (première vue en v0) */}
+        <Route path="/cinema" element={<CineClubPage />} />
+        <Route path="/club" element={<CineClubPage />} />
         <Route path="/club/hall-of-fame" element={<ClubHallOfFamePage />} />
 
-        {/* 6. Profile (ME) */}
+        {/* 6. MOI · La loge du villageois */}
         <Route path="/me" element={<ProfilePage />} />
         <Route path="/me/showcase" element={<ShowcaseEditPage />} />
         <Route path="/settings" element={<SettingsPage />} />
 
-        {/* Public @handle profile */}
+        {/* Vitrine publique /@pseudo */}
         <Route path="/:handle" element={<HandleOrFallback />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

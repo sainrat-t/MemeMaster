@@ -113,7 +113,7 @@ export function SwapReceivedPage() {
     const cap = cfgNum(config.social_limits, 'daily_trades_limit');
     return (
       <GuestLockWall
-        title="SAVE YOUR TAPES TO SWAP"
+        title="SAUVEGARDE TA VIDÉOTHÈQUE POUR ÉCHANGER"
         description={cap ? `1-for-1 with any player. Up to ${cap} a day.` : '1-for-1 with any player.'}
       />
     );
@@ -126,7 +126,7 @@ export function SwapReceivedPage() {
   if (!trade) {
     return (
       <div className={st.page}>
-        <ScreenHeader title="SWAP OFFER" backTo="/swap" backLabel="Back to swaps" />
+        <ScreenHeader title="OFFRE D’ÉCHANGE" backTo="/swap" backLabel="Retour aux échanges" />
         {missing && (
           <div className={st.stateRow}>
             <LcdChip tone="red" dot className={st.stateChip}>
@@ -208,7 +208,7 @@ export function SwapReceivedPage() {
       await Promise.all([refreshAll(), loadTrade(), loadMine()]);
       setSelectedId('');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not send your tape');
+      showToast(err instanceof Error ? err.message : 'Impossible d’envoyer ta cassette');
     } finally {
       setBusy(false);
     }
@@ -217,13 +217,13 @@ export function SwapReceivedPage() {
   const giveSlotText = eligible.length > 0
     ? `Pick one of your ${RS} below`
     : trade.desired_video_id
-      ? 'They want a tape you don’t have'
+      ? 'Ce joueur cherche une cassette que tu n’as pas'
       : `No free ${R}`;
 
   return (
     <div className={st.page}>
       <ScreenHeader
-        title="SWAP OFFER"
+        title="OFFRE D’ÉCHANGE"
         sub={`${R.toUpperCase()} FOR ${R.toUpperCase()}`}
         backTo="/swap"
         backLabel="Back to swaps"
@@ -241,12 +241,12 @@ export function SwapReceivedPage() {
           </span>
           <span className={st.whoText}>
             <strong>{who}</strong>
-            {isOpen && <span className={st.whoSub}> wants to swap with you</span>}
+            {isOpen && <span className={st.whoSub}> te propose un échange</span>}
           </span>
         </Link>
       )}
 
-      <section aria-label="The swap" className={st.stage}>
+      <section aria-label="L’échange" className={st.stage}>
         <div className={st.side}>
           <span className={st.sideLabel}>YOU GET</span>
           <div className={[st.tapeBox, lean ? st.leanLeft : ''].join(' ')}>
@@ -319,7 +319,7 @@ export function SwapReceivedPage() {
       {isOpen && showBonus && (
         <div className={st.bonus}>
           <span className={st.bonusMain}>
-            <span className={st.bonusHead}>NEW TAPE · TODAY&apos;S SWAP BONUS</span>
+            <span className={st.bonusHead}>NOUVELLE CASSETTE · BONUS D’ÉCHANGE DU JOUR</span>
             <span className={st.bonusAmount}>
               {bonusShards != null && (
                 <span className={st.bonusPart}>

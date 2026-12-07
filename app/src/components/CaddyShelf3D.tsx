@@ -136,7 +136,7 @@ export function CaddySpineRow({
               ['--theme-color' as string]: g1.bg,
               ['--theme-ink' as string]: g1.ink,
             }}
-            aria-label={`${card.short.clean_title}, ${rInfo.name}${ownedCopies >= 2 ? `, ${ownedCopies} exemplaires` : ''}${card.holo_variant !== 'none' ? `, case ${hInfo.name}` : ''}`}
+            aria-label={`${card.short.clean_title}, ${rInfo.name}${ownedCopies >= 2 ? `, ${ownedCopies} exemplaires` : ''}${card.holo_variant !== 'none' ? `, boîtier ${hInfo.name}` : ''}`}
             onPointerEnter={(e) => {
               if (e.pointerType === 'touch') return;
               const el = e.currentTarget;

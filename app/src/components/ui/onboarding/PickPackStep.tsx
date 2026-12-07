@@ -57,7 +57,7 @@ export function PickPackStep({ onSelectTheme, onSkip }: PickPackStepProps) {
       />
       <Coach
         target='[data-tuto-target="shop-theme-packs"]'
-        text="Tapes belong to 9 themes. You can buy theme packs here in the shop — your first one is free, with an Epic inside!"
+        text="Ouvre ton pack en boutique pour découvrir 5 cassettes de films en salle et leurs boîtiers !"
         pad={6}
       />
     </>
