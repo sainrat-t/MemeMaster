@@ -1,44 +1,56 @@
 // Lieu village (B3) : La place
 import React from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Lock } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import type { RoomNumber } from '../api/types';
+import type { MomentDuJour } from '../domain/semaine';
 import { usePacks } from '../hooks/usePacks';
 import { useProgrammation, type SalleFixe } from '../hooks/useProgrammation';
 import { useQuetes } from '../hooks/useQuetes';
 import { useSemaine } from '../hooks/useSemaine';
 import { CATEGORIES, FR } from '../i18n/fr';
 import { REPLIQUES } from '../i18n/repliques';
-import type { MomentDuJour } from '../domain/semaine';
 import { sound } from '../poc/sound.js';
 import { Bouton, Carte, Etiquette, LieuScreen, LigneCarte, PlaceSalle, Replique } from '../ui';
 import s from './V0Screens.module.css';
 
 interface ScenePlaceProps {
-  sallesEnCours: SalleFixe[];
+  sallesProchaines: SalleFixe[];
+  nbSallesRemplies: number;
   moment: MomentDuJour;
-  libelleTapeReport: string;
-  onOuvrirEnCours: () => void;
+  compteAReboursVerrouillage: string;
+  libelleVerrouillageCourt: string;
+  onChoisirSalle: (salle: RoomNumber) => void;
 }
 
 /**
  * Scène 100 % pilotée par props (règle 3 B3 — aucun fetch interne).
- * En v0 : la marquise VHS avec les 5 salles verrouillées de la programmation en cours.
- * En B3 : la façade 3D toon du petit cinéma, éclairée selon `moment`.
+ * Arbitrage validé le 07/12 : la Prochaine programmation est mise en avant sur l'Accueil
+ * (5 salles fixes 1..5 directement cliquables, avec compte à rebours du verrouillage).
  */
-function SceneLaPlace({ sallesEnCours, moment, libelleTapeReport, onOuvrirEnCours }: ScenePlaceProps) {
+function SceneLaPlace({
+  sallesProchaines,
+  nbSallesRemplies,
+  moment,
+  compteAReboursVerrouillage,
+  libelleVerrouillageCourt,
+  onChoisirSalle,
+}: ScenePlaceProps) {
   return (
     <div className={s.sceneBloc} data-moment={moment}>
       <div className={s.sceneEntete}>
-        <span className={s.sceneTitre}>{CATEGORIES.programmationEnCours}</span>
-        <Etiquette ton="neutre">{moment}</Etiquette>
+        <span className={s.sceneTitre}>
+          {CATEGORIES.prochaineProgrammation} · {nbSallesRemplies}/5
+        </span>
+        <Etiquette ton="accent">{compteAReboursVerrouillage}</Etiquette>
       </div>
 
       <div className={s.grille5}>
-        {sallesEnCours.map((item) => (
+        {sallesProchaines.map((item) => (
           <PlaceSalle
             key={item.salle}
             salle={item.salle}
-            etat={item.slot ? 'verrouillee' : 'vide'}
+            etat={item.slot ? 'brouillon' : 'vide'}
             decor={item.decor}
             compact
             film={
@@ -52,13 +64,13 @@ function SceneLaPlace({ sallesEnCours, moment, libelleTapeReport, onOuvrirEnCour
                   }
                 : null
             }
-            onClick={onOuvrirEnCours}
+            onClick={() => onChoisirSalle(item.salle)}
           />
         ))}
       </div>
 
       <div className={s.marquiseDate}>
-        {CATEGORIES.tapeReport} · {libelleTapeReport}
+        {FR.verrouillagePrefix} · {libelleVerrouillageCourt}
       </div>
     </div>
   );
@@ -71,6 +83,12 @@ export function HomePage() {
   const packs = usePacks();
   const quetes = useQuetes();
 
+  // Masquée totalement s'il n'y a aucune programmation verrouillée en cours (ex. 1re semaine de jeu)
+  const aProgrammationEnCours = Boolean(
+    prog.programmationEnCours && prog.sallesEnCours.some((item) => Boolean(item.slot)),
+  );
+  const nbSallesEnCours = prog.sallesEnCours.filter((item) => Boolean(item.slot)).length;
+
   const repliqueMoment =
     semaine.moment === 'nuit'
       ? REPLIQUES.accueilNuit
@@ -82,29 +100,19 @@ export function HomePage() {
     <LieuScreen
       scene={
         <SceneLaPlace
-          sallesEnCours={prog.sallesEnCours}
+          sallesProchaines={prog.sallesProchaines}
+          nbSallesRemplies={prog.nbSallesRemplies}
           moment={semaine.moment}
-          libelleTapeReport={semaine.libelleTapeReportCourt}
-          onOuvrirEnCours={() => {
-            sound.click(1.0);
-            navigate('/programme/en-cours');
+          compteAReboursVerrouillage={semaine.compteAReboursVerrouillage}
+          libelleVerrouillageCourt={semaine.libelleVerrouillageCourt}
+          onChoisirSalle={(salle) => {
+            sound.click(1.02);
+            navigate(`/programme/choisir/${salle}`);
           }}
         />
       }
       panneau={
         <>
-          <Link to="/programme" className={s.lienCarte} onClick={() => sound.click(1.0)}>
-            <Carte
-              categorie={`${CATEGORIES.prochaineProgrammation} · ${prog.nbSallesRemplies}/5`}
-              action={<Etiquette ton="accent">{semaine.compteAReboursVerrouillage}</Etiquette>}
-            >
-              <LigneCarte
-                libelle={`${FR.verrouillagePrefix} ${semaine.libelleVerrouillageCourt}`}
-                valeur={<ChevronRight size={16} aria-hidden="true" />}
-              />
-            </Carte>
-          </Link>
-
           <Bouton
             variante="principal"
             plein
@@ -114,9 +122,39 @@ export function HomePage() {
             {packs.labelBouton}
           </Bouton>
 
+          <Link to="/programme" className={s.ligneAction} onClick={() => sound.click(1.0)}>
+            <span>Composer {FR.prochaineProgrammation.toLowerCase()}</span>
+            <span className={s.ligneActionDroite}>
+              <Etiquette ton="neutre">{prog.nbSallesRemplies}/5</Etiquette>
+              <ChevronRight size={16} aria-hidden="true" />
+            </span>
+          </Link>
+
+          {aProgrammationEnCours && (
+            <Link to="/programme/en-cours" className={s.lienCarte} onClick={() => sound.click(1.0)}>
+              <Carte
+                categorie={`${CATEGORIES.programmationEnCours} · ${nbSallesEnCours}/5`}
+                action={
+                  <Etiquette ton="or">
+                    <Lock size={11} aria-hidden="true" />
+                    {semaine.libelleTapeReportCourt}
+                  </Etiquette>
+                }
+              >
+                <LigneCarte
+                  libelle={`${CATEGORIES.tapeReport} · ${semaine.libelleTapeReport}`}
+                  sousTexte={FR.aucunChiffreAvantReport}
+                  valeur={<ChevronRight size={16} aria-hidden="true" />}
+                />
+              </Carte>
+            </Link>
+          )}
+
           {prog.dernierReport && (
             <Link to="/tape-report" className={s.ligneAction} onClick={() => sound.click(1.0)}>
-              <span>{CATEGORIES.tapeReport} · {prog.dernierReport.week_key}</span>
+              <span>
+                {CATEGORIES.tapeReport} · {prog.dernierReport.week_key}
+              </span>
               <span className={s.ligneActionDroite}>
                 <Etiquette ton="or">
                   {Math.round(prog.dernierReport.final_score).toLocaleString('fr-FR')} pts
