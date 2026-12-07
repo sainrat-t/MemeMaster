@@ -411,6 +411,7 @@ def serialize_user_card(
         case_tier=tier_spec.tier,
         case_impact=case_impact,
         sticker_impacts=sticker_impacts,
+        decorative_stickers=list(getattr(card, "decorative_stickers_json", None) or []),
         pulled_before_release=bool(getattr(card, "pulled_before_release", False)),
         locked_in_top5_week=locked_top5,
         is_locked_for_trade_or_recycle=is_locked,

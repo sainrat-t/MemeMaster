@@ -20,6 +20,10 @@ from app.schemas import (
     TapeReportOut,
 )
 from app.services.catalog_refresh_service import simulate_dev_tape_report
+from app.services.cinema_tape_report_service import (
+    get_player_weekly_tape_report,
+    list_published_tape_report_weeks,
+)
 from app.services.tape_report_service import (
     delete_push_subscription,
     get_pending_tape_report,
@@ -89,3 +93,29 @@ async def get_my_push_outbox(
     db: AsyncSession = Depends(get_db),
 ) -> list[PushNotificationOut]:
     return await list_user_push_outbox(db, user_id=user.id, limit=limit)
+
+
+# --- Cinema Weekly Tape Report Player Routes (EPIC-05 E5-S4 · Air-tight before publication) ---
+@router.get("/tape-report/weeks")
+async def read_published_tape_report_weeks(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict]:
+    return await list_published_tape_report_weeks(db, user=user)
+
+
+@router.get("/tape-report/weeks/latest")
+async def read_latest_weekly_tape_report(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    return await get_player_weekly_tape_report(db, user=user, week_key=None)
+
+
+@router.get("/tape-report/weeks/{week_key}")
+async def read_weekly_tape_report_by_key(
+    week_key: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    return await get_player_weekly_tape_report(db, user=user, week_key=week_key)

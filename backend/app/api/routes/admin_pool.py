@@ -23,6 +23,10 @@ from app.services.case_service import (
     load_case_tiers,
     validate_tier_number,
 )
+from app.services.cinema_tape_report_service import (
+    preview_staged_tape_report,
+    publish_cinema_tape_report,
+)
 from app.services.film_pool_service import (
     bulk_delete_films_from_pool,
     current_cinema_week_key,
@@ -36,6 +40,12 @@ from app.services.film_pool_service import (
     serialize_film_for_admin,
     update_film_pool_fields,
     upsert_weekly_stats_batch,
+)
+from app.services.lineup_service import lock_week_lineups
+from app.services.playtest_metrics_service import (
+    bump_config_version,
+    get_current_config_version,
+    get_playtest_dashboard,
 )
 from app.services.tmdb_service import fetch_mdblist_critic_score, fetch_tmdb_movie
 
@@ -128,6 +138,10 @@ class ImportTableRequest(BaseModel):
 class PublishWeekRequest(BaseModel):
     is_recalc: bool = False
     notes: str | None = Field(default=None, max_length=500)
+
+
+class LockWeekRequest(BaseModel):
+    lift_fog_immediately: bool = False
 
 
 class UpdateCaseTierRequest(BaseModel):
@@ -454,7 +468,7 @@ async def admin_pool_publish_week(
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     req = payload or PublishWeekRequest()
-    res = await publish_weekly_stats(
+    res = await publish_cinema_tape_report(
         db,
         week_key=week_key,
         actor=_actor_label(admin),
@@ -463,6 +477,90 @@ async def admin_pool_publish_week(
     )
     await db.commit()
     return res
+
+
+# --- Sprint 2: Lock Tuesday 17h00, Staged Tape Report, Publish, Recalc & Playtest M§20 (E4-S3, E5-S1..S3, E9-S1) ---
+@router.post("/lineups/weeks/{week_key}/lock")
+async def admin_lock_week_lineups(
+    week_key: str,
+    payload: LockWeekRequest | None = None,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    req = payload or LockWeekRequest()
+    res = await lock_week_lineups(
+        db,
+        week_key=week_key,
+        actor=_actor_label(admin),
+        lift_fog_immediately=req.lift_fog_immediately,
+    )
+    await db.commit()
+    return res
+
+
+@router.get("/tape-report/weeks/{week_key}/preview")
+async def admin_preview_staged_tape_report(
+    week_key: str,
+    _admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    return await preview_staged_tape_report(db, week_key=week_key)
+
+
+@router.post("/tape-report/weeks/{week_key}/publish")
+async def admin_publish_tape_report(
+    week_key: str,
+    payload: PublishWeekRequest | None = None,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    req = payload or PublishWeekRequest()
+    res = await publish_cinema_tape_report(
+        db,
+        week_key=week_key,
+        actor=_actor_label(admin),
+        is_recalc=req.is_recalc,
+        notes=req.notes,
+    )
+    await db.commit()
+    return res
+
+
+@router.post("/tape-report/weeks/{week_key}/recalculate")
+async def admin_recalculate_tape_report(
+    week_key: str,
+    payload: PublishWeekRequest | None = None,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    req = payload or PublishWeekRequest(is_recalc=True)
+    res = await publish_cinema_tape_report(
+        db,
+        week_key=week_key,
+        actor=_actor_label(admin),
+        is_recalc=True,
+        notes=req.notes or "Recalcul post-correction",
+    )
+    await db.commit()
+    return res
+
+
+@router.get("/playtest/metrics")
+async def admin_playtest_metrics(
+    week_key: str | None = None,
+    _admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    return await get_playtest_dashboard(db, week_key=week_key)
+
+
+@router.get("/playtest/config-version")
+async def admin_playtest_config_version(
+    _admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    ver = await get_current_config_version(db)
+    return {"config_version": ver}
 
 
 @router.get("/pool/audit-logs")
@@ -549,6 +647,10 @@ async def admin_update_case_tier(
                     new_value_json=v,
                 )
             )
+    if updates:
+        await bump_config_version(
+            db, actor=actor, updated_key=f"case_tier:{tier}", new_value=updates
+        )
     await db.commit()
     await db.refresh(row)
     return {
@@ -665,6 +767,13 @@ async def admin_update_case_finish(
                     new_value_json=v.isoformat() if isinstance(v, datetime) else v,
                 )
             )
+    if updates:
+        await bump_config_version(
+            db,
+            actor=actor,
+            updated_key=f"case_finish:{code}",
+            new_value=payload.model_dump(exclude_unset=True, mode="json"),
+        )
     await db.commit()
     await db.refresh(finish)
     return {

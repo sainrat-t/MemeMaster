@@ -597,7 +597,10 @@ async def update_film_pool_fields(
 async def recompute_film_career_stats(session: AsyncSession, film_id: uuid.UUID) -> FilmCareerStat:
     rows = (
         await session.execute(
-            select(FilmWeeklyStat).where(FilmWeeklyStat.film_id == film_id)
+            select(FilmWeeklyStat).where(
+                FilmWeeklyStat.film_id == film_id,
+                FilmWeeklyStat.is_published.is_(True),
+            )
         )
     ).scalars().all()
 

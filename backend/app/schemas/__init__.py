@@ -249,6 +249,7 @@ class UpdateStickerRequest(BaseModel):
     starts_at: datetime | None = None
     ends_at: datetime | None = None
     recycle_bonus: float | None = Field(default=None, ge=0.0, le=5.0)
+    effect_params_json: dict | None = None
     is_active: bool | None = None
 
 
@@ -282,6 +283,7 @@ class UserCardOut(BaseModel):
     case_tier: int = 0
     case_impact: CaseImpactOut | None = None
     sticker_impacts: list[StickerImpactOut] = []
+    decorative_stickers: list[dict] = []
     pulled_before_release: bool = False
     locked_in_top5_week: str | None = None
     is_locked_for_trade_or_recycle: bool = False

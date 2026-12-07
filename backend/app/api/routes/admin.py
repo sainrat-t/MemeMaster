@@ -35,6 +35,7 @@ from app.schemas import (
     UpdateStickerRequest,
 )
 from app.services.sticker_service import serialize_sticker_definition
+from app.services.playtest_metrics_service import bump_config_version
 from app.services.catalog_refresh_service import (
     get_catalog_refresh_status,
     run_catalog_refresh,
@@ -323,14 +324,23 @@ async def admin_get_config(db: AsyncSession = Depends(get_db)) -> dict[str, dict
 async def admin_update_config(
     key: str,
     payload: UpdateGameConfigRequest,
+    admin: User | None = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    return await update_game_config_admin(
+    configs_before = await get_all_game_configs(db)
+    old_val = configs_before.get(key)
+    res = await update_game_config_admin(
         db,
         key=key,
         value_json=payload.value_json,
         description=payload.description,
     )
+    actor = admin.username if admin and admin.username else "admin_token"
+    new_ver = await bump_config_version(
+        db, actor=actor, updated_key=key, old_value=old_val, new_value=payload.value_json
+    )
+    await db.commit()
+    return {**res, "config_version": new_ver}
 
 
 @router.get("/stickers", response_model=list[StickerDefinitionOut])
@@ -351,14 +361,24 @@ async def admin_list_stickers(
 async def admin_update_sticker(
     code: str,
     payload: UpdateStickerRequest,
+    admin: User | None = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> StickerDefinitionOut:
     sticker = await db.get(StickerDefinition, code)
     if sticker is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sticker not found")
     updates = payload.model_dump(exclude_unset=True)
+    old_snap = {k: getattr(sticker, k) for k in updates}
     for field_name, val in updates.items():
         setattr(sticker, field_name, val)
+    actor = admin.username if admin and admin.username else "admin_token"
+    await bump_config_version(
+        db,
+        actor=actor,
+        updated_key=f"sticker:{code}",
+        old_value={k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in old_snap.items()},
+        new_value=payload.model_dump(exclude_unset=True, mode="json"),
+    )
     await db.commit()
     await db.refresh(sticker)
     return serialize_sticker_definition(sticker)
