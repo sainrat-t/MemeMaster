@@ -44,6 +44,7 @@ class UserProfileOut(BaseModel):
     showcase_max_slots: int = 6
     equipped_avatar_cosmetic: str | None = None
     equipped_case_cosmetic: str | None = None
+    profile_title: str | None = None
     timezone: str | None = None
     last_tape_report_seen_at: datetime | None = None
     preferences: UserPreferencesOut | None = None
@@ -346,6 +347,27 @@ class RecycleCardResponse(BaseModel):
     copies_left_after: int = 0
 
 
+class CraftCardRequest(BaseModel):
+    film_id: uuid.UUID | None = None
+    video_id: str | None = None
+
+
+class CraftCardResponse(BaseModel):
+    card: UserCardOut
+    cost_shards: int
+    new_shards_balance: int
+
+
+class CraftStatusOut(BaseModel):
+    can_craft_today: bool
+    daily_limit: int = 1
+    cost_multiplier: int = 20
+    allowed_rarities: list[str]
+    costs_by_rarity: dict[str, int]
+    shards_balance: int
+    films: list[dict] = []
+
+
 class ThemeCompletionOut(BaseModel):
     theme: str
     display_name: str
@@ -395,10 +417,14 @@ class TradeOut(BaseModel):
     id: uuid.UUID
     share_code: str
     initiator_user_id: uuid.UUID
+    initiator_username: str | None = None
     initiator_card_id: uuid.UUID
+    initiator_card: UserCardOut | None = None
     desired_video_id: str | None
     recipient_user_id: uuid.UUID | None
+    recipient_username: str | None = None
     recipient_card_id: uuid.UUID | None
+    recipient_card: UserCardOut | None = None
     required_rarity: str
     status: str
     is_featured: bool = False

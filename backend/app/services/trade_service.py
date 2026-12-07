@@ -21,19 +21,155 @@ from fastapi import HTTPException, status
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.constants import QuestActionType, ShortStatus, TradeStatus
+from app.core.constants import (
+    DEFAULT_STICKER_EFFECT_PARAMS,
+    QuestActionType,
+    ShardLedgerMotif,
+    ShortStatus,
+    TradeStatus,
+)
 from app.core.game_config import get_all_game_configs, get_game_config
-from app.models.catalog import ShortCatalog
+from app.models.catalog import ShortCatalog, StickerDefinition
 from app.models.game import ShowcaseSlot, Trade, UserCard
+from app.models.lineup import Lineup, LineupSlot
 from app.models.social import CardTradeHistory, MysteryTradeEntry, Notification
 from app.models.user import User
+from app.schemas import TradeOut
 from app.services.box_set_service import (
     recompute_user_box_progress,
     record_box_analytics,
 )
 from app.services.card_presenter import serialize_user_card
+from app.services.case_service import load_case_finishes, load_case_tiers
+from app.services.ledger_service import record_shard_movement
 from app.services.quest_service import record_quest_progress, unlock_achievement
 from app.services.tape_report_service import get_copies_left_map
+
+FROZEN_LINEUP_ERROR = (
+    "Cette cassette est gelée dans une programmation verrouillée jusqu'à la publication du Tape Report."
+)
+
+
+async def is_card_frozen_in_locked_lineup(session: AsyncSession, card: UserCard) -> bool:
+    """Atomic check against both `user_cards.locked_in_top5_week` and live `lineups.status == 'locked'`."""
+    if getattr(card, "locked_in_top5_week", None) is not None:
+        return True
+    exists = (
+        await session.execute(
+            select(LineupSlot.id)
+            .join(Lineup, Lineup.id == LineupSlot.lineup_id)
+            .where(
+                LineupSlot.user_card_id == card.id,
+                Lineup.status == "locked",
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    return exists is not None
+
+
+async def _load_sticker_params_map(session: AsyncSession) -> dict[str, dict]:
+    rows = (await session.execute(select(StickerDefinition))).scalars().all()
+    out = {k: dict(v) for k, v in DEFAULT_STICKER_EFFECT_PARAMS.items()}
+    for row in rows:
+        if isinstance(row.effect_params_json, dict) and row.effect_params_json:
+            out[row.code] = dict(row.effect_params_json)
+    return out
+
+
+async def serialize_trades_with_exemplars(
+    session: AsyncSession,
+    trades: list[Trade],
+) -> list[TradeOut]:
+    """Serialize trades with full exemplar details (film, boîtier + multi, bonus & decorative stickers, rules, rarity_at_pull)."""
+    if not trades:
+        return []
+
+    configs = await get_all_game_configs(session)
+    eco = configs["economy"]
+    weekly_metric = str(configs.get("weekly_metric", {}).get("metric", "entrees"))
+    walkout_cfg = configs.get("walkout_thresholds")
+    case_tiers = await load_case_tiers(session)
+    case_finishes = {f.code: f for f in await load_case_finishes(session)}
+    sticker_params = await _load_sticker_params_map(session)
+
+    card_ids: set[uuid.UUID] = set()
+    user_ids: set[uuid.UUID] = set()
+    for t in trades:
+        card_ids.add(t.initiator_card_id)
+        if t.recipient_card_id is not None:
+            card_ids.add(t.recipient_card_id)
+        user_ids.add(t.initiator_user_id)
+        if t.recipient_user_id is not None:
+            user_ids.add(t.recipient_user_id)
+
+    cards_map: dict[uuid.UUID, UserCard] = {}
+    if card_ids:
+        c_rows = (
+            await session.execute(select(UserCard).where(UserCard.id.in_(list(card_ids))))
+        ).scalars().unique().all()
+        cards_map = {c.id: c for c in c_rows}
+
+    users_map: dict[uuid.UUID, User] = {}
+    if user_ids:
+        u_rows = (
+            await session.execute(select(User).where(User.id.in_(list(user_ids))))
+        ).scalars().all()
+        users_map = {u.id: u for u in u_rows}
+
+    video_ids = [c.video_id for c in cards_map.values()]
+    copies_map = await get_copies_left_map(session, video_ids) if video_ids else {}
+
+    def _serialize_card(cid: uuid.UUID | None):
+        if cid is None:
+            return None
+        card = cards_map.get(cid)
+        if card is None:
+            return None
+        return serialize_user_card(
+            card,
+            economy_cfg=eco,
+            copies_left=copies_map.get(card.video_id, 1),
+            weekly_metric=weekly_metric,
+            case_tiers=case_tiers,
+            case_finishes=case_finishes,
+            sticker_effect_params=sticker_params,
+            walkout_cfg=walkout_cfg,
+        )
+
+    out: list[TradeOut] = []
+    for t in trades:
+        init_u = users_map.get(t.initiator_user_id)
+        recip_u = users_map.get(t.recipient_user_id) if t.recipient_user_id else None
+        out.append(
+            TradeOut(
+                id=t.id,
+                share_code=t.share_code,
+                initiator_user_id=t.initiator_user_id,
+                initiator_username=init_u.username if init_u else None,
+                initiator_card_id=t.initiator_card_id,
+                initiator_card=_serialize_card(t.initiator_card_id),
+                desired_video_id=t.desired_video_id,
+                recipient_user_id=t.recipient_user_id,
+                recipient_username=recip_u.username if recip_u else None,
+                recipient_card_id=t.recipient_card_id,
+                recipient_card=_serialize_card(t.recipient_card_id),
+                required_rarity=t.required_rarity,
+                status=t.status,
+                is_featured=bool(t.is_featured),
+                expires_at=t.expires_at,
+                created_at=t.created_at,
+                completed_at=t.completed_at,
+            )
+        )
+    return out
+
+
+async def serialize_trade_with_exemplars(
+    session: AsyncSession,
+    trade: Trade,
+) -> TradeOut:
+    return (await serialize_trades_with_exemplars(session, [trade]))[0]
 
 
 async def _count_completed_trades_today(
@@ -103,11 +239,8 @@ async def create_trade_offer(
         raise HTTPException(status_code=400, detail="Cannot trade a recycled card.")
     if card.locked_by_trade_id is not None:
         raise HTTPException(status_code=409, detail="Card is already locked in another trade.")
-    if card.locked_in_top5_week is not None:
-        raise HTTPException(
-            status_code=409,
-            detail="Cette cassette est verrouillée dans ta programmation en cours jusqu'au Tape Report.",
-        )
+    if await is_card_frozen_in_locked_lineup(session, card):
+        raise HTTPException(status_code=409, detail=FROZEN_LINEUP_ERROR)
 
     short = await session.get(ShortCatalog, card.video_id)
     assert short is not None
@@ -136,6 +269,14 @@ async def create_trade_offer(
                 detail=f"Insufficient Shards to feature offer ({locked_user.shards_balance} < {feature_cost}).",
             )
         locked_user.shards_balance -= feature_cost
+        record_shard_movement(
+            session,
+            user_id=locked_user.id,
+            delta=-feature_cost,
+            balance_after=locked_user.shards_balance,
+            motif=ShardLedgerMotif.ECHANGE.value,
+            ref_id=str(card.id),
+        )
         featured_until = now + timedelta(hours=expiry_hours)
 
     trade = Trade(
@@ -187,6 +328,14 @@ async def feature_trade_offer(
     if user.shards_balance < cost:
         raise HTTPException(status_code=400, detail=f"Insufficient Shards ({user.shards_balance} < {cost}).")
     user.shards_balance -= cost
+    record_shard_movement(
+        session,
+        user_id=user.id,
+        delta=-cost,
+        balance_after=user.shards_balance,
+        motif=ShardLedgerMotif.ECHANGE.value,
+        ref_id=str(trade.id),
+    )
     trade.is_featured = True
     trade.featured_until = trade.expires_at
     await session.commit()
@@ -241,21 +390,32 @@ async def propose_trade_counterpart(
             detail=f"Daily trade limit reached ({daily_limit}/day).",
         )
 
-    card_res = await session.execute(
-        select(UserCard).where(UserCard.id == recipient_card_id).with_for_update(of=UserCard)
-    )
-    r_card = card_res.scalar_one_or_none()
+    # Lock both cards in deterministic UUID order to prevent race conditions with Tuesday 17h00 lock
+    lock_ids = sorted([trade.initiator_card_id, recipient_card_id], key=str)
+    locked_cards = (
+        await session.execute(
+            select(UserCard)
+            .where(UserCard.id.in_(lock_ids))
+            .order_by(UserCard.id)
+            .with_for_update(of=UserCard)
+        )
+    ).scalars().all()
+    cards_by_id = {c.id: c for c in locked_cards}
+    init_card = cards_by_id.get(trade.initiator_card_id)
+    r_card = cards_by_id.get(recipient_card_id)
+
+    if init_card is None or init_card.is_recycled:
+        raise HTTPException(status_code=409, detail="La cassette proposée n'est plus disponible.")
+    if await is_card_frozen_in_locked_lineup(session, init_card):
+        raise HTTPException(status_code=409, detail=FROZEN_LINEUP_ERROR)
     if r_card is None or r_card.user_id != recipient.id:
         raise HTTPException(status_code=404, detail="Recipient card not found.")
     if r_card.is_recycled:
         raise HTTPException(status_code=400, detail="Cannot trade a recycled card.")
     if r_card.locked_by_trade_id is not None:
         raise HTTPException(status_code=409, detail="Card is already locked in another trade.")
-    if r_card.locked_in_top5_week is not None:
-        raise HTTPException(
-            status_code=409,
-            detail="Cette cassette est verrouillée dans ta programmation en cours jusqu'au Tape Report.",
-        )
+    if await is_card_frozen_in_locked_lineup(session, r_card):
+        raise HTTPException(status_code=409, detail=FROZEN_LINEUP_ERROR)
 
     r_short = await session.get(ShortCatalog, r_card.video_id)
     assert r_short is not None
@@ -320,9 +480,18 @@ async def _grant_post_trade_rewards(
             )
         )
         if int(existing_count.scalar() or 0) == 0:
-            user.shards_balance += int(eco.get("trade_daily_bonus_shards", 50))
+            bonus_shards = int(eco.get("trade_daily_bonus_shards", 50))
+            user.shards_balance += bonus_shards
             user.booster_fragments += int(eco.get("trade_daily_bonus_fragments", 1))
             user.last_trade_bonus_date = today
+            record_shard_movement(
+                session,
+                user_id=user.id,
+                delta=bonus_shards,
+                balance_after=user.shards_balance,
+                motif=ShardLedgerMotif.ECHANGE.value,
+                ref_id=str(received_card_id),
+            )
 
     if user.referred_by_user_id and not user.first_trade_referral_bonus_paid:
         user.first_trade_referral_bonus_paid = True
@@ -334,6 +503,14 @@ async def _grant_post_trade_rewards(
         if referrer is not None:
             bonus = int(social.get("referral_first_trade_bonus_shards", 100))
             referrer.shards_balance += bonus
+            record_shard_movement(
+                session,
+                user_id=referrer.id,
+                delta=bonus,
+                balance_after=referrer.shards_balance,
+                motif=ShardLedgerMotif.ECHANGE.value,
+                ref_id=str(user.id),
+            )
             session.add(
                 Notification(
                     user_id=referrer.id,
@@ -407,6 +584,8 @@ async def accept_trade_atomic(
         raise HTTPException(status_code=409, detail="Trade card lock mismatch.")
     if init_card.is_recycled or recip_card.is_recycled:
         raise HTTPException(status_code=409, detail="One of the cards was recycled.")
+    if await is_card_frozen_in_locked_lineup(session, init_card) or await is_card_frozen_in_locked_lineup(session, recip_card):
+        raise HTTPException(status_code=409, detail=FROZEN_LINEUP_ERROR)
 
     init_short = await session.get(ShortCatalog, init_card.video_id)
     recip_short = await session.get(ShortCatalog, recip_card.video_id)
@@ -576,11 +755,8 @@ async def start_mystery_trade_atomic(
         raise HTTPException(status_code=404, detail="Card not found.")
     if my_card.locked_by_trade_id is not None:
         raise HTTPException(status_code=409, detail="Card is already locked in a trade.")
-    if my_card.locked_in_top5_week is not None:
-        raise HTTPException(
-            status_code=409,
-            detail="Cette cassette est verrouillée dans ta programmation en cours jusqu'au Tape Report.",
-        )
+    if await is_card_frozen_in_locked_lineup(session, my_card):
+        raise HTTPException(status_code=409, detail=FROZEN_LINEUP_ERROR)
 
     my_short = await session.get(ShortCatalog, my_card.video_id)
     assert my_short is not None
@@ -617,6 +793,8 @@ async def start_mystery_trade_atomic(
             select(UserCard).where(UserCard.id == match.user_card_id).with_for_update(of=UserCard)
         )
     ).scalar_one()
+    if await is_card_frozen_in_locked_lineup(session, other_card):
+        raise HTTPException(status_code=409, detail=FROZEN_LINEUP_ERROR)
     user_ids = sorted([user.id, match.user_id], key=str)
     users_map = {
         u.id: u
@@ -717,6 +895,11 @@ async def start_mystery_trade_atomic(
     await session.commit()
     await session.refresh(other_card)
     copies_map = await get_copies_left_map(session, [other_card.video_id])
+    weekly_metric = str(configs.get("weekly_metric", {}).get("metric", "entrees"))
+    walkout_cfg = configs.get("walkout_thresholds")
+    case_tiers = await load_case_tiers(session)
+    case_finishes = {f.code: f for f in await load_case_finishes(session)}
+    sticker_params = await _load_sticker_params_map(session)
     return {
         "status": "matched",
         "received_card": serialize_user_card(
@@ -724,8 +907,13 @@ async def start_mystery_trade_atomic(
             other_short,
             eco,
             copies_left=copies_map.get(other_card.video_id, 1),
+            weekly_metric=weekly_metric,
+            case_tiers=case_tiers,
+            case_finishes=case_finishes,
+            sticker_effect_params=sticker_params,
+            walkout_cfg=walkout_cfg,
         ).model_dump(mode="json"),
-        "message": f"Mystery Swap matched with @{other_name}!",
+        "message": f"Échange à l'aveugle validé avec @{other_name} !",
     }
 
 
