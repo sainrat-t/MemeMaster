@@ -302,4 +302,228 @@ export const adminPoolApi = {
     const qs = afterPublication !== undefined ? `?after_publication=${String(afterPublication)}` : '';
     return adminFetch<AuditLogRow[]>(`/api/admin/pool/audit-logs${qs}`);
   },
+  // --- Sprint 2: Lock, Staged Tape Report, Publish, Recalc, Config & Playtest M§20 ---
+  lockWeek: (weekKey: string, payload?: { lift_fog_immediately?: boolean }) =>
+    adminFetch<LockWeekResult>(
+      `/api/admin/lineups/weeks/${encodeURIComponent(weekKey)}/lock`,
+      { method: 'POST', body: JSON.stringify(payload || {}) },
+    ),
+  previewTapeReport: (weekKey: string) =>
+    adminFetch<StagedTapeReportPreview>(
+      `/api/admin/tape-report/weeks/${encodeURIComponent(weekKey)}/preview`,
+    ),
+  publishTapeReport: (weekKey: string, payload?: { is_recalc?: boolean; notes?: string }) =>
+    adminFetch<PublishTapeReportResult>(
+      `/api/admin/tape-report/weeks/${encodeURIComponent(weekKey)}/publish`,
+      { method: 'POST', body: JSON.stringify(payload || {}) },
+    ),
+  recalculateTapeReport: (weekKey: string, payload?: { notes?: string }) =>
+    adminFetch<PublishTapeReportResult>(
+      `/api/admin/tape-report/weeks/${encodeURIComponent(weekKey)}/recalculate`,
+      { method: 'POST', body: JSON.stringify(payload || {}) },
+    ),
+  getPlaytestMetrics: (weekKey?: string) => {
+    const qs = weekKey ? `?week_key=${encodeURIComponent(weekKey)}` : '';
+    return adminFetch<PlaytestDashboardData>(`/api/admin/playtest/metrics${qs}`);
+  },
+  getAllConfigs: () => adminFetch<Record<string, Record<string, unknown>>>('/api/admin/config'),
+  updateConfig: (key: string, value_json: Record<string, unknown>, description?: string) =>
+    adminFetch<{ key: string; value_json: Record<string, unknown>; config_version?: string }>(
+      `/api/admin/config/${encodeURIComponent(key)}`,
+      { method: 'PUT', body: JSON.stringify({ value_json, description }) },
+    ),
+  listCaseTiers: () => adminFetch<AdminCaseTier[]>('/api/admin/cases/tiers'),
+  updateCaseTier: (
+    tier: number,
+    payload: {
+      display_name?: string;
+      multi_add?: number;
+      multi_times?: number;
+      recycle_multiplier?: number;
+      drop_budget?: number;
+    },
+  ) =>
+    adminFetch<AdminCaseTier>(`/api/admin/cases/tiers/${tier}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  listStickers: () => adminFetch<AdminStickerDef[]>('/api/admin/stickers'),
+  updateSticker: (
+    code: string,
+    payload: {
+      drop_rate?: number;
+      is_active?: boolean;
+      effect_params_json?: Record<string, unknown>;
+    },
+  ) =>
+    adminFetch<AdminStickerDef>(`/api/admin/stickers/${encodeURIComponent(code)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 };
+
+export interface LockWeekResult {
+  week_key: string;
+  already_locked: boolean;
+  status: string;
+  locked_count: number;
+  locked_drafts_count?: number;
+  auto_renewed_count: number;
+  frozen_cards_count: number;
+  cancelled_trades_count: number;
+  locked_at: string | null;
+  fog_lifted_at: string | null;
+}
+
+export interface StagedTapeReportPreview {
+  week_key: string;
+  week_start_date: string;
+  run_status: string;
+  is_already_published: boolean;
+  metric_used: 'entrees' | 'seances' | string;
+  config_version: string;
+  staged_stats_count: number;
+  locked_lineups_count: number;
+  missing_stats_films: Array<{ film_id: string; title: string }>;
+  score_summary: { min: number | null; median: number | null; max: number | null };
+  player_previews: Array<{
+    lineup_id: string;
+    user_id: string;
+    username: string;
+    is_auto_renewed: boolean;
+    total_chips: number;
+    base_multi: number;
+    times_multi: number;
+    total_multi: number;
+    final_score: number;
+    combos: Array<{ code: string; display_name: string; multi_add: number }>;
+  }>;
+  pending_upgrades: Array<{
+    film_id: string;
+    title: string;
+    rank: number;
+    old_rarity: string;
+    new_rarity: string;
+    open_trades_to_cancel: number;
+  }>;
+  archived_films: Array<{ film_id: string; title: string; last_showing_date: string }>;
+}
+
+export interface PublishTapeReportResult {
+  week_key: string;
+  already_published: boolean;
+  action: string;
+  published_films?: number;
+  top20_count?: number;
+  scored_lineups: number;
+  unfrozen_cards?: number;
+  cancelled_trades?: number;
+  notified_players?: number;
+  pushes_created?: number;
+  recalc_count: number;
+  metric_used: string | null;
+  config_version: string | null;
+  published_at: string | null;
+  upgrades: Array<Record<string, unknown>>;
+  archives: Array<Record<string, unknown>>;
+  recalc_deltas?: Array<{
+    user_id: string;
+    old_score: number;
+    new_score: number;
+    delta: number;
+  }>;
+}
+
+export interface AdminCaseTier {
+  tier: number;
+  code: string;
+  display_name: string;
+  multi_add: number;
+  multi_times: number;
+  recycle_multiplier: number;
+  drop_budget: number;
+}
+
+export interface AdminStickerDef {
+  code: string;
+  name: string;
+  pool_type: string;
+  drop_rate: number;
+  is_active: boolean;
+  family?: string | null;
+  rarity?: string | null;
+  effect_params?: Record<string, unknown> | null;
+}
+
+export interface PlaytestWeeklyMetricRow {
+  week_key: string;
+  week_start_date: string;
+  metric_used: string;
+  config_version: string;
+  active_pool_size: number;
+  total_lineups: number;
+  active_lineups: number;
+  auto_renewed_lineups: number;
+  auto_renewed_pct: number;
+  combo_multi_share_median: number | null;
+  small_film_top5_pct: number | null;
+  score_p10: number | null;
+  score_p50: number | null;
+  score_p90: number | null;
+  score_p90_p10_ratio: number | null;
+  top_combo_code: string | null;
+  top_combo_pct: number | null;
+  combo_distribution: Record<string, { count: number; pct: number }>;
+  active_vs_casual_top5_gap: number | null;
+  manual_entry_duration_seconds: number;
+  post_publish_corrections_count: number;
+}
+
+export interface PlaytestDashboardData {
+  config_version: string;
+  weekly_metric: string;
+  active_pool_size: number;
+  targets_m20: Record<string, { min?: number; max?: number; label: string }>;
+  operational_totals: {
+    total_manual_entry_duration_seconds: number;
+    total_post_publish_corrections_count: number;
+  };
+  drops_observed_vs_configured: {
+    total_packs_opened: number;
+    total_cards_drawn: number;
+    packs_with_sticker_pct: number;
+    avg_bonus_stickers_per_pack: number;
+    configured_guaranteed_stickers_per_pack: number;
+    rarities: Array<{
+      rarity: string;
+      observed_count: number;
+      observed_rate: number;
+      configured_rate: number;
+      delta_pp: number;
+    }>;
+    case_tiers: Array<{
+      tier: number;
+      name: string;
+      observed_count: number;
+      observed_rate: number;
+      configured_rate: number;
+      delta_pp: number;
+    }>;
+    top_stickers: Array<{ code: string; count: number }>;
+  };
+  weekly_metrics: PlaytestWeeklyMetricRow[];
+  runs: Array<{
+    week_key: string;
+    week_start_date: string;
+    status: string;
+    locked_at: string | null;
+    fog_lifted_at: string | null;
+    published_at: string | null;
+    published_by: string | null;
+    metric_used: string | null;
+    config_version: string | null;
+    recalc_count: number;
+    upgrades_count: number;
+    archives_count: number;
+  }>;
+}

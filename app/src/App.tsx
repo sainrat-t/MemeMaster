@@ -31,6 +31,12 @@ import { TutorialPage } from './pages/TutorialPage';
 import { WelcomePage } from './pages/WelcomePage';
 
 const LabPage = React.lazy(() => import('./pages/LabPage').then((m) => ({ default: m.LabPage })));
+const PlaytestTop5Page = React.lazy(() =>
+  import('./pages/PlaytestTop5Page').then((m) => ({ default: m.PlaytestTop5Page })),
+);
+const PlaytestTapeReportPage = React.lazy(() =>
+  import('./pages/PlaytestTapeReportPage').then((m) => ({ default: m.PlaytestTapeReportPage })),
+);
 const AdminPoolPage = React.lazy(() =>
   import('./pages/AdminPoolPage').then((m) => ({ default: m.AdminPoolPage })),
 );
@@ -51,19 +57,31 @@ function AppRouter() {
   const { pathname, search } = useLocation();
   const { user, loadingAuth, pendingTapeReport } = useApp();
 
-  // Hidden 3D Cassette & Case Lab for internal test phases (unlinked in app UI, code-split)
-  if (LAB_ENABLED && (pathname === '/lab' || pathname.startsWith('/lab/'))) {
+  // Hidden 3D Cassette & Case Lab + Playtest #1 Top 5 & Tape Report routes (code-split)
+  if (
+    LAB_ENABLED &&
+    (pathname === '/lab' ||
+      pathname.startsWith('/lab/') ||
+      pathname === '/playtest' ||
+      pathname.startsWith('/playtest/'))
+  ) {
     return (
       <Suspense
         fallback={
           <div className="mm-page" style={{ minHeight: '100dvh', justifyContent: 'center', alignItems: 'center' }}>
-            <span className="lcd-chip">BOOTING 3D LAB…</span>
+            <span className="lcd-chip">BOOTING PLAYTEST LAB…</span>
           </div>
         }
       >
         <Routes>
           <Route path="/lab" element={<LabPage />} />
-          <Route path="*" element={<Navigate to="/lab" replace />} />
+          <Route path="/lab/top5" element={<PlaytestTop5Page />} />
+          <Route path="/lab/tape-report" element={<PlaytestTapeReportPage />} />
+          <Route path="/lab/tape-report/:weekKey" element={<PlaytestTapeReportPage />} />
+          <Route path="/playtest" element={<PlaytestTop5Page />} />
+          <Route path="/playtest/tape-report" element={<PlaytestTapeReportPage />} />
+          <Route path="/playtest/tape-report/:weekKey" element={<PlaytestTapeReportPage />} />
+          <Route path="*" element={<Navigate to="/lab/top5" replace />} />
         </Routes>
       </Suspense>
     );

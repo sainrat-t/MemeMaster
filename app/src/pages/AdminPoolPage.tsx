@@ -8,10 +8,15 @@ import {
   type PoolSummary,
   type TmdbPreview,
 } from '../api/adminPoolApi';
+import {
+  AdminConfigTab,
+  AdminPlaytestMetricsTab,
+  AdminTapeReportTab,
+} from '../components/AdminSprint2Tabs';
 import { resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
 import styles from './AdminPoolPage.module.css';
 
-type AdminTab = 'import' | 'pool' | 'weekly' | 'csv' | 'audit';
+type AdminTab = 'import' | 'pool' | 'weekly' | 'csv' | 'audit' | 'tapereport' | 'config' | 'playtest';
 
 const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'iconic'] as const;
 
@@ -606,6 +611,9 @@ export function AdminPoolPage() {
             ['weekly', `3. Saisie mercredi (${weekKey || '…'})`],
             ['csv', '4. Import CSV / TSV'],
             ['audit', `5. Journal d’audit (${auditLogs.length})`],
+            ['tapereport', '6. Verrouillage & Tape Report'],
+            ['config', '7. Barèmes (Config)'],
+            ['playtest', '8. Playtest M§20'],
           ] as Array<[AdminTab, string]>
         ).map(([id, label]) => (
           <button
@@ -1221,6 +1229,24 @@ export function AdminPoolPage() {
           </div>
         </section>
       )}
+
+      {activeTab === 'tapereport' && (
+        <AdminTapeReportTab
+          weekKey={weekKey || summary?.current_week_key || ''}
+          onWeekKeyChange={setWeekKey}
+          onRefreshPool={() => loadAll(weekKey || summary?.current_week_key)}
+          onFeedback={setFeedback}
+        />
+      )}
+
+      {activeTab === 'config' && (
+        <AdminConfigTab
+          onRefreshPool={() => loadAll(weekKey || summary?.current_week_key)}
+          onFeedback={setFeedback}
+        />
+      )}
+
+      {activeTab === 'playtest' && <AdminPlaytestMetricsTab onFeedback={setFeedback} />}
     </main>
   );
 }
