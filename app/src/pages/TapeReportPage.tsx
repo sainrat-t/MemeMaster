@@ -1,12 +1,17 @@
 // Lieu village (B3) : La grande salle
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FastForward, Flame, Share2, Zap } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { normalizeRarity, RARITY_LABELS, userCardToPocTape } from '../api/cardMapper';
+import { StudioStage3D, type StudioStage3DHandle } from '../components/StudioStage3D';
 import { useApp } from '../context/AppContext';
 import { useSemaine } from '../hooks/useSemaine';
 import { useTapeReport } from '../hooks/useTapeReport';
+import { useVideotheque } from '../hooks/useVideotheque';
 import { CATEGORIES, FR } from '../i18n/fr';
 import { REPLIQUES } from '../i18n/repliques';
+import { RARITIES } from '../poc/catalog.js';
+import type { StudioScene } from '../poc/scene/StudioScene.js';
 import { sound } from '../poc/sound.js';
 import {
   Avatar,
@@ -91,12 +96,20 @@ function useRollingNumber(target: number, durationMs: number, disabled: boolean)
   return shown;
 }
 
+const RARITY_MAP = RARITIES as Record<string, { name: string; code: string; rank: number; glowHex: string }>;
+
 export function TapeReportPage() {
   const { weekKey } = useParams<{ weekKey?: string }>();
+  const [searchParams] = useSearchParams();
+  const forceDemo = searchParams.get('demo') === '1';
   const navigate = useNavigate();
   const { prefs, showToast, markTapeReportSeen } = useApp();
   const semaine = useSemaine();
-  const { semaines, report, duel, estRecord, chargement, erreur } = useTapeReport(weekKey);
+  const { semaines, report, duel, estRecord, chargement, erreur } = useTapeReport(weekKey, forceDemo);
+  const { cassettes } = useVideotheque();
+
+  const stageRef = useRef<StudioStage3DHandle>(null);
+  const reRecordTokenRef = useRef(0);
 
   const [modeRapide, setModeRapide] = useState(() => Boolean(prefs.fast_mode));
   const [etape, setEtape] = useState<EtapeReport>('jetons');
@@ -104,6 +117,13 @@ export function TapeReportPage() {
   const [multiVisibles, setMultiVisibles] = useState(0);
   const [secousse, setSecousse] = useState(false);
   const [detailOuvert, setDetailOuvert] = useState(false);
+
+  // État de l'animation 3D RE-RECORD existante pour les montées de rareté (étape 6)
+  const [upgradeIdx, setUpgradeIdx] = useState(0);
+  const [stage3DReady, setStage3DReady] = useState(false);
+  const [reRecordAnimating, setReRecordAnimating] = useState(false);
+  const [reRecordBanner, setReRecordBanner] = useState<string>('');
+  const [reRecordRarityTone, setReRecordRarityTone] = useState<string>('rare');
 
   const reduced = Boolean(prefs.reduced_motion);
   const score = report?.lineup_score ?? null;
@@ -197,8 +217,102 @@ export function TapeReportPage() {
     setEtape('jetons');
     setTicketsVisibles(0);
     setMultiVisibles(0);
+    setUpgradeIdx(0);
+    setStage3DReady(false);
+    setReRecordAnimating(false);
     setSecousse(false);
   }, [report?.week_key]);
+
+  // Construit le pocTape 3D pour une montée de rareté donnée (depuis l'inventaire réel ou fallback)
+  const buildUpgradePocTape = useCallback(
+    (up: { film_id: string; title: string; old_rarity: string; new_rarity: string }) => {
+      const matched =
+        cassettes.find((c) => c.film_id === up.film_id || c.video_id === up.film_id) ||
+        cassettes.find((c) => c.short.clean_title.toLowerCase() === up.title.toLowerCase());
+      if (matched) {
+        return userCardToPocTape(matched);
+      }
+      const matchedSlot = slots.find(
+        (sl) => sl.film_id === up.film_id || sl.title.toLowerCase() === up.title.toLowerCase(),
+      );
+      return {
+        cardId: up.film_id,
+        videoId: matchedSlot?.video_id || up.film_id,
+        num: '0001',
+        title: up.title,
+        shortTitle: up.title,
+        posterPath: matchedSlot?.poster_path ?? null,
+        rarity: normalizeRarity(up.old_rarity),
+        holo: 'none',
+        earlyFrom: RARITY_LABELS[normalizeRarity(up.old_rarity)]?.code || 'C',
+        lost: false,
+        stickers: [],
+      };
+    },
+    [cassettes, slots],
+  );
+
+  const activeUpgrade = etape === 'collection' ? upgrades[upgradeIdx] ?? null : null;
+
+  // Déclenche la vraie animation 3D RE-RECORD (StudioScene.playReRecordAnimation) à l'étape 6
+  useEffect(() => {
+    if (etape !== 'collection' || !stage3DReady || !activeUpgrade) return;
+    const scene = stageRef.current?.scene;
+    if (!scene) return;
+
+    const token = ++reRecordTokenRef.current;
+    const fromId = normalizeRarity(activeUpgrade.old_rarity);
+    const toId = normalizeRarity(activeUpgrade.new_rarity);
+    const fromMeta = RARITY_MAP[fromId] || RARITY_MAP.common;
+    const toMeta = RARITY_MAP[toId] || RARITY_MAP.rare;
+    const pocTape = buildUpgradePocTape(activeUpgrade);
+
+    setReRecordAnimating(true);
+    setReRecordBanner(`RE-RECORD · ${fromMeta.name}`);
+    setReRecordRarityTone(fromId);
+
+    void scene
+      .playReRecordAnimation({
+        tape: pocTape,
+        fromRarity: fromId,
+        toRarity: toId,
+        earlyFrom: fromMeta.code,
+        fastMode: modeRapide,
+        reducedMotion: reduced,
+        onRecClick: () => sound.recClick(),
+        onPassStart: ({ passIndex, toRarity: passTo }) => {
+          if (reRecordTokenRef.current !== token) return;
+          const pm = RARITY_MAP[passTo] || toMeta;
+          sound.reRecordPass(passIndex, pm.rank);
+        },
+        onPassReveal: ({ rank }) => {
+          if (reRecordTokenRef.current !== token) return;
+          sound.cassetteReveal(rank);
+        },
+        onStampSlap: () => {
+          if (reRecordTokenRef.current !== token) return;
+          sound.stampSlap('upgraded');
+        },
+        onStageChange: ({ stage, banner }) => {
+          if (reRecordTokenRef.current !== token) return;
+          setReRecordBanner(banner);
+          setReRecordRarityTone(stage === 'old' ? fromId : toId);
+        },
+      })
+      .then((res) => {
+        if (reRecordTokenRef.current !== token || res?.cancelled) return;
+        setReRecordAnimating(false);
+      });
+
+    return () => {
+      reRecordTokenRef.current += 1;
+      scene.skipActiveTapeReport();
+    };
+  }, [etape, stage3DReady, activeUpgrade, buildUpgradePocTape, modeRapide, reduced]);
+
+  const handleStage3DReady = useCallback((_scene: StudioScene) => {
+    setStage3DReady(true);
+  }, []);
 
   // Marque le Tape Report comme vu dès l'entrée dans le récap
   useEffect(() => {
@@ -302,12 +416,30 @@ export function TapeReportPage() {
       setMultiVisibles(multiBeats.length);
       return;
     }
+    if (etape === 'collection' && upgrades.length > 0) {
+      if (reRecordAnimating) {
+        stageRef.current?.scene?.skipActiveTapeReport();
+        setReRecordAnimating(false);
+        return;
+      }
+      if (upgradeIdx + 1 < upgrades.length) {
+        setUpgradeIdx((prev) => prev + 1);
+        return;
+      }
+    }
     const next = ORDRE_ETAPES[Math.min(ORDRE_ETAPES.length - 1, indexEtape + 1)];
+    if (next === 'collection') {
+      setUpgradeIdx(0);
+      setStage3DReady(false);
+    }
     setEtape(next);
   };
 
   const skipAll = () => {
     sound.click(1.1);
+    reRecordTokenRef.current += 1;
+    stageRef.current?.scene?.skipActiveTapeReport();
+    setReRecordAnimating(false);
     setTicketsVisibles(slots.length);
     setMultiVisibles(multiBeats.length);
     setEtape('recap');
@@ -366,10 +498,39 @@ export function TapeReportPage() {
     );
   }
 
-  // Scène de la grande salle (100 % pilotée par props/état calculé)
+  // Scène de la grande salle (100 % pilotée par props/état calculé ; 3D RE-RECORD sur montées de rareté)
   const sceneGrandeSalle = (
     <div className={`${s.grandeSalle}${secousse ? ` ${s.grandeSalleSecousse}` : ''}`}>
-      <div className={`${s.ecranCinema}${pelliculeEnFeu ? ` ${s.ecranCinemaFeu}` : ''}`}>
+      {etape === 'collection' && activeUpgrade ? (
+        <div
+          className={s.stageReRecord}
+          onClick={() => {
+            if (reRecordAnimating) {
+              stageRef.current?.scene?.skipActiveTapeReport();
+              setReRecordAnimating(false);
+            }
+          }}
+        >
+          <StudioStage3D
+            ref={stageRef}
+            height="clamp(250px, 36dvh, 330px)"
+            reducedMotion={reduced}
+            onReady={handleStage3DReady}
+          />
+          <div className={s.reRecordOverlay} aria-live="polite">
+            <span
+              className={s.reRecordBanniere}
+              style={{ color: `var(--rarity-${reRecordRarityTone}, var(--gold))` }}
+            >
+              {reRecordBanner || `${activeUpgrade.old_rarity} → ${activeUpgrade.new_rarity}`}
+            </span>
+            <span className={s.reRecordCompteur}>
+              {upgradeIdx + 1}/{upgrades.length}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className={`${s.ecranCinema}${pelliculeEnFeu ? ` ${s.ecranCinemaFeu}` : ''}`}>
         <div className={s.ampoules} aria-hidden="true">
           {Array.from({ length: 11 }).map((_, idx) => (
             <span
@@ -449,7 +610,8 @@ export function TapeReportPage() {
         )}
 
         {pelliculeEnFeu && <div className={s.pelliculeFlammes} aria-hidden="true" />}
-      </div>
+        </div>
+      )}
 
       {/* Progression sur les 6 temps nommés */}
       <div className={s.etapesBarre} aria-label={`Étape ${Math.min(6, indexEtape + 1)} sur 6`}>
@@ -772,7 +934,11 @@ export function TapeReportPage() {
                 </Carte>
 
                 <Bouton variante="principal" plein onClick={passerEtapeSuivante}>
-                  VOIR LE RÉCAPITULATIF ›
+                  {upgrades.length > 0 && reRecordAnimating
+                    ? 'TERMINER L’ANIMATION'
+                    : upgrades.length > 0 && upgradeIdx + 1 < upgrades.length
+                      ? `MONTÉE SUIVANTE (${upgradeIdx + 2}/${upgrades.length}) ›`
+                      : 'VOIR LE RÉCAPITULATIF ›'}
                 </Bouton>
               </>
             )}

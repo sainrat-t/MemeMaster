@@ -255,3 +255,44 @@
   font-size: 12px;
   font-weight: 700;
 }
+
+/* Scène 3D RE-RECORD réutilisée à l'étape 6 (Ta collection) */
+.stageReRecord {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-m);
+  border: 1.5px solid var(--gold);
+  background: var(--surface-deep);
+  overflow: hidden;
+}
+
+.reRecordOverlay {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: var(--radius-s);
+  background: var(--topbar-bg);
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+
+.reRecordBanniere {
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.reRecordCompteur {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--ink-dim);
+}

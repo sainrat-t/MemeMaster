@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/api';
+import {
+  getDemoCineClubState,
+  getDemoPublishedWeeks,
+  getDemoWeeklyTapeReport,
+} from '../api/mockFallback';
 import type { PublishedWeekSummary, WeeklyTapeReportResponse } from '../api/playtestApi';
 import type { CineClubDuel } from '../api/types';
 
@@ -25,7 +30,7 @@ function savePersonalBest(score: number): void {
 /**
  * Hook métier du Tape Report hebdomadaire (EPIC-05 E5-S6 & règle 6 B3).
  */
-export function useTapeReport(weekKey?: string) {
+export function useTapeReport(weekKey?: string, forceDemo = false) {
   const [semaines, setSemaines] = useState<PublishedWeekSummary[]>([]);
   const [report, setReport] = useState<WeeklyTapeReportResponse | null>(null);
   const [duel, setDuel] = useState<CineClubDuel | null>(null);
@@ -37,11 +42,13 @@ export function useTapeReport(weekKey?: string) {
     setChargement(true);
     setErreur(null);
     try {
-      const [weeks, rep, club] = await Promise.all([
-        api.listPublishedWeeks(),
-        api.getWeeklyTapeReport(weekKey),
-        api.getCineClubState().catch(() => null),
-      ]);
+      const [weeks, rep, club] = forceDemo
+        ? [getDemoPublishedWeeks(), getDemoWeeklyTapeReport(weekKey), getDemoCineClubState()]
+        : await Promise.all([
+            api.listPublishedWeeks(),
+            api.getWeeklyTapeReport(weekKey),
+            api.getCineClubState().catch(() => null),
+          ]);
       setSemaines(weeks);
       setReport(rep);
       setDuel(club?.duel ?? null);
@@ -50,7 +57,7 @@ export function useTapeReport(weekKey?: string) {
       const prevBest = readPersonalBest();
       if (finalScore > 0 && finalScore >= prevBest) {
         setEstRecord(true);
-        savePersonalBest(finalScore);
+        if (!forceDemo) savePersonalBest(finalScore);
       } else {
         setEstRecord(false);
       }
@@ -59,7 +66,7 @@ export function useTapeReport(weekKey?: string) {
     } finally {
       setChargement(false);
     }
-  }, [weekKey]);
+  }, [weekKey, forceDemo]);
 
   useEffect(() => {
     void actualiser();
