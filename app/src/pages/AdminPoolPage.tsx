@@ -179,25 +179,49 @@ export function AdminPoolPage() {
   };
 
   const handleImportBatchIds = async () => {
-    const ids = batchIdsInput
+    const rawIds = batchIdsInput
       .split(/[\s,;]+/)
       .map((s) => Number(s.trim()))
       .filter((n) => Number.isInteger(n) && n > 0);
+    const ids = Array.from(new Set(rawIds));
     if (ids.length === 0) {
       setFeedback({ kind: 'error', text: 'Ajoute au moins un identifiant TMDB numérique.' });
       return;
     }
     setBusy(true);
-    setFeedback(null);
+    setFeedback({ kind: 'ok', text: `Import en cours : 0 / ${ids.length} films…` });
+    const chunkSize = 25;
+    let totalImported = 0;
+    let totalUpdated = 0;
+    const allErrors: Array<{ tmdb_id: number; error: string }> = [];
     try {
-      const res = await adminPoolApi.importFilms(ids.map((id) => ({ tmdb_id: id, rarity: 'common' })));
+      for (let i = 0; i < ids.length; i += chunkSize) {
+        const chunk = ids.slice(i, i + chunkSize);
+        setFeedback({
+          kind: 'ok',
+          text: `Import en cours : ${Math.min(i + chunk.length, ids.length)} / ${ids.length} films…`,
+        });
+        const res = await adminPoolApi.importFilms(
+          chunk.map((id) => ({ tmdb_id: id, rarity: 'common' })),
+        );
+        totalImported += res.imported_count;
+        totalUpdated += res.updated_count;
+        allErrors.push(...res.errors);
+      }
+      const errDetail =
+        allErrors.length > 0
+          ? ` — ${allErrors.length} erreur(s) : ${allErrors
+              .slice(0, 8)
+              .map((e) => `#${e.tmdb_id} (${e.error})`)
+              .join(', ')}${allErrors.length > 8 ? '…' : ''}`
+          : '';
       setFeedback({
-        kind: res.errors.length > 0 ? 'error' : 'ok',
-        text: `Import lot terminé : ${res.imported_count} créés, ${res.updated_count} déjà présents${
-          res.errors.length > 0 ? `, ${res.errors.length} erreur(s)` : ''
-        }.`,
+        kind: allErrors.length > 0 && totalImported === 0 ? 'error' : 'ok',
+        text: `Import lot terminé : ${totalImported} créés, ${totalUpdated} déjà présents${errDetail}.`,
       });
-      setBatchIdsInput('');
+      if (totalImported > 0 || totalUpdated > 0) {
+        setBatchIdsInput('');
+      }
       await loadAll();
     } catch (err) {
       setFeedback({ kind: 'error', text: err instanceof Error ? err.message : 'Erreur import lot.' });

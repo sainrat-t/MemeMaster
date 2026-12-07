@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import date, datetime
 from typing import Literal
@@ -33,6 +34,7 @@ from app.services.film_pool_service import (
     update_film_pool_fields,
     upsert_weekly_stats_batch,
 )
+from app.services.tmdb_service import fetch_tmdb_movie
 
 router = APIRouter(
     prefix="/api/admin",
@@ -59,7 +61,7 @@ class ImportFilmItemIn(BaseModel):
 
 
 class ImportFilmsBatchRequest(BaseModel):
-    items: list[ImportFilmItemIn] = Field(min_length=1, max_length=100)
+    items: list[ImportFilmItemIn] = Field(min_length=1, max_length=500)
 
 
 class UpdateFilmPoolRequest(BaseModel):
@@ -153,7 +155,7 @@ async def admin_pool_list_films(
     rarity: str | None = None,
     q: str | None = None,
     week_key: str | None = None,
-    limit: int = Query(default=120, ge=1, le=300),
+    limit: int = Query(default=300, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     _admin: User | None = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
@@ -189,7 +191,44 @@ async def admin_pool_import_films(
     results: list[dict] = []
     errors: list[dict] = []
 
+    # Deduplicate incoming TMDB IDs while preserving order
+    unique_items: list[ImportFilmItemIn] = []
+    seen_ids: set[int] = set()
     for item in payload.items:
+        if item.tmdb_id not in seen_ids:
+            seen_ids.add(item.tmdb_id)
+            unique_items.append(item)
+
+    # Identify which TMDB IDs are not yet in DB and fetch them in bounded parallel batches
+    existing_ids = set(
+        (
+            await db.execute(
+                select(Film.tmdb_id).where(Film.tmdb_id.in_(list(seen_ids)))
+            )
+        ).scalars().all()
+    )
+    to_fetch = [item.tmdb_id for item in unique_items if item.tmdb_id not in existing_ids]
+
+    tmdb_payloads: dict[int, dict] = {}
+    fetch_errors: dict[int, str] = {}
+    if to_fetch:
+        sem = asyncio.Semaphore(6)
+
+        async def _fetch_one(tid: int) -> None:
+            async with sem:
+                try:
+                    tmdb_payloads[tid] = await fetch_tmdb_movie(tid)
+                except LookupError as exc:
+                    fetch_errors[tid] = str(exc)
+                except Exception as exc:
+                    fetch_errors[tid] = f"Erreur TMDB : {exc}"
+
+        await asyncio.gather(*(_fetch_one(tid) for tid in to_fetch))
+
+    for item in unique_items:
+        if item.tmdb_id in fetch_errors:
+            errors.append({"tmdb_id": item.tmdb_id, "error": fetch_errors[item.tmdb_id]})
+            continue
         try:
             film, created = await import_film_from_tmdb(
                 db,
@@ -203,6 +242,8 @@ async def admin_pool_import_films(
                 wave_key=item.wave_key,
                 wave_rank=item.wave_rank,
                 source="manual",
+                tmdb_payload=tmdb_payloads.get(item.tmdb_id),
+                fetch_mdblist=False,
             )
             results.append(
                 {
@@ -211,7 +252,7 @@ async def admin_pool_import_films(
                 }
             )
         except HTTPException as exc:
-            errors.append({"tmdb_id": item.tmdb_id, "error": exc.detail})
+            errors.append({"tmdb_id": item.tmdb_id, "error": str(exc.detail)})
         except Exception as exc:
             errors.append({"tmdb_id": item.tmdb_id, "error": str(exc)})
 

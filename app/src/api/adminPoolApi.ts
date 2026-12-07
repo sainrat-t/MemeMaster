@@ -39,8 +39,24 @@ async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!resp.ok) {
     let detail = `HTTP ${resp.status}`;
     try {
-      const body = (await resp.json()) as { detail?: string };
-      if (body?.detail) detail = body.detail;
+      const body = (await resp.json()) as { detail?: unknown };
+      if (typeof body?.detail === 'string') {
+        detail = body.detail;
+      } else if (Array.isArray(body?.detail)) {
+        detail = body.detail
+          .map((item) => {
+            if (typeof item === 'string') return item;
+            if (item && typeof item === 'object') {
+              const rec = item as { loc?: unknown[]; msg?: string };
+              const loc = Array.isArray(rec.loc) ? rec.loc.join('.') : '';
+              return loc && rec.msg ? `${loc}: ${rec.msg}` : rec.msg || JSON.stringify(item);
+            }
+            return String(item);
+          })
+          .join(' · ');
+      } else if (body?.detail && typeof body.detail === 'object') {
+        detail = JSON.stringify(body.detail);
+      }
     } catch {
       // keep status text
     }
