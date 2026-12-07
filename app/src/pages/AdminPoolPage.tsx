@@ -40,7 +40,7 @@ export function AdminPoolPage() {
   const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [onlyUnder60, setOnlyUnder60] = useState(false);
+  const [onlyShortRuntime, setOnlyShortRuntime] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [weekKey, setWeekKey] = useState('');
 
@@ -269,16 +269,18 @@ export function AdminPoolPage() {
     }
   };
 
-  const handleBulkDelete = async (opts: { under60?: boolean }) => {
-    const label = opts.under60
-      ? 'Supprimer tous les films de moins de 60 min non possédés par les joueurs ?'
+  const handleBulkDelete = async (opts: { maxRuntime?: number }) => {
+    const label = opts.maxRuntime
+      ? `Supprimer tous les films de moins de ${opts.maxRuntime} min non possédés par les joueurs ?`
       : `Supprimer définitivement les ${selectedIds.size} films sélectionnés (les films déjà possédés seront ignorés) ?`;
     if (!window.confirm(label)) return;
     setBusy(true);
     setFeedback(null);
     try {
       const res = await adminPoolApi.bulkDeleteFilms(
-        opts.under60 ? { under_60_min: true } : { film_ids: Array.from(selectedIds) },
+        opts.maxRuntime
+          ? { max_runtime_minutes: opts.maxRuntime }
+          : { film_ids: Array.from(selectedIds) },
       );
       setSelectedIds(new Set());
       setFeedback({
@@ -435,17 +437,17 @@ export function AdminPoolPage() {
   const filteredFilms = useMemo(() => {
     return films.filter((f) => {
       if (statusFilter && f.status !== statusFilter) return false;
-      if (onlyUnder60 && !(f.runtime_minutes != null && f.runtime_minutes < 60)) return false;
+      if (onlyShortRuntime && !(f.runtime_minutes != null && f.runtime_minutes < 40)) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
         if (!f.title.toLowerCase().includes(q) && !String(f.tmdb_id).includes(q)) return false;
       }
       return true;
     });
-  }, [films, onlyUnder60, searchQuery, statusFilter]);
+  }, [films, onlyShortRuntime, searchQuery, statusFilter]);
 
-  const under60Count = useMemo(
-    () => films.filter((f) => f.runtime_minutes != null && f.runtime_minutes < 60).length,
+  const under40Count = useMemo(
+    () => films.filter((f) => f.runtime_minutes != null && f.runtime_minutes < 40).length,
     [films],
   );
 
@@ -779,22 +781,22 @@ export function AdminPoolPage() {
               </label>
               <button
                 type="button"
-                className={`${styles.btn} ${onlyUnder60 ? styles.btnPrimary : ''}`}
-                onClick={() => setOnlyUnder60((v) => !v)}
+                className={`${styles.btn} ${onlyShortRuntime ? styles.btnPrimary : ''}`}
+                onClick={() => setOnlyShortRuntime((v) => !v)}
               >
-                &lt; 60 min ({under60Count})
+                &lt; 40 min ({under40Count})
               </button>
             </div>
 
             <div className={styles.row}>
-              {under60Count > 0 && (
+              {under40Count > 0 && (
                 <button
                   type="button"
                   className={`${styles.btn} ${styles.btnDanger}`}
                   disabled={busy}
-                  onClick={() => void handleBulkDelete({ under60: true })}
+                  onClick={() => void handleBulkDelete({ maxRuntime: 40 })}
                 >
-                  Supprimer les &lt; 60 min ({under60Count})
+                  Supprimer les &lt; 40 min ({under40Count})
                 </button>
               )}
               {selectedIds.size > 0 && (
@@ -862,11 +864,11 @@ export function AdminPoolPage() {
                         <span
                           style={{
                             fontSize: 11,
-                            color: film.runtime_minutes < 60 ? 'var(--amber)' : 'var(--dim)',
-                            fontWeight: film.runtime_minutes < 60 ? 700 : 400,
+                            color: film.runtime_minutes < 40 ? 'var(--amber)' : 'var(--dim)',
+                            fontWeight: film.runtime_minutes < 40 ? 700 : 400,
                           }}
                         >
-                          · {film.runtime_minutes} min{film.runtime_minutes < 60 ? ' ⚠' : ''}
+                          · {film.runtime_minutes} min{film.runtime_minutes < 40 ? ' ⚠' : ''}
                         </span>
                       )}
                       <div style={{ fontSize: 11, color: 'var(--dim)', marginTop: 2 }}>

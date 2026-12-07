@@ -1188,17 +1188,19 @@ async def bulk_delete_films_from_pool(
     session: AsyncSession,
     *,
     film_ids: list[uuid.UUID] | None,
-    under_60_min: bool,
+    under_60_min: bool = False,
+    max_runtime_minutes: int | None = None,
     actor: str,
     notes: str | None = None,
 ) -> dict[str, Any]:
-    """Delete selected films or all films < 60 min (skipping any film owned by players)."""
-    if under_60_min:
+    """Delete selected films or all films strictly below `max_runtime_minutes` (skipping owned films)."""
+    runtime_cap = max_runtime_minutes if max_runtime_minutes is not None else (60 if under_60_min else None)
+    if runtime_cap is not None:
         targets = (
             await session.execute(
                 select(Film).where(
                     Film.runtime_minutes.is_not(None),
-                    Film.runtime_minutes < 60,
+                    Film.runtime_minutes < int(runtime_cap),
                 )
             )
         ).scalars().all()
@@ -1233,7 +1235,7 @@ async def bulk_delete_films_from_pool(
         _add_audit(
             session,
             actor=actor,
-            action="bulk_delete_under_60" if under_60_min else "bulk_delete_film",
+            action=f"bulk_delete_under_{runtime_cap}" if runtime_cap is not None else "bulk_delete_film",
             entity_type="film",
             entity_id=fid_str,
             old_value=snapshot,

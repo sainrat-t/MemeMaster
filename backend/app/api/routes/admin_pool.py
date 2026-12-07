@@ -83,6 +83,7 @@ class UpdateFilmPoolRequest(BaseModel):
 class BulkDeleteFilmsRequest(BaseModel):
     film_ids: list[uuid.UUID] | None = None
     under_60_min: bool = False
+    max_runtime_minutes: int | None = Field(default=None, ge=1, le=240)
     notes: str | None = Field(default=None, max_length=500)
 
 
@@ -342,6 +343,7 @@ async def admin_pool_bulk_delete_films(
         db,
         film_ids=payload.film_ids,
         under_60_min=payload.under_60_min,
+        max_runtime_minutes=payload.max_runtime_minutes,
         actor=_actor_label(admin),
         notes=payload.notes,
     )

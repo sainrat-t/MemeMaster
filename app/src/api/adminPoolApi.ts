@@ -221,7 +221,12 @@ export const adminPoolApi = {
       `/api/admin/pool/films/${encodeURIComponent(filmId)}`,
       { method: 'DELETE' },
     ),
-  bulkDeleteFilms: (payload: { film_ids?: string[]; under_60_min?: boolean; notes?: string }) =>
+  bulkDeleteFilms: (payload: {
+    film_ids?: string[];
+    under_60_min?: boolean;
+    max_runtime_minutes?: number;
+    notes?: string;
+  }) =>
     adminFetch<{
       deleted_count: number;
       skipped_owned_count: number;
