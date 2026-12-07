@@ -39,6 +39,13 @@ from app.models.game import (
     UserDailyQuestBonus,
     UserQuest,
 )
+from app.models.lineup import (
+    Lineup,
+    LineupScore,
+    LineupSlot,
+    PlaytestWeeklyMetric,
+    WeeklyTapeReportRun,
+)
 from app.models.social import (
     CardTradeHistory,
     CosmeticItem,
@@ -74,9 +81,13 @@ __all__ = [
     "FilmWeeklyStat",
     "GameConfig",
     "HallOfFameEntry",
+    "Lineup",
+    "LineupScore",
+    "LineupSlot",
     "MysteryTradeEntry",
     "Notification",
     "OAuthAccount",
+    "PlaytestWeeklyMetric",
     "PushNotification",
     "PushSubscription",
     "Quest",
@@ -99,5 +110,6 @@ __all__ = [
     "UserCosmetic",
     "UserDailyQuestBonus",
     "UserQuest",
+    "WeeklyTapeReportRun",
     "WishlistEntry",
 ]

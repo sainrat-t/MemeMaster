@@ -80,6 +80,9 @@ class UserCard(Base):
     sticker_params_json: Mapped[dict] = mapped_column(
         JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
     )
+    decorative_stickers_json: Mapped[list] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
     is_recycled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     recycled_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

@@ -199,10 +199,13 @@ DEFAULT_ACHIEVEMENTS: list[dict] = [
 
 CONFIG_DESCRIPTIONS: dict[str, str] = {
     "weekly_metric": "Phase 1 (entrees, M§2.5) vs Phase 2 (seances, M§9.1) scoring tiers and Top 20 bonus",
+    "combos": "Manifeste §9.3 — 10 Top 5 combos across 4 families (1 max/family, 2 surcharges max/combo)",
+    "schedule_and_rules": "Lock schedule (Tue 17h00), Tape Report publish mode, momentDuJour (17h/22h), rarity upgrades & dead-slot rules",
+    "config_meta": "Auto-incremented config version metadata for scoring & playtest auditability",
     "pool_rules": "Pool size target (40-60), wave quotas (M§3.2), auto-archive & runtime thresholds",
     "booster_probabilities": "Manifeste §3.4 & §6 standard 7-rarity, God Pack, novelty slot, headliner weights & pool edge cases",
     "pity_thresholds": "Manifeste §3.4 personal pity guarantees (30/80/200/500)",
-    "walkout_thresholds": "Manifeste §7 Walkout triggers (Legendary+ or high gameplay value)",
+    "walkout_thresholds": "Manifeste §7 Walkout trigger (cassette shell rarity only, Legendary+)",
     "holo_probabilities": "Manifeste §4.1-4.2 independent case finish drop rates across all rarities",
     "rarity_thresholds": "Legacy view thresholds (kept for compatibility)",
     "economy": "Manifeste §6.1 & §13 Bobines cadence (12h/cap 2), pack pricing, recycling, craft",
@@ -231,6 +234,11 @@ async def seed_core_config(session: AsyncSession) -> None:
                     description=CONFIG_DESCRIPTIONS.get(key, ""),
                 )
             )
+        elif key == "walkout_thresholds" and isinstance(existing.value_json, dict):
+            # Manifeste §7 (07/12/2026): prune deprecated case/sticker walkout thresholds
+            if any(k in existing.value_json for k in ("min_case_tier", "min_bonus_stickers", "min_bonus_sticker_rarity")):
+                existing.value_json = {"min_rarity": str(existing.value_json.get("min_rarity") or "legendary")}
+                existing.description = CONFIG_DESCRIPTIONS.get(key, existing.description)
         elif key == "booster_probabilities" and isinstance(existing.value_json, dict):
             # Backfill newly added pack config keys (e.g. guaranteed_stickers_per_pack) without overwriting overrides
             if "guaranteed_stickers_per_pack" not in existing.value_json:

@@ -843,6 +843,113 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         ],
         "top20_bonus": {"1": 200, "2-3": 150, "4-10": 100, "11-20": 50},
     },
+    # Manifeste §9.3 — 10 Top 5 combos across 4 families (1 max/family, 2 surcharges max/combo)
+    "combos": {
+        "max_surcharges_per_combo": 2,
+        "max_combos_per_family": 1,
+        "indie_max_release_copies": 300,
+        "marathon_min_minutes": 660,
+        "increvables_min_week": 4,
+        "increvables_min_films": 3,
+        "items": {
+            "exception_culturelle": {
+                "family": "origine",
+                "display_name": "Exception Culturelle",
+                "condition": "5 films FR",
+                "multi_add": 1.0,
+            },
+            "tour_du_monde": {
+                "family": "origine",
+                "display_name": "Tour du Monde",
+                "condition": "5 pays différents",
+                "multi_add": 0.8,
+            },
+            "nuit_us": {
+                "family": "origine",
+                "display_name": "Nuit US",
+                "condition": "5 films US",
+                "multi_add": 0.3,
+            },
+            "quinte_de_genre": {
+                "family": "programme",
+                "display_name": "Quinte de genre",
+                "condition": "5 films partageant un même genre",
+                "multi_add": 1.0,
+            },
+            "circuit_inde": {
+                "family": "programme",
+                "display_name": "Circuit Indé",
+                "condition": "5 films sortis sur moins de 300 copies",
+                "multi_add": 0.6,
+            },
+            "trio_de_genre": {
+                "family": "programme",
+                "display_name": "Trio de genre",
+                "condition": "3 films partageant un même genre",
+                "multi_add": 0.3,
+            },
+            "marathon": {
+                "family": "programme",
+                "display_name": "Marathon",
+                "condition": "Durée cumulée ≥ 11 h (660 min)",
+                "multi_add": 0.3,
+            },
+            "les_increvables": {
+                "family": "calendrier",
+                "display_name": "Les Increvables",
+                "condition": "Au moins 3 films en semaine 4 ou plus",
+                "multi_add": 0.5,
+            },
+            "cycle_acteur_2": {
+                "family": "lien",
+                "display_name": "Cycle Acteur (×2)",
+                "condition": "Même acteur parmi les 3 premiers rôles de 2 films",
+                "multi_add": 0.6,
+            },
+            "cycle_acteur_3": {
+                "family": "lien",
+                "display_name": "Cycle Acteur (×3)",
+                "condition": "Même acteur parmi les 3 premiers rôles de 3 films ou plus",
+                "multi_add": 1.0,
+            },
+            "double_real": {
+                "family": "lien",
+                "display_name": "Double Réal",
+                "condition": "Même réalisateur sur 2 films ou plus",
+                "multi_add": 0.6,
+            },
+        },
+    },
+    # Manifeste §3.3, §8, §10, §15 & Brief B3 règle 7 — Lock, Tape Report, Upgrades & momentDuJour
+    "schedule_and_rules": {
+        "timezone": "Europe/Paris",
+        "lock_day_of_week": "tuesday",
+        "lock_hour": 17,
+        "lock_minute": 0,
+        "fog_lift_minute": 1,
+        "tape_report_publish_mode": "manual",  # "manual" (Phase 1) | "auto" (Phase 2)
+        "tape_report_target_day": "wednesday",
+        "tape_report_target_hour": 15,
+        "tape_report_target_minute": 0,
+        "moment_du_jour": {
+            "jour_end_hour": 17,
+            "soir_end_hour": 22,
+        },
+        "rarity_upgrade_thresholds": {
+            "top_20_min_rarity": "rare",
+            "top_10_min_rarity": "epic",
+            "top_3_min_rarity": "legendary",
+            "apply_upgraded_sticker": True,
+            "never_downgrade_on_recalc": True,
+        },
+        "postponed_or_archived_slot_rule": "dead_slot",
+    },
+    "config_meta": {
+        "version": 1,
+        "label": "v1",
+        "last_updated_by": "seed",
+        "last_updated_key": None,
+    },
     "pool_rules": {
         "target_min_films": 40,
         "target_max_films": 60,
@@ -905,12 +1012,9 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "mythic": 200,
         "iconic": 500,
     },
-    # Arbitrated 06/12/2026 (E3-S5): Walkout triggers on Legendary+ OR high gameplay value
+    # Manifeste §7 (07/12/2026): Walkout triggers strictly on cassette shell rarity (Legendary+)
     "walkout_thresholds": {
         "min_rarity": "legendary",
-        "min_case_tier": 3,
-        "min_bonus_stickers": 2,
-        "min_bonus_sticker_rarity": "epic",
     },
     # Manifeste §4.1–§4.2 — Independent case finish drop rates (same distribution on ALL rarities!)
     "holo_probabilities": {
