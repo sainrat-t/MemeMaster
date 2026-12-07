@@ -32,7 +32,7 @@ const EDITABLE_CONFIG_KEYS: Array<{ key: string; label: string; hint: string }> 
   },
   {
     key: 'combos',
-    label: '10 Combos du Top 5 (familles, multi, plafond 2 surcharges)',
+    label: '10 Combos de la programmation (familles, multi, plafond 2 surcharges)',
     hint: 'Multiplicateurs des 10 combos, seuil Circuit Indé (<300), Marathon (660), Increvables (S4+).',
   },
   {
@@ -101,8 +101,8 @@ export function AdminTapeReportTab({
       onFeedback({
         kind: 'ok',
         text: res.already_locked
-          ? `Semaine ${res.week_key} déjà verrouillée (${res.locked_count} Top 5).`
-          : `Verrouillage ${res.week_key} OK : ${res.locked_count} Top 5 (${res.auto_renewed_count} reconduits auto), ${res.frozen_cards_count} cassettes gelées.`,
+          ? `Semaine ${res.week_key} déjà verrouillée (${res.locked_count} programmations).`
+          : `Verrouillage ${res.week_key} OK : ${res.locked_count} programmations (${res.auto_renewed_count} reconduites auto), ${res.frozen_cards_count} cassettes gelées.`,
       });
       await onRefreshPool();
     } catch (err) {
@@ -121,7 +121,7 @@ export function AdminTapeReportTab({
       setPreview(res);
       onFeedback({
         kind: 'ok',
-        text: `Prévisualisation staged chargée pour ${res.week_key} (${res.locked_lineups_count} Top 5, mesure ${res.metric_used}, barème ${res.config_version}) — rien n’est encore publié côté joueurs.`,
+        text: `Prévisualisation staged chargée pour ${res.week_key} (${res.locked_lineups_count} programmations, mesure ${res.metric_used}, barème ${res.config_version}) — rien n’est encore publié côté joueurs.`,
       });
     } catch (err) {
       onFeedback({ kind: 'error', text: err instanceof Error ? err.message : 'Erreur prévisualisation.' });
@@ -147,7 +147,7 @@ export function AdminTapeReportTab({
           ? `Le Tape Report ${res.week_key} était déjà publié (idempotent — aucun doublon).`
           : isRecalc
             ? `Recalcul ${res.week_key} effectué (#${res.recalc_count}) : ${res.recalc_deltas?.length ?? 0} joueur(s) impacté(s) notifié(s).`
-            : `Tape Report ${res.week_key} PUBLIÉ ! ${res.scored_lineups} Top 5 scorés, ${res.unfrozen_cards ?? 0} cassettes dégelées, ${res.upgrades.length} montée(s), ${res.archives.length} archivage(s).`,
+            : `Tape Report ${res.week_key} PUBLIÉ ! ${res.scored_lineups} programmations scorées, ${res.unfrozen_cards ?? 0} cassettes dégelées, ${res.upgrades.length} montée(s), ${res.archives.length} archivage(s).`,
       });
       await onRefreshPool();
     } catch (err) {
@@ -184,7 +184,7 @@ export function AdminTapeReportTab({
           Lever le brouillard immédiatement (playtest)
         </label>
         <button type="button" className={styles.btn} disabled={busy} onClick={() => void handleLock()}>
-          🔒 Verrouiller les Top 5 (Mardi 17h00)
+          🔒 Verrouiller la programmation (Mardi 17h00)
         </button>
         <button type="button" className={styles.btn} disabled={busy} onClick={() => void handlePreview()}>
           👁 Prévisualiser en staged
@@ -220,8 +220,8 @@ export function AdminTapeReportTab({
 
       {lockRes && (
         <div className={styles.notice} style={{ marginTop: 12 }}>
-          <strong>Verrouillage {lockRes.week_key}</strong> : {lockRes.locked_count} Top 5 verrouillés
-          (dont {lockRes.auto_renewed_count} reconduits auto) · {lockRes.frozen_cards_count} cassettes
+          <strong>Verrouillage {lockRes.week_key}</strong> : {lockRes.locked_count} programmations verrouillées
+          (dont {lockRes.auto_renewed_count} reconduites auto) · {lockRes.frozen_cards_count} cassettes
           gelées · {lockRes.cancelled_trades_count} échange(s) annulé(s) · Brouillard levé :{' '}
           {lockRes.fog_lifted_at ? new Date(lockRes.fog_lifted_at).toLocaleString('fr-FR') : '—'}
         </div>
@@ -235,7 +235,7 @@ export function AdminTapeReportTab({
               <div className={styles.statValue}>{preview.run_status}</div>
             </div>
             <div className={styles.statCard}>
-              <div className={styles.statLabel}>Top 5 verrouillés</div>
+              <div className={styles.statLabel}>Programmations verrouillées</div>
               <div className={styles.statValue}>{preview.locked_lineups_count}</div>
             </div>
             <div className={styles.statCard}>
@@ -766,7 +766,7 @@ export function AdminPlaytestMetricsTab({
             </div>
           </div>
           <div className={styles.statCard}>
-            <div className={styles.statLabel}>Top 5 avec petit film (cible ≥ 70 %)</div>
+            <div className={styles.statLabel}>Programmations avec petit film (cible ≥ 70 %)</div>
             <div className={styles.statValue}>
               {latest.small_film_top5_pct != null ? `${latest.small_film_top5_pct} %` : '—'}
             </div>

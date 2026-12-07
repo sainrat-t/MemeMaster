@@ -541,7 +541,7 @@ async def get_draft_lineup(
     if lineup is not None and lineup.status != "draft":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"Ton Top 5 pour la semaine {target_wk} est déjà verrouillé.",
+            detail=f"Ta programmation pour la semaine {target_wk} est déjà verrouillée.",
         )
 
     return await _serialize_draft_lineup(
@@ -641,7 +641,7 @@ async def put_draft_lineup(
         if card.video_id in seen_videos:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Doublon interdit : tu ne peux pas aligner deux exemplaires du même film dans ton Top 5.",
+                detail="Doublon interdit : tu ne peux pas programmer deux exemplaires du même film dans ta programmation.",
             )
         seen_videos.add(card.video_id)
 
@@ -659,7 +659,7 @@ async def put_draft_lineup(
             title = film.title if film else (card.short.clean_title if card.short else card.video_id)
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=f"« {title} » est ARCHIVED : impossible de l'aligner dans ton Top 5.",
+                detail=f"« {title} » est ARCHIVED : impossible de le programmer.",
             )
 
         snap = build_slot_snapshot(
@@ -696,7 +696,7 @@ async def put_draft_lineup(
         if lineup.status != "draft":
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail=f"Ton Top 5 pour la semaine {target_wk} est déjà verrouillé.",
+                detail=f"Ta programmation pour la semaine {target_wk} est déjà verrouillée.",
             )
         await session.execute(delete(LineupSlot).where(LineupSlot.lineup_id == lineup.id))
         await session.flush()
@@ -922,8 +922,8 @@ async def _cancel_open_trades_for_locked_cards(
                 Notification(
                     user_id=uid,
                     kind="trade_offer",
-                    title="Échange annulé (verrouillage Top 5)",
-                    body=f"Échange {trade.share_code} annulé : une cassette a été gelée dans le Top 5 de la semaine {week_key}.",
+                    title="Échange annulé (verrouillage programmation)",
+                    body=f"Échange {trade.share_code} annulé : une cassette a été gelée dans la programmation de la semaine {week_key}.",
                     link_path="/swap",
                     created_at=now,
                 )

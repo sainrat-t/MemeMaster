@@ -493,7 +493,7 @@ async def get_playtest_dashboard(
         "active_pool_size": active_pool_size,
         "targets_m20": {
             "combo_multi_share_median": {"min": 0.33, "max": 0.50, "label": "33 % – 50 % du multi ajouté"},
-            "small_film_top5_pct": {"min": 70.0, "label": "≥ 70 % des Top 5 avec ≥ 1 petit film"},
+            "small_film_top5_pct": {"min": 70.0, "label": "≥ 70 % des programmations avec ≥ 1 petit film"},
             "score_p90_p10_ratio": {"max": 2.0, "label": "Écart p90 / p10 ≤ 2,0"},
             "top_combo_pct": {"max": 35.0, "label": "Combo le plus joué < 35 %"},
             "active_vs_casual_top5_gap": {"max": 30.0, "label": "Écart actif/occasionnel < 30 pts"},

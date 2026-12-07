@@ -75,13 +75,14 @@ function AppRouter() {
       >
         <Routes>
           <Route path="/lab" element={<LabPage />} />
-          <Route path="/lab/top5" element={<PlaytestTop5Page />} />
+          <Route path="/lab/programme" element={<PlaytestTop5Page />} />
+          <Route path="/lab/top5" element={<Navigate to="/lab/programme" replace />} />
           <Route path="/lab/tape-report" element={<PlaytestTapeReportPage />} />
           <Route path="/lab/tape-report/:weekKey" element={<PlaytestTapeReportPage />} />
           <Route path="/playtest" element={<PlaytestTop5Page />} />
           <Route path="/playtest/tape-report" element={<PlaytestTapeReportPage />} />
           <Route path="/playtest/tape-report/:weekKey" element={<PlaytestTapeReportPage />} />
-          <Route path="*" element={<Navigate to="/lab/top5" replace />} />
+          <Route path="*" element={<Navigate to="/lab/programme" replace />} />
         </Routes>
       </Suspense>
     );

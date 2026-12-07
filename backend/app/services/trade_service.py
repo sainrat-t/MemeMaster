@@ -106,7 +106,7 @@ async def create_trade_offer(
     if card.locked_in_top5_week is not None:
         raise HTTPException(
             status_code=409,
-            detail="Cette cassette est verrouillée dans Mon Top 5 en salle jusqu'au Tape Report.",
+            detail="Cette cassette est verrouillée dans ta programmation en cours jusqu'au Tape Report.",
         )
 
     short = await session.get(ShortCatalog, card.video_id)
@@ -254,7 +254,7 @@ async def propose_trade_counterpart(
     if r_card.locked_in_top5_week is not None:
         raise HTTPException(
             status_code=409,
-            detail="Cette cassette est verrouillée dans Mon Top 5 en salle jusqu'au Tape Report.",
+            detail="Cette cassette est verrouillée dans ta programmation en cours jusqu'au Tape Report.",
         )
 
     r_short = await session.get(ShortCatalog, r_card.video_id)
@@ -579,7 +579,7 @@ async def start_mystery_trade_atomic(
     if my_card.locked_in_top5_week is not None:
         raise HTTPException(
             status_code=409,
-            detail="Cette cassette est verrouillée dans Mon Top 5 en salle jusqu'au Tape Report.",
+            detail="Cette cassette est verrouillée dans ta programmation en cours jusqu'au Tape Report.",
         )
 
     my_short = await session.get(ShortCatalog, my_card.video_id)

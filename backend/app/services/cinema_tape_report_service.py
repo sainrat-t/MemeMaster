@@ -667,7 +667,7 @@ async def publish_cinema_tape_report(
                 score_str = f"{sc.final_score:,}".replace(",", "\u202f")
                 multi_str = f"{sc.total_multi:.2f}".replace(".", ",")
                 pct_part = f" · Top {sc.percentile_rank:g} %" if sc.percentile_rank is not None else ""
-                body = f"Ton Top 5 ({target_wk}) : {score_str} pts (×{multi_str}){pct_part}."
+                body = f"Ta programmation ({target_wk}) : {score_str} pts (×{multi_str}){pct_part}."
                 session.add(
                     Notification(
                         user_id=sc.user_id,

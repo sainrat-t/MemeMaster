@@ -68,7 +68,7 @@ export function PlaytestTop5Page() {
     } catch (err) {
       setFeedback({
         kind: 'error',
-        text: err instanceof Error ? err.message : 'Erreur chargement Top 5.',
+        text: err instanceof Error ? err.message : 'Erreur chargement de ta programmation.',
       });
     } finally {
       setLoading(false);
@@ -103,7 +103,7 @@ export function PlaytestTop5Page() {
         slots: nextSlots,
       });
       setState((prev) => (prev ? { ...prev, next_draft: updatedDraft } : prev));
-      setFeedback({ kind: 'ok', text: 'Mon prochain Top 5 enregistré.' });
+      setFeedback({ kind: 'ok', text: 'Prochaine programmation enregistrée.' });
     } catch (err) {
       setFeedback({
         kind: 'error',
@@ -144,9 +144,9 @@ export function PlaytestTop5Page() {
       <main className={styles.page}>
         <div className={styles.container}>
           <div className={styles.card}>
-            <h1 className={styles.title}>filmarena — Playtest #1 · Mon Top 5</h1>
+            <h1 className={styles.title}>filmarena — Playtest #1 · Ma programmation</h1>
             <p className={styles.muted}>
-              Connecte-toi (ou crée une session invité) pour ouvrir des packs, composer Mon prochain Top 5 et lire ton Tape Report.
+              Connecte-toi (ou crée une session invité) pour ouvrir des packs, préparer ta prochaine programmation et lire ton Tape Report.
             </p>
             <div className={styles.navLinks}>
               <button
@@ -228,7 +228,7 @@ export function PlaytestTop5Page() {
         {/* Top bar */}
         <header className={styles.topbar}>
           <div className={styles.brandRow}>
-            <h1 className={styles.title}>filmarena · Playtest #1</h1>
+            <h1 className={styles.title}>filmarena · PROGRAMME (Playtest #1)</h1>
             <span className={`${styles.badge} ${styles.badgeAccent}`}>
               {state?.weekly_metric === 'seances' ? 'Mesure : Séances' : 'Mesure : Entrées'}
             </span>
@@ -325,7 +325,7 @@ export function PlaytestTop5Page() {
 
         {loading ? (
           <div className={styles.card}>
-            <span className={styles.muted}>Chargement de tes deux Top 5…</span>
+            <span className={styles.muted}>Chargement de ta programmation…</span>
           </div>
         ) : (
           <>
@@ -335,7 +335,7 @@ export function PlaytestTop5Page() {
                 <div className={styles.cardHeader}>
                   <div>
                     <h2 className={styles.sectionTitle}>
-                      Mon prochain Top 5 — Semaine {state.next_draft.week_key}
+                      Prochaine programmation — Semaine {state.next_draft.week_key}
                     </h2>
                     <p className={styles.muted} style={{ margin: '4px 0 0' }}>
                       Modifiable jusqu’au verrouillage ({formatFrDateTime(state.next_draft.lock_at)}).
@@ -395,7 +395,7 @@ export function PlaytestTop5Page() {
                               disabled={saving}
                               onClick={() => setPickerRoom(room.room_number)}
                             >
-                              Changer la cassette
+                              Changer le film
                             </button>
                           </>
                         ) : (
@@ -407,7 +407,7 @@ export function PlaytestTop5Page() {
                               disabled={saving}
                               onClick={() => setPickerRoom(room.room_number)}
                             >
-                              Choisir une cassette
+                              Programmer un film
                             </button>
                           </div>
                         )}
@@ -475,26 +475,26 @@ export function PlaytestTop5Page() {
               <div className={styles.cardHeader}>
                 <div>
                   <h2 className={styles.sectionTitle}>
-                    Mon Top 5 en salle{' '}
+                    Programmation en cours{' '}
                     {state?.in_theaters ? `— Semaine ${state.in_theaters.week_key}` : ''}
                   </h2>
                   <p className={styles.muted} style={{ margin: '4px 0 0' }}>
-                    Verrouillé pour 8 jours jusqu’au Tape Report. Aucun chiffre de box-office ni
+                    Verrouillée pour 8 jours jusqu’au Tape Report. Aucun chiffre de box-office ni
                     projection n’est exposé avant la publication.
                   </p>
                 </div>
                 {state?.in_theaters ? (
                   <div className={styles.metaChips}>
-                    <span className={`${styles.badge} ${styles.badgeWarn}`}>🔒 Verrouillé</span>
+                    <span className={`${styles.badge} ${styles.badgeWarn}`}>🔒 Verrouillée</span>
                     {state.in_theaters.is_auto_renewed && (
-                      <span className={styles.badge}>Reconduit auto</span>
+                      <span className={styles.badge}>Reconduite auto</span>
                     )}
                     <span className={styles.badge}>
                       Tape Report : {formatFrDateTime(state.in_theaters.tape_report_target_at)}
                     </span>
                   </div>
                 ) : (
-                  <span className={styles.badge}>Aucun Top 5 verrouillé cette semaine</span>
+                  <span className={styles.badge}>Aucune programmation verrouillée cette semaine</span>
                 )}
               </div>
 
@@ -518,7 +518,7 @@ export function PlaytestTop5Page() {
                 </div>
               ) : (
                 <div className={styles.notice}>
-                  Compose <strong>Mon prochain Top 5</strong> ci-dessus avant le verrouillage du
+                  Prépare ta <strong>Prochaine programmation</strong> ci-dessus avant le verrouillage du
                   mardi 17h00.
                 </div>
               )}
@@ -539,7 +539,7 @@ export function PlaytestTop5Page() {
             <div className={styles.cardHeader}>
               <div>
                 <h3 className={styles.sectionTitle}>
-                  Choisir une cassette pour la Salle {pickerRoom}
+                  Programmer un film — Salle {pickerRoom}
                 </h3>
                 <p className={styles.muted} style={{ margin: '2px 0 0' }}>
                   Doublons de film et films ARCHIVED indisponibles.
@@ -623,12 +623,12 @@ export function PlaytestTop5Page() {
                       )}
                       {isArchived && (
                         <span className={styles.muted} style={{ color: '#ff9aa8', fontSize: 11 }}>
-                          ARCHIVED — non alignable
+                          ARCHIVED — non programmable
                         </span>
                       )}
                       {alreadyInOtherRoom && (
                         <span className={styles.muted} style={{ fontSize: 11 }}>
-                          Déjà aligné dans une autre salle
+                          Déjà programmé dans une autre salle
                         </span>
                       )}
                     </button>

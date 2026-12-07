@@ -1151,7 +1151,7 @@ def _score_with_llama_assignment(
                             name=STICKER_NAMES.get("llama", "Lama copieur"),
                             family="joker",
                             triggered=False,
-                            reason="Aucun sticker éligible sur tes 4 autres films",
+                            reason="Aucun sticker éligible sur les autres films de ta programmation",
                         )
                     )
                 continue

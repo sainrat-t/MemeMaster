@@ -126,8 +126,8 @@ export function PlaytestTapeReportPage() {
                 ))}
               </select>
             )}
-            <Link className={`${styles.btn} ${styles.btnPrimary}`} to="/lab/top5">
-              Mon Top 5
+            <Link className={`${styles.btn} ${styles.btnPrimary}`} to="/lab/programme">
+              Ma programmation
             </Link>
             <Link className={styles.btn} to="/open">
               Ouvrir un pack
@@ -149,8 +149,8 @@ export function PlaytestTapeReportPage() {
                 'Le Tape Report de cette semaine n’est pas encore publié. Rendez-vous mercredi à 15h00 !'}
             </p>
             <div className={styles.navLinks}>
-              <Link className={`${styles.btn} ${styles.btnPrimary}`} to="/lab/top5">
-                Retour à Mon Top 5
+              <Link className={`${styles.btn} ${styles.btnPrimary}`} to="/lab/programme">
+                Retour à Ma programmation
               </Link>
             </div>
           </section>
@@ -173,7 +173,7 @@ export function PlaytestTapeReportPage() {
                       <p className={styles.muted} style={{ margin: '4px 0 0' }}>
                         Semaine {report.week_key} · Barème {score.config_version} · Mesure{' '}
                         {score.metric_used}
-                        {score.is_auto_renewed ? ' · Top 5 reconduit auto (hors percentiles)' : ''}
+                        {score.is_auto_renewed ? ' · Programmation reconduite auto (hors percentiles)' : ''}
                       </p>
                     </div>
                     {score.percentile_rank != null && (
@@ -198,7 +198,7 @@ export function PlaytestTapeReportPage() {
                       </div>
                     </div>
                     <div className={styles.kpiBox}>
-                      <div className={styles.kpiLabel}>Score du Top 5</div>
+                      <div className={styles.kpiLabel}>Score de ta programmation</div>
                       <div className={`${styles.kpiValue} ${styles.kpiValueGold}`}>
                         {fmtInt(score.final_score)} pts
                       </div>
@@ -337,7 +337,7 @@ export function PlaytestTapeReportPage() {
                     Combos allumés ({score.combos.length})
                   </h2>
                   {score.combos.length === 0 ? (
-                    <p className={styles.muted}>Aucun combo déclenché sur ce Top 5.</p>
+                    <p className={styles.muted}>Aucun combo déclenché sur cette programmation.</p>
                   ) : (
                     <table className={styles.table}>
                       <thead>
@@ -372,9 +372,9 @@ export function PlaytestTapeReportPage() {
               </>
             ) : (
               <section className={styles.card}>
-                <h2 className={styles.sectionTitle}>Tu n’avais pas verrouillé de Top 5 pour {report.week_key}</h2>
+                <h2 className={styles.sectionTitle}>Tu n’avais pas verrouillé de programmation pour {report.week_key}</h2>
                 <p className={styles.muted}>
-                  Compose dès maintenant Mon prochain Top 5 pour participer à la prochaine semaine cinéma.
+                  Prépare dès maintenant ta Prochaine programmation pour participer à la prochaine semaine cinéma.
                 </p>
               </section>
             )}

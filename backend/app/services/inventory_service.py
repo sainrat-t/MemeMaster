@@ -314,7 +314,7 @@ async def recycle_card_atomic(
     if card.locked_in_top5_week is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Cette cassette est verrouillée dans Mon Top 5 en salle jusqu'au Tape Report.",
+            detail="Cette cassette est verrouillée dans ta programmation en cours jusqu'au Tape Report.",
         )
 
     short = await session.get(ShortCatalog, card.video_id)
