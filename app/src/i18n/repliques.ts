@@ -69,6 +69,11 @@ export const REPLIQUES = {
   cineClubAccueil: {
     id: 'cineclub_accueil',
     qui: 'staff',
-    texte: 'Suis ton duel hebdo, ton classement de saison et le Box-Office Hebdo.',
+    texte: 'Suis ta ligue entre amis sur les 6 meilleures semaines de la saison, le Box-Office Hebdo et le Hall of Fame.',
+  },
+  cineClubVide: {
+    id: 'cineclub_vide',
+    qui: 'staff',
+    texte: 'Crée ton Ciné-Club privé (4 à 20 amis) ou rejoins celui de tes proches via un lien d’invitation.',
   },
 } as const;

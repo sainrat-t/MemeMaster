@@ -840,12 +840,30 @@ export function getDemoCineClubState(): CineClubState {
   const inv = getDemoInventory();
   const oppFilms = inv.slice(5, 10);
   return {
+    has_club: true,
+    display_mode: 'cumulative',
+    min_members: 4,
+    max_members: 20,
+    clubs: [
+      {
+        club_id: 'club-projos-11e',
+        club_name: 'Les Projos du 11e',
+        invite_code: 'PROJO11E',
+        members_count: 5,
+      },
+    ],
     club_id: 'club-projos-11e',
     club_name: 'Les Projos du 11e',
+    invite_code: 'PROJO11E',
     season_name: 'Saison d’hiver',
+    season_status: 'active',
     season_week: 3,
     season_total_weeks: 8,
-    members_count: 8,
+    best_weeks_count: 6,
+    members_count: 5,
+    registrations_open: false,
+    fog_lifted: true,
+    current_week_key: '2026-W49',
     duel: {
       week_key: '2026-W49',
       season_week: 3,
@@ -866,18 +884,20 @@ export function getDemoCineClubState(): CineClubState {
       })),
     },
     standings: [
-      { rank: 1, player_id: 'u-lea', handle: 'Léa', is_me: false, points: 6, cumulative_score: 11_820, wins: 2, draws: 0, losses: 1 },
-      { rank: 2, player_id: 'demo-user-1', handle: 'Toi', is_me: true, points: 6, cumulative_score: 11_410, wins: 2, draws: 0, losses: 1 },
-      { rank: 3, player_id: 'u-tom', handle: 'Tom', is_me: false, points: 3, cumulative_score: 9_840, wins: 1, draws: 0, losses: 2 },
-      { rank: 4, player_id: 'u-ines', handle: 'Inès', is_me: false, points: 3, cumulative_score: 9_120, wins: 1, draws: 0, losses: 2 },
-      { rank: 5, player_id: 'u-sam', handle: 'Sam', is_me: false, points: 1, cumulative_score: 8_490, wins: 0, draws: 1, losses: 2 },
+      { rank: 1, player_id: 'u-lea', handle: 'Léa', is_me: false, best_n_score: 11_820, cumulative_score: 11_820, weeks_played: 3, last_week_score: 3_412, points: 6, wins: 2, draws: 0, losses: 1 },
+      { rank: 2, player_id: 'demo-user-1', handle: 'Toi', is_me: true, best_n_score: 11_410, cumulative_score: 11_410, weeks_played: 3, last_week_score: 3_744, points: 6, wins: 2, draws: 0, losses: 1 },
+      { rank: 3, player_id: 'u-tom', handle: 'Tom', is_me: false, best_n_score: 9_840, cumulative_score: 9_840, weeks_played: 3, last_week_score: 3_110, points: 3, wins: 1, draws: 0, losses: 2 },
+      { rank: 4, player_id: 'u-ines', handle: 'Inès', is_me: false, best_n_score: 9_120, cumulative_score: 9_120, weeks_played: 3, last_week_score: 2_980, points: 3, wins: 1, draws: 0, losses: 2 },
+      { rank: 5, player_id: 'u-sam', handle: 'Sam', is_me: false, best_n_score: 8_490, cumulative_score: 8_490, weeks_played: 3, last_week_score: 2_610, points: 1, wins: 0, draws: 1, losses: 2 },
     ],
     box_office: {
       week_key: '2026-W48',
       my_percentile: 15,
+      my_tier_label: 'Top 15 %',
       my_rank: 18,
       active_players_count: 124,
       my_score: 3744,
+      is_auto_renewed: false,
       tiers: [
         { label: 'Top 1 %', threshold_pct: 1, min_score: 6_200 },
         { label: 'Top 5 %', threshold_pct: 5, min_score: 4_850 },

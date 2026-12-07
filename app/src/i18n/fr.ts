@@ -105,6 +105,18 @@ export const FR = {
     saProgrammation: 'Sa programmation',
     cacheJusqua: 'Visible mardi 17h01',
   },
+  cineClub: {
+    creer: 'Créer un Ciné-Club',
+    rejoindre: 'Rejoindre avec un code',
+    copierLien: "Copier le lien d'invitation",
+    lienCopie: "Lien d'invitation copié !",
+    inscriptionsOuvertes: 'Inscriptions ouvertes',
+    saisonEnCours: 'Saison en cours',
+    saisonTerminee: 'Saison terminée',
+    cumulTitre: 'CLASSEMENT · 6 MEILLEURES SEMAINES SUR 8',
+    voirProgrammation: 'Voir sa programmation',
+    champion: 'Champion du Ciné-Club',
+  },
   collection: {
     monteeRarete: 'Montée de rareté',
     derniereSeance: 'DERNIÈRE SÉANCE',

@@ -1,5 +1,5 @@
 // Lieu village (B3) : Les 5 portes
-import React, { useState } from 'react';
+import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCineClub } from '../hooks/useCineClub';
@@ -12,7 +12,6 @@ import { sound } from '../poc/sound.js';
 import {
   Carte,
   Etiquette,
-  Feuille,
   LieuScreen,
   LigneCarte,
   PlaceSalle,
@@ -69,11 +68,9 @@ export function ProgrammationEnCoursPage() {
   const semaine = useSemaine();
   const prog = useProgrammation();
   const club = useCineClub();
-  const [adversaireOuvert, setAdversaireOuvert] = useState(false);
 
   const enCours = prog.programmationEnCours;
-  const duel = club.duel;
-  const brouillardLeve = Boolean(enCours?.fog_lifted ?? duel?.fog_lifted);
+  const brouillardLeve = Boolean(enCours?.fog_lifted ?? club.fogLifted);
 
   return (
     <LieuScreen
@@ -106,22 +103,21 @@ export function ProgrammationEnCoursPage() {
             />
           </Carte>
 
-          {duel && (
+          {club.hasClub && club.data?.club_name && (
             <button
               type="button"
               className={`${s.ligneAction} ${s.ligneActionBouton}`}
-              disabled={!brouillardLeve}
               onClick={() => {
                 sound.click(1.0);
-                setAdversaireOuvert(true);
+                navigate('/cinema');
               }}
             >
-              <span>
-                {FR.duel.tonAdversaire} : @{duel.opponent_handle}
-              </span>
+              <span>Ciné-Club · {club.data.club_name}</span>
               <span className={s.ligneActionDroite}>
-                <span>{brouillardLeve ? FR.duel.saProgrammation : FR.duel.cacheJusqua}</span>
-                {brouillardLeve ? <ChevronRight size={16} aria-hidden="true" /> : null}
+                <span>
+                  {brouillardLeve ? 'Voir les programmations' : FR.duel.cacheJusqua}
+                </span>
+                <ChevronRight size={16} aria-hidden="true" />
               </span>
             </button>
           )}
@@ -130,29 +126,6 @@ export function ProgrammationEnCoursPage() {
             qui={REPLIQUES.programmationVerrouillee.qui}
             texte={REPLIQUES.programmationVerrouillee.texte}
           />
-
-          <Feuille
-            ouverte={adversaireOuvert}
-            titre={duel ? `${FR.duel.saProgrammation} · @${duel.opponent_handle}` : FR.duel.saProgrammation}
-            onFermer={() => setAdversaireOuvert(false)}
-          >
-            <div className={s.grille5}>
-              {(duel?.opponent_rooms || []).map((room) => (
-                <PlaceSalle
-                  key={room.room_number}
-                  salle={room.room_number}
-                  etat="verrouillee"
-                  film={{
-                    title: room.title,
-                    posterPath: room.poster_path,
-                    rarity: room.rarity,
-                    caseDisplayName: room.case_display_name,
-                  }}
-                />
-              ))}
-            </div>
-            <Replique qui="staff" texte={FR.aucunChiffreAvantReport} />
-          </Feuille>
         </>
       }
     />
