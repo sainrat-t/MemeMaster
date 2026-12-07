@@ -1,4 +1,4 @@
-import { ApiError, apiRequest, clearStoredTokens, setStoredTokens } from './client';
+import { ApiError, apiRequest, clearStoredTokens, getStoredTokens, setStoredTokens } from './client';
 import {
   createDemoBoosterStatus,
   createDemoUser,
@@ -859,24 +859,32 @@ export const api = {
   async getShowcase(username: string): Promise<ShowcaseData> {
     const raw = await apiRequest<{
       username: string;
+      profile_title?: string | null;
       collection_score: number;
       unique_cards_owned: number;
       total_cards_owned: number;
       max_slots?: number;
+      badges?: string[];
       cards: UserCard[];
       wishlist?: ShortMeta[];
+      current_lineup?: ShowcaseData['current_lineup'];
+      best_scores?: ShowcaseData['best_scores'];
       equipped_avatar_cosmetic?: string | null;
       story_export_url: string;
       og_export_url: string;
     }>(`/api/showcase/${encodeURIComponent(username)}`);
     return {
       username: raw.username,
+      profile_title: raw.profile_title ?? null,
       collection_score: raw.collection_score,
       unique_shorts: raw.unique_cards_owned,
       total_cards: raw.total_cards_owned,
       max_slots: raw.max_slots ?? 6,
+      badges: raw.badges || [],
       slots: raw.cards || [],
       wishlist: raw.wishlist || [],
+      current_lineup: raw.current_lineup ?? null,
+      best_scores: raw.best_scores || [],
       equipped_avatar_cosmetic: raw.equipped_avatar_cosmetic,
       export_story_url: raw.story_export_url,
       export_og_url: raw.og_export_url,
@@ -886,12 +894,16 @@ export const api = {
   async updateShowcase(cardIds: string[]): Promise<ShowcaseData> {
     const raw = await apiRequest<{
       username: string;
+      profile_title?: string | null;
       collection_score: number;
       unique_cards_owned: number;
       total_cards_owned: number;
       max_slots?: number;
+      badges?: string[];
       cards: UserCard[];
       wishlist?: ShortMeta[];
+      current_lineup?: ShowcaseData['current_lineup'];
+      best_scores?: ShowcaseData['best_scores'];
       story_export_url: string;
       og_export_url: string;
     }>('/api/showcase', {
@@ -900,12 +912,16 @@ export const api = {
     });
     return {
       username: raw.username,
+      profile_title: raw.profile_title ?? null,
       collection_score: raw.collection_score,
       unique_shorts: raw.unique_cards_owned,
       total_cards: raw.total_cards_owned,
       max_slots: raw.max_slots ?? 6,
+      badges: raw.badges || [],
       slots: raw.cards || [],
       wishlist: raw.wishlist || [],
+      current_lineup: raw.current_lineup ?? null,
+      best_scores: raw.best_scores || [],
       export_story_url: raw.story_export_url,
       export_og_url: raw.og_export_url,
     };
@@ -923,6 +939,9 @@ export const api = {
     rewarded_referrals: number;
     monthly_rewarded_count: number;
     monthly_limit: number;
+    referrer_boosters: number;
+    referee_boosters: number;
+    first_trade_bonus_shards: number;
   }> {
     const raw = await apiRequest<{
       referral_code: string;
@@ -931,6 +950,9 @@ export const api = {
       total_referrals: number;
       rewarded_referrals_this_month: number;
       monthly_limit: number;
+      referrer_boosters?: number;
+      referee_boosters?: number;
+      first_trade_bonus_shards?: number;
     }>('/api/referrals/me');
     return {
       referral_code: raw.referral_code,
@@ -940,6 +962,9 @@ export const api = {
       rewarded_referrals: raw.rewarded_referrals_this_month,
       monthly_rewarded_count: raw.rewarded_referrals_this_month,
       monthly_limit: raw.monthly_limit,
+      referrer_boosters: raw.referrer_boosters ?? 2,
+      referee_boosters: raw.referee_boosters ?? 1,
+      first_trade_bonus_shards: raw.first_trade_bonus_shards ?? 100,
     };
   },
 
@@ -1020,6 +1045,24 @@ export const api = {
       }
       throw err;
     }
+  },
+
+  async fetchTapeReportSharePng(
+    weekKey: string | null | undefined,
+    format: 'story' | 'og' = 'story',
+  ): Promise<Blob> {
+    const path = weekKey
+      ? `/api/tape-report/weeks/${encodeURIComponent(weekKey)}/share.png?format=${format}`
+      : `/api/tape-report/weeks/latest/share.png?format=${format}`;
+    const { access } = getStoredTokens();
+    const res = await fetch(path, {
+      credentials: 'include',
+      headers: access ? { Authorization: `Bearer ${access}` } : undefined,
+    });
+    if (!res.ok) {
+      throw new ApiError(res.status, 'Impossible de générer l’image du Tape Report.');
+    }
+    return res.blob();
   },
 
   // ---------------- Ciné-Club, Box-Office Hebdo & Hall of Fame hebdo ----------------

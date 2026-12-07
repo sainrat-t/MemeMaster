@@ -1,234 +1,96 @@
-/* Public player profile /@handle (hf-joueur). Tokens come from src/styles/tokens.css. */
+/* ==========================================================================
+   Vitrine publique /@pseudo — 100 % jetons de tokens.css (0 hex)
+   ========================================================================== */
 
-.screen {
-  min-height: 100%;
+.vitrineGrille {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.carteVitrine {
+  border-radius: var(--radius-m);
+  border: 1.5px solid var(--line);
+  background: var(--surface-2);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 10px 16px 0 16px;
-}
-.notFound {
-  font-size: 20px;
-  text-align: center;
-}
 
-/* ---------- Identity ---------- */
-.identity {
+.afficheWrap {
   position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  background: var(--surface-deep);
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 12px 12px 10px;
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--line);
+  justify-content: center;
   overflow: hidden;
 }
-.stripe {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
+
+.afficheImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.afficheFallback {
+  padding: 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.bandeauRarete {
   height: 5px;
-  background: var(--stripe);
+  width: 100%;
 }
-.caddyBox {
-  flex: none;
-  width: 66px;
-  height: 66px;
-  border-radius: 10px;
-  background: var(--navy-deep);
-  box-shadow: inset 0 0 0 1px var(--navy-line);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.idText {
-  flex: 1;
-  min-width: 0;
+
+.carteCorps {
+  padding: 6px 7px 7px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
-.handle {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 15px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
+
+.carteTitre {
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-/* ---------- Stats ---------- */
-.stats {
+.listeScores {
+  list-style: none;
   margin: 0;
   padding: 0;
-  list-style: none;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-.stat {
-  height: 52px;
-  padding: 0 10px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-}
-.statValue {
-  font-size: 28px;
-  line-height: 0.9;
-  color: var(--lcd-green);
-}
-.statKey {
-  font-family: var(--font-display);
-  font-size: 7.5px;
-  letter-spacing: 0.14em;
-  color: var(--lcd-dim);
-}
-
-/* ---------- Sections ---------- */
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.baseline { align-items: baseline; }
-.shelf {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr));
   gap: 6px;
 }
 
-/* ---------- Looking for ---------- */
-.matchCount {
-  font-family: var(--font-lcd);
-  font-size: 17px;
-  line-height: 1;
-  color: var(--yellow);
-  text-align: right;
-}
-.wishList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.actionsDock {
   display: flex;
-  flex-direction: column;
   gap: 8px;
-}
-.wish {
-  min-height: 52px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--line);
-  display: flex;
   align-items: center;
-  gap: 12px;
 }
-.wishMatch {
-  box-shadow: inset 0 0 0 2px var(--yellow);
-  animation: jr-match 2.4s ease-in-out infinite;
-}
-@keyframes jr-match {
-  0%, 100% { box-shadow: inset 0 0 0 2px var(--yellow); }
-  50% { box-shadow: inset 0 0 0 2px var(--yellow), 0 0 14px rgba(255, 212, 59, 0.4); }
-}
-.wishShell {
-  flex: none;
-  width: 26px;
-  height: 36px;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
-}
-.wishText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.wishTitle {
-  font-family: var(--font-marker);
-  font-size: 15px;
-  line-height: 1.15;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.wishMeta {
-  font-family: var(--font-display);
-  font-size: 7.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-.tag {
-  flex: none;
-  padding: 1px 7px;
-  border-radius: 3px;
-  font-family: var(--font-lcd);
-  font-size: 17px;
-  white-space: nowrap;
-}
-.tagMatch { background: #3a3110; color: var(--yellow); }
-.tagOne { background: var(--lcd-bg); color: var(--lcd-green); }
-.tagNone { background: #2a2d34; color: var(--dim); }
 
-/* ---------- Actions ---------- */
-.dock {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 20px 16px 14px 16px;
-  background: linear-gradient(180deg, rgba(20, 21, 24, 0) 0%, var(--bg) 40%);
+.actionsPrincipal {
+  flex: 1;
 }
-.dockRow {
-  display: flex;
-  gap: 10px;
-}
-.shareBtn {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: #2a2d34;
-  box-shadow: inset 0 0 0 1px #3f434c, 0 4px 0 var(--panel-deep);
-  color: var(--text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.shareBtn:active { transform: translateY(3px); box-shadow: inset 0 0 0 1px #3f434c, 0 1px 0 var(--panel-deep); }
-.shareBtn:focus-visible {
-  outline: 2px solid var(--yellow);
-  outline-offset: 3px;
-}
-.consequence {
+
+.noteBas {
   margin: 0;
-  text-align: center;
   font-size: 12px;
-  line-height: 1.4;
-  color: var(--dim);
+  color: var(--ink-dim);
+  text-align: center;
 }

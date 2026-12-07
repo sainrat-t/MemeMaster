@@ -439,14 +439,47 @@ export interface SubmissionItem {
   title_preview?: string | null;
 }
 
+export interface ShowcaseLineupRoom {
+  room_number: number;
+  title: string;
+  poster_path?: string | null;
+  rarity: string;
+  genres: string[];
+  case_display_name: string;
+  case_tier: number;
+  stickers_count: number;
+  bonus_stickers: string[];
+}
+
+export interface ShowcaseCurrentLineup {
+  week_key: string;
+  fog_lifted: boolean;
+  fog_lifted_at?: string | null;
+  is_auto_renewed?: boolean;
+  rooms: ShowcaseLineupRoom[];
+}
+
+export interface ShowcasePublishedScore {
+  week_key: string;
+  final_score: number;
+  total_chips: number;
+  total_multi: number;
+  percentile_rank?: number | null;
+  combos_count: number;
+}
+
 export interface ShowcaseData {
   username: string;
+  profile_title?: string | null;
   collection_score: number;
   unique_shorts: number;
   total_cards: number;
   max_slots?: number;
+  badges?: string[];
   slots: UserCard[];
   wishlist?: ShortMeta[];
+  current_lineup?: ShowcaseCurrentLineup | null;
+  best_scores?: ShowcasePublishedScore[];
   equipped_avatar_cosmetic?: string | null;
   export_story_url: string;
   export_og_url: string;

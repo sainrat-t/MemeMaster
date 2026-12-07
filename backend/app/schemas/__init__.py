@@ -515,6 +515,9 @@ class ReferralStatusOut(BaseModel):
     total_referrals: int
     rewarded_referrals_this_month: int
     monthly_limit: int
+    referrer_boosters: int = 2
+    referee_boosters: int = 1
+    first_trade_bonus_shards: int = 100
 
 
 # --- Showcase ---
@@ -522,8 +525,38 @@ class UpdateShowcaseRequest(BaseModel):
     card_ids: list[uuid.UUID] = Field(min_length=1, max_length=8)
 
 
+class ShowcaseLineupRoomOut(BaseModel):
+    room_number: int
+    title: str
+    poster_path: str | None = None
+    rarity: str = "common"
+    genres: list[str] = []
+    case_display_name: str = "Standard"
+    case_tier: int = 0
+    stickers_count: int = 0
+    bonus_stickers: list[str] = []
+
+
+class ShowcaseCurrentLineupOut(BaseModel):
+    week_key: str
+    fog_lifted: bool
+    fog_lifted_at: str | None = None
+    is_auto_renewed: bool = False
+    rooms: list[ShowcaseLineupRoomOut] = []
+
+
+class ShowcasePublishedScoreOut(BaseModel):
+    week_key: str
+    final_score: int
+    total_chips: int
+    total_multi: float
+    percentile_rank: int | None = None
+    combos_count: int = 0
+
+
 class ShowcaseOut(BaseModel):
     username: str
+    profile_title: str | None = None
     collection_score: int
     unique_cards_owned: int
     total_cards_owned: int
@@ -531,6 +564,8 @@ class ShowcaseOut(BaseModel):
     badges: list[str]
     cards: list[UserCardOut]
     wishlist: list[ShortMetaOut] = []
+    current_lineup: ShowcaseCurrentLineupOut | None = None
+    best_scores: list[ShowcasePublishedScoreOut] = []
     equipped_avatar_cosmetic: str | None = None
     story_export_url: str
     og_export_url: str
