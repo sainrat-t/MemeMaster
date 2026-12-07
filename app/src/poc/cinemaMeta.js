@@ -436,7 +436,7 @@ export function getCaseRevealRuleText(holoOrTier) {
   const tier = getCaseTier(holoOrTier);
   const info = CASE_TIERS[tier] || CASE_TIERS[0];
   if (tier <= 0) return null;
-  return `${info.multiText} sur tout ton Top 5`;
+  return `${info.multiText} sur tes 5 films`;
 }
 
 /** Sticker family grammar & SVG icons (verbatim from build-stickers-jeu.mjs). */

@@ -267,7 +267,7 @@ export function PlaytestTapeReportPage() {
                                   <div>
                                     <div>{fmtInt(sl.metric_value)}</div>
                                     <div className={styles.muted} style={{ fontSize: 11 }}>
-                                      {sl.rank ? `Rang #${sl.rank}` : 'Hors Top 20'}
+                                      {sl.rank ? `Rang #${sl.rank}` : 'Hors Top 20 du box-office'}
                                       {sl.salles != null ? ` · ${sl.salles} salles` : ''}
                                     </div>
                                   </div>

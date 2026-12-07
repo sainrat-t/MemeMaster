@@ -889,7 +889,7 @@ def _evaluate_single_sticker(
         return _mk(
             True,
             multi_add=val,
-            reason=f"Acquis : +{val:g} multi + plancher Top 20 (+{immunite_floor} jetons)",
+            reason=f"Acquis : +{val:g} multi + plancher Top 20 du box-office (+{immunite_floor} jetons)",
         )
 
     if code == "copie_zero":
@@ -1026,7 +1026,7 @@ def _evaluate_single_sticker(
         return _mk(
             ok,
             multi_add=val if ok else 0.0,
-            reason=f"Score Critique {eff_critic}/100 (< {mx}) · Rang #{eff_rank} (Top {top_n})",
+            reason=f"Score Critique {eff_critic}/100 (< {mx}) · Rang #{eff_rank} (Top {top_n} du box-office)",
         )
 
     if code == "outsider":
@@ -1038,7 +1038,7 @@ def _evaluate_single_sticker(
         return _mk(
             ok,
             multi_add=val if ok else 0.0,
-            reason=f"Tirée {pull_rar} · Rang {f'#{eff_rank}' if eff_rank else 'hors Top 20'}",
+            reason=f"Tirée {pull_rar} · Rang {f'#{eff_rank}' if eff_rank else 'hors Top 20 du box-office'}",
         )
 
     return _mk(False, reason=f"Sticker inconnu ({code})")
@@ -1151,7 +1151,7 @@ def _score_with_llama_assignment(
                             name=STICKER_NAMES.get("llama", "Lama copieur"),
                             family="joker",
                             triggered=False,
-                            reason="Aucun sticker éligible sur les 4 autres films",
+                            reason="Aucun sticker éligible sur tes 4 autres films",
                         )
                     )
                 continue
