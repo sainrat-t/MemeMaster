@@ -3038,6 +3038,7 @@ export class StudioScene {
     tape,
     erasedDate = '',
     copiesLeft = null,
+    archiveMode = false,
     fastMode = false,
     reducedMotion = false,
     onStageChange = null,
@@ -3047,9 +3048,12 @@ export class StudioScene {
     onStampSlap = null,
   } = {}) {
     const shortMode = Boolean(fastMode || reducedMotion || this.reducedMotion);
-    const resolvedDate = formatErasedDateLabel(erasedDate || tape?.erasedDate, tape?.erasedAt) || 'ERASED';
-    const finalBanner =
-      copiesLeft !== null && copiesLeft !== undefined ? `ERASED · ${copiesLeft} COPIES LEFT` : 'ERASED';
+    const resolvedDate = formatErasedDateLabel(erasedDate || tape?.erasedDate, tape?.erasedAt) || (archiveMode ? 'DERNIÈRE SÉANCE' : 'ERASED');
+    const finalBanner = archiveMode
+      ? `DERNIÈRE SÉANCE · ${resolvedDate}`
+      : copiesLeft !== null && copiesLeft !== undefined
+        ? `ERASED · ${copiesLeft} COPIES LEFT`
+        : 'ERASED';
     const rarityMeta = RARITIES[tape?.rarity] || RARITIES.rare;
 
     // Start from pre-erased appearance (brown tape, label text if present, no ERASED stamp yet)
@@ -3084,15 +3088,16 @@ export class StudioScene {
     return new Promise((resolve) => {
       this._tapeReportAnim = {
         type: 'erased',
+        archiveMode: Boolean(archiveMode),
         elapsed: 0,
         shortMode,
         erasedDate: resolvedDate,
         copiesLeft,
         finalBanner,
         rarityMeta,
-        tSignalEnd: shortMode ? 0.0 : 1.95,
-        tEraseEnd: shortMode ? 0.36 : 3.75,
-        tEnd: shortMode ? 0.58 : 4.75,
+        tSignalEnd: shortMode ? 0.0 : archiveMode ? 1.15 : 1.95,
+        tEraseEnd: shortMode ? 0.36 : archiveMode ? 2.45 : 3.75,
+        tEnd: shortMode ? 0.58 : archiveMode ? 3.55 : 4.75,
         flags: {
           signalStarted: false,
           flipToBackStarted: false,
@@ -3404,18 +3409,21 @@ export class StudioScene {
         flags.eraseStarted = true;
         this.cassette.setSpinSpeed(0);
         this.cassette.prepareMechanicalStampSlap('erased', { erasedDate: anim.erasedDate });
-        callbacks.onStageChange?.({ stage: 'erasing', banner: 'ERASING…' });
+        callbacks.onStageChange?.({
+          stage: 'erasing',
+          banner: anim.archiveMode ? 'ARCHIVAGE · SAVE' : 'ERASING…',
+        });
       }
       if (t < anim.tEraseEnd) {
         const u = THREE.MathUtils.clamp(t / Math.max(0.01, anim.tEraseEnd), 0, 1);
         this.cassette.setTapeDemagnetized(u);
-        this.cassette.setLabelEraseCover(u);
+        if (!anim.archiveMode) this.cassette.setLabelEraseCover(u);
         return;
       }
       if (!flags.stampSlapped) {
         flags.stampSlapped = true;
         this.cassette.setTapeDemagnetized(1);
-        this.cassette.setLabelEraseCover(1);
+        if (!anim.archiveMode) this.cassette.setLabelEraseCover(1);
         callbacks.onStampSlap?.('erased');
       }
       const uStamp = THREE.MathUtils.clamp((t - anim.tEraseEnd) / Math.max(0.01, anim.tEnd - anim.tEraseEnd), 0, 1);
@@ -3445,7 +3453,10 @@ export class StudioScene {
       if (!flags.signalStarted) {
         flags.signalStarted = true;
         this.cassette.setSpinSpeed(1.0);
-        callbacks.onStageChange?.({ stage: 'signal_lost', banner: 'SIGNAL LOST' });
+        callbacks.onStageChange?.({
+          stage: 'signal_lost',
+          banner: anim.archiveMode ? 'FIN D’EXPLOITATION' : 'SIGNAL LOST',
+        });
       }
 
       // Brief front-facing establishing beat (0.00 -> 0.24s), then eject & flip 180° to show the back screen
@@ -3481,7 +3492,9 @@ export class StudioScene {
         flags.eraseStarted = true;
         this.cassette.setFlipTarget(Math.PI);
         this.cassette.setSpinSpeed(0);
-        this.cassette.enableEraserProp();
+        if (!anim.archiveMode) {
+          this.cassette.enableEraserProp();
+        }
         this.targetStageOffsetY = 0.18;
         this.targetZoom = 1.08;
         this.targetRotX = 0.04;
@@ -3491,26 +3504,31 @@ export class StudioScene {
         // Tiny brake shudder on screech stop
         this.rotY += 0.055;
         callbacks.onScreechStop?.();
-        callbacks.onStageChange?.({ stage: 'erasing', banner: 'ERASING…' });
+        callbacks.onStageChange?.({
+          stage: 'erasing',
+          banner: anim.archiveMode ? 'VERROU SAVE · ARCHIVED' : 'ERASING…',
+        });
       }
 
       const dur = anim.tEraseEnd - anim.tSignalEnd;
       const u = THREE.MathUtils.clamp((t - anim.tSignalEnd) / dur, 0, 1);
-      if (!flags.eraserSoundFired && u >= 0.18) {
+      if (!anim.archiveMode && !flags.eraserSoundFired && u >= 0.18) {
         flags.eraserSoundFired = true;
         callbacks.onEraserRub?.();
       }
       const cover = THREE.MathUtils.clamp((u - 0.16) / 0.62, 0, 1);
       this.cassette.setTapeDemagnetized(THREE.MathUtils.clamp((u - 0.08) / 0.52, 0, 1));
-      this.cassette.setLabelEraseCover(cover);
-      this.cassette.setEraserState({ cover, time: t, visible: u >= 0.14 && u < 0.8 });
+      if (!anim.archiveMode) {
+        this.cassette.setLabelEraseCover(cover);
+        this.cassette.setEraserState({ cover, time: t, visible: u >= 0.14 && u < 0.8 });
+      }
 
-      // Smoothly re-seat the erased bare cassette back into the closing jewel case before the stamp hits
+      // Smoothly re-seat the bare cassette back into the closing jewel case before the stamp hits
       if (u >= 0.8 && !flags.reseatStarted) {
         flags.reseatStarted = true;
         this.cassette.clearEraserProp();
         this.cassette.setTapeDemagnetized(1);
-        this.cassette.setLabelEraseCover(1);
+        if (!anim.archiveMode) this.cassette.setLabelEraseCover(1);
         this.cassette.setExtractTarget(0);
         this.cassette.setCaseRetreatTarget(0);
         this.cassette.setLidTarget(0);
@@ -3527,7 +3545,7 @@ export class StudioScene {
       flags.stampInit = true;
       this.cassette.clearEraserProp();
       this.cassette.setTapeDemagnetized(1);
-      this.cassette.setLabelEraseCover(1);
+      if (!anim.archiveMode) this.cassette.setLabelEraseCover(1);
       this.cassette.setFlipTarget(0);
       this.cassette.setExtractImmediate(0);
       this.cassette.setCaseRetreatImmediate(0);
@@ -3537,7 +3555,10 @@ export class StudioScene {
       this.targetRotY = -0.16;
       this.targetZoom = 1.04;
       this.targetStageOffsetY = 0.24;
-      callbacks.onStageChange?.({ stage: 'stamp', banner: '+ STAMP · ERASED' });
+      callbacks.onStageChange?.({
+        stage: 'stamp',
+        banner: anim.archiveMode ? '+ STICKER · DERNIÈRE SÉANCE' : '+ STAMP · ERASED',
+      });
     }
 
     const stampDur = Math.max(0.01, anim.tEnd - anim.tEraseEnd);
@@ -3620,18 +3641,26 @@ export class StudioScene {
     if (this.cassette) {
       this.cassette.clearEraserProp();
       this.cassette.clearMechanicalStampSlap();
-      this.cassette.tape = {
-        ...this.cassette.tape,
-        lost: true,
-        title: '',
-        shortTitle: '',
-        creator: '',
-        duration: '',
-        erasedDate: anim.erasedDate,
-        copiesLeft: anim.copiesLeft,
-      };
+      this.cassette.tape = anim.archiveMode
+        ? {
+            ...this.cassette.tape,
+            lost: true,
+            filmStatus: 'ARCHIVED',
+            erasedDate: anim.erasedDate,
+            lastShowingDate: anim.erasedDate,
+          }
+        : {
+            ...this.cassette.tape,
+            lost: true,
+            title: '',
+            shortTitle: '',
+            creator: '',
+            duration: '',
+            erasedDate: anim.erasedDate,
+            copiesLeft: anim.copiesLeft,
+          };
       this.cassette.setTapeDemagnetized(1);
-      this.cassette.setLabelEraseCover(1);
+      if (!anim.archiveMode) this.cassette.setLabelEraseCover(1);
       this.cassette.setSpinSpeed(0);
       this.cassette.refreshCaseStickerOverlay({ skipUpgraded: false, skipErased: false });
     }

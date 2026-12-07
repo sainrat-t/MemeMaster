@@ -216,6 +216,7 @@ export class StudioScene {
     tape: unknown;
     erasedDate?: string;
     copiesLeft?: number | null;
+    archiveMode?: boolean;
     fastMode?: boolean;
     reducedMotion?: boolean;
     onStageChange?:
