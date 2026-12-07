@@ -344,6 +344,7 @@
 .bandeauSceneVideotheque {
   padding: 10px 14px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -351,8 +352,10 @@
 
 .actionsBandeau {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
 }
 
 .rayonEntete {
