@@ -114,10 +114,15 @@ export function useProgrammation() {
   );
 
   const assignerSalle = useCallback(
-    async (salle: RoomNumber, cardId: string | null) => {
+    async (salle: RoomNumber, cardId: string | null, libererSalle?: RoomNumber) => {
       const nextSlots = sallesProchaines.map((r) => ({
         room_number: r.salle,
-        user_card_id: r.salle === salle ? cardId : r.cardId,
+        user_card_id:
+          r.salle === salle
+            ? cardId
+            : libererSalle && r.salle === libererSalle
+              ? null
+              : r.cardId,
       }));
       return enregistrerSalles(nextSlots);
     },

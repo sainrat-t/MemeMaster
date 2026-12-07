@@ -346,7 +346,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+}
+
+.actionsBandeau {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .rayonEntete {
@@ -361,4 +367,176 @@
   padding: 16px 8px;
   color: var(--ink-dim);
   font-size: 13px;
+}
+
+/* ---------- Liste détaillée /programme/choisir/:salle (boîtier + stickers visibles) ---------- */
+.listeChoix {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.carteChoix {
+  width: 100%;
+  padding: 8px;
+  border-radius: var(--radius-m);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 90ms ease, border-color 120ms ease;
+}
+
+.carteChoix:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.carteChoixActuel {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+.carteChoixDesactivee {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.carteChoixPosterWrap {
+  position: relative;
+  width: 62px;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-s);
+  background: var(--surface-deep);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.carteChoixPoster {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.carteChoixCorps {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.carteChoixEntete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.carteChoixTitre {
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.carteChoixImpact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--line);
+}
+
+.stickerLigne {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+
+.stickerRegle {
+  color: var(--ink-dim);
+  font-size: 11px;
+}
+
+/* ---------- Feuille Programmer dans une salle 1..5 ---------- */
+.listeSallesSheet {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.salleChoixLigne {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  border-radius: var(--radius-m);
+  border: 1.5px solid var(--line);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.salleChoixActuel {
+  border-color: var(--accent);
+}
+
+.salleChoixBtn {
+  flex: 1;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.salleChoixBtn:disabled {
+  cursor: default;
+}
+
+.salleChoixNum {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.salleChoixTexte {
+  font-size: 12.5px;
+  color: var(--ink-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.salleChoixRetirer {
+  min-width: 44px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--danger);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }

@@ -1,6 +1,6 @@
 // Lieu village (B3) : La vitrine
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, Search, X } from 'lucide-react';
+import { ArrowLeftRight, Clapperboard, Search, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { UserCard } from '../api/types';
 import {
@@ -8,19 +8,25 @@ import {
   CaddySpineRow,
   type HoveredSpineTarget,
 } from '../components/CaddyShelf3D';
+import { ProgrammerSalleSheet } from '../components/ProgrammerSalleSheet';
 import { useApp } from '../context/AppContext';
+import { useProgrammation } from '../hooks/useProgrammation';
 import { useVideotheque, type TriVideotheque } from '../hooks/useVideotheque';
 import { CATEGORIES, FR } from '../i18n/fr';
 import { REPLIQUES } from '../i18n/repliques';
+import { resolveFilmGenres } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
-import { Bouton, Carte, Etiquette, LieuScreen, Replique } from '../ui';
+import { Bouton, Carte, Etiquette, LieuScreen, Replique, Segment } from '../ui';
 import s from './V0Screens.module.css';
 
 const MAX_SPINES_PER_RAYON = 36;
 
+type ClassementRayons = 'statut' | 'genre';
+
 interface RayonSection {
   code: string;
   titre: string;
+  genreCode?: string;
   cassettes: UserCard[];
 }
 
@@ -28,12 +34,18 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
   const navigate = useNavigate();
   const { prefs } = useApp();
   const vid = useVideotheque();
+  const prog = useProgrammation();
 
+  const [classement, setClassement] = useState<ClassementRayons>('statut');
   const [tri, setTri] = useState<TriVideotheque>('rarete');
   const [genre, setGenre] = useState('tous');
   const [doublonsSeulement, setDoublonsSeulement] = useState(false);
   const [rechercheOuverte, setRechercheOuverte] = useState(false);
   const [recherche, setRecherche] = useState('');
+
+  // Mode rapide pour programmer une cassette directement depuis la Vidéothèque
+  const [modeProgrammer, setModeProgrammer] = useState(false);
+  const [carteAProgrammer, setCarteAProgrammer] = useState<UserCard | null>(null);
 
   const [hoveredTarget, setHoveredTarget] = useState<HoveredSpineTarget | null>(null);
   const [active3DCardId, setActive3DCardId] = useState<string | null>(null);
@@ -73,6 +85,26 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
   );
 
   const rayons = useMemo<RayonSection[]>(() => {
+    if (classement === 'genre') {
+      const byGenre = new Map<string, { nom: string; code: string; cassettes: UserCard[] }>();
+      for (const c of filtrees) {
+        const primary = resolveFilmGenres({ genres: c.short.genres, theme: c.short.theme })[0];
+        const code = primary?.code || 'DRA';
+        const nom = primary?.name || 'Drame';
+        const bucket = byGenre.get(code) || { nom, code, cassettes: [] };
+        bucket.cassettes.push(c);
+        byGenre.set(code, bucket);
+      }
+      return Array.from(byGenre.values())
+        .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+        .map((b) => ({
+          code: `genre-${b.code}`,
+          titre: b.nom.toUpperCase(),
+          genreCode: b.code,
+          cassettes: b.cassettes,
+        }));
+    }
+
     const upcoming: UserCard[] = [];
     const inTheaters: UserCard[] = [];
     const archived: UserCard[] = [];
@@ -95,7 +127,7 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
     ];
     const hasFilter = genre !== 'tous' || doublonsSeulement || Boolean(recherche.trim());
     return hasFilter ? list.filter((r) => r.cassettes.length > 0) : list;
-  }, [filtrees, genre, doublonsSeulement, recherche]);
+  }, [classement, filtrees, genre, doublonsSeulement, recherche]);
 
   const cycleTri = () => {
     sound.click(1.0);
@@ -116,20 +148,51 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
             </div>
           </div>
           {!tutorialMode && (
-            <Bouton
-              variante="secondaire"
-              compact
-              to="/swap"
-              onClick={() => sound.click(1.0)}
-            >
-              <ArrowLeftRight size={14} aria-hidden="true" />
-              {FR.echanges}
-            </Bouton>
+            <div className={s.actionsBandeau}>
+              <Bouton
+                variante={modeProgrammer ? 'principal' : 'secondaire'}
+                compact
+                onClick={() => {
+                  sound.click(1.04);
+                  setModeProgrammer((v) => !v);
+                }}
+              >
+                <Clapperboard size={14} aria-hidden="true" />
+                {modeProgrammer ? 'TERMINÉ' : `${FR.programmer} (${prog.nbSallesRemplies}/5)`}
+              </Bouton>
+              <Bouton
+                variante="secondaire"
+                compact
+                to="/swap"
+                onClick={() => sound.click(1.0)}
+              >
+                <ArrowLeftRight size={14} aria-hidden="true" />
+                {FR.echanges}
+              </Bouton>
+            </div>
           )}
         </div>
       }
       panneau={
         <>
+          {modeProgrammer && (
+            <Replique
+              qui="staff"
+              texte="Touche une cassette sur un rayon pour la placer dans une salle (1 à 5) de ta prochaine programmation."
+            />
+          )}
+
+          {/* Classement neutre des rayons : Par statut ou Par genre */}
+          <Segment
+            ariaLabel="Classement des rayons"
+            valeur={classement}
+            options={[
+              { value: 'statut', label: 'PAR STATUT' },
+              { value: 'genre', label: 'PAR GENRE' },
+            ]}
+            onChange={setClassement}
+          />
+
           {/* Filtres et tris strictement neutres */}
           <div className={s.pucesLigne}>
             <button type="button" className={`${s.filtrePuce} ${s.filtrePuceActif}`} onClick={cycleTri}>
@@ -206,7 +269,13 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
               <Carte
                 key={rayon.code}
                 categorie={rayon.titre}
-                action={<Etiquette ton="neutre">{rayon.cassettes.length}</Etiquette>}
+                action={
+                  rayon.genreCode ? (
+                    <Etiquette genreCode={rayon.genreCode}>{rayon.cassettes.length}</Etiquette>
+                  ) : (
+                    <Etiquette ton="neutre">{rayon.cassettes.length}</Etiquette>
+                  )
+                }
               >
                 {rayon.cassettes.length === 0 ? (
                   <div className={s.centreVide}>Rayon vide</div>
@@ -231,7 +300,11 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
                           sound.click(1.05);
                           setHoveredTarget(null);
                           setActive3DCardId(null);
-                          navigate(`/tape/${card.id}`);
+                          if (modeProgrammer) {
+                            setCarteAProgrammer(card);
+                          } else {
+                            navigate(`/tape/${card.id}`);
+                          }
                         }}
                       />
                     </div>
@@ -246,6 +319,16 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
             target={hoveredTarget}
             reducedMotion={Boolean(prefs.reduced_motion)}
             onSettledHidden={handleSettledHidden}
+          />
+
+          <ProgrammerSalleSheet
+            card={carteAProgrammer}
+            ouverte={Boolean(carteAProgrammer)}
+            salles={prog.sallesProchaines}
+            enregistrement={prog.enregistrement}
+            onAssigner={prog.assignerSalle}
+            onRetirer={prog.retirerSalle}
+            onFermer={() => setCarteAProgrammer(null)}
           />
         </>
       }

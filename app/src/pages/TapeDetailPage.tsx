@@ -1,6 +1,6 @@
 // Lieu village (B3) : Le magnétoscope
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, ChevronRight, LayoutGrid, RefreshCw, Share2, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, Clapperboard, LayoutGrid, RefreshCw, Share2, Trash2, TriangleAlert } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/api';
 import {
@@ -10,6 +10,7 @@ import {
 } from '../api/cardMapper';
 import type { UserCard } from '../api/types';
 import { CamcorderPlayer } from '../components/CamcorderPlayer';
+import { ProgrammerSalleSheet } from '../components/ProgrammerSalleSheet';
 import { StudioStage3D, type StudioStage3DHandle } from '../components/StudioStage3D';
 import {
   finishName,
@@ -29,6 +30,7 @@ import {
   TextLink,
 } from '../components/ui';
 import { useApp } from '../context/AppContext';
+import { useProgrammation } from '../hooks/useProgrammation';
 import { CATEGORIES, FR } from '../i18n/fr';
 import { formatStickerRule, RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
 import {
@@ -122,7 +124,9 @@ export function TapeDetailPage() {
   const { cardId = '' } = useParams();
   const navigate = useNavigate();
   const { user, prefs, refreshAll, showToast } = useApp();
+  const prog = useProgrammation();
   const stageRef = useRef<StudioStage3DHandle>(null);
+  const [programmerOpen, setProgrammerOpen] = useState(false);
 
   const [card, setCard] = useState<CardDetail | null>(null);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'missing'>('loading');
@@ -445,6 +449,8 @@ export function TapeDetailPage() {
   const locked = Boolean(card.locked_by_trade_id || lockedInProgramme);
   const tradedFrom = card.traded_from_username?.replace(/^@/, '');
   const hasTrailer = Boolean(String(card.short.trailer_youtube_key || card.video_id || '').trim());
+  const estAlignable = !isLost && filmStatus !== 'POSTPONED' && filmStatus !== 'SORTIE_REPORTEE';
+  const salleProgrammee = prog.sallesProchaines.find((r) => r.cardId === card.id) ?? null;
 
   return (
     <div className={s.page}>
@@ -621,8 +627,25 @@ export function TapeDetailPage() {
       <CaseStickers card={card} />
 
       <div className={s.actions}>
+        {estAlignable && (
+          <Key
+            variant="alu"
+            size="lg"
+            block
+            disabled={prog.enregistrement || stage === 'transitioning' || playing}
+            onClick={() => {
+              sound.click(1.04);
+              setProgrammerOpen(true);
+            }}
+            icon={<Clapperboard size={16} strokeWidth={2.4} aria-hidden="true" />}
+          >
+            {salleProgrammee
+              ? `PROGRAMMÉE · ${FR.salle(salleProgrammee.salle).toUpperCase()}`
+              : 'PROGRAMMER · PROCHAINE SEMAINE'}
+          </Key>
+        )}
         <Key
-          variant="alu"
+          variant={estAlignable ? 'navy' : 'alu'}
           size="lg"
           block
           onClick={handlePlay}
@@ -668,6 +691,16 @@ export function TapeDetailPage() {
           </Key>
         </div>
       </div>
+
+      <ProgrammerSalleSheet
+        card={card}
+        ouverte={programmerOpen}
+        salles={prog.sallesProchaines}
+        enregistrement={prog.enregistrement}
+        onAssigner={prog.assignerSalle}
+        onRetirer={prog.retirerSalle}
+        onFermer={() => setProgrammerOpen(false)}
+      />
 
       <RecycleSheet
         open={recycleOpen}

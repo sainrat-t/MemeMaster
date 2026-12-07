@@ -2,9 +2,11 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { RoomNumber, UserCard } from '../api/types';
+import { extractCardCaseAndStickers } from '../components/ProgrammerSalleSheet';
 import { useProgrammation } from '../hooks/useProgrammation';
 import {
   resolvePaysFilm,
+  resolveStatutFilm,
   useVideotheque,
   type TriVideotheque,
 } from '../hooks/useVideotheque';
@@ -22,7 +24,8 @@ function parseSalleParam(raw: string | undefined): RoomNumber {
 
 /**
  * Sélection d'une cassette pour une salle fixe 1..5.
- * Filtres et tris strictement neutres (genre, pays, A-Z, rareté) — JAMAIS par score/combo (M§0.3 #1).
+ * Affiche clairement le boîtier (palier + multi) et les stickers bonus de chaque exemplaire.
+ * Filtres et tris strictement neutres (genre, pays, A-Z, rareté, récents) — JAMAIS par score/combo (M§0.3 #1).
  */
 export function ChoisirFilmPage() {
   const { salle: salleParam } = useParams<{ salle: string }>();
@@ -39,6 +42,14 @@ export function ChoisirFilmPage() {
 
   const salleCourante = prog.sallesProchaines.find((r) => r.salle === salle);
   const videoIdActuelDansCetteSalle = salleCourante?.slot?.video_id ?? null;
+
+  const salleParVideo = useMemo(() => {
+    const map = new Map<string, RoomNumber>();
+    for (const r of prog.sallesProchaines) {
+      if (r.slot?.video_id) map.set(r.slot.video_id, r.salle);
+    }
+    return map;
+  }, [prog.sallesProchaines]);
 
   const filmsEligibles = useMemo(
     () =>
@@ -70,7 +81,7 @@ export function ChoisirFilmPage() {
       scene={
         <div className={s.bandeauSceneVideotheque}>
           <span className={s.sceneTitre}>{FR.videotheque}</span>
-          <Etiquette ton="neutre">{filmsEligibles.length} disponibles</Etiquette>
+          <Etiquette ton="neutre">{filmsEligibles.length} exemplaires disponibles</Etiquette>
         </div>
       }
       panneau={
@@ -142,45 +153,92 @@ export function ChoisirFilmPage() {
           ) : filmsEligibles.length === 0 ? (
             <div className={s.centreVide}>Aucun film disponible avec ces filtres.</div>
           ) : (
-            <div className={s.grilleChoix}>
+            <div className={s.listeChoix}>
               {filmsEligibles.map((card) => {
+                const salleOccupee = salleParVideo.get(card.video_id) ?? null;
                 const dejaDansAutreSalle =
-                  prog.videoIdsProgrammes.has(card.video_id) &&
-                  card.video_id !== videoIdActuelDansCetteSalle;
+                  salleOccupee !== null && card.video_id !== videoIdActuelDansCetteSalle;
+                const estExemplaireCourant = salleCourante?.cardId === card.id;
+
                 const poster = resolveTmdbPosterUrl(card.short.poster_path || null);
                 const genres = resolveFilmGenres({ genres: card.short.genres, theme: card.short.theme });
                 const country = resolvePaysFilm(card);
+                const statut = resolveStatutFilm(card);
+                const { tier, caseName, caseMultiLabel, stickers } = extractCardCaseAndStickers(card);
 
                 return (
                   <button
                     key={card.id}
                     type="button"
                     disabled={dejaDansAutreSalle || prog.enregistrement}
-                    className={`${s.tuileFilm}${dejaDansAutreSalle ? ` ${s.tuileFilmDesactivee}` : ''}`}
+                    className={[
+                      s.carteChoix,
+                      estExemplaireCourant ? s.carteChoixActuel : '',
+                      dejaDansAutreSalle ? s.carteChoixDesactivee : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
                     onClick={() => void handleChoisir(card)}
                   >
-                    <div className={s.tuilePosterWrap}>
+                    <div className={s.carteChoixPosterWrap}>
                       {poster ? (
-                        <img src={poster} alt={card.short.clean_title} className={s.tuilePoster} loading="lazy" />
+                        <img
+                          src={poster}
+                          alt={card.short.clean_title}
+                          className={s.carteChoixPoster}
+                          loading="lazy"
+                        />
                       ) : (
                         <span className={s.centreVide}>{card.short.clean_title}</span>
                       )}
-                      <div className={s.tuileBadgeHaut}>
-                        <Etiquette rarete={card.current_rarity}>
-                          {card.current_rarity.slice(0, 1).toUpperCase()}
-                        </Etiquette>
-                        {(card.case_tier ?? 0) > 0 && card.case_impact?.display_name ? (
-                          <Etiquette ton="or">{card.case_impact.display_name}</Etiquette>
-                        ) : null}
-                      </div>
                     </div>
 
-                    <div className={s.tuileCorps}>
-                      <span className={s.tuileTitre}>{card.short.clean_title}</span>
-                      <div className={s.tuileMeta}>
+                    <div className={s.carteChoixCorps}>
+                      <div className={s.carteChoixEntete}>
+                        <span className={s.carteChoixTitre}>{card.short.clean_title}</span>
+                        <Etiquette rarete={card.current_rarity}>{card.current_rarity}</Etiquette>
+                      </div>
+
+                      <div className={s.pucesLigne}>
                         <Etiquette ton="neutre">{country}</Etiquette>
-                        {genres[0] && <Etiquette genreCode={genres[0].code}>{genres[0].code}</Etiquette>}
-                        {dejaDansAutreSalle && <Etiquette ton="accent">Déjà programmé</Etiquette>}
+                        {genres.map((g) => (
+                          <Etiquette key={g.code} genreCode={g.code}>
+                            {g.name}
+                          </Etiquette>
+                        ))}
+                        {statut === 'UPCOMING' ? (
+                          <Etiquette ton="accent">Mer. prochain</Etiquette>
+                        ) : card.short.week_number ? (
+                          <Etiquette ton="neutre">S{card.short.week_number}</Etiquette>
+                        ) : null}
+                        {dejaDansAutreSalle && salleOccupee && (
+                          <Etiquette ton="accent">Déjà en {FR.salle(salleOccupee)}</Etiquette>
+                        )}
+                        {estExemplaireCourant && (
+                          <Etiquette ton="succes">En {FR.salle(salle)}</Etiquette>
+                        )}
+                      </div>
+
+                      {/* Boîtier & stickers bonus immédiatement lisibles */}
+                      <div className={s.carteChoixImpact}>
+                        <div className={s.pucesLigne}>
+                          <Etiquette ton={tier > 0 ? 'or' : 'neutre'}>
+                            Boîtier {caseName} · {caseMultiLabel}
+                          </Etiquette>
+                          {stickers.length === 0 && (
+                            <Etiquette ton="neutre">Aucun sticker</Etiquette>
+                          )}
+                        </div>
+
+                        {stickers.map((st) => (
+                          <div key={st.code} className={s.stickerLigne}>
+                            <span>
+                              <strong>{st.name}</strong>
+                              {st.familyName ? ` (${st.familyName})` : ''}
+                            </span>
+                            <span className={s.stickerRegle}>{st.ruleText}</span>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   </button>
