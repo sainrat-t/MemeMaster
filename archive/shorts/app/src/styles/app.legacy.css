@@ -1,0 +1,682 @@
+/* ==========================================================================
+   MemeMasters Player App — UI Shell & Legacy Global Primitives
+   Shared CSS variables live in ./tokens.css.
+   3D / Opening / Camcorder / Walkout styles live in ./antigravity.css.
+   Claude can progressively migrate rules in this file to CSS Modules.
+   ========================================================================== */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+  background: radial-gradient(120% 55% at 50% 0%, var(--bg-top) 0%, var(--bg) 62%);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* ---------- Mobile-first 100dvh App Shell ---------- */
+.mm-shell {
+  width: 100%;
+  max-width: 430px;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(115% 58% at 50% 0%, #26282e 0%, #141518 62%);
+}
+
+@media (min-width: 460px) {
+  .mm-shell {
+    box-shadow: 0 0 0 1px #26282e, 0 24px 64px rgba(0, 0, 0, 0.7);
+  }
+}
+
+.mm-topbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) 10px 8px 14px;
+  border-bottom: 1px solid rgba(51, 54, 61, 0.7);
+  background: rgba(20, 21, 24, 0.92);
+  z-index: 20;
+}
+
+.mm-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mm-brand-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+
+.mm-rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-lcd);
+  font-size: 18px;
+  line-height: 1;
+  color: var(--rec);
+}
+
+.mm-rec-btn {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.mm-rec-btn.paused {
+  color: var(--amber);
+}
+
+.mm-rec-btn.paused .mm-rec-dot {
+  background: var(--amber);
+  box-shadow: 0 0 8px var(--amber);
+}
+
+.mm-rec-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rec);
+  box-shadow: 0 0 8px var(--rec);
+}
+
+.mm-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mm-shards-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 5px;
+  background: var(--lcd-bg);
+  box-shadow: inset 0 0 0 1px var(--lcd-border), inset 0 2px 5px rgba(0, 0, 0, 0.65);
+  font-family: var(--font-lcd);
+  font-size: 21px;
+  color: var(--lcd-green);
+}
+
+.mm-icon-btn {
+  position: relative;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mm-icon-btn-inner {
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+}
+
+.mm-badge-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--rec);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mm-main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mm-main.no-scroll {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.mm-page {
+  padding: 14px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ---------- 5-Tab Bottom Hardware Bar ---------- */
+.mm-tabbar {
+  position: relative;
+  flex: none;
+  padding: 10px 8px max(12px, env(safe-area-inset-bottom)) 8px;
+  background: linear-gradient(180deg, #1a2750 0%, #111936 100%);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  z-index: 25;
+}
+
+.mm-tabbar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: var(--stripe);
+}
+
+.mm-tab {
+  min-height: 50px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--navy-text);
+  box-shadow: inset 0 0 0 1px var(--navy-line);
+  transition: transform 100ms ease;
+}
+
+.mm-tab.active {
+  background: linear-gradient(180deg, #f0473b 0%, #c92e24 100%);
+  box-shadow: 0 3px 0 #7a1712;
+  color: #ffffff;
+}
+
+.mm-tab-label {
+  font-family: var(--font-display);
+  font-size: 7.5px;
+  letter-spacing: 0.1em;
+}
+
+/* ---------- Hardware Primitives ---------- */
+.hw-btn {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--alu-top) 0%, var(--alu-bot) 100%);
+  box-shadow: 0 4px 0 var(--alu-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  color: #141518;
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  transition: transform 80ms ease;
+}
+
+.hw-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--alu-shadow);
+}
+
+.hw-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.hw-btn.secondary {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.hw-btn.danger {
+  background: linear-gradient(180deg, #ff564c 0%, #c92e24 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 0 #7a1712;
+}
+
+.hw-btn.compact {
+  min-height: 44px;
+  width: auto;
+  font-size: 9.5px;
+  padding: 0 12px;
+}
+
+.lcd-bar {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--lcd-bg);
+  box-shadow: inset 0 0 0 1px var(--lcd-border), inset 0 3px 8px rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-lcd);
+  color: var(--lcd-green);
+}
+
+.lcd-bar .big {
+  font-size: 24px;
+  letter-spacing: 0.04em;
+}
+
+.lcd-bar .sub {
+  font-size: 19px;
+  color: var(--lcd-dim);
+}
+
+.panel-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: var(--text);
+  text-transform: uppercase;
+}
+
+.dim-text {
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.lcd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--lcd-bg);
+  font-family: var(--font-lcd);
+  font-size: 18px;
+  color: var(--lcd-green);
+}
+
+.pill-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.pill-row::-webkit-scrollbar {
+  display: none;
+}
+
+.chip-btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-deep);
+  color: var(--dim);
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.chip-btn.active {
+  background: linear-gradient(180deg, var(--alu-top), var(--alu-bot));
+  color: #141518;
+  border-color: transparent;
+}
+
+.seg-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--panel-deep);
+  box-shadow: inset 0 0 0 1px var(--line);
+  gap: 3px;
+}
+
+.seg-tabs button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dim);
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+}
+
+.seg-tabs button[aria-selected='true'],
+.seg-tabs button.active {
+  background: linear-gradient(180deg, var(--alu-top), var(--alu-bot));
+  color: #141518;
+}
+
+.mm-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-deep);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.mm-input:focus {
+  outline: 2px solid var(--lcd-green);
+  outline-offset: 1px;
+}
+
+.back-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.back-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 3D stage & POC unboxing styles moved to ./antigravity.css */
+
+/* ---------- Collection Caddy (Exact design/app/reference/caddy-collection.dc.html) ---------- */
+.caddy-bay {
+  display: flex;
+  flex-direction: column;
+}
+
+.caddy-bay-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-left: 10px;
+}
+
+.caddy-tab-label {
+  margin: 0;
+  padding: 6px 10px 5px;
+  border-radius: 4px 4px 0 0;
+  background: var(--red-tab);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+}
+
+.caddy-bay-count {
+  padding-bottom: 4px;
+  font-family: var(--font-lcd);
+  font-size: 18px;
+  color: var(--navy-text);
+}
+
+.caddy-tray {
+  height: 168px;
+  padding: 10px 10px 0;
+  border-radius: 6px 6px 0 0;
+  background: var(--navy-deep);
+  box-shadow: inset 0 0 0 2px #1b2952, inset 0 10px 16px rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.caddy-tray::-webkit-scrollbar {
+  display: none;
+}
+
+.caddy-tray.caddy-tray-hybrid {
+  height: 186px;
+  padding: 10px 10px 0;
+  gap: 7px;
+  align-items: flex-end;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: radial-gradient(92% 85% at 45% 24%, #15214d 0%, var(--navy-deep) 74%);
+}
+
+/* Hybrid 2D/3D caddy spine & hover overlay styles moved to ./antigravity.css */
+
+.caddy-missing.compact {
+  flex: 0 0 46px;
+  min-width: 46px;
+  height: 170px;
+}
+
+.caddy-spine {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 150px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px 3px 0 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), inset 6px 0 8px rgba(255, 255, 255, 0.12);
+}
+
+.caddy-spine-tab {
+  position: absolute;
+  left: 16px;
+  top: 6px;
+  width: 12px;
+  height: 6px;
+  border-radius: 1.5px;
+}
+
+.caddy-spine-label {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 18px;
+  bottom: 26px;
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.caddy-spine-title {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-marker);
+  font-size: 11.5px;
+  line-height: 1;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 100px;
+}
+
+.caddy-spine-code {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 7px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+}
+
+.caddy-missing {
+  flex: 1;
+  min-width: 44px;
+  height: 150px;
+  border: 1.5px dashed var(--navy-line);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+}
+
+.caddy-missing span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-lcd);
+  font-size: 18px;
+  color: #6f7ca8;
+}
+
+.caddy-lip {
+  height: 14px;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(180deg, var(--navy-mid) 0%, var(--navy) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 14px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Native <dialog> Modal (Modern Web Guidance) ---------- */
+dialog.mm-dialog {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  width: min(390px, calc(100vw - 24px));
+  max-height: 85dvh;
+  margin: auto;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+}
+
+dialog.mm-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.mm-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.mm-dialog::backdrop {
+  background: rgba(8, 9, 12, 0.76);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.mm-dialog-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+/* Camcorder player & walkout styles moved to ./antigravity.css */
+
+/* ---------- Toast ---------- */
+.mm-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  z-index: 80;
+  max-width: 360px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #1d2a1b;
+  border: 1px solid var(--lcd-green);
+  color: var(--lcd-green);
+  font-family: var(--font-lcd);
+  font-size: 20px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}

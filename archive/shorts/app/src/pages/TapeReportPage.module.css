@@ -1,0 +1,272 @@
+/* Tape Report — full-bleed 3D sequence + Recap (Manifeste §19.5–19.6 & tape-report.html) */
+
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  background: radial-gradient(120% 42rem at 50% 0%, #1b2030 0%, #121316 68%);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.booting {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: max(16px, env(safe-area-inset-top)) 16px 8px;
+  z-index: 5;
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lcdChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 2px 11px;
+  border-radius: 5px;
+  background: #16220f;
+  border: 1px solid #2c4220;
+  font-family: var(--font-lcd);
+  font-size: 19px;
+  letter-spacing: 0.06em;
+  color: #a8f07a;
+}
+
+.skipBtn {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid #3a3d45;
+  background: #23252b;
+  color: #e8e6e1;
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.skipBtn:hover {
+  background: #2d3038;
+}
+
+.segments {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.seg {
+  height: 4px;
+  border-radius: 2px;
+  background: #33363d;
+  transition: background-color 200ms ease;
+}
+
+.segDone {
+  background: #a8f07a;
+}
+
+.segActive {
+  background: #ffd43b;
+}
+
+.segPending {
+  background: #33363d;
+}
+
+/* ---------- 3D Sequence Stage ---------- */
+.stageArea {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.stageArea :global(.stage-box.full-stage) {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.footerStack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px 4px;
+}
+
+.bannerText {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--banner-color, #e8e6e1);
+  text-align: center;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+}
+
+.tapPrompt {
+  font-family: var(--font-lcd);
+  font-size: 19px;
+  letter-spacing: 0.1em;
+  color: #8c9099;
+}
+
+.tapPromptHidden {
+  font-family: var(--font-lcd);
+  font-size: 19px;
+  letter-spacing: 0.1em;
+  color: transparent;
+  user-select: none;
+}
+
+/* ---------- Recap Screen ---------- */
+.recapMain {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 16px max(18px, env(safe-area-inset-bottom));
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.recapList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recapRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #1a1b1f;
+  border: 1px solid #2a2c33;
+  color: inherit;
+  text-decoration: none;
+  min-height: 68px;
+}
+
+.recapRow:hover {
+  border-color: #464954;
+  background: #202228;
+}
+
+.miniShell {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 46px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+}
+
+.miniLabel {
+  width: 26px;
+  height: 14px;
+  border-radius: 2px;
+  background: #f2eee2;
+  display: flex;
+  align-items: center;
+  padding: 0 3px;
+}
+
+.miniInkLine {
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+  background: #1f3faf;
+}
+
+.miniErasedBox {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: 17px;
+  height: 12px;
+  border-radius: 2px;
+  border: 1.8px solid #d62828;
+  transform: rotate(-14deg);
+}
+
+.recapText {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.recapTitle {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  color: #e8e6e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recapErased {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: #d62828;
+}
+
+.recapSub {
+  font-family: var(--font-lcd);
+  font-size: 18px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  color: #a8f07a;
+}
+
+.copiesPill {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #23252b;
+  border: 1px solid #3a3d45;
+  font-family: var(--font-lcd);
+  font-size: 16px;
+  color: #e8e6e1;
+}
+
+.chev {
+  flex: none;
+  color: #6b6e76;
+}
+
+.recapDock {
+  flex: 0 0 auto;
+  padding-top: 6px;
+}
