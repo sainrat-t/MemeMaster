@@ -177,15 +177,17 @@ export function SettingsPage() {
                 <span className={s.rowLabel}>Palette essai village (B3)</span>
                 <span className={s.rowHint}>Bascule data-theme="essai" (Fredoka / Nunito)</span>
               </span>
-              <Toggle
-                label="Palette essai village"
-                checked={themeEssai}
-                onChange={() => {
-                  const next = toggleAppTheme();
-                  setThemeEssai(next === 'essai');
-                  showToast(next === 'essai' ? 'Thème essai (B3) actif' : 'Thème VHS actif');
-                }}
-              />
+              <span className={s.switchSlot}>
+                <Toggle
+                  label="Palette essai village"
+                  checked={themeEssai}
+                  onChange={() => {
+                    const next = toggleAppTheme();
+                    setThemeEssai(next === 'essai');
+                    showToast(next === 'essai' ? 'Thème essai (B3) actif' : 'Thème VHS actif');
+                  }}
+                />
+              </span>
             </li>
           </ul>
         </section>
@@ -265,7 +267,7 @@ export function SettingsPage() {
                   </span>
                 </span>
                 <KeyLink to="/account" state={{ from: 'settings' }} variant="navy" size="md">
-                  SAVE MY TAPES
+                  SAUVEGARDER MA VIDÉOTHÈQUE
                 </KeyLink>
               </>
             ) : (

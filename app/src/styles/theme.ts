@@ -36,8 +36,13 @@ export function applyAppTheme(theme: AppTheme): void {
   document.documentElement.setAttribute('data-theme', theme);
   try {
     window.sessionStorage.setItem(STORAGE_KEY, theme);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('theme') && url.searchParams.get('theme') !== theme) {
+      url.searchParams.delete('theme');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    }
   } catch {
-    // ignore storage errors
+    // ignore storage/history errors
   }
 }
 
