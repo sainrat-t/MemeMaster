@@ -260,9 +260,9 @@ def format_case_rule_line(tier_spec: CaseTierSpec | None) -> str | None:
     if tier_spec is None or tier_spec.tier <= 0:
         return None
     if tier_spec.multi_times > 1.0:
-        return f"×{_fmt_fr_num(tier_spec.multi_times)} multi sur tout ton Top 5"
+        return f"×{_fmt_fr_num(tier_spec.multi_times)} multi sur toute ta programmation"
     if tier_spec.multi_add > 0.0:
-        return f"+{_fmt_fr_num(tier_spec.multi_add)} multi sur tout ton Top 5"
+        return f"+{_fmt_fr_num(tier_spec.multi_add)} multi sur toute ta programmation"
     return None
 
 
@@ -279,7 +279,7 @@ def format_sticker_rule_line(
     metric = (weekly_metric or "entrees").strip().lower()
 
     if code == "ticket_stub":
-        return f"+{_fmt_fr_num(params.get('multi_add', 0.1))} multi sur tout ton Top 5."
+        return f"+{_fmt_fr_num(params.get('multi_add', 0.1))} multi sur toute ta programmation."
     if code == "premiere_seance":
         return f"+{_fmt_fr_num(params.get('multi_add', 0.2))} multi si ce film joue sa semaine de sortie (S1)."
     if code == "visa_cnc":
@@ -318,17 +318,17 @@ def format_sticker_rule_line(
         add = _fmt_fr_num(params.get("multi_add", 0.5))
         mx = int(params.get("max_critic_score", 50))
         top_n = int(params.get("top_rank_max", 20))
-        return f"+{add} multi si ce film a un Score Critique < {mx} et entre dans le Top {top_n}."
+        return f"+{add} multi si ce film a un Score Critique < {mx} et entre dans le Top {top_n} du box-office."
     if code == "outsider":
         add = _fmt_fr_num(params.get("multi_add", 0.5))
         top_n = int(params.get("top_rank_max", 20))
-        return f"+{add} multi si ce film, tiré Common ou Uncommon, entre dans le Top {top_n}."
+        return f"+{add} multi si ce film, tiré Common ou Uncommon, entre dans le Top {top_n} du box-office."
     if code == "passeport":
-        return "Ce film compte aussi pour un pays absent du reste de ton Top 5 (Tour du Monde)."
+        return "Ce film compte aussi pour un pays absent du reste de ta programmation (Tour du Monde)."
     if code == "immunite_cut":
         add = _fmt_fr_num(params.get("multi_add", 0.3))
         floor = int(params.get("min_top20_chips", 50))
-        return f"+{add} multi sur tout ton Top 5, et au moins +{floor} jetons même hors du Top 20."
+        return f"+{add} multi sur toute ta programmation, et au moins +{floor} jetons même hors du Top 20 du box-office."
     if code == "marquee_cameo":
         who = actor_name or "un acteur"
         return f"Ce film compte aussi {who} à son casting (Cycle Acteur)."
@@ -336,16 +336,16 @@ def format_sticker_rule_line(
         copies = int(params.get("max_release_copies", 300))
         return f"Ce film compte aussi comme petite sortie (< {copies} copies) pour Circuit Indé."
     if code == "llama":
-        return "Copie sur ce film l'effet du meilleur sticker d'un autre film de ton Top 5."
+        return "Copie sur ce film l'effet du meilleur sticker d'un autre film de ta programmation."
     if code == "cyanotype_auteur":
         who = director_name or "un réalisateur"
         return f"Ce film compte aussi comme réalisé par {who} (Double Réal)."
     if code == "copie_zero":
         mult = _fmt_fr_num(params.get("multi_times", 1.5))
-        return f"×{mult} multi sur tout ton Top 5."
+        return f"×{mult} multi sur toute ta programmation."
     if code == "carte_blanche":
         mult = _fmt_fr_num(params.get("multi_times", 1.5))
-        return f"Compte comme n'importe quel trait pour chaque combo, et ×{mult} multi sur tout ton Top 5."
+        return f"Compte comme n'importe quel trait pour chaque combo, et ×{mult} multi sur toute ta programmation."
     if code == "god_pull":
         return "Sticker décoratif : tiré dans un God Pack."
     return ""
@@ -406,27 +406,15 @@ def build_pari_current_data_line(
 def evaluate_walkout(
     *,
     current_rarity: str,
-    case_tier: int,
-    bonus_sticker_codes: list[str],
+    case_tier: int = 0,
+    bonus_sticker_codes: list[str] | None = None,
     walkout_cfg: dict[str, Any] | None = None,
 ) -> tuple[bool, str | None]:
-    """Evaluate E3-S5 Walkout trigger (Legendary+ OR high gameplay value from game_configs)."""
+    """Evaluate Manifeste §7 Walkout trigger (strictly cassette shell rarity, Legendary+)."""
+    del case_tier, bonus_sticker_codes
     cfg = walkout_cfg or DEFAULT_GAME_CONFIGS["walkout_thresholds"]
     min_rarity = str(cfg.get("min_rarity", "legendary")).lower()
-    min_case_tier = int(cfg.get("min_case_tier", 3))
-    min_bonus_stickers = int(cfg.get("min_bonus_stickers", 2))
-    min_bonus_sticker_rarity = str(cfg.get("min_bonus_sticker_rarity", "epic")).lower()
 
     if RARITY_RANK.get(current_rarity, 0) >= RARITY_RANK.get(min_rarity, 4):
         return True, "rarity"
-    if int(case_tier) >= min_case_tier:
-        return True, "case_tier"
-    if len(bonus_sticker_codes) >= min_bonus_stickers:
-        return True, "multi_stickers"
-    min_st_rank = RARITY_RANK.get(min_bonus_sticker_rarity, 3)
-    for code in bonus_sticker_codes:
-        meta = STICKER_METADATA_BY_CODE.get(code)
-        if meta and meta.get("collection") == "permanent":
-            if RARITY_RANK.get(str(meta.get("rarity") or "common"), 0) >= min_st_rank:
-                return True, "rare_sticker"
     return False, None

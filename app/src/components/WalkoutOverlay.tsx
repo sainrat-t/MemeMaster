@@ -14,7 +14,6 @@ import {
   formatDirectorsShort,
   formatFilmRuntime,
   getCaseRevealRuleText,
-  getCaseTier,
   resolveFilmGenres,
   resolveTmdbPosterUrl,
 } from '../poc/cinemaMeta.js';
@@ -43,9 +42,9 @@ export interface WalkoutOverlayProps {
 }
 
 /**
- * Cinema 3D Progressive Walkout (Manifeste §7 & EPIC-03 E3-S5/S6):
- *  - Triggered on Legendary+ AND on high gameplay value (Gold/Glitch case, >=2 stickers, or Epic+ sticker)
- *  - Progressive cinema clues: COQUE / IMPACT -> GENRE -> RÉALISATION -> TITRE DU FILM
+ * Cinema 3D Progressive Walkout (Manifeste §7):
+ *  - Triggered strictly on cassette shell rarity (Legendary / Mythic / Iconic)
+ *  - Progressive cinema clues: COQUE -> GENRE -> RÉALISATION -> TITRE DU FILM
  *  - Lexique français M§1.1 (zero Shorts `VIEWS` / `ARCHETYPE` / `CREATOR` labels)
  */
 export function WalkoutOverlay({
@@ -72,7 +71,6 @@ export function WalkoutOverlay({
   const themeKey = normalizeTheme(card.short.theme);
   const themeInfo = ARCHETYPE_META[themeKey] || ARCHETYPE_META.humor;
 
-  const caseTier = card.case_tier ?? getCaseTier(card.holo_variant);
   const caseLabel =
     card.case_impact?.display_name || HOLO_LABELS[card.holo_variant]?.name || 'Standard';
   const caseRule = card.case_impact?.rule_text || getCaseRevealRuleText(card.holo_variant);
@@ -83,7 +81,6 @@ export function WalkoutOverlay({
         : (card.stickers || []).filter((s) => s.id !== 'god_pull')),
     [card.sticker_impacts, card.stickers],
   );
-  const isValueWalkout = rMeta.rank < 4 && (card.walkout_triggered || caseTier >= 3 || bonusStickers.length >= 1);
 
   const nonSkippableFirstIconic = rarity === 'iconic' && isFirstIconic;
 
@@ -186,9 +183,11 @@ export function WalkoutOverlay({
 
     const activeScene = stageRef?.current?.scene ?? fallbackStageRef.current?.scene ?? null;
     const hasStickers =
-      (Array.isArray(card.stickers) && card.stickers.length > 0) || Boolean(card.serial_number);
+      (Array.isArray(card.stickers) && card.stickers.length > 0) ||
+      Boolean(card.serial_number) ||
+      Boolean(card.pulled_before_release);
     const pocTape = pocTapeOverride ?? userCardToPocTape(card, { isNew: !card.watched_at });
-    const audioRank = Math.max(rMeta.rank, isValueWalkout ? 4 : rMeta.rank);
+    const audioRank = rMeta.rank;
 
     sound.walkoutBlackout(audioRank, isGodPack);
 
@@ -238,7 +237,6 @@ export function WalkoutOverlay({
     fastMode,
     immediateSkip,
     isGodPack,
-    isValueWalkout,
     nonSkippableFirstIconic,
     pocTapeOverride,
     rMeta.rank,
@@ -252,11 +250,7 @@ export function WalkoutOverlay({
   const directorRevealed = phase === 'creator' || phase === 'reveal';
   const titleRevealed = phase === 'reveal';
 
-  const accentHex = isGodPack
-    ? 'var(--yellow)'
-    : isValueWalkout && caseTier >= 3
-      ? 'var(--yellow)'
-      : rMeta.glowHex;
+  const accentHex = isGodPack ? 'var(--yellow)' : rMeta.glowHex;
   const genreAccent = primaryGenre?.bg || themeInfo.color;
   const posterUrl =
     resolveTmdbPosterUrl(card.short.poster_path) ||
@@ -266,15 +260,6 @@ export function WalkoutOverlay({
   const crestText = (() => {
     if (!tierRevealed) return 'WALKOUT';
     if (isGodPack) return `★ GOD PACK · ${rarityInfo.name.toUpperCase()} ★`;
-    if (isValueWalkout) {
-      if (card.walkout_reason === 'case_tier' || caseTier >= 3) {
-        return `★ WALKOUT IMPACT · BOÎTIER ${caseLabel.toUpperCase()} ★`;
-      }
-      if (card.walkout_reason === 'multi_stickers' || bonusStickers.length >= 2) {
-        return `★ WALKOUT IMPACT · ${bonusStickers.length} STICKERS BONUS ★`;
-      }
-      return '★ WALKOUT IMPACT · STICKER RARE ★';
-    }
     return `WALKOUT · ${rarityInfo.name.toUpperCase()}`;
   })();
 
@@ -326,15 +311,11 @@ export function WalkoutOverlay({
 
         <footer className="walkout-bottom-deck">
           <div className="walkout-clue-grid" role="group" aria-label="Indices progressifs du film">
-            {/* INDICE 1 : COQUE / IMPACT */}
+            {/* INDICE 1 : COQUE */}
             <div className={`walkout-clue-card${tierRevealed ? ' is-locked' : ''}`}>
-              <span className="walkout-clue-kicker">{isValueWalkout ? 'IMPACT' : 'COQUE'}</span>
+              <span className="walkout-clue-kicker">COQUE</span>
               <span className="walkout-clue-val accent">
-                {tierRevealed
-                  ? isValueWalkout && caseTier >= 3
-                    ? `${caseLabel.toUpperCase()} · ${rMeta.code}`
-                    : `${rMeta.code} · ${rMeta.name}`
-                  : '—'}
+                {tierRevealed ? `${rMeta.code} · ${rMeta.name}` : '—'}
               </span>
             </div>
 

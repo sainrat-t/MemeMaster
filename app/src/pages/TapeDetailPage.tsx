@@ -33,6 +33,7 @@ import {
 } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
+import { hasPreReleaseTag } from '../poc/cinemaMeta.js';
 import { createSingleStickerTexture } from '../poc/scene/CassetteTextures.js';
 import type { StudioScene } from '../poc/scene/StudioScene.js';
 import { sound } from '../poc/sound.js';
@@ -186,7 +187,10 @@ export function TapeDetailPage() {
       if (shownRef.current?.scene === scene && shownRef.current.cardId === c.id) return;
       shownRef.current = { scene, cardId: c.id };
       const pocTape = userCardToPocTape(c);
-      const hasStickers = Array.isArray(pocTape.stickers) && pocTape.stickers.length > 0;
+      const hasStickers =
+        (Array.isArray(pocTape.stickers) && pocTape.stickers.length > 0) ||
+        Boolean(pocTape.serial) ||
+        hasPreReleaseTag(pocTape);
       scene.showCassette(pocTape, {
         direction: 0,
         rarityGlow: glowFor(c.current_rarity),

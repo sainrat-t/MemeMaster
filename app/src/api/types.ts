@@ -561,9 +561,6 @@ export interface PublicGameConfig {
   pity_thresholds: Record<string, number>;
   walkout_thresholds?: {
     min_rarity?: string;
-    min_case_tier?: number;
-    min_bonus_stickers?: number;
-    min_bonus_sticker_rarity?: string;
   };
   weekly_metric?: { metric?: string };
   economy: Record<string, unknown>;

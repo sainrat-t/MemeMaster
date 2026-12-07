@@ -28,7 +28,7 @@ import {
   formatDirectorsShort,
   formatFilmRuntime,
   getCaseRevealRuleText,
-  getCaseTier,
+  hasPreReleaseTag,
   resolveFilmGenres,
   STICKER_FAMILIES,
   type StickerFamilyMeta,
@@ -64,33 +64,17 @@ function formatSerialLabel(card: Pick<UserCard, 'serial_number' | 'edition_max_s
 }
 
 /**
- * E3-S5 Walkout trigger: Legendary+ OR high gameplay value (Gold/Glitch case, >=2 stickers, or Epic+ sticker).
- * Reads thresholds from backend `game_configs.walkout_thresholds` or uses card's server-evaluated flag.
+ * Manifeste §7 (07/12/2026) Walkout trigger: strictly cassette shell rarity (Legendary+).
+ * Rare cases & rare stickers rely on their dedicated Stage 2 / Stage 3 3D animations instead of Walkout.
  */
 function shouldTriggerWalkout(
   card: UserCard,
   thresholds?: {
     min_rarity?: string;
-    min_case_tier?: number;
-    min_bonus_stickers?: number;
-    min_bonus_sticker_rarity?: string;
   },
 ): boolean {
-  if (typeof card.walkout_triggered === 'boolean') return card.walkout_triggered;
   const minRar = normalizeRarity(thresholds?.min_rarity || 'legendary');
-  if (rarityRank(card.current_rarity) >= rarityRank(minRar)) return true;
-  const minTier = thresholds?.min_case_tier ?? 3;
-  const tier = card.case_tier ?? getCaseTier(card.holo_variant);
-  if (tier >= minTier) return true;
-  const bonus = (card.stickers || []).filter((s) => s.id !== 'god_pull');
-  if (bonus.length >= (thresholds?.min_bonus_stickers ?? 2)) return true;
-  const minStRank = rarityRank(thresholds?.min_bonus_sticker_rarity || 'epic');
-  for (const st of bonus) {
-    const def = (STICKER_CATALOG as Record<string, { rarity?: string }>)[st.id];
-    const stRar = st.rarity || def?.rarity || 'common';
-    if (rarityRank(stRar) >= minStRank) return true;
-  }
-  return false;
+  return rarityRank(card.current_rarity) >= rarityRank(minRar);
 }
 
 /**
@@ -241,9 +225,10 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       const rMeta = (RARITIES as Record<string, { name: string; glowHex: string; rank: number }>)[norm] || RARITIES.common;
       const serialLabel = formatSerialLabel(card);
       const decorativeCount = Array.isArray(card.stickers) ? card.stickers.length : 0;
-      const hasStickers = decorativeCount > 0 || Boolean(serialLabel);
       const tape = userCardToPocTape(card, { isNew: !watchedIds.has(card.id) });
       tape.watched = watchedIds.has(card.id);
+      const hasPreRelease = hasPreReleaseTag(tape);
+      const hasStickers = decorativeCount > 0 || Boolean(serialLabel) || hasPreRelease;
 
       setRevealing(true);
       setGuidedActive(useGuided);
@@ -259,7 +244,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         caseColor: '#DCE6F5',
         caseRank: 0,
         stickersReached: false,
-        stickerCount: decorativeCount + (serialLabel ? 1 : 0),
+        stickerCount: decorativeCount + (serialLabel ? 1 : 0) + (hasPreRelease ? 1 : 0),
         stickerLanded: 0,
         decorativeLanded: 0,
         serialLabel,
@@ -359,6 +344,14 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             sound.stickerSlap(st.rank);
             if (st.isSerial) {
               flashRevealPop(`★ LIMITED · ${st.name} ★`, st.glowHex);
+            } else if (st.isPreRelease) {
+              const revealDelay = prefs.reduced_motion || prefs.fast_mode ? 0 : 350;
+              flashRevealPop(
+                '+ AVANT SORTIE',
+                st.glowHex,
+                { subLine: 'Tirée avant sortie officielle' },
+                revealDelay,
+              );
             } else {
               const def = (STICKER_CATALOG as Record<string, { family?: StickerFamilyId; name?: string }>)[st.id];
               const serverImpact = (card.sticker_impacts || []).find((s) => s.code === st.id);
@@ -835,8 +828,9 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       (HOLO_META as Record<string, { label: string; glowHex: string }>)[holoPocId] || HOLO_META.none;
     const serialLabel = formatSerialLabel(activeCard);
     const stickers = Array.isArray(activeCard.stickers) ? activeCard.stickers : [];
+    const hasPreRelease = Boolean(activeCard.pulled_before_release);
     let bestStickerRank = -1;
-    let bestStickerColor = '#9EA4B0';
+    let bestStickerColor = hasPreRelease ? '#FF8C1A' : '#9EA4B0';
     for (const st of stickers) {
       const id = typeof st === 'string' ? st : st?.id;
       const def = (STICKER_CATALOG as Record<string, { rarity?: string }>)[id];
@@ -852,7 +846,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       caseLabel: cMeta.label,
       caseColor: cMeta.glowHex,
       serialLabel,
-      stickerCount: stickers.length,
+      stickerCount: stickers.length + (hasPreRelease ? 1 : 0),
       stickerColor: serialLabel ? '#FFD43B' : bestStickerColor,
       boxTrack: activeCard.box_track ?? null,
     };
@@ -1411,7 +1405,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             const caseRule =
               activeCard.case_impact?.rule_text ||
               getCaseRevealRuleText(activeCard.holo_variant) ||
-              '+0 multi (boîtier Standard)';
+              null;
             const bonusImpacts =
               activeCard.sticker_impacts && activeCard.sticker_impacts.length > 0
                 ? activeCard.sticker_impacts.filter((s) => !s.is_decorative)
@@ -1476,9 +1470,11 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                   >
                     IMPACT
                   </span>
-                  <div style={{ color: 'var(--text)', lineHeight: 1.3 }}>
-                    <strong>Boîtier {caseLabel}</strong> · {caseRule}
-                  </div>
+                  {caseRule && (
+                    <div style={{ color: 'var(--text)', lineHeight: 1.3 }}>
+                      <strong>Boîtier {caseLabel}</strong> · {caseRule}
+                    </div>
+                  )}
                   {bonusImpacts.length > 0 ? (
                     bonusImpacts.map((st) => {
                       const famName = st.family

@@ -353,12 +353,15 @@ def test_reduced_pool_edge_cases_arbitrated_06_12() -> None:
     assert charges_full == 2
     assert next_full == 0
 
-    # 4. Walkout on game value (E3-S5 arbitrated 06/12)
+    # 4. Walkout strictly on cassette shell rarity (Manifeste §7, 07/12/2026)
     assert evaluate_walkout(current_rarity="legendary", case_tier=0, bonus_sticker_codes=[]) == (True, "rarity")
-    assert evaluate_walkout(current_rarity="common", case_tier=3, bonus_sticker_codes=[]) == (True, "case_tier")
-    assert evaluate_walkout(current_rarity="common", case_tier=0, bonus_sticker_codes=["ticket_stub", "visa_cnc"]) == (True, "multi_stickers")
-    assert evaluate_walkout(current_rarity="common", case_tier=0, bonus_sticker_codes=["llama"]) == (True, "rare_sticker")
-    assert evaluate_walkout(current_rarity="common", case_tier=2, bonus_sticker_codes=["ticket_stub"]) == (False, None)
+    assert evaluate_walkout(current_rarity="mythic", case_tier=0, bonus_sticker_codes=[]) == (True, "rarity")
+    assert evaluate_walkout(current_rarity="iconic", case_tier=0, bonus_sticker_codes=[]) == (True, "rarity")
+    assert evaluate_walkout(current_rarity="epic", case_tier=4, bonus_sticker_codes=["carte_blanche", "copie_zero"]) == (False, None)
+    assert evaluate_walkout(current_rarity="common", case_tier=3, bonus_sticker_codes=[]) == (False, None)
+    assert evaluate_walkout(current_rarity="common", case_tier=0, bonus_sticker_codes=["ticket_stub", "visa_cnc"]) == (False, None)
+    assert evaluate_walkout(current_rarity="common", case_tier=0, bonus_sticker_codes=["llama"]) == (False, None)
+    assert evaluate_walkout(current_rarity="common", case_tier=0, bonus_sticker_codes=["copie_zero"]) == (False, None)
 
 
 @pytest.mark.asyncio

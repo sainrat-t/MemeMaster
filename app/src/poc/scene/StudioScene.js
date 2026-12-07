@@ -11,6 +11,7 @@
 
 import * as THREE from 'three';
 import { HOLO_META, RARITIES, RARITY_LIST, STICKER_CATALOG, THEMES } from '../catalog.js';
+import { hasPreReleaseTag } from '../cinemaMeta.js';
 import { BoosterCase3D } from './BoosterCase3D.js';
 import { resolvePackSkin } from '../boosterSkin.js';
 import { Cassette3D, createEmptyParadeCase } from './Cassette3D.js';
@@ -2021,8 +2022,9 @@ export class StudioScene {
       return Boolean(STICKER_CATALOG[id]);
     });
     const hasSerial = Boolean(tape.serial);
+    const hasPreRelease = hasPreReleaseTag(tape);
     const decorativeCount = validStickers.length;
-    const stickerCount = decorativeCount + (hasSerial ? 1 : 0);
+    const stickerCount = decorativeCount + (hasSerial ? 1 : 0) + (hasPreRelease ? 1 : 0);
     const decorativeMaxRank = validStickers.reduce((best, item) => {
       const id = typeof item === 'string' ? item : item?.id;
       const def = STICKER_CATALOG[id];
@@ -2061,9 +2063,9 @@ export class StudioScene {
       lidAngle: -Math.PI * 0.8,
     });
     const cassetteDurs = [0.56, 0.68, 0.82, 0.96, 1.14, 1.28, 1.44];
-    const caseApproachDurs = [0.28, 0.36, 0.46, 0.52, 0.62, 0.72];
-    const caseCloseDurs = [0.16, 0.18, 0.21, 0.23, 0.28, 0.30];
-    const caseImpactDurs = [0.22, 0.28, 0.34, 0.38, 0.48, 0.54];
+    const caseApproachDurs = [0.28, 0.36, 0.46, 0.54, 0.72, 0.84];
+    const caseCloseDurs = [0.16, 0.18, 0.21, 0.24, 0.34, 0.38];
+    const caseImpactDurs = [0.22, 0.28, 0.34, 0.40, 0.62, 0.72];
 
     const cassetteDur = quick ? 0.22 : cassetteDurs[cassetteRank];
     const tapeEnterDur = cassetteDur * 0.52;
@@ -2514,10 +2516,11 @@ export class StudioScene {
     // -------------------------------------------------------------------------
     if (t < tLidImpact) {
       const u = THREE.MathUtils.clamp((t - tLidStart) / Math.max(0.01, caseCloseDur), 0, 1);
-      // Gold 24K & Glitch get a brief dramatic hover beat before slamming shut!
+      // Gold 24K & Glitch get a dramatic anticipation hover beat before slamming shut!
       let slamCurve;
       if (!quick && crk >= 4) {
-        slamCurve = u < 0.22 ? (u / 0.22) * 0.06 : 0.06 + Math.pow((u - 0.22) / 0.78, 2.5) * 0.94;
+        slamCurve = u < 0.30 ? (u / 0.30) * 0.05 : 0.05 + Math.pow((u - 0.30) / 0.70, 2.7) * 0.95;
+        this.raritySpot.intensity = THREE.MathUtils.lerp(1.3 + crk * 0.35, 2.4 + crk * 0.55, u);
       } else {
         slamCurve = Math.pow(u, 2.2);
       }
@@ -2525,7 +2528,7 @@ export class StudioScene {
       const lidAngle = THREE.MathUtils.lerp(-Math.PI * 0.8, 0, slamCurve);
       this.targetRotX = 0.08;
       this.targetRotY = -0.18;
-      this.targetZoom = 1.0 + slamCurve * (crk >= 4 ? 0.045 : 0.018);
+      this.targetZoom = 1.0 + slamCurve * (crk >= 5 ? 0.085 : crk >= 4 ? 0.068 : 0.018);
 
       this.cassette.setRevealPose({
         tapePos: [0, -0.02, -0.015],
@@ -2549,19 +2552,20 @@ export class StudioScene {
 
       if (!reduced) {
         // Physical impact recoil scaled to case rarity (Standard = crisp click, Gold/Glitch = heavy vault slam!)
-        this.rotX += 0.045 + crk * 0.036;
-        this.rotY -= 0.025 + crk * 0.02;
-        this.zoomScale = Math.max(0.91, this.zoomScale - (0.016 + crk * 0.014));
+        const heavyBoost = crk >= 4 ? 1.32 : 1.0;
+        this.rotX += (0.045 + crk * 0.036) * heavyBoost;
+        this.rotY -= (0.025 + crk * 0.02) * heavyBoost;
+        this.zoomScale = Math.max(0.87, this.zoomScale - (0.016 + crk * 0.016) * heavyBoost);
       }
 
       this.raritySpot.color.set(caseInfo.glowHex);
-      this.raritySpot.intensity = 1.5 + crk * 0.68;
+      this.raritySpot.intensity = crk >= 5 ? 6.4 : crk >= 4 ? 5.4 : 1.5 + crk * 0.68;
 
       if (!reduced) {
         const isRainbowCase = holoId === 'prisma' || holoId === 'glitch';
         const haloColors =
           holoId === 'glitch'
-            ? ['#00F5D4', '#FF006E', '#FFFFFF']
+            ? ['#00F5D4', '#FF006E', '#FFFFFF', '#FFD43B']
             : holoId === 'halloween'
               ? ['#FF7B1C', '#9352FF', '#FFD43B']
               : holoId === 'winter'
@@ -2571,8 +2575,8 @@ export class StudioScene {
                   : null;
 
         this.cassette.spawnStageHalo(caseInfo.glowHex, {
-          ringCount: crk >= 5 ? 3 : crk >= 2 ? 2 : 1,
-          maxRadius: 1.85 + crk * 0.34,
+          ringCount: crk >= 5 ? 4 : crk >= 4 ? 3 : crk >= 2 ? 2 : 1,
+          maxRadius: 1.85 + crk * 0.44,
           rainbow: isRainbowCase && !haloColors,
           zOffset: 0.28,
           colors: haloColors,
@@ -2580,13 +2584,13 @@ export class StudioScene {
 
         if (crk >= 1) {
           this.cassette.spawnLidShockwave(0, this.cassette._lidCenterY, caseInfo.glowHex, {
-            ringCount: crk >= 5 ? 3 : crk >= 3 ? 2 : 1,
-            maxRadius: 0.85 + crk * 0.26,
+            ringCount: crk >= 5 ? 4 : crk >= 4 ? 3 : crk >= 3 ? 2 : 1,
+            maxRadius: 0.9 + crk * 0.34,
             rainbow: isRainbowCase,
           });
         }
 
-        const caseSparks = [16, 44, 80, 110, 152, 190];
+        const caseSparks = [16, 44, 80, 120, 210, 260];
         this._spawnParticles(caseInfo.glowHex, caseSparks[crk]);
       }
 
@@ -2594,11 +2598,12 @@ export class StudioScene {
     }
 
     const uSettle = THREE.MathUtils.clamp((t - tLidImpact) / Math.max(0.01, caseImpactDur), 0, 1);
-    const bounceScale = reduced ? 1 : 1 + Math.sin(Math.min(1, uSettle * 2.6) * Math.PI) * (0.018 + crk * 0.008);
+    const bounceScale = reduced ? 1 : 1 + Math.sin(Math.min(1, uSettle * 2.6) * Math.PI) * (0.018 + crk * 0.011);
     this.targetZoom = 1.0;
     this.targetRotX = 0.08;
     this.targetRotY = -0.22;
-    this.raritySpot.intensity = THREE.MathUtils.lerp(1.5 + crk * 0.68, 1.15 + crk * 0.14, uSettle);
+    const peakSpot = crk >= 5 ? 6.4 : crk >= 4 ? 5.4 : 1.5 + crk * 0.68;
+    this.raritySpot.intensity = THREE.MathUtils.lerp(peakSpot, 1.15 + crk * 0.16, uSettle);
 
     this.cassette.setRevealPose({
       tapePos: [0, -0.02, -0.015],
@@ -2660,10 +2665,10 @@ export class StudioScene {
     let cursor = reduced ? 0.04 : 0.16;
     const tracks = items.map((item, idx) => {
       const rank = item.rank ?? 0;
-      const approachDur = reduced ? 0.08 : 0.22 + rank * 0.02;
-      const hoverDur = reduced ? 0.02 : rank <= 0 ? 0.0 : rank === 1 ? 0.05 : rank === 2 ? 0.15 : rank === 3 ? 0.25 : rank === 4 ? 0.36 : 0.48;
-      const slamDur = reduced ? 0.08 : 0.13 + rank * 0.006;
-      const settleDur = reduced ? 0.10 : 0.18 + rank * 0.025;
+      const approachDur = reduced ? 0.08 : 0.22 + rank * 0.024;
+      const hoverDur = reduced ? 0.02 : rank <= 0 ? 0.0 : rank === 1 ? 0.05 : rank === 2 ? 0.16 : rank === 3 ? 0.34 : rank === 4 ? 0.50 : 0.66;
+      const slamDur = reduced ? 0.08 : 0.13 + rank * 0.008;
+      const settleDur = reduced ? 0.10 : 0.18 + rank * (rank >= 4 ? 0.055 : 0.028);
       const start = cursor;
       const tHover = start + approachDur;
       const tSlam = tHover + hoverDur;
@@ -2744,10 +2749,10 @@ export class StudioScene {
       }
 
       // Compute foreground showcase anchor (Rare+ centers briefly so player admires the sticker!)
-      const centerMix = rank >= 3 ? 0.78 : rank >= 2 ? 0.48 : 0.16;
+      const centerMix = rank >= 3 ? 0.85 : rank >= 2 ? 0.48 : 0.16;
       const hoverX = THREE.MathUtils.lerp(item.targetX + side * 0.25, 0, centerMix);
       const hoverY = THREE.MathUtils.lerp(item.targetY + 0.12, this.cassette._lidCenterY + 0.18, centerMix);
-      const hoverScale = rank >= 5 ? 1.42 : rank >= 4 ? 1.32 : rank >= 3 ? 1.24 : rank >= 2 ? 1.18 : 1.14;
+      const hoverScale = rank >= 5 ? 1.56 : rank >= 4 ? 1.44 : rank >= 3 ? 1.30 : rank >= 2 ? 1.18 : 1.14;
 
       if (t < tHover) {
         // Phase 1: Swoop in from off-front-side toward showcase/ready pose
@@ -2773,27 +2778,28 @@ export class StudioScene {
       } else if (t < tSlam) {
         // Phase 2: Foreground showcase hover & glint spin (Rare / Epic / Legendary / Mythic!)
         const u = THREE.MathUtils.clamp((t - tHover) / Math.max(0.01, tSlam - tHover), 0, 1);
-        const spinY = rank >= 4 ? u * Math.PI * 2 : Math.sin(u * Math.PI) * side * 0.35;
-        const bobY = Math.sin(u * Math.PI * 2) * 0.05;
-        const glowPulse = rank >= 5 ? 0.85 : rank >= 4 ? 0.65 : rank >= 3 ? 0.4 : 0.2;
+        const spinY = rank >= 5 ? u * Math.PI * 4 : rank >= 4 ? u * Math.PI * 2 : Math.sin(u * Math.PI) * side * 0.42;
+        const bobY = Math.sin(u * Math.PI * 2) * (rank >= 4 ? 0.065 : 0.05);
+        const glowPulse = rank >= 5 ? 0.98 : rank >= 4 ? 0.82 : rank >= 3 ? 0.52 : 0.22;
 
         this.cassette.updateSlapItem(idx, {
           x: hoverX,
           y: hoverY + bobY,
-          z: hoverZ + Math.sin(u * Math.PI) * 0.14,
-          rotX: Math.sin(u * Math.PI) * -0.12,
+          z: hoverZ + Math.sin(u * Math.PI) * (rank >= 4 ? 0.20 : 0.14),
+          rotX: Math.sin(u * Math.PI) * -0.14,
           rotY: spinY,
           rotZ: item.targetRotZ + side * 0.12 * (1 - u),
-          scale: hoverScale * (1 + Math.sin(u * Math.PI) * 0.08),
+          scale: hoverScale * (1 + Math.sin(u * Math.PI) * (rank >= 4 ? 0.11 : 0.08)),
           bend: 0.52,
           opacity: 1,
-          flash: glowPulse * (0.65 + 0.35 * Math.sin(u * Math.PI * 3)),
+          flash: glowPulse * (0.65 + 0.35 * Math.sin(u * Math.PI * 4)),
           visible: true,
         });
 
         if (rank >= 3) {
           this.raritySpot.color.set(item.glowHex);
-          this.raritySpot.intensity = 1.6 + rank * 0.45;
+          this.raritySpot.intensity = 1.9 + rank * 0.6;
+          this.targetZoom = rank >= 5 ? 1.11 : rank >= 4 ? 1.09 : 1.06;
         }
       } else if (t < tImpact) {
         // Phase 3: Accelerating SLAM onto the jewel-case lid with vinyl-peel snap!
@@ -2818,28 +2824,47 @@ export class StudioScene {
           tr.slapped = true;
 
           // Rarity-scaled physical recoil on the 3D jewel case!
-          const recoilX = 0.045 + rank * 0.042;
-          const recoilY = (item.targetX >= 0 ? 1 : -1) * (0.04 + rank * 0.025);
+          const rareMult = rank >= 4 ? 1.32 : rank >= 3 ? 1.15 : 1.0;
+          const recoilX = (0.045 + rank * 0.044) * rareMult;
+          const recoilY = (item.targetX >= 0 ? 1 : -1) * (0.04 + rank * 0.026) * rareMult;
           this.rotX += recoilX;
           this.rotY += recoilY;
-          this.zoomScale = Math.max(0.9, this.zoomScale - (0.015 + rank * 0.013));
+          this.zoomScale = Math.max(0.87, this.zoomScale - (0.015 + rank * 0.015) * rareMult);
+          this.targetZoom = 1.04;
 
           // Studio light impact flare
           this.raritySpot.color.set(item.glowHex);
-          this.raritySpot.intensity = 1.5 + rank * 0.72;
+          this.raritySpot.intensity = rank >= 5 ? 6.2 : rank >= 4 ? 5.2 : 1.5 + rank * 0.78;
 
-          // Lid shockwave rings (Uncommon -> Mythic triple rainbow!)
+          // Stage halo behind the case for Epic / Legendary / Mythic stickers!
+          if (rank >= 3) {
+            const haloColors =
+              rank >= 5
+                ? ['#00F5D4', '#FFD43B', '#FF006E']
+                : rank >= 4
+                  ? ['#FFD43B', '#FFF5C0', '#E8A820']
+                  : [item.glowHex, '#FFFFFF'];
+            this.cassette.spawnStageHalo(item.glowHex, {
+              ringCount: rank >= 5 ? 3 : rank >= 4 ? 2 : 1,
+              maxRadius: 1.6 + rank * 0.36,
+              rainbow: rank >= 5,
+              zOffset: 0.24,
+              colors: haloColors,
+            });
+          }
+
+          // Lid shockwave rings (Uncommon -> Mythic quadruple rainbow!)
           if (rank >= 1) {
             this.cassette.spawnLidShockwave(item.targetX, item.targetY, item.glowHex, {
-              ringCount: rank >= 5 ? 3 : rank >= 3 ? 2 : 1,
-              maxRadius: 0.48 + rank * 0.2,
+              ringCount: rank >= 5 ? 4 : rank >= 4 ? 3 : rank >= 3 ? 2 : 1,
+              maxRadius: 0.52 + rank * 0.26,
               rainbow: rank >= 5,
             });
           }
 
           // Impact sparkle burst directly from the landed sticker's world coordinates!
           const worldOrigin = this.cassette.getSlapItemWorldPosition(idx);
-          const sparkCount = [14, 28, 52, 85, 125, 165][Math.min(5, rank)];
+          const sparkCount = [14, 28, 56, 110, 175, 230][Math.min(5, rank)];
           this._spawnParticlesAt(worldOrigin, item.glowHex, sparkCount);
 
           anim.callbacks.onStickerSlap?.(item);

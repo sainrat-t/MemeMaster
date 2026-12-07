@@ -19,10 +19,12 @@ import {
   createCaseStickerFxMaskTexture,
   createGhostSlotsOverlayTexture,
   createLlamaVelvet3DAssets,
+  createPreReleaseStickerTexture,
   createSerialStampStickerTexture,
   createSingleStickerTexture,
   redrawSingleStickerTexture,
   DEFAULT_STICKER_RENDER_SCALE,
+  resolvePreReleaseTagTransform,
   resolveStickerTransform,
   createFrontPosterTexture,
   createFrontPosterFooterTexture,
@@ -1549,10 +1551,14 @@ export class Cassette3D {
         }
       }
 
-      // Mechanical-only overlay (early pull / erased; serial stamp slaps in Stage 3!) shown while stickers animate in
+      // Mechanical-only overlay (early pull / erased; serial & pre-release slap in Stage 3!) shown while stickers animate in
       if (this.deferStickers && (Boolean(this.tape.earlyFrom) || isLost)) {
         const mechTex = this._track(
-          createCaseStickerOverlayTexture(this.tape, { skipDecorative: true, skipSerial: true }),
+          createCaseStickerOverlayTexture(this.tape, {
+            skipDecorative: true,
+            skipSerial: true,
+            skipPreRelease: true,
+          }),
         );
         const mechMat = this._track(
           new THREE.MeshStandardMaterial({
@@ -2632,7 +2638,8 @@ export class Cassette3D {
       return Boolean(STICKER_CATALOG[id]);
     });
     const hasSerial = Boolean(this.tape.serial);
-    if ((valid.length === 0 && !hasSerial) || !this.slapGroup) return [];
+    const hasPreRelease = hasPreReleaseTag(this.tape);
+    if ((valid.length === 0 && !hasSerial && !hasPreRelease) || !this.slapGroup) return [];
 
     // Hide static unified & live animated sticker layers while individual 3D stickers slap onto the case
     if (this.stickerPlane) this.stickerPlane.visible = false;
@@ -2654,9 +2661,22 @@ export class Cassette3D {
         const def = STICKER_CATALOG[id];
         const rMeta = RARITIES[def?.rarity] || RARITIES.common;
         const tf = resolveStickerTransform(item, globalScale);
-        return { item, id, def, rMeta, tf, isSerial: false };
+        return { item, id, def, rMeta, tf, isSerial: false, isPreRelease: false };
       })
       .sort((a, b) => (a.rMeta.rank ?? 0) - (b.rMeta.rank ?? 0));
+
+    // Prepend permanent orange pre-release tag as a low-rarity (Common, rank 0) slap animation
+    if (hasPreRelease) {
+      entries.unshift({
+        item: null,
+        id: '__pre_release__',
+        def: { name: 'Avant sortie' },
+        rMeta: { id: 'common', rank: 0, glowHex: '#FF8C1A' },
+        tf: resolvePreReleaseTagTransform(this.tape),
+        isSerial: false,
+        isPreRelease: true,
+      });
+    }
 
     // Append Limited Edition Serial Stamp as the grand finale (higher priority than regular stickers!)
     if (hasSerial) {
@@ -2667,11 +2687,12 @@ export class Cassette3D {
         rMeta: { id: 'legendary', rank: 5, glowHex: '#FFD43B' },
         tf: { x: 580, y: 1006, rot: -0.1, scale: 1 },
         isSerial: true,
+        isPreRelease: false,
       });
     }
 
     return entries.map((entry, idx) => {
-      const { id, def, rMeta, tf, isSerial } = entry;
+      const { id, def, rMeta, tf, isSerial, isPreRelease } = entry;
       const w = (320 / 768) * lidW * tf.scale;
       const h = (240 / 1152) * lidH * tf.scale;
       const targetX = (tf.x / 768 - 0.5) * lidW;
@@ -2681,7 +2702,7 @@ export class Cassette3D {
 
       const geo = new THREE.PlaneGeometry(w, h, 8, 2);
       const basePositions = new Float32Array(geo.attributes.position.array);
-      const isAnimated = !isSerial && ANIMATED_STICKER_IDS.has(id);
+      const isAnimated = !isSerial && !isPreRelease && ANIMATED_STICKER_IDS.has(id);
       const initialState = isAnimated ? computeAnimatedStickerState(id, 0, 0, this._reducedMotion) : null;
       const meta = {
         pulledAt: this.tape?.pulledAt,
@@ -2692,7 +2713,9 @@ export class Cassette3D {
       };
       const tex = isSerial
         ? createSerialStampStickerTexture(this.tape.serial, this.tape.holo || 'none')
-        : createSingleStickerTexture(id, initialState, meta);
+        : isPreRelease
+          ? createPreReleaseStickerTexture(this.tape)
+          : createSingleStickerTexture(id, initialState, meta);
       const mat = new THREE.MeshStandardMaterial({
         map: tex,
         transparent: true,
@@ -2724,6 +2747,7 @@ export class Cassette3D {
         rank: rMeta.rank ?? 0,
         glowHex: rMeta.glowHex,
         isSerial,
+        isPreRelease,
         serial: isSerial ? this.tape.serial : null,
         isAnimated,
         tex,

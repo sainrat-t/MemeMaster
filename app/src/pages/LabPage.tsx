@@ -19,6 +19,7 @@ import {
   THEME_LIST,
 } from '../poc/catalog.js';
 import type { StudioScene } from '../poc/scene/StudioScene.js';
+import { hasPreReleaseTag } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
 import '../styles/lab.css';
 
@@ -602,7 +603,8 @@ export function LabPage() {
     const scene = stageRef.current?.scene;
     const current = tapeRef.current;
     if (!scene || inspectStage === 'transitioning' || playing || recycling || slapping) return;
-    if (current.stickers.length === 0 && !current.serial) {
+    const hasPreRelease = hasPreReleaseTag(buildSceneTape(current));
+    if (current.stickers.length === 0 && !current.serial && !hasPreRelease) {
       showToast('Select at least 1 sticker or enable Serial to preview SLAP FX');
       return;
     }
@@ -630,7 +632,7 @@ export function LabPage() {
 
     setInspectStage('in_case');
     setSlapping(false);
-  }, [inspectStage, playing, recycling, showToast, slapping]);
+  }, [buildSceneTape, inspectStage, playing, recycling, showToast, slapping]);
 
   const handleRevealDemo = useCallback(
     async (opts?: { startAtCase?: boolean; sourceTape?: LabTape }) => {
@@ -643,7 +645,9 @@ export function LabPage() {
 
       const r = RARITY_MAP[current.rarity] || RARITY_MAP.common;
       const serialLabel = current.serial ? `No. ${current.serial}` : null;
-      const hasStickers = current.stickers.length > 0 || Boolean(serialLabel);
+      const sceneTape = buildSceneTape(current);
+      const hasPreRelease = hasPreReleaseTag(sceneTape);
+      const hasStickers = current.stickers.length > 0 || Boolean(serialLabel) || hasPreRelease;
 
       setRevealing(true);
       setInspectStage('transitioning');
@@ -656,7 +660,7 @@ export function LabPage() {
         caseLabel: '?',
         caseColor: '#DCE6F5',
         stickersReached: false,
-        stickerCount: current.stickers.length + (serialLabel ? 1 : 0),
+        stickerCount: current.stickers.length + (serialLabel ? 1 : 0) + (hasPreRelease ? 1 : 0),
         stickerLanded: 0,
         decorativeLanded: 0,
         serialLabel,
@@ -671,7 +675,7 @@ export function LabPage() {
       };
 
       if (!startAtCase) {
-        scene.showCassette(buildSceneTape(current), {
+        scene.showCassette(sceneTape, {
           direction: 0,
           rarityGlow: r.glowHex,
           deferStickers: hasStickers,

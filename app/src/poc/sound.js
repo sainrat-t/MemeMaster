@@ -561,25 +561,39 @@ class SoundEngine {
       [],                                            // Common: pure tactile slap
       [659.25],                                      // Uncommon: clean ping
       [587.33, 880],                                 // Rare: bright fifth
-      [523.25, 659.25, 987.77],                      // Epic: shimmering triad
-      [523.25, 659.25, 783.99, 1046.5],              // Legendary: 24K gold fanfare
-      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568],// Mythic: prismatic showstopper
+      [523.25, 659.25, 987.77, 1318.5],              // Epic: shimmering violet 4-note bloom
+      [523.25, 659.25, 783.99, 1046.5, 1567.98],     // Legendary: 24K gold fanfare + octave sparkle
+      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568, 2093], // Mythic: prismatic showstopper
     ];
     const notes = chords[Math.min(chords.length - 1, Math.max(0, rarityRank))];
     notes.forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = rarityRank >= 4 ? 'triangle' : 'sine';
-      const start = now + 0.018 + i * (rarityRank >= 4 ? 0.042 : 0.032);
-      const decay = 0.24 + rarityRank * 0.075;
+      const start = now + 0.018 + i * (rarityRank >= 4 ? 0.04 : 0.032);
+      const decay = 0.26 + rarityRank * 0.09;
       osc.frequency.setValueAtTime(freq, start);
       gain.gain.setValueAtTime(0.001, start);
-      gain.gain.linearRampToValueAtTime(0.08 + rarityRank * 0.006, start + 0.015);
+      gain.gain.linearRampToValueAtTime(0.085 + rarityRank * 0.008, start + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0008, start + decay);
       osc.connect(gain).connect(ctx.destination);
       osc.start(start);
       osc.stop(start + decay + 0.02);
     });
+
+    // 4. Extra sub-bass stamp boom on Legendary / Mythic stickers
+    if (rarityRank >= 4) {
+      const sub = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(rarityRank >= 5 ? 92 : 82, now);
+      sub.frequency.exponentialRampToValueAtTime(34, now + 0.28);
+      subGain.gain.setValueAtTime(rarityRank >= 5 ? 0.26 : 0.2, now);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      sub.connect(subGain).connect(ctx.destination);
+      sub.start(now);
+      sub.stop(now + 0.34);
+    }
   }
 
   /**
@@ -787,19 +801,48 @@ class SoundEngine {
       filter.frequency.setValueAtTime(holoId === 'glitch' ? 3200 : 2400, now);
 
       const start = now + 0.016 + i * (holoId === 'glitch' ? 0.034 : 0.044);
-      const decay = 0.24 + rk * 0.09;
+      const decay = 0.26 + rk * 0.105;
       osc.frequency.setValueAtTime(freq, start);
       if (holoId === 'glitch') {
         osc.frequency.exponentialRampToValueAtTime(freq * 1.04, start + 0.06);
       }
       gain.gain.setValueAtTime(0.001, start);
-      gain.gain.linearRampToValueAtTime(holoId === 'glitch' ? 0.062 : 0.078, start + 0.015);
+      gain.gain.linearRampToValueAtTime(holoId === 'glitch' ? 0.07 : rk >= 4 ? 0.088 : 0.078, start + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0008, start + decay);
 
       osc.connect(filter).connect(gain).connect(ctx.destination);
       osc.start(start);
       osc.stop(start + decay + 0.025);
     });
+
+    // 4. Vault sub-bass boom + high-octave crystalline tail on Gold 24K & Glitch finishes
+    if (rk >= 4) {
+      const sub = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(rk >= 5 ? 96 : 86, now);
+      sub.frequency.exponentialRampToValueAtTime(32, now + 0.34);
+      subGain.gain.setValueAtTime(rk >= 5 ? 0.28 : 0.22, now);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      sub.connect(subGain).connect(ctx.destination);
+      sub.start(now);
+      sub.stop(now + 0.4);
+
+      const sparkleFreqs = rk >= 5 ? [2093, 2637.02, 3135.96] : [1760, 2217.46, 2637.02];
+      sparkleFreqs.forEach((sf, idx) => {
+        const sOsc = ctx.createOscillator();
+        const sGain = ctx.createGain();
+        sOsc.type = 'sine';
+        const st = now + 0.14 + idx * 0.045;
+        sOsc.frequency.setValueAtTime(sf, st);
+        sGain.gain.setValueAtTime(0.001, st);
+        sGain.gain.linearRampToValueAtTime(0.048, st + 0.012);
+        sGain.gain.exponentialRampToValueAtTime(0.0008, st + 0.42);
+        sOsc.connect(sGain).connect(ctx.destination);
+        sOsc.start(st);
+        sOsc.stop(st + 0.45);
+      });
+    }
   }
 
   _getWalkoutBus() {

@@ -2735,6 +2735,47 @@ export const UPGRADED_STAMP_POS = { x: 178, y: 768, rot: -0.157 }; // left edge,
 export const ERASED_STAMP_POS = { x: 204, y: 836, rot: -0.122 };   // -7 deg (DERNIÈRE SÉANCE, left edge)
 export const UPCOMING_TAG_POS = { x: 626, y: 114, rot: 0.07 };     // +4 deg orange pre-release tag, top-right edge
 
+export function resolvePreReleaseTagTransform(tape) {
+  const stickers = Array.isArray(tape?.stickers) ? tape.stickers : [];
+  let topRightOccupied = false;
+  for (const item of stickers) {
+    const id = typeof item === 'string' ? item : item?.id;
+    if (!STICKER_CATALOG[id]) continue;
+    if (typeof item === 'object' && item?.zone === 'top_right') {
+      topRightOccupied = true;
+      break;
+    }
+  }
+  return {
+    x: topRightOccupied ? 142 : UPCOMING_TAG_POS.x,
+    y: UPCOMING_TAG_POS.y,
+    rot: UPCOMING_TAG_POS.rot,
+    scale: 1,
+  };
+}
+
+/**
+ * Renders the permanent orange pre-release tag ("EN SALLE ...") onto a crisp transparent
+ * 320x240 canvas matching createSingleStickerTexture so it slaps onto the case in Stage 3.
+ */
+export function createPreReleaseStickerTexture(tape) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 320;
+  canvas.height = 240;
+  const releaseTag = formatFrenchReleaseTag(resolveEffectiveReleaseDate(tape), true) || 'MER. PROCHAIN';
+  const draw = (ctx) => {
+    ctx.clearRect(0, 0, 320, 240);
+    ctx.save();
+    ctx.translate(160, 120);
+    drawUpcomingPriceTag(ctx, releaseTag);
+    ctx.restore();
+  };
+  draw(canvas.getContext('2d'));
+  const tex = configureTexture(canvas, true);
+  redrawWhenFontsReady(canvas, tex, draw);
+  return tex;
+}
+
 export function formatErasedDateLabel(erasedDate, erasedAt) {
   if (erasedDate && typeof erasedDate === 'string' && erasedDate.trim()) {
     return erasedDate.trim().toUpperCase();
@@ -2836,6 +2877,7 @@ export function createCaseStickerOverlayTexture(
     skipAnimated = false,
     skipBespoke3D = false,
     skipSerial = false,
+    skipPreRelease = false,
     skipUpgraded = false,
     skipErased = false,
   } = {},
@@ -2899,13 +2941,13 @@ export function createCaseStickerOverlayTexture(
     const isArchived = Boolean(tape.lost) || filmStatus === 'ARCHIVED';
     const showPreReleaseTag = hasPreReleaseTag(tape);
 
-    if (showPreReleaseTag && !skipErased) {
+    if (showPreReleaseTag && !skipErased && !skipPreRelease) {
       // Stay on right or left edge — never top_center over the poster title
-      const tagX = occupiedZones.has('top_right') ? 142 : UPCOMING_TAG_POS.x;
+      const tagTf = resolvePreReleaseTagTransform(tape);
       const releaseTag = formatFrenchReleaseTag(resolveEffectiveReleaseDate(tape), true) || 'MER. PROCHAIN';
       ctx.save();
-      ctx.translate(tagX, UPCOMING_TAG_POS.y);
-      ctx.rotate(UPCOMING_TAG_POS.rot);
+      ctx.translate(tagTf.x, tagTf.y);
+      ctx.rotate(tagTf.rot);
       drawUpcomingPriceTag(ctx, releaseTag);
       ctx.restore();
     }

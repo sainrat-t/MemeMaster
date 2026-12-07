@@ -79,6 +79,7 @@ export class StudioScene {
           rank: number;
           glowHex: string;
           isSerial?: boolean;
+          isPreRelease?: boolean;
           serial?: string | null;
         }) => void)
       | null;
@@ -90,6 +91,7 @@ export class StudioScene {
           rank: number;
           glowHex: string;
           isSerial?: boolean;
+          isPreRelease?: boolean;
           serial?: string | null;
         }) => void)
       | null;
@@ -156,6 +158,7 @@ export class StudioScene {
           rank: number;
           glowHex: string;
           isSerial?: boolean;
+          isPreRelease?: boolean;
           serial?: string | null;
         }) => void)
       | null;
@@ -167,6 +170,7 @@ export class StudioScene {
           rank: number;
           glowHex: string;
           isSerial?: boolean;
+          isPreRelease?: boolean;
           serial?: string | null;
         }) => void)
       | null;
