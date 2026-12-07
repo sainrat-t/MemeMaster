@@ -324,7 +324,7 @@ table.cmp th { font-family: var(--f-disp); font-size: 11px; letter-spacing: .1em
 </head>
 <body>
 <div class="bar"><div class="in">
-  <nav><a href="#pistes">1 · Pistes</a><a href="#combos">2 · Combos</a><a href="#bande-annonce">3 · Bande-annonce</a><a href="#etats">4 · États</a><a href="#questions">5 · Questions</a></nav>
+  <nav><a href="#pistes">1 · Pistes</a><a href="#combos">2 · Combos</a><a href="#bande-annonce">3 · Bande-annonce</a><a href="#etats">4 · États</a><a href="#questions">5 · Questions</a><a href="piste-d.html">Piste D · Façade →</a></nav>
   <span class="spacer"></span>
   <span class="seglabel">Piste montrée en 2 et 4</span>
   <div class="seg" id="pisteSeg"><button data-p="A">A · AVANT</button><button data-p="B">B · ARRIÈRE</button><button data-p="C">C · AUTOCOLLANT</button></div>
@@ -354,7 +354,7 @@ table.cmp th { font-family: var(--f-disp); font-size: 11px; letter-spacing: .1em
       <tbody>
         <tr><td><b>A · Avant</b></td><td>Label de la cassette</td><td class="warn">Recto plus chargé</td><td class="ok">Visible au reveal, mais petit</td><td class="warn">Pas au même endroit</td><td>Label redessiné</td></tr>
         <tr><td><b>B · Arrière</b></td><td>Écran de la cassette, vu par une fenêtre de l'autocollant</td><td class="ok">Recto inchangé</td><td class="ok">En grand, au dos</td><td class="ok">Même écran</td><td>Écran arrière dessiné, autocollant découpé</td></tr>
-        <tr><td><b>C · Autocollant</b> <span class="tag">RETENUE</span></td><td>Autocollant au dos de l'étui</td><td class="warn">Dos plus chargé</td><td class="ok">Moyen, au dos</td><td class="no">L'affiche reste sur l'étui</td><td>Autocollant redessiné</td></tr>
+        <tr><td><b>C · Autocollant</b> <span class="tag">REMPLACÉE PAR D</span></td><td>Autocollant au dos de l'étui</td><td class="warn">Dos plus chargé</td><td class="ok">Moyen, au dos</td><td class="no">L'affiche reste sur l'étui</td><td>Autocollant redessiné</td></tr>
       </tbody>
     </table></div>
     <p style="margin-top:12px;font-size:14px;color:var(--muted)">Écartée : <b style="color:var(--text)">la jaquette sous le couvercle</b>. Elle ajoutait une quatrième surface et cachait la coque de rareté.</p>
@@ -434,7 +434,7 @@ table.cmp th { font-family: var(--f-disp); font-size: 11px; letter-spacing: .1em
   <!-- ===================== 5 ===================== -->
   <h2 id="questions">5 · À trancher</h2>
   <div class="qs">
-    <div class="panel"><h3>5.1 · Quelle piste ? Tranché le 02/12</h3><p><b style="color:var(--text)">C · Autocollant</b> : l'affiche est imprimée sur l'autocollant au dos de l'étui, et la fiche la montre en grand au FLIP. L'écran de la cassette reste noir jusqu'à la bande-annonce.</p></div>
+    <div class="panel"><h3>5.1 · Quelle piste ? Tranché le 02/12</h3><p>C le matin, puis <b style="color:var(--text)">D · Façade</b> le soir : l'affiche en façade de la cassette, la mécanique au dos, la fiche sur l'autocollant, la bande-annonce dans un magnétoscope. Voir <a href="piste-d.html">piste-d.html</a>. Les sections 2 (tranche) et 4 (doublons, statuts) de cette planche restent valables ; la section 3 (cassette couchée) est remplacée.</p></div>
     <div class="panel"><h3>5.2 · Au reveal, montrer le dos ?</h3><p>Avec B, le reveal pourrait finir sa révélation sur le dos (l'affiche dans un cadre couleur de rareté) avant la case et les stickers. Coût : un demi-tour de plus par cassette, donc plus long. Sans ça, le film se reconnaît au titre et l'affiche se découvre au FLIP.</p></div>
     <div class="panel"><h3>5.3 · Les compartiments du Caddy</h3><p>Ils étaient rangés par archétype. Proposé : <b style="color:var(--text)">MERCREDI PROCHAIN · EN SALLE · ARCHIVES</b>, le tri RAREST restant à l'intérieur. Les genres se lisent déjà sur les tranches ; ranger par genre 1 ferait doublon avec le chapeau.</p></div>
     <div class="panel"><h3>5.4 · La langue sur la cassette</h3><p>La planche est en français (<code>DERNIÈRE SÉANCE</code>, <code>REPORTÉ</code>, noms des genres) mais la rareté et les tampons hérités restent en anglais (<code>RARE</code>, <code>UPGRADED</code>). C'est le point P2 « langue de l'app » du manifeste ; à trancher avant les textures.</p></div>
@@ -729,7 +729,7 @@ function renderPistes() {
   box.innerHTML = ['A', 'B', 'C'].map((p) => {
     const P = PISTES[p];
     return `<section class="panel ${P.reco ? 'reco' : ''}">
-      <div class="ptitle"><h3>${P.name}</h3><span class="one">${P.surf}</span>${P.reco ? '<span class="tag">RETENUE LE 02/12</span>' : ''}</div>
+      <div class="ptitle"><h3>${P.name}</h3><span class="one">${P.surf}</span>${P.reco ? '<span class="tag">RETENUE LE 02/12, PUIS REMPLACÉE PAR D</span>' : ''}</div>
       <p class="one" style="color:var(--muted);font-size:14px;margin-bottom:14px">${P.one}</p>
       <div class="prow"><div class="views">
         <div class="view">${caseFront(f, { piste: p, state: st, u: .92 })}<span class="cap2">Recto</span></div>

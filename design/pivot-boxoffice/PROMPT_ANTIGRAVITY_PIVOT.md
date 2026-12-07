@@ -13,7 +13,7 @@ Thibaut veut faire le pivot maintenant, **en archivant le code qui ne sert plus,
 1. [`docs/SPEC_V1.md`](../../docs/SPEC_V1.md) : le cahier des charges de la V1, refondu le 02/12. **Le §5 liste les besoins techniques : c'est toi qui tranches l'architecture.**
 2. [`docs/MANIFESTE_GAME_DESIGN.md`](../../docs/MANIFESTE_GAME_DESIGN.md) : toutes les règles et tous les barèmes. La spec y renvoie par `M§`. Il fait foi en cas de doute.
 3. Les deux briefs déjà validés par Thibaut, à intégrer au lot 2 :
-   - [`design/cassette-affiche/PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md`](../cassette-affiche/PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md) : l'affiche du film sur l'autocollant au dos de l'étui, la tranche, les doublons, la bande-annonce 16:9 ;
+   - [`design/cassette-affiche/PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md`](../cassette-affiche/PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md) : piste D, retenue le 02/12 au soir : l'affiche en façade de la cassette, la fiche du film sur l'autocollant de l'étui, la bande-annonce dans un magnétoscope et une télé, la tranche, les doublons ;
    - [`design/stickers/PROMPT_ANTIGRAVITY_STICKERS_JEU.md`](../stickers/PROMPT_ANTIGRAVITY_STICKERS_JEU.md) : les 21 stickers de jeu et leurs tampons.
 4. [`NOTE_PIVOT_GAME_DESIGN.md`](NOTE_PIVOT_GAME_DESIGN.md) et [`model.mjs`](model.mjs) : le raisonnement et le modèle chiffré. `node design/pivot-boxoffice/model.mjs balatro` simule des affiches. **Il sert de référence pour tester le calcul du score** (lot 3).
 5. La version archivée de la spec, [`docs/archive/SPEC_V1_shorts_2026-11-30.md`](../../docs/archive/SPEC_V1_shorts_2026-11-30.md), pour savoir ce que le code actuel implémentait.
@@ -109,7 +109,10 @@ SPEC §2, §3.1 à §3.3 ; M§3.4, M§4, M§5, M§6, M§7.
 
 ## Lot 3 — L'affiche, le lock, le score et le Tape Report
 
-C'est le cœur du jeu. SPEC §3.4, §3.5, §5.2 à §5.4 ; M§8, M§9, M§10, M§15.
+C'est le cœur du jeu. SPEC §3.4, §3.5, §5.2 à §5.4 ; M§0.3, M§8, M§9, M§10, M§15.
+
+- **Deux affiches par joueur à tout moment** : l'affiche en jeu (verrouillée au dernier lock, scorée au Tape Report qui suit, 8 jours) et l'affiche en préparation. Une même copie peut figurer dans les deux.
+- **Aucune aide au choix** (M§0.3) : l'API ne calcule ni « meilleur ajout » ni « ce qui manque pour une synergie ».
 
 - **L'affiche** : 5 films différents parmi les films alignables. Pendant la composition, les **synergies s'allument** et le **multi** se calcule (traits figés, cases, stickers inconditionnels, surcharges). Les jetons ne se calculent pas : ils dépendent de la semaine.
 - **Lock mardi 17h00**, atomique : gel des 5 exemplaires (ni échange, ni recyclage, ni offre jusqu'au Tape Report), instantané des cases, stickers et traits, **reconduction** des affiches oubliées.
@@ -146,9 +149,44 @@ SPEC §3.8, §4.5, §4.6. **L'onboarding et les quêtes sont à refaire en game 
 
 ---
 
+## Lot F — Le nouveau front : un shell neuf, le moteur gardé
+
+Ajouté le 02/12 au soir. **Décision de Thibaut** : on ne repart pas d'un front vide, on ne rafistole pas non plus l'ancien. La navigation, les écrans et la couche de données du front sont refaits ; le moteur 3D et les pièces déjà réglées sont branchés tels quels.
+
+**À garder et brancher, sans réécrire** (à vérifier dans le code) :
+
+| Pièce | Fichiers |
+|---|---|
+| Scène et objets 3D | `app/src/poc/scene/` (`StudioScene`, `Cassette3D`, `CassetteTextures`, `BoosterCase3D`, `GameStickerArt`, `VcrTvRig3D`), `StudioStage3D.tsx` |
+| Ouverture de booster et reveal | `OpenBoosterPage.tsx`, `OpenBoosterOverlaySlot.tsx`, `WalkoutOverlay.tsx` |
+| Caddy | `CaddyShelf3D.tsx` et la mécanique de `TapesCaddyPage.tsx` (étagère, compartiments, survol, tri) |
+| Lecteur de bande-annonce | `CamcorderPlayer.tsx` et les règles de l'embed (SPEC §5.8), le magnétoscope et la télé de la piste D |
+| Son | `app/src/poc/sound.js` |
+| Données cinéma déjà écrites | `app/src/poc/cinemaMeta.js` (genres, couleurs de rayon, pays, visa) |
+
+**À refaire** :
+- **Le shell** : `AppShell`, la navigation à 5 onglets **ACCUEIL · AFFICHE · CADDY · CLUB · MOI**, les routes.
+- **Les écrans**, d'après les wireframes v2 ([`design/app-boxoffice/`](../app-boxoffice/README.md)), puis la haute fidélité quand elle arrive. Les deux noms d'affiche (À L'AFFICHE, PROCHAINEMENT) et la place de SWAP sont encore à trancher par Thibaut : garde-les dans des constantes.
+- **La couche de données du front** : `api/types.ts`, `api/api.ts`, `api/mockFallback.ts`, `poc/catalog.js`, sur le modèle des lots 1 à 3, avec des films de démonstration pour que l'app tourne sans backend.
+
+**À archiver** : les écrans Shorts qui n'entrent pas dans le shell, dans `archive/shorts/app/src/…`, comme au lot 0. La SPEC §4.7 dit ce que devient chaque route.
+
+**Étape 1, sans code : le plan.** Écris `design/pivot-boxoffice/PLAN_FRONT.md` et montre-le à Thibaut avant de toucher au front :
+- chaque fichier de `app/src` classé en garder, brancher, refaire ou archiver, en corrigeant ma liste si besoin ;
+- même projet Vite ou dossier neuf, avec ta raison ;
+- comment l'app reste jouable pendant la transition (par exemple, le nouveau shell sur des routes à part, puis la bascule en une fois).
+
+**Étape 2 : le shell.** Après le verdict de Thibaut sur les wireframes v2. Les écrans des lots 3 à 7 se construisent alors directement dans le nouveau shell, plus sous `/lab`.
+
+**Règles** : pas de décision d'interface en dehors des maquettes ; aucune aide au choix (M§0.3) ; textes en français, regroupés pour pouvoir traduire.
+
+**Fini quand** : le nouveau shell tourne avec ses 5 onglets ; la 3D, l'ouverture de booster, le Caddy, le son et la bande-annonce y marchent sans régression (lecture automatique en muet, bandeau de démarrage masqué, `100dvh`) ; l'ancien shell est archivé ; `npm run build` passe.
+
+---
+
 ## Les écrans qui n'ont pas encore de maquette
 
-L'affiche, le Box-Office Hebdo, le hub de Ciné-Club et la nouvelle séquence du Tape Report n'ont pas encore de maquette. Claude Code les dessine en parallèle. En attendant, construis-en une version fonctionnelle **sous `/lab`**, avec les composants existants, pour tester le backend. Ne prends pas de décision d'interface définitive.
+Les wireframes v2 de l'app ([`design/app-boxoffice/`](../app-boxoffice/README.md)) attendent le verdict de Thibaut ; la haute fidélité suivra. D'ici là, construis les écrans de l'affiche, du Box-Office Hebdo, du Ciné-Club et du Tape Report en version fonctionnelle **sous `/lab`**, avec les composants existants, pour tester le backend. Ne prends pas de décision d'interface définitive. Une fois le shell du lot F en place, ils passent dedans.
 
 Pour les écrans existants, la SPEC §4.7 dit lesquels garder, adapter, refaire ou retirer.
 

@@ -65,6 +65,33 @@
         ],
         "createdAt": "2026-12-01T22:34:09.534Z",
         "reason": "Claude: glows reproduce the app's existing spine finishes (antigravity.css gold/glitch), the red write-tab LED and CRT beam of the 3D cassette; mock fidelity"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "design/app-boxoffice/index.html"
+        ],
+        "createdAt": "2026-12-02T15:25:26.040Z",
+        "reason": "Claude: gray wireframe, Inter matches the existing wireframe convention in design/app/wireframes; style is out of scope at wireframe stage"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "design/cassette-affiche/piste-d.html"
+        ],
+        "createdAt": "2026-12-02T16:00:00.000Z",
+        "reason": "Claude: glows are the VCR power LED, the LCD counter phosphor and the CRT power-on beam of the trailer mock; same diegetic convention as index.html"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "design/app-boxoffice/index.html"
+        ],
+        "createdAt": "2026-12-02T16:02:26.001Z",
+        "reason": "Claude: the radial gradients are the marquee light-bulb row and the burning-film flame edge, repeated small motifs illustrating the Tape Report theme in a wireframe, not a background glow"
       }
     ]
   }

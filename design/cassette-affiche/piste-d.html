@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piste D · Façade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Michroma&family=Permanent+Marker&family=VT323&family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet">
+<style>
+/* Planche du 02/12/2026 — piste D : l'affiche en façade de la cassette, la mécanique au dos,
+   toute la fiche sur l'autocollant de l'étui, la bande-annonce dans un magnétoscope + télé.
+   Film réel : Camembert (TMDB 1613021). Affiche et image chargées en direct depuis image.tmdb.org,
+   rien n'est stocké dans le repo. Copies, séances, rang et rareté sont fictifs.
+   Géométrie identique à index.html : 1 u = 0,01 unité 3D ; étui 228 × 346 u, cassette 202 × 304 u. */
+:root {
+  --bg: #141518; --panel: #1d1f24; --panel2: #24262c; --line: rgba(255,255,255,.12);
+  --text: #f2eee2; --muted: #a9a59b; --yellow: #ffd43b; --ok: #7bd88f; --no: #ff6b5e; --lcd: #9df28b;
+  --f-disp: 'Michroma', sans-serif; --f-lcd: 'VT323', monospace; --f-sans: 'DM Sans', system-ui, sans-serif; --f-mark: 'Permanent Marker', cursive;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--f-sans); font-size: 15px; line-height: 1.5; }
+main { max-width: 1180px; margin: 0 auto; padding: 28px 16px 80px; }
+h1 { font-family: var(--f-disp); font-size: 21px; letter-spacing: .02em; margin: 0 0 6px; }
+h2 { font-family: var(--f-disp); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--yellow); margin: 56px 0 6px; }
+h3 { font-family: var(--f-disp); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 8px; }
+p { margin: 0 0 10px; }
+a { color: var(--yellow); }
+.lead { color: var(--muted); max-width: 78ch; }
+.sub { color: var(--muted); font-size: 14px; max-width: 80ch; margin-bottom: 18px; }
+code { font-size: 12.5px; background: rgba(255,255,255,.07); padding: 1px 5px; border-radius: 4px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.tag { display: inline-block; font-family: var(--f-disp); font-size: 11px; letter-spacing: .1em; padding: 3px 8px; border-radius: 99px; background: var(--yellow); color: #141518; vertical-align: middle; text-transform: uppercase; }
+.tag.o { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+
+.bar { position: sticky; top: 0; z-index: 50; background: rgba(20,21,24,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.bar .in { max-width: 1180px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.bar nav { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+.bar nav a { color: var(--muted); text-decoration: none; }
+.bar nav a:hover { color: var(--text); }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--muted); font-family: var(--f-disp); font-size: 11px; letter-spacing: .08em; padding: 8px 11px; cursor: pointer; min-height: 34px; text-transform: uppercase; }
+.seg button[aria-pressed="true"] { background: var(--yellow); color: #141518; }
+.seglabel { font-size: 12px; color: var(--muted); }
+.spacer { flex: 1; }
+
+/* ================= ÉTUI ================= */
+.cas { --u: 1px; position: relative; width: calc(var(--u)*228); height: calc(var(--u)*346); flex: none; }
+.cas .tray { position: absolute; inset: 0; border-radius: calc(var(--u)*7); background: linear-gradient(160deg, rgba(220,232,255,.10), rgba(220,232,255,.04)); box-shadow: inset 0 0 0 calc(var(--u)*1.2) rgba(235,242,255,.32), 0 calc(var(--u)*14) calc(var(--u)*26) rgba(0,0,0,.55); }
+.cas .lid { position: absolute; inset: 0; border-radius: calc(var(--u)*7); pointer-events: none; z-index: 20; box-shadow: inset 0 0 0 calc(var(--u)*3) var(--rim, rgba(235,242,255,.35)); }
+.cas .lid .crease { position: absolute; left: calc(var(--u)*7); right: calc(var(--u)*7); top: calc(var(--u)*32); height: calc(var(--u)*1.6); background: var(--rim, rgba(235,242,255,.45)); opacity: .55; }
+.cas .lid .glare { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(115deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.04) 26%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 70%, rgba(255,255,255,.08) 86%, rgba(255,255,255,0) 100%); }
+.cas .ear { position: absolute; top: calc(var(--u)*-2); width: calc(var(--u)*6); height: calc(var(--u)*20); border-radius: calc(var(--u)*2); background: var(--rim, rgba(235,242,255,.5)); z-index: 21; }
+.cas .ear.l { left: calc(var(--u)*-3); } .cas .ear.r { right: calc(var(--u)*-3); }
+
+/* ================= CASSETTE : FAÇADE AFFICHE ================= */
+.tape { position: absolute; left: calc(var(--u)*13); top: calc(var(--u)*23); width: calc(var(--u)*202); height: calc(var(--u)*304); border-radius: calc(var(--u)*9); background: linear-gradient(160deg, rgba(255,255,255,.18), rgba(255,255,255,0) 35%, rgba(0,0,0,.16)), var(--shell); box-shadow: inset 0 0 0 calc(var(--u)*1) rgba(255,255,255,.28); overflow: hidden; }
+.bare { --u: 1px; position: relative; width: calc(var(--u)*202); height: calc(var(--u)*304); flex: none; }
+.bare > .tape { left: 0; top: 0; box-shadow: inset 0 0 0 calc(var(--u)*1) rgba(255,255,255,.28), 0 calc(var(--u)*12) calc(var(--u)*22) rgba(0,0,0,.5); }
+.pimg { position: absolute; left: calc(var(--u)*8); top: calc(var(--u)*8); width: calc(var(--u)*186); height: calc(var(--u)*279); border-radius: calc(var(--u)*3); overflow: hidden; background: var(--gc, #444); box-shadow: 0 0 0 calc(var(--u)*.8) rgba(0,0,0,.35); }
+.pimg .fb { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u)*4); padding: calc(var(--u)*14); color: var(--gi, #141518); }
+.pimg .fb b { font-family: var(--f-mark); font-weight: 400; font-size: calc(var(--u)*var(--fs, 26)); line-height: 1; text-transform: uppercase; }
+.pimg .fb span { font-family: var(--f-disp); font-size: calc(var(--u)*6.5); text-transform: uppercase; letter-spacing: .06em; }
+.pimg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pimg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(125deg, rgba(255,255,255,.2), rgba(255,255,255,0) 32%, rgba(255,255,255,0) 72%, rgba(255,255,255,.07)); pointer-events: none; }
+.noimg .pimg img { display: none; }
+.pfoot { position: absolute; left: calc(var(--u)*10); right: calc(var(--u)*10); top: calc(var(--u)*289); height: calc(var(--u)*13); display: flex; align-items: center; gap: calc(var(--u)*3); }
+.pfoot i { width: calc(var(--u)*16); height: calc(var(--u)*5.5); border-radius: calc(var(--u)*1.2); box-shadow: 0 0 0 calc(var(--u)*.6) rgba(0,0,0,.35); }
+.pfoot .rn { margin-left: auto; font-family: var(--f-disp); font-size: calc(var(--u)*6.5); letter-spacing: .06em; color: rgba(255,255,255,.95); text-transform: uppercase; }
+.light .pfoot .rn { color: #141518; }
+.oval { display: inline-flex; align-items: center; justify-content: center; font-family: var(--f-sans); font-weight: 700; color: #111; background: #fff; border: calc(var(--u)*1.1) solid #111; border-radius: 50%; line-height: 1; width: calc(var(--u)*24); height: calc(var(--u)*14); font-size: calc(var(--u)*7); flex: none; }
+.pfoot .oval { width: calc(var(--u)*17); height: calc(var(--u)*10); font-size: calc(var(--u)*5.2); border-width: calc(var(--u)*.8); }
+.age { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #fff; color: #111; font-family: var(--f-sans); font-weight: 700; letter-spacing: -.02em; line-height: 1; flex: none; width: calc(var(--u)*15); height: calc(var(--u)*15); font-size: calc(var(--u)*6.4); border: calc(var(--u)*1.1) solid #111; }
+.age.r { border: calc(var(--u)*2.2) solid #d62828; }
+
+/* ================= CASSETTE : DOS MÉCANIQUE ================= */
+.tape .rib { position: absolute; left: 16%; right: 16%; height: calc(var(--u)*3.2); border-radius: 2px; background: rgba(16,18,22,.55); }
+.tape .screw { position: absolute; width: calc(var(--u)*7); height: calc(var(--u)*7); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #eee, #777); }
+.label { position: absolute; left: calc(var(--u)*12); top: calc(var(--u)*43); width: calc(var(--u)*178); height: calc(var(--u)*130); border-radius: calc(var(--u)*3); background: #f2eee2; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.35); color: #1d3ba8; }
+.label .lines { position: absolute; inset: calc(var(--u)*19) 0 0 0; background: repeating-linear-gradient(180deg, transparent 0 calc(var(--u)*13), rgba(29,59,168,.12) calc(var(--u)*13) calc(var(--u)*13.7)); }
+.band { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--u)*19); display: flex; align-items: stretch; }
+.band > span { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; padding: 0 calc(var(--u)*5); font-family: var(--f-disp); font-size: calc(var(--u)*5.6); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.band > .ov-wrap { flex: none; background: #f2eee2; padding: 0 calc(var(--u)*4); display: flex; align-items: center; }
+.label .ttl { position: absolute; left: calc(var(--u)*9); right: calc(var(--u)*8); top: calc(var(--u)*27); font-family: var(--f-mark); font-size: calc(var(--u)*19); line-height: 1.04; text-transform: uppercase; transform: rotate(-1.3deg); transform-origin: left top; }
+.label .real { position: absolute; left: calc(var(--u)*9); right: calc(var(--u)*30); bottom: calc(var(--u)*8); font-weight: 700; font-size: calc(var(--u)*6.4); color: #3c3f47; line-height: 1.25; }
+.label .dur { position: absolute; right: calc(var(--u)*27); top: calc(var(--u)*58); font-family: var(--f-mark); font-size: calc(var(--u)*9.5); }
+.label .age { position: absolute; right: calc(var(--u)*7); bottom: calc(var(--u)*6); }
+.win { position: absolute; left: calc(var(--u)*28); top: calc(var(--u)*186); width: calc(var(--u)*146); height: calc(var(--u)*68); border-radius: calc(var(--u)*7); background: #0a0a0d; box-shadow: inset 0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.9); overflow: hidden; }
+.reel { position: absolute; top: 50%; width: calc(var(--u)*46); height: calc(var(--u)*46); margin: calc(var(--u)*-23) 0 0 calc(var(--u)*-23); border-radius: 50%; background: radial-gradient(circle, #e8e6e1 0 calc(var(--u)*11.5), #3b2a20 calc(var(--u)*12)); }
+.reel::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--u)*9.6); height: calc(var(--u)*9.6); margin: calc(var(--u)*-4.8) 0 0 calc(var(--u)*-4.8); border-radius: 50%; background: #121316; }
+.reel.l { left: calc(var(--u)*29); } .reel.r { left: calc(var(--u)*117); }
+.foot { position: absolute; left: calc(var(--u)*2); right: calc(var(--u)*2); top: calc(var(--u)*265); height: calc(var(--u)*34); background: rgba(0,0,0,.36); display: flex; align-items: center; padding-left: calc(var(--u)*13); font-family: var(--f-disp); font-size: calc(var(--u)*10); letter-spacing: .05em; color: rgba(255,255,255,.94); text-transform: uppercase; }
+.light .foot { background: rgba(0,0,0,.2); color: #141518; }
+.wtab { position: absolute; left: calc(var(--u)*164); top: calc(var(--u)*276); width: calc(var(--u)*24); height: calc(var(--u)*12); border-radius: calc(var(--u)*2); background: #6e6b65; }
+
+/* ================= AUTOCOLLANT AU DOS DE L'ÉTUI ================= */
+.jc { position: absolute; left: calc(var(--u)*19); top: calc(var(--u)*19); width: calc(var(--u)*190); height: calc(var(--u)*307); z-index: 8; color: #111318; }
+.jc .pp { position: absolute; inset: 0; border-radius: calc(var(--u)*6); background: #efece2; }
+.jc .bt { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--u)*19); border-radius: calc(var(--u)*6) calc(var(--u)*6) 0 0; overflow: hidden; }
+.jc .jttl { position: absolute; left: calc(var(--u)*10); right: calc(var(--u)*10); top: calc(var(--u)*25); font-family: var(--f-mark); font-size: calc(var(--u)*20); line-height: 1.05; color: #0d216b; text-transform: uppercase; }
+.jc .tgl { position: absolute; left: calc(var(--u)*10); right: calc(var(--u)*10); top: calc(var(--u)*50); font-family: 'Playfair Display', serif; font-style: italic; font-weight: 700; font-size: calc(var(--u)*8); color: #3c3f47; line-height: 1.2; }
+.jc .rows { position: absolute; left: calc(var(--u)*10); right: calc(var(--u)*10); top: calc(var(--u)*72); display: flex; flex-direction: column; gap: calc(var(--u)*6); }
+.jc .row { display: flex; justify-content: space-between; align-items: baseline; gap: calc(var(--u)*6); border-bottom: calc(var(--u)*.6) solid rgba(14,16,20,.24); padding-bottom: calc(var(--u)*2.5); }
+.jc .k { font-family: var(--f-disp); font-size: calc(var(--u)*4.8); letter-spacing: .06em; color: #1c1f26; text-transform: uppercase; flex: none; }
+.jc .v { font-weight: 700; font-size: calc(var(--u)*7.4); color: #08090c; text-align: right; line-height: 1.3; }
+.jc .lcd { margin-top: calc(var(--u)*4); font-family: var(--f-lcd); font-size: calc(var(--u)*10.5); line-height: 1; color: #141518; }
+.jc .prov { position: absolute; left: calc(var(--u)*10); right: calc(var(--u)*10); bottom: calc(var(--u)*42); font-family: var(--f-mark); font-size: calc(var(--u)*8.5); color: #0b0c10; transform: rotate(1deg); }
+.jc .spec { position: absolute; left: calc(var(--u)*10); right: calc(var(--u)*10); bottom: calc(var(--u)*10); height: calc(var(--u)*26); border-top: calc(var(--u)*.8) solid #111; padding-top: calc(var(--u)*5); display: flex; gap: calc(var(--u)*4); align-items: center; }
+.jc .spec .bx { border: calc(var(--u)*.8) solid #111; border-radius: calc(var(--u)*1.5); padding: calc(var(--u)*1.6) calc(var(--u)*3); display: flex; flex-direction: column; line-height: 1.1; }
+.jc .spec .bx small { font-family: var(--f-disp); font-size: calc(var(--u)*3.8); letter-spacing: .05em; text-transform: uppercase; }
+.jc .spec .bx b { font-family: var(--f-sans); font-size: calc(var(--u)*6.4); text-transform: uppercase; white-space: nowrap; }
+.jc .spec .rc { margin-left: auto; width: calc(var(--u)*17); height: calc(var(--u)*17); border-radius: calc(var(--u)*3); display: flex; align-items: center; justify-content: center; font-family: var(--f-disp); font-size: calc(var(--u)*6.5); color: #fff; box-shadow: inset 0 0 0 calc(var(--u)*.8) rgba(0,0,0,.4); }
+.jc .spec .rc.light { color: #141518; }
+
+/* marques du couvercle */
+.mk { position: absolute; z-index: 30; transform: translate(-50%,-50%); }
+.mk.stk { width: calc(var(--u)*50); }
+.mk.stk svg { width: 100%; display: block; filter: drop-shadow(0 calc(var(--u)*1.5) calc(var(--u)*1.5) rgba(0,0,0,.45)); }
+.mk.upg { width: calc(var(--u)*44); height: calc(var(--u)*44); border-radius: 50%; background: #ffd43b; color: #141518; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--f-disp); font-size: calc(var(--u)*5); line-height: 1.15; box-shadow: 0 calc(var(--u)*2) calc(var(--u)*4) rgba(0,0,0,.45); transform: translate(-50%,-50%) rotate(-12deg); text-transform: uppercase; }
+.mk.upg b { font-family: var(--f-sans); font-size: calc(var(--u)*6.5); }
+.mk.gun { background: #ff8c1a; color: #141518; font-family: var(--f-lcd); font-size: calc(var(--u)*16); line-height: 1; padding: calc(var(--u)*3) calc(var(--u)*7) calc(var(--u)*2); border-radius: calc(var(--u)*2); box-shadow: 0 calc(var(--u)*1.5) calc(var(--u)*2.5) rgba(0,0,0,.4); transform: translate(-50%,-50%) rotate(4deg); white-space: nowrap; }
+.dup { position: absolute; z-index: 40; right: calc(var(--u)*-9); top: calc(var(--u)*-9); background: var(--yellow); color: #141518; font-family: var(--f-disp); font-size: calc(var(--u)*8); padding: calc(var(--u)*3) calc(var(--u)*6); border-radius: calc(var(--u)*5); box-shadow: 0 0 0 calc(var(--u)*1.5) #141518; }
+
+/* ================= §1 ================= */
+.views { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.view { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 14px; display: flex; flex-direction: column; gap: 12px; }
+.view .stage { min-height: 360px; display: flex; align-items: center; justify-content: center; }
+.view .stage.b { min-height: 360px; }
+.view h3 { margin: 0; }
+.view p { font-size: 14px; color: var(--muted); margin: 0; }
+.view p b { color: var(--text); }
+
+/* ================= §2 ================= */
+.big { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: start; }
+.big .stage { display: flex; justify-content: center; }
+table.map { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 14px; }
+table.map th, table.map td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.map th { font-family: var(--f-disp); font-size: 11px; letter-spacing: .08em; color: var(--muted); font-weight: 400; text-transform: uppercase; }
+table.map td:first-child { font-weight: 700; white-space: nowrap; }
+table.map td.cam { color: var(--muted); }
+.tblwrap { overflow-x: auto; }
+
+/* ================= §3 MAGNÉTOSCOPE ================= */
+.vcrgrid { display: grid; grid-template-columns: 375px minmax(0, 1fr); gap: 28px; align-items: start; }
+.phone { width: 375px; max-width: 100%; background: #0d0e11; border: 1px solid var(--line); border-radius: 34px; padding: 18px 16px 22px; }
+.phone .ph { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--f-disp); font-size: 11px; letter-spacing: .08em; color: var(--muted); margin: 0 4px 10px; text-transform: uppercase; }
+.phone .ph b { color: var(--text); font-weight: 400; }
+.scn { position: relative; width: 343px; height: 444px; overflow: hidden; perspective: 640px; border-radius: 18px; background: radial-gradient(120% 70% at 50% 40%, #2a2d34, #15161a 70%); }
+.scn * { transition-timing-function: cubic-bezier(.3,.7,.2,1); }
+/* étui et cassette (u = .62) */
+.scn .cbox { position: absolute; left: 101px; top: 70px; width: 141px; height: 215px; transition: transform .38s, opacity .3s; z-index: 3; }
+.scn .cbox .cas { position: absolute; inset: 0; }
+.scn .cbox .tape { display: none; }
+.scn .ctape { position: absolute; left: 109px; top: 84px; width: 125px; height: 188px; z-index: 4; transform-origin: 50% 100%; transition: transform .45s, opacity .2s; }
+.scn .ctape .bare { --u: .62px; }
+.scn .clid { position: absolute; left: 101px; top: 70px; width: 141px; height: 215px; z-index: 5; transition: transform .38s, opacity .3s; pointer-events: none; }
+.scn .clid .cas .tray, .scn .clid .cas .tape { display: none; }
+.scn .clid .cas { position: absolute; inset: 0; }
+.scn.out .cbox, .scn.out .clid { transform: translateY(70px) scale(.92); opacity: 0; }
+.scn.tilt .ctape { transform: translateY(64px) rotateX(74deg) scale(.96); }
+.scn.in .ctape { transform: translateY(150px) rotateX(80deg) scale(.96); opacity: 0; transition: transform .3s ease-in, opacity .12s .18s; }
+/* magnétoscope */
+.scn .vtop { position: absolute; left: 0; right: 0; top: 318px; height: 18px; background: linear-gradient(180deg, #3a3d44, #2b2e34); border-radius: 10px 10px 0 0; z-index: 1; transform: translateY(140px); transition: transform .38s; }
+.scn .vfront { position: absolute; left: 0; right: 0; top: 336px; height: 108px; background: linear-gradient(180deg, #24262b, #1a1b1f); border-top: 1px solid #45484f; z-index: 6; transform: translateY(140px); transition: transform .38s; }
+.scn.vcr .vtop, .scn.vcr .vfront { transform: none; }
+.vfront .slot { position: absolute; left: 96px; top: 7px; width: 151px; height: 13px; border-radius: 3px; background: #050506; box-shadow: inset 0 2px 3px #000; overflow: hidden; }
+.vfront .flap { position: absolute; inset: 1px 2px; border-radius: 2px; background: linear-gradient(180deg, #34373e, #24262b); transform-origin: 50% 0; transition: transform .18s; }
+.scn.tilt .vfront .flap { transform: scaleY(.15); }
+.scn.in .vfront .flap { transform: none; transition-delay: .25s; }
+.vfront .led { position: absolute; left: 18px; top: 11px; width: 7px; height: 7px; border-radius: 50%; background: #3a1512; }
+.scn.vcr .vfront .led { background: #ff453a; box-shadow: 0 0 6px #ff453a; }
+.vfront .vlcd { position: absolute; right: 14px; top: 4px; width: 74px; height: 20px; border-radius: 3px; background: #0b1209; box-shadow: inset 0 0 0 1px #233322; font-family: var(--f-lcd); font-size: 17px; line-height: 20px; color: #2c4a2a; text-align: center; letter-spacing: .02em; }
+.scn.lcdplay .vlcd { color: var(--lcd); text-shadow: 0 0 6px rgba(157,242,139,.5); }
+.vfront .keys { position: absolute; left: 14px; right: 14px; top: 34px; height: 60px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.vfront .keys button { min-height: 52px; border: 0; border-radius: 8px; background: linear-gradient(180deg, #3d4048, #2c2e34); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 3px 0 #0b0c0e; color: var(--text); font-family: var(--f-disp); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.vfront .keys button[aria-pressed="true"] { color: var(--yellow); }
+.vfront .keys button.ej { background: linear-gradient(180deg, #e7e2d4, #c9c3b3); color: #141518; }
+.vfront .keys button:disabled { opacity: .35; cursor: default; }
+.vfront .keys button:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 1px 0 #0b0c0e; }
+/* télé */
+.scn .tv { position: absolute; left: 6px; top: 10px; width: 331px; height: 298px; border-radius: 18px; background: linear-gradient(170deg, #4a4339, #2f2a24 60%, #26221d); box-shadow: inset 0 0 0 2px rgba(255,255,255,.07), 0 14px 24px rgba(0,0,0,.55); z-index: 2; transform: translateY(-360px); transition: transform .5s cubic-bezier(.34,1.45,.5,1); }
+.scn.tv-down .tv { transform: none; }
+.tv .scr { position: absolute; left: 15px; top: 14px; width: 300px; height: 225px; border-radius: 22px / 16px; background: #050607; overflow: hidden; box-shadow: inset 0 0 0 3px #15161a, inset 0 0 26px rgba(0,0,0,.9); }
+.tv .scr .vid { position: absolute; inset: 0; opacity: 0; }
+.scn.on .tv .scr .vid { opacity: 1; }
+.tv .scr .vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.tv .scr .still { position: absolute; left: 0; right: 0; top: 50%; height: 169px; margin-top: -84.5px; background: #111 center / cover no-repeat; }
+.tv .scr .still .fbk { position: absolute; inset: 0; background: linear-gradient(160deg, #f4c430, #b7862a); display: flex; align-items: center; justify-content: center; font-family: var(--f-mark); font-size: 30px; color: #141518; text-transform: uppercase; }
+.tv .scr .still.loaded .fbk { display: none; }
+.tv .scr::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(180deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px), radial-gradient(130% 100% at 30% 20%, rgba(255,255,255,.12), rgba(255,255,255,0) 45%); pointer-events: none; z-index: 5; }
+.tv .crt { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: #fff; box-shadow: 0 0 12px #fff; transform: scaleX(0); opacity: 0; z-index: 4; }
+.scn.crt .tv .crt { animation: crt .16s ease-out forwards; }
+@keyframes crt { 0% { transform: scaleX(0); opacity: 1; } 60% { transform: scaleX(1); opacity: 1; height: 2px; } 100% { transform: scaleX(1) scaleY(60); opacity: 0; } }
+.tv .trk { position: absolute; inset: 0; z-index: 3; display: none; background: repeating-linear-gradient(180deg, rgba(255,255,255,.0) 0 26px, rgba(255,255,255,.55) 26px 30px, rgba(255,255,255,0) 30px 52px), rgba(8,9,12,.94); animation: roll 1.2s linear infinite; }
+.tv .trk span { position: absolute; left: 14px; top: 12px; font-family: var(--f-lcd); font-size: 22px; color: #fff; text-shadow: 0 0 6px #fff; }
+.scn.trk .tv .trk { display: block; }
+@keyframes roll { from { background-position: 0 0, 0 0; } to { background-position: 0 52px, 0 0; } }
+.tv .bot { position: absolute; left: 15px; right: 15px; top: 248px; height: 38px; display: flex; align-items: center; gap: 10px; }
+.tv .grille { flex: 1; height: 26px; border-radius: 4px; background: repeating-linear-gradient(90deg, #1a1714 0 3px, transparent 3px 6px); opacity: .9; }
+.tv .knob { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #8c8478, #3d3830); box-shadow: 0 2px 3px rgba(0,0,0,.5); }
+.tv .pled { width: 6px; height: 6px; border-radius: 50%; background: #3a1512; }
+.scn.tv-down.on .tv .pled { background: #ff453a; box-shadow: 0 0 6px #ff453a; }
+.phone .play { margin-top: 14px; width: 100%; min-height: 52px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #e7e2d4, #c9c3b3); color: #141518; font-family: var(--f-disp); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 3px 0 #6e6a60; }
+.phone .play:disabled { opacity: .4; cursor: default; }
+.phone .drawer { margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px; font-size: 13px; display: none; }
+.phone .drawer.open { display: block; }
+.phone .drawer div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.phone .drawer div:last-child { border-bottom: 0; }
+.phone .drawer span:first-child { font-family: var(--f-disp); font-size: 11px; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; flex: none; }
+.phone .drawer span:last-child { text-align: right; font-weight: 600; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 12px 4px 0; font-size: 13px; color: var(--muted); }
+.opts label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; min-height: 32px; }
+.meas { font-family: var(--f-lcd); font-size: 18px; color: var(--yellow); }
+
+.board { display: flex; flex-direction: column; gap: 14px; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.step { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+.step .mini { width: 100%; aspect-ratio: 343 / 444; position: relative; overflow: hidden; border-radius: 10px; }
+.step .mini .scn { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.step .mini .scn, .step .mini .scn * { transition: none !important; }
+.step .mini .scn .crt { animation: none !important; }
+.step .mini .scn.crt .crt { transform: scaleX(1); opacity: 1; }
+.step .mini .scn .trk { animation: none; }
+.step .t { font-family: var(--f-lcd); font-size: 17px; color: var(--yellow); margin-top: 8px; }
+.step .k { font-family: var(--f-disp); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; margin: 2px 0 4px; }
+.step .d { font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+/* ================= §4 ================= */
+.cmp { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cmp th, .cmp td { text-align: left; vertical-align: top; padding: 10px; border-bottom: 1px solid var(--line); }
+.cmp th { font-family: var(--f-disp); font-size: 11px; letter-spacing: .08em; color: var(--muted); font-weight: 400; text-transform: uppercase; }
+.cmp td:first-child { font-weight: 700; white-space: nowrap; }
+.cmp .p { color: var(--ok); } .cmp .m { color: var(--no); }
+.marksrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: center; margin-top: 18px; }
+.qs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.qs .panel p { color: var(--muted); font-size: 14px; }
+.qs .panel p b { color: var(--text); }
+
+@media (max-width: 1100px) {
+  .views { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .big, .vcrgrid, .marksrow { grid-template-columns: minmax(0, 1fr); }
+  .big .stage, .marksrow .stage { justify-content: center; display: flex; }
+  .qs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .bar { position: static; }
+  .views { grid-template-columns: minmax(0, 1fr); }
+  .phone { border: 0; padding: 0; background: none; border-radius: 0; }
+  .big .stage .cas { --u: 1.4px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scn *, .scn { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="bar"><div class="in">
+  <nav><a href="index.html">← Planche A·B·C</a><a href="#faces">1 · Les faces</a><a href="#autocollant">2 · L'autocollant</a><a href="#magneto">3 · Magnétoscope</a><a href="#ecarts">4 · Ce qui bouge</a><a href="#questions">5 · À trancher</a></nav>
+  <span class="spacer"></span>
+  <span class="seglabel">Rareté</span>
+  <div class="seg" id="rarSeg"></div>
+  <span class="seglabel">Affiche</span>
+  <div class="seg" id="imgSeg"><button type="button" data-img="live" aria-pressed="true">TMDB</button><button type="button" data-img="none" aria-pressed="false">Absente</button></div>
+</div></div>
+
+<main>
+  <h1>Piste D · L'affiche en façade</h1>
+  <p class="lead"><span class="tag">Retenue le 02/12</span> À la place de C. Sur un vrai film : <b style="color:var(--text)">Camembert</b> (TMDB 1613021, sorti le 18/11, S3 aujourd'hui). L'affiche prend toute la face avant de la cassette, la mécanique passe au dos, l'autocollant de l'étui porte toute la fiche, et la bande-annonce se lance dans un magnétoscope. Affiche et image chargées en direct depuis TMDB ; <b style="color:var(--text)">copies, séances, rang et rareté sont fictifs</b>.</p>
+
+  <h2 id="faces">1 · Les quatre faces</h2>
+  <p class="sub">Même géométrie que la piste C ; seules les textures changent. La rareté reste lisible par la couleur de coque, qui fait le cadre de l'affiche.</p>
+  <div class="views" id="views"></div>
+
+  <h2 id="autocollant">2 · L'autocollant : toute la fiche du film</h2>
+  <p class="sub">Les sept infos demandées (pays, langue, visa, genre, durée, réalisation, têtes d'affiche) plus l'accroche et la semaine de jeu. En bas, la bande technique façon dos de VHS : visa, durée, VO, rareté. C'est la face qu'on voit en FLIP dans la fiche.</p>
+  <div class="big">
+    <div class="stage" id="bigSticker"></div>
+    <div class="tblwrap"><table class="map">
+      <thead><tr><th>Zone</th><th>Source</th><th>Camembert</th><th>Si absent</th></tr></thead>
+      <tbody>
+        <tr><td>Bandeau</td><td><code>genres</code> (2 max) + <code>origin_country[0]</code></td><td class="cam">Comédie · FR</td><td>—</td></tr>
+        <tr><td>Titre</td><td><code>title</code> (fr-FR)</td><td class="cam">Camembert</td><td>—</td></tr>
+        <tr><td>Accroche</td><td><code>tagline</code> (fr-FR)</td><td class="cam">Chaque famille a ses règles du jeu.</td><td>La ligne disparaît, les rangs remontent</td></tr>
+        <tr><td>Réal.</td><td><code>credits.crew</code>, tous les <code>Director</code></td><td class="cam">Matthieu Rumani · Nicolas Slomka</td><td>—</td></tr>
+        <tr><td>Avec</td><td><code>credits.cast</code>, ordre 0 à 2</td><td class="cam">Kristin Scott Thomas, Alex Lutz, Pascale Arbillot</td><td>Moins de lignes</td></tr>
+        <tr><td>Pays · VO</td><td><code>origin_country[0]</code>, <code>original_language</code></td><td class="cam">France · français</td><td>—</td></tr>
+        <tr><td>Sortie</td><td><code>release_dates</code> FR + copies (api-cinema)</td><td class="cam">Mer. 18 nov. · 412 copies (fictif)</td><td>Date seule avant S1</td></tr>
+        <tr><td>Écran LCD</td><td>Jeu : semaine passée</td><td class="cam">S2 : 5 260 séances · #6 (fictif)</td><td>Vide en S1</td></tr>
+        <tr><td>Visa</td><td><code>release_dates</code> FR, <code>certification</code></td><td class="cam">TP</td><td>Pas de disque (jamais TP par défaut)</td></tr>
+        <tr><td>Durée</td><td><code>runtime</code></td><td class="cam">92 min</td><td>Case retirée</td></tr>
+        <tr><td>Affiche (façade)</td><td><code>poster_path</code>, <code>w500</code>, affiche FR d'abord</td><td class="cam">/6SXZREzn…jpg</td><td>Aplat couleur du genre + titre</td></tr>
+        <tr><td>Bande-annonce</td><td><code>videos</code> : Trailer, YouTube, FR d'abord</td><td class="cam">KemlQpBeiJM</td><td>Touche LECTURE grisée</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <h2 id="magneto">3 · La bande-annonce : magnétoscope + télé</h2>
+  <p class="sub">On appuie sur LECTURE : la cassette sort de l'étui, le magnétoscope monte du bas, la cassette s'y couche et rentre, la télé descend, l'écran s'allume et la bande-annonce démarre. Le lecteur YouTube charge en caché dès le tap : l'animation couvre le chargement.</p>
+  <div class="vcrgrid">
+    <div>
+      <div class="phone">
+        <div class="ph"><span>Fiche · <b>Camembert</b></span><span>S3</span></div>
+        <div id="live"></div>
+        <button type="button" class="play" id="playBtn">▶ Lecture</button>
+        <div class="drawer" id="drawer"></div>
+        <div class="opts"><label><input type="checkbox" id="ytChk" checked> Charger la vraie bande-annonce (YouTube)</label></div>
+      </div>
+    </div>
+    <div class="board">
+      <div class="panel">
+        <h3>Mesures sur un téléphone de 375 px</h3>
+        <p>Écran de la télé : <span class="meas">300 × 225 px</span> (4:3). L'iframe YouTube occupe tout l'écran, au-dessus du minimum de 200 × 200 px. Le 16:9 s'y affiche en <span class="meas">300 × 169 px</span> avec des bandes noires en haut et en bas, comme un film sur une télé d'époque. Une télé 16:9 à 311 px de large ne ferait que 175 px de haut : sous le minimum YouTube.</p>
+        <p>Les touches SON, INFOS, EJECT sont sur la façade du magnétoscope, sous l'écran ; rien ne se pose sur l'iframe à part le voile TRACKING de démarrage (2,4 s, déjà validé : il cache l'en-tête YouTube du début).</p>
+      </div>
+      <div class="steps" id="steps"></div>
+    </div>
+  </div>
+
+  <h2 id="ecarts">4 · Ce que ça change par rapport à C (retenue le 02/12)</h2>
+  <div class="tblwrap"><table class="cmp">
+    <thead><tr><th></th><th>C · Autocollant (remplacée)</th><th>D · Façade (retenue)</th></tr></thead>
+    <tbody>
+      <tr><td>Où on voit l'affiche</td><td>Au dos de l'étui, donc seulement en FLIP</td><td class="p">Partout : reveal, étui fermé, cassette nue, Caddy en survol</td></tr>
+      <tr><td>Reveal</td><td>Label + bandeau de genres</td><td class="p">L'affiche plein cadre dans la couleur de rareté : l'effet jaquette de vidéoclub</td></tr>
+      <tr><td>Combos au reveal</td><td class="p">Bandeau genres + pays en haut du label</td><td class="m">Pied de 13 u (pastilles de genre + pays) : lisible de près seulement ; tout le reste sur l'autocollant et la tranche</td></tr>
+      <tr><td>Bande-annonce</td><td>Écran au dos de la cassette, couchée</td><td>Magnétoscope + télé ; l'écran au dos de la cassette disparaît</td></tr>
+      <tr><td>Stickers de jeu, tampons</td><td class="p">Sur le label, ne cachent rien</td><td class="m">Sur l'affiche : coins et bords seulement (voir ci-dessous)</td></tr>
+      <tr><td>Affiche absente</td><td>Trou au milieu de l'autocollant</td><td>Aplat couleur du genre + titre au feutre, en façade</td></tr>
+      <tr><td>Travail 3D</td><td class="p">Retexturer l'autocollant</td><td class="m">Retexturer façade et dos de la cassette, modéliser magnétoscope et télé, nouvelle séquence de lecture</td></tr>
+    </tbody>
+  </table></div>
+  <div class="marksrow">
+    <div class="stage" id="marksCase"></div>
+    <div class="panel">
+      <h3>Les marques du couvercle sur une affiche</h3>
+      <p class="sub" style="margin:0">Le titre d'une affiche est souvent en haut ou en bas, et on ne sait pas où à l'avance. Les marques restent donc sur les bords : stickers de jeu dans trois coins, étiquette de prix en haut à droite, tampons (<code>UPGRADED</code>, <code>REPORTÉ</code>, <code>DERNIÈRE SÉANCE</code>) en biais sur le bord gauche. Ici : Camembert ×2 en case Gold avec deux stickers et le tampon UPGRADED. Au vidéoclub, les étiquettes collées sur la jaquette faisaient partie du charme.</p>
+    </div>
+  </div>
+
+  <h2 id="questions">5 · À trancher</h2>
+  <div class="qs">
+    <div class="panel"><h3>5.1 · C ou D : tranché, D</h3><p>Thibaut a retenu D le 02/12 au soir. C était déjà intégrée par Antigravity (commit <code>df5426d</code>) : le brief est réécrit comme un delta. <b>Doublons, visa, tranche et retrait du vu / pas vu ne changent pas.</b></p></div>
+    <div class="panel"><h3>5.2 · Caméscope ou magnétoscope</h3><p>Avec D, la touche <code>PLAY ON CAMCORDER</code> devient <b>▶ LECTURE</b> et EJECT passe sur la façade du magnétoscope (dans le brief). Reste ouvert : le caméscope garde-t-il une place ailleurs dans l'identité de l'app (piédestal de la scène, autres écrans) ?</p></div>
+    <div class="panel"><h3>5.3 · Affiches mal cadrées</h3><p>Les affiches TMDB sont en 2:3 ; la façade aussi (186 × 279 u), donc aucun recadrage dans le cas normal. Une affiche d'un autre format est recadrée au centre. <b>Préférer l'affiche FR</b> (<code>include_image_language=fr,null</code>) : sinon un film français peut sortir avec son affiche internationale.</p></div>
+    <div class="panel"><h3>5.4 · Le dos de la cassette nue</h3><p>J'y ai remis l'ancienne étiquette (bandeau de genres, titre au feutre, réalisation, durée, visa) avec la fenêtre et les bobines. Elle redit l'autocollant ; on pourrait n'y laisser que le titre au feutre. Je la garde : on y voit les genres quand la cassette nue tourne, sans passer par l'étui.</p></div>
+  </div>
+</main>
+
+<script>
+/* ======================= DONNÉES ======================= */
+const RAR = {
+  common:    { name: 'COMMON',    code: 'C',  hex: '#7A808A' },
+  uncommon:  { name: 'UNCOMMON',  code: 'UC', hex: '#24B46A' },
+  rare:      { name: 'RARE',      code: 'R',  hex: '#2F6FFF' },
+  epic:      { name: 'EPIC',      code: 'E',  hex: '#9352FF' },
+  legendary: { name: 'LEGENDARY', code: 'L',  hex: '#E7C256', light: true },
+  mythic:    { name: 'MYTHIC',    code: 'M',  hex: '#FF2E5B' },
+  iconic:    { name: 'ICONIC',    code: 'I',  hex: '#FAF8F2', light: true },
+};
+const G = { COM: { n: 'Comédie', c: '#F4C430', i: '#141518' } };
+/* Données TMDB réelles (lues le 02/12/2026) ; copies, séances, rang et rareté fictifs. */
+const CAM = {
+  t: 'Camembert', tagline: 'Chaque famille a ses règles du jeu.',
+  real: ['Matthieu Rumani', 'Nicolas Slomka'], realShort: 'M. Rumani, N. Slomka',
+  cast: ['Kristin Scott Thomas', 'Alex Lutz', 'Pascale Arbillot'],
+  g: ['COM'], pays: 'FR', paysNom: 'France', vo: 'français', age: 'TP', dur: '1 h 32', min: 92, year: 2026,
+  release: 'MER. 18 NOV.', copies: 412, week: 3, last: { w: 2, s: 5260, rk: 6 },
+  poster: 'https://image.tmdb.org/t/p/w500/6SXZREznWh5vAQCcndzRuu2Q3Se.jpg',
+  still: 'https://image.tmdb.org/t/p/w780/s81ElK32D29xS9B6U44NNYl4qbx.jpg',
+  yt: 'KemlQpBeiJM',
+};
+let RARITY = 'rare';
+let NOIMG = false;
+const fmt = (n) => n.toLocaleString('fr-FR').replace(/ | /g, ' ');
+const px = (n) => `calc(var(--u)*${n})`;
+
+/* ======================= RENDU ======================= */
+const ageBadge = (f) => `<b class="age ${f.age === 'TP' ? '' : 'r'}" title="${f.age === 'TP' ? 'Tous publics' : 'Interdit aux moins de ' + f.age + ' ans'}">${f.age === 'TP' ? 'TP' : '-' + f.age}</b>`;
+function band(f) {
+  const gs = f.g.map((k) => `<span style="background:${G[k].c};color:${G[k].i}">${G[k].n}</span>`).join('');
+  return `<div class="band">${gs}<span class="ov-wrap"><b class="oval">${f.pays}</b></span></div>`;
+}
+function pimg(f) {
+  const g = G[f.g[0]];
+  const fs = Math.min(26, Math.max(13, 200 / Math.max(...f.t.split(' ').map((w) => w.length))));
+  return `<div class="pimg" style="--gc:${g.c};--gi:${g.i};--fs:${fs.toFixed(1)}"><div class="fb"><span>${f.g.map((k) => G[k].n).join(' · ')}</span><b>${f.t}</b></div>
+    <img src="${f.poster}" alt="Affiche de ${f.t}" referrerpolicy="no-referrer" onerror="this.remove()"></div>`;
+}
+/* façade : l’affiche dans le cadre de coque, pied genres + pays + rareté */
+function tapeFace(f) {
+  const r = RAR[RARITY];
+  const ticks = f.g.map((k) => `<i style="background:${G[k].c}"></i>`).join('');
+  return `<div class="tape ${r.light ? 'light' : ''}" style="--shell:${r.hex}">${pimg(f)}
+    <div class="pfoot">${ticks}<b class="oval">${f.pays}</b><span class="rn">${r.name}</span></div></div>`;
+}
+/* dos : la mécanique de l’ancienne face avant */
+function tapeMech(f) {
+  const r = RAR[RARITY];
+  const ribs = [11, 17, 23, 29].map((y) => `<i class="rib" style="top:${px(y)}"></i>`).join('');
+  const screws = [[8, 8], [187, 8], [8, 287], [187, 287]].map(([x, y]) => `<i class="screw" style="left:${px(x)};top:${px(y)}"></i>`).join('');
+  return `<div class="tape ${r.light ? 'light' : ''}" style="--shell:${r.hex}">${ribs}${screws}
+    <div class="label"><div class="lines"></div>${band(f)}<div class="ttl">${f.t}</div><div class="dur">${f.dur}</div><div class="real">Réal. ${f.realShort} · ${f.year}</div>${ageBadge(f)}</div>
+    <div class="win"><i class="reel l"></i><i class="reel r"></i></div><div class="foot">${r.name}</div><i class="wtab"></i></div>`;
+}
+function sticker(f, st = {}) {
+  const r = RAR[RARITY];
+  const rows = [
+    ['Réal.', f.real.join(' · ')],
+    ['Avec', f.cast.join('<br>')],
+    ['Pays · VO', `${f.paysNom} · ${f.vo}`],
+    ['Genre', f.g.map((k) => G[k].n).join(', ')],
+    ['Sortie', `${f.release} · ${f.copies} copies`],
+    ['Semaine', 'S' + f.week],
+  ].map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
+  return `<div class="jc"><div class="pp"></div><div class="bt">${band(f)}</div>
+    <div class="jttl">${f.t}</div>${f.tagline ? `<div class="tgl">${f.tagline}</div>` : ''}<div class="rows">${rows}<div class="lcd">S${f.last.w} : ${fmt(f.last.s)} SÉANCES · #${f.last.rk}</div></div>
+    ${st.tradedFrom ? `<div class="prov">Échangé avec ${st.tradedFrom}</div>` : ''}
+    <div class="spec">${ageBadge(f)}<span class="bx"><small>Durée</small><b>${f.min} min</b></span><span class="bx"><small>VO</small><b>${f.vo}</b></span>
+      <span class="rc ${r.light ? 'light' : ''}" style="background:${r.hex}">${r.code}</span></div></div>`;
+}
+const STK = {
+  ticket: `<svg viewBox="0 0 64 44"><path d="M4 6 H60 V16 A6 6 0 0 0 60 28 V38 H4 V28 A6 6 0 0 0 4 16Z" fill="#ff8a3d" stroke="#141518" stroke-width="2"/><line x1="44" y1="8" x2="44" y2="36" stroke="#141518" stroke-width="1.6" stroke-dasharray="3 3"/><circle cx="24" cy="22" r="7" fill="#141518"/></svg>`,
+  seal: `<svg viewBox="0 0 64 44"><g transform="translate(32 22)"><path d="M0 -20 L5 -12 L14 -15 L13 -6 L20 0 L13 6 L14 15 L5 12 L0 20 L-5 12 L-14 15 L-13 6 L-20 0 L-13 -6 L-14 -15 L-5 -12Z" fill="#d62828" stroke="#141518" stroke-width="1.6"/><circle r="9" fill="#ffd43b" stroke="#141518" stroke-width="1.6"/></g></svg>`,
+};
+function caseOf(inner, o = {}) {
+  const st = o.state || {};
+  const rim = st.finish === 'gold' ? '#e8c254' : '';
+  let marks = '';
+  if (st.stickers) st.stickers.forEach(([s, x, y]) => { marks += `<div class="mk stk" style="left:${px(x)};top:${px(y)}">${STK[s]}</div>`; });
+  if (st.upgradedFrom) marks += `<div class="mk upg" style="left:${px(26)};top:${px(214)}">UPGRADED<b>was ${st.upgradedFrom}</b></div>`;
+  if (st.dup) marks += `<div class="dup">×${st.dup}</div>`;
+  return `<div class="cas" style="--u:${o.u || 1}px;${rim ? '--rim:' + rim : ''}"><div class="tray"></div>${inner}
+    <div class="lid" style="z-index:${o.back ? 12 : 20}">${o.back ? '' : '<div class="crease"></div>'}<div class="glare"></div></div>${o.back ? '' : '<i class="ear l"></i><i class="ear r"></i>'}${marks}</div>`;
+}
+const bare = (inner, u = 1) => `<div class="bare" style="--u:${u}px">${inner.replace('class="tape', 'class="tape')}</div>`;
+
+function renderViews() {
+  const f = CAM;
+  const V = [
+    ['Étui · face', caseOf(tapeFace(f)), 'L’affiche derrière le couvercle transparent. <b>Coque = cadre de rareté</b> ; le pied donne genre, pays, rareté.'],
+    ['Étui · dos', caseOf(sticker(f), { back: true }), '<b>L’autocollant porte toute la fiche</b>, sans affiche. C’est la face du FLIP.'],
+    ['Cassette nue · face', bare(tapeFace(f)), 'Ce qu’on voit au reveal et quand la cassette sort de l’étui : <b>l’affiche plein cadre</b>.'],
+    ['Cassette nue · dos', bare(tapeMech(f)), 'Rainures, vis, fenêtre, bobines et l’étiquette au feutre. <b>Plus d’écran</b> : la bande-annonce passe dans le magnétoscope.'],
+  ];
+  document.getElementById('views').innerHTML = V.map(([h, vis, d]) => `<section class="view"><h3>${h}</h3><div class="stage">${vis}</div><p>${d}</p></section>`).join('');
+  document.getElementById('bigSticker').innerHTML = caseOf(sticker(f, { tradedFrom: '@Léa' }), { back: true, u: 1.7 }).replace('class="cas"', 'class="cas" ');
+  document.getElementById('marksCase').innerHTML = caseOf(tapeFace(f), { u: 1.2, state: { finish: 'gold', dup: 2, upgradedFrom: 'UC', stickers: [['ticket', 52, 52], ['seal', 180, 304]] } });
+}
+
+/* ======================= SCÈNE MAGNÉTOSCOPE ======================= */
+function sceneHTML(cls = '', withKeys = true) {
+  const f = CAM;
+  const keys = withKeys ? `<button type="button" data-k="son" aria-pressed="true" disabled>Son</button><button type="button" data-k="infos" aria-pressed="false" disabled>Infos</button><button type="button" class="ej" data-k="eject" disabled>⏏ Eject</button>`
+    : `<button type="button" tabindex="-1">Son</button><button type="button" tabindex="-1">Infos</button><button type="button" class="ej" tabindex="-1">⏏ Eject</button>`;
+  return `<div class="scn ${cls}">
+    <div class="tv"><div class="scr"><div class="vid"><div class="still" style="background-image:url('${f.still}')"><div class="fbk">${f.t}</div></div></div><i class="crt"></i><div class="trk"><span>TRACKING</span></div></div>
+      <div class="bot"><i class="grille"></i><i class="pled"></i><i class="knob"></i><i class="knob"></i></div></div>
+    <div class="vtop"></div>
+    <div class="cbox">${caseOf('', { u: .62 })}</div>
+    <div class="ctape">${bare(tapeFace(f), .62)}</div>
+    <div class="clid">${caseOf('', { u: .62 })}</div>
+    <div class="vfront"><i class="led"></i><div class="slot"><i class="flap"></i></div><div class="vlcd">--:--</div><div class="keys">${keys}</div></div>
+  </div>`;
+}
+const STEPS = [
+  ['0 ms', 'Au repos', 'La fiche, étui fermé, affiche en façade. On appuie sur ▶ LECTURE.', ''],
+  ['0 → 380 ms', 'Sortie + magnéto', 'L’étui s’ouvre et s’efface, la cassette reste. Le magnétoscope monte du bas, voyant rouge.', 'out vcr'],
+  ['380 → 830 ms', 'Elle se couche', 'La cassette bascule à plat au-dessus de la fente ; le volet s’ouvre.', 'out vcr tilt'],
+  ['830 → 1 130 ms', 'Elle rentre', 'Elle glisse dans la fente, le volet se referme. L’afficheur passe en lecture.', 'out vcr in lcdplay'],
+  ['1 130 → 1 630 ms', 'La télé descend', 'Elle tombe du haut avec un petit rebond. Écran noir.', 'out vcr in lcdplay tv-down'],
+  ['1 630 → 1 790 ms', 'Mise sous tension', 'La ligne blanche du tube, puis l’image.', 'out vcr in lcdplay tv-down crt'],
+  ['+ 2,4 s', 'Tracking', 'Le voile reste 2,4 s après le début de la lecture.', 'out vcr in lcdplay tv-down on trk'],
+  ['EJECT', 'Retour', 'Dans l’autre sens : la télé remonte, la cassette ressort, le magnéto redescend, l’étui se referme.', 'out vcr tilt'],
+];
+function renderSteps() {
+  const el = document.getElementById('steps');
+  el.innerHTML = STEPS.map(([t, k, d, cls]) => `<div class="step"><div class="mini">${sceneHTML(cls, false)}</div><div class="t">${t}</div><div class="k">${k}</div><div class="d">${d}</div></div>`).join('');
+  fitMinis();
+  markStills();
+}
+function fitMinis() {
+  document.querySelectorAll('.step .mini').forEach((m) => {
+    const s = m.querySelector('.scn');
+    s.style.transform = `scale(${m.clientWidth / 343})`;
+    const lcd = s.querySelector('.vlcd');
+    if (s.classList.contains('lcdplay')) lcd.textContent = '▶ 0:00';
+  });
+}
+
+/* --- lecteur vivant --- */
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, RM ? 0 : ms));
+let scn, busy = false, timer = null, muted = false;
+/* l'image fixe ne remplace le repli qu'une fois chargée */
+let STILL_OK = false;
+function markStills() { if (STILL_OK) document.querySelectorAll('.still').forEach((e) => e.classList.add('loaded')); }
+const stillImg = new Image();
+stillImg.referrerPolicy = 'no-referrer';
+stillImg.onload = () => { STILL_OK = true; markStills(); };
+stillImg.src = CAM.still;
+function renderLive() {
+  document.getElementById('live').innerHTML = sceneHTML('');
+  scn = document.querySelector('#live .scn');
+  markStills();
+  scn.querySelectorAll('.keys button').forEach((b) => b.addEventListener('click', () => onKey(b)));
+  document.getElementById('drawer').innerHTML = [
+    ['Avec', CAM.cast.join(' · ')], ['Réal.', CAM.real.join(' · ')], ['Pays · VO', `${CAM.paysNom} · ${CAM.vo}`],
+    ['Genre · visa', `Comédie · tous publics`], ['Sortie', `${CAM.release} · ${CAM.copies} copies · S${CAM.week}`],
+    [`S${CAM.last.w}`, `${fmt(CAM.last.s)} séances · #${CAM.last.rk}`],
+  ].map(([k, v]) => `<div><span>${k}</span><span>${v}</span></div>`).join('');
+}
+const add = (...c) => scn.classList.add(...c);
+const rem = (...c) => scn.classList.remove(...c);
+function keys(on) { scn.querySelectorAll('.keys button').forEach((b) => { b.disabled = !on; }); }
+function mountVideo() {
+  if (!document.getElementById('ytChk').checked) return;
+  const vid = scn.querySelector('.vid');
+  const ifr = document.createElement('iframe');
+  ifr.src = `https://www.youtube-nocookie.com/embed/${CAM.yt}?autoplay=0&playsinline=1&rel=0&controls=0&iv_load_policy=3&enablejsapi=1`;
+  ifr.allow = 'autoplay; encrypted-media';
+  ifr.title = 'Bande-annonce de ' + CAM.t;
+  vid.appendChild(ifr);
+}
+function ytCmd(func) {
+  const ifr = scn.querySelector('iframe');
+  if (ifr) ifr.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
+}
+async function play() {
+  if (busy) return; busy = true;
+  document.getElementById('playBtn').disabled = true;
+  mountVideo();
+  add('out', 'vcr'); await wait(380);
+  add('tilt'); await wait(450);
+  rem('tilt'); add('in', 'lcdplay');
+  const lcd = scn.querySelector('.vlcd'); lcd.textContent = '▶ 0:00';
+  await wait(300);
+  add('tv-down'); await wait(500);
+  add('crt'); await wait(160);
+  add('on', 'trk'); ytCmd('playVideo');
+  let s = 0; timer = setInterval(() => { s++; lcd.textContent = `▶ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 1000);
+  await wait(2400);
+  rem('trk', 'crt');
+  keys(true); busy = false;
+}
+async function eject() {
+  if (busy) return; busy = true; keys(false);
+  clearInterval(timer);
+  const lcd = scn.querySelector('.vlcd'); lcd.textContent = 'EJECT';
+  document.getElementById('drawer').classList.remove('open');
+  rem('on'); scn.querySelector('iframe')?.remove();
+  rem('tv-down'); await wait(420);
+  rem('in', 'lcdplay'); add('tilt'); await wait(320);
+  rem('tilt'); await wait(450);
+  lcd.textContent = '--:--';
+  rem('vcr', 'out'); await wait(400);
+  scn.querySelector('[data-k="infos"]').setAttribute('aria-pressed', 'false');
+  document.getElementById('playBtn').disabled = false;
+  busy = false;
+}
+function onKey(b) {
+  const k = b.dataset.k;
+  if (k === 'eject') return eject();
+  if (k === 'infos') {
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', String(on));
+    document.getElementById('drawer').classList.toggle('open', on);
+  }
+  if (k === 'son') {
+    muted = !muted; b.setAttribute('aria-pressed', String(!muted));
+    ytCmd(muted ? 'mute' : 'unMute');
+  }
+}
+
+/* ======================= COMMANDES ======================= */
+function setPressed(seg, attr, val) { seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === val))); }
+const rarSeg = document.getElementById('rarSeg');
+rarSeg.innerHTML = Object.entries(RAR).map(([k, r]) => `<button type="button" data-r="${k}" aria-pressed="${k === RARITY}">${r.code}</button>`).join('');
+rarSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; RARITY = b.dataset.r; setPressed(rarSeg, 'r', RARITY); renderAll(); });
+const imgSeg = document.getElementById('imgSeg');
+imgSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; NOIMG = b.dataset.img === 'none'; setPressed(imgSeg, 'img', b.dataset.img); document.body.classList.toggle('noimg', NOIMG); });
+document.getElementById('playBtn').addEventListener('click', play);
+function renderAll() { renderViews(); renderSteps(); if (!busy) renderLive(); }
+renderAll();
+addEventListener('resize', fitMinis);
+document.fonts?.ready.then(fitMinis);
+</script>
+</body>
+</html>
