@@ -41,9 +41,13 @@ import type {
   BoosterStatus,
   BoxSetDetail,
   BoxSetSummary,
+  CineClubInvitePreview,
+  CineClubMemberLineup,
   CineClubState,
   CollectionStats,
   CosmeticItem,
+  CraftCardResult,
+  CraftStatus,
   DailyQuestBonus,
   HallOfFameEntry,
   HubOfferItem,
@@ -1019,9 +1023,10 @@ export const api = {
   },
 
   // ---------------- Ciné-Club, Box-Office Hebdo & Hall of Fame hebdo ----------------
-  async getCineClubState(): Promise<CineClubState> {
+  async getCineClubState(clubId?: string | null): Promise<CineClubState> {
     try {
-      return await apiRequest<CineClubState>('/api/cine-club/current');
+      const qs = clubId ? `?club_id=${encodeURIComponent(clubId)}` : '';
+      return await apiRequest<CineClubState>(`/api/cine-club/current${qs}`);
     } catch (err) {
       if (isOfflineOrMissing(err)) {
         markSimulated('cine-club');
@@ -1029,5 +1034,47 @@ export const api = {
       }
       throw err;
     }
+  },
+
+  async createCineClub(name: string): Promise<CineClubState> {
+    return apiRequest<CineClubState>('/api/cine-club', {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    });
+  },
+
+  async previewCineClubInvite(inviteCode: string): Promise<CineClubInvitePreview> {
+    return apiRequest<CineClubInvitePreview>(
+      `/api/cine-club/invite/${encodeURIComponent(inviteCode.trim().toUpperCase())}`,
+    );
+  },
+
+  async joinCineClub(inviteCode: string): Promise<CineClubState> {
+    return apiRequest<CineClubState>('/api/cine-club/join', {
+      method: 'POST',
+      body: JSON.stringify({ invite_code: inviteCode.trim().toUpperCase() }),
+    });
+  },
+
+  async getCraftStatus(): Promise<CraftStatus> {
+    return apiRequest<CraftStatus>('/api/cards/craft/status');
+  },
+
+  async craftCard(payload: { film_id?: string; video_id?: string }): Promise<CraftCardResult> {
+    return apiRequest<CraftCardResult>('/api/cards/craft', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async getCineClubMemberLineup(
+    clubId: string,
+    memberUserId: string,
+    weekKey?: string | null,
+  ): Promise<CineClubMemberLineup> {
+    const qs = weekKey ? `?week_key=${encodeURIComponent(weekKey)}` : '';
+    return apiRequest<CineClubMemberLineup>(
+      `/api/cine-club/${encodeURIComponent(clubId)}/members/${encodeURIComponent(memberUserId)}/lineup${qs}`,
+    );
   },
 };

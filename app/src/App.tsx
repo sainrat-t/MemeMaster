@@ -9,6 +9,7 @@ import { ChoisirFilmPage } from './pages/ChoisirFilmPage';
 import { CineClubPage } from './pages/CineClubPage';
 import { ClubHallOfFamePage } from './pages/ClubHallOfFamePage';
 import { CompartmentPage } from './pages/CompartmentPage';
+import { CraftPage } from './pages/CraftPage';
 import { EventPage } from './pages/EventPage';
 import { HomePage } from './pages/HomePage';
 import { LibraryTapePage } from './pages/LibraryTapePage';
@@ -194,6 +195,7 @@ function AppRouter() {
         <Route path="/tape/:cardId" element={<TapeDetailPage />} />
         <Route path="/tape/:cardId/play" element={<TapePlayPage />} />
         <Route path="/library/:videoId" element={<LibraryTapePage />} />
+        <Route path="/craft" element={<CraftPage />} />
         <Route path="/swap" element={<SwapPage />} />
         <Route path="/swap/new" element={<SwapNewPage />} />
         <Route path="/swap/:code" element={<SwapLinkPage />} />
@@ -201,6 +203,7 @@ function AppRouter() {
 
         {/* 5. CINÉMA · Le tableau du Ciné-Club (première vue en v0) */}
         <Route path="/cinema" element={<CineClubPage />} />
+        <Route path="/cinema/rejoindre/:inviteCode" element={<CineClubPage />} />
         <Route path="/club" element={<CineClubPage />} />
         <Route path="/club/hall-of-fame" element={<ClubHallOfFamePage />} />
 

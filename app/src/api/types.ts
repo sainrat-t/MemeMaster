@@ -285,6 +285,7 @@ export interface UserCard {
   case_tier?: number;
   case_impact?: CaseImpact | null;
   sticker_impacts?: StickerImpact[];
+  decorative_stickers?: Array<{ code?: string; label?: string; [k: string]: unknown }>;
   pulled_before_release?: boolean;
   locked_in_top5_week?: string | null;
   is_locked_for_trade_or_recycle?: boolean;
@@ -586,10 +587,22 @@ export interface ScheduleConfig {
   nuit_hour?: number;
 }
 
+export interface CineClubRoomSummary {
+  room_number: RoomNumber;
+  title: string;
+  poster_path?: string | null;
+  rarity: string;
+  case_display_name?: string | null;
+  genres?: string[];
+  stickers_count?: number;
+  alignment_pct?: number | null;
+}
+
 export interface CineClubDuel {
   week_key: string;
   season_week: number;
   season_total_weeks: number;
+  is_ghost?: boolean;
   opponent_handle: string;
   opponent_player_id: string;
   my_score: number | null;
@@ -597,13 +610,7 @@ export interface CineClubDuel {
   outcome: 'pending' | 'win' | 'draw' | 'loss';
   points_awarded: number;
   fog_lifted: boolean;
-  opponent_rooms: Array<{
-    room_number: RoomNumber;
-    title: string;
-    poster_path?: string | null;
-    rarity: string;
-    case_display_name?: string | null;
-  }>;
+  opponent_rooms: CineClubRoomSummary[] | null;
 }
 
 export interface CineClubStanding {
@@ -611,19 +618,57 @@ export interface CineClubStanding {
   player_id: string;
   handle: string;
   is_me: boolean;
-  points: number;
+  best_n_score: number;
   cumulative_score: number;
+  weeks_played: number;
+  last_week_score?: number | null;
+  is_champion?: boolean;
+  points: number;
   wins: number;
   draws: number;
   losses: number;
 }
 
-export interface BoxOfficeHebdoSummary {
+export interface CineClubSummaryOption {
+  club_id: string;
+  club_name: string;
+  invite_code: string;
+  members_count: number;
+}
+
+export interface CineClubInvitePreview {
+  club_id: string;
+  club_name: string;
+  invite_code: string;
+  owner_handle: string;
+  members_count: number;
+  min_members: number;
+  max_members: number;
+  season_name: string;
+  season_status: 'recruiting' | 'active' | 'completed' | string;
+  start_week_key: string | null;
+  registrations_open: boolean;
+}
+
+export interface CineClubMemberLineup {
+  club_id: string;
   week_key: string;
+  member_user_id: string;
+  handle: string;
+  fog_lifted: boolean;
+  fog_lifted_at: string;
+  is_auto_renewed: boolean;
+  rooms: CineClubRoomSummary[];
+}
+
+export interface BoxOfficeHebdoSummary {
+  week_key: string | null;
   my_percentile: number | null;
+  my_tier_label?: string | null;
   my_rank: number | null;
   active_players_count: number;
   my_score: number | null;
+  is_auto_renewed?: boolean;
   tiers: Array<{ label: string; threshold_pct: number; min_score: number }>;
 }
 
@@ -632,21 +677,65 @@ export interface HallOfFameWeeklyEntry {
   category_label: string;
   subtitle: string;
   handle: string;
+  score_value?: number;
   score_label: string;
   detail: string;
 }
 
 export interface CineClubState {
-  club_id: string;
-  club_name: string;
-  season_name: string;
+  has_club: boolean;
+  display_mode?: 'cumulative' | 'duels' | string;
+  min_members?: number;
+  max_members?: number;
+  clubs?: CineClubSummaryOption[];
+  club_id: string | null;
+  club_name: string | null;
+  invite_code?: string | null;
+  season_name: string | null;
+  season_status?: 'recruiting' | 'active' | 'completed' | string | null;
+  season_start_week_key?: string | null;
   season_week: number;
   season_total_weeks: number;
+  best_weeks_count?: number;
   members_count: number;
-  duel: CineClubDuel;
+  registrations_open?: boolean;
+  fog_lifted?: boolean;
+  fog_lifted_at?: string | null;
+  current_week_key?: string | null;
+  duel: CineClubDuel | null;
   standings: CineClubStanding[];
+  duel_standings?: CineClubStanding[];
   box_office: BoxOfficeHebdoSummary;
   hall_of_fame_weekly: HallOfFameWeeklyEntry[];
+}
+
+export interface CraftFilmOption {
+  film_id: string;
+  video_id: string;
+  title: string;
+  poster_path?: string | null;
+  current_rarity: string;
+  cost_shards: number;
+  origin_country?: string | null;
+  genres?: string[];
+  week_number?: number | null;
+  owned?: boolean;
+}
+
+export interface CraftStatus {
+  can_craft_today: boolean;
+  daily_limit: number;
+  cost_multiplier: number;
+  allowed_rarities: string[];
+  costs_by_rarity: Record<string, number>;
+  shards_balance: number;
+  films: CraftFilmOption[];
+}
+
+export interface CraftCardResult {
+  card: UserCard;
+  cost_shards: number;
+  new_shards_balance: number;
 }
 
 export interface PublicGameConfig {

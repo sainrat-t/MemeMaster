@@ -545,16 +545,34 @@ export function TapeDetailPage() {
           ) : (
             <LigneCarte dim libelle="Aucun sticker bonus sur ce boîtier." />
           )}
-          {card.is_early_pull && (
+          {card.pulled_before_release && (
             <LigneCarte
               dim
-              libelle="Sticker décoratif"
-              valeur={`UPGRADED — was ${rarityName(card.rarity_at_pull)}`}
+              libelle="Étiquette avant-sortie"
+              valeur="Tirée avant la sortie officielle"
             />
           )}
-          {isLost && archivedDate && (
-            <LigneCarte dim libelle="Sticker décoratif" valeur={`DERNIÈRE SÉANCE ${archivedDate}`} />
-          )}
+          {(card.decorative_stickers || []).map((dec, idx) => (
+            <LigneCarte
+              key={`${String(dec.code || 'deco')}-${idx}`}
+              dim
+              libelle="Sticker décoratif"
+              valeur={String(dec.label || dec.code || 'Décoratif')}
+            />
+          ))}
+          {card.is_early_pull &&
+            !(card.decorative_stickers || []).some((d) => d.code === 'upgraded') && (
+              <LigneCarte
+                dim
+                libelle="Sticker décoratif"
+                valeur={`UPGRADED — was ${rarityName(card.rarity_at_pull)}`}
+              />
+            )}
+          {isLost &&
+            archivedDate &&
+            !(card.decorative_stickers || []).some((d) => d.code === 'derniere_seance') && (
+              <LigneCarte dim libelle="Sticker décoratif" valeur={`DERNIÈRE SÉANCE ${archivedDate}`} />
+            )}
         </Carte>
 
         <Carte categorie={CATEGORIES.film}>
@@ -861,7 +879,13 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
 
   /** One option per distinct copy (finish, sticker, number); the viewed copy represents its kind. */
   const options = useMemo(() => {
-    const pool = (copies.length ? copies : [card]).filter((c) => !c.locked_by_trade_id && !c.is_recycled);
+    const pool = (copies.length ? copies : [card]).filter(
+      (c) =>
+        !c.locked_by_trade_id &&
+        !c.is_recycled &&
+        !c.locked_in_top5_week &&
+        !c.is_locked_for_trade_or_recycle,
+    );
     const byKind = new Map<string, UserCard>();
     pool.forEach((c) => {
       const stickerKey = caseStickers(c)
@@ -894,33 +918,32 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
   // Breakdown derived from the API values of the copies themselves (no client-side multipliers).
   const showCalc = Boolean(plainOpt) && !isLost && (plainOpt?.recycle_value_shards ?? 0) > 0 && !selected.is_early_pull && !selected.serial_number;
   const lostMeta: string[] = [];
-  if (hasFinish(selected)) lostMeta.push(`the ${finishName(selected.holo_variant)} finish`);
-  if (selected.is_early_pull) lostMeta.push('the UPGRADED stamp');
-  if (selected.serial_number) lostMeta.push(`number ${String(selected.serial_number).padStart(3, '0')}`);
+  if (hasFinish(selected)) lostMeta.push(`le boîtier ${finishName(selected.holo_variant)}`);
+  if (selected.is_early_pull) lostMeta.push('le sticker UPGRADED');
+  if (selected.serial_number) lostMeta.push(`le numéro ${String(selected.serial_number).padStart(3, '0')}`);
 
   const lostStickers = caseStickers(selected);
   const hasFirstTape = lostStickers.some((m) => m.id === 'first_tape');
   const hasDayOne = lostStickers.some((m) => m.id === 'day_one');
   const hasOtherStickers = lostStickers.some((m) => m.id !== 'first_tape' && m.id !== 'day_one');
 
-  // Manifeste §4.6, §19.3, §10.5 rule 5 & Box Sets §3.5:
-  // Last-copy box guard + Lost Media stock warning + explicit sticker/meta loss warnings
+  // Manifeste §4.6, §14 & §13.2: avertissements de perte du boîtier et des stickers (barème normal sur ARCHIVED)
   const boxWarnings = getLastCopyBoxWarnings(selected, total);
   const warningLines: string[] = [];
   for (const bw of boxWarnings) {
     warningLines.push(bw.line);
   }
-  if (isLost && copiesLeft !== null && copiesAfter !== null) {
-    warningLines.push(`${copiesLeft} copies left. ${copiesAfter} after this one.`);
+  if (isLost) {
+    warningLines.push('Film ARCHIVED : recyclage au barème normal × palier de boîtier (ce film ne se drope plus).');
   }
   if (hasFirstTape) warningLines.push('Ce sticker décoratif sera définitivement perdu.');
-  if (hasDayOne) warningLines.push('This Day One sticker will be lost for good.');
+  if (hasDayOne) warningLines.push('Ce sticker décoratif sera définitivement perdu.');
   if (hasOtherStickers || (!hasFirstTape && !hasDayOne && lostStickers.length > 0)) {
-    warningLines.push('Its stickers will be lost.');
+    warningLines.push('Les stickers bonus collés sur cet exemplaire seront définitivement perdus.');
   }
   if (lostMeta.length > 0) {
     const metaText = joinList(lostMeta);
-    warningLines.push(`${metaText.charAt(0).toUpperCase() + metaText.slice(1)} ${lostMeta.length > 1 ? 'are' : 'is'} lost for good.`);
+    warningLines.push(`${metaText.charAt(0).toUpperCase() + metaText.slice(1)} sera définitivement perdu.`);
   }
   const kept = isPlain(selected) ? options.find((o) => !isPlain(o)) : undefined;
 

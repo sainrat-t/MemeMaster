@@ -1,6 +1,6 @@
 // Lieu village (B3) : La vitrine
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, Clapperboard, Search, X } from 'lucide-react';
+import { ArrowLeftRight, Clapperboard, Hammer, Search, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { UserCard } from '../api/types';
 import {
@@ -159,6 +159,15 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
               >
                 <Clapperboard size={14} aria-hidden="true" />
                 {modeProgrammer ? 'TERMINÉ' : `${FR.programmer} (${prog.nbSallesRemplies}/5)`}
+              </Bouton>
+              <Bouton
+                variante="secondaire"
+                compact
+                to="/craft"
+                onClick={() => sound.click(1.0)}
+              >
+                <Hammer size={14} aria-hidden="true" />
+                Craft
               </Bouton>
               <Bouton
                 variante="secondaire"
