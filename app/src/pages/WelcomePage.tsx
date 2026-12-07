@@ -1,36 +1,26 @@
+// Lieu village (B3) : Le guichet (accueil nouveau joueur)
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { StudioStage3D } from '../components/StudioStage3D';
-import { EjectIcon, Key, LcdChip, Panel, SectionLabel, TextLink } from '../components/ui';
-import { clearTutorialStage } from '../components/ui/onboarding/tutorialStage';
-import s from '../components/ui/onboarding/onboarding.module.css';
-import { useApp } from '../context/AppContext';
-import { trackEvent } from '../utils/analytics';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { RARITY_ORDER } from '../api/cardMapper';
+import { StudioStage3D } from '../components/StudioStage3D';
+import { clearTutorialStage } from '../components/ui/onboarding/tutorialStage';
 import { rarityName } from '../components/ui/rarity';
+import { useApp } from '../context/AppContext';
+import { APP_NAME, FR } from '../i18n/fr';
+import { Bouton, Carte, Etiquette, LieuScreen, Replique } from '../ui';
+import { trackEvent } from '../utils/analytics';
 import w from './WelcomePage.module.css';
 
-/** The first four rarities are shown, the rest stay classified until pulled. */
+/** Les 4 premières raretés sont visibles ; les 3 plus hautes restent secrètes avant tirage. */
 const VISIBLE_RARITIES = 4;
 
-function useClock(enabled: boolean) {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    if (!enabled) return;
-    const t = window.setInterval(() => setNow(new Date()), 15000);
-    return () => window.clearInterval(t);
-  }, [enabled]);
-  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-}
-
-/** pc-lancement: sealed caddy, one action. OPEN creates the guest account and starts step 1. */
 export function WelcomePage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { startGuestSession, showToast, prefs } = useApp();
   const [busy, setBusy] = useState(false);
-  const [clockSet, setClockSet] = useState(false);
-  const clock = useClock(clockSet);
+
+  const refCode = params.get('ref')?.trim() || undefined;
 
   useEffect(() => {
     trackEvent('tuto_step_view', { step: 0, name: 'welcome' });
@@ -41,84 +31,92 @@ export function WelcomePage() {
     setBusy(true);
     try {
       clearTutorialStage();
-      await startGuestSession(params.get('ref') || undefined);
+      await startGuestSession(refCode);
       navigate('/tutorial', { replace: true });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not start');
+      showToast(err instanceof Error ? err.message : 'Impossible de démarrer la session');
       setBusy(false);
     }
   };
 
   return (
-    <div className={s.screen}>
-      <div className={s.topRow}>
-        <div className={s.brand}>
-          <h1 className={s.brandTitle}>filmarena</h1>
-          <span className={s.rec}>
-            <span aria-hidden="true" className={s.recDot} />
-            REC
-          </span>
+    <LieuScreen
+      sombre
+      scene={
+        <div className={w.sceneWrap}>
+          <div className={w.entete}>
+            <h1 className={w.marque}>{APP_NAME}</h1>
+            <Etiquette ton={refCode ? 'or' : 'accent'}>
+              {refCode ? `INVITATION · ${refCode}` : 'EN SALLE'}
+            </Etiquette>
+          </div>
+          <div className={w.stageBox}>
+            <StudioStage3D
+              height={230}
+              reducedMotion={prefs.reduced_motion}
+              onReady={(scene) => scene.showBooster({ style: 'navy', isGodPack: false })}
+              onTapObject={start}
+            />
+          </div>
         </div>
-        <button
-          type="button"
-          className={s.clockBtn}
-          aria-label={clockSet ? 'Clock set' : 'Clock not set. Tap to set it.'}
-          onClick={() => setClockSet(true)}
-        >
-          <LcdChip>
-            <span className={clockSet ? '' : s.clockBlink}>{clockSet ? clock : '12:00'}</span>
-          </LcdChip>
-        </button>
-      </div>
+      }
+      panneau={
+        <>
+          <div className={w.intro}>
+            <h2 className={w.titre}>TON PREMIER PACK</h2>
+            <p className={w.sousTitre}>
+              5 cassettes scellées de films en salle. Tire tes films, découvre leur boîtier et leurs stickers bonus, puis compose ta programmation.
+            </p>
+          </div>
 
-      <div className={s.stage}>
-        <StudioStage3D
-          height={250}
-          reducedMotion={prefs.reduced_motion}
-          onReady={(scene) => scene.showBooster({ style: 'navy', isGodPack: false })}
-          onTapObject={start}
-        />
-      </div>
+          <Carte categorie={`${RARITY_ORDER.length} RARETÉS`}>
+            <div className={w.raretes} role="list" aria-label="Niveaux de rareté">
+              {RARITY_ORDER.map((r, i) =>
+                i < VISIBLE_RARITIES ? (
+                  <span
+                    key={r}
+                    role="listitem"
+                    aria-label={rarityName(r)}
+                    className={w.raretePuce}
+                    style={{
+                      background: `var(--rarity-${r}-bg)`,
+                      color: `var(--rarity-${r}-fg)`,
+                    }}
+                  >
+                    {r === 'uncommon' ? 'U' : r.charAt(0).toUpperCase()}
+                  </span>
+                ) : (
+                  <span
+                    key={r}
+                    role="listitem"
+                    aria-label="Rareté secrète"
+                    className={[w.raretePuce, w.rareteCachee].join(' ')}
+                  >
+                    ?
+                  </span>
+                ),
+              )}
+            </div>
+          </Carte>
 
-      <div className={s.intro}>
-        <h2 className={s.h1}>TON PREMIER PACK</h2>
-        <p className={s.body}>5 cassettes scellées de films en salle. Personne ne sait lesquelles.</p>
-      </div>
+          <Replique
+            qui="staff"
+            texte="Chaque semaine, aligne 5 cassettes dans tes salles avant mardi 17h00 : le vrai box-office décide du score."
+          />
 
-      <Panel>
-        <SectionLabel id="mm-rarities" style={{ marginBottom: 10 }}>
-          {RARITY_ORDER.length} RARITIES
-        </SectionLabel>
-        <div className={s.rarities} role="list" aria-labelledby="mm-rarities">
-          {RARITY_ORDER.map((r, i) =>
-            i < VISIBLE_RARITIES ? (
-              <span
-                key={r}
-                role="listitem"
-                aria-label={rarityName(r)}
-                className={s.rarityChip}
-                style={{ background: `var(--rarity-${r}-bg)`, color: r === 'legendary' || r === 'iconic' ? 'var(--bg)' : '#fff' }}
-              >
-                {r === 'uncommon' ? 'U' : r.charAt(0).toUpperCase()}
-              </span>
-            ) : (
-              <span key={r} role="listitem" aria-label="Classified rarity" className={[s.rarityChip, s.rarityHidden].join(' ')}>
-                ?
-              </span>
-            ),
-          )}
-        </div>
-      </Panel>
-
-      <div className={s.bottom}>
-        <Key variant="alu" size="lg" block disabled={busy} onClick={start} icon={<EjectIcon />}>
-          {busy ? 'LOADING…' : 'OPEN MY FIRST PACK'}
-        </Key>
-        <TextLink to="/account?mode=signin" className={w.center}>
-          I already have an account
-        </TextLink>
-        <p className={s.legal}>By playing you accept the Terms and Privacy Policy.</p>
-      </div>
-    </div>
+          <div className={w.actions}>
+            <Bouton variante="principal" plein disabled={busy} onClick={() => void start()}>
+              {busy ? 'CHARGEMENT…' : `${FR.open} · MON PREMIER PACK`}
+            </Bouton>
+            <Link to="/account?mode=signin" className={w.lienCompte}>
+              J&apos;ai déjà un compte
+            </Link>
+            <p className={w.legal}>
+              Jeu 100 % gratuit. En jouant, tu acceptes les conditions d&apos;utilisation.
+            </p>
+          </div>
+        </>
+      }
+    />
   );
 }

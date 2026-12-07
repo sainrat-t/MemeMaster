@@ -460,7 +460,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
 
     const halfReward = rewards.find((r) => r.milestone === 'half');
     if (halfReward) {
-      showToast(`+${halfReward.shards} SPOOLS · ${halfReward.name} ${halfReward.owned}/${halfReward.counted}`);
+      showToast(`+${halfReward.shards} Bobines · ${halfReward.name} ${halfReward.owned}/${halfReward.counted}`);
     }
   }, [opening, allRevealed, walkoutCard, revealing, showToast]);
 
@@ -620,7 +620,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         idx === 0 &&
         !hasGuidedRevealCompleted() &&
         getTutorialStage() === 'pack1' &&
-        (opening?.tutorial_pack_number === 1 || (card.stickers || []).some((st) => st.id === 'first_tape'));
+        opening?.tutorial_pack_number === 1;
 
       if (shouldTriggerWalkout(card, config.walkout_thresholds) && !shouldRunGuided) {
         const norm = normalizeRarity(card.current_rarity);
@@ -924,7 +924,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     if (fromTutorial) {
       const stage = getTutorialStage();
       if (stage === 'pack1' && allRevealed) {
-        setTutorialStage('pick_pack');
+        setTutorialStage('pack2');
       } else if (stage === 'pack2' && allRevealed) {
         setTutorialStage('shelve');
       }

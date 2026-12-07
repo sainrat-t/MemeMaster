@@ -82,7 +82,7 @@ export function ShopPage({
         showToast(`${item.name.toUpperCase()} EQUIPPED`);
       } else {
         await api.buyCosmetic(item.code);
-        showToast(`-${item.price_shards} SPOOLS`);
+        showToast(`-${item.price_shards} Bobines`);
       }
       await refreshAll();
       setCosmetics(await api.getCosmetics());

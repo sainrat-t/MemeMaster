@@ -355,6 +355,7 @@ class BoosterRngEngine:
         director_pool: list[str] | None = None,
         now: datetime | None = None,
         seed_label: str = "deterministic",
+        tutorial_pack_number: int | None = None,
     ) -> SimulatedPackResult:
         """Execute the complete 8-step SPEC §3.2 draw against a film pool (live DB OR 10k simulation)."""
         droppable = [f for f in pool if f.status in DROPPABLE_FILM_STATUSES]
@@ -368,9 +369,9 @@ class BoosterRngEngine:
         headliner_cfg = self.booster_probs.get("headliner_weights")
         stickers_cfg = sticker_specs if sticker_specs is not None else default_sticker_specs()
 
-        # Step 1: God Pack vs Standard
+        # Step 1: God Pack vs Standard (disabled on scripted tutorial packs 1 & 2)
         god_pack_chance = float(self.booster_probs.get("god_pack_chance", 0.0015))
-        is_god_pack = self.rng.random() < god_pack_chance
+        is_god_pack = False if tutorial_pack_number in (1, 2) else (self.rng.random() < god_pack_chance)
 
         # Step 2: Slot novelty (1/5)
         novelty_enabled = bool(self.booster_probs.get("novelty_slot_enabled", True))
@@ -383,7 +384,20 @@ class BoosterRngEngine:
             novelty_indices = set(idxs[: min(novelty_count, cards_count)])
 
         # Step 3: Rarity + Pity
-        if is_god_pack:
+        if tutorial_pack_number == 1:
+            drawn_rarities = [
+                Rarity.COMMON.value,
+                Rarity.COMMON.value,
+                Rarity.UNCOMMON.value,
+                Rarity.UNCOMMON.value,
+                Rarity.RARE.value,
+            ][:cards_count]
+        elif tutorial_pack_number == 2:
+            table = self.booster_probs["standard_table"]
+            drawn_rarities = [Rarity.EPIC.value] + [
+                self._weighted_choice(table, self.rng.random()) for _ in range(max(0, cards_count - 1))
+            ]
+        elif is_god_pack:
             drawn_rarities = self._roll_god_pack_rarities()
         else:
             table = self.booster_probs["standard_table"]
@@ -392,11 +406,12 @@ class BoosterRngEngine:
             ]
 
         guaranteed_rarity: str | None = None
-        for tier in ("iconic", "mythic", "legendary", "epic"):
-            threshold = int(self.pity_thresholds.get(tier, 999999))
-            if int(pity_before.get(tier, 0)) >= threshold:
-                guaranteed_rarity = tier
-                break
+        if tutorial_pack_number not in (1, 2):
+            for tier in ("iconic", "mythic", "legendary", "epic"):
+                threshold = int(self.pity_thresholds.get(tier, 999999))
+                if int(pity_before.get(tier, 0)) >= threshold:
+                    guaranteed_rarity = tier
+                    break
         if guaranteed_rarity is not None:
             min_rank = RARITY_RANK[guaranteed_rarity]
             if not any(RARITY_RANK.get(r, 0) >= min_rank for r in drawn_rarities):
@@ -448,10 +463,21 @@ class BoosterRngEngine:
             picked_ids.add(chosen.video_id)
             picked_entries.append((slot_idx, chosen, is_nov, req_rarity, used_weight))
 
-        # Step 6: Independent case finish per card
+        # Step 6: Independent case finish per card (Tutorial Pack #1 climax slot gets Foil)
+        standard_fin = next(
+            (f for f in self.case_finishes if f.code == HoloVariant.NONE.value),
+            self.case_finishes[0],
+        )
+        foil_fin = next(
+            (f for f in self.case_finishes if f.code == HoloVariant.HOLO_FOIL.value),
+            standard_fin,
+        )
         assembled: list[SimulatedPackCard] = []
-        for _slot_idx, cand, is_nov, req_rarity, used_weight in picked_entries:
-            finish = self.roll_case_finish_independent(now=now)
+        for slot_idx, cand, is_nov, req_rarity, used_weight in picked_entries:
+            if tutorial_pack_number == 1:
+                finish = foil_fin if slot_idx == cards_count - 1 else standard_fin
+            else:
+                finish = self.roll_case_finish_independent(now=now)
             assembled.append(
                 SimulatedPackCard(
                     candidate=cand,
@@ -987,8 +1013,6 @@ async def open_booster_atomic(
     use_cinema_pool = (
         len(droppable_films) >= int(booster_probs.get("cards_per_booster", 5))
         and target_theme is None
-        and not is_tutorial_pack_1
-        and not is_tutorial_pack_2
     )
 
     minted_editions_in_pack: set[uuid.UUID] = set()
@@ -1027,6 +1051,7 @@ async def open_booster_atomic(
             director_pool=director_pool,
             now=now,
             seed_label=str(actual_seed),
+            tutorial_pack_number=tutorial_pack_number,
         )
         is_god_pack = sim.is_god_pack
 
@@ -1463,17 +1488,15 @@ async def open_booster_atomic(
         )
     )
 
-    # Update quests & achievements
+    # Update quests & achievements (Shorts PULL_THEME quest retired in Sprint 5)
     await record_quest_progress(
         session, user.id, QuestActionType.OPEN_BOOSTER.value, amount=1, now=now
     )
-    themes_pulled: dict[str, int] = {}
     has_legendary = False
     has_mythic = False
     has_iconic = False
     has_holo = False
-    for c, s in created_cards:
-        themes_pulled[s.theme] = themes_pulled.get(s.theme, 0) + 1
+    for c, _s in created_cards:
         if c.rarity_at_pull == Rarity.LEGENDARY.value:
             has_legendary = True
         if c.rarity_at_pull == Rarity.MYTHIC.value:
@@ -1482,16 +1505,6 @@ async def open_booster_atomic(
             has_iconic = True
         if c.holo_variant != HoloVariant.NONE.value:
             has_holo = True
-
-    for theme_code, count in themes_pulled.items():
-        await record_quest_progress(
-            session,
-            user.id,
-            QuestActionType.PULL_THEME.value,
-            amount=count,
-            action_param=theme_code,
-            now=now,
-        )
 
     await unlock_achievement(session, user, "first_booster")
     if is_god_pack:

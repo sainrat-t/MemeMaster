@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_current_user_optional, require_non_guest
+from app.core.constants import ShardLedgerMotif
 from app.core.game_config import get_game_config
 from app.core.security import (
     REFRESH_COOKIE_NAME,
@@ -27,6 +28,7 @@ from app.schemas import (
     UsernameUpdateRequest,
     UserProfileOut,
 )
+from app.services.ledger_service import record_shard_movement
 from app.services.auth_service import (
     build_oauth_authorize_url,
     complete_oauth_login_or_upgrade,
@@ -211,6 +213,15 @@ async def claim_daily_login(
     locked.shards_balance += reward
     locked.last_login_date = today
     locked.last_seen_at = now
+    if reward > 0:
+        record_shard_movement(
+            db,
+            user_id=locked.id,
+            delta=reward,
+            balance_after=locked.shards_balance,
+            motif=ShardLedgerMotif.QUETE.value,
+            ref_id=f"daily_login:{today.isoformat()}",
+        )
     await db.commit()
     return {
         "streak": locked.login_streak,

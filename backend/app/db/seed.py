@@ -20,6 +20,7 @@ from app.core.constants import (
     DEFAULT_STICKERS,
     DEFAULT_THEMES,
     FilmStatus,
+    OBSOLETE_SHORTS_ACHIEVEMENT_CODES,
     QuestActionType,
     QuestFrequency,
     RARITY_ORDER,
@@ -37,14 +38,27 @@ from app.models.catalog import (
 )
 from app.models.config import GameConfig, ThemeDefinition
 from app.models.film import CaseFinish, CaseTier, Film, FilmCareerStat, FilmWeeklyStat
-from app.models.game import Achievement, Quest
+from app.models.game import Achievement, Quest, UserAchievement
 from app.models.social import CosmeticItem
 
+# Quêtes actives (nettoyage Shorts Sprint 5 — en attendant le catalogue final M§17)
+# Routine quotidienne : 3 × 50 Bobines + bonus routine 50 + connexion 50 = 250 Bobines (= 1 pack)
 DEFAULT_QUESTS: list[dict] = [
     {
+        "code": "daily_open_1_booster",
+        "title": "Premier pack du jour",
+        "description": "Ouvre 1 pack aujourd'hui",
+        "frequency": QuestFrequency.DAILY.value,
+        "action_type": QuestActionType.OPEN_BOOSTER.value,
+        "action_param": None,
+        "target": 1,
+        "reward_shards": 50,
+        "reward_boosters": 0,
+    },
+    {
         "code": "daily_open_2_boosters",
-        "title": "Pack Ripper",
-        "description": "Open 2 boosters today",
+        "title": "Ouverture du jour",
+        "description": "Ouvre 2 packs aujourd'hui",
         "frequency": QuestFrequency.DAILY.value,
         "action_type": QuestActionType.OPEN_BOOSTER.value,
         "action_param": None,
@@ -53,20 +67,9 @@ DEFAULT_QUESTS: list[dict] = [
         "reward_boosters": 0,
     },
     {
-        "code": "daily_pull_gaming",
-        "title": "Gamer Pull",
-        "description": "Pull 1 Gaming card today",
-        "frequency": QuestFrequency.DAILY.value,
-        "action_type": QuestActionType.PULL_THEME.value,
-        "action_param": "gaming",
-        "target": 1,
-        "reward_shards": 50,
-        "reward_boosters": 0,
-    },
-    {
         "code": "daily_recycle_2_cards",
-        "title": "Shard Alchemist",
-        "description": "Recycle 2 cards today",
+        "title": "Recyclage express",
+        "description": "Recycle 2 cassettes aujourd'hui",
         "frequency": QuestFrequency.DAILY.value,
         "action_type": QuestActionType.RECYCLE_CARD.value,
         "action_param": None,
@@ -76,8 +79,8 @@ DEFAULT_QUESTS: list[dict] = [
     },
     {
         "code": "weekly_open_10_boosters",
-        "title": "Weekly Collector",
-        "description": "Open 10 boosters this week",
+        "title": "Collectionneur de la semaine",
+        "description": "Ouvre 10 packs cette semaine",
         "frequency": QuestFrequency.WEEKLY.value,
         "action_type": QuestActionType.OPEN_BOOSTER.value,
         "action_param": None,
@@ -87,8 +90,8 @@ DEFAULT_QUESTS: list[dict] = [
     },
     {
         "code": "weekly_complete_trade",
-        "title": "Fair Exchange",
-        "description": "Complete 1 player-to-player trade this week",
+        "title": "Échange équitable",
+        "description": "Finalise 1 échange 1v1 cette semaine",
         "frequency": QuestFrequency.WEEKLY.value,
         "action_type": QuestActionType.COMPLETE_TRADE.value,
         "action_param": None,
@@ -96,104 +99,65 @@ DEFAULT_QUESTS: list[dict] = [
         "reward_shards": 120,
         "reward_boosters": 1,
     },
-    {
-        "code": "weekly_submit_short",
-        "title": "Talent Scout",
-        "description": "Submit 1 YouTube Short for curation this week",
-        "frequency": QuestFrequency.WEEKLY.value,
-        "action_type": QuestActionType.SUBMIT_SHORT.value,
-        "action_param": None,
-        "target": 1,
-        "reward_shards": 100,
-        "reward_boosters": 0,
-    },
 ]
 
+# Succès cinéma conservés (retrait complet Shorts / Archivist / Lost Media)
 DEFAULT_ACHIEVEMENTS: list[dict] = [
     {
         "code": "first_booster",
-        "title": "First Rip",
-        "description": "Open your very first MemeMasters booster",
+        "title": "Premier pack",
+        "description": "Ouvre ton tout premier pack sur filmarena",
         "reward_shards": 50,
         "reward_boosters": 0,
     },
     {
         "code": "first_god_pack",
-        "title": "Touched by the Algorithm",
-        "description": "Open a mythical God Pack (unlocks Éclat aura)",
+        "title": "God Pack !",
+        "description": "Ouvre un mythique God Pack",
         "reward_shards": 500,
         "reward_boosters": 2,
     },
     {
         "code": "first_legendary",
-        "title": "Internet Legend",
-        "description": "Pull your first Legendary card",
+        "title": "Tête d'affiche",
+        "description": "Tire ta première cassette Legendary",
         "reward_shards": 200,
         "reward_boosters": 1,
     },
     {
         "code": "first_mythic",
-        "title": "Cross-Platform Phenomenon",
-        "description": "Pull your first Mythic card",
+        "title": "Phénomène en salle",
+        "description": "Tire ta première cassette Mythic",
         "reward_shards": 300,
         "reward_boosters": 1,
     },
     {
         "code": "first_iconic",
-        "title": "Internet Monument",
-        "description": "Pull your first Iconic card (unlocks Icône aura)",
+        "title": "Monument du cinéma",
+        "description": "Tire ta première cassette Iconic",
         "reward_shards": 500,
         "reward_boosters": 2,
     },
     {
         "code": "first_holo",
-        "title": "Shiny Hunter",
-        "description": "Pull your first Holographic case finish",
+        "title": "Boîtier collector",
+        "description": "Tire ton premier boîtier spécial (Foil ou supérieur)",
         "reward_shards": 100,
         "reward_boosters": 0,
     },
     {
         "code": "first_early_pull",
-        "title": "Before It Was Viral",
-        "description": "Own a card that evolved above its pull rarity (Early Pull)",
+        "title": "Avant-première",
+        "description": "Possède une cassette montée au-dessus de sa rareté de tirage",
         "reward_shards": 150,
         "reward_boosters": 1,
     },
     {
         "code": "first_trade",
-        "title": "Deal Maker",
-        "description": "Complete your first 1v1 trade",
+        "title": "Échangeur",
+        "description": "Finalise ton premier échange 1v1",
         "reward_shards": 100,
         "reward_boosters": 1,
-    },
-    {
-        "code": "validated_scout",
-        "title": "Discoverer",
-        "description": "Have a submitted Short approved into the official catalog",
-        "reward_shards": 100,
-        "reward_boosters": 1,
-    },
-    # Manifeste §19.3: Archivist badge tiers (1, 10, 25 distinct Lost Media owned; 0 Spools for now)
-    {
-        "code": "archivist_1",
-        "title": "Archivist I",
-        "description": "Own 1 erased tape (Lost Media)",
-        "reward_shards": 0,
-        "reward_boosters": 0,
-    },
-    {
-        "code": "archivist_10",
-        "title": "Archivist II",
-        "description": "Own 10 distinct erased tapes (Lost Media)",
-        "reward_shards": 0,
-        "reward_boosters": 0,
-    },
-    {
-        "code": "archivist_25",
-        "title": "Archivist III",
-        "description": "Own 25 distinct erased tapes (Lost Media)",
-        "reward_shards": 0,
-        "reward_boosters": 0,
     },
 ]
 
@@ -262,6 +226,15 @@ async def seed_core_config(session: AsyncSession) -> None:
                     changed = True
             if changed:
                 existing.value_json = merged
+        elif key == "social_limits" and isinstance(existing.value_json, dict):
+            merged = dict(existing.value_json)
+            changed = False
+            for sub_key in ("referral_referrer_shards", "referral_referee_shards"):
+                if sub_key not in merged and sub_key in value:
+                    merged[sub_key] = value[sub_key]
+                    changed = True
+            if changed:
+                existing.value_json = merged
 
     for cos in DEFAULT_COSMETICS:
         existing = await session.get(CosmeticItem, cos["code"])
@@ -316,15 +289,52 @@ async def seed_core_config(session: AsyncSession) -> None:
         if row.code not in active_sticker_codes and row.is_active:
             row.is_active = False
 
+    active_quest_codes = {q["code"] for q in DEFAULT_QUESTS}
     for quest_data in DEFAULT_QUESTS:
         result = await session.execute(select(Quest).where(Quest.code == quest_data["code"]))
-        if result.scalar_one_or_none() is None:
-            session.add(Quest(**quest_data))
+        existing_q = result.scalar_one_or_none()
+        if existing_q is None:
+            session.add(Quest(**quest_data, is_active=True))
+        else:
+            existing_q.title = quest_data["title"]
+            existing_q.description = quest_data["description"]
+            existing_q.frequency = quest_data["frequency"]
+            existing_q.action_type = quest_data["action_type"]
+            existing_q.action_param = quest_data["action_param"]
+            existing_q.target = quest_data["target"]
+            existing_q.reward_shards = quest_data["reward_shards"]
+            existing_q.reward_boosters = quest_data["reward_boosters"]
+            existing_q.is_active = True
+
+    # Deactivate obsolete Shorts / archetype quests instead of deleting history rows
+    all_quests = (await session.execute(select(Quest))).scalars().all()
+    for q_row in all_quests:
+        if q_row.code not in active_quest_codes and q_row.is_active:
+            q_row.is_active = False
 
     for ach_data in DEFAULT_ACHIEVEMENTS:
         existing = await session.get(Achievement, ach_data["code"])
         if existing is None:
             session.add(Achievement(**ach_data))
+        else:
+            existing.title = ach_data["title"]
+            existing.description = ach_data["description"]
+            existing.reward_shards = ach_data["reward_shards"]
+            existing.reward_boosters = ach_data["reward_boosters"]
+
+    # Remove unreferenced obsolete Shorts/Lost Media achievements cleanly
+    for obs_code in OBSOLETE_SHORTS_ACHIEVEMENT_CODES:
+        obs_ach = await session.get(Achievement, obs_code)
+        if obs_ach is not None:
+            has_ref = (
+                await session.execute(
+                    select(UserAchievement.user_id)
+                    .where(UserAchievement.achievement_code == obs_code)
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+            if has_ref is None:
+                await session.delete(obs_ach)
 
     await session.commit()
 

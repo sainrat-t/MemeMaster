@@ -14,10 +14,10 @@ const LEXICON = [
   'blank_tape', 'auto_play', 'side_b', 'play_record',
 ];
 
-/** Reserved names answer with a joke instead of "taken". */
+/** Pseudo réservés (réponse dédiée plutôt que "déjà pris"). */
 const RESERVED: Record<string, string> = {
-  admin: 'NICE TRY',
-  mememasters: "THAT'S US",
+  admin: 'BIEN ESSAYÉ',
+  filmarena: 'C’EST NOUS',
 };
 
 export type NameStatus = 'empty' | 'short' | 'chars' | 'reserved' | 'checking' | 'free' | 'taken';
@@ -32,12 +32,12 @@ function localStatus(name: string): NameStatus | null {
 
 function statusText(status: NameStatus, name: string): string {
   switch (status) {
-    case 'short': return '✕ TOO SHORT';
-    case 'chars': return '✕ A-Z 0-9 _ ONLY';
+    case 'short': return '✕ TROP COURT';
+    case 'chars': return '✕ A-Z 0-9 _ UNIQUEMENT';
     case 'reserved': return `✕ ${RESERVED[name]}`;
-    case 'checking': return '… CHECKING';
-    case 'free': return '▶ FREE';
-    case 'taken': return '✕ TAKEN';
+    case 'checking': return '… VÉRIFICATION';
+    case 'free': return '▶ DISPONIBLE';
+    case 'taken': return '✕ DÉJÀ PRIS';
     default: return '';
   }
 }
@@ -114,7 +114,7 @@ export function NameEntry({ value, onChange, onStatus, showNumberTeaser = true }
       <div className={s.nameRow}>
         <LcdPanel className={[s.nameLcd, warn ? s.nameLcdWarn : ''].join(' ')}>
           <div className={s.nameTop}>
-            <label htmlFor="mm-name">PICK A NAME</label>
+            <label htmlFor="mm-name">CHOISIS UN PSEUDO</label>
             {showNumberTeaser && <span aria-hidden="true">No. ??????</span>}
           </div>
           <div className={s.nameInputRow}>
@@ -141,7 +141,7 @@ export function NameEntry({ value, onChange, onStatus, showNumberTeaser = true }
             </span>
           </div>
         </LcdPanel>
-        <Key variant="alu" className={s.dice} onClick={roll} aria-label="Roll a random name">
+        <Key variant="alu" className={s.dice} onClick={roll} aria-label="Tirer un pseudo au hasard">
           <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
             <rect x="3.5" y="3.5" width="17" height="17" rx="3.5" />
             <circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" />
@@ -150,7 +150,7 @@ export function NameEntry({ value, onChange, onStatus, showNumberTeaser = true }
             <circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" />
             <circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" />
           </svg>
-          ROLL
+          HASARD
         </Key>
       </div>
       {status === 'taken' && suggestions.length > 0 && (

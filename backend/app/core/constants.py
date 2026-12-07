@@ -77,7 +77,42 @@ class ShardLedgerMotif(StrEnum):
     QUETE = "quete"
     CRAFT = "craft"
     COSMETIQUE = "cosmetique"
+    PARRAINAGE = "parrainage"
     AUTRE = "autre"
+
+
+# Obsolete Shorts / Lost Media achievements retired in Sprint 5 (M§17)
+OBSOLETE_SHORTS_ACHIEVEMENT_CODES: frozenset[str] = frozenset(
+    {
+        "validated_scout",
+        "archivist_1",
+        "archivist_10",
+        "archivist_25",
+    }
+)
+
+
+# 18 Cinema Rayon genre colors & French labels (mirrors app/src/poc/cinemaMeta.js & tokens.css)
+GENRE_RAYON_META: dict[str, dict] = {
+    "ACT": {"name": "Action", "rgb": (228, 87, 46), "ink_rgb": (255, 255, 255)},
+    "AVE": {"name": "Aventure", "rgb": (208, 140, 58), "ink_rgb": (20, 21, 24)},
+    "ANI": {"name": "Animation", "rgb": (255, 159, 28), "ink_rgb": (20, 21, 24)},
+    "COM": {"name": "Comédie", "rgb": (244, 196, 48), "ink_rgb": (20, 21, 24)},
+    "CRI": {"name": "Crime", "rgb": (74, 78, 87), "ink_rgb": (255, 255, 255)},
+    "DOC": {"name": "Documentaire", "rgb": (179, 168, 142), "ink_rgb": (20, 21, 24)},
+    "DRA": {"name": "Drame", "rgb": (61, 111, 216), "ink_rgb": (255, 255, 255)},
+    "FAM": {"name": "Familial", "rgb": (140, 203, 79), "ink_rgb": (20, 21, 24)},
+    "FAN": {"name": "Fantastique", "rgb": (46, 156, 108), "ink_rgb": (255, 255, 255)},
+    "GUE": {"name": "Guerre", "rgb": (107, 122, 58), "ink_rgb": (255, 255, 255)},
+    "HIS": {"name": "Histoire", "rgb": (140, 90, 60), "ink_rgb": (255, 255, 255)},
+    "HOR": {"name": "Horreur", "rgb": (179, 18, 46), "ink_rgb": (255, 255, 255)},
+    "MUS": {"name": "Musique", "rgb": (217, 79, 156), "ink_rgb": (255, 255, 255)},
+    "MYS": {"name": "Mystère", "rgb": (75, 91, 166), "ink_rgb": (255, 255, 255)},
+    "ROM": {"name": "Romance", "rgb": (244, 154, 193), "ink_rgb": (20, 21, 24)},
+    "SF": {"name": "Science-fiction", "rgb": (23, 168, 196), "ink_rgb": (20, 21, 24)},
+    "THR": {"name": "Thriller", "rgb": (122, 46, 142), "ink_rgb": (255, 255, 255)},
+    "WES": {"name": "Western", "rgb": (139, 74, 43), "ink_rgb": (255, 255, 255)},
+}
 
 
 # 18 TMDB genre IDs -> 3-letter rayon codes (matches app/src/poc/cinemaMeta.js)
@@ -1105,6 +1140,8 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "submission_vote_window_days": 7,
         "referral_referrer_boosters": 2,
         "referral_referee_boosters": 1,
+        "referral_referrer_shards": 0,
+        "referral_referee_shards": 0,
         "referral_first_trade_bonus_shards": 100,
     },
     "feature_flags": {

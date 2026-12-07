@@ -10,7 +10,11 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.constants import QuestFrequency
+from app.core.constants import (
+    OBSOLETE_SHORTS_ACHIEVEMENT_CODES,
+    QuestFrequency,
+    ShardLedgerMotif,
+)
 from app.core.game_config import get_game_config
 from app.models.game import Achievement, Quest, UserAchievement, UserDailyQuestBonus, UserQuest
 from app.models.user import User
@@ -21,6 +25,7 @@ from app.schemas import (
     QuestsListResponse,
     UserQuestOut,
 )
+from app.services.ledger_service import record_shard_movement
 
 
 def period_key_for_frequency(frequency: str, now: datetime | None = None) -> str:
@@ -78,6 +83,8 @@ async def unlock_achievement(
     achievement_code: str,
 ) -> bool:
     """Idempotently unlocks an achievement and credits its rewards (caller manages commit)."""
+    if achievement_code in OBSOLETE_SHORTS_ACHIEVEMENT_CODES:
+        return False
     existing = await session.get(UserAchievement, (user.id, achievement_code))
     if existing is not None:
         return False
@@ -88,6 +95,14 @@ async def unlock_achievement(
     session.add(UserAchievement(user_id=user.id, achievement_code=achievement_code))
     if ach.reward_shards > 0:
         user.shards_balance += ach.reward_shards
+        record_shard_movement(
+            session,
+            user_id=user.id,
+            delta=ach.reward_shards,
+            balance_after=user.shards_balance,
+            motif=ShardLedgerMotif.QUETE.value,
+            ref_id=f"achievement:{achievement_code}",
+        )
     if ach.reward_boosters > 0:
         user.bonus_boosters += ach.reward_boosters
     return True
@@ -167,7 +182,7 @@ async def claim_quest_reward(
     )
     quest = q_res.scalar_one_or_none()
     if quest is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Quest not found.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Quête introuvable.")
 
     pkey = period_key_for_frequency(quest.frequency, ref)
     user_res = await session.execute(
@@ -188,16 +203,25 @@ async def claim_quest_reward(
     if uq is None or uq.progress < uq.target:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Quest target has not been reached yet.",
+            detail="L'objectif de la quête n'est pas encore atteint.",
         )
     if uq.claimed_at is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Quest reward has already been claimed for this period.",
+            detail="Récompense déjà réclamée pour cette période.",
         )
 
     uq.claimed_at = ref
-    user.shards_balance += quest.reward_shards
+    if quest.reward_shards > 0:
+        user.shards_balance += quest.reward_shards
+        record_shard_movement(
+            session,
+            user_id=user.id,
+            delta=quest.reward_shards,
+            balance_after=user.shards_balance,
+            motif=ShardLedgerMotif.QUETE.value,
+            ref_id=f"{quest.code}:{pkey}",
+        )
     user.bonus_boosters += quest.reward_boosters
     await session.flush()
 
@@ -245,6 +269,14 @@ async def claim_quest_reward(
                     if inserted_bonus_id is not None:
                         bonus_shards = configured_bonus
                         user.shards_balance += bonus_shards
+                        record_shard_movement(
+                            session,
+                            user_id=user.id,
+                            delta=bonus_shards,
+                            balance_after=user.shards_balance,
+                            motif=ShardLedgerMotif.QUETE.value,
+                            ref_id=f"daily_bonus:{pkey}",
+                        )
 
     await session.commit()
 
@@ -261,7 +293,13 @@ async def claim_quest_reward(
 async def list_user_achievements(
     session: AsyncSession, user_id: uuid.UUID
 ) -> list[AchievementOut]:
-    all_ach = (await session.execute(select(Achievement))).scalars().all()
+    all_ach = (
+        await session.execute(
+            select(Achievement).where(
+                Achievement.code.notin_(OBSOLETE_SHORTS_ACHIEVEMENT_CODES)
+            )
+        )
+    ).scalars().all()
     unlocked_rows = (
         await session.execute(
             select(UserAchievement).where(UserAchievement.user_id == user_id)
@@ -299,12 +337,12 @@ async def reroll_daily_quest(
     if user.last_quest_reroll_date == today:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Daily quest reroll already used today (1/day limit).",
+            detail="Relance quotidienne déjà utilisée aujourd'hui (1/jour).",
         )
     if user.shards_balance < cost:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Insufficient Shards ({user.shards_balance} < {cost}).",
+            detail=f"Bobines insuffisantes ({user.shards_balance} < {cost}).",
         )
 
     q_res = await session.execute(
@@ -316,7 +354,7 @@ async def reroll_daily_quest(
     )
     quest = q_res.scalar_one_or_none()
     if quest is None:
-        raise HTTPException(status_code=404, detail="Daily quest not found.")
+        raise HTTPException(status_code=404, detail="Quête du jour introuvable.")
 
     pkey = period_key_for_frequency(QuestFrequency.DAILY.value, now)
     uq_res = await session.execute(
@@ -328,11 +366,20 @@ async def reroll_daily_quest(
     )
     uq = uq_res.scalar_one_or_none()
     if uq and uq.claimed_at is not None:
-        raise HTTPException(status_code=409, detail="Cannot reroll an already claimed quest.")
+        raise HTTPException(status_code=409, detail="Impossible de relancer une quête déjà réclamée.")
 
-    # Reset target slightly easier / refresh progress as a clean V1 reroll while debiting Shards
+    # Reset target slightly easier / refresh progress as a clean V1 reroll while debiting Bobines
     user.shards_balance -= cost
     user.last_quest_reroll_date = today
+    if cost > 0:
+        record_shard_movement(
+            session,
+            user_id=user.id,
+            delta=-cost,
+            balance_after=user.shards_balance,
+            motif=ShardLedgerMotif.QUETE.value,
+            ref_id=f"reroll:{quest.code}:{pkey}",
+        )
     if uq is None:
         session.add(
             UserQuest(

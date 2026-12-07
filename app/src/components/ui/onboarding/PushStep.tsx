@@ -13,8 +13,8 @@ interface PushStepProps {
 
 const PREVIEWS = [
   { title: 'Un nouveau pack est prêt', body: 'Ton guichet vient de recharger. Touche pour ouvrir.' },
-  { title: 'Full charge', body: 'Every pack slot is full.' },
-  { title: 'Be kind, rewind', body: 'A new 5-pack is charged. Rewinding not required.' },
+  { title: 'Stock plein', body: 'Tes 2 packs gratuits sont prêts au guichet.' },
+  { title: 'Tape Report publié', body: 'Les chiffres officiels du box-office sont tombés.' },
 ];
 
 /**
@@ -90,19 +90,19 @@ export function PushStep({ stepChip, onDone }: PushStepProps) {
 
       {installGuide ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <h1 className={[s.h1, s.left].join(' ')}>ADD IT TO YOUR HOME SCREEN</h1>
-          <p className={[s.body, s.left].join(' ')}>On iPhone, alerts only reach the Home Screen app.</p>
+          <h1 className={[s.h1, s.left].join(' ')}>AJOUTE SUR L’ÉCRAN D’ACCUEIL</h1>
+          <p className={[s.body, s.left].join(' ')}>Sur iPhone, les alertes arrivent uniquement depuis l’app sur l’écran d’accueil.</p>
           <ol className={s.steps}>
-            <li>Tap Share in Safari.</li>
-            <li>Tap Add to Home Screen.</li>
+            <li>Touche Partager dans Safari.</li>
+            <li>Touche Sur l’écran d’accueil.</li>
             <li>Ouvre filmarena depuis ton écran d’accueil et connecte-toi.</li>
           </ol>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <h1 className={[s.h1, s.left].join(' ')}>KNOW WHEN A PACK IS READY</h1>
+          <h1 className={[s.h1, s.left].join(' ')}>RESTE PRÉVENU POUR TES PACKS</h1>
           <p className={[s.body, s.left].join(' ')}>
-            {hours ? `A pack charges every ${hours} hours. ` : ''}We ping you when it's ready. Nothing else.
+            {hours ? `1 pack se recharge toutes les ${hours} heures. ` : ''}On te prévient dès qu’il est prêt, rien de plus.
           </p>
         </div>
       )}
@@ -110,14 +110,14 @@ export function PushStep({ stepChip, onDone }: PushStepProps) {
       <div className={s.bottom}>
         {installGuide ? (
           <Key variant="alu" block size="lg" onClick={onDone}>
-            GOT IT
+            COMPRIS
           </Key>
         ) : (
           <Key variant="alu" block size="lg" onClick={turnOn} icon={<Bell size={16} aria-hidden="true" />}>
-            TURN ON ALERTS
+            ACTIVER LES ALERTES
           </Key>
         )}
-        <TextButton onClick={onDone}>Not now</TextButton>
+        <TextButton onClick={onDone}>Plus tard</TextButton>
       </div>
     </div>
   );

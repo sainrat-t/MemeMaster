@@ -1,3 +1,101 @@
-.center {
+/* ==========================================================================
+   Accueil nouveau joueur (/welcome) — 100 % jetons de tokens.css (0 hex)
+   ========================================================================== */
+
+.sceneWrap {
+  padding: 12px 14px 8px;
+  background: var(--bg-scene);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.marque {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+}
+
+.stageBox {
+  width: 100%;
+  min-height: 230px;
+}
+
+.intro {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.titre {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+
+.sousTitre {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--ink-dim);
+}
+
+.raretes {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.raretePuce {
+  height: 36px;
+  border-radius: var(--radius-s);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.rareteCachee {
+  background: var(--surface-deep);
+  border: 1px solid var(--line);
+  color: var(--accent);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.lienCompte {
   align-self: center;
+  color: var(--ink-dim);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legal {
+  margin: 0;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--ink-dim);
 }

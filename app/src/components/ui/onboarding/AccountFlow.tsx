@@ -63,13 +63,13 @@ export function AccountFlow({ stepChip, onDone }: AccountFlowProps) {
     setBusy(true);
     try {
       // Local dev uses the backend mock OAuth; the production redirect flow is wired by Lead Tech.
-      const email = devEmail.trim() || `${provider}_player@mememasters.dev`;
+      const email = devEmail.trim() || `${provider}_player@filmarena.dev`;
       const uid = `dev-${provider}-${email.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
       await api.completeOAuthMock(provider, uid, email);
       await finishWithName();
       trackEvent('account_created', { provider, stage: 'j0' });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not link the account');
+      showToast(err instanceof Error ? err.message : 'Impossible de lier le compte');
     } finally {
       setBusy(false);
     }
@@ -81,7 +81,7 @@ export function AccountFlow({ stepChip, onDone }: AccountFlowProps) {
     try {
       await finishWithName();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not save the name');
+      showToast(err instanceof Error ? err.message : 'Impossible d’enregistrer le pseudo');
     } finally {
       setBusy(false);
     }
@@ -99,37 +99,37 @@ export function AccountFlow({ stepChip, onDone }: AccountFlowProps) {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <h1 className={[s.h1, s.left].join(' ')}>{tapes ? `SAUVEGARDE TES ${tapes} CASSETTES` : 'SAUVEGARDE TA VIDÉOTHÈQUE'}</h1>
-        <p className={[s.body, s.left].join(' ')}>They only live on this phone. Save them to play anywhere.</p>
+        <p className={[s.body, s.left].join(' ')}>Elles ne sont stockées que sur cet appareil. Lie ton compte pour jouer partout.</p>
       </div>
 
       <NameEntry value={name} onChange={setName} onStatus={onStatus} />
 
       <section aria-labelledby="mm-unlocks" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <SectionLabel id="mm-unlocks">ALSO UNLOCKS</SectionLabel>
+        <SectionLabel id="mm-unlocks">DÉBLOQUE AUSSI</SectionLabel>
         <ul className={s.unlocks}>
           <li className={s.unlock}>
             <span className={s.unlockHead}>
               <ArrowLeftRight size={18} aria-hidden="true" />
               <span className={s.led} aria-hidden="true" />
             </span>
-            <span className={s.unlockName}>ÉCHANGE</span>
-            <span className={s.unlockDesc}>Trade duplicates</span>
+            <span className={s.unlockName}>ÉCHANGES</span>
+            <span className={s.unlockDesc}>Échange tes doublons</span>
           </li>
           <li className={s.unlock}>
             <span className={s.unlockHead}>
               <Check size={18} aria-hidden="true" />
               <span className={s.led} aria-hidden="true" />
             </span>
-            <span className={s.unlockName}>VOTE</span>
-            <span className={s.unlockDesc}>Pick new Shorts</span>
+            <span className={s.unlockName}>CINÉ-CLUB</span>
+            <span className={s.unlockDesc}>Ligue entre amis</span>
           </li>
           <li className={s.unlock}>
             <span className={s.unlockHead}>
               <Library size={18} aria-hidden="true" />
               <span className={s.led} aria-hidden="true" />
             </span>
-            <span className={s.unlockName}>SHELF</span>
-            <span className={s.unlockShelf}>/@{name || 'you'}</span>
+            <span className={s.unlockName}>VITRINE</span>
+            <span className={s.unlockShelf}>/@{name || 'pseudo'}</span>
           </li>
         </ul>
       </section>
@@ -137,25 +137,25 @@ export function AccountFlow({ stepChip, onDone }: AccountFlowProps) {
       <div className={s.bottom}>
         {DEV && needsOAuth && (
           <label className={s.devField}>
-            Dev OAuth email
+            Email OAuth (dev)
             <input type="email" value={devEmail} onChange={(e) => setDevEmail(e.target.value)} />
           </label>
         )}
         {needsOAuth ? (
           <>
             <Key variant="light" plain block size="md" disabled={!ready} onClick={() => link('google')} icon={<OAuthMark letter="G" />}>
-              Continue with Google
+              Continuer avec Google
             </Key>
             <Key variant="navy" plain block size="md" disabled={!ready} onClick={() => link('discord')} icon={<OAuthMark letter="D" />}>
-              Continue with Discord
+              Continuer avec Discord
             </Key>
           </>
         ) : (
           <Key variant="alu" block size="lg" disabled={!ready} onClick={saveNameOnly}>
-            SAVE MY NAME
+            ENREGISTRER MON PSEUDO
           </Key>
         )}
-        <TextButton onClick={() => onDone(false)}>Not now</TextButton>
+        <TextButton onClick={() => onDone(false)}>Plus tard</TextButton>
       </div>
     </div>
   );
@@ -183,7 +183,7 @@ function LockedView({ name, tapes, onContinue }: LockedViewProps) {
   return (
     <div className={s.screen}>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
-        <LcdChip role="status">SAVED{tapes ? ` · ${tapes} TAPES` : ''}</LcdChip>
+        <LcdChip role="status">SAUVEGARDÉ{tapes ? ` · ${tapes} CASSETTES` : ''}</LcdChip>
       </div>
 
       <div className={s.caddy} aria-hidden="true">
@@ -209,11 +209,11 @@ function LockedView({ name, tapes, onContinue }: LockedViewProps) {
       </div>
 
       <LcdPanel>
-        <span style={{ fontSize: 18, color: 'var(--lcd-dim)' }}>COLLECTOR</span>
+        <span style={{ fontSize: 18, color: 'var(--lcd-dim)' }}>CINÉPHILE</span>
         <div className={s.bigName}>@{name.toUpperCase()}</div>
       </LcdPanel>
 
-      <ul className={s.onChips} aria-label="Now unlocked">
+      <ul className={s.onChips} aria-label="Fonctionnalités débloquées">
         {['ÉCHANGES ACTIFS', 'CINÉ-CLUB ACTIF', 'VITRINE ACTIVE'].map((label) => (
           <li key={label} className={s.onChip}>
             <span aria-hidden="true" className={[s.led, s.ledOn].join(' ')} />
@@ -224,17 +224,17 @@ function LockedView({ name, tapes, onContinue }: LockedViewProps) {
 
       <Panel className={s.shelfRow}>
         <span className={s.shelfText}>
-          <span className={s.shelfLabel}>Your public shelf is live</span>
+          <span className={s.shelfLabel}>Ta vitrine publique est en ligne</span>
           <span className={s.shelfUrl}>{shelf}</span>
         </span>
         <Key variant="dark" size="sm" onClick={share} icon={<Share size={14} aria-hidden="true" />}>
-          SHARE
+          PARTAGER
         </Key>
       </Panel>
 
       <div className={s.bottom}>
         <Key variant="alu" block size="lg" onClick={onContinue}>
-          CONTINUE
+          CONTINUER
         </Key>
       </div>
     </div>

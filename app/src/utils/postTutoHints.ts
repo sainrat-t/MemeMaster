@@ -1,12 +1,10 @@
 /**
- * One-time post-tutorial discovery hints (Manifeste §16.6).
- * Persisted in localStorage per account ID so each bubble appears at most once per account.
+ * Indices post-tutoriel affichés une seule fois par compte (Manifeste §16).
  */
 
-export type PostTutoHintId = 'day_one' | 'first_duplicate' | 'spools_250';
+export type PostTutoHintId = 'first_duplicate' | 'spools_250';
 
 export const POST_TUTO_HINT_COPY: Record<PostTutoHintId, string> = {
-  day_one: 'Tirage fondateur : réservé aux premiers joueurs.',
   first_duplicate: 'Tu l’as en doublon ? Recycle-le en Bobines ou propose un échange.',
   spools_250: '250 Bobines : de quoi ouvrir un pack en boutique.',
 };

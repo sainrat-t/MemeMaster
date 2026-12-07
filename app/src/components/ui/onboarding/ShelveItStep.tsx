@@ -5,9 +5,9 @@ import { usePwaInstall } from '../../../hooks/usePwaInstall';
 import { TapesCaddyPage } from '../../../pages/TapesCaddyPage';
 import { formatLongCountdown, useNow, usePackAccess } from '../../../pages/homeKit';
 import { sound } from '../../../poc/sound.js';
+import { Bouton } from '../../../ui';
 import { trackEvent } from '../../../utils/analytics';
 import { StepBar } from '../Coach';
-import { Key } from '../Key';
 import { LcdPanel } from '../Lcd';
 import s from './ShelveItStep.module.css';
 
@@ -18,9 +18,8 @@ interface ShelveItStepProps {
 }
 
 /**
- * Tutorial Step 4: Shelve it (Manifeste §16.2 & §16.7).
- * Renders the REAL interactive TAPES library (TapesCaddyPage) with the tutorial StepBar on top
- * and the recharge countdown + push opt-in + Claim collector number / Later dock at the bottom.
+ * Dernière étape du tutoriel : vue de la Vidéothèque, compteur de recharge (12h),
+ * opt-in notifications et accès direct à la sauvegarde de compte ou à Ma programmation.
  */
 export function ShelveItStep({ onClaimAccount, onLater, onSkip }: ShelveItStepProps) {
   const { user, boosterStatus, updatePrefs } = useApp();
@@ -30,13 +29,13 @@ export function ShelveItStep({ onClaimAccount, onLater, onSkip }: ShelveItStepPr
   const [pushState, setPushState] = useState<'idle' | 'granted' | 'dismissed'>('idle');
 
   useEffect(() => {
-    trackEvent('tuto_step_view', { step: 4, name: 'shelve_it' });
+    trackEvent('tuto_step_view', { step: 3, name: 'shelve_it' });
   }, []);
 
   const charges = boosterStatus?.booster_charges ?? 0;
-  const maxCharges = boosterStatus?.max_charges ?? 3;
+  const maxCharges = boosterStatus?.max_charges ?? 2;
   const bonus = boosterStatus?.bonus_boosters ?? 0;
-  const hours = boosterStatus?.recharge_interval_hours ?? 4;
+  const hours = boosterStatus?.recharge_interval_hours ?? 12;
   const nextIn = pack.nextIn(now);
 
   const canAskPush =
@@ -59,20 +58,19 @@ export function ShelveItStep({ onClaimAccount, onLater, onSkip }: ShelveItStepPr
 
   return (
     <div className={s.wrap}>
-      <StepBar step={4} title="SHELVE IT" onSkip={onSkip} />
+      <StepBar step={3} title="TA VIDÉOTHÈQUE" onSkip={onSkip} />
 
-      {/* Real interactive library (MY CADDY) with all 9 compartments, 3D hover peek & empty dashed slots */}
       <TapesCaddyPage tutorialMode />
 
       <div className={s.dock}>
-        <LcdPanel className={s.charge} aria-label="Next pack recharge">
+        <LcdPanel className={s.charge} aria-label="Prochaine recharge de pack">
           <div className={s.chargeRow}>
             <span>
-              READY {charges}/{maxCharges}
-              {bonus > 0 ? ` +${bonus}` : ''}
+              PACKS PRÊTS {charges}/{maxCharges}
+              {bonus > 0 ? ` +${bonus} BONUS` : ''}
             </span>
             <span className={s.chargeNext}>
-              {charges >= maxCharges || nextIn === null ? 'FULL' : `NEXT ${formatLongCountdown(nextIn)}`}
+              {charges >= maxCharges || nextIn === null ? 'PLEIN' : `PROCHAIN ${formatLongCountdown(nextIn)}`}
             </span>
           </div>
           <div className={s.chargeBar} aria-hidden="true">
@@ -86,31 +84,31 @@ export function ShelveItStep({ onClaimAccount, onLater, onSkip }: ShelveItStepPr
         {canAskPush && (
           <div className={s.pushRow}>
             <div className={s.pushText}>
-              <span className={s.pushTitle}>RECHARGE ALERTS</span>
-              <span className={s.pushSub}>1 pack every {hours}h. Ping when ready.</span>
+              <span className={s.pushTitle}>ALERTES RECHARGE</span>
+              <span className={s.pushSub}>1 pack toutes les {hours} h. Prévenu dès qu’il est prêt.</span>
             </div>
-            <Key variant="navy" size="sm" onClick={handleTurnOnPush} icon={<Bell size={14} aria-hidden="true" />}>
-              ALERT ME
-            </Key>
+            <Bouton variante="secondaire" compact onClick={() => void handleTurnOnPush()}>
+              <Bell size={14} aria-hidden="true" />
+              ACTIVER
+            </Bouton>
           </div>
         )}
-        {pushState === 'granted' && <span className={s.pushDone}>ALERTS ON · EVERY {hours}H</span>}
+        {pushState === 'granted' && <span className={s.pushDone}>ALERTES ACTIVÉES · TOUTES LES {hours} H</span>}
 
         <div className={s.ctaGroup}>
           {user?.is_guest !== false ? (
             <>
-              <Key
-                variant="alu"
-                size="lg"
-                block
-                icon={<Lock size={15} aria-hidden="true" />}
+              <Bouton
+                variante="principal"
+                plein
                 onClick={() => {
                   sound.click(1.05);
                   onClaimAccount();
                 }}
               >
-                CLAIM YOUR COLLECTOR NUMBER
-              </Key>
+                <Lock size={15} aria-hidden="true" />
+                SAUVEGARDER MA VIDÉOTHÈQUE
+              </Bouton>
               <button
                 type="button"
                 className={s.laterBtn}
@@ -119,13 +117,13 @@ export function ShelveItStep({ onClaimAccount, onLater, onSkip }: ShelveItStepPr
                   onLater();
                 }}
               >
-                Later
+                Plus tard · Composer ma programmation
               </button>
             </>
           ) : (
-            <Key variant="alu" size="lg" block onClick={onLater}>
-              GO TO HOME
-            </Key>
+            <Bouton variante="principal" plein onClick={onLater}>
+              COMPOSER MA PROGRAMMATION
+            </Bouton>
           )}
         </div>
       </div>

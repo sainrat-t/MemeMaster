@@ -167,8 +167,8 @@ export function CompartmentPage() {
           className={s.pack}
           aria-label={
             canBuy
-              ? `Buy a ${arch.short.toLowerCase()} pack for ${themeCost} Spools`
-              : `${arch.short.toLowerCase()} pack${themeCost > 0 ? `, ${themeCost} Spools, not enough Spools` : ''}, open the shop`
+              ? `Acheter un pack ${arch.short.toLowerCase()} pour ${themeCost} Bobines`
+              : `Pack ${arch.short.toLowerCase()}${themeCost > 0 ? `, ${themeCost} Bobines, solde insuffisant` : ''}, ouvrir la boutique`
           }
           onClick={() => sound.click(1.05)}
         >

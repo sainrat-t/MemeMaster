@@ -1,12 +1,10 @@
 /**
- * Tutorial v2 progress (Manifeste §16), kept in sessionStorage so /tutorial and /open?from=tutorial
- * stay in sync across full-screen steps:
- *   pack1     -> Step 1 (Your first tape: guided reveal + play) & Step 2 (Reveal the rest)
- *   pick_pack -> Step 3 (Pick your pack: choose 1 of 9 thematic caddies)
- *   pack2     -> Step 3 (open chosen thematic pack #2 with 1 guaranteed Epic)
- *   shelve    -> Step 4 (Shelve it: 10-tape caddy + recharge timer + Push + Claim collector number)
+ * Progression du tutoriel filmarena (Manifeste §16), stockée en sessionStorage :
+ *   pack1  -> Étape 1 : Premier pack guidé (3 pauses : rareté -> boîtier -> stickers bonus)
+ *   pack2  -> Étape 2 : Second pack bonus (1 Epic garantie, sans archétypes Shorts)
+ *   shelve -> Étape 3 : Vidéothèque, accès à Ma programmation et liaison de compte
  */
-export type TutorialStage = 'pack1' | 'pick_pack' | 'pack2' | 'shelve';
+export type TutorialStage = 'pack1' | 'pack2' | 'shelve';
 
 const STAGE_KEY = 'mm_tuto_v2_stage';
 const PLAYED_TAPE1_KEY = 'mm_tuto_v2_played_tape1';
@@ -31,7 +29,10 @@ function write(key: string, value: string | null) {
 
 export function getTutorialStage(): TutorialStage {
   const v = read(STAGE_KEY);
-  return v === 'pick_pack' || v === 'pack2' || v === 'shelve' ? v : 'pack1';
+  if (v === 'pack2' || v === 'shelve') return v;
+  // Compatibilité si une ancienne session était restée sur pick_pack
+  if (v === 'pick_pack') return 'pack2';
+  return 'pack1';
 }
 
 export function setTutorialStage(stage: TutorialStage) {

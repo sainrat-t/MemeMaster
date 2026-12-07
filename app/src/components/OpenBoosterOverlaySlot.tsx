@@ -7,7 +7,6 @@ import { useApp } from '../context/AppContext';
 import { STICKER_CATALOG } from '../poc/catalog.js';
 import { createSingleStickerTexture } from '../poc/scene/CassetteTextures.js';
 import { trackEvent } from '../utils/analytics';
-import { hasSeenPostTutoHint, markPostTutoHintSeen, POST_TUTO_HINT_COPY } from '../utils/postTutoHints';
 import { Coach, KeyLink, LcdChip, LockIcon, Sheet, StepBar, TextButton } from './ui';
 import { rarityName } from './ui/rarity';
 import {
@@ -78,27 +77,22 @@ export interface OpenBoosterOverlayContext {
  */
 export function OpenBoosterOverlaySlot(props: OpenBoosterOverlayContext): React.ReactElement | null {
   if (props.fromTutorial) return <TutorialOverlay {...props} />;
-  return (
-    <>
-      <DayOnePostTutoBubble {...props} />
-      <GuestReminder {...props} />
-    </>
-  );
+  return <GuestReminder {...props} />;
 }
 
 const t = (target: string) => `[data-tuto-target="${target}"]`;
 
 /* ==========================================================================
-   Sticker Frieze data & thumbnail cache for Pause E
+   Sticker Frieze data & thumbnail cache for Pause E (0 hex colors)
    ========================================================================== */
 
 const TIER_COLORS: Record<string, string> = {
-  common: '#9EA4B0',
-  uncommon: '#3FE08C',
-  rare: '#4E8EFF',
-  epic: '#B27AFF',
-  legendary: '#FFD43B',
-  mythic: '#FF4D79',
+  common: 'var(--rarity-common)',
+  uncommon: 'var(--rarity-uncommon)',
+  rare: 'var(--rarity-rare)',
+  epic: 'var(--rarity-epic)',
+  legendary: 'var(--rarity-legendary)',
+  mythic: 'var(--rarity-mythic)',
 };
 
 const TIER_CODES: Record<string, string> = {
@@ -147,23 +141,22 @@ function buildFriezeGroups(apiStickers: StickerDropItem[]): FriezeGroup[] {
             code: item.id,
             name: item.name,
             pool_type: item.poolType,
-            collection: item.category === 'founder' ? 'founder' : item.poolType === 'permanent' ? 'permanent' : item.poolType === 'seasonal' ? 'seasonal' : 'conditional',
+            collection: item.poolType === 'permanent' ? 'permanent' : item.poolType === 'seasonal' ? 'seasonal' : 'conditional',
             rarity: item.rarity as StickerDropItem['rarity'],
             drop_rate: item.dropRate,
             condition_code: null,
             starts_at: null,
             ends_at: null,
             recycle_bonus: 0,
-            is_active: item.poolType === 'permanent' || item.category === 'founder',
-            is_live: item.poolType === 'permanent' || item.category === 'founder',
+            is_active: item.poolType === 'permanent',
+            is_live: item.poolType === 'permanent',
           }),
         );
 
-  const live = source.filter((item) => item.is_live && item.pool_type !== 'conditional');
+  const live = source.filter((item) => item.is_live && item.pool_type !== 'conditional' && item.collection !== 'founder');
   const order: Array<[string, string]> = [
-    ['permanent', 'PERMANENT'],
-    ['founder', 'FOUNDER'],
-    ['seasonal', 'SEASONAL'],
+    ['permanent', 'STICKERS BONUS'],
+    ['seasonal', 'SAISONNIERS'],
   ];
 
   const rankOf = (r: string | null) =>
@@ -210,10 +203,10 @@ function buildFriezeGroups(apiStickers: StickerDropItem[]): FriezeGroup[] {
    ========================================================================== */
 
 const GUIDED_SHELL_BAND: Array<{ code: string; bg?: string; fg?: string; current?: boolean }> = [
-  { code: 'C', bg: 'linear-gradient(90deg, #6F737B 0%, #8A8E96 45%, #6F737B 100%)', fg: '#F2EEE2', current: true },
-  { code: 'U', bg: 'linear-gradient(90deg, #1A8F52 0%, #24B46A 45%, #1A8F52 100%)', fg: '#F2EEE2' },
-  { code: 'R', bg: 'linear-gradient(90deg, #2C5BC9 0%, #3D7BFF 45%, #2C5BC9 100%)', fg: '#F2EEE2' },
-  { code: 'E', bg: 'linear-gradient(90deg, #6E3FCB 0%, #9B5CFF 45%, #6E3FCB 100%)', fg: '#F2EEE2' },
+  { code: 'C', bg: 'var(--rarity-common-bg)', fg: 'var(--rarity-common-fg)', current: true },
+  { code: 'U', bg: 'var(--rarity-uncommon-bg)', fg: 'var(--rarity-uncommon-fg)' },
+  { code: 'R', bg: 'var(--rarity-rare-bg)', fg: 'var(--rarity-rare-fg)' },
+  { code: 'E', bg: 'var(--rarity-epic-bg)', fg: 'var(--rarity-epic-fg)' },
   { code: '?' },
   { code: '?' },
   { code: '?' },
@@ -275,7 +268,7 @@ function GuidedPauseOverlay({
         <div className={s.friezeItems}>
           {g.items.map((item) => {
             const art = item.revealArt ? getFriezeStickerArt(item.code) : '';
-            const color = item.rarity ? TIER_COLORS[item.rarity] || '#9EA4B0' : '#6B6E76';
+            const color = item.rarity ? TIER_COLORS[item.rarity] || 'var(--rarity-common)' : 'var(--ink-dim)';
             const tierLabel = item.rarity
               ? TIER_CODES[item.rarity] || 'C'
               : `${(item.dropRate * 100).toFixed(1).replace(/\.0$/, '')}%`;
@@ -306,7 +299,7 @@ function GuidedPauseOverlay({
       className={s.guidedLayer}
       role="button"
       tabIndex={0}
-      aria-label={`${meta.bubble} Tap to continue.`}
+      aria-label={`${meta.bubble} Touche pour continuer.`}
       onClick={onAdvance}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -347,8 +340,8 @@ function GuidedPauseOverlay({
         </div>
 
         {stop === 'A' && (
-          <div className={s.rarityBox} aria-label="Seven rarity levels, Common highlighted">
-            <span className={s.rarityLabel}>7 RARITIES</span>
+          <div className={s.rarityBox} aria-label="Sept niveaux de rareté, Common sélectionnée">
+            <span className={s.rarityLabel}>7 RARETÉS</span>
             <div className={s.rarityRow}>
               {GUIDED_SHELL_BAND.map((item, i) => (
                 <span
@@ -368,7 +361,7 @@ function GuidedPauseOverlay({
         )}
 
         {stop === 'C' && (
-          <div className={s.finishRow} aria-label="Case finishes and minimum rarity">
+          <div className={s.finishRow} aria-label="Boîtiers et impact multi">
             {GUIDED_FINISHES.map((fin) => (
               <div
                 key={fin.name}
@@ -382,13 +375,13 @@ function GuidedPauseOverlay({
         )}
 
         {stop === 'D' && (
-          <div className={s.slotsWidget} aria-label="Stickers 1 of 3">
+          <div className={s.slotsWidget} aria-label="Stickers bonus 1 sur 3">
             <div className={s.slotsRow} aria-hidden="true">
               <span className={s.slotFilled} />
               <span className={s.slotEmpty} />
               <span className={s.slotEmpty} />
             </div>
-            <span className={s.slotsChip}>STICKERS 1/3</span>
+            <span className={s.slotsChip}>STICKERS BONUS 1/3</span>
           </div>
         )}
 
@@ -447,9 +440,9 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
   }, [stage, playedFirst, ctx.watchedIds, ctx.screen]);
 
   // Track Step 1 & Step 2 views once each
-  const currentStep = stage === 'pack2' ? 3 : playedFirst ? 2 : 1;
+  const currentStep = stage === 'pack2' ? 2 : playedFirst ? 1 : 1;
   const currentTitle =
-    currentStep === 1 ? 'TA PREMIÈRE CASSETTE' : currentStep === 2 ? 'RÉVÈLE LA SUITE' : 'CHOISIS TON PACK';
+    stage === 'pack2' ? 'SECOND PACK BONUS' : playedFirst ? 'RÉVÈLE LA SUITE' : 'TA PREMIÈRE CASSETTE';
 
   useEffect(() => {
     if (stepTrackedRef.current.has(currentStep)) return;
@@ -486,7 +479,7 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
         await refreshAll();
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not skip the tutorial');
+      showToast(err instanceof Error ? err.message : 'Impossible de passer le tutoriel');
     }
     clearTutorialStage();
     navigate('/', { replace: true });
@@ -562,41 +555,6 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
         </div>
       )}
     </>
-  );
-}
-
-/* ==========================================================================
-   Post-Tutorial One-Time Bubble: Day One (Founder first pack outside tuto)
-   ========================================================================== */
-
-function DayOnePostTutoBubble(ctx: OpenBoosterOverlayContext) {
-  const { user } = useApp();
-  const [visible, setVisible] = useState(false);
-
-  const hasDayOne = useMemo(() => {
-    if (!ctx.activeCard || ctx.revealing || ctx.walkoutActive || ctx.screen !== 'recap') return false;
-    return (ctx.activeCard.stickers || []).some((st) => st.id === 'day_one');
-  }, [ctx.activeCard, ctx.revealing, ctx.walkoutActive, ctx.screen]);
-
-  useEffect(() => {
-    if (!user?.tutorial_completed || !hasDayOne) return;
-    if (hasSeenPostTutoHint(user.id, 'day_one')) return;
-    markPostTutoHintSeen(user.id, 'day_one');
-    setVisible(true);
-  }, [user?.id, user?.tutorial_completed, hasDayOne]);
-
-  if (!visible || ctx.walkoutActive) return null;
-
-  return (
-    <div className={s.floatingBubbleWrap} aria-live="polite">
-      <button
-        type="button"
-        className={s.floatingBubbleBtn}
-        onClick={() => setVisible(false)}
-      >
-        {POST_TUTO_HINT_COPY.day_one}
-      </button>
-    </div>
   );
 }
 

@@ -1,33 +1,33 @@
+// Lieu village (B3) : Le guichet (parcours tutoriel filmarena)
 import React, { useCallback, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
 import { AccountFlow } from '../components/ui/onboarding/AccountFlow';
-import { PickPackStep } from '../components/ui/onboarding/PickPackStep';
 import { ShelveItStep } from '../components/ui/onboarding/ShelveItStep';
 import {
   clearTutorialStage,
   getTutorialStage,
-  setTutorialStage,
   type TutorialStage,
 } from '../components/ui/onboarding/tutorialStage';
-import { LcdChip } from '../components/ui';
+import { Etiquette } from '../ui';
 import { useApp } from '../context/AppContext';
 import { trackEvent } from '../utils/analytics';
 
 /**
- * Tutorial v2 router (Manifeste §16):
- *  - Step 1 (Your first tape) & Step 2 (Reveal the rest): /open?from=tutorial (stage === 'pack1')
- *  - Step 3 (Pick your pack): PickPackStep -> /open?from=tutorial&type=theme:<arch>&mode=bonus (stage === 'pick_pack' | 'pack2')
- *  - Step 4 (Shelve it): ShelveItStep (10 tapes + recharge countdown + Push + Claim collector number / Later) -> HOME
+ * Parcours tutoriel filmarena (Manifeste §16 — nettoyage Shorts Sprint 5) :
+ *  - Étape 1 (pack1)  : /open?from=tutorial&type=global&mode=bonus (1er Reveal guidé : rareté → boîtier → stickers)
+ *  - Étape 2 (pack2)  : /open?from=tutorial&type=global&mode=bonus (2e pack cinéma bonus, 1 Epic garantie — plus d'archétypes Shorts)
+ *  - Étape 3 (shelve) : Vidéothèque + recharge + lien Ma programmation / compte
+ *  - SKIP conserve toujours tous les packs bonus restants.
  */
 export function TutorialPage() {
   const navigate = useNavigate();
   const { user, refreshAll, showToast } = useApp();
-  const [stage, setStage] = useState<TutorialStage>(getTutorialStage);
+  const [stage] = useState<TutorialStage>(getTutorialStage);
   const [claimingAccount, setClaimingAccount] = useState(false);
 
   const completeAndExit = useCallback(
-    async (skipped: boolean, skipStep?: number) => {
+    async (skipped: boolean, skipStep?: number, destination = '/') => {
       if (skipped) {
         trackEvent('tuto_skip', { step: skipStep ?? 3, stop: null });
       }
@@ -38,44 +38,25 @@ export function TutorialPage() {
           await refreshAll();
         }
       } catch (err) {
-        showToast(err instanceof Error ? err.message : 'Could not finish the tutorial');
+        showToast(err instanceof Error ? err.message : 'Impossible de terminer le tutoriel');
       }
       clearTutorialStage();
-      navigate('/', { replace: true });
+      navigate(destination, { replace: true });
     },
     [user, refreshAll, showToast, navigate],
   );
 
-  const handlePickTheme = useCallback(
-    (themeCode: string) => {
-      setTutorialStage('pack2');
-      setStage('pack2');
-      navigate(`/open?from=tutorial&type=theme:${encodeURIComponent(themeCode)}&mode=bonus`, { replace: true });
-    },
-    [navigate],
-  );
-
   if (user?.tutorial_completed) return <Navigate to="/" replace />;
 
-  if (stage === 'pack1') {
+  if (stage === 'pack1' || stage === 'pack2') {
     return <Navigate to="/open?from=tutorial&type=global&mode=bonus" replace />;
   }
 
-  if (stage === 'pack2') {
-    // Fallback if user reloaded directly on /tutorial during pack2 -> let them pick again
-    return <PickPackStep onSelectTheme={handlePickTheme} onSkip={() => void completeAndExit(true, 3)} />;
-  }
-
-  if (stage === 'pick_pack') {
-    return <PickPackStep onSelectTheme={handlePickTheme} onSkip={() => void completeAndExit(true, 3)} />;
-  }
-
-  // stage === 'shelve' (Step 4)
   if (claimingAccount) {
     return (
       <AccountFlow
-        stepChip={<LcdChip>STEP 4/4 · SHELVE IT</LcdChip>}
-        onDone={() => void completeAndExit(false)}
+        stepChip={<Etiquette ton="accent">ÉTAPE 3/3 · SAUVEGARDE</Etiquette>}
+        onDone={() => void completeAndExit(false, undefined, '/programme')}
       />
     );
   }
@@ -83,8 +64,8 @@ export function TutorialPage() {
   return (
     <ShelveItStep
       onClaimAccount={() => setClaimingAccount(true)}
-      onLater={() => void completeAndExit(false)}
-      onSkip={() => void completeAndExit(true, 4)}
+      onLater={() => void completeAndExit(false, undefined, '/programme')}
+      onSkip={() => void completeAndExit(true, 3, '/')}
     />
   );
 }
