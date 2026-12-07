@@ -54,6 +54,8 @@ export interface UserProfile {
   };
   equipped_avatar_cosmetic?: string | null;
   equipped_case_cosmetic?: string | null;
+  /** Réservation règle 9 B3 (aucune colonne DB ajoutée en v0). */
+  avatar?: AvatarConfig;
   timezone?: string | null;
   last_tape_report_seen_at?: string | null;
   preferences?: UserPreferences;
@@ -552,8 +554,103 @@ export interface TapeReportPending {
   items: TapeReportItem[];
 }
 
+export type RoomNumber = 1 | 2 | 3 | 4 | 5;
+
+/** Réservation règle 9 B3 : décor d'une salle 1..5 (null en v0). */
+export type RoomDecor = Record<string, unknown> | null;
+
+/** Réservation règle 9 B3 : avatar villageois sur le profil (null en v0, pas de colonne DB). */
+export type AvatarConfig = Record<string, unknown> | null;
+
+/** Réservation règle 9 B3 : motif des mouvements de Bobines (`shard_ledger`). */
+export type BobinesMotif = 'pack' | 'recyclage' | 'echange' | 'quete' | 'craft' | 'cosmetique';
+
+export interface BobinesMouvement {
+  id: string;
+  delta: number;
+  balance_after: number;
+  motif: BobinesMotif;
+  ref_id?: string | null;
+  created_at: string;
+}
+
+export interface ScheduleConfig {
+  timezone?: string;
+  lock_day?: number;
+  lock_hour?: number;
+  lock_minute?: number;
+  tape_report_day?: number;
+  tape_report_hour?: number;
+  tape_report_minute?: number;
+  soir_hour?: number;
+  nuit_hour?: number;
+}
+
+export interface CineClubDuel {
+  week_key: string;
+  season_week: number;
+  season_total_weeks: number;
+  opponent_handle: string;
+  opponent_player_id: string;
+  my_score: number | null;
+  opponent_score: number | null;
+  outcome: 'pending' | 'win' | 'draw' | 'loss';
+  points_awarded: number;
+  fog_lifted: boolean;
+  opponent_rooms: Array<{
+    room_number: RoomNumber;
+    title: string;
+    poster_path?: string | null;
+    rarity: string;
+    case_display_name?: string | null;
+  }>;
+}
+
+export interface CineClubStanding {
+  rank: number;
+  player_id: string;
+  handle: string;
+  is_me: boolean;
+  points: number;
+  cumulative_score: number;
+  wins: number;
+  draws: number;
+  losses: number;
+}
+
+export interface BoxOfficeHebdoSummary {
+  week_key: string;
+  my_percentile: number | null;
+  my_rank: number | null;
+  active_players_count: number;
+  my_score: number | null;
+  tiers: Array<{ label: string; threshold_pct: number; min_score: number }>;
+}
+
+export interface HallOfFameWeeklyEntry {
+  category: 'box_office_king' | 'meilleur_coup_inde' | 'plus_gros_braquage';
+  category_label: string;
+  subtitle: string;
+  handle: string;
+  score_label: string;
+  detail: string;
+}
+
+export interface CineClubState {
+  club_id: string;
+  club_name: string;
+  season_name: string;
+  season_week: number;
+  season_total_weeks: number;
+  members_count: number;
+  duel: CineClubDuel;
+  standings: CineClubStanding[];
+  box_office: BoxOfficeHebdoSummary;
+  hall_of_fame_weekly: HallOfFameWeeklyEntry[];
+}
+
 export interface PublicGameConfig {
-  themes: Array<{ code: string; display_name: string; color_hex: string; description: string }>;
+  themes: Array<{ code: string; display_name: string; color_hex?: string; description: string }>;
   tags: string[];
   rarities: string[];
   booster_probabilities: Record<string, unknown>;
@@ -563,6 +660,7 @@ export interface PublicGameConfig {
     min_rarity?: string;
   };
   weekly_metric?: { metric?: string };
+  schedule?: ScheduleConfig;
   economy: Record<string, unknown>;
   social_limits: Record<string, unknown>;
   feature_flags: Record<string, boolean>;

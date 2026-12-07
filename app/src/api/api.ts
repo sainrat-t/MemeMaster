@@ -1,5 +1,8 @@
 import { ApiError, apiRequest, clearStoredTokens, setStoredTokens } from './client';
 import {
+  createDemoBoosterStatus,
+  createDemoUser,
+  FALLBACK_COMBO_RULEBOOK,
   FALLBACK_CONFIG,
   FALLBACK_COSMETICS,
   FALLBACK_EVENT,
@@ -9,12 +12,27 @@ import {
   FALLBACK_NOTIFICATIONS,
   FALLBACK_PUBLIC_SUBMISSIONS,
   FALLBACK_QUESTS,
+  getDemoCineClubState,
+  getDemoCurrentLineups,
+  getDemoInventory,
+  getDemoInventoryStats,
+  getDemoPublishedWeeks,
+  getDemoWeeklyTapeReport,
   getFallbackBoxSetDetail,
   getFallbackBoxSets,
   getFallbackBoxShort,
   markSimulated,
   setOfflineBoxPin,
+  simulateDemoPackOpening,
+  updateDemoDraftLineup,
 } from './mockFallback';
+import type {
+  ComboRulebookOut,
+  CurrentLineupsState,
+  DraftLineupOut,
+  PublishedWeekSummary,
+  WeeklyTapeReportResponse,
+} from './playtestApi';
 import type {
   AchievementItem,
   ActiveEventData,
@@ -23,6 +41,7 @@ import type {
   BoosterStatus,
   BoxSetDetail,
   BoxSetSummary,
+  CineClubState,
   CollectionStats,
   CosmeticItem,
   DailyQuestBonus,
@@ -48,6 +67,12 @@ function isMissingEndpoint(err: unknown): boolean {
   return err instanceof ApiError && (err.status === 404 || err.status === 405 || err.status === 501);
 }
 
+function isOfflineOrMissing(err: unknown): boolean {
+  if (isMissingEndpoint(err)) return true;
+  if (!(err instanceof ApiError)) return true;
+  return err.status >= 500 || err.status === 0;
+}
+
 export const api = {
   // ---------------- Config ----------------
   async getConfig(): Promise<PublicGameConfig> {
@@ -64,13 +89,27 @@ export const api = {
 
   // ---------------- Auth ----------------
   async startGuest(referralCode?: string): Promise<AuthTokenResponse> {
-    const res = await apiRequest<AuthTokenResponse>('/api/auth/guest', {
-      method: 'POST',
-      body: JSON.stringify({ referral_code: referralCode || null, device_info: navigator.userAgent.slice(0, 120) }),
-      skipAuthRefresh: true,
-    });
-    setStoredTokens(res.access_token, res.refresh_token);
-    return res;
+    try {
+      const res = await apiRequest<AuthTokenResponse>('/api/auth/guest', {
+        method: 'POST',
+        body: JSON.stringify({ referral_code: referralCode || null, device_info: navigator.userAgent.slice(0, 120) }),
+        skipAuthRefresh: true,
+      });
+      setStoredTokens(res.access_token, res.refresh_token);
+      return res;
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('demo-guest');
+        return {
+          access_token: 'demo-token',
+          refresh_token: 'demo-refresh',
+          token_type: 'bearer',
+          expires_in: 3600,
+          user: createDemoUser(),
+        };
+      }
+      throw err;
+    }
   },
 
   async getMe(): Promise<UserProfile> {
@@ -183,17 +222,33 @@ export const api = {
 
   // ---------------- Boosters & Economy ----------------
   async getBoosterStatus(): Promise<BoosterStatus> {
-    return apiRequest<BoosterStatus>('/api/boosters/status');
+    try {
+      return await apiRequest<BoosterStatus>('/api/boosters/status');
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('booster-status');
+        return createDemoBoosterStatus();
+      }
+      throw err;
+    }
   },
 
   async openBooster(
     boosterType = 'global',
     paymentMode: 'auto' | 'bonus' | 'recharge' | 'shards' | 'fragments' = 'auto',
   ): Promise<BoosterOpening> {
-    return apiRequest<BoosterOpening>('/api/boosters/open', {
-      method: 'POST',
-      body: JSON.stringify({ booster_type: boosterType, payment_mode: paymentMode }),
-    });
+    try {
+      return await apiRequest<BoosterOpening>('/api/boosters/open', {
+        method: 'POST',
+        body: JSON.stringify({ booster_type: boosterType, payment_mode: paymentMode }),
+      });
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('open-pack');
+        return simulateDemoPackOpening();
+      }
+      throw err;
+    }
   },
 
   async getStickerDropTable(): Promise<StickerDropItem[]> {
@@ -251,42 +306,58 @@ export const api = {
     if (params?.lost_media_only) qs.set('lost_media_only', 'true');
     if (params?.duplicates_only) qs.set('duplicates_only', 'true');
     qs.set('limit', String(params?.limit ?? 300));
-    return apiRequest<UserCard[]>(`/api/inventory?${qs.toString()}`);
+    try {
+      return await apiRequest<UserCard[]>(`/api/inventory?${qs.toString()}`);
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('inventory');
+        return getDemoInventory();
+      }
+      throw err;
+    }
   },
 
   async getInventoryStats(): Promise<CollectionStats> {
-    const raw = await apiRequest<{
-      total_cards_owned: number;
-      unique_cards_owned: number;
-      total_active_catalog: number;
-      collection_score: number;
-      holo_cards_count: number;
-      early_pull_count: number;
-      lost_media_count: number;
-      themes: CollectionStats['by_theme'];
-    }>('/api/inventory/stats');
-    return {
-      total_cards: raw.total_cards_owned,
-      unique_shorts: raw.unique_cards_owned,
-      total_catalog_active: raw.total_active_catalog,
-      collection_score: raw.collection_score,
-      by_rarity: {},
-      by_theme: raw.themes || [],
-      holo_count: raw.holo_cards_count,
-      early_pull_count: raw.early_pull_count,
-      lost_media_count: raw.lost_media_count,
-    };
+    try {
+      const raw = await apiRequest<{
+        total_cards_owned: number;
+        unique_cards_owned: number;
+        total_active_catalog: number;
+        collection_score: number;
+        holo_cards_count: number;
+        early_pull_count: number;
+        lost_media_count: number;
+        themes: CollectionStats['by_theme'];
+      }>('/api/inventory/stats');
+      return {
+        total_cards: raw.total_cards_owned,
+        unique_shorts: raw.unique_cards_owned,
+        total_catalog_active: raw.total_active_catalog,
+        collection_score: raw.collection_score,
+        by_rarity: {},
+        by_theme: raw.themes || [],
+        holo_count: raw.holo_cards_count,
+        early_pull_count: raw.early_pull_count,
+        lost_media_count: raw.lost_media_count,
+      };
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('inventory-stats');
+        return getDemoInventoryStats();
+      }
+      throw err;
+    }
   },
 
   async getCardDetail(cardId: string): Promise<UserCard & { trade_history?: Array<{ from_username: string; to_username: string; traded_at: string }> }> {
     try {
       return await apiRequest(`/api/cards/${encodeURIComponent(cardId)}`);
     } catch (err) {
-      if (isMissingEndpoint(err)) {
+      if (isOfflineOrMissing(err)) {
         const inv = await api.getInventory({ limit: 500 });
         const found = inv.find((c) => c.id === cardId);
-        if (!found) throw new ApiError(404, 'Card not found');
-        return found;
+        if (found) return found;
+        throw new ApiError(404, 'Cassette introuvable');
       }
       throw err;
     }
@@ -873,5 +944,90 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ referral_code: code }),
     });
+  },
+
+  // ---------------- Ma programmation (salles 1..5 · EPIC-04 / EPIC-06) ----------------
+  async getCurrentLineups(): Promise<CurrentLineupsState> {
+    try {
+      return await apiRequest<CurrentLineupsState>('/api/lineup/current');
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('lineup-current');
+        return getDemoCurrentLineups();
+      }
+      throw err;
+    }
+  },
+
+  async putDraftLineup(payload: {
+    week_key?: string;
+    slots: Array<{ room_number: number; user_card_id: string | null }>;
+  }): Promise<DraftLineupOut> {
+    try {
+      return await apiRequest<DraftLineupOut>('/api/lineup/draft', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('lineup-draft');
+        return updateDemoDraftLineup(payload.slots);
+      }
+      throw err;
+    }
+  },
+
+  async getComboRulebook(): Promise<ComboRulebookOut> {
+    try {
+      return await apiRequest<ComboRulebookOut>('/api/lineup/combos');
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('lineup-combos');
+        return FALLBACK_COMBO_RULEBOOK;
+      }
+      throw err;
+    }
+  },
+
+  // ---------------- Tape Report hebdomadaire (EPIC-05) ----------------
+  async listPublishedWeeks(): Promise<PublishedWeekSummary[]> {
+    try {
+      return await apiRequest<PublishedWeekSummary[]>('/api/tape-report/weeks');
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('tape-report-weeks');
+        return getDemoPublishedWeeks();
+      }
+      throw err;
+    }
+  },
+
+  async getWeeklyTapeReport(weekKey?: string): Promise<WeeklyTapeReportResponse> {
+    try {
+      return await apiRequest<WeeklyTapeReportResponse>(
+        weekKey
+          ? `/api/tape-report/weeks/${encodeURIComponent(weekKey)}`
+          : '/api/tape-report/weeks/latest',
+      );
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('tape-report-weekly');
+        return getDemoWeeklyTapeReport(weekKey);
+      }
+      throw err;
+    }
+  },
+
+  // ---------------- Ciné-Club, Box-Office Hebdo & Hall of Fame hebdo ----------------
+  async getCineClubState(): Promise<CineClubState> {
+    try {
+      return await apiRequest<CineClubState>('/api/cine-club/current');
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('cine-club');
+        return getDemoCineClubState();
+      }
+      throw err;
+    }
   },
 };
