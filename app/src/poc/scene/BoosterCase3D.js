@@ -8,6 +8,7 @@
  */
 
 import * as THREE from 'three';
+import { createPhysicalMaterial, createStandardMaterial } from './materialFactory.js';
 import { resolvePackSkin } from '../boosterSkin.js';
 import {
   createBoosterLidTexture,
@@ -61,7 +62,7 @@ export class BoosterCase3D {
     const isMetal = Boolean(this.skin.metal);
 
     const plasticMat = this._track(
-      new THREE.MeshPhysicalMaterial({
+      createPhysicalMaterial({
         color: this.skin.body,
         roughness: isMetal ? 0.24 : 0.34,
         metalness: isMetal ? 0.68 : 0.08,
@@ -71,7 +72,7 @@ export class BoosterCase3D {
     );
 
     const trimMat = this._track(
-      new THREE.MeshPhysicalMaterial({
+      createPhysicalMaterial({
         color: this.skin.trim,
         roughness: 0.32,
         metalness: isMetal ? 0.72 : 0.15,
@@ -80,7 +81,7 @@ export class BoosterCase3D {
     );
 
     const latchMat = this._track(
-      new THREE.MeshPhysicalMaterial({
+      createPhysicalMaterial({
         color: this.skin.accent,
         roughness: 0.28,
         metalness: isMetal ? 0.65 : 0.12,
@@ -89,7 +90,7 @@ export class BoosterCase3D {
     );
 
     const clearWindowMat = this._track(
-      new THREE.MeshPhysicalMaterial({
+      createPhysicalMaterial({
         color: 0xdce4f0,
         transparent: true,
         opacity: 0.42,
@@ -125,7 +126,7 @@ export class BoosterCase3D {
     );
     const frontPlateGeo = this._track(new THREE.PlaneGeometry(CADDY_W - 0.28, baseH - 0.22));
     const frontPlateMat = this._track(
-      new THREE.MeshStandardMaterial({
+      createStandardMaterial({
         map: frontPlateTex,
         roughness: 0.45,
         metalness: isMetal ? 0.35 : 0.05,
@@ -214,7 +215,7 @@ export class BoosterCase3D {
     //    cannot guess rarities before pulling & revealing them 1 by 1!
     // -------------------------------------------------------------------------
     const smokedSleeveMat = this._track(
-      new THREE.MeshPhysicalMaterial({
+      createPhysicalMaterial({
         color: 0x262a34,
         transparent: true,
         opacity: 0.52,
@@ -238,7 +239,7 @@ export class BoosterCase3D {
 
       // Uniform dark mystery inner cassette body (no rarity spoiler!)
       const coreMat = this._track(
-        new THREE.MeshPhysicalMaterial({
+        createPhysicalMaterial({
           color: this.isGodPack ? 0x3b2f16 : 0x1a1c22,
           roughness: 0.42,
           metalness: this.isGodPack ? 0.55 : 0.14,
@@ -253,7 +254,7 @@ export class BoosterCase3D {
 
       // Uniform neutral archival spine strip (zero color spoiler through top window!)
       const spineMat = this._track(
-        new THREE.MeshStandardMaterial({
+        createStandardMaterial({
           color: this.isGodPack ? 0xf2d88a : 0xd8d5cc,
           roughness: 0.72,
         }),
@@ -347,7 +348,7 @@ export class BoosterCase3D {
     const lidArt = new THREE.Mesh(
       this._track(new THREE.PlaneGeometry(CADDY_W - 0.22, CADDY_D * 0.56)),
       this._track(
-        new THREE.MeshStandardMaterial({
+        createStandardMaterial({
           map: lidTex,
           roughness: 0.36,
           metalness: isMetal ? 0.35 : 0.08,

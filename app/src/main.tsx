@@ -11,9 +11,12 @@ import './styles/antigravity.css';
 import './styles/app.css';
 import { App } from './App';
 import { registerServiceWorker } from './hooks/usePwaInstall';
+import { applyAppTheme, resolveInitialTheme } from './styles/theme';
 
-// Eagerly preload Web Fonts used on 3D WebGL CanvasTextures (especially Permanent Marker)
-// so the very first revealed cassette never renders with a system cursive fallback font.
+// Pose data-theme="vhs" par défaut ou data-theme="essai" si ?theme=essai (B3 règle 1)
+applyAppTheme(resolveInitialTheme());
+
+// Eagerly preload Web Fonts used on 3D WebGL CanvasTextures & B3 theme test
 if (typeof document !== 'undefined' && document.fonts && typeof document.fonts.load === 'function') {
   void Promise.all([
     document.fonts.load('400 66px "Permanent Marker"'),
@@ -22,6 +25,8 @@ if (typeof document !== 'undefined' && document.fonts && typeof document.fonts.l
     document.fonts.load('700 32px "DM Sans"'),
     document.fonts.load('400 30px "Bebas Neue"'),
     document.fonts.load('italic 400 25px "DM Serif Display"'),
+    document.fonts.load('700 24px "Fredoka"'),
+    document.fonts.load('700 16px "Nunito"'),
   ]).catch(() => {});
 }
 

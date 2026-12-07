@@ -10,6 +10,7 @@
  */
 
 import * as THREE from 'three';
+import { createPhysicalMaterial } from './materialFactory.js';
 import { HOLO_META, RARITIES, RARITY_LIST, STICKER_CATALOG, THEMES } from '../catalog.js';
 import { hasPreReleaseTag } from '../cinemaMeta.js';
 import { BoosterCase3D } from './BoosterCase3D.js';
@@ -1653,7 +1654,7 @@ export class StudioScene {
     this._shardDisposables.push(arcGeo, arcGeoSmall, stripGeo);
 
     const glowCol = new THREE.Color(glowHex);
-    const hubMat = new THREE.MeshPhysicalMaterial({
+    const hubMat = createPhysicalMaterial({
       color: isGold ? 0xf5d77a : 0xf2efe6,
       emissive: glowCol,
       emissiveIntensity: 0.36,
@@ -1662,7 +1663,7 @@ export class StudioScene {
       clearcoat: 1.0,
       clearcoatRoughness: 0.08,
     });
-    const ribbonMat = new THREE.MeshPhysicalMaterial({
+    const ribbonMat = createPhysicalMaterial({
       color: 0x352218,
       emissive: glowCol,
       emissiveIntensity: 0.52,
@@ -3753,7 +3754,7 @@ export class StudioScene {
 
     const baseGeo = track(new THREE.CylinderGeometry(1.78, 1.98, 0.11, 48));
     const baseMat = track(
-      new THREE.MeshPhysicalMaterial({
+      createPhysicalMaterial({
         color: 0x0a0b10,
         roughness: 0.14,
         metalness: 0.82,
@@ -3829,7 +3830,7 @@ export class StudioScene {
       const monoGeo = track(new THREE.BoxGeometry(1.18, 1.92, 0.14));
       const monoEdges = track(new THREE.EdgesGeometry(monoGeo));
       const monoMat = track(
-        new THREE.MeshPhysicalMaterial({
+        createPhysicalMaterial({
           color: 0x261b05,
           emissive: 0x4d3508,
           roughness: 0.18,

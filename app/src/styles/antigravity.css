@@ -720,7 +720,7 @@
   font-family: var(--font-marker);
   font-size: 7.5px;
   line-height: 1.05;
-  color: var(--ink);
+  color: var(--pen-ink);
   text-align: left;
   overflow: hidden;
   display: -webkit-box;
@@ -1900,7 +1900,7 @@
 .cam-strip-title {
   font-family: var(--font-marker);
   font-size: 14px;
-  color: var(--ink);
+  color: var(--pen-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

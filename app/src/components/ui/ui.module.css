@@ -310,7 +310,7 @@
   font-family: var(--font-marker);
   font-size: 12px;
   line-height: 1;
-  color: var(--ink);
+  color: var(--pen-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -390,7 +390,7 @@
   font-family: var(--font-marker);
   font-size: max(8px, 10.5cqi);
   line-height: 1.05;
-  color: var(--ink);
+  color: var(--pen-ink);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;

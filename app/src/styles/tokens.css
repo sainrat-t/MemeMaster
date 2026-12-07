@@ -1,23 +1,100 @@
 /* ==========================================================================
-   MemeMasters — Shared Design Tokens (Single Source of Truth)
-   Consumed by Player App UI (Claude), 3D/Opening/Player (Antigravity),
-   Curation Deck (/admin/curation), and 3D Lab (/lab).
-
-   IMPORTANT: Do not rename or remove existing --* variables without
-   coordinating with Lead Tech (Antigravity).
+   filmarena — Jetons de design par rôle (source unique de vérité · B3 règle 1)
+   Thème v0 par défaut : [data-theme="vhs"] (DA VHS / magnétoscope)
+   Thème de test B3    : [data-theme="essai"] (palette village B3 + Fredoka/Nunito)
+   Aucun code couleur hexadécimal n'est autorisé hors de ce fichier dans les
+   fichiers neufs ou réécrits de la v0.
    ========================================================================== */
 
-:root {
-  /* Hardware surface & ink palette */
+:root,
+[data-theme="vhs"] {
+  color-scheme: dark;
+
+  /* ---- Jetons sémantiques par rôle (B3 règle 1) ---- */
+  --bg-page: #141518;
+  --bg-page-top: #26282e;
+  --bg-scene: #0e0f11;
+  --surface: #1f2126;
+  --surface-2: #26282e;
+  --surface-deep: #0e0f11;
+  --ink: #e8e6e1;
+  --ink-dim: #a29f97;
+  --line: #33363d;
+
+  --accent: #a8f07a;
+  --accent-bg: #1d2a1b;
+  --accent-border: #0e150d;
+  --on-accent: #141518;
+  --accent-2: #ffb84d;
+  --on-accent-2: #141518;
+
+  --btn-primary-bg: linear-gradient(180deg, #ece9e2 0%, #b9b5ac 100%);
+  --btn-primary-ink: #141518;
+  --btn-primary-shadow: 0 4px 0 #6e6b65, inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --btn-secondary-bg: #1f2126;
+  --btn-secondary-ink: #e8e6e1;
+
+  --danger: #ff453a;
+  --danger-deep: #c92e24;
+  --danger-shadow: #7a1712;
+  --on-danger: #ffffff;
+
+  --success: #24b46a;
+  --warning: #ffb84d;
+  --gold: #ffd43b;
+  --on-gold: #141518;
+
+  /* Barre de lieux (NavLieux) & Chrome */
+  --topbar-bg: rgba(20, 21, 24, 0.92);
+  --topbar-line: rgba(51, 54, 61, 0.7);
+  --tabbar-bg: linear-gradient(180deg, #1a2750 0%, #111936 100%);
+  --tabbar-stripe: linear-gradient(90deg, #e8402e 0 33%, #f2902a 33% 66%, #f5c83a 66% 100%);
+  --tab-ink: #a9b4d8;
+  --tab-line: #2b3b74;
+  --tab-active-bg: linear-gradient(180deg, #f0473b 0%, #c92e24 100%);
+  --tab-active-shadow: 0 3px 0 #7a1712;
+  --tab-active-ink: #ffffff;
+
+  /* Toasts, dialogues & effets Tape Report */
+  --toast-bg: #1d2a1b;
+  --toast-border: #a8f07a;
+  --toast-ink: #a8f07a;
+  --toast-dot: #a8f07a;
+  --backdrop: rgba(8, 9, 12, 0.78);
+  --shell-frame-shadow: 0 0 0 1px #26282e, 0 24px 64px rgba(0, 0, 0, 0.7);
+
+  /* Ticket & grande salle Tape Report */
+  --ticket-bg: #f2eee2;
+  --ticket-ink: #141518;
+  --ticket-dim: #55534c;
+  --ticket-line: #c9c3b3;
+  --marquee-bg: #0e0f11;
+  --marquee-glow: rgba(255, 212, 59, 0.35);
+  --flame-1: #ffd43b;
+  --flame-2: #ff9f1c;
+  --flame-3: #ff453a;
+
+  /* Rayons & ombres */
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 16px;
+  --radius-pill: 999px;
+  --shadow-1: 0 6px 16px rgba(0, 0, 0, 0.36);
+  --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.62);
+
+  /* Typographie par rôle */
+  --font-title: 'Michroma', sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'VT323', monospace;
+  --font-hand: 'Permanent Marker', cursive;
+
+  /* ---- Jetons VHS historiques conservés (antigravity.css / 3D / Lab / Admin) ---- */
   --bg: #141518;
   --bg-top: #26282e;
   --panel: #1f2126;
   --panel-deep: #0e0f11;
-  --line: #33363d;
   --text: #e8e6e1;
   --dim: #a29f97;
-
-  /* Camcorder LCD & status accents */
   --lcd-bg: #1d2a1b;
   --lcd-border: #0e150d;
   --lcd-green: #a8f07a;
@@ -25,44 +102,187 @@
   --rec: #ff453a;
   --amber: #ffb84d;
   --yellow: #ffd43b;
-
-  /* Archival paper label & pen ink */
   --paper: #f2eee2;
-  --ink: #1d3ba8;
-
-  /* Navy caddy / tabbar & aluminum hardware */
+  --pen-ink: #1d3ba8;
   --navy-deep: #0d1330;
   --navy: #162044;
   --navy-mid: #1f2e5c;
   --navy-line: #2b3b74;
   --navy-text: #a9b4d8;
+  --navy-missing-ink: #6f7ca8;
+  --navy-tray-border: #1b2952;
+  --navy-tray-glow: #15214d;
   --red-tab: #d8322a;
   --alu-top: #ece9e2;
   --alu-bot: #b9b5ac;
   --alu-shadow: #6e6b65;
   --stripe: linear-gradient(90deg, #e8402e 0 33%, #f2902a 33% 66%, #f5c83a 66% 100%);
 
-  /* Official 7-tier rarity palette — synced 1:1 with src/poc/catalog.js & src/api/cardMapper.ts */
-  --rarity-common: #8a8e96;
-  --rarity-common-bg: linear-gradient(90deg, #6f737b 0%, #8a8e96 45%, #6f737b 100%);
-  --rarity-uncommon: #24b46a;
-  --rarity-uncommon-bg: linear-gradient(90deg, #1a8f52 0%, #24b46a 45%, #1a8f52 100%);
-  --rarity-rare: #3d7bff;
-  --rarity-rare-bg: linear-gradient(90deg, #2c5bc9 0%, #3d7bff 45%, #2c5bc9 100%);
-  --rarity-epic: #9352ff;
-  --rarity-epic-bg: linear-gradient(90deg, #6e3fcb 0%, #9b5cff 45%, #6e3fcb 100%);
-  --rarity-legendary: #e7c256;
-  --rarity-legendary-bg: linear-gradient(90deg, #8c6a2e 0%, #f4dc97 45%, #a8823a 70%, #e9cb7e 100%);
-  --rarity-mythic: #ff2e5b;
-  --rarity-mythic-bg: linear-gradient(90deg, #a31036 0%, #ff2e5b 45%, #ff6b9d 75%, #c9184a 100%);
-  --rarity-iconic: #faf8f2;
-  --rarity-iconic-bg: linear-gradient(90deg, #e8d9b5 0%, #ffffff 45%, #ead8a8 100%);
-
-  /* Typography — exact family names required by Three.js Canvas2D CassetteTextures.js */
   --font-display: 'Michroma', sans-serif;
   --font-lcd: 'VT323', monospace;
   --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
   --font-marker: 'Permanent Marker', cursive;
+
+  /* ---- 7 niveaux de rareté (coques — communs aux thèmes) ---- */
+  --rarity-common: #8a8e96;
+  --rarity-common-fg: #ffffff;
+  --rarity-common-bg: linear-gradient(90deg, #6f737b 0%, #8a8e96 45%, #6f737b 100%);
+  --rarity-uncommon: #24b46a;
+  --rarity-uncommon-fg: #ffffff;
+  --rarity-uncommon-bg: linear-gradient(90deg, #1a8f52 0%, #24b46a 45%, #1a8f52 100%);
+  --rarity-rare: #3d7bff;
+  --rarity-rare-fg: #ffffff;
+  --rarity-rare-bg: linear-gradient(90deg, #2c5bc9 0%, #3d7bff 45%, #2c5bc9 100%);
+  --rarity-epic: #9352ff;
+  --rarity-epic-fg: #ffffff;
+  --rarity-epic-bg: linear-gradient(90deg, #6e3fcb 0%, #9b5cff 45%, #6e3fcb 100%);
+  --rarity-legendary: #e7c256;
+  --rarity-legendary-fg: #141518;
+  --rarity-legendary-bg: linear-gradient(90deg, #8c6a2e 0%, #f4dc97 45%, #a8823a 70%, #e9cb7e 100%);
+  --rarity-mythic: #ff2e5b;
+  --rarity-mythic-fg: #ffffff;
+  --rarity-mythic-bg: linear-gradient(90deg, #a31036 0%, #ff2e5b 45%, #ff6b9d 75%, #c9184a 100%);
+  --rarity-iconic: #faf8f2;
+  --rarity-iconic-fg: #141518;
+  --rarity-iconic-bg: linear-gradient(90deg, #e8d9b5 0%, #ffffff 45%, #ead8a8 100%);
+
+  /* ---- 18 couleurs de rayons par genre cinéma (B3 règle 1) ---- */
+  --genre-act: #e4572e;
+  --genre-act-ink: #ffffff;
+  --genre-ave: #d08c3a;
+  --genre-ave-ink: #141518;
+  --genre-ani: #ff9f1c;
+  --genre-ani-ink: #141518;
+  --genre-com: #f4c430;
+  --genre-com-ink: #141518;
+  --genre-cri: #4a4e57;
+  --genre-cri-ink: #ffffff;
+  --genre-doc: #b3a88e;
+  --genre-doc-ink: #141518;
+  --genre-dra: #3d6fd8;
+  --genre-dra-ink: #ffffff;
+  --genre-fam: #8ccb4f;
+  --genre-fam-ink: #141518;
+  --genre-fan: #2e9c6c;
+  --genre-fan-ink: #ffffff;
+  --genre-gue: #6b7a3a;
+  --genre-gue-ink: #ffffff;
+  --genre-his: #8c5a3c;
+  --genre-his-ink: #ffffff;
+  --genre-hor: #b3122e;
+  --genre-hor-ink: #ffffff;
+  --genre-mus: #d94f9c;
+  --genre-mus-ink: #ffffff;
+  --genre-mys: #4b5ba6;
+  --genre-mys-ink: #ffffff;
+  --genre-rom: #f49ac1;
+  --genre-rom-ink: #141518;
+  --genre-sf: #17a8c4;
+  --genre-sf-ink: #141518;
+  --genre-thr: #7a2e8e;
+  --genre-thr-ink: #ffffff;
+  --genre-wes: #8b4a2b;
+  --genre-wes-ink: #ffffff;
+}
+
+/* ==========================================================================
+   Thème d'essai B3 (« Le village pour de vrai »)
+   Palette exacte du brief :
+     herbe #7BC952 · sapin #3B854F · crème #FAF8F2
+     terracotta #D86F54 · miel #E8A825 · ardoise #2B3D59
+   Polices : Fredoka (titres) & Nunito (corps)
+   ========================================================================== */
+[data-theme="essai"] {
+  color-scheme: light;
+
+  --bg-page: #7bc952;
+  --bg-page-top: #7bc952;
+  --bg-scene: #3b854f;
+  --surface: #faf8f2;
+  --surface-2: #f1ecd9;
+  --surface-deep: #e6dfc8;
+  --ink: #2b3d59;
+  --ink-dim: #55657d;
+  --line: #d5ccb4;
+
+  --accent: #3b854f;
+  --accent-bg: #e8a825;
+  --accent-border: #3b854f;
+  --on-accent: #faf8f2;
+  --accent-2: #e8a825;
+  --on-accent-2: #2b3d59;
+
+  --btn-primary-bg: #3b854f;
+  --btn-primary-ink: #faf8f2;
+  --btn-primary-shadow: 0 4px 0 #2b3d59;
+  --btn-secondary-bg: #faf8f2;
+  --btn-secondary-ink: #2b3d59;
+
+  --danger: #d86f54;
+  --danger-deep: #b8533a;
+  --danger-shadow: #2b3d59;
+  --on-danger: #faf8f2;
+
+  --success: #3b854f;
+  --warning: #e8a825;
+  --gold: #e8a825;
+  --on-gold: #2b3d59;
+
+  --topbar-bg: #faf8f2;
+  --topbar-line: #d5ccb4;
+  --tabbar-bg: #faf8f2;
+  --tabbar-stripe: #3b854f;
+  --tab-ink: #55657d;
+  --tab-line: #d5ccb4;
+  --tab-active-bg: #3b854f;
+  --tab-active-shadow: 0 3px 0 #2b3d59;
+  --tab-active-ink: #faf8f2;
+
+  --toast-bg: #2b3d59;
+  --toast-border: #7bc952;
+  --toast-ink: #faf8f2;
+  --toast-dot: #7bc952;
+  --backdrop: rgba(43, 61, 89, 0.56);
+  --shell-frame-shadow: 0 0 0 2px #2b3d59, 0 20px 50px rgba(43, 61, 89, 0.25);
+
+  --ticket-bg: #faf8f2;
+  --ticket-ink: #2b3d59;
+  --ticket-dim: #55657d;
+  --ticket-line: #d5ccb4;
+  --marquee-bg: #2b3d59;
+  --marquee-glow: rgba(232, 168, 37, 0.45);
+  --flame-1: #e8a825;
+  --flame-2: #d86f54;
+  --flame-3: #d86f54;
+
+  --radius-s: 10px;
+  --radius-m: 16px;
+  --radius-l: 22px;
+  --radius-pill: 999px;
+  --shadow-1: 0 4px 12px rgba(43, 61, 89, 0.14);
+  --shadow-2: 0 12px 28px rgba(43, 61, 89, 0.24);
+
+  --font-title: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, sans-serif;
+  --font-mono: 'Fredoka', 'Nunito', sans-serif;
+
+  /* Compatibilité avec les quelques classes utilitaires legacy */
+  --bg: #7bc952;
+  --bg-top: #7bc952;
+  --panel: #faf8f2;
+  --panel-deep: #f1ecd9;
+  --text: #2b3d59;
+  --dim: #55657d;
+  --lcd-bg: #e8a825;
+  --lcd-border: #2b3d59;
+  --lcd-green: #2b3d59;
+  --lcd-dim: #2b3d59;
+  --rec: #d86f54;
+  --amber: #e8a825;
+  --yellow: #e8a825;
+  --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --font-sans: 'Nunito', system-ui, sans-serif;
+  --font-lcd: 'Fredoka', 'Nunito', sans-serif;
 }
 
 /* Global reduced-motion enforcement (OS setting + in-app toggle) */

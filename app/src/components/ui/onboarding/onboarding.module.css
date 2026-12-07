@@ -186,7 +186,7 @@
   font-family: var(--font-marker);
   font-size: 18px;
   line-height: 1;
-  color: var(--ink);
+  color: var(--pen-ink);
   box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
   cursor: pointer;
 }

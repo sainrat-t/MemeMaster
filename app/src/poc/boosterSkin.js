@@ -23,11 +23,11 @@ export const GLOBAL_PACK_SKIN = {
   motifInk: null,
   glow: '#4E8EFF',
   text: {
-    code: 'MM-BO 60 · FR',
+    code: 'FA-BO 60 · FR',
     corner: 'BOX-OFFICE',
-    title: '5-PACK',
-    tagline: '5 FILMS À L’AFFICHE',
-    plateTitle: 'CASSETTE · 5-PACK',
+    title: 'PACK ×5',
+    tagline: '5 FILMS EN SALLE',
+    plateTitle: 'filmarena · PACK',
     jp: 'カセット 5本入',
   },
 };
@@ -61,11 +61,11 @@ export function resolvePackSkin(_boosterType = 'global', isGodPack = false) {
     profile: base.profile,
     motif: base.motif,
     text: {
-      code: 'MM-BO 60 · GOLD MASTER',
+      code: 'FA-BO 60 · GOLD MASTER',
       corner: 'GOD PACK',
       title: 'GOD PACK',
-      tagline: '5 TAPES · EPIC OR BETTER',
-      plateTitle: 'MEMEMASTERS GOLD',
+      tagline: '5 CASSETTES · EPIC+',
+      plateTitle: 'filmarena GOLD',
       jp: 'ゴッドパック',
     },
   };

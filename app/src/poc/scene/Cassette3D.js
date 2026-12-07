@@ -9,6 +9,7 @@
  */
 
 import * as THREE from 'three';
+import { createPhysicalMaterial, createStandardMaterial } from './materialFactory.js';
 import { RARITIES, STICKER_CATALOG, THEMES } from '../catalog.js';
 import { hasPreReleaseTag } from '../cinemaMeta.js';
 import {
@@ -1120,7 +1121,7 @@ export class Cassette3D {
 
     // Lost Media KEEPS its case finish & stickers intact (§19.3) — only the red ERASED stamp marks it.
     const casePaneMat = this._track(
-      new THREE.MeshPhysicalMaterial({
+      createPhysicalMaterial({
         color: new THREE.Color(casePaneColorHex),
         transparent: true,
         opacity: casePaneOpacity,
@@ -1137,7 +1138,7 @@ export class Cassette3D {
 
     let caseRimMat;
     if (isGoldCase) {
-      caseRimMat = new THREE.MeshPhysicalMaterial({
+      caseRimMat = createPhysicalMaterial({
         color: 0xe8c254,
         roughness: 0.15,
         metalness: 0.94,
@@ -1145,7 +1146,7 @@ export class Cassette3D {
         clearcoatRoughness: 0.08,
       });
     } else if (isGlitchCase) {
-      caseRimMat = new THREE.MeshPhysicalMaterial({
+      caseRimMat = createPhysicalMaterial({
         color: 0x1a1e2c,
         emissive: 0x160926,
         roughness: 0.18,
@@ -1153,7 +1154,7 @@ export class Cassette3D {
         clearcoat: 1.0,
       });
     } else if (isHalloweenCase) {
-      caseRimMat = new THREE.MeshPhysicalMaterial({
+      caseRimMat = createPhysicalMaterial({
         color: 0x22122e,
         emissive: 0x240b00,
         roughness: 0.25,
@@ -1161,7 +1162,7 @@ export class Cassette3D {
         clearcoat: 0.85,
       });
     } else if (isWinterCase) {
-      caseRimMat = new THREE.MeshPhysicalMaterial({
+      caseRimMat = createPhysicalMaterial({
         color: 0xd0f3ff,
         transparent: true,
         opacity: 0.72,
@@ -1171,7 +1172,7 @@ export class Cassette3D {
         depthWrite: false,
       });
     } else if (isNeonCase) {
-      caseRimMat = new THREE.MeshPhysicalMaterial({
+      caseRimMat = createPhysicalMaterial({
         color: 0x18f0b8,
         transparent: true,
         opacity: 0.66,
@@ -1181,7 +1182,7 @@ export class Cassette3D {
         depthWrite: false,
       });
     } else if (isFoilCase) {
-      caseRimMat = new THREE.MeshPhysicalMaterial({
+      caseRimMat = createPhysicalMaterial({
         color: 0xdce4ee,
         transparent: true,
         opacity: 0.72,
@@ -1191,7 +1192,7 @@ export class Cassette3D {
         depthWrite: false,
       });
     } else {
-      caseRimMat = new THREE.MeshPhysicalMaterial({
+      caseRimMat = createPhysicalMaterial({
         color: isPrismaCase ? 0xf2e6ff : 0xeaf2ff,
         transparent: true,
         opacity: isPrismaCase ? 0.54 : 0.38,
@@ -1292,7 +1293,7 @@ export class Cassette3D {
       const backTex = this._track(createBackJCardTexture(this.tape));
       const backCardGeo = this._track(new THREE.PlaneGeometry(CASE_W - 0.08, CASE_H - 0.08));
       const backCardMat = this._track(
-        new THREE.MeshStandardMaterial({
+        createStandardMaterial({
           map: backTex,
           alphaTest: 0.5,
           roughness: 0.94,
@@ -1314,7 +1315,7 @@ export class Cassette3D {
       // Pasted ON THE OUTSIDE of the case's left spine (below the hinge ear) so it stays 100% visible on EVERY case finish (including opaque Gold / Glitch / Halloween)!
       const spineGeo = this._track(new THREE.PlaneGeometry(CASE_D - 0.14, CASE_H - 0.54));
       const spineMat = this._track(
-        new THREE.MeshStandardMaterial({
+        createStandardMaterial({
           map: spineTex,
           alphaTest: 0.5,
           roughness: isGoldCase || isFoilCase ? 0.32 : 0.78,
@@ -1426,7 +1427,7 @@ export class Cassette3D {
         }),
       );
       const stickerMat = this._track(
-        new THREE.MeshStandardMaterial({
+        createStandardMaterial({
           map: stickerTex,
           transparent: true,
           roughness: 0.36,
@@ -1470,7 +1471,7 @@ export class Cassette3D {
 
         const animTex = this._track(createSingleStickerTexture(id, initialState, meta));
         const animMat = this._track(
-          new THREE.MeshStandardMaterial({
+          createStandardMaterial({
             map: animTex,
             transparent: true,
             roughness: 0.32,
@@ -1561,7 +1562,7 @@ export class Cassette3D {
           }),
         );
         const mechMat = this._track(
-          new THREE.MeshStandardMaterial({
+          createStandardMaterial({
             map: mechTex,
             transparent: true,
             roughness: 0.36,
@@ -1601,7 +1602,7 @@ export class Cassette3D {
     // Lost Media KEEPS its fixed rarity shell color (§19.3)
     const shellColor = new THREE.Color(rarity.shellHex);
     const cassetteBodyMat = this._track(
-      new THREE.MeshPhysicalMaterial({
+      createPhysicalMaterial({
         color: shellColor,
         emissive: isIconicTape ? 0x2c2416 : isMythicTape ? 0x26040d : 0x000000,
         transparent: Boolean(rarity.transparent),
@@ -1654,7 +1655,7 @@ export class Cassette3D {
     // Subtle dark inner chassis core so translucent colored plastics show rich depth
     const coreMesh = new THREE.Mesh(
       this._track(new THREE.BoxGeometry(TAPE_W - 0.22, TAPE_H - 0.36, TAPE_D * 0.44)),
-      this._track(new THREE.MeshStandardMaterial({ color: 0x121318, roughness: 0.85 })),
+      this._track(createStandardMaterial({ color: 0x121318, roughness: 0.85 })),
     );
     coreMesh.position.z = -0.01;
     shellSubGroup.add(coreMesh);
@@ -1668,7 +1669,7 @@ export class Cassette3D {
     const posterMesh = new THREE.Mesh(
       this._track(new THREE.PlaneGeometry(1.86, 2.79)),
       this._track(
-        new THREE.MeshPhysicalMaterial({
+        createPhysicalMaterial({
           map: posterTex,
           transparent: true,
           roughness: 0.14,
@@ -1712,7 +1713,7 @@ export class Cassette3D {
     // Top horizontal molded grip ribs (back face)
     const ribGeo = this._track(new THREE.BoxGeometry(TAPE_W * 0.68, 0.032, 0.02));
     const ribMat = this._track(
-      new THREE.MeshStandardMaterial({
+      createStandardMaterial({
         color: isIconicTape ? 0xd4ae48 : 0x101216,
         roughness: isIconicTape ? 0.25 : 0.6,
         metalness: isIconicTape ? 0.85 : 0.05,
@@ -1728,7 +1729,7 @@ export class Cassette3D {
     const screwGeo = this._track(new THREE.CylinderGeometry(0.036, 0.036, 0.02, 12));
     screwGeo.rotateX(Math.PI / 2);
     const screwMat = this._track(
-      new THREE.MeshStandardMaterial({
+      createStandardMaterial({
         color: isIconicTape ? 0xf2c94c : 0xc8ccd4,
         roughness: 0.22,
         metalness: 0.92,
@@ -1755,7 +1756,7 @@ export class Cassette3D {
     this.labelTex = labelTex;
     const labelMesh = new THREE.Mesh(
       this._track(new THREE.PlaneGeometry(labelW, labelH)),
-      this._track(new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.82, metalness: 0.02 })),
+      this._track(createStandardMaterial({ map: labelTex, roughness: 0.82, metalness: 0.02 })),
     );
     labelMesh.position.set(0, 0.44, TAPE_D / 2 + 0.008);
     this.labelMesh = labelMesh;
@@ -1767,7 +1768,7 @@ export class Cassette3D {
     const winY = -0.66;
     const winFrame = new THREE.Mesh(
       this._track(new THREE.BoxGeometry(winW, winH, 0.04)),
-      this._track(new THREE.MeshStandardMaterial({ color: 0x0a0a0d, roughness: 0.4 })),
+      this._track(createStandardMaterial({ color: 0x0a0a0d, roughness: 0.4 })),
     );
     winFrame.position.set(0, winY, TAPE_D / 2 - 0.006);
     backMechGroup.add(winFrame);
@@ -1778,7 +1779,7 @@ export class Cassette3D {
     const spindlePinGeo = this._track(new THREE.CylinderGeometry(0.032, 0.036, 0.04, 12));
     spindlePinGeo.rotateX(Math.PI / 2);
     const spindlePinMat = this._track(
-      new THREE.MeshStandardMaterial({ color: 0x7b808c, roughness: 0.3, metalness: 0.88 }),
+      createStandardMaterial({ color: 0x7b808c, roughness: 0.3, metalness: 0.88 }),
     );
     [-0.44, 0.44].forEach((sx) => {
       const sock = new THREE.Mesh(socketGeo, socketMat);
@@ -1800,7 +1801,7 @@ export class Cassette3D {
       const pack = new THREE.Mesh(
         packGeo,
         this._track(
-          new THREE.MeshStandardMaterial({
+          createStandardMaterial({
             color: isLost ? 0x7c7873 : 0x3b2a20,
             roughness: isLost ? 0.78 : 0.65,
             metalness: isLost ? 0.04 : 0.12,
@@ -1817,7 +1818,7 @@ export class Cassette3D {
         new THREE.Mesh(
           hubGeo,
           this._track(
-            new THREE.MeshStandardMaterial({
+            createStandardMaterial({
               color: isIconicTape ? 0xf4d57b : 0xe8e6e1,
               roughness: isIconicTape ? 0.25 : 0.45,
               metalness: isIconicTape ? 0.82 : 0.05,
@@ -1871,7 +1872,7 @@ export class Cassette3D {
         geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
         geo.setIndex(indices);
         const mat = this._track(
-          new THREE.MeshPhysicalMaterial({
+          createPhysicalMaterial({
             color: isLost ? 0x5c6270 : 0x2e1f18,
             emissive: new THREE.Color(emissiveHex),
             emissiveIntensity: 0.34,
@@ -1906,7 +1907,7 @@ export class Cassette3D {
 
     // Write-protect tab stays neutral grey (on back mechanical face)
     const tabMat = this._track(
-      new THREE.MeshStandardMaterial({
+      createStandardMaterial({
         color: 0x6e6b65,
         emissive: 0x000000,
         roughness: 0.35,
@@ -2716,7 +2717,7 @@ export class Cassette3D {
         : isPreRelease
           ? createPreReleaseStickerTexture(this.tape)
           : createSingleStickerTexture(id, initialState, meta);
-      const mat = new THREE.MeshStandardMaterial({
+      const mat = createStandardMaterial({
         map: tex,
         transparent: true,
         opacity: 1,
@@ -3030,7 +3031,7 @@ export class Cassette3D {
 
     if (!this.stickerPlane) {
       const stickerMat = this._track(
-        new THREE.MeshStandardMaterial({
+        createStandardMaterial({
           map: stickerTex,
           transparent: true,
           roughness: 0.36,
@@ -3111,12 +3112,12 @@ export class Cassette3D {
     if (!this.shellSubGroup) return;
     const group = new THREE.Group();
     const pinkGeo = new THREE.BoxGeometry(0.32, 0.22, 0.14);
-    const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf2a5b5, roughness: 0.72, metalness: 0.02 });
+    const pinkMat = createStandardMaterial({ color: 0xf2a5b5, roughness: 0.72, metalness: 0.02 });
     const pinkMesh = new THREE.Mesh(pinkGeo, pinkMat);
     pinkMesh.position.x = -0.16;
 
     const blueGeo = new THREE.BoxGeometry(0.38, 0.23, 0.15);
-    const blueMat = new THREE.MeshStandardMaterial({ color: 0x2c5bc9, roughness: 0.55, metalness: 0.06 });
+    const blueMat = createStandardMaterial({ color: 0x2c5bc9, roughness: 0.55, metalness: 0.06 });
     const blueMesh = new THREE.Mesh(blueGeo, blueMat);
     blueMesh.position.x = 0.18;
 
@@ -3174,7 +3175,7 @@ export class Cassette3D {
     const geo = new THREE.PlaneGeometry(w, h, 8, 2);
     const basePositions = new Float32Array(geo.attributes.position.array);
     const tex = isErased ? createErasedStampTexture(erasedDate) : createUpgradedStampTexture(earlyFrom);
-    const mat = new THREE.MeshStandardMaterial({
+    const mat = createStandardMaterial({
       map: tex,
       transparent: true,
       opacity: 1,
@@ -3293,7 +3294,7 @@ export function createEmptyParadeCase(variant = 'none') {
     // Dark silhouette with chromatic red/cyan offset wireframes + glowing LCD "?"
     const bodyGeo = track(new THREE.BoxGeometry(CASE_W, CASE_H, CASE_D));
     const bodyMat = track(
-      new THREE.MeshStandardMaterial({
+      createStandardMaterial({
         color: 0x0e0f12,
         roughness: 0.72,
         metalness: 0.2,
@@ -3346,7 +3347,7 @@ export function createEmptyParadeCase(variant = 'none') {
     const paneHex = isGold ? '#FFF1BE' : isPrisma ? '#F4E8FF' : '#F4F8FF';
     const edgeHex = isGold ? 0xffe88c : isPrisma ? 0xf4d8ff : isFoil ? 0xeef5ff : 0xdce6f2;
     const paneMat = track(
-      new THREE.MeshPhysicalMaterial({
+      createPhysicalMaterial({
         color: new THREE.Color(paneHex),
         transparent: true,
         opacity: isGold ? 0.34 : isFoil ? 0.3 : isPrisma ? 0.28 : 0.2,
@@ -3360,14 +3361,14 @@ export function createEmptyParadeCase(variant = 'none') {
     );
     const rimMat = track(
       isGold
-        ? new THREE.MeshPhysicalMaterial({
+        ? createPhysicalMaterial({
             color: 0xe8c254,
             roughness: 0.14,
             metalness: 0.94,
             clearcoat: 1.0,
           })
         : isFoil
-          ? new THREE.MeshPhysicalMaterial({
+          ? createPhysicalMaterial({
               color: 0xdce4ee,
               transparent: true,
               opacity: 0.82,
@@ -3376,7 +3377,7 @@ export function createEmptyParadeCase(variant = 'none') {
               clearcoat: 1.0,
               depthWrite: false,
             })
-          : new THREE.MeshPhysicalMaterial({
+          : createPhysicalMaterial({
               color: isPrisma ? 0xf2e6ff : 0xeaf2ff,
               transparent: true,
               opacity: isPrisma ? 0.6 : 0.48,

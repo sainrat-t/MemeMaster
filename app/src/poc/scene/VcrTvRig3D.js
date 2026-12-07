@@ -8,6 +8,7 @@
  */
 
 import * as THREE from 'three';
+import { createPhysicalMaterial, createStandardMaterial } from './materialFactory.js';
 
 export const VCR_FRONT_Z = 1.08;
 export const TV_SCREEN_W = 3.14;
@@ -101,21 +102,21 @@ export class VcrTvRig3D {
     const vcrCz = VCR_FRONT_Z - vcrD / 2;
 
     const bodyMat = this._track(
-      new THREE.MeshStandardMaterial({
+      createStandardMaterial({
         color: 0x1e2026,
         roughness: 0.42,
         metalness: 0.24,
       }),
     );
     const topDeckMat = this._track(
-      new THREE.MeshStandardMaterial({
+      createStandardMaterial({
         color: 0x33363e,
         roughness: 0.36,
         metalness: 0.32,
       }),
     );
     const trimMat = this._track(
-      new THREE.MeshStandardMaterial({
+      createStandardMaterial({
         color: 0x4b4f59,
         roughness: 0.3,
         metalness: 0.45,
@@ -184,7 +185,7 @@ export class VcrTvRig3D {
     // Recessed dark trough for the 3 tactile VCR keys (SON / INFOS / EJECT)
     const bayTrough = new THREE.Mesh(
       this._track(new THREE.BoxGeometry(3.26, 0.64, 0.04)),
-      this._track(new THREE.MeshStandardMaterial({ color: 0x111216, roughness: 0.7 })),
+      this._track(createStandardMaterial({ color: 0x111216, roughness: 0.7 })),
     );
     bayTrough.position.set(0, -1.44, VCR_FRONT_Z - 0.01);
     this.vcrGroup.add(bayTrough);
@@ -203,7 +204,7 @@ export class VcrTvRig3D {
     const flapMesh = new THREE.Mesh(
       this._track(new THREE.BoxGeometry(slotW - 0.04, slotH - 0.03, 0.025)),
       this._track(
-        new THREE.MeshStandardMaterial({
+        createStandardMaterial({
           color: 0x2d3037,
           roughness: 0.34,
           metalness: 0.38,
@@ -217,7 +218,7 @@ export class VcrTvRig3D {
 
     // Red power indicator LED on left cheek
     this.vcrLedMat = this._track(
-      new THREE.MeshStandardMaterial({
+      createStandardMaterial({
         color: 0x3a1512,
         emissive: 0x000000,
         emissiveIntensity: 0,
@@ -269,7 +270,7 @@ export class VcrTvRig3D {
     const tvCz = VCR_FRONT_Z - tvD / 2;
 
     const cabMat = this._track(
-      new THREE.MeshPhysicalMaterial({
+      createPhysicalMaterial({
         color: 0x3b352d,
         roughness: 0.36,
         metalness: 0.12,
@@ -278,14 +279,14 @@ export class VcrTvRig3D {
       }),
     );
     const darkBezelMat = this._track(
-      new THREE.MeshStandardMaterial({
+      createStandardMaterial({
         color: 0x16171b,
         roughness: 0.44,
         metalness: 0.18,
       }),
     );
     const crtGlassMat = this._track(
-      new THREE.MeshPhysicalMaterial({
+      createPhysicalMaterial({
         color: 0x050608,
         roughness: 0.08,
         metalness: 0.1,
@@ -306,7 +307,7 @@ export class VcrTvRig3D {
     // Rear tapered CRT cathode tube housing (adds authentic retro TV silhouette)
     const rearNeck = new THREE.Mesh(
       this._track(new THREE.BoxGeometry(2.34, 2.08, 0.82)),
-      this._track(new THREE.MeshStandardMaterial({ color: 0x26221d, roughness: 0.55 })),
+      this._track(createStandardMaterial({ color: 0x26221d, roughness: 0.55 })),
     );
     rearNeck.position.set(0, tvCy + 0.08, tvCz - tvD / 2 - 0.38);
     this.tvGroup.add(rearNeck);
@@ -330,7 +331,7 @@ export class VcrTvRig3D {
     // Bottom control strip (y = -0.35): speaker grille louvers + red power LED + 2 rotary knobs
     const botY = -0.34;
     const louverGeo = this._track(new THREE.BoxGeometry(0.036, 0.28, 0.03));
-    const louverMat = this._track(new THREE.MeshStandardMaterial({ color: 0x171411, roughness: 0.8 }));
+    const louverMat = this._track(createStandardMaterial({ color: 0x171411, roughness: 0.8 }));
     for (let i = 0; i < 22; i++) {
       const lx = -1.52 + i * 0.095;
       const louver = new THREE.Mesh(louverGeo, louverMat);
@@ -340,7 +341,7 @@ export class VcrTvRig3D {
 
     // TV power LED
     this.tvLedMat = this._track(
-      new THREE.MeshStandardMaterial({
+      createStandardMaterial({
         color: 0x3a1512,
         emissive: 0x000000,
         emissiveIntensity: 0,
@@ -357,12 +358,12 @@ export class VcrTvRig3D {
     const knobGeo = this._track(new THREE.CylinderGeometry(0.115, 0.13, 0.09, 20));
     knobGeo.rotateX(Math.PI / 2);
     const knobMat = this._track(
-      new THREE.MeshStandardMaterial({ color: 0x6f675c, roughness: 0.32, metalness: 0.35 }),
+      createStandardMaterial({ color: 0x6f675c, roughness: 0.32, metalness: 0.35 }),
     );
     const capGeo = this._track(new THREE.CylinderGeometry(0.088, 0.088, 0.02, 18));
     capGeo.rotateX(Math.PI / 2);
     const capMat = this._track(
-      new THREE.MeshStandardMaterial({ color: 0x3b362f, roughness: 0.45, metalness: 0.2 }),
+      createStandardMaterial({ color: 0x3b362f, roughness: 0.45, metalness: 0.2 }),
     );
     [1.10, 1.44].forEach((kx) => {
       const k = new THREE.Mesh(knobGeo, knobMat);
