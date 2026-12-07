@@ -1,6 +1,6 @@
 // Lieu village (B3) : La grande salle
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FastForward, Flame, Share2, Zap } from 'lucide-react';
+import { Download, FastForward, Flame, Share2, Zap } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { normalizeRarity, RARITY_LABELS, userCardToPocTape } from '../api/cardMapper';
 import { StudioStage3D, type StudioStage3DHandle } from '../components/StudioStage3D';
@@ -26,6 +26,7 @@ import {
   LieuScreen,
   LigneCarte,
   Replique,
+  Segment,
 } from '../ui';
 import s from './TapeReportPage.module.css';
 
@@ -106,7 +107,10 @@ export function TapeReportPage() {
   const navigate = useNavigate();
   const { prefs, showToast, markTapeReportSeen } = useApp();
   const semaine = useSemaine();
-  const { semaines, report, duel, estRecord, chargement, erreur } = useTapeReport(weekKey, forceDemo);
+  const { semaines, report, duel, estRecord, chargement, erreur, exporterImagePartage } = useTapeReport(
+    weekKey,
+    forceDemo,
+  );
   const { cassettes } = useVideotheque();
 
   const stageRef = useRef<StudioStage3DHandle>(null);
@@ -118,6 +122,8 @@ export function TapeReportPage() {
   const [multiVisibles, setMultiVisibles] = useState(0);
   const [secousse, setSecousse] = useState(false);
   const [detailOuvert, setDetailOuvert] = useState(false);
+  const [formatPartage, setFormatPartage] = useState<'story' | 'og'>('story');
+  const [partageEnCours, setPartageEnCours] = useState(false);
 
   // État de l'enchaînement 3D plein écran : montées de rareté + archivages (étape 6)
   const [collectionIdx, setCollectionIdx] = useState(0);
@@ -514,8 +520,9 @@ export function TapeReportPage() {
   };
 
   const partagerRecap = async () => {
-    if (!score || !report?.week_key) return;
+    if (!score || !report?.week_key || partageEnCours) return;
     sound.click(1.05);
+    setPartageEnCours(true);
     const lignes = [
       `filmarena · Tape Report ${report.week_key}`,
       `Ma programmation : ${formatEntierFr(score.final_score)} pts (${formatEntierFr(score.total_chips)} jetons × ${formatMultiFr(score.total_multi)})`,
@@ -525,15 +532,47 @@ export function TapeReportPage() {
       .filter(Boolean)
       .join('\n');
 
+    const filename = `filmarena-tape-report-${report.week_key}-${formatPartage}.png`;
     try {
-      if (navigator.share) {
-        await navigator.share({ title: `filmarena · Tape Report ${report.week_key}`, text: lignes });
-      } else {
-        await navigator.clipboard.writeText(lignes);
-        showToast('Récapitulatif copié');
+      const blob = await exporterImagePartage(formatPartage);
+      const file = new File([blob], filename, { type: blob.type || 'image/png' });
+      let shared = false;
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: `filmarena · Tape Report ${report.week_key}`,
+            text: lignes,
+          });
+          shared = true;
+        } catch (err) {
+          shared = err instanceof DOMException && err.name === 'AbortError';
+        }
+      }
+      if (!shared) {
+        const href = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(href), 1500);
+        showToast('Image PNG téléchargée');
       }
     } catch {
-      showToast('Partage annulé');
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: `filmarena · Tape Report ${report.week_key}`, text: lignes });
+        } else {
+          await navigator.clipboard.writeText(lignes);
+          showToast('Récapitulatif copié');
+        }
+      } catch {
+        showToast('Partage annulé');
+      }
+    } finally {
+      setPartageEnCours(false);
     }
   };
 
@@ -1131,21 +1170,40 @@ export function TapeReportPage() {
                   )}
                 </Carte>
 
-                <div className={s.actionsLigne}>
-                  <Bouton
-                    variante="fantome"
-                    onClick={() => {
-                      sound.click(1.0);
-                      setDetailOuvert(true);
-                    }}
-                  >
-                    {FR.detail}
-                  </Bouton>
-                  <Bouton variante="principal" onClick={() => void partagerRecap()}>
-                    <Share2 size={14} aria-hidden="true" />
-                    {FR.partager}
-                  </Bouton>
-                </div>
+                <Carte categorie="PARTAGER TON TAPE REPORT">
+                  <Segment<'story' | 'og'>
+                    ariaLabel="Format de l'image de partage"
+                    valeur={formatPartage}
+                    onChange={setFormatPartage}
+                    options={[
+                      { value: 'story', label: 'STORY 9:16' },
+                      { value: 'og', label: 'POST 16:9' },
+                    ]}
+                  />
+                  <div className={s.actionsLigne}>
+                    <Bouton
+                      variante="fantome"
+                      onClick={() => {
+                        sound.click(1.0);
+                        setDetailOuvert(true);
+                      }}
+                    >
+                      {FR.detail}
+                    </Bouton>
+                    <Bouton
+                      variante="principal"
+                      disabled={partageEnCours}
+                      onClick={() => void partagerRecap()}
+                    >
+                      {typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
+                        <Share2 size={14} aria-hidden="true" />
+                      ) : (
+                        <Download size={14} aria-hidden="true" />
+                      )}
+                      {partageEnCours ? 'EXPORT PNG…' : 'PARTAGER / TÉLÉCHARGER'}
+                    </Bouton>
+                  </div>
+                </Carte>
 
                 <Bouton variante="secondaire" plein to="/">
                   RETOUR ACCUEIL

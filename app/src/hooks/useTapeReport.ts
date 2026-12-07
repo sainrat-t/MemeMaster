@@ -72,6 +72,13 @@ export function useTapeReport(weekKey?: string, forceDemo = false) {
     void actualiser();
   }, [actualiser]);
 
+  const exporterImagePartage = useCallback(
+    async (format: 'story' | 'og' = 'story'): Promise<Blob> => {
+      return api.fetchTapeReportSharePng(report?.week_key ?? weekKey, format);
+    },
+    [report?.week_key, weekKey],
+  );
+
   return {
     semaines,
     report,
@@ -80,5 +87,6 @@ export function useTapeReport(weekKey?: string, forceDemo = false) {
     chargement,
     erreur,
     actualiser,
+    exporterImagePartage,
   };
 }
