@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
 import uuid
@@ -1247,4 +1248,85 @@ async def bulk_delete_films_from_pool(
         "skipped_owned_count": len(skipped_titles),
         "deleted_titles": deleted_titles,
         "skipped_titles": skipped_titles,
+    }
+
+
+async def refresh_critic_scores_from_mdblist(
+    session: AsyncSession,
+    *,
+    actor: str,
+    only_missing: bool = True,
+    film_ids: list[uuid.UUID] | None = None,
+) -> dict[str, Any]:
+    """Enrich `critic_score` from MDBList (M§2.4: Letterboxd + RT + TMDB over present sources only)."""
+    from app.core.config import get_settings
+
+    if not (get_settings().MDBLIST_API_KEY or "").strip():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="MDBLIST_API_KEY est vide dans .env.",
+        )
+
+    stmt = select(Film)
+    if film_ids:
+        stmt = stmt.where(Film.id.in_(film_ids))
+    elif only_missing:
+        stmt = stmt.where(Film.critic_score.is_(None))
+    films = (await session.execute(stmt)).scalars().all()
+    if not films:
+        return {"checked": 0, "updated": 0, "unchanged": 0, "missing_on_mdblist": 0}
+
+    sem = asyncio.Semaphore(6)
+    scores_by_tmdb: dict[int, int | None] = {}
+
+    async def _fetch_score(tid: int) -> None:
+        async with sem:
+            scores_by_tmdb[tid] = await fetch_mdblist_critic_score(tid)
+
+    await asyncio.gather(*(_fetch_score(f.tmdb_id) for f in films))
+
+    updated = 0
+    unchanged = 0
+    missing = 0
+
+    for film in films:
+        score = scores_by_tmdb.get(film.tmdb_id)
+        if score is None:
+            missing += 1
+            continue
+        if film.critic_score != score:
+            old_val = film.critic_score
+            film.critic_score = score
+            film.critic_score_source = "mdblist"
+            updated += 1
+            _add_audit(
+                session,
+                actor=actor,
+                action="refresh_critic_score_mdblist",
+                entity_type="film",
+                entity_id=str(film.id),
+                field_name="critic_score",
+                old_value=old_val,
+                new_value=score,
+            )
+            career = await session.get(FilmCareerStat, film.id)
+            latest_pub = (
+                await session.execute(
+                    select(FilmWeeklyStat)
+                    .where(FilmWeeklyStat.film_id == film.id, FilmWeeklyStat.is_published.is_(True))
+                    .order_by(FilmWeeklyStat.week_start_date.desc())
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+            await sync_film_to_short_catalog(
+                session, film, latest_published_stat=latest_pub, career=career
+            )
+        else:
+            unchanged += 1
+
+    return {
+        "checked": len(films),
+        "updated": updated,
+        "unchanged": unchanged,
+        "missing_on_mdblist": missing,
     }

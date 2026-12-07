@@ -318,6 +318,27 @@ export function AdminPoolPage() {
     }
   };
 
+  const handleRefreshCriticScores = async () => {
+    setBusy(true);
+    setFeedback({ kind: 'ok', text: 'Récupération des Scores Critiques MDBList en cours…' });
+    try {
+      const targetIds = selectedIds.size > 0 ? Array.from(selectedIds) : undefined;
+      const res = await adminPoolApi.refreshCriticScores({
+        only_missing: !targetIds,
+        film_ids: targetIds,
+      });
+      setFeedback({
+        kind: 'ok',
+        text: `MDBList terminé : ${res.updated} score(s) mis à jour sur ${res.checked} vérifiés (${res.missing_on_mdblist} sans note MDBList).`,
+      });
+      await loadAll();
+    } catch (err) {
+      setFeedback({ kind: 'error', text: err instanceof Error ? err.message : 'Erreur MDBList.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleExportTsv = () => {
     const header = ['tmdb_id', 'title', 'release_date', 'runtime_minutes', 'rarity', 'release_copies', 'critic_score', 'status'].join('\t');
     const lines = filteredFilms.map((f) =>
@@ -819,6 +840,14 @@ export function AdminPoolPage() {
                   </button>
                 </>
               )}
+              <button
+                type="button"
+                className={`${styles.btn} ${styles.btnPrimary}`}
+                disabled={busy}
+                onClick={() => void handleRefreshCriticScores()}
+              >
+                Scores MDBList{selectedIds.size > 0 ? ` (${selectedIds.size})` : ''}
+              </button>
               <button type="button" className={styles.btn} onClick={handleExportTsv}>
                 Exporter TSV
               </button>

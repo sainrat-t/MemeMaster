@@ -32,11 +32,12 @@ from app.services.film_pool_service import (
     import_film_from_tmdb,
     preview_tmdb_film,
     publish_weekly_stats,
+    refresh_critic_scores_from_mdblist,
     serialize_film_for_admin,
     update_film_pool_fields,
     upsert_weekly_stats_batch,
 )
-from app.services.tmdb_service import fetch_tmdb_movie
+from app.services.tmdb_service import fetch_mdblist_critic_score, fetch_tmdb_movie
 
 router = APIRouter(
     prefix="/api/admin",
@@ -91,6 +92,11 @@ class BulkStatusFilmsRequest(BaseModel):
     film_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
     status: str
     notes: str | None = Field(default=None, max_length=500)
+
+
+class RefreshCriticScoresRequest(BaseModel):
+    only_missing: bool = True
+    film_ids: list[uuid.UUID] | None = None
 
 
 class WeeklyStatRowIn(BaseModel):
@@ -225,6 +231,7 @@ async def admin_pool_import_films(
     to_fetch = [item.tmdb_id for item in unique_items if item.tmdb_id not in existing_ids]
 
     tmdb_payloads: dict[int, dict] = {}
+    mdblist_scores: dict[int, int | None] = {}
     fetch_errors: dict[int, str] = {}
     if to_fetch:
         sem = asyncio.Semaphore(6)
@@ -233,6 +240,7 @@ async def admin_pool_import_films(
             async with sem:
                 try:
                     tmdb_payloads[tid] = await fetch_tmdb_movie(tid)
+                    mdblist_scores[tid] = await fetch_mdblist_critic_score(tid)
                 except LookupError as exc:
                     fetch_errors[tid] = str(exc)
                 except Exception as exc:
@@ -245,13 +253,18 @@ async def admin_pool_import_films(
             errors.append({"tmdb_id": item.tmdb_id, "error": fetch_errors[item.tmdb_id]})
             continue
         try:
+            resolved_critic = (
+                item.critic_score
+                if item.critic_score is not None
+                else mdblist_scores.get(item.tmdb_id)
+            )
             film, created = await import_film_from_tmdb(
                 db,
                 tmdb_id=item.tmdb_id,
                 actor=actor,
                 rarity=item.rarity,
                 release_copies=item.release_copies,
-                critic_score=item.critic_score,
+                critic_score=resolved_critic,
                 film_status=item.status,
                 week_number=item.week_number,
                 wave_key=item.wave_key,
@@ -260,6 +273,8 @@ async def admin_pool_import_films(
                 tmdb_payload=tmdb_payloads.get(item.tmdb_id),
                 fetch_mdblist=False,
             )
+            if created and item.critic_score is None and resolved_critic is not None:
+                film.critic_score_source = "mdblist"
             results.append(
                 {
                     "created": created,
@@ -370,6 +385,23 @@ async def admin_pool_bulk_status_films(
         updated += 1
     await db.commit()
     return {"updated_count": updated, "status": payload.status}
+
+
+@router.post("/pool/films/refresh-critic-scores")
+async def admin_pool_refresh_critic_scores(
+    payload: RefreshCriticScoresRequest | None = None,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    req = payload or RefreshCriticScoresRequest()
+    res = await refresh_critic_scores_from_mdblist(
+        db,
+        actor=_actor_label(admin),
+        only_missing=req.only_missing,
+        film_ids=req.film_ids,
+    )
+    await db.commit()
+    return res
 
 
 @router.post("/pool/weekly-stats")

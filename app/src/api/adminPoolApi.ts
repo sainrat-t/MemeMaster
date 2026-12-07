@@ -241,6 +241,16 @@ export const adminPoolApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  refreshCriticScores: (payload?: { only_missing?: boolean; film_ids?: string[] }) =>
+    adminFetch<{
+      checked: number;
+      updated: number;
+      unchanged: number;
+      missing_on_mdblist: number;
+    }>('/api/admin/pool/films/refresh-critic-scores', {
+      method: 'POST',
+      body: JSON.stringify(payload || { only_missing: true }),
+    }),
   saveWeeklyStats: (payload: {
     week_key?: string;
     week_start_date?: string;
