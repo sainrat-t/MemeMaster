@@ -40,6 +40,11 @@ from app.models.game import Trade, UserCard
 from app.models.lineup import Lineup, LineupScore, LineupSlot, WeeklyTapeReportRun
 from app.models.social import Notification, PushNotification
 from app.models.user import User
+from app.services.cine_club_service import (
+    compute_box_office_hebdo_for_week,
+    compute_hall_of_fame_for_week,
+    recompute_cine_clubs_for_week,
+)
 from app.services.film_pool_service import recompute_film_career_stats, sync_film_to_short_catalog
 from app.services.lineup_service import (
     prev_cinema_week_key,
@@ -399,6 +404,7 @@ async def publish_cinema_tape_report(
 
     previous_scores_map: dict[uuid.UUID, tuple[int, int | None]] = {}
     new_score_rows: list[tuple[Lineup, LineupScore]] = []
+    scored_entries_with_inputs: list[tuple[Lineup, LineupScore, list[SlotSnapshotInput]]] = []
     cards_in_this_week: set[uuid.UUID] = set()
 
     for lineup in lineups:
@@ -463,23 +469,35 @@ async def publish_cinema_tape_report(
         if lineup.scored_at is None:
             lineup.scored_at = ref_now
         new_score_rows.append((lineup, sc_row))
+        scored_entries_with_inputs.append((lineup, sc_row, scoring_inputs))
 
-    # 3. Compute Box-Office Hebdo percentiles excluding auto-renewed lineups (M§11.2)
-    active_entries = [
-        (l, sc) for l, sc in new_score_rows if not l.is_auto_renewed
-    ]
-    active_entries.sort(key=lambda pair: (-pair[1].final_score, str(pair[0].user_id)))
-    active_n = len(active_entries)
-    for idx, (_l, sc) in enumerate(active_entries, start=1):
-        sc.rank_position = idx
-        sc.active_players_count = active_n
-        sc.percentile_rank = round(100.0 * idx / active_n, 1) if active_n > 0 else None
-
-    for l, sc in new_score_rows:
-        if l.is_auto_renewed:
-            sc.rank_position = None
-            sc.active_players_count = active_n
-            sc.percentile_rank = None
+    # 3. Compute Box-Office Hebdo percentiles (excluding auto-renewed lineups, M§11.2),
+    #    Weekly Hall of Fame (3 categories, M§11.4), and Ciné-Club dual standings (M§11.3)
+    box_office_summary = await compute_box_office_hebdo_for_week(
+        session,
+        week_key=target_wk,
+        scored_pairs=new_score_rows,
+        configs=configs,
+        now=ref_now,
+    )
+    hof_entries = await compute_hall_of_fame_for_week(
+        session,
+        week_key=target_wk,
+        scored_entries=scored_entries_with_inputs,
+        stats_by_film=stats_by_film,
+        films_by_id=films_by_id,
+        configs=configs,
+        sticker_params=sticker_params,
+        metric_used=metric_used,
+        config_version=config_version,
+        now=ref_now,
+    )
+    cine_clubs_summary = await recompute_cine_clubs_for_week(
+        session,
+        week_key=target_wk,
+        configs=configs,
+        now=ref_now,
+    )
 
     await session.flush()
 
@@ -808,6 +826,9 @@ async def publish_cinema_tape_report(
         "pushes_created": pushes_created,
         "recalc_deltas": recalc_deltas,
         "recalc_count": run.recalc_count,
+        "box_office_hebdo": box_office_summary,
+        "hall_of_fame_weekly": hof_entries,
+        "cine_clubs": cine_clubs_summary,
         "metric_used": metric_used,
         "config_version": config_version,
         "published_at": run.published_at.isoformat() if run.published_at else ref_now.isoformat(),

@@ -212,6 +212,8 @@ CONFIG_DESCRIPTIONS: dict[str, str] = {
     "social_limits": "Anti-abuse caps and rewards for trades, votes, submissions, and referrals",
     "feature_flags": "Configurable game switches (first watch reward, etc.)",
     "box_sets": "Box Sets test switches (pinned_slot_enabled) and milestone Spool rewards",
+    "box_office_hebdo": "Manifeste §11.2 — Weekly Box-Office percentiles (1/5/15/50 %), auto-renewed exclusion, zero snowball",
+    "cine_club": "Manifeste §11.3 — Ciné-Clubs (4–20 members, 8-week season, top 6/8 cumulative, duels 3/1/0, 1 % draw, Le Projectionniste)",
 }
 
 
@@ -244,6 +246,21 @@ async def seed_core_config(session: AsyncSession) -> None:
             if "guaranteed_stickers_per_pack" not in existing.value_json:
                 merged = dict(existing.value_json)
                 merged["guaranteed_stickers_per_pack"] = value["guaranteed_stickers_per_pack"]
+                existing.value_json = merged
+        elif key == "economy" and isinstance(existing.value_json, dict):
+            merged = dict(existing.value_json)
+            changed = False
+            for sub_key in (
+                "archived_recycle_multiplier",
+                "craft_daily_limit",
+                "craft_cost_multiplier",
+                "craft_allowed_rarities",
+                "craft_allowed_film_statuses",
+            ):
+                if sub_key not in merged and sub_key in value:
+                    merged[sub_key] = value[sub_key]
+                    changed = True
+            if changed:
                 existing.value_json = merged
 
     for cos in DEFAULT_COSMETICS:

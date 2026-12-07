@@ -70,12 +70,14 @@ class User(Base, TimestampMixin):
     daily_watch_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     last_quest_reroll_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     last_trade_bonus_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    last_craft_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     showcase_max_slots: Mapped[int] = mapped_column(Integer, nullable=False, default=6)
     first_iconic_pulled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     first_trade_referral_bonus_paid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # Hub & cosmetics & preferences
     equipped_avatar_cosmetic: Mapped[str | None] = mapped_column(String(64), nullable=True)
     equipped_case_cosmetic: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    profile_title: Mapped[str | None] = mapped_column(String(64), nullable=True)
     preferences_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     timezone: Mapped[str | None] = mapped_column(String(64), nullable=True, default="Europe/Paris")
     last_tape_report_seen_at: Mapped[datetime | None] = mapped_column(

@@ -1213,6 +1213,11 @@ async def lock_week_lineups(
     )
     await session.flush()
 
+    # 6. Close recruiting Ciné-Club seasons at S1 lock & freeze their 8-week schedule (EPIC-07)
+    from app.services.cine_club_service import lock_cine_clubs_for_week
+
+    club_lock_info = await lock_cine_clubs_for_week(session, week_key=target_wk, now=ref_now)
+
     return {
         "week_key": target_wk,
         "already_locked": False,
@@ -1222,6 +1227,8 @@ async def lock_week_lineups(
         "auto_renewed_count": len(auto_renewed_lineups),
         "frozen_cards_count": len(frozen_cards_list),
         "cancelled_trades_count": cancelled_trades,
+        "cine_clubs_started": club_lock_info["seasons_started"],
+        "cine_clubs_deferred": club_lock_info["seasons_deferred"],
         "locked_at": ref_now.isoformat(),
         "fog_lifted_at": fog_lifted_at.isoformat(),
     }

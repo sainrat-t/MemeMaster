@@ -1057,6 +1057,10 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "first_watch_daily_cap_shards": 20,
         "lost_media_multiplier": 2.5,
         "archived_recycle_multiplier": 1.0,
+        "craft_daily_limit": 1,
+        "craft_cost_multiplier": 20,
+        "craft_allowed_rarities": ["rare", "epic", "legendary"],
+        "craft_allowed_film_statuses": ["IN_THEATERS"],
         # Manifeste §13.2–§13.3: recycling a full pack returns ~40% of its price (always < 100%)
         "recycle_shards": {
             "common": 5,
@@ -1111,6 +1115,28 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "pinned_slot_enabled": True,
         "half_milestone_shards": 50,
         "complete_milestone_shards": 300,
+    },
+    # Manifeste §11.2 — Box-Office Hebdo (percentiles, zero snowball rewards)
+    "box_office_hebdo": {
+        "percentile_tiers": [1, 5, 15, 50],
+        "exclude_auto_renewed": True,
+        "cosmetic_only_rewards": True,
+    },
+    # Manifeste §11.3 — Ciné-Clubs (4–20 membres, saison 8 sem., top 6/8 + duels 3/1/0 + Le Projectionniste)
+    "cine_club": {
+        "display_mode": "cumulative",  # Arbitrage Thibaut 07/12: ligues entre amis au cumul 6/8 (modèle dualisable DB)
+        "season_weeks": 8,
+        "best_weeks_count": 6,
+        "min_members": 4,
+        "max_members": 20,
+        "duel_draw_margin_pct": 1.0,
+        "duel_points_win": 3,
+        "duel_points_draw": 1,
+        "duel_points_loss": 0,
+        "ghost_name": "Le Projectionniste",
+        "champion_sticker_code": "champion_cine_club",
+        "champion_sticker_label": "Champion du Ciné-Club",
+        "champion_profile_title": "Champion du Ciné-Club",
     },
 }
 

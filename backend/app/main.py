@@ -6,6 +6,7 @@ from app.api.routes.admin_pool import router as admin_pool_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.boosters import router as boosters_router
 from app.api.routes.box_sets import router as box_sets_router
+from app.api.routes.cine_club import router as cine_club_router
 from app.api.routes.health import router as health_router
 from app.api.routes.inventory import router as inventory_router
 from app.api.routes.lineup import router as lineup_router
@@ -52,6 +53,7 @@ app.include_router(quests_router)
 app.include_router(referrals_router)
 app.include_router(showcase_router)
 app.include_router(social_hub_router)
+app.include_router(cine_club_router)
 app.include_router(tape_report_router)
 app.include_router(admin_router)
 app.include_router(admin_pool_router)

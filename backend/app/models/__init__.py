@@ -16,6 +16,16 @@ from app.models.catalog import (
     SpecialEditionShort,
     StickerDefinition,
 )
+from app.models.cine_club import (
+    CineClub,
+    CineClubDuel,
+    CineClubMember,
+    CineClubSeason,
+    CineClubStanding,
+    CineClubWeekScore,
+    WeeklyBoxOfficeSnapshot,
+    WeeklyHallOfFameEntry,
+)
 from app.models.config import GameConfig, ThemeDefinition
 from app.models.film import (
     AdminAuditLog,
@@ -73,6 +83,12 @@ __all__ = [
     "CaseFinish",
     "CaseTier",
     "CatalogRefreshRun",
+    "CineClub",
+    "CineClubDuel",
+    "CineClubMember",
+    "CineClubSeason",
+    "CineClubStanding",
+    "CineClubWeekScore",
     "CosmeticItem",
     "CuratedChannel",
     "CurationBatch",
@@ -110,6 +126,8 @@ __all__ = [
     "UserCosmetic",
     "UserDailyQuestBonus",
     "UserQuest",
+    "WeeklyBoxOfficeSnapshot",
+    "WeeklyHallOfFameEntry",
     "WeeklyTapeReportRun",
     "WishlistEntry",
 ]

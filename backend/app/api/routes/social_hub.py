@@ -101,6 +101,8 @@ async def get_public_config(db: AsyncSession = Depends(get_db)) -> dict:
         "social_limits": configs.get("social_limits", {}),
         "feature_flags": configs.get("feature_flags", {}),
         "box_sets": configs.get("box_sets", {}),
+        "box_office_hebdo": configs.get("box_office_hebdo", {}),
+        "cine_club": configs.get("cine_club", {}),
     }
 
 
