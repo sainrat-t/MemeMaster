@@ -231,6 +231,12 @@ async def seed_core_config(session: AsyncSession) -> None:
                     description=CONFIG_DESCRIPTIONS.get(key, ""),
                 )
             )
+        elif key == "booster_probabilities" and isinstance(existing.value_json, dict):
+            # Backfill newly added pack config keys (e.g. guaranteed_stickers_per_pack) without overwriting overrides
+            if "guaranteed_stickers_per_pack" not in existing.value_json:
+                merged = dict(existing.value_json)
+                merged["guaranteed_stickers_per_pack"] = value["guaranteed_stickers_per_pack"]
+                existing.value_json = merged
 
     for cos in DEFAULT_COSMETICS:
         existing = await session.get(CosmeticItem, cos["code"])

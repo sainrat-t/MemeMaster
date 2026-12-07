@@ -406,6 +406,103 @@ def select_god_pack_sticker_indices(
     return selected
 
 
+def roll_weighted_bonus_sticker(
+    specs: Iterable[StickerSpec],
+    *,
+    excluded_codes: Iterable[str] | None = None,
+    now: datetime | None = None,
+    rng: random.Random | None = None,
+) -> str | None:
+    """Draw a single eligible permanent/seasonal bonus sticker weighted by its `drop_rate` (M§5.1 07/12).
+
+    Uses the catalog's `drop_rate` directly as relative weights with NO rarity cap (Epic, Legendary,
+    and Mythic included), skipping any code already present in `excluded_codes`.
+    """
+    gen = rng or random.SystemRandom()
+    ref = _ensure_utc(now) or datetime.now(timezone.utc)
+    excluded = set(excluded_codes or ())
+
+    eligible = [
+        spec
+        for spec in specs
+        if spec.code not in excluded
+        and spec.pool_type in (StickerPoolType.PERMANENT.value, StickerPoolType.SEASONAL.value)
+        and is_sticker_eligible_at(spec, ref)
+        and float(spec.drop_rate) > 0.0
+    ]
+    if not eligible:
+        return None
+
+    total_weight = sum(float(s.drop_rate) for s in eligible)
+    if total_weight <= 0.0:
+        return None
+
+    roll = gen.random() * total_weight
+    acc = 0.0
+    for spec in eligible:
+        acc += float(spec.drop_rate)
+        if roll < acc:
+            return spec.code
+    return eligible[-1].code
+
+
+def select_guaranteed_sticker_assignments(
+    card_count: int,
+    specs: Iterable[StickerSpec],
+    *,
+    guaranteed_count: int = 1,
+    now: datetime | None = None,
+    rng: random.Random | None = None,
+    max_per_card: int = STICKER_MAX_PER_CARD,
+) -> dict[int, list[str]]:
+    """Assign `guaranteed_count` weighted bonus stickers to uniformly drawn cards in a pack (M§5.1 07/12).
+
+    - When `guaranteed_count == 0` or `card_count <= 0`, returns `{}` (exact legacy behavior).
+    - When `guaranteed_count == 1`, picks 1 card uniformly at random among `0..card_count-1` and
+      draws 1 weighted bonus sticker from the normal drop-rate table.
+    - Never assigns duplicate sticker codes on the same case and respects `max_per_card`.
+    """
+    if card_count <= 0 or guaranteed_count <= 0 or max_per_card <= 0:
+        return {}
+
+    gen = rng or random.SystemRandom()
+    ref = _ensure_utc(now) or datetime.now(timezone.utc)
+    spec_list = list(specs)
+
+    assignments: dict[int, list[str]] = {}
+    if guaranteed_count == 1:
+        target_idx = gen.randrange(card_count)
+        code = roll_weighted_bonus_sticker(spec_list, now=ref, rng=gen)
+        if code is not None:
+            assignments[target_idx] = [code]
+        return assignments
+
+    # General case (guaranteed_count > 1): prefer distinct cards first, then any card with room
+    card_order = list(range(card_count))
+    gen.shuffle(card_order)
+    for step in range(guaranteed_count):
+        if step < card_count:
+            target_idx = card_order[step]
+        else:
+            candidates = [i for i in range(card_count) if len(assignments.get(i, [])) < max_per_card]
+            if not candidates:
+                break
+            target_idx = gen.choice(candidates)
+        existing_on_card = assignments.get(target_idx, [])
+        if len(existing_on_card) >= max_per_card:
+            continue
+        code = roll_weighted_bonus_sticker(
+            spec_list,
+            excluded_codes=existing_on_card,
+            now=ref,
+            rng=gen,
+        )
+        if code is None:
+            continue
+        assignments.setdefault(target_idx, []).append(code)
+    return assignments
+
+
 def roll_stickers_for_card(
     specs: Iterable[StickerSpec],
     *,
@@ -413,6 +510,7 @@ def roll_stickers_for_card(
     has_serial: bool = False,
     has_early_pull: bool = False,
     active_conditions: set[str] | None = None,
+    guaranteed_codes: Iterable[str] | None = None,
     allow_random: bool = True,
     now: datetime | None = None,
     rng: random.Random | None = None,
@@ -422,11 +520,12 @@ def roll_stickers_for_card(
 ) -> list[dict]:
     """
     Rolls case stickers for a single pulled cassette:
-      1. Evaluates active conditional stickers (e.g. `first_tape`, `day_one_founder`, `god_pack`).
-      2. If `allow_random` is True, independently rolls each eligible `permanent` and live `seasonal`
+      1. Evaluates active conditional stickers (e.g. `god_pack`), which keep priority on the cap.
+      2. Places any guaranteed bonus sticker(s) assigned to this card (M§5.1 07/12).
+      3. If `allow_random` is True, independently rolls each eligible `permanent` and live `seasonal`
          sticker against its own `drop_rate`.
-      3. Caps total stickers at `max_stickers` (preserving conditional stickers first).
-      4. Assigns persistent non-overlapping safe-zone placements.
+      4. Deduplicates (no duplicate code on a case) and caps total stickers at `max_stickers` (3).
+      5. Assigns persistent non-overlapping safe-zone placements (identical for guaranteed & random).
     """
     gen = rng or random.SystemRandom()
     ref = _ensure_utc(now) or datetime.now(timezone.utc)
@@ -436,6 +535,7 @@ def roll_stickers_for_card(
         conditions.add("god_pack")
 
     conditional_hits: list[str] = []
+    guaranteed_hits: list[str] = [str(c) for c in (guaranteed_codes or ()) if c]
     random_hits: list[str] = []
 
     for spec in specs:
@@ -451,10 +551,15 @@ def roll_stickers_for_card(
             if gen.random() < spec.drop_rate:
                 random_hits.append(spec.code)
 
-    # Deduplicate while keeping priority order (conditional first, then random)
+    # Deduplicate while keeping priority order (conditional -> guaranteed -> independent random)
     selected: list[str] = []
     seen: set[str] = set()
     for code in conditional_hits:
+        if code not in seen and len(selected) < max_stickers:
+            seen.add(code)
+            selected.append(code)
+
+    for code in guaranteed_hits:
         if code not in seen and len(selected) < max_stickers:
             seen.add(code)
             selected.append(code)

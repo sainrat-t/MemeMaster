@@ -862,6 +862,8 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "god_pack_chance": 0.0015,
         "novelty_slot_enabled": True,
         "novelty_slot_count": 1,
+        # Manifeste §5.1 & §6.1 (07/12): 1 guaranteed bonus sticker per pack (0 = legacy independent-only behavior)
+        "guaranteed_stickers_per_pack": 1,
         "headliner_weights": {
             "upcoming": 3.0,
             "s1": 3.0,

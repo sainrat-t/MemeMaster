@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import random
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 from app.core.constants import (
@@ -19,7 +20,9 @@ from app.services.sticker_service import (
     build_sticker_placements,
     default_sticker_specs,
     roll_stickers_for_card,
+    roll_weighted_bonus_sticker,
     select_god_pack_sticker_indices,
+    select_guaranteed_sticker_assignments,
 )
 
 EXPECTED_GAME_STICKER_RATES: dict[str, float] = {
@@ -288,3 +291,83 @@ def test_safe_zones_reserve_serial_and_early_pull_slots() -> None:
 def test_stickers_do_not_inflate_recycle_value() -> None:
     assert compute_recycle_shards("rare", "none", False) == 25
     assert compute_recycle_shards("epic", "holo_foil", False) == 75
+
+
+def test_weighted_guaranteed_sticker_draw_and_priority_cap() -> None:
+    """M§5.1 (07/12): weighted guaranteed draw respects drop_rate weights, no rarity cap, dedup & cap=3."""
+    specs = default_sticker_specs()
+    now = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
+    rng = random.Random(20261207)
+
+    # 1. Weighted draw reproduces exact normalized drop_rate weights (Epic/Legendary/Mythic included)
+    counts: Counter[str] = Counter()
+    trials = 50_000
+    for _ in range(trials):
+        code = roll_weighted_bonus_sticker(specs, now=now, rng=rng)
+        assert code is not None
+        assert code != "god_pull"  # conditional stickers never picked as guaranteed bonus
+        counts[code] += 1
+
+    # ticket_stub = 1.30% / 10% = 13.0%; carte_blanche = 0.01% / 10% = 0.10%
+    assert abs(counts["ticket_stub"] / trials - 0.13) < 0.008
+    assert counts["carte_blanche"] > 15  # Mythic can drop (~50 expected)
+    assert counts["copie_zero"] > 180  # Legendary can drop (~300 expected)
+
+    # 2. Exclusion prevents duplicates
+    all_but_one = {s.code for s in specs if s.pool_type == StickerPoolType.PERMANENT.value} - {"llama"}
+    assert roll_weighted_bonus_sticker(specs, excluded_codes=all_but_one, now=now, rng=rng) == "llama"
+
+    # 3. Seasonal sticker active window is honored in weighted draw
+    seasonal_active = StickerSpec(
+        code="cannes_palme",
+        name="Palme",
+        pool_type=StickerPoolType.SEASONAL.value,
+        drop_rate=10.0,
+        starts_at=now - timedelta(days=1),
+        ends_at=now + timedelta(days=1),
+        is_active=True,
+    )
+    seasonal_expired = StickerSpec(
+        code="expired_fest",
+        name="Expired",
+        pool_type=StickerPoolType.SEASONAL.value,
+        drop_rate=10.0,
+        starts_at=now - timedelta(days=10),
+        ends_at=now - timedelta(days=2),
+        is_active=True,
+    )
+    assert roll_weighted_bonus_sticker([seasonal_expired], now=now, rng=rng) is None
+    assert roll_weighted_bonus_sticker([seasonal_active, seasonal_expired], now=now, rng=rng) == "cannes_palme"
+
+    # 4. Priority order on cap=3: conditional (god_pull) > guaranteed > independent random, ZERO duplicates
+    always_drop = [
+        StickerSpec(code="god_pull", name="God Pull", pool_type=StickerPoolType.CONDITIONAL.value, drop_rate=0.15, condition_code="god_pack", is_active=True),
+        StickerSpec(code="ticket_stub", name="Talon", pool_type=StickerPoolType.PERMANENT.value, drop_rate=1.0, is_active=True),
+        StickerSpec(code="visa_cnc", name="Visa", pool_type=StickerPoolType.PERMANENT.value, drop_rate=1.0, is_active=True),
+        StickerSpec(code="llama", name="Lama", pool_type=StickerPoolType.PERMANENT.value, drop_rate=1.0, is_active=True),
+    ]
+    rolled = roll_stickers_for_card(
+        always_drop,
+        is_god_pack=True,
+        guaranteed_codes=["llama"],
+        allow_random=True,
+        now=now,
+        rng=random.Random(99),
+    )
+    ids = [r["id"] for r in rolled]
+    assert len(ids) == 3
+    assert len(set(ids)) == 3
+    assert ids[0] == "god_pull"  # conditional keeps priority
+    assert ids[1] == "llama"  # guaranteed placed before independent rolls
+
+    # 5. guaranteed_count=0 returns empty assignments; guaranteed_count=1 distributes uniformly across 5 cards
+    assert select_guaranteed_sticker_assignments(5, specs, guaranteed_count=0, now=now, rng=rng) == {}
+    slot_hits: Counter[int] = Counter()
+    for _ in range(5_000):
+        asgn = select_guaranteed_sticker_assignments(5, specs, guaranteed_count=1, now=now, rng=rng)
+        assert len(asgn) == 1
+        idx, codes = next(iter(asgn.items()))
+        assert len(codes) == 1
+        slot_hits[idx] += 1
+    for i in range(5):
+        assert 850 <= slot_hits[i] <= 1150
