@@ -24,7 +24,9 @@ from app.services.case_service import (
     validate_tier_number,
 )
 from app.services.film_pool_service import (
+    bulk_delete_films_from_pool,
     current_cinema_week_key,
+    delete_film_from_pool,
     get_pool_summary,
     import_csv_or_tsv,
     import_film_from_tmdb,
@@ -76,6 +78,18 @@ class UpdateFilmPoolRequest(BaseModel):
     last_showing_date: date | None = None
     notes: str | None = Field(default=None, max_length=500)
     session_duration_seconds: int | None = Field(default=None, ge=0)
+
+
+class BulkDeleteFilmsRequest(BaseModel):
+    film_ids: list[uuid.UUID] | None = None
+    under_60_min: bool = False
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class BulkStatusFilmsRequest(BaseModel):
+    film_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
+    status: str
+    notes: str | None = Field(default=None, max_length=500)
 
 
 class WeeklyStatRowIn(BaseModel):
@@ -305,6 +319,55 @@ async def admin_pool_update_film(
     )
     await db.commit()
     return await serialize_film_for_admin(db, film)
+
+
+@router.delete("/pool/films/{film_id}")
+async def admin_pool_delete_film(
+    film_id: uuid.UUID,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    res = await delete_film_from_pool(db, film_id=film_id, actor=_actor_label(admin))
+    await db.commit()
+    return res
+
+
+@router.post("/pool/films/bulk-delete")
+async def admin_pool_bulk_delete_films(
+    payload: BulkDeleteFilmsRequest,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    res = await bulk_delete_films_from_pool(
+        db,
+        film_ids=payload.film_ids,
+        under_60_min=payload.under_60_min,
+        actor=_actor_label(admin),
+        notes=payload.notes,
+    )
+    await db.commit()
+    return res
+
+
+@router.post("/pool/films/bulk-status")
+async def admin_pool_bulk_status_films(
+    payload: BulkStatusFilmsRequest,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    actor = _actor_label(admin)
+    updated = 0
+    for fid in payload.film_ids:
+        await update_film_pool_fields(
+            db,
+            film_id=fid,
+            updates={"status": payload.status},
+            actor=actor,
+            notes=payload.notes,
+        )
+        updated += 1
+    await db.commit()
+    return {"updated_count": updated, "status": payload.status}
 
 
 @router.post("/pool/weekly-stats")

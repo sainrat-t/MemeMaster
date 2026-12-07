@@ -216,6 +216,33 @@ async def test_admin_pool_workflow_frozen_traits_csv_audit_and_post_pub(
     assert audit.status_code == 200
     assert len(audit.json()) >= 1
 
+    # 7. Delete unowned film & bulk-delete < 60 min non-films
+    async with session_factory() as db:
+        short_payload = _sample_tmdb_payload(900102, "Court Métrage Test")
+        short_payload["runtime"] = 22
+        await import_film_from_tmdb(
+            db,
+            tmdb_id=900102,
+            actor="thibaut",
+            rarity="common",
+            tmdb_payload=short_payload,
+            fetch_mdblist=False,
+        )
+        await db.commit()
+
+    bulk_del = await client.post(
+        "/api/admin/pool/films/bulk-delete",
+        headers=admin_headers,
+        json={"under_60_min": True},
+    )
+    assert bulk_del.status_code == 200
+    assert bulk_del.json()["deleted_count"] == 1
+    assert bulk_del.json()["deleted_titles"] == ["Court Métrage Test"]
+
+    del_ok = await client.delete(f"/api/admin/pool/films/{film_id}", headers=admin_headers)
+    assert del_ok.status_code == 200
+    assert del_ok.json()["deleted"] is True
+
 
 @pytest.mark.asyncio
 async def test_case_tiers_rejects_above_4_and_event_finish_draws_from_tier_budget(

@@ -25,6 +25,7 @@ from app.core.constants import (
 from app.core.game_config import get_all_game_configs
 from app.models.catalog import ShortCatalog
 from app.models.film import AdminAuditLog, Film, FilmCareerStat, FilmWeeklyStat
+from app.models.game import UserCard
 from app.services.tmdb_service import (
     TmdbFilmTraits,
     extract_tmdb_traits,
@@ -1121,3 +1122,127 @@ async def serialize_film_for_admin(
 
 def film_rarity_sort_key(film: Film) -> int:
     return RARITY_RANK.get(film.current_rarity, 0)
+
+
+async def _count_owned_cards_for_film(session: AsyncSession, film: Film) -> int:
+    cnt = (
+        await session.execute(
+            select(func.count(UserCard.id)).where(
+                (UserCard.film_id == film.id) | (UserCard.video_id == film.video_id)
+            )
+        )
+    ).scalar()
+    return int(cnt or 0)
+
+
+async def delete_film_from_pool(
+    session: AsyncSession,
+    *,
+    film_id: uuid.UUID,
+    actor: str,
+    notes: str | None = None,
+) -> dict[str, Any]:
+    """Hard-delete a film from the pool ONLY if zero players own a copy (otherwise raise 409)."""
+    film = await session.get(Film, film_id)
+    if film is None:
+        raise HTTPException(status_code=404, detail="Film introuvable dans le pool.")
+
+    owned_count = await _count_owned_cards_for_film(session, film)
+    if owned_count > 0:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Impossible de supprimer « {film.title} » : {owned_count} exemplaire(s) "
+                "déjà possédé(s) par des joueurs. Passe-le en statut ARCHIVED à la place."
+            ),
+        )
+
+    snapshot = {
+        "tmdb_id": film.tmdb_id,
+        "video_id": film.video_id,
+        "title": film.title,
+        "status": film.status,
+        "runtime_minutes": film.runtime_minutes,
+    }
+    video_id = film.video_id
+    fid_str = str(film.id)
+
+    await session.delete(film)
+    short = await session.get(ShortCatalog, video_id)
+    if short is not None:
+        await session.delete(short)
+
+    _add_audit(
+        session,
+        actor=actor,
+        action="delete_film",
+        entity_type="film",
+        entity_id=fid_str,
+        old_value=snapshot,
+        notes=notes,
+    )
+    return {"deleted": True, "film_id": fid_str, **snapshot}
+
+
+async def bulk_delete_films_from_pool(
+    session: AsyncSession,
+    *,
+    film_ids: list[uuid.UUID] | None,
+    under_60_min: bool,
+    actor: str,
+    notes: str | None = None,
+) -> dict[str, Any]:
+    """Delete selected films or all films < 60 min (skipping any film owned by players)."""
+    if under_60_min:
+        targets = (
+            await session.execute(
+                select(Film).where(
+                    Film.runtime_minutes.is_not(None),
+                    Film.runtime_minutes < 60,
+                )
+            )
+        ).scalars().all()
+    elif film_ids:
+        targets = (
+            await session.execute(select(Film).where(Film.id.in_(film_ids)))
+        ).scalars().all()
+    else:
+        return {"deleted_count": 0, "skipped_owned_count": 0, "deleted_titles": [], "skipped_titles": []}
+
+    deleted_titles: list[str] = []
+    skipped_titles: list[str] = []
+
+    for film in targets:
+        owned_count = await _count_owned_cards_for_film(session, film)
+        if owned_count > 0:
+            skipped_titles.append(film.title)
+            continue
+        snapshot = {
+            "tmdb_id": film.tmdb_id,
+            "video_id": film.video_id,
+            "title": film.title,
+            "runtime_minutes": film.runtime_minutes,
+        }
+        fid_str = str(film.id)
+        vid = film.video_id
+        deleted_titles.append(film.title)
+        await session.delete(film)
+        short = await session.get(ShortCatalog, vid)
+        if short is not None:
+            await session.delete(short)
+        _add_audit(
+            session,
+            actor=actor,
+            action="bulk_delete_under_60" if under_60_min else "bulk_delete_film",
+            entity_type="film",
+            entity_id=fid_str,
+            old_value=snapshot,
+            notes=notes,
+        )
+
+    return {
+        "deleted_count": len(deleted_titles),
+        "skipped_owned_count": len(skipped_titles),
+        "deleted_titles": deleted_titles,
+        "skipped_titles": skipped_titles,
+    }

@@ -40,6 +40,8 @@ export function AdminPoolPage() {
   const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [onlyUnder60, setOnlyUnder60] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [weekKey, setWeekKey] = useState('');
 
   // Session chronometer for Thibaut's manual input tracking (EPIC-01 E1-M4 / EPIC-09)
@@ -247,6 +249,96 @@ export function AdminPoolPage() {
     }
   };
 
+  const handleDeleteFilm = async (film: AdminFilm) => {
+    if (!window.confirm(`Supprimer définitivement « ${film.title} » du pool ?`)) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await adminPoolApi.deleteFilm(film.id);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(film.id);
+        return next;
+      });
+      setFeedback({ kind: 'ok', text: `« ${film.title} » supprimé du pool (non embarqué au Tape Report).` });
+      await loadAll();
+    } catch (err) {
+      setFeedback({ kind: 'error', text: err instanceof Error ? err.message : 'Erreur suppression.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleBulkDelete = async (opts: { under60?: boolean }) => {
+    const label = opts.under60
+      ? 'Supprimer tous les films de moins de 60 min non possédés par les joueurs ?'
+      : `Supprimer définitivement les ${selectedIds.size} films sélectionnés (les films déjà possédés seront ignorés) ?`;
+    if (!window.confirm(label)) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await adminPoolApi.bulkDeleteFilms(
+        opts.under60 ? { under_60_min: true } : { film_ids: Array.from(selectedIds) },
+      );
+      setSelectedIds(new Set());
+      setFeedback({
+        kind: 'ok',
+        text: `${res.deleted_count} film(s) supprimé(s)${
+          res.skipped_owned_count > 0
+            ? ` (${res.skipped_owned_count} ignoré(s) car déjà possédés — passe-les en ARCHIVED)`
+            : ''
+        }.`,
+      });
+      await loadAll();
+    } catch (err) {
+      setFeedback({ kind: 'error', text: err instanceof Error ? err.message : 'Erreur suppression en lot.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleBulkArchive = async () => {
+    if (selectedIds.size === 0) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await adminPoolApi.bulkUpdateStatus({
+        film_ids: Array.from(selectedIds),
+        status: 'ARCHIVED',
+      });
+      setSelectedIds(new Set());
+      setFeedback({ kind: 'ok', text: `${res.updated_count} film(s) passés en ARCHIVED.` });
+      await loadAll();
+    } catch (err) {
+      setFeedback({ kind: 'error', text: err instanceof Error ? err.message : 'Erreur archivage en lot.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleExportTsv = () => {
+    const header = ['tmdb_id', 'title', 'release_date', 'runtime_minutes', 'rarity', 'release_copies', 'critic_score', 'status'].join('\t');
+    const lines = filteredFilms.map((f) =>
+      [
+        f.tmdb_id,
+        f.title.replace(/\t/g, ' '),
+        f.release_date || '',
+        f.runtime_minutes ?? '',
+        f.current_rarity,
+        f.release_copies ?? '',
+        f.critic_score ?? '',
+        f.status,
+      ].join('\t'),
+    );
+    const blob = new Blob([[header, ...lines].join('\n')], { type: 'text/tab-separated-values;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `filmarena-pool-${weekKey || 'export'}.tsv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handleSaveWeekly = async () => {
     const activeFilms = films.filter((f) => f.status !== 'ARCHIVED');
     const rows = activeFilms
@@ -343,13 +435,45 @@ export function AdminPoolPage() {
   const filteredFilms = useMemo(() => {
     return films.filter((f) => {
       if (statusFilter && f.status !== statusFilter) return false;
+      if (onlyUnder60 && !(f.runtime_minutes != null && f.runtime_minutes < 60)) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
         if (!f.title.toLowerCase().includes(q) && !String(f.tmdb_id).includes(q)) return false;
       }
       return true;
     });
-  }, [films, searchQuery, statusFilter]);
+  }, [films, onlyUnder60, searchQuery, statusFilter]);
+
+  const under60Count = useMemo(
+    () => films.filter((f) => f.runtime_minutes != null && f.runtime_minutes < 60).length,
+    [films],
+  );
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAllVisible = () => {
+    const allSelected = filteredFilms.length > 0 && filteredFilms.every((f) => selectedIds.has(f.id));
+    if (allSelected) {
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        for (const f of filteredFilms) next.delete(f.id);
+        return next;
+      });
+    } else {
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        for (const f of filteredFilms) next.add(f.id);
+        return next;
+      });
+    }
+  };
 
   const activeWeeklyFilms = useMemo(
     () => films.filter((f) => f.status !== 'ARCHIVED'),
@@ -626,52 +750,125 @@ export function AdminPoolPage() {
 
       {activeTab === 'pool' && (
         <section className={styles.panel}>
-          <div className={styles.row} style={{ marginBottom: 12 }}>
-            <label className={styles.field}>
-              Recherche titre ou ID TMDB
-              <input
-                type="search"
-                className={styles.input}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filtrer…"
-              />
-            </label>
-            <label className={styles.field}>
-              Statut
-              <select
-                className={styles.select}
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+          <div className={styles.row} style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+            <div className={styles.row}>
+              <label className={styles.field}>
+                Recherche titre ou ID TMDB
+                <input
+                  type="search"
+                  className={styles.input}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filtrer…"
+                />
+              </label>
+              <label className={styles.field}>
+                Statut
+                <select
+                  className={styles.select}
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
+                  <option value="">Tous</option>
+                  {STATUS_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className={`${styles.btn} ${onlyUnder60 ? styles.btnPrimary : ''}`}
+                onClick={() => setOnlyUnder60((v) => !v)}
               >
-                <option value="">Tous</option>
-                {STATUS_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                &lt; 60 min ({under60Count})
+              </button>
+            </div>
+
+            <div className={styles.row}>
+              {under60Count > 0 && (
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnDanger}`}
+                  disabled={busy}
+                  onClick={() => void handleBulkDelete({ under60: true })}
+                >
+                  Supprimer les &lt; 60 min ({under60Count})
+                </button>
+              )}
+              {selectedIds.size > 0 && (
+                <>
+                  <button
+                    type="button"
+                    className={styles.btn}
+                    disabled={busy}
+                    onClick={() => void handleBulkArchive()}
+                  >
+                    Archiver ({selectedIds.size})
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.btn} ${styles.btnDanger}`}
+                    disabled={busy}
+                    onClick={() => void handleBulkDelete({})}
+                  >
+                    Supprimer ({selectedIds.size})
+                  </button>
+                </>
+              )}
+              <button type="button" className={styles.btn} onClick={handleExportTsv}>
+                Exporter TSV
+              </button>
+            </div>
           </div>
 
           <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
                 <tr>
+                  <th scope="col" style={{ width: 28 }}>
+                    <input
+                      type="checkbox"
+                      aria-label="Tout sélectionner"
+                      checked={filteredFilms.length > 0 && filteredFilms.every((f) => selectedIds.has(f.id))}
+                      onChange={toggleSelectAllVisible}
+                    />
+                  </th>
                   <th scope="col">Film (traits figés TMDB)</th>
                   <th scope="col">Rareté</th>
                   <th scope="col">Statut & date sortie</th>
                   <th scope="col">Salles S1</th>
                   <th scope="col">Score Critique</th>
                   <th scope="col">Sem.</th>
+                  <th scope="col">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredFilms.map((film) => (
                   <tr key={film.id}>
                     <td>
+                      <input
+                        type="checkbox"
+                        aria-label={`Sélectionner ${film.title}`}
+                        checked={selectedIds.has(film.id)}
+                        onChange={() => toggleSelect(film.id)}
+                      />
+                    </td>
+                    <td>
                       <strong>{film.title}</strong>{' '}
-                      <span style={{ color: 'var(--dim)', fontSize: 11 }}>#{film.tmdb_id}</span>
+                      <span style={{ color: 'var(--dim)', fontSize: 11 }}>#{film.tmdb_id}</span>{' '}
+                      {film.runtime_minutes != null && (
+                        <span
+                          style={{
+                            fontSize: 11,
+                            color: film.runtime_minutes < 60 ? 'var(--amber)' : 'var(--dim)',
+                            fontWeight: film.runtime_minutes < 60 ? 700 : 400,
+                          }}
+                        >
+                          · {film.runtime_minutes} min{film.runtime_minutes < 60 ? ' ⚠' : ''}
+                        </span>
+                      )}
                       <div style={{ fontSize: 11, color: 'var(--dim)', marginTop: 2 }}>
                         {film.origin_country || '—'} · {film.genres.join('/') || '—'} ·{' '}
                         {film.directors.join(', ') || '—'} · {film.cast.slice(0, 3).join(', ') || '—'}
@@ -767,6 +964,17 @@ export function AdminPoolPage() {
                           }
                         }}
                       />
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className={`${styles.btn} ${styles.btnDanger}`}
+                        style={{ padding: '4px 8px', fontSize: 12 }}
+                        disabled={busy}
+                        onClick={() => void handleDeleteFilm(film)}
+                      >
+                        Suppr.
+                      </button>
                     </td>
                   </tr>
                 ))}

@@ -216,6 +216,26 @@ export const adminPoolApi = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+  deleteFilm: (filmId: string) =>
+    adminFetch<{ deleted: boolean; film_id: string; title: string }>(
+      `/api/admin/pool/films/${encodeURIComponent(filmId)}`,
+      { method: 'DELETE' },
+    ),
+  bulkDeleteFilms: (payload: { film_ids?: string[]; under_60_min?: boolean; notes?: string }) =>
+    adminFetch<{
+      deleted_count: number;
+      skipped_owned_count: number;
+      deleted_titles: string[];
+      skipped_titles: string[];
+    }>('/api/admin/pool/films/bulk-delete', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  bulkUpdateStatus: (payload: { film_ids: string[]; status: string; notes?: string }) =>
+    adminFetch<{ updated_count: number; status: string }>('/api/admin/pool/films/bulk-status', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   saveWeeklyStats: (payload: {
     week_key?: string;
     week_start_date?: string;
