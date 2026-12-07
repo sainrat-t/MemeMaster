@@ -289,9 +289,11 @@ export function SettingsPage() {
           {referrals && (
             <button type="button" className={s.invite} onClick={() => void invite()}>
               <span className={s.rowText}>
-                <span className={s.inviteTitle}>Invite friends</span>
+                <span className={s.inviteTitle}>Parrainer des amis ({referrals.rewarded_referrals}/{referrals.monthly_limit} ce mois)</span>
                 <span className={s.inviteHint}>
-                  {bonusCapped ? 'Plafond mensuel de parrainage atteint.' : 'Quand un ami fait son premier échange, tu gagnes un bonus aussi.'}
+                  {bonusCapped
+                    ? 'Plafond mensuel de parrainage atteint.'
+                    : 'Crédité dès que ton ami termine le tutoriel et lie son compte (+ bonus au 1er échange).'}
                 </span>
               </span>
               <span className={s.code}>{referrals.referral_code}</span>
@@ -307,7 +309,7 @@ export function SettingsPage() {
                 setCodeOpen(true);
               }}
             >
-              Enter a friend&apos;s code
+              Saisir le code d&apos;un ami
             </TextButton>
           )}
         </section>
@@ -347,7 +349,7 @@ export function SettingsPage() {
       <Sheet open={codeOpen} onClose={() => setCodeOpen(false)} labelledBy={codeTitleId}>
         <form className={s.sheetForm} onSubmit={applyCode}>
           <h2 id={codeTitleId} className={s.sheetTitle}>
-            FRIEND&apos;S CODE
+            CODE DE PARRAINAGE
           </h2>
           <input
             className={s.codeInput}
@@ -370,7 +372,7 @@ export function SettingsPage() {
             </p>
           )}
           <Key type="submit" variant="alu" size="lg" block disabled={!code.trim() || codeBusy}>
-            APPLY
+            VALIDER
           </Key>
         </form>
       </Sheet>

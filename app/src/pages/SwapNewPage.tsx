@@ -12,7 +12,7 @@ import { useApp } from '../context/AppContext';
 import { FR } from '../i18n/fr';
 import { sound } from '../poc/sound.js';
 import { Bouton, Carte, Etiquette, LieuScreen, LigneCarte, Replique, Segment } from '../ui';
-import { cfgNum } from './swapShared';
+import { cfgNum } from './swapUtils';
 import s from './V0Screens.module.css';
 
 export function SwapNewPage() {

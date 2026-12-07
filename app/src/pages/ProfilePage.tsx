@@ -1,25 +1,88 @@
 // Lieu village (B3) : La loge du villageois
-import React from 'react';
-import { ChevronRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronRight, Share2, UserPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
+import { useParrainage } from '../hooks/useParrainage';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
 import { useVideotheque } from '../hooks/useVideotheque';
 import { CATEGORIES, FR } from '../i18n/fr';
 import { sound } from '../poc/sound.js';
-import { Avatar, Bouton, Carte, Etiquette, LieuScreen, LigneCarte, Replique } from '../ui';
+import {
+  Avatar,
+  Bouton,
+  Carte,
+  Etiquette,
+  Feuille,
+  LieuScreen,
+  LigneCarte,
+  Replique,
+} from '../ui';
 import s from './V0Screens.module.css';
 
 export function ProfilePage() {
-  const { user } = useApp();
+  const { user, refreshAll, showToast } = useApp();
   const { solde } = useBobines();
   const vid = useVideotheque();
   const prog = useProgrammation();
   const semaine = useSemaine();
+  const parrainage = useParrainage(Boolean(user && !user.is_guest));
+
+  const [codeOuvert, setCodeOuvert] = useState(false);
+  const [codeSaisi, setCodeSaisi] = useState('');
+  const [codeErreur, setCodeErreur] = useState<string | null>(null);
+  const [envoiCode, setEnvoiCode] = useState(false);
 
   const handle = user?.username ? `@${user.username}` : 'Invité';
+  const plafondAtteint =
+    parrainage.etat !== null &&
+    parrainage.etat.monthly_rewarded_count >= parrainage.etat.monthly_limit;
+
+  const partagerLien = async () => {
+    if (!parrainage.etat) return;
+    sound.click(1.0);
+    const url = `${window.location.origin}/?ref=${parrainage.etat.referral_code}`;
+    if (navigator.share) {
+      await navigator
+        .share({
+          title: 'Rejoins-moi sur filmarena',
+          text: `Rejoins filmarena avec mon code ${parrainage.etat.referral_code} !`,
+          url,
+        })
+        .catch(() => {});
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Lien de parrainage copié');
+    } catch {
+      showToast(url);
+    }
+  };
+
+  const validerCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!codeSaisi.trim() || envoiCode) return;
+    setEnvoiCode(true);
+    setCodeErreur(null);
+    try {
+      await parrainage.appliquerCode(codeSaisi);
+      await refreshAll();
+      setCodeOuvert(false);
+      setCodeSaisi('');
+      showToast('Code de parrainage appliqué');
+    } catch (err) {
+      setCodeErreur(err instanceof Error ? err.message : 'Code invalide');
+    } finally {
+      setEnvoiCode(false);
+    }
+  };
+
+  const peutSaisirCode =
+    Boolean(user) &&
+    (user?.is_guest || (parrainage.etat !== null && !parrainage.etat.referred_by_user_id));
 
   return (
     <LieuScreen
@@ -69,6 +132,50 @@ export function ProfilePage() {
             </Carte>
           )}
 
+          <Carte categorie="PARRAINAGE">
+            {parrainage.etat ? (
+              <>
+                <LigneCarte
+                  libelle={`Code : ${parrainage.etat.referral_code}`}
+                  sousTexte={
+                    plafondAtteint
+                      ? 'Plafond mensuel atteint : tes prochains filleuls compteront le mois prochain.'
+                      : `Récompense (+${parrainage.etat.referrer_boosters} packs / +${parrainage.etat.referee_boosters} pack ami) créditée dès que ton ami termine le tutoriel et lie son compte. +${parrainage.etat.first_trade_bonus_shards} Bobines à son 1er échange.`
+                  }
+                  valeur={
+                    <Etiquette ton={plafondAtteint ? 'or' : 'accent'}>
+                      {parrainage.etat.monthly_rewarded_count}/{parrainage.etat.monthly_limit} ce mois
+                    </Etiquette>
+                  }
+                />
+                <Bouton variante="principal" plein onClick={() => void partagerLien()}>
+                  <Share2 size={15} aria-hidden="true" />
+                  Partager mon lien d’invitation
+                </Bouton>
+              </>
+            ) : (
+              <LigneCarte
+                libelle="Invite tes amis sur filmarena"
+                sousTexte="Lie ton compte pour obtenir ton lien personnel. La récompense est créditée une fois le tutoriel terminé et le compte lié."
+              />
+            )}
+
+            {peutSaisirCode && (
+              <Bouton
+                variante="secondaire"
+                plein
+                onClick={() => {
+                  sound.click(1.0);
+                  setCodeErreur(null);
+                  setCodeOuvert(true);
+                }}
+              >
+                <UserPlus size={15} aria-hidden="true" />
+                Saisir un code d’invitation
+              </Bouton>
+            )}
+          </Carte>
+
           <Carte categorie="RACCOURCIS">
             {user?.username && (
               <Link to={`/@${user.username}`} className={s.ligneAction} onClick={() => sound.click(1.0)}>
@@ -98,6 +205,33 @@ export function ProfilePage() {
             qui="staff"
             texte="Ta loge et ton villageois personnalisable arriveront après la v0 avec l’habillage village."
           />
+
+          <Feuille
+            ouverte={codeOuvert}
+            titre="CODE D'INVITATION"
+            onFermer={() => setCodeOuvert(false)}
+          >
+            <form onSubmit={(e) => void validerCode(e)} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <input
+                type="text"
+                className={s.rechercheChamp}
+                value={codeSaisi}
+                onChange={(e) => {
+                  setCodeSaisi(e.target.value.replace(/\s/g, '').toUpperCase());
+                  setCodeErreur(null);
+                }}
+                placeholder="Ex. FILM2026"
+                aria-label="Code de parrainage"
+                maxLength={16}
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+              {codeErreur && <Etiquette ton="danger">{codeErreur}</Etiquette>}
+              <Bouton type="submit" variante="principal" plein disabled={!codeSaisi.trim() || envoiCode}>
+                {envoiCode ? 'VALIDATION…' : 'VALIDER LE CODE'}
+              </Bouton>
+            </form>
+          </Feuille>
         </>
       }
     />

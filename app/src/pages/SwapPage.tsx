@@ -21,7 +21,7 @@ import {
   Segment,
   Toast,
 } from '../ui';
-import { cfgNum, formatHms, isLive, secondsLeft, useNow } from './swapShared';
+import { cfgNum, formatHms, isLive, secondsLeft, useNow } from './swapUtils';
 import s from './V0Screens.module.css';
 
 type OngletEchanges = 'recus' | 'envoyes' | 'souhaits';

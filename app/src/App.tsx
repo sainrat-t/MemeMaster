@@ -143,7 +143,7 @@ function AppRouter() {
     pathname === '/club/hall-of-fame';
 
   if (!user && !isPublicRoute) {
-    return <Navigate to="/welcome" replace />;
+    return <Navigate to={`/welcome${search || ''}`} replace />;
   }
 
   if (user && !user.tutorial_completed && pathname === '/') {

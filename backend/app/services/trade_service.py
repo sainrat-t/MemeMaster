@@ -508,16 +508,16 @@ async def _grant_post_trade_rewards(
                 user_id=referrer.id,
                 delta=bonus,
                 balance_after=referrer.shards_balance,
-                motif=ShardLedgerMotif.ECHANGE.value,
+                motif=ShardLedgerMotif.PARRAINAGE.value,
                 ref_id=str(user.id),
             )
             session.add(
                 Notification(
                     user_id=referrer.id,
                     kind="system",
-                    title="Referral first-trade bonus!",
-                    body=f"Your friend @{user.username or 'collector'} completed their first trade! +{bonus} Shards.",
-                    link_path="/settings",
+                    title="Bonus parrainage — premier échange !",
+                    body=f"Ton filleul @{user.username or 'cinéphile'} a finalisé son premier échange : +{bonus} Bobines.",
+                    link_path="/me",
                 )
             )
 
