@@ -128,9 +128,49 @@ class Film(Base, TimestampMixin):
     weekly_stats: Mapped[list["FilmWeeklyStat"]] = relationship(
         back_populates="film", cascade="all, delete-orphan"
     )
+    daily_showtimes: Mapped[list["FilmDailyShowtime"]] = relationship(
+        back_populates="film", cascade="all, delete-orphan"
+    )
     career_stats: Mapped["FilmCareerStat | None"] = relationship(
         back_populates="film", uselist=False, cascade="all, delete-orphan"
     )
+
+
+class FilmDailyShowtime(Base, TimestampMixin):
+    """Idempotent daily showtimes snapshot from api-cinema.com (EPIC-01 E1-A4).
+
+    Aggregated into `film_weekly_stats` across the Wednesday -> Tuesday French cinema week:
+      - `seances` = SUM(daily.seances)
+      - `salles`  = COUNT(DISTINCT cinema_id across union(daily.cinema_ids_json))
+    """
+
+    __tablename__ = "film_daily_showtimes"
+    __table_args__ = (
+        UniqueConstraint("film_id", "show_date", name="uq_film_daily_showtimes_film_date"),
+        CheckConstraint("seances >= 0", name="fds_seances_non_negative"),
+        CheckConstraint("salles >= 0", name="fds_salles_non_negative"),
+        Index("ix_film_daily_showtimes_week_film", "week_key", "film_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    film_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("films.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    show_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    week_key: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    seances: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    salles: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    cinema_ids_json: Mapped[list] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    source: Mapped[str] = mapped_column(String(32), nullable=False, default="api_cinema")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+    film: Mapped["Film"] = relationship(back_populates="daily_showtimes")
 
 
 class FilmWeeklyStat(Base, TimestampMixin):

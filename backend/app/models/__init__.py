@@ -35,6 +35,7 @@ from app.models.film import (
     CaseTier,
     Film,
     FilmCareerStat,
+    FilmDailyShowtime,
     FilmWeeklyStat,
     ShardLedger,
 )
@@ -94,6 +95,7 @@ __all__ = [
     "CurationBatch",
     "Film",
     "FilmCareerStat",
+    "FilmDailyShowtime",
     "FilmWeeklyStat",
     "GameConfig",
     "HallOfFameEntry",
