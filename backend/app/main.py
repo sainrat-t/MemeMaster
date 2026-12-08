@@ -1,5 +1,10 @@
-from fastapi import FastAPI
+from pathlib import Path
+
+import httpx
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes.admin import router as admin_router
 from app.api.routes.admin_pool import router as admin_pool_router
@@ -21,7 +26,7 @@ from app.core.config import get_settings
 settings = get_settings()
 
 app = FastAPI(
-    title="MemeMasters API",
+    title="filmarena API",
     version="1.0.0",
     description=(
         "100% Self-Hosted Fantasy Box-Office Game Engine & REST API "
@@ -29,14 +34,21 @@ app = FastAPI(
     ),
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        settings.FRONTEND_URL,
+allowed_origins = [
+    o
+    for o in {
+        settings.FRONTEND_URL.rstrip("/"),
+        settings.APP_BASE_URL.rstrip("/"),
         "http://localhost:3000",
         "http://localhost:5173",
         "http://localhost:8080",
-    ],
+    }
+    if o
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -57,3 +69,51 @@ app.include_router(cine_club_router)
 app.include_router(tape_report_router)
 app.include_router(admin_router)
 app.include_router(admin_pool_router)
+
+
+# Same-origin proxy for TMDB posters drawn onto Three.js WebGL textures (avoids CORS taint on Render/no-Caddy hosts)
+@app.get("/tmdb-img/{image_path:path}", include_in_schema=False)
+async def proxy_tmdb_image(image_path: str) -> Response:
+    clean = image_path.lstrip("/")
+    if not clean.startswith("t/p/") or ".." in clean or "\\" in clean:
+        raise HTTPException(status_code=400, detail="Chemin image TMDB invalide.")
+    url = f"https://image.tmdb.org/{clean}"
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            upstream = await client.get(url)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Erreur proxy TMDB: {exc}") from exc
+    if upstream.status_code != 200:
+        raise HTTPException(status_code=upstream.status_code, detail="Affiche TMDB introuvable.")
+    return Response(
+        content=upstream.content,
+        media_type=upstream.headers.get("content-type", "image/jpeg"),
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+# Serve generated PNG showcase/tape-report exports when running without Caddy (e.g. Render)
+_exports_dir = Path(settings.EXPORTS_DIR)
+if _exports_dir.is_dir():
+    app.mount("/exports", StaticFiles(directory=str(_exports_dir)), name="exports")
+
+
+# Single-service SPA serving (Render / Docker all-in-one) — inactive unless FRONTEND_DIST_DIR contains index.html
+_frontend_dist = Path(settings.FRONTEND_DIST_DIR) if settings.FRONTEND_DIST_DIR else None
+if _frontend_dist is not None and (_frontend_dist / "index.html").is_file():
+    _assets_dir = _frontend_dist / "assets"
+    if _assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(_assets_dir)), name="spa-assets")
+
+    _dist_root = _frontend_dist.resolve()
+    _index_html = _dist_root / "index.html"
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_spa(full_path: str) -> FileResponse:
+        if full_path.startswith(("api/", "docs", "redoc", "openapi.json", "tmdb-img/", "exports/")):
+            raise HTTPException(status_code=404, detail="Not found")
+        if full_path:
+            candidate = (_dist_root / full_path).resolve()
+            if str(candidate).startswith(str(_dist_root)) and candidate.is_file():
+                return FileResponse(candidate)
+        return FileResponse(_index_html)

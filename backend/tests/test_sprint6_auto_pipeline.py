@@ -694,3 +694,28 @@ async def test_auto_lock_tuesday_1700_and_fog_lift_1701(
         db_session, now=datetime(2026, 12, 15, 17, 2, tzinfo=PARIS_TZ)
     )
     assert res_dup["action"] == "already_locked"
+
+
+def test_normalize_asyncpg_url_for_neon_and_render() -> None:
+    from app.db.session import normalize_asyncpg_url
+
+    neon_url = (
+        "postgresql://neondb_owner:secret@ep-cool-123.eu-central-1.aws.neon.tech/neondb"
+        "?sslmode=require&channel_binding=require"
+    )
+    clean, connect_args = normalize_asyncpg_url(neon_url)
+    assert clean == "postgresql+asyncpg://neondb_owner:secret@ep-cool-123.eu-central-1.aws.neon.tech/neondb"
+    assert "ssl" in connect_args
+
+    local_url = "postgresql+asyncpg://mememasters:pass@postgres:5432/mememasters"
+    clean_local, args_local = normalize_asyncpg_url(local_url)
+    assert clean_local == local_url
+    assert args_local == {}
+
+
+@pytest.mark.asyncio
+async def test_tmdb_image_proxy_blocks_invalid_paths(client: AsyncClient) -> None:
+    r_bad = await client.get("/tmdb-img/etc/passwd")
+    assert r_bad.status_code == 400
+    r_trav = await client.get("/tmdb-img/t/p/../secret.jpg")
+    assert r_trav.status_code == 400

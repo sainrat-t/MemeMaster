@@ -1,0 +1,43 @@
+# Render Blueprint — filmarena all-in-one Free Tier + Neon PostgreSQL (0 EUR/month)
+# Deploy directly from GitHub branch `pivot/box-office` (or main once merged).
+
+services:
+  - type: web
+    name: filmarena
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    region: frankfurt
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: APP_BASE_URL
+        value: https://filmarena.studiolamarck.fr
+      - key: FRONTEND_URL
+        value: https://filmarena.studiolamarck.fr
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: lax
+      - key: FRONTEND_DIST_DIR
+        value: /app/static_web
+      - key: EXPORTS_DIR
+        value: /app/exports
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: ADMIN_API_BOOTSTRAP_TOKEN
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: TMDB_API_KEY
+        sync: false
+      - key: MDBLIST_API_KEY
+        sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: API_CINEMA_KEY
+        sync: false

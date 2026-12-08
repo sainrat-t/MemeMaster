@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     APP_BASE_URL: str = "http://localhost:8080"
     FRONTEND_URL: str = "http://localhost:8080"
     EXPORTS_DIR: str = "/app/exports"
+    FRONTEND_DIST_DIR: str = ""
 
     # Database
     DATABASE_URL: str = (
