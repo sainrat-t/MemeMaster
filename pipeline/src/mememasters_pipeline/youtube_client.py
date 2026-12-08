@@ -12,6 +12,10 @@ import httpx
 ISO8601_DURATION_RE = re.compile(
     r"^PT(?:(?P<hours>\d+)H)?(?:(?P<minutes>\d+)M)?(?:(?P<seconds>\d+)S)?$"
 )
+FR_SPOT_EXCLUDE_RE = re.compile(
+    r"(\bspot\b|tv\s*spot|\[suisse\]|\[qu[eé]bec\]|\[canada\]|\bextrait\b|\bclip\b|making\s*of|featurette)",
+    re.I,
+)
 
 
 def parse_iso8601_duration(duration: str) -> int:
@@ -298,3 +302,62 @@ class MockYouTubeClient:
     ) -> dict[str, YouTubeVideoMetadata]:
         self.quota.record("videos.list", max(1, (len(video_ids) + 49) // 50))
         return {vid: self.videos_by_id[vid] for vid in video_ids if vid in self.videos_by_id}
+
+
+def aggregate_fr_trailer_views(
+    candidates: list[dict[str, Any]],
+    metadata_by_id: dict[str, YouTubeVideoMetadata],
+    *,
+    min_duration_sec: int = 25,
+    top_n: int = 4,
+) -> dict[str, Any]:
+    """Aggregate official French trailer/teaser views for M§3.2 hype scoring (D3).
+
+    - Keeps `privacy_status in {"public", "unlisted"}` and `duration_sec >= min_duration_sec`.
+    - Excludes TV spots / foreign-region uploads / extraits when other videos exist.
+    - Prefers `official=True` when official trailers exist.
+    - Sums top `top_n` (4) highest-viewed videos (VF/VOST/Teaser).
+    """
+    enriched: list[dict[str, Any]] = []
+    for cand in candidates:
+        key = str(cand.get("key") or "").strip()
+        meta = metadata_by_id.get(key)
+        if meta is None:
+            continue
+        if str(meta.privacy_status or "").lower() not in {"public", "unlisted"}:
+            continue
+        enriched.append(
+            {
+                "key": key,
+                "official": bool(cand.get("official")),
+                "name": str(cand.get("name") or ""),
+                "yt_title": meta.title,
+                "channel": meta.channel_title,
+                "duration_sec": int(meta.duration_sec),
+                "view_count": int(meta.view_count),
+            }
+        )
+
+    long_vids = [v for v in enriched if v["duration_sec"] >= min_duration_sec]
+    non_spot = [
+        v for v in long_vids if not FR_SPOT_EXCLUDE_RE.search(f"{v['name']} {v['yt_title']}")
+    ]
+    pool = non_spot or long_vids
+    official_pool = [v for v in pool if v["official"]]
+    final_pool = official_pool or pool
+    final_pool.sort(key=lambda v: (v["view_count"], v["duration_sec"]), reverse=True)
+    selected = final_pool[: max(1, int(top_n))]
+    return {
+        "yt_fr_views": sum(v["view_count"] for v in selected),
+        "videos_used": [
+            {
+                "key": v["key"],
+                "title": v["yt_title"] or v["name"],
+                "channel": v["channel"],
+                "views": v["view_count"],
+                "duration_sec": v["duration_sec"],
+                "official": v["official"],
+            }
+            for v in selected
+        ],
+    }

@@ -963,9 +963,12 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "lock_minute": 0,
         "fog_lift_minute": 1,
         "tape_report_publish_mode": "manual",  # "manual" (Phase 1) | "auto" (Phase 2)
+        "tape_report_precompute_hour": 10,
+        "tape_report_precompute_minute": 0,
         "tape_report_target_day": "wednesday",
         "tape_report_target_hour": 15,
         "tape_report_target_minute": 0,
+        "top20_rank_source": "manual",  # "manual" (Phase 1) | "seances" (Phase 2 Plan B)
         "moment_du_jour": {
             "jour_end_hour": 17,
             "soir_end_hour": 22,
@@ -989,8 +992,27 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "target_min_films": 40,
         "target_max_films": 60,
         "auto_archive_min_seances": 80,
+        "s1_zero_seances_guard": True,
         "min_runtime_minutes": 60,
         "novelty_injection_timing": "tuesday_1701",
+        "non_film_filter": {
+            "min_runtime_minutes": 60,
+            "require_theatrical_type_3": True,
+            "prior_fr_release_days": 90,
+            "max_world_age_days": 1460,
+            "exclude_tv_movies": True,
+            "release_window_days_before": 0,
+        },
+        "hype_signal": {
+            "formula_version": "v1_yt_fr_top4_plus_tmdb_pop",
+            "tmdb_popularity_weight": 15_000,
+            "yt_min_duration_sec": 25,
+            "yt_top_n_videos": 4,
+            "legendary_floor": 500_000,
+            "mythic_threshold": 6_000_000,
+            "iconic_threshold": 10_000_000,
+            "top_n_eligible_absolute": 2,
+        },
         "wave_quotas": {
             "1": "legendary",
             "2": "epic",

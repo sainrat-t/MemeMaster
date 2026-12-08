@@ -309,6 +309,8 @@ async def import_film_from_tmdb(
     week_number: int | None = None,
     wave_key: str | None = None,
     wave_rank: int | None = None,
+    hype_signal_json: dict[str, Any] | None = None,
+    critic_score_source: str | None = None,
     source: str = "manual",
     tmdb_payload: dict[str, Any] | None = None,
     fetch_mdblist: bool = True,
@@ -364,7 +366,11 @@ async def import_film_from_tmdb(
     traits: TmdbFilmTraits = extract_tmdb_traits(raw)
 
     resolved_critic = critic_score
-    critic_source: str | None = "manual" if critic_score is not None else None
+    critic_source: str | None = (
+        critic_score_source
+        if critic_score_source is not None
+        else ("manual" if critic_score is not None else None)
+    )
     if resolved_critic is None and fetch_mdblist and tmdb_payload is None:
         mdblist_val = await fetch_mdblist_critic_score(traits.tmdb_id)
         if mdblist_val is not None:
@@ -408,7 +414,11 @@ async def import_film_from_tmdb(
         ],
         wave_key=wave_key or default_wave_key,
         wave_rank=wave_rank,
-        hype_signal_json={"tmdb_popularity": traits.tmdb_popularity} if traits.tmdb_popularity is not None else None,
+        hype_signal_json=(
+            hype_signal_json
+            if hype_signal_json is not None
+            else ({"tmdb_popularity": traits.tmdb_popularity} if traits.tmdb_popularity is not None else None)
+        ),
         critic_score=resolved_critic,
         critic_score_source=critic_source,
         source=source,
@@ -985,6 +995,7 @@ async def get_pool_summary(session: AsyncSession) -> dict[str, Any]:
     configs = await get_all_game_configs(session)
     pool_rules = configs.get("pool_rules", {})
     weekly_cfg = configs.get("weekly_metric", {})
+    sched_cfg = configs.get("schedule_and_rules", {})
     wk_key, wed_date = current_cinema_week_key()
 
     status_rows = (
@@ -1032,6 +1043,10 @@ async def get_pool_summary(session: AsyncSession) -> dict[str, Any]:
         "current_week_key": wk_key,
         "current_week_start_date": wed_date.isoformat(),
         "weekly_metric": weekly_cfg.get("metric", "entrees"),
+        "tape_report_publish_mode": sched_cfg.get("tape_report_publish_mode", "manual"),
+        "top20_rank_source": sched_cfg.get("top20_rank_source", "manual"),
+        "novelty_injection_timing": pool_rules.get("novelty_injection_timing", "tuesday_1701"),
+        "auto_archive_min_seances": int(pool_rules.get("auto_archive_min_seances", 80)),
         "active_pool_count": active_total,
         "target_min_films": int(pool_rules.get("target_min_films", 40)),
         "target_max_films": int(pool_rules.get("target_max_films", 60)),
@@ -1087,6 +1102,7 @@ async def serialize_film_for_admin(
         "rarity_history": list(film.rarity_history_json or []),
         "wave_key": film.wave_key,
         "wave_rank": film.wave_rank,
+        "hype_signal": film.hype_signal_json,
         "critic_score": film.critic_score,
         "critic_score_source": film.critic_score_source,
         "archived_at": film.archived_at.isoformat() if film.archived_at else None,

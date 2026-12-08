@@ -10,6 +10,8 @@ class PipelineSettings(BaseSettings):
     )
 
     APP_ENV: str = "development"
+    BACKEND_BASE_URL: str = "http://backend:8000"
+    ADMIN_API_BOOTSTRAP_TOKEN: str = "dev_admin_bootstrap_token_change_me"
     DATABASE_URL: str = (
         "postgresql+asyncpg://mememasters:mememasters_dev_password_change_me@postgres:5432/mememasters"
     )
@@ -17,6 +19,10 @@ class PipelineSettings(BaseSettings):
         "postgresql+psycopg://mememasters:mememasters_dev_password_change_me@postgres:5432/mememasters"
     )
 
+    TMDB_API_KEY: str = ""
+    TMDB_READ_ACCESS_TOKEN: str = ""
+    MDBLIST_API_KEY: str = ""
+    API_CINEMA_KEY: str = ""
     YOUTUBE_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash-lite"

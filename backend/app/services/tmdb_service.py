@@ -17,8 +17,9 @@ Extracts and normalizes 100% of the immutable traits frozen at injection (M§2.3
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 import httpx
@@ -29,6 +30,35 @@ from app.core.constants import TMDB_GENRE_ID_TO_CODE
 TMDB_API_BASE = "https://api.themoviedb.org/3"
 TMDB_IMAGE_BASE_W500 = "https://image.tmdb.org/t/p/w500"
 MDBLIST_API_BASE = "https://api.mdblist.com"
+
+TMDB_TV_MOVIE_GENRE_ID = 10770
+
+NON_FILM_NOTE_EXCLUDE_RE = re.compile(
+    r"(re-?release|ressortie|restor|anniversar|festival|avant-premi|op[eé]ra|ballet|concert|"
+    r"th[eé][aâ]tre|com[eé]die-fran|r[eé]trospective|diffus[eé] avant|prolongation|"
+    r"institut lumi|cinema club|royal opera|met opera|bolshoi|national theatre)",
+    re.I,
+)
+NON_FILM_TITLE_EXCLUDE_RE = re.compile(
+    r"(metropolitan opera|royal opera|royal ballet|bolshoi ballet|com[eé]die-fran[cç]aise|"
+    r"national theatre live|in concert|world tour|live at |live in |live from |cin[eé]-concert)",
+    re.I,
+)
+NON_FILM_KEYWORD_EXCLUDE: frozenset[str] = frozenset(
+    {
+        "concert film",
+        "live concert",
+        "opera",
+        "ballet",
+        "stage play",
+        "recorded live",
+        "filmed theater",
+        "stand-up comedy",
+        "short film",
+        "music concert",
+        "live performance",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -291,8 +321,7 @@ def extract_tmdb_traits(payload: dict[str, Any]) -> TmdbFilmTraits:
     )
 
 
-async def fetch_tmdb_movie(tmdb_id: int) -> dict[str, Any]:
-    """Fetch full French movie payload from TMDB API v3 using configured token or key."""
+def _tmdb_auth_headers_and_params(extra: dict[str, Any] | None = None) -> tuple[dict[str, str], dict[str, Any]]:
     settings = get_settings()
     token = (settings.TMDB_READ_ACCESS_TOKEN or "").strip()
     api_key = (settings.TMDB_API_KEY or "").strip()
@@ -300,30 +329,264 @@ async def fetch_tmdb_movie(tmdb_id: int) -> dict[str, Any]:
         raise RuntimeError(
             "Clé TMDB manquante : renseigne TMDB_API_KEY ou TMDB_READ_ACCESS_TOKEN dans .env."
         )
-
     headers: dict[str, str] = {"Accept": "application/json"}
-    params: dict[str, str] = {
-        "language": "fr-FR",
-        "append_to_response": "credits,release_dates,images,videos",
-        "include_image_language": "fr,null",
-        "include_video_language": "fr,en,null",
-    }
+    params: dict[str, Any] = dict(extra or {})
     if token:
         headers["Authorization"] = f"Bearer {token}"
     else:
         params["api_key"] = api_key
+    return headers, params
+
+
+def extract_fr_release_entries(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return normalized FR release_dates entries from a TMDB movie detail payload."""
+    release_dates_block = payload.get("release_dates") or {}
+    results = release_dates_block.get("results") or []
+    fr_entry = next(
+        (r for r in results if str(r.get("iso_3166_1") or "").upper() == "FR"),
+        None,
+    )
+    if not fr_entry or not isinstance(fr_entry.get("release_dates"), list):
+        return []
+    out: list[dict[str, Any]] = []
+    for entry in fr_entry["release_dates"]:
+        if not isinstance(entry, dict):
+            continue
+        parsed = _parse_iso_date(entry.get("release_date"))
+        out.append(
+            {
+                "date": parsed,
+                "type": int(entry.get("type") or 0),
+                "certification": str(entry.get("certification") or "").strip(),
+                "note": str(entry.get("note") or "").strip(),
+            }
+        )
+    return out
+
+
+def extract_fr_trailer_candidates(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """Extract French YouTube Trailer/Teaser candidates from TMDB movie payload (M§3.2)."""
+    videos = payload.get("videos") or {}
+    results = videos.get("results") if isinstance(videos, dict) else None
+    if not isinstance(results, list):
+        return []
+    out: list[dict[str, Any]] = []
+    seen_keys: set[str] = set()
+    for v in results:
+        if not isinstance(v, dict):
+            continue
+        if str(v.get("site") or "").lower() != "youtube":
+            continue
+        key = str(v.get("key") or "").strip()
+        if not key or key in seen_keys:
+            continue
+        lang = str(v.get("iso_639_1") or "").lower()
+        vtype = str(v.get("type") or "").strip()
+        if lang != "fr" or vtype.lower() not in {"trailer", "teaser"}:
+            continue
+        seen_keys.add(key)
+        out.append(
+            {
+                "key": key,
+                "type": vtype,
+                "official": bool(v.get("official")),
+                "name": str(v.get("name") or "").strip(),
+                "published_at": str(v.get("published_at") or "").strip(),
+            }
+        )
+    return out
+
+
+def evaluate_non_film_filter(
+    payload: dict[str, Any],
+    target_wednesday: date,
+    *,
+    filter_cfg: dict[str, Any] | None = None,
+) -> tuple[bool, list[str], bool]:
+    """Evaluate validated P0 non-film filter rules R1..R7 (RAPPORT_DONNEES_P0.md §3.3).
+
+    Returns `(is_valid, exclusion_reasons, needs_review)`.
+    """
+    cfg = filter_cfg or {}
+    min_runtime = int(cfg.get("min_runtime_minutes", 60))
+    require_type_3 = bool(cfg.get("require_theatrical_type_3", True))
+    prior_fr_days = int(cfg.get("prior_fr_release_days", 90))
+    max_world_age_days = int(cfg.get("max_world_age_days", 1460))
+    exclude_tv_movies = bool(cfg.get("exclude_tv_movies", True))
+    window_before = max(0, int(cfg.get("release_window_days_before", 0)))
+
+    window_start = target_wednesday - timedelta(days=window_before)
+    window_end = target_wednesday
+
+    reasons: list[str] = []
+    needs_review = False
+
+    fr_entries = extract_fr_release_entries(payload)
+    in_window = [
+        e for e in fr_entries if e["date"] is not None and window_start <= e["date"] <= window_end
+    ]
+
+    # R1: National theatrical release (type == 3) in target window
+    if require_type_3:
+        if not any(e["type"] == 3 for e in in_window):
+            reasons.append("R1:not_theatrical_type_3")
+    else:
+        if not any(e["type"] in (2, 3) for e in in_window):
+            reasons.append("R1:no_theatrical_release")
+
+    # R2: Minimum runtime >= 60 min (missing runtime -> keep & flag needs_review)
+    raw_rt = payload.get("runtime")
+    try:
+        rt_val = int(raw_rt) if raw_rt is not None and int(raw_rt) > 0 else None
+    except (TypeError, ValueError):
+        rt_val = None
+    if rt_val is None:
+        needs_review = True
+    elif rt_val < min_runtime:
+        reasons.append(f"R2:runtime_under_{min_runtime}m({rt_val}m)")
+
+    # R3: No prior FR theatrical release > prior_fr_days earlier (reprises / ressorties)
+    prior_fr = [
+        e
+        for e in fr_entries
+        if e["type"] in (2, 3)
+        and e["date"] is not None
+        and (window_start - e["date"]).days > prior_fr_days
+    ]
+    if prior_fr:
+        earliest = min(e["date"] for e in prior_fr if e["date"] is not None)
+        reasons.append(f"R3:prior_fr_release({earliest.isoformat()})")
+
+    # R4: Exclude reprise / festival / event / captation notes on target release entries
+    notes_blob = " | ".join(e["note"] for e in in_window if e["note"])
+    if notes_blob and NON_FILM_NOTE_EXCLUDE_RE.search(notes_blob):
+        reasons.append("R4:note_event_or_reprise")
+
+    # R5: Captations (opera, ballet, concert, filmed theater, short film) via keywords or title
+    kw_block = payload.get("keywords") or {}
+    raw_kws = kw_block.get("keywords") if isinstance(kw_block, dict) else (kw_block if isinstance(kw_block, list) else [])
+    kw_names = {
+        str(k.get("name") if isinstance(k, dict) else k).strip().lower()
+        for k in (raw_kws or [])
+        if (k.get("name") if isinstance(k, dict) else k)
+    }
+    hit_kws = sorted(kw_names & NON_FILM_KEYWORD_EXCLUDE)
+    if hit_kws:
+        reasons.append(f"R5:keyword({','.join(hit_kws)})")
+
+    title_blob = f"{payload.get('title') or ''} {payload.get('original_title') or ''}"
+    if NON_FILM_TITLE_EXCLUDE_RE.search(title_blob):
+        reasons.append("R5:title_captation")
+
+    # R6: Exclude TV Movie genre (10770)
+    if exclude_tv_movies:
+        genre_ids: set[int] = set()
+        for g in payload.get("genres") or []:
+            gid = g.get("id") if isinstance(g, dict) else g
+            try:
+                genre_ids.add(int(gid))
+            except (TypeError, ValueError):
+                pass
+        for gid in payload.get("genre_ids") or []:
+            try:
+                genre_ids.add(int(gid))
+            except (TypeError, ValueError):
+                pass
+        if TMDB_TV_MOVIE_GENRE_ID in genre_ids:
+            reasons.append("R6:genre_tv_movie")
+
+    # R7: Old world release (> 4 years before FR target date -> heritage / reprise without FR history)
+    world_date = _parse_iso_date(payload.get("release_date"))
+    if world_date is not None and (target_wednesday - world_date).days > max_world_age_days:
+        reasons.append(f"R7:old_world_release({world_date.year})")
+
+    return (len(reasons) == 0), reasons, needs_review
+
+
+async def discover_tmdb_fr_releases(
+    target_wednesday: date,
+    *,
+    window_days_before: int = 0,
+    include_limited_type_2: bool = False,
+    max_pages: int = 5,
+    http_client: httpx.AsyncClient | None = None,
+) -> list[dict[str, Any]]:
+    """Discover French theatrical releases for `target_wednesday` via TMDB `/discover/movie`."""
+    date_gte = (target_wednesday - timedelta(days=max(0, int(window_days_before)))).isoformat()
+    date_lte = target_wednesday.isoformat()
+    release_type = "2|3" if include_limited_type_2 else "3"
+
+    items: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    own_client = http_client is None
+    client = http_client or httpx.AsyncClient(timeout=15.0)
+    try:
+        for page in range(1, max_pages + 1):
+            headers, params = _tmdb_auth_headers_and_params(
+                {
+                    "language": "fr-FR",
+                    "region": "FR",
+                    "release_date.gte": date_gte,
+                    "release_date.lte": date_lte,
+                    "with_release_type": release_type,
+                    "sort_by": "popularity.desc",
+                    "page": page,
+                }
+            )
+            resp = await client.get(f"{TMDB_API_BASE}/discover/movie", headers=headers, params=params)
+            resp.raise_for_status()
+            payload = resp.json()
+            for row in payload.get("results") or []:
+                tid = int(row.get("id") or 0)
+                if tid > 0 and tid not in seen:
+                    seen.add(tid)
+                    items.append(row)
+            if page >= int(payload.get("total_pages") or 1):
+                break
+    finally:
+        if own_client:
+            await client.aclose()
+    return items
+
+
+async def fetch_tmdb_movie(
+    tmdb_id: int,
+    *,
+    http_client: httpx.AsyncClient | None = None,
+) -> dict[str, Any]:
+    """Fetch full French movie payload from TMDB API v3 using configured token or key."""
+    headers, params = _tmdb_auth_headers_and_params(
+        {
+            "language": "fr-FR",
+            "append_to_response": "credits,release_dates,images,videos,keywords",
+            "include_image_language": "fr,null",
+            "include_video_language": "fr,en,null",
+        }
+    )
 
     url = f"{TMDB_API_BASE}/movie/{int(tmdb_id)}"
-    async with httpx.AsyncClient(timeout=15.0) as client:
+    own_client = http_client is None
+    client = http_client or httpx.AsyncClient(timeout=15.0)
+    try:
         resp = await client.get(url, headers=headers, params=params)
         if resp.status_code == 404:
             raise LookupError(f"Film TMDB #{tmdb_id} introuvable.")
         resp.raise_for_status()
         return resp.json()
+    finally:
+        if own_client:
+            await client.aclose()
 
 
-def compute_mdblist_critic_score(payload: dict[str, Any]) -> int | None:
-    """Compute M§2.4 Critic Score / 100 averaged ONLY across present sources (Letterboxd, RT, TMDB)."""
+def compute_mdblist_critic_score(
+    payload: dict[str, Any],
+    *,
+    min_votes: int = 5,
+) -> int | None:
+    """Compute M§2.4 Critic Score / 100 averaged ONLY across present sources (Letterboxd, RT, TMDB).
+
+    Ignores sources with fewer than `min_votes` votes when `votes` is present (prevents 1-vote 100/100 bias).
+    """
     ratings = payload.get("ratings")
     if not isinstance(ratings, list):
         return None
@@ -334,8 +597,15 @@ def compute_mdblist_critic_score(payload: dict[str, Any]) -> int | None:
         source = str(entry.get("source") or "").strip().lower()
         val = entry.get("value")
         score = entry.get("score")
+        votes = entry.get("votes")
         if source not in {"letterboxd", "tomatoes", "tmdb"}:
             continue
+        if votes is not None:
+            try:
+                if int(votes) < min_votes:
+                    continue
+            except (TypeError, ValueError):
+                pass
         if score is not None:
             try:
                 s = float(score)
@@ -361,18 +631,26 @@ def compute_mdblist_critic_score(payload: dict[str, Any]) -> int | None:
     return max(0, min(100, int(round(sum(normalized_scores) / len(normalized_scores)))))
 
 
-async def fetch_mdblist_critic_score(tmdb_id: int) -> int | None:
+async def fetch_mdblist_critic_score(
+    tmdb_id: int,
+    *,
+    http_client: httpx.AsyncClient | None = None,
+) -> int | None:
     """Fetch optional MDBList Critic Score if `MDBLIST_API_KEY` is configured."""
     settings = get_settings()
     api_key = (settings.MDBLIST_API_KEY or "").strip()
     if not api_key:
         return None
     url = f"{MDBLIST_API_BASE}/tmdb/movie/{int(tmdb_id)}"
+    own_client = http_client is None
+    client = http_client or httpx.AsyncClient(timeout=10.0)
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(url, params={"apikey": api_key})
-            if resp.status_code != 200:
-                return None
-            return compute_mdblist_critic_score(resp.json())
+        resp = await client.get(url, params={"apikey": api_key})
+        if resp.status_code != 200:
+            return None
+        return compute_mdblist_critic_score(resp.json())
     except Exception:
         return None
+    finally:
+        if own_client:
+            await client.aclose()
