@@ -927,6 +927,18 @@ export function AdminPoolPage() {
                           </option>
                         ))}
                       </select>
+                      {(film.wave_rank != null || film.hype_signal?.hype_score != null) && (
+                        <div style={{ fontSize: 10, color: 'var(--dim)', marginTop: 3 }}>
+                          {film.wave_key ? `${film.wave_key} ` : ''}
+                          {film.wave_rank != null ? `#${film.wave_rank}` : ''}
+                          {film.hype_signal?.hype_score != null
+                            ? ` · ${Math.round(film.hype_signal.hype_score).toLocaleString('fr-FR')} pts`
+                            : ''}
+                          {film.hype_signal?.yt_fr_views != null
+                            ? ` (YT ${film.hype_signal.yt_fr_views.toLocaleString('fr-FR')} · pop ${film.hype_signal.tmdb_popularity ?? '—'})`
+                            : ''}
+                        </div>
+                      )}
                     </td>
                     <td>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

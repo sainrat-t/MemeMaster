@@ -10,6 +10,7 @@ import {
   adminPoolApi,
   type AdminCaseTier,
   type AdminStickerDef,
+  type AutomationConfigState,
   type LockWeekResult,
   type PlaytestDashboardData,
   type PublishTapeReportResult,
@@ -88,6 +89,69 @@ export function AdminTapeReportTab({
   const [lockRes, setLockRes] = useState<LockWeekResult | null>(null);
   const [preview, setPreview] = useState<StagedTapeReportPreview | null>(null);
   const [pubRes, setPubRes] = useState<PublishTapeReportResult | null>(null);
+  const [autoCfg, setAutoCfg] = useState<AutomationConfigState | null>(null);
+  const [archiveThresholdInput, setArchiveThresholdInput] = useState('80');
+
+  const loadAutoCfg = useCallback(async () => {
+    try {
+      const cfg = await adminPoolApi.getAutomationConfig();
+      setAutoCfg(cfg);
+      setArchiveThresholdInput(String(cfg.auto_archive_min_seances));
+    } catch {
+      // ignore if not ready
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadAutoCfg();
+  }, [loadAutoCfg]);
+
+  const handleToggleAutomation = async (
+    patch: Partial<Omit<AutomationConfigState, 'changed_keys'>>,
+  ) => {
+    setBusy(true);
+    onFeedback(null);
+    try {
+      const updated = await adminPoolApi.updateAutomationConfig(patch);
+      setAutoCfg(updated);
+      setArchiveThresholdInput(String(updated.auto_archive_min_seances));
+      onFeedback({
+        kind: 'ok',
+        text: `Configuration Phase 2 mise à jour : mesure=${updated.weekly_metric}, Tape Report=${updated.tape_report_publish_mode}, Top 20=${updated.top20_rank_source}, injection=${updated.novelty_injection_timing}, archivage < ${updated.auto_archive_min_seances} séances.`,
+      });
+      await onRefreshPool();
+    } catch (err) {
+      onFeedback({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Erreur mise à jour mode auto.',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAutoJob = async (
+    label: string,
+    runner: () => Promise<Record<string, unknown>>,
+  ) => {
+    setBusy(true);
+    onFeedback(null);
+    try {
+      const res = await runner();
+      onFeedback({
+        kind: 'ok',
+        text: `${label} exécuté : ${JSON.stringify(res).slice(0, 220)}`,
+      });
+      await onRefreshPool();
+    } catch (err) {
+      onFeedback({
+        kind: 'error',
+        text: err instanceof Error ? err.message : `Erreur ${label}.`,
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleLock = async () => {
     if (!weekKey.trim()) return;
@@ -159,11 +223,173 @@ export function AdminTapeReportTab({
 
   return (
     <section className={styles.panel}>
-      <h2>6. Verrouillage Mardi 17h00 & Publication Tape Report (Phase 1 manuelle)</h2>
+      <h2>6. Verrouillage Mardi 17h00, Publication Tape Report & Bascule Phase 2 Auto</h2>
       <p className={styles.subtitle}>
-        Tant que tu ne cliques pas sur « Valider & Publier le Tape Report », 100 % des saisies restent en{' '}
-        <code>staged</code> et rien ne fuit sur les endpoints joueurs.
+        En mode <code>manual</code> (Phase 1), rien ne fuit tant que tu ne cliques pas « Valider & Publier ». En mode{' '}
+        <code>auto</code> (Phase 2), le pré-calcul tourne avant 15h00 et la publication est atomique mercredi 15h00
+        (Europe/Paris).
       </p>
+
+      {/* Sprint 6 (E5-S7 / E1-A3 / E1-A4): Zero-code Phase 1 <-> Phase 2 switches */}
+      {autoCfg && (
+        <div
+          style={{
+            marginBottom: 16,
+            padding: 12,
+            border: '1px solid #2a3242',
+            borderRadius: 8,
+            background: 'rgba(18, 22, 32, 0.55)',
+          }}
+        >
+          <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 8 }}>
+            Bascule Phase 1 ↔ Phase 2 (sans livrer de code)
+          </div>
+          <div className={styles.toolbar}>
+            <label className={styles.field}>
+              <span>Mesure hebdo</span>
+              <select
+                className={styles.select}
+                disabled={busy}
+                value={autoCfg.weekly_metric}
+                onChange={(e) =>
+                  void handleToggleAutomation({
+                    weekly_metric: e.target.value as 'entrees' | 'seances',
+                  })
+                }
+              >
+                <option value="entrees">entrees (Phase 1 · playtests)</option>
+                <option value="seances">seances (Phase 2 · api-cinema)</option>
+              </select>
+            </label>
+            <label className={styles.field}>
+              <span>Publication Tape Report</span>
+              <select
+                className={styles.select}
+                disabled={busy}
+                value={autoCfg.tape_report_publish_mode}
+                onChange={(e) =>
+                  void handleToggleAutomation({
+                    tape_report_publish_mode: e.target.value as 'manual' | 'auto',
+                  })
+                }
+              >
+                <option value="manual">manual (validation admin)</option>
+                <option value="auto">auto (mercredi 15h00 Paris)</option>
+              </select>
+            </label>
+            <label className={styles.field}>
+              <span>Source Top 20</span>
+              <select
+                className={styles.select}
+                disabled={busy}
+                value={autoCfg.top20_rank_source}
+                onChange={(e) =>
+                  void handleToggleAutomation({
+                    top20_rank_source: e.target.value as 'manual' | 'seances',
+                  })
+                }
+              >
+                <option value="manual">manual (rang saisi)</option>
+                <option value="seances">seances (Plan B auto)</option>
+              </select>
+            </label>
+            <label className={styles.field}>
+              <span>Injection nouveautés</span>
+              <select
+                className={styles.select}
+                disabled={busy}
+                value={autoCfg.novelty_injection_timing}
+                onChange={(e) =>
+                  void handleToggleAutomation({
+                    novelty_injection_timing: e.target.value as 'tuesday_1701' | 'wednesday_1500',
+                  })
+                }
+              >
+                <option value="tuesday_1701">tuesday_1701 (J-8 · mardi 17h01)</option>
+                <option value="wednesday_1500">wednesday_1500 (J-7 · mercredi 15h00)</option>
+              </select>
+            </label>
+            <label className={styles.field}>
+              <span>Seuil archivage</span>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input
+                  type="number"
+                  min={0}
+                  className={`${styles.input} ${styles.smallInput}`}
+                  value={archiveThresholdInput}
+                  onChange={(e) => setArchiveThresholdInput(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className={styles.btn}
+                  disabled={busy}
+                  onClick={() =>
+                    void handleToggleAutomation({
+                      auto_archive_min_seances: Math.max(0, Number(archiveThresholdInput) || 80),
+                    })
+                  }
+                >
+                  OK
+                </button>
+              </div>
+            </label>
+          </div>
+          <div className={styles.toolbar} style={{ marginTop: 10 }}>
+            <button
+              type="button"
+              className={styles.btn}
+              disabled={busy}
+              onClick={() =>
+                void handleAutoJob('Ingestion vague FR (E1-A3)', () =>
+                  adminPoolApi.triggerAutoIngestWave({}),
+                )
+              }
+            >
+              🎬 Ingérer vague auto (TMDB+YT+MDBList)
+            </button>
+            <button
+              type="button"
+              className={styles.btn}
+              disabled={busy}
+              onClick={() =>
+                void handleAutoJob('Relevé api-cinema (E1-A4)', () =>
+                  adminPoolApi.triggerAutoDailyShowtimes({}),
+                )
+              }
+            >
+              📽 Relevé séances du jour (api-cinema)
+            </button>
+            <button
+              type="button"
+              className={styles.btn}
+              disabled={busy}
+              onClick={() =>
+                void handleAutoJob('Maintenance reports & archivage (E1-A4)', () =>
+                  adminPoolApi.triggerAutoMaintenance({
+                    week_key: weekKey.trim() || undefined,
+                  }),
+                )
+              }
+            >
+              🛠 Maintenance (reports + archivage &lt; {autoCfg.auto_archive_min_seances})
+            </button>
+            <button
+              type="button"
+              className={styles.btn}
+              disabled={busy}
+              onClick={() =>
+                void handleAutoJob('Tick Tape Report auto (E5-S7)', () =>
+                  adminPoolApi.triggerAutoTapeReportTick({
+                    week_key: weekKey.trim() || undefined,
+                  }),
+                )
+              }
+            >
+              ⏱ Tester tick Tape Report auto
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className={styles.toolbar}>
         <label className={styles.field}>

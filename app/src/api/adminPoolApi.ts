@@ -69,6 +69,10 @@ export interface PoolSummary {
   current_week_key: string;
   current_week_start_date: string;
   weekly_metric: 'entrees' | 'seances' | string;
+  tape_report_publish_mode?: 'manual' | 'auto' | string;
+  top20_rank_source?: 'manual' | 'seances' | string;
+  novelty_injection_timing?: 'tuesday_1701' | 'wednesday_1500' | string;
+  auto_archive_min_seances?: number;
   active_pool_count: number;
   target_min_films: number;
   target_max_films: number;
@@ -76,6 +80,15 @@ export interface PoolSummary {
   active_by_rarity: Record<string, number>;
   post_publication_corrections_count: number;
   avg_entry_session_seconds: number | null;
+}
+
+export interface AutomationConfigState {
+  changed_keys?: string[];
+  weekly_metric: 'entrees' | 'seances';
+  tape_report_publish_mode: 'manual' | 'auto';
+  top20_rank_source: 'manual' | 'seances';
+  novelty_injection_timing: 'tuesday_1701' | 'wednesday_1500';
+  auto_archive_min_seances: number;
 }
 
 export interface TmdbPreview {
@@ -125,6 +138,15 @@ export interface AdminFilm {
   initial_rarity: string;
   wave_key: string | null;
   wave_rank: number | null;
+  hype_signal?: {
+    yt_fr_views?: number;
+    tmdb_popularity?: number;
+    hype_score?: number;
+    raw_quota_rarity?: string;
+    final_rarity?: string;
+    needs_review?: boolean;
+    formula_version?: string;
+  } | null;
   critic_score: number | null;
   critic_score_source: string | null;
   archived_at: string | null;
@@ -322,6 +344,37 @@ export const adminPoolApi = {
       `/api/admin/tape-report/weeks/${encodeURIComponent(weekKey)}/recalculate`,
       { method: 'POST', body: JSON.stringify(payload || {}) },
     ),
+  // --- Sprint 6: Phase 2 Automation Config & Triggers (E1-A3, E1-A4, E5-S7) ---
+  getAutomationConfig: () => adminFetch<AutomationConfigState>('/api/admin/pool/automation-config'),
+  updateAutomationConfig: (payload: Partial<Omit<AutomationConfigState, 'changed_keys'>>) =>
+    adminFetch<AutomationConfigState>('/api/admin/pool/automation-config', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  triggerAutoIngestWave: (payload?: { target_wednesday?: string }) =>
+    adminFetch<Record<string, unknown>>('/api/admin/pool/auto/ingest-wave', {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    }),
+  triggerAutoDailyShowtimes: (payload?: { target_date?: string }) =>
+    adminFetch<Record<string, unknown>>('/api/admin/pool/auto/daily-showtimes', {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    }),
+  triggerAutoMaintenance: (payload?: {
+    week_key?: string;
+    run_postponed_check?: boolean;
+    run_archival?: boolean;
+  }) =>
+    adminFetch<Record<string, unknown>>('/api/admin/pool/auto/maintenance', {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    }),
+  triggerAutoTapeReportTick: (payload?: { week_key?: string }) =>
+    adminFetch<Record<string, unknown>>('/api/admin/tape-report/auto-tick', {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    }),
   getPlaytestMetrics: (weekKey?: string) => {
     const qs = weekKey ? `?week_key=${encodeURIComponent(weekKey)}` : '';
     return adminFetch<PlaytestDashboardData>(`/api/admin/playtest/metrics${qs}`);
