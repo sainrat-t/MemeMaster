@@ -7,11 +7,7 @@ import s from '../components/ui/onboarding/onboarding.module.css';
 import { useApp } from '../context/AppContext';
 import a from './AccountPage.module.css';
 
-const DEV = Boolean((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV);
-
-type Provider = 'google' | 'discord';
-
-/** /account (save your tapes) and /account?mode=signin (pc-retour). */
+/** /account (save your tapes) and /account?mode=signin (returning player sign-in). */
 export function AccountPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -30,32 +26,32 @@ export function AccountPage() {
   return <AccountFlow onDone={leave} />;
 }
 
-function OAuthMark({ letter }: { letter: string }) {
-  return (
-    <span aria-hidden="true" className={s.oauthMark}>
-      {letter}
-    </span>
-  );
-}
-
-/** pc-retour: returning player signs in with the account their tapes are saved to. */
+/** pc-retour: returning player signs in with email + password to recover their saved library. */
 function SignInView() {
   const navigate = useNavigate();
   const { refreshAll, showToast } = useApp();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [devEmail, setDevEmail] = useState('cinephile@filmarena.app');
 
-  const signIn = async (provider: Provider) => {
+  const handleSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    if (!email.trim() || !password) {
+      setError('Saisis ton email et ton mot de passe.');
+      return;
+    }
     setBusy(true);
+    setError(null);
     try {
-      // Local dev uses the backend mock OAuth; the production redirect flow is wired by Lead Tech.
-      const email = devEmail.trim() || `${provider}_player@mememasters.dev`;
-      const uid = `dev-${provider}-${email.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
-      const res = await api.completeOAuthMock(provider, uid, email);
+      const res = await api.loginWithEmail(email.trim(), password);
       await refreshAll();
       navigate(res.user.username ? '/' : '/account', { replace: true });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Sign-in failed');
+      const msg = err instanceof Error ? err.message : 'Connexion impossible';
+      setError(msg);
+      showToast(msg);
     } finally {
       setBusy(false);
     }
@@ -64,7 +60,7 @@ function SignInView() {
   return (
     <div className={s.screen}>
       <div className={s.topRow}>
-        <Key variant="dark" size="sm" onClick={() => navigate('/welcome')} aria-label="Back">
+        <Key variant="dark" size="sm" onClick={() => navigate('/welcome')} aria-label="Retour">
           ◀
         </Key>
       </div>
@@ -75,27 +71,52 @@ function SignInView() {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <h1 className={[s.h1, s.left].join(' ')}>WELCOME BACK</h1>
-        <p className={[s.body, s.left].join(' ')}>Connecte-toi au compte sur lequel ta vidéothèque est sauvegardée.</p>
+        <h1 className={[s.h1, s.left].join(' ')}>BON RETOUR</h1>
+        <p className={[s.body, s.left].join(' ')}>
+          Connecte-toi avec ton email et ton mot de passe pour retrouver ta vidéothèque.
+        </p>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {DEV && (
-          <label className={s.devField}>
-            Dev OAuth email
-            <input type="email" value={devEmail} onChange={(e) => setDevEmail(e.target.value)} />
-          </label>
+      <form className={s.authForm} onSubmit={(e) => void handleSignIn(e)} noValidate>
+        <label className={s.authField}>
+          Email
+          <input
+            type="email"
+            name="email"
+            autoComplete="email"
+            inputMode="email"
+            required
+            placeholder="prenom@exemple.fr"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={busy}
+          />
+        </label>
+        <label className={s.authField}>
+          Mot de passe
+          <input
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            required
+            placeholder="••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={busy}
+          />
+        </label>
+        {error && (
+          <p className={s.authError} role="alert">
+            {error}
+          </p>
         )}
-        <Key variant="light" plain block disabled={busy} onClick={() => signIn('google')} icon={<OAuthMark letter="G" />}>
-          Continue with Google
+        <Key type="submit" variant="alu" block size="lg" disabled={busy || !email.trim() || !password}>
+          {busy ? 'CONNEXION…' : 'SE CONNECTER'}
         </Key>
-        <Key variant="navy" plain block disabled={busy} onClick={() => signIn('discord')} icon={<OAuthMark letter="D" />}>
-          Continue with Discord
-        </Key>
-      </div>
+      </form>
 
       <div className={s.bottom} style={{ alignItems: 'center' }}>
-        <TextLink to="/welcome">New here? Open your first pack</TextLink>
+        <TextLink to="/welcome">Nouveau ici ? Ouvre ton premier pack</TextLink>
       </div>
     </div>
   );

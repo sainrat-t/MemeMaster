@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_current_user_optional, require_non_guest
+from app.core.config import get_settings
 from app.core.constants import ShardLedgerMotif
 from app.core.game_config import get_game_config
 from app.core.security import (
@@ -20,6 +21,8 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas import (
     AuthTokenResponse,
+    EmailLoginRequest,
+    EmailRegisterRequest,
     GuestAuthRequest,
     OAuthCallbackRequest,
     RefreshRequest,
@@ -33,13 +36,74 @@ from app.services.auth_service import (
     build_oauth_authorize_url,
     complete_oauth_login_or_upgrade,
     create_guest_session,
+    login_with_email,
     mark_tutorial_completed,
+    register_or_upgrade_with_email,
     revoke_refresh_token,
     rotate_refresh_token,
     set_username,
 )
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+
+@router.get("/providers")
+async def list_auth_providers() -> dict[str, bool]:
+    """Expose which login providers are configured in this environment."""
+    s = get_settings()
+    return {
+        "email": True,
+        "google": bool((s.GOOGLE_CLIENT_ID or "").strip()),
+        "discord": bool((s.DISCORD_CLIENT_ID or "").strip()),
+    }
+
+
+@router.post("/register", response_model=AuthTokenResponse, status_code=status.HTTP_201_CREATED)
+async def register_with_email_route(
+    payload: EmailRegisterRequest,
+    response: Response,
+    current_user: User | None = Depends(get_current_user_optional),
+    db: AsyncSession = Depends(get_db),
+) -> AuthTokenResponse:
+    """Register a new account or promote the current guest session with email + password."""
+    user, access, refresh, expires_in = await register_or_upgrade_with_email(
+        db,
+        email=payload.email,
+        password=payload.password,
+        username=payload.username,
+        current_user=current_user,
+        referral_code=payload.referral_code,
+        device_info=payload.device_info,
+    )
+    set_auth_cookies(response, access, refresh)
+    return AuthTokenResponse(
+        access_token=access,
+        refresh_token=refresh,
+        expires_in=expires_in,
+        user=UserProfileOut.model_validate(user),
+    )
+
+
+@router.post("/login", response_model=AuthTokenResponse)
+async def login_with_email_route(
+    payload: EmailLoginRequest,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+) -> AuthTokenResponse:
+    """Sign in with email + password (sets HttpOnly cookies + returns tokens)."""
+    user, access, refresh, expires_in = await login_with_email(
+        db,
+        email=payload.email,
+        password=payload.password,
+        device_info=payload.device_info,
+    )
+    set_auth_cookies(response, access, refresh)
+    return AuthTokenResponse(
+        access_token=access,
+        refresh_token=refresh,
+        expires_in=expires_in,
+        user=UserProfileOut.model_validate(user),
+    )
 
 
 @router.post("/guest", response_model=AuthTokenResponse, status_code=status.HTTP_201_CREATED)

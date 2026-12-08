@@ -9,39 +9,29 @@ import { Panel, SectionLabel } from '../Layout';
 import { NameEntry, type NameStatus } from './NameEntry';
 import s from './onboarding.module.css';
 
-type Provider = 'google' | 'discord';
-
 interface AccountFlowProps {
   /** Top line: tutorial step chip or nothing (the page draws its own header). */
   stepChip?: React.ReactNode;
-  /** Called when the player is done here (account saved or "Not now"). */
+  /** Called when the player is done here (account saved or "Plus tard"). */
   onDone: (saved: boolean) => void;
 }
 
-const DEV = Boolean((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV);
-
-function OAuthMark({ letter }: { letter: string }) {
-  return (
-    <span aria-hidden="true" className={s.oauthMark}>
-      {letter}
-    </span>
-  );
-}
-
 /**
- * pc-compte / pc-pris / pc-verrouille: pick a name first, then link Google or Discord,
- * then the "locked" confirmation. Guest progress is promoted server-side (SPEC_V1 §5.3).
+ * pc-compte / pc-pris / pc-verrouille: pick a username, link email + password,
+ * then the "LOCKED" confirmation. Guest progress is promoted server-side.
  */
 export function AccountFlow({ stepChip, onDone }: AccountFlowProps) {
   const { user, refreshAll, showToast } = useApp();
   const [name, setName] = useState(user?.username || '');
   const [status, setStatus] = useState<NameStatus>('empty');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [tapes, setTapes] = useState<number | null>(null);
-  const [devEmail, setDevEmail] = useState('cinephile@filmarena.app');
 
-  const needsOAuth = Boolean(user?.is_guest);
+  const needsAccount = Boolean(!user || user.is_guest);
 
   useEffect(() => {
     api
@@ -52,24 +42,32 @@ export function AccountFlow({ stepChip, onDone }: AccountFlowProps) {
 
   const onStatus = useCallback((st: NameStatus) => setStatus(st), []);
 
-  const finishWithName = async () => {
-    await api.setUsername(name);
-    await refreshAll();
-    setSaved(true);
-  };
-
-  const link = async (provider: Provider) => {
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (status !== 'free' || busy) return;
+    if (!email.trim() || !email.includes('@')) {
+      setError('Saisis une adresse email valide.');
+      return;
+    }
+    if (password.length < 8) {
+      setError('Le mot de passe doit contenir au moins 8 caractères.');
+      return;
+    }
     setBusy(true);
+    setError(null);
     try {
-      // Local dev uses the backend mock OAuth; the production redirect flow is wired by Lead Tech.
-      const email = devEmail.trim() || `${provider}_player@filmarena.dev`;
-      const uid = `dev-${provider}-${email.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
-      await api.completeOAuthMock(provider, uid, email);
-      await finishWithName();
-      trackEvent('account_created', { provider, stage: 'j0' });
+      await api.registerWithEmail({
+        email: email.trim(),
+        password,
+        username: name.trim(),
+      });
+      await refreshAll();
+      setSaved(true);
+      trackEvent('account_created', { provider: 'email', stage: 'j0' });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Impossible de lier le compte');
+      const msg = err instanceof Error ? err.message : 'Impossible de créer le compte';
+      setError(msg);
+      showToast(msg);
     } finally {
       setBusy(false);
     }
@@ -78,10 +76,15 @@ export function AccountFlow({ stepChip, onDone }: AccountFlowProps) {
   const saveNameOnly = async () => {
     if (status !== 'free' || busy) return;
     setBusy(true);
+    setError(null);
     try {
-      await finishWithName();
+      await api.setUsername(name);
+      await refreshAll();
+      setSaved(true);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Impossible d’enregistrer le pseudo');
+      const msg = err instanceof Error ? err.message : 'Impossible d’enregistrer le pseudo';
+      setError(msg);
+      showToast(msg);
     } finally {
       setBusy(false);
     }
@@ -91,15 +94,20 @@ export function AccountFlow({ stepChip, onDone }: AccountFlowProps) {
     return <LockedView name={name} tapes={tapes} onContinue={() => onDone(true)} />;
   }
 
-  const ready = status === 'free' && !busy;
+  const emailReady = email.trim().includes('@') && password.length >= 8;
+  const ready = status === 'free' && !busy && (!needsAccount || emailReady);
 
   return (
     <div className={s.screen}>
       {stepChip && <div className={s.topRow}>{stepChip}</div>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <h1 className={[s.h1, s.left].join(' ')}>{tapes ? `SAUVEGARDE TES ${tapes} CASSETTES` : 'SAUVEGARDE TA VIDÉOTHÈQUE'}</h1>
-        <p className={[s.body, s.left].join(' ')}>Elles ne sont stockées que sur cet appareil. Lie ton compte pour jouer partout.</p>
+        <h1 className={[s.h1, s.left].join(' ')}>
+          {tapes ? `SAUVEGARDE TES ${tapes} CASSETTES` : 'SAUVEGARDE TA VIDÉOTHÈQUE'}
+        </h1>
+        <p className={[s.body, s.left].join(' ')}>
+          Crée ton compte avec ton email pour retrouver ta vidéothèque sur tous tes appareils.
+        </p>
       </div>
 
       <NameEntry value={name} onChange={setName} onStatus={onStatus} />
@@ -135,25 +143,56 @@ export function AccountFlow({ stepChip, onDone }: AccountFlowProps) {
       </section>
 
       <div className={s.bottom}>
-        {DEV && needsOAuth && (
-          <label className={s.devField}>
-            Email OAuth (dev)
-            <input type="email" value={devEmail} onChange={(e) => setDevEmail(e.target.value)} />
-          </label>
-        )}
-        {needsOAuth ? (
-          <>
-            <Key variant="light" plain block size="md" disabled={!ready} onClick={() => link('google')} icon={<OAuthMark letter="G" />}>
-              Continuer avec Google
+        {needsAccount ? (
+          <form className={s.authForm} onSubmit={(e) => void handleRegister(e)} noValidate>
+            <label className={s.authField}>
+              Email
+              <input
+                type="email"
+                name="email"
+                autoComplete="email"
+                inputMode="email"
+                required
+                placeholder="prenom@exemple.fr"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={busy}
+              />
+            </label>
+            <label className={s.authField}>
+              Mot de passe (8 caractères min.)
+              <input
+                type="password"
+                name="password"
+                autoComplete="new-password"
+                minLength={8}
+                required
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={busy}
+              />
+            </label>
+            {error && (
+              <p className={s.authError} role="alert">
+                {error}
+              </p>
+            )}
+            <Key type="submit" variant="alu" block size="lg" disabled={!ready}>
+              {busy ? 'ENREGISTREMENT…' : 'SAUVEGARDER MON COMPTE'}
             </Key>
-            <Key variant="navy" plain block size="md" disabled={!ready} onClick={() => link('discord')} icon={<OAuthMark letter="D" />}>
-              Continuer avec Discord
+          </form>
+        ) : (
+          <>
+            {error && (
+              <p className={s.authError} role="alert">
+                {error}
+              </p>
+            )}
+            <Key variant="alu" block size="lg" disabled={!ready} onClick={() => void saveNameOnly()}>
+              ENREGISTRER MON PSEUDO
             </Key>
           </>
-        ) : (
-          <Key variant="alu" block size="lg" disabled={!ready} onClick={saveNameOnly}>
-            ENREGISTRER MON PSEUDO
-          </Key>
         )}
         <TextButton onClick={() => onDone(false)}>Plus tard</TextButton>
       </div>

@@ -38,6 +38,10 @@ class User(Base, TimestampMixin):
     username: Mapped[str | None] = mapped_column(
         String(32), unique=True, nullable=True, index=True
     )
+    email: Mapped[str | None] = mapped_column(
+        String(255), unique=True, nullable=True, index=True
+    )
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_guest: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     shards_balance: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     booster_charges: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

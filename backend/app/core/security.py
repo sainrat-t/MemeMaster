@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import hmac
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -19,6 +21,34 @@ REFRESH_COOKIE_NAME = "mm_refresh_token"
 
 def hash_token(raw_token: str) -> str:
     return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+def hash_password(raw_password: str) -> str:
+    """Memory-hard scrypt password hash with random 16-byte salt (stdlib, zero extra deps)."""
+    n, r, p = 16384, 8, 1
+    salt = secrets.token_bytes(16)
+    dk = hashlib.scrypt(raw_password.encode("utf-8"), salt=salt, n=n, r=r, p=p, dklen=32)
+    salt_b64 = base64.b64encode(salt).decode("ascii")
+    dk_b64 = base64.b64encode(dk).decode("ascii")
+    return f"scrypt${n}${r}${p}${salt_b64}${dk_b64}"
+
+
+def verify_password(raw_password: str, stored_hash: str | None) -> bool:
+    if not stored_hash or not stored_hash.startswith("scrypt$"):
+        return False
+    parts = stored_hash.split("$")
+    if len(parts) != 6:
+        return False
+    try:
+        n, r, p = int(parts[1]), int(parts[2]), int(parts[3])
+        salt = base64.b64decode(parts[4].encode("ascii"))
+        expected = base64.b64decode(parts[5].encode("ascii"))
+    except Exception:
+        return False
+    actual = hashlib.scrypt(
+        raw_password.encode("utf-8"), salt=salt, n=n, r=r, p=p, dklen=len(expected)
+    )
+    return hmac.compare_digest(actual, expected)
 
 
 def generate_refresh_token() -> str:

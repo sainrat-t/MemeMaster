@@ -120,6 +120,51 @@ export const api = {
     return apiRequest<UserProfile>('/api/auth/me');
   },
 
+  async getAuthProviders(): Promise<{ email: boolean; google: boolean; discord: boolean }> {
+    try {
+      return await apiRequest<{ email: boolean; google: boolean; discord: boolean }>(
+        '/api/auth/providers',
+        { skipAuthRefresh: true },
+      );
+    } catch {
+      return { email: true, google: false, discord: false };
+    }
+  },
+
+  async registerWithEmail(payload: {
+    email: string;
+    password: string;
+    username?: string;
+    referralCode?: string;
+  }): Promise<AuthTokenResponse> {
+    const res = await apiRequest<AuthTokenResponse>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: payload.email.trim(),
+        password: payload.password,
+        username: payload.username?.trim() || null,
+        referral_code: payload.referralCode || null,
+        device_info: navigator.userAgent.slice(0, 120),
+      }),
+    });
+    setStoredTokens(res.access_token, res.refresh_token);
+    return res;
+  },
+
+  async loginWithEmail(email: string, password: string): Promise<AuthTokenResponse> {
+    const res = await apiRequest<AuthTokenResponse>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: email.trim(),
+        password,
+        device_info: navigator.userAgent.slice(0, 120),
+      }),
+      skipAuthRefresh: true,
+    });
+    setStoredTokens(res.access_token, res.refresh_token);
+    return res;
+  },
+
   async getOAuthAuthorizeUrl(provider: 'google' | 'discord') {
     return apiRequest<{ authorize_url: string; state: string; provider: string }>(
       `/api/auth/oauth/${provider}/authorize`,

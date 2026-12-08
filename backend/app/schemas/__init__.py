@@ -31,6 +31,7 @@ class UserProfileOut(BaseModel):
 
     id: uuid.UUID
     username: str | None
+    email: str | None = None
     is_guest: bool
     shards_balance: int
     booster_charges: int
@@ -78,6 +79,20 @@ class OAuthCallbackRequest(BaseModel):
     redirect_uri: str | None = None
     mock_provider_user_id: str | None = None
     mock_email: str | None = None
+    device_info: str | None = None
+
+
+class EmailRegisterRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=8, max_length=128)
+    username: str | None = Field(default=None, min_length=3, max_length=24, pattern=r"^[a-zA-Z0-9_]+$")
+    referral_code: str | None = None
+    device_info: str | None = None
+
+
+class EmailLoginRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=1, max_length=128)
     device_info: str | None = None
 
 
