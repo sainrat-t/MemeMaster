@@ -121,5 +121,5 @@ def test_auto_tape_report_paris_scheduler_windows() -> None:
 
 def test_sprint6_cli_commands_registered() -> None:
     cmd_names = {cmd.name for cmd in cli_app.registered_commands}
-    for expected in ("worker", "trailer-stats", "ingest-wave", "daily-showtimes", "maintenance-sync", "tape-report-tick"):
+    for expected in ("worker", "trailer-stats", "ingest-wave", "daily-showtimes", "maintenance-sync", "tape-report-tick", "lock-tick"):
         assert expected in cmd_names

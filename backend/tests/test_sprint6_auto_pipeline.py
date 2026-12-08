@@ -25,6 +25,7 @@ from app.services.auto_pipeline_service import (
     ingest_daily_showtimes_for_date,
     ingest_french_release_wave,
     resolve_target_wave_wednesday,
+    run_auto_lock_tick,
     run_auto_tape_report_tick,
     update_automation_config,
 )
@@ -602,3 +603,94 @@ async def test_e5_s7_auto_tape_report_switch_airtight_and_idempotent(
         now=datetime(2026, 12, 9, 15, 1, tzinfo=PARIS_TZ),
     )
     assert tick_dup["action"] == "already_published"
+
+
+@pytest.mark.asyncio
+async def test_email_password_register_guest_upgrade_and_login(
+    client: AsyncClient,
+) -> None:
+    # 1. Start guest session (keeps guest ID + tutorial boosters)
+    r_guest = await client.post("/api/auth/guest", json={})
+    assert r_guest.status_code == 201
+    guest_data = r_guest.json()
+    guest_id = guest_data["user"]["id"]
+    guest_headers = {"Authorization": f"Bearer {guest_data['access_token']}"}
+    assert guest_data["user"]["is_guest"] is True
+
+    # 2. Promote guest session with email + password + username
+    r_reg = await client.post(
+        "/api/auth/register",
+        headers=guest_headers,
+        json={
+            "email": "Alice.Cine@StudioLamarck.fr",
+            "password": "SuperPassword123!",
+            "username": "alice_cine",
+        },
+    )
+    assert r_reg.status_code == 201
+    reg_data = r_reg.json()
+    assert reg_data["user"]["id"] == guest_id  # same user promoted in-place!
+    assert reg_data["user"]["is_guest"] is False
+    assert reg_data["user"]["username"] == "alice_cine"
+    assert reg_data["user"]["email"] == "alice.cine@studiolamarck.fr"
+
+    # 3. Duplicate email (case-insensitive) -> 409 Conflict
+    r_dup = await client.post(
+        "/api/auth/register",
+        json={
+            "email": "alice.cine@studiolamarck.fr",
+            "password": "AnotherPassword99!",
+            "username": "alice_bis",
+        },
+    )
+    assert r_dup.status_code == 409
+
+    # 4. Wrong password -> 401
+    r_bad = await client.post(
+        "/api/auth/login",
+        json={"email": "alice.cine@studiolamarck.fr", "password": "WrongPassword!"},
+    )
+    assert r_bad.status_code == 401
+
+    # 5. Valid login -> 200 with same user profile
+    r_ok = await client.post(
+        "/api/auth/login",
+        json={"email": "ALICE.CINE@studiolamarck.fr", "password": "SuperPassword123!"},
+    )
+    assert r_ok.status_code == 200
+    assert r_ok.json()["user"]["id"] == guest_id
+    assert r_ok.json()["user"]["username"] == "alice_cine"
+
+    # 6. Providers endpoint reports email enabled
+    r_prov = await client.get("/api/auth/providers")
+    assert r_prov.status_code == 200
+    assert r_prov.json()["email"] is True
+
+
+@pytest.mark.asyncio
+async def test_auto_lock_tuesday_1700_and_fog_lift_1701(
+    db_session: AsyncSession,
+) -> None:
+    # Tuesday 2026-12-15 16:59 Paris -> waiting for 17h00 lock (week 2026-W51 starting Wed 2026-12-16)
+    res_wait = await run_auto_lock_tick(
+        db_session, now=datetime(2026, 12, 15, 16, 59, tzinfo=PARIS_TZ)
+    )
+    assert res_wait["action"] == "waiting_lock_window"
+    assert res_wait["week_key"] == "2026-W51"
+
+    # Tuesday 2026-12-15 17:00 Paris -> locks 2026-W51 and schedules fog lift at 17:01 Paris
+    res_lock = await run_auto_lock_tick(
+        db_session, now=datetime(2026, 12, 15, 17, 0, tzinfo=PARIS_TZ)
+    )
+    await db_session.commit()
+    assert res_lock["action"] == "locked_auto"
+    assert res_lock["week_key"] == "2026-W51"
+    run = await db_session.get(WeeklyTapeReportRun, "2026-W51")
+    assert run is not None and run.status == "locked"
+    assert run.fog_lifted_at == datetime(2026, 12, 15, 17, 1, tzinfo=PARIS_TZ).astimezone(timezone.utc)
+
+    # Tuesday 2026-12-15 17:02 Paris -> idempotent already_locked
+    res_dup = await run_auto_lock_tick(
+        db_session, now=datetime(2026, 12, 15, 17, 2, tzinfo=PARIS_TZ)
+    )
+    assert res_dup["action"] == "already_locked"

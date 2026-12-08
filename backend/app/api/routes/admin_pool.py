@@ -22,6 +22,7 @@ from app.services.auto_pipeline_service import (
     detect_postponed_and_activate_releases,
     ingest_daily_showtimes_for_date,
     ingest_french_release_wave,
+    run_auto_lock_tick,
     run_auto_tape_report_tick,
     update_automation_config,
 )
@@ -870,6 +871,22 @@ async def admin_auto_tape_report_tick(
     return res
 
 
+@router.post("/lineups/auto-lock-tick")
+async def admin_auto_lock_tick(
+    payload: AutoTapeReportTickRequest | None = None,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    req = payload or AutoTapeReportTickRequest()
+    res = await run_auto_lock_tick(
+        db,
+        week_key=req.week_key,
+        actor=_actor_label(admin),
+    )
+    await db.commit()
+    return res
+
+
 @router.patch("/cases/finishes/{code}")
 async def admin_update_case_finish(
     code: str,
@@ -1009,6 +1026,22 @@ async def admin_auto_tape_report_tick(
 ) -> dict:
     req = payload or AutoTapeReportTickRequest()
     res = await run_auto_tape_report_tick(
+        db,
+        week_key=req.week_key,
+        actor=_actor_label(admin),
+    )
+    await db.commit()
+    return res
+
+
+@router.post("/lineups/auto-lock-tick")
+async def admin_auto_lock_tick(
+    payload: AutoTapeReportTickRequest | None = None,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    req = payload or AutoTapeReportTickRequest()
+    res = await run_auto_lock_tick(
         db,
         week_key=req.week_key,
         actor=_actor_label(admin),

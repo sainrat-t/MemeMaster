@@ -34,7 +34,7 @@ from app.services.film_pool_service import (
     serialize_film_for_admin,
     sync_film_to_short_catalog,
 )
-from app.services.lineup_service import prev_cinema_week_key, wednesday_from_week_key
+from app.services.lineup_service import lock_week_lineups, prev_cinema_week_key, wednesday_from_week_key
 from app.services.playtest_metrics_service import bump_config_version
 from app.services.tmdb_service import (
     _pick_fr_release_and_cert,
@@ -1391,6 +1391,89 @@ async def run_auto_tape_report_tick(
         "week_key": target_wk,
         "ranks_updated": ranks_updated,
         "publish_result": pub_res,
+        "now_paris": now_paris.isoformat(),
+    }
+
+
+async def run_auto_lock_tick(
+    session: AsyncSession,
+    *,
+    week_key: str | None = None,
+    actor: str = "auto_scheduler",
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Automated Tuesday 17h00 Europe/Paris lineup lock + 17h01 fog lift (idempotent)."""
+    ref_now = now or datetime.now(timezone.utc)
+    if ref_now.tzinfo is None:
+        ref_now = ref_now.replace(tzinfo=timezone.utc)
+    now_paris = ref_now.astimezone(PARIS_TZ)
+
+    configs = await get_all_game_configs(session)
+    sched_cfg = configs.get("schedule_and_rules") or DEFAULT_GAME_CONFIGS["schedule_and_rules"]
+    lock_h = int(sched_cfg.get("lock_hour", 17))
+    lock_m = int(sched_cfg.get("lock_minute", 0))
+    fog_m = int(sched_cfg.get("fog_lift_minute", 1))
+
+    is_tuesday = now_paris.weekday() == 1
+    hhmm = (now_paris.hour, now_paris.minute)
+
+    if week_key:
+        target_wk = week_key.strip().upper()
+    elif is_tuesday:
+        # On Tuesday, the week locking at 17h00 is tomorrow's cinema week (Wednesday = today + 1)
+        tomorrow_wed = now_paris.date() + timedelta(days=1)
+        target_wk = cinema_week_key_for_wednesday(tomorrow_wed)
+    else:
+        # Outside Tuesday: only inspect the already-started cinema week (never lock next week early!)
+        target_wk, _, _ = cinema_week_bounds_for_date(now_paris.date())
+
+    if is_tuesday and hhmm < (lock_h, lock_m):
+        return {
+            "action": "waiting_lock_window",
+            "week_key": target_wk,
+            "now_paris": now_paris.isoformat(),
+        }
+
+    run = await session.get(WeeklyTapeReportRun, target_wk)
+    lift_fog = (not is_tuesday) or (hhmm >= (lock_h, fog_m))
+
+    if run is not None and run.status in {"locked", "staged", "published"}:
+        if lift_fog and run.fog_lifted_at is None:
+            run.fog_lifted_at = ref_now
+            return {
+                "action": "fog_lifted",
+                "week_key": target_wk,
+                "fog_lifted_at": ref_now.isoformat(),
+                "now_paris": now_paris.isoformat(),
+            }
+        return {
+            "action": "already_locked",
+            "week_key": target_wk,
+            "status": run.status,
+            "fog_lifted_at": run.fog_lifted_at.isoformat() if run.fog_lifted_at else None,
+            "now_paris": now_paris.isoformat(),
+        }
+
+    # On non-Tuesday days, do not auto-lock unless explicitly requested via `week_key`
+    # OR catch-up on Wednesday if Tuesday 17h00 lock was missed while server was offline.
+    if not is_tuesday and week_key is None and now_paris.weekday() != 2:
+        return {
+            "action": "outside_lock_day",
+            "week_key": target_wk,
+            "now_paris": now_paris.isoformat(),
+        }
+
+    lock_res = await lock_week_lineups(
+        session,
+        week_key=target_wk,
+        actor=actor,
+        lift_fog_immediately=lift_fog,
+        now=ref_now,
+    )
+    return {
+        "action": "already_locked" if lock_res.get("already_locked") else "locked_auto",
+        "week_key": target_wk,
+        "lock_result": lock_res,
         "now_paris": now_paris.isoformat(),
     }
 

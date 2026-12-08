@@ -145,6 +145,18 @@ def cmd_tape_report_tick(
     console.print_json(json.dumps(res, ensure_ascii=False, indent=2))
 
 
+@app.command("lock-tick")
+def cmd_lock_tick(
+    week_key: str | None = typer.Option(None, "--week", help="Override target week key (YYYY-Www)"),
+) -> None:
+    """Execute automated Tuesday 17h00 Europe/Paris lineup lock & 17h01 fog lift tick."""
+    body: dict[str, Any] = {}
+    if week_key:
+        body["week_key"] = week_key
+    res = asyncio.run(_call_backend_admin("/api/admin/lineups/auto-lock-tick", payload=body))
+    console.print_json(json.dumps(res, ensure_ascii=False, indent=2))
+
+
 @app.command("worker")
 def cmd_worker() -> None:
     """Long-running Europe/Paris scheduler & deferred push dispatcher (E1-A3, E1-A4, E5-S7)."""
@@ -176,8 +188,12 @@ def cmd_worker() -> None:
                 except Exception as exc:  # pragma: no cover - defensive worker loop
                     console.print(f"[red][pipeline] Push dispatch error: {exc}[/red]")
 
-                # 2. Check automation config & run scheduled Phase 2 ticks when enabled
+                # 2. Check automation config & run scheduled ticks (Europe/Paris)
                 try:
+                    # Always run Tuesday 17h00 auto-lock + 17h01 fog lift (idempotent, works in manual & auto modes)
+                    if now_paris.weekday() in (1, 2):
+                        await _call_backend_admin("/api/admin/lineups/auto-lock-tick", payload={})
+
                     cfg = await _call_backend_admin(
                         "/api/admin/pool/automation-config", method="GET", payload=None, timeout=15.0
                     )
