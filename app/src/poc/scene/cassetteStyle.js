@@ -1,10 +1,9 @@
 /**
- * Presets de style 3D pour la Cassette & la Case dans /lab.
+ * Presets de style 3D pour la Cassette & la Case.
  *
- * Par défaut (`'retro'`), rien ne change pour l'application joueur (rendu Norelco PBR/Toon actuel).
- * Les 3 propositions « style jouet » déclinent l'univers « Vinyle doux + contours bruns »
- * validé sur Boby et les villageois 3D, tout en conservant 100 % des éléments de la cassette :
- * affiche de cinéma, fiche verso (J-card), tranche, étiquette, bobines, stickers et niveaux de rareté.
+ * Par défaut en thème `village` (`'toy_vinyl_crisp'`), les cassettes utilisent
+ * le rendu jouet toon/vinyle arrondi cohérent avec Boby et les villageois 3D.
+ * Le style `'retro'` reste accessible quand `?theme=vhs` est actif ou dans `/lab`.
  */
 
 export const CASSETTE_STYLES = {
@@ -152,7 +151,7 @@ export const CASSETTE_STYLES = {
 
 export const CASSETTE_STYLE_LIST = Object.values(CASSETTE_STYLES);
 
-let currentCassetteStyle = 'retro';
+let currentCassetteStyle = 'toy_vinyl_crisp';
 let toyOutlinesEnabled = true;
 
 export function getCassetteStyle() {

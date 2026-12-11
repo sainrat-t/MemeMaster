@@ -1,17 +1,17 @@
 /**
  * Fabrique centralisée de matériaux 3D (règle 10 B3).
  *
- * Par défaut en v0 (`mode = 'pbr'`), renvoie exactement les `MeshStandardMaterial`
- * et `MeshPhysicalMaterial` actuels sans aucune régression visuelle.
- * Permet d'activer une variante `MeshToonMaterial` à 4 paliers `[150, 198, 232, 255]`
- * par simple drapeau (`setMaterialMode('toon')`), prête pour la DA village B3.
+ * Par défaut en thème `village` (`mode = 'toon'`), renvoie des `MeshToonMaterial`
+ * à 4 paliers `[150, 198, 232, 255]` fidèles à la DA B3.
+ * Le mode `'pbr'` (`MeshStandardMaterial` / `MeshPhysicalMaterial`) reste
+ * accessible via `?theme=vhs` ou `/lab` (`setMaterialMode('pbr')`).
  */
 
 import * as THREE from 'three';
 
 export const TOON_GRADIENT_STEPS = [150, 198, 232, 255];
 
-let currentMode = 'pbr'; // 'pbr' | 'toon'
+let currentMode = 'toon'; // 'toon' (défaut village) | 'pbr' (vhs / lab)
 let cachedGradientMap = null;
 
 export function getMaterialMode() {

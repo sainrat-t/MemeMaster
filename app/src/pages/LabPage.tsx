@@ -30,7 +30,7 @@ import {
 } from '../poc/scene/cassetteStyle.js';
 import { getMaterialMode, setMaterialMode } from '../poc/scene/materialFactory.js';
 import { sound } from '../poc/sound.js';
-import { getActiveTheme, toggleAppTheme } from '../styles/theme';
+import { getActiveTheme, syncThreeThemeDefaults, toggleAppTheme, type AppTheme } from '../styles/theme';
 import '../styles/lab.css';
 
 interface LabSticker {
@@ -501,11 +501,11 @@ export function LabPage() {
   const bobyCompanionRef = useRef(bobyCompanion);
   bobyCompanionRef.current = bobyCompanion;
 
-  // Keep active lab style synced (handles React StrictMode mount/cleanup/remount) and restore 'retro' on real unmount
+  // Keep active lab style synced (handles React StrictMode mount/cleanup/remount) and restore theme defaults on real unmount
   useEffect(() => {
     setCassetteStyle(cassetteStyleRef.current);
     return () => {
-      setCassetteStyle('retro');
+      syncThreeThemeDefaults(getActiveTheme());
     };
   }, []);
 
@@ -1166,12 +1166,13 @@ export function LabPage() {
     : activeRarity.rank >= 4 || activeCase.id !== 'none';
   const playerCard = useMemo(() => labTapeToUserCard(tape), [tape]);
 
-  const [labTheme, setLabTheme] = useState<'vhs' | 'essai'>(() => getActiveTheme());
+  const [labTheme, setLabTheme] = useState<AppTheme>(() => getActiveTheme());
   const [matMode, setMatMode] = useState<'pbr' | 'toon'>(() => getMaterialMode());
 
   const handleToggleTheme = () => {
     const next = toggleAppTheme();
     setLabTheme(next);
+    setMatMode(getMaterialMode());
     showToast(`THEME · data-theme="${next}"`);
   };
 

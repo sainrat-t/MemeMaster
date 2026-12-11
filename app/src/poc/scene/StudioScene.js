@@ -10,7 +10,8 @@
  */
 
 import * as THREE from 'three';
-import { createPhysicalMaterial } from './materialFactory.js';
+import { createPhysicalMaterial, getMaterialMode } from './materialFactory.js';
+import { getCassetteStyleConfig } from './cassetteStyle.js';
 import { HOLO_META, RARITIES, RARITY_LIST, STICKER_CATALOG, THEMES } from '../catalog.js';
 import { hasPreReleaseTag } from '../cinemaMeta.js';
 import { BoosterCase3D } from './BoosterCase3D.js';
@@ -361,6 +362,10 @@ export class StudioScene {
     this.activePointerId = null;
 
     this._bindEvents();
+    // Active automatiquement l'ambiance lumineuse village quand le mode toon/jouet est actif
+    if (getMaterialMode() === 'toon' || getCassetteStyleConfig().isToy) {
+      this.setStageAmbience('village');
+    }
     this.resize();
 
     this._clock = new THREE.Clock();

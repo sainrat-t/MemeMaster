@@ -1,5 +1,6 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { StudioScene } from '../poc/scene/StudioScene.js';
+import { THEME_CHANGE_EVENT, type AppTheme } from '../styles/theme';
 
 export interface StudioStage3DHandle {
   scene: StudioScene | null;
@@ -40,7 +41,13 @@ export const StudioStage3D = forwardRef<StudioStage3DHandle, StudioStage3DProps>
       scene.reducedMotion = reducedMotion;
       sceneRef.current = scene;
       onReady?.(scene);
+      const onThemeChange = (e: Event) => {
+        const next = (e as CustomEvent<AppTheme>).detail;
+        scene.setStageAmbience?.(next === 'village' ? 'village' : 'dark');
+      };
+      window.addEventListener(THEME_CHANGE_EVENT, onThemeChange);
       return () => {
+        window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
         scene.dispose();
         sceneRef.current = null;
       };

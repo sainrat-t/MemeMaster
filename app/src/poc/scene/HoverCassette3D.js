@@ -14,6 +14,8 @@
 import * as THREE from 'three';
 import { RARITIES } from '../catalog.js';
 import { Cassette3D, CASE_W, CASE_H } from './Cassette3D.js';
+import { getCassetteStyle } from './cassetteStyle.js';
+import { getMaterialMode } from './materialFactory.js';
 
 const MAX_CACHE = 6;
 const CAM_FOV = 26;
@@ -87,9 +89,10 @@ export class HoverCassetteStage {
     this.camera.lookAt(0, 0.02, 0);
 
     // Balanced studio lighting rig (crisp rims, zero paper glare washout)
-    this.scene.add(new THREE.HemisphereLight(0xe6f0ff, 0x152044, 0.92));
+    const isVillageToon = getMaterialMode() === 'toon';
+    this.scene.add(new THREE.HemisphereLight(isVillageToon ? 0xfffdf6 : 0xe6f0ff, isVillageToon ? 0xd4b28a : 0x152044, isVillageToon ? 1.08 : 0.92));
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
+    const keyLight = new THREE.DirectionalLight(isVillageToon ? 0xfff8ea : 0xffffff, isVillageToon ? 1.42 : 1.5);
     keyLight.position.set(3.2, 8.2, 6.4);
     this.scene.add(keyLight);
 
@@ -187,7 +190,8 @@ export class HoverCassetteStage {
    * @param {object} tape POC tape object from userCardToPocTape()
    * @param {number} dxPx Horizontal pixel offset of the 2D spine center relative to the overlay canvas center
    */
-  showTape(cacheKey, tape, dxPx = 0) {
+  showTape(rawCacheKey, tape, dxPx = 0) {
+    const cacheKey = `${rawCacheKey}|${getMaterialMode()}|${getCassetteStyle()}`;
     const visW = this._getVisibleWorldWidthAtSpine();
     const worldStartX = (dxPx / Math.max(1, this.cssW)) * visW;
     const isSameTape = this.activeKey === cacheKey && this.mode !== 'hidden';
