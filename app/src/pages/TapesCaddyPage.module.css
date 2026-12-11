@@ -1,0 +1,190 @@
+/* ==========================================================================
+   filmarena — Vidéothèque · Vitrine bois de noyer (0 couleur hexadécimale)
+   Conserve 100 % la philosophie CaddyShelf3D + HoverCassette3D.
+   ========================================================================== */
+
+.vitrinePage {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--wood-mid) 0%, var(--wood-dark) 100%);
+  color: var(--surface);
+  padding-bottom: 24px;
+}
+
+:global([data-theme="vhs"]) .vitrinePage {
+  background: var(--bg-page);
+  color: var(--ink);
+}
+
+.vitrineHeader {
+  padding: max(12px, env(safe-area-inset-top)) 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: linear-gradient(180deg, var(--wood-dark) 0%, var(--wood-mid) 100%);
+  border-bottom: 2px solid var(--wood-shadow);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.vitrineTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vitrineTitleWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.vitrineTitle {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--brass-light);
+}
+
+.vitrineSub {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--parchment-border);
+}
+
+.vitrineActionsRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.vitrineActionsRow::-webkit-scrollbar {
+  display: none;
+}
+
+.woodPill {
+  flex: none;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--parchment-border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--wood-shadow);
+}
+
+.woodPillActif {
+  background: var(--btn-primary-bg);
+  border-color: transparent;
+  color: var(--btn-primary-ink);
+}
+
+.woodSelect {
+  flex: none;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--parchment-border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 2px 0 var(--wood-shadow);
+}
+
+.vitrineBody {
+  flex: 1;
+  padding: 12px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.shelfCabinet {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-m);
+  padding: 10px 8px 10px;
+  background: linear-gradient(180deg, var(--wood-mid) 0%, var(--wood-dark) 100%);
+  border: 2px solid var(--wood-trim);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+:global([data-theme="vhs"]) .shelfCabinet {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.shelfHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 8px;
+}
+
+.shelfPlaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--velvet-mid);
+  border: 1.5px solid var(--brass);
+  color: var(--brass-light);
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 0 var(--wood-shadow);
+}
+
+.shelfCount {
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--hud-dark-glass);
+  border: 1px solid var(--hud-dark-border);
+  color: var(--brass-light);
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.shelfEmpty {
+  text-align: center;
+  padding: 22px 10px;
+  border-radius: var(--radius-s);
+  background: var(--wood-dark);
+  color: var(--parchment-border);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.searchInput {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--parchment-border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}

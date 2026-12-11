@@ -36,8 +36,10 @@ import {
 } from '../poc/cinemaMeta.js';
 type StickerFamilyId = StickerFamilyMeta['id'];
 import { resolvePackSkin } from '../poc/boosterSkin.js';
+import { getBobyPortraitUrl } from '../poc/scene/village/portraitRenderer.js';
 import { sound } from '../poc/sound.js';
 import { trackEvent } from '../utils/analytics';
+import dec from './OpenBoosterDecorum.module.css';
 
 interface RevealStageState {
   step: 'cassette' | 'case' | 'stickers';
@@ -973,9 +975,13 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     exit,
   };
 
+  const bobyGuichetUrl = useMemo(() => getBobyPortraitUrl('accueil'), []);
+  const decorumClass =
+    screen === 'ready' ? dec.guichetScreen : screen === 'playing' ? '' : dec.salleVelours;
+
   return (
     <div
-      className={`poc-open-screen${walkoutCard && opening ? ' is-walkout' : ''}`}
+      className={`poc-open-screen ${decorumClass}${walkoutCard && opening ? ' is-walkout' : ''}`}
       style={fromTutorial ? { paddingTop: 'calc(94px + env(safe-area-inset-top, 0px))' } : undefined}
     >
       {walkoutCard && opening && (
@@ -1004,48 +1010,53 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       {/* Compact POC Sub-Header (hidden in tutorial since StepBar occupies the top bar) */}
       {!fromTutorial && (
       <div className="back-row" style={{ flex: 'none' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-          <h2 className="section-title" style={{ fontSize: 11.5 }}>
-            {screen === 'ready'
-              ? packSkin.code === 'global'
-                ? 'PACK · 5 CASSETTES'
-                : `${packSkin.text.title} ${packSkin.text.corner}`
-              : screen === 'god_showcase'
-                ? '★ GOD PACK · 5 CASSETTES EPIC+'
-                : screen === 'opening'
-                  ? opening?.is_god_pack
-                    ? 'OUVERTURE GOD PACK…'
-                    : 'OUVERTURE…'
-                  : !allRevealed
-                    ? opening?.is_god_pack
-                      ? 'GOD PACK · REVEAL'
-                      : 'REVEAL DU PACK'
-                    : opening?.is_god_pack
-                      ? 'GOD PACK OUVERT !'
-                      : 'PACK OUVERT'}
-          </h2>
-          {screen === 'recap' && allRevealed && (
-            <span style={{ fontFamily: 'var(--font-lcd)', fontSize: 16, color: 'var(--lcd-green)' }}>
-              5 CASSETTES RÉVÉLÉES
-            </span>
+        <div className={dec.guichetHeaderTitle}>
+          {screen === 'ready' && bobyGuichetUrl && (
+            <img src={bobyGuichetUrl} alt="Boby au guichet" className={dec.bobyMini} />
           )}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
+            <h2 className={dec.guichetTitleText}>
+              {screen === 'ready'
+                ? packSkin.code === 'global'
+                  ? 'AU GUICHET · PACK 5 CASSETTES'
+                  : `${packSkin.text.title} ${packSkin.text.corner}`
+                : screen === 'god_showcase'
+                  ? '★ GOD PACK · 5 CASSETTES EPIC+'
+                  : screen === 'opening'
+                    ? opening?.is_god_pack
+                      ? 'OUVERTURE GOD PACK…'
+                      : 'OUVERTURE…'
+                    : !allRevealed
+                      ? opening?.is_god_pack
+                        ? 'GOD PACK · REVEAL'
+                        : 'REVEAL DU PACK'
+                      : opening?.is_god_pack
+                        ? 'GOD PACK OUVERT !'
+                        : 'PACK OUVERT'}
+            </h2>
+            {screen === 'recap' && allRevealed && (
+              <span style={{ fontFamily: 'var(--font-title)', fontSize: 11.5, color: 'var(--brass-light)' }}>
+                5 cassettes révélées
+              </span>
+            )}
+          </div>
         </div>
 
         <div style={{ display: 'flex', gap: 6 }}>
           {screen === 'recap' && !allRevealed && (
-            <button type="button" className="back-btn" onClick={revealAllRemaining}>
+            <button type="button" className={dec.guichetBackBtn} onClick={revealAllRemaining}>
               TOUT RÉVÉLER
             </button>
           )}
           {screen === 'recap' && allRevealed && (
-            <button type="button" className="back-btn" onClick={handleSharePull} aria-label="Partager le tirage">
+            <button type="button" className={dec.guichetBackBtn} onClick={handleSharePull} aria-label="Partager le tirage">
               <Share2 size={13} />
             </button>
           )}
           {screen !== 'opening' && screen !== 'god_showcase' && (
             <button
               type="button"
-              className="back-btn"
+              className={dec.guichetBackBtn}
               data-tuto-target="done"
               onClick={exit}
             >
@@ -1302,7 +1313,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       {/* Bottom Deck: READY */}
       {screen === 'ready' && (
         <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4 }}>
-          <button type="button" className="hw-btn" data-tuto-target="eject-pack" onClick={startOpen}>
+          <button type="button" className={dec.openGoldBtn} data-tuto-target="eject-pack" onClick={startOpen}>
             OPEN
           </button>
         </div>

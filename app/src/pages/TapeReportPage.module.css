@@ -6,8 +6,10 @@
 .grandeSalle {
   position: relative;
   padding: 14px 14px 16px;
-  background: var(--marquee-bg);
-  color: var(--ink);
+  background:
+    linear-gradient(90deg, var(--velvet-deep) 0%, transparent 11%, transparent 89%, var(--velvet-deep) 100%),
+    radial-gradient(120% 80% at 50% 0%, var(--velvet-mid) 0%, var(--marquee-bg) 72%);
+  color: var(--marquee-ink);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -99,7 +101,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Pellicule qui brûle (flammes cinéma Balatro sur record ou victoire duel) */
+/* Pellicule qui brûle (flammes cinéma sur record ou victoire duel) */
 .pelliculeFlammes {
   position: absolute;
   left: 0;
