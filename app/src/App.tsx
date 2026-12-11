@@ -174,7 +174,16 @@ function AppRouter() {
 
   const isPlayRoute = /^\/tape\/[^/]+\/play$/.test(pathname);
   const hideChrome = isPlayRoute || FULLSCREEN_PREFIXES.some((p) => pathname.startsWith(p));
-  const noScroll = pathname.startsWith('/open') || isPlayRoute;
+  const isDioramaFullscreen =
+    pathname === '/' ||
+    pathname === '/programme' ||
+    pathname === '/programme/prochaine' ||
+    pathname === '/programme/en-cours' ||
+    pathname === '/cinema' ||
+    pathname.startsWith('/cinema/rejoindre/') ||
+    pathname === '/club' ||
+    pathname === '/me';
+  const noScroll = pathname.startsWith('/open') || isPlayRoute || isDioramaFullscreen;
 
   return (
     <AppShell hideChrome={hideChrome} noScroll={noScroll}>

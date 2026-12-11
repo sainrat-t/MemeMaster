@@ -1,0 +1,579 @@
+/* ==========================================================================
+   filmarena — Dioramas 3D plein écran & HUD flottant parchemin/laiton
+   ZERO couleur hexadécimale ici : 100 % jetons de ../styles/tokens.css.
+   ========================================================================== */
+
+.dioramaViewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--wood-dark);
+  user-select: none;
+}
+
+.dioramaCanvasLayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+/* ---------- HUD supérieur flottant ---------- */
+.hudTop {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hudGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+  max-width: 58%;
+}
+
+.hudRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+
+.hudRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.hudPill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--parchment-glass);
+  border: 2px solid var(--parchment-border);
+  box-shadow: var(--parchment-shadow);
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 90ms ease;
+}
+
+.hudPill:active {
+  transform: translateY(1.5px);
+}
+
+.hudPillCompact {
+  min-height: 30px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+}
+
+.hudPillGold {
+  background: var(--bobines-bg);
+  border-color: var(--bobines-border);
+  color: var(--bobines-ink);
+}
+
+.hudPillDark {
+  background: var(--hud-dark-glass);
+  border-color: var(--hud-dark-border);
+  color: var(--brass-light);
+}
+
+.hudIconBtn {
+  pointer-events: auto;
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-pill);
+  background: var(--parchment-glass);
+  border: 2px solid var(--parchment-border);
+  box-shadow: var(--parchment-shadow);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 90ms ease;
+}
+
+.hudIconBtn:active {
+  transform: translateY(1.5px);
+}
+
+.hudBadgeDot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--danger);
+  border: 1.5px solid var(--surface);
+  color: var(--on-danger);
+  font-family: var(--font-title);
+  font-size: 9.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- En-tête parchemin fin (Programme) ---------- */
+.parchmentHeader {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: max(12px, env(safe-area-inset-top)) 14px 10px;
+  background: var(--surface);
+  border-bottom: 2px solid var(--parchment-border);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+}
+
+.parchmentTitle {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  text-transform: uppercase;
+}
+
+.parchmentSub {
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+/* ---------- HUD inférieur flottant ---------- */
+.hudBottom {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 14px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hudBottomRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.hudBottomCenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hudBottomActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  pointer-events: none;
+}
+
+/* ---------- Bouton flottant OPEN (Accueil · La Place) ---------- */
+.openFab {
+  pointer-events: auto;
+  position: relative;
+  width: 78px;
+  min-height: 78px;
+  padding: 8px 6px 7px;
+  border-radius: var(--radius-l);
+  background: var(--parchment-glass);
+  border: 2.5px solid var(--bobines-border);
+  box-shadow: var(--parchment-shadow);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+  transition: transform 90ms ease;
+}
+
+.openFab:active {
+  transform: translateY(2px);
+}
+
+.openFabIcon {
+  width: 38px;
+  height: 30px;
+  border-radius: 7px;
+  background: var(--velvet-mid);
+  border: 2px solid var(--brass);
+  color: var(--brass-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 0 var(--velvet-deep);
+}
+
+.openFabLabel {
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.openFabCount {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--btn-primary-bg);
+  border: 2px solid var(--surface);
+  color: var(--btn-primary-ink);
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- Bulle Boby discrète sur La Place ---------- */
+.bobyWhisper {
+  pointer-events: auto;
+  flex: 1;
+  min-width: 0;
+  max-width: 265px;
+  padding: 8px 11px;
+  border-radius: var(--radius-m);
+  background: var(--parchment-glass);
+  border: 2px solid var(--dlg-border);
+  box-shadow: var(--parchment-shadow);
+  color: var(--dlg-ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.bobyWhisperText {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bobyWhisperName {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--dlg-tag-bg);
+  color: var(--dlg-tag-ink);
+  font-family: var(--font-title);
+  font-size: 10px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+/* ---------- Panneau flottant de La Loge 3D ---------- */
+.logeControlsPanel {
+  pointer-events: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.logeSpeciesStrip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--parchment-glass);
+  border: 2px solid var(--parchment-border);
+  box-shadow: var(--parchment-shadow);
+  overflow-x: auto;
+  scrollbar-width: none;
+  backdrop-filter: blur(8px);
+}
+
+.logeSpeciesStrip::-webkit-scrollbar {
+  display: none;
+}
+
+.logeSpeciesBtn {
+  flex: none;
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: transparent;
+  color: var(--ink-dim);
+  font-family: var(--font-title);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.logeSpeciesBtnActif {
+  background: var(--wood-dark);
+  color: var(--brass-light);
+}
+
+.logeBottomBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--radius-l);
+  background: var(--hud-dark-glass);
+  border: 1.5px solid var(--hud-dark-border);
+  backdrop-filter: blur(8px);
+}
+
+.logeChipScroll {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.logeChipScroll::-webkit-scrollbar {
+  display: none;
+}
+
+.logeChip {
+  flex: none;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-s);
+  border: 1.5px solid var(--parchment-border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.logeChipActif {
+  background: var(--bobines-bg);
+  border-color: var(--brass);
+  box-shadow: 0 0 0 1.5px var(--brass);
+}
+
+.logeFurDot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--wood-dark);
+  display: inline-block;
+}
+
+.logeSaveBtn {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--btn-primary-bg);
+  box-shadow: var(--btn-primary-shadow);
+  color: var(--btn-primary-ink);
+  font-family: var(--font-title);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.logeSaveBtn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ---------- Programme · Mur 3D overlays ---------- */
+.programmeCaption {
+  pointer-events: none;
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brass-light);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.programmeCta {
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 2px solid var(--parchment-border);
+  box-shadow: var(--parchment-shadow);
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.programmeCta:active {
+  transform: translateY(1.5px);
+}
+
+.programmeSlotStrip {
+  pointer-events: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-l);
+  background: var(--parchment-glass);
+  border: 2px solid var(--parchment-border);
+  box-shadow: var(--parchment-shadow);
+  backdrop-filter: blur(8px);
+}
+
+.programmeSlotRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.programmeSlotNum {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--wood-dark);
+  color: var(--brass-light);
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+/* ---------- Cinéma · Le Hall 3D ---------- */
+.hallActionBtn {
+  pointer-events: auto;
+  flex: 1;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--parchment-glass);
+  border: 2px solid var(--parchment-border);
+  box-shadow: var(--parchment-shadow);
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.hallActionBtnPrimary {
+  background: var(--btn-primary-bg);
+  border-color: transparent;
+  box-shadow: var(--btn-primary-shadow);
+  color: var(--btn-primary-ink);
+}
+
+.hallNameTag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1.5px solid var(--parchment-border);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+}

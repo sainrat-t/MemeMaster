@@ -1,15 +1,16 @@
 /**
- * Scène 3D toon légère « La place » pour l'Accueil (`HomePage.tsx`).
+ * Scène 3D toon « La place » plein écran pour l'Accueil (`HomePage.tsx`).
  *
  * 100 % pilotée par props (`programmationEnCours`, `momentDuJour`, `avatar`) — zéro fetch interne.
  * Tous les matériaux décor passent par `materialFactory.js` en mode toon 4 paliers `[150, 198, 232, 255]`.
  *
  * Éléments :
- *  - Pelouse village, chemin dallé, sapins & buissons toon (palette b3.html)
- *  - Façade crème du petit cinéma, toit terracotta, guichet latéral, porte cintrée, hublots
- *  - Marquise ardoise à 9 ampoules lumineuses + 5 cadres d'affiches de la programmation en cours
- *  - Boby en uniforme de groom devant le guichet (+ villageois du joueur s'il est configuré)
- *  - Ambiance ciel + lumière pilotée par `momentDuJour` (`jour` / `soir` / `nuit`)
+ *  - Place pavée chaleureuse entourée d'herbe, arbres ronds feuillus, buissons et panneau ardoise
+ *  - Façade crème de cinéma de village, fronton cintré, toit tuiles terracotta, guichet bois latéral,
+ *    double porte cintrée en noyer, fenêtres chaleureuses
+ *  - Marquise lumineuse bordée d'ampoules laiton + 5 affiches réelles cliquables (raycast)
+ *  - Boby en uniforme de groom devant le guichet + le villageois 3D du joueur sur le parvis
+ *  - Lumière ciel + scène pilotée par `momentDuJour` (`jour` / `soir` / `nuit`)
  */
 
 import * as THREE from 'three';
@@ -17,7 +18,7 @@ import { createStandardMaterial } from '../materialFactory.js';
 import { createVillageois } from './Villageois3D.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
 
-const ROOM_ACCENT_HEX = ['#C8925A', '#4675A8', '#6E5A9E', '#E8879B', '#E8A825'];
+const ROOM_ACCENT_HEX = ['#B8734B', '#466E9C', '#6B558F', '#C96B7C', '#D89B37'];
 
 function toonMat(params) {
   return createStandardMaterial(params, { mode: 'toon' });
@@ -25,7 +26,7 @@ function toonMat(params) {
 
 function createSkyTexture(moment) {
   const W = 512;
-  const H = 256;
+  const H = 512;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -33,27 +34,27 @@ function createSkyTexture(moment) {
 
   const g = ctx.createLinearGradient(0, 0, 0, H);
   if (moment === 'nuit') {
-    g.addColorStop(0.0, '#121C33');
-    g.addColorStop(0.65, '#1D2D4F');
-    g.addColorStop(1.0, '#2B3D59');
+    g.addColorStop(0.0, '#101A30');
+    g.addColorStop(0.55, '#1B2B4B');
+    g.addColorStop(1.0, '#2B3E5E');
   } else if (moment === 'soir') {
-    g.addColorStop(0.0, '#8E6DB8');
-    g.addColorStop(0.58, '#F4A97E');
-    g.addColorStop(1.0, '#FBD3A4');
+    g.addColorStop(0.0, '#7E65A8');
+    g.addColorStop(0.52, '#EA9D72');
+    g.addColorStop(1.0, '#FBE0B4');
   } else {
-    g.addColorStop(0.0, '#A9D9F2');
-    g.addColorStop(0.68, '#CBE9F8');
-    g.addColorStop(1.0, '#E8F6FC');
+    g.addColorStop(0.0, '#8AC7EC');
+    g.addColorStop(0.52, '#BBE1F6');
+    g.addColorStop(1.0, '#EDF7FC');
   }
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
   if (moment === 'nuit') {
-    // Étoiles douces & croissant de lune doré
     const stars = [
-      [48, 34, 2.2], [96, 62, 1.6], [148, 28, 2.0], [212, 52, 1.5],
-      [274, 30, 1.8], [336, 46, 2.2], [398, 26, 1.5], [462, 56, 1.9],
-      [76, 98, 1.4], [188, 90, 1.6], [312, 84, 1.4], [438, 96, 1.7],
+      [54, 44, 2.4], [112, 82, 1.8], [168, 36, 2.2], [234, 68, 1.6],
+      [296, 42, 2.0], [358, 60, 2.3], [420, 34, 1.7], [468, 76, 2.0],
+      [84, 128, 1.5], [198, 118, 1.7], [326, 110, 1.5], [446, 124, 1.8],
+      [142, 162, 1.4], [278, 148, 1.6], [392, 158, 1.4],
     ];
     ctx.fillStyle = '#FFF6D8';
     for (const [x, y, r] of stars) {
@@ -63,20 +64,57 @@ function createSkyTexture(moment) {
     }
     ctx.fillStyle = '#FFE9A8';
     ctx.beginPath();
-    ctx.arc(426, 54, 18, 0, Math.PI * 2);
+    ctx.arc(416, 74, 22, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#182542';
+    ctx.fillStyle = '#14213B';
     ctx.beginPath();
-    ctx.arc(434, 49, 15, 0, Math.PI * 2);
+    ctx.arc(425, 68, 19, 0, Math.PI * 2);
     ctx.fill();
   } else if (moment === 'soir') {
-    ctx.fillStyle = 'rgba(255, 233, 168, 0.82)';
+    ctx.fillStyle = 'rgba(255, 236, 178, 0.85)';
     ctx.beginPath();
-    ctx.arc(96, 154, 28, 0, Math.PI * 2);
+    ctx.arc(104, 188, 34, 0, Math.PI * 2);
     ctx.fill();
   }
 
   const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createCobbleTexture() {
+  const S = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = S;
+  canvas.height = S;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#C9B393';
+  ctx.fillRect(0, 0, S, S);
+
+  const colors = ['#E4D4BA', '#D9C5A5', '#DECBA9', '#CEB997', '#E7DAC3'];
+  const rows = 8;
+  const cols = 6;
+  const rh = S / rows;
+  const cw = S / cols;
+  for (let r = 0; r < rows; r++) {
+    const offset = (r % 2) * (cw * 0.5);
+    for (let c = -1; c <= cols; c++) {
+      const x = c * cw + offset + 3;
+      const y = r * rh + 3;
+      const w = cw - 6;
+      const h = rh - 6;
+      ctx.fillStyle = colors[(r * 7 + c * 3 + 10) % colors.length];
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 6);
+      ctx.fill();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(5, 5);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
@@ -88,31 +126,58 @@ function createGrassTexture() {
   canvas.width = S;
   canvas.height = S;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#7BC952';
+  ctx.fillStyle = '#7FB65A';
   ctx.fillRect(0, 0, S, S);
   const drawTuft = (x, y, r, color) => {
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.moveTo(x, y - r);
-    ctx.lineTo(x + r * 0.85, y + r * 0.65);
-    ctx.lineTo(x - r * 0.85, y + r * 0.65);
-    ctx.closePath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   };
-  drawTuft(32, 34, 14, '#68B643');
-  drawTuft(96, 98, 14, '#68B643');
-  drawTuft(96, 34, 10, '#8AD662');
-  drawTuft(32, 98, 10, '#8AD662');
+  drawTuft(28, 36, 12, '#70A64D');
+  drawTuft(96, 94, 14, '#70A64D');
+  drawTuft(92, 32, 9, '#91C76B');
+  drawTuft(34, 96, 10, '#91C76B');
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(14, 10);
+  tex.repeat.set(12, 10);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
 
-function createSignTexture(text, bgHex = '#2B3D59', fgHex = '#E8A825') {
+function createRoofTilesTexture() {
+  const W = 256;
+  const H = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#D47152';
+  ctx.fillRect(0, 0, W, H);
+  for (let r = 0; r < 4; r++) {
+    const y = r * 32;
+    ctx.fillStyle = r % 2 === 0 ? '#DF7E5E' : '#C96346';
+    ctx.fillRect(0, y, W, 16);
+    ctx.strokeStyle = 'rgba(75, 36, 22, 0.25)';
+    ctx.lineWidth = 3;
+    for (let c = 0; c < 8; c++) {
+      ctx.beginPath();
+      ctx.arc(c * 32 + 16 + (r % 2) * 16, y + 24, 16, 0, Math.PI);
+      ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createSignTexture(text, bgHex = '#4B2D1B', fgHex = '#F9E3A8') {
   const W = 256;
   const H = 64;
   const canvas = document.createElement('canvas');
@@ -121,8 +186,11 @@ function createSignTexture(text, bgHex = '#2B3D59', fgHex = '#E8A825') {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = bgHex;
   ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#E4B65B';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, W - 8, H - 8);
   ctx.fillStyle = fgHex;
-  ctx.font = '700 30px Fredoka, Nunito, sans-serif';
+  ctx.font = '700 28px Fredoka, Nunito, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, W / 2, H / 2 + 2);
@@ -143,14 +211,12 @@ function createPosterFallbackTexture(roomNumber, title = null) {
   if (title) {
     ctx.fillStyle = ROOM_ACCENT_HEX[(roomNumber - 1) % ROOM_ACCENT_HEX.length];
     ctx.fillRect(0, 0, W, H);
-
-    // Subtle decorative emblem
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.fillStyle = 'rgba(255, 250, 240, 0.22)';
     ctx.beginPath();
     ctx.arc(W / 2, H * 0.38, 42, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = '#FFFDF8';
     ctx.font = '700 20px Fredoka, Nunito, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -171,25 +237,23 @@ function createPosterFallbackTexture(roomNumber, title = null) {
       ctx.fillText(ln, W / 2, H * 0.36 + (idx - (Math.min(lines.length, 3) - 1) / 2) * 26);
     });
   } else {
-    // Cadre vide crème pointillé (fidèle à b3.html)
-    ctx.fillStyle = '#FFF5D8';
+    ctx.fillStyle = '#F6EAD4';
     ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = '#BFB6A3';
+    ctx.strokeStyle = '#B58152';
     ctx.lineWidth = 6;
     ctx.setLineDash([12, 10]);
     ctx.strokeRect(14, 14, W - 28, H - 64);
     ctx.setLineDash([]);
-    ctx.fillStyle = '#BFB6A3';
-    ctx.font = '700 68px Fredoka, Nunito, sans-serif';
+    ctx.fillStyle = '#8C5B34';
+    ctx.font = '700 62px Fredoka, Nunito, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(roomNumber), W / 2, H * 0.44);
+    ctx.fillText('+', W / 2, H * 0.42);
   }
 
-  // Bandeau numéro en bas
-  ctx.fillStyle = 'rgba(43, 61, 89, 0.78)';
+  ctx.fillStyle = 'rgba(75, 45, 27, 0.88)';
   ctx.fillRect(0, H - 42, W, 42);
-  ctx.fillStyle = '#FEF4D6';
+  ctx.fillStyle = '#F9E3A8';
   ctx.font = '700 22px Fredoka, Nunito, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -201,28 +265,28 @@ function createPosterFallbackTexture(roomNumber, title = null) {
   return tex;
 }
 
-function buildFirTree(scale = 1.0) {
+function buildRoundTree(scale = 1.0) {
   const g = new THREE.Group();
   const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.10, 0.13, 0.45, 8),
+    new THREE.CylinderGeometry(0.14, 0.2, 0.85, 10),
     toonMat({ color: '#7D5336' }),
   );
-  trunk.position.y = 0.22;
+  trunk.position.y = 0.42;
   g.add(trunk);
 
-  const cone1 = new THREE.Mesh(
-    new THREE.ConeGeometry(0.62, 1.05, 10),
-    toonMat({ color: '#3B854F' }),
-  );
-  cone1.position.y = 0.88;
-  g.add(cone1);
-
-  const cone2 = new THREE.Mesh(
-    new THREE.ConeGeometry(0.46, 0.92, 10),
-    toonMat({ color: '#46965B' }),
-  );
-  cone2.position.y = 1.46;
-  g.add(cone2);
+  const leafMain = toonMat({ color: '#4E8C4A' });
+  const leafLight = toonMat({ color: '#6AA85B' });
+  const blobs = [
+    [0, 1.38, 0, 0.68, leafMain],
+    [-0.38, 1.15, 0.14, 0.46, leafLight],
+    [0.36, 1.18, 0.12, 0.48, leafMain],
+    [0.05, 1.72, -0.06, 0.44, leafLight],
+  ];
+  for (const [x, y, z, r, mat] of blobs) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), mat);
+    m.position.set(x, y, z);
+    g.add(m);
+  }
 
   g.scale.setScalar(scale);
   return g;
@@ -230,16 +294,16 @@ function buildFirTree(scale = 1.0) {
 
 function buildBush(scale = 1.0) {
   const g = new THREE.Group();
-  const mat1 = toonMat({ color: '#5FA845' });
-  const mat2 = toonMat({ color: '#7BC952' });
-  const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), mat1);
-  s1.position.set(0, 0.22, 0);
+  const mat1 = toonMat({ color: '#589748' });
+  const mat2 = toonMat({ color: '#74B55B' });
+  const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), mat1);
+  s1.position.set(0, 0.24, 0);
   g.add(s1);
-  const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 8), mat2);
-  s2.position.set(-0.18, 0.18, 0.08);
+  const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), mat2);
+  s2.position.set(-0.22, 0.19, 0.08);
   g.add(s2);
-  const s3 = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 8), mat1);
-  s3.position.set(0.18, 0.17, 0.05);
+  const s3 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), mat1);
+  s3.position.set(0.22, 0.19, 0.05);
   g.add(s3);
   g.scale.setScalar(scale);
   return g;
@@ -247,16 +311,16 @@ function buildBush(scale = 1.0) {
 
 function buildCloud(scale = 1.0) {
   const g = new THREE.Group();
-  const mat = toonMat({ color: '#FFFFFF' });
+  const mat = toonMat({ color: '#FFFDF8' });
   const parts = [
-    [0, 0, 0, 0.36],
-    [-0.32, -0.06, 0, 0.26],
-    [0.34, -0.05, 0, 0.28],
-    [0.12, 0.16, 0, 0.24],
+    [0, 0, 0, 0.42],
+    [-0.38, -0.06, 0, 0.3],
+    [0.4, -0.05, 0, 0.32],
+    [0.14, 0.18, 0, 0.28],
   ];
   for (const [x, y, z, r] of parts) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mat);
-    m.scale.set(1.15, 0.82, 0.6);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat);
+    m.scale.set(1.18, 0.82, 0.6);
     m.position.set(x, y, z);
     g.add(m);
   }
@@ -280,13 +344,25 @@ function disposeTree(obj) {
 }
 
 export class CinemaFacadeScene3D {
-  constructor(canvas, { programmationEnCours = [], momentDuJour = 'jour', avatar = null, reducedMotion = false } = {}) {
+  constructor(
+    canvas,
+    {
+      programmationEnCours = [],
+      momentDuJour = 'jour',
+      avatar = null,
+      reducedMotion = false,
+      onSelectRoom = null,
+      onTapBoby = null,
+    } = {},
+  ) {
     this.canvas = canvas;
     this.reducedMotion = Boolean(reducedMotion);
     this._moment = momentDuJour;
     this._disposed = false;
     this._posterLoadToken = 0;
     this._avatarKey = '';
+    this._onSelectRoom = onSelectRoom;
+    this._onTapBoby = onTapBoby;
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
@@ -299,23 +375,22 @@ export class CinemaFacadeScene3D {
     this.renderer.toneMapping = THREE.NoToneMapping;
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 60);
-    this.camera.position.set(0.0, 2.05, 7.25);
-    this.camera.lookAt(0, 1.38, 0);
+    this.camera = new THREE.PerspectiveCamera(36, 9 / 16, 0.1, 60);
+    this._baseCamPos = new THREE.Vector3(0, 2.25, 8.6);
+    this._lookTarget = new THREE.Vector3(0, 1.55, 0);
 
     // Lumières pilotées par momentDuJour
-    this.hemiLight = new THREE.HemisphereLight(0xfffef8, 0x7bc952, 1.05);
+    this.hemiLight = new THREE.HemisphereLight(0xfffaf0, 0x86a65c, 1.12);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfff8e8, 1.35);
-    this.keyLight.position.set(-4.2, 7.2, 5.8);
+    this.keyLight = new THREE.DirectionalLight(0xfff3dd, 1.32);
+    this.keyLight.position.set(-4.2, 7.6, 6.2);
     this.scene.add(this.keyLight);
 
-    this.marqueeLight = new THREE.PointLight(0xffe9a8, 0.0, 9.0, 1.4);
-    this.marqueeLight.position.set(0, 1.95, 1.85);
+    this.marqueeLight = new THREE.PointLight(0xffe7a0, 0.45, 10.0, 1.4);
+    this.marqueeLight.position.set(0, 2.25, 2.05);
     this.scene.add(this.marqueeLight);
 
-    // Ciel & nuages
     this._skyTex = null;
     this.clouds = [];
     this.bulbMats = [];
@@ -327,7 +402,7 @@ export class CinemaFacadeScene3D {
     this._buildEnvironment();
     this._buildCinemaFacade();
 
-    // Boby devant le guichet (toujours présent en groom !)
+    // Boby en uniforme de groom devant le guichet (réservé Boby)
     this.boby = createVillageois({
       espece: 'boby',
       fourrure: 0,
@@ -336,16 +411,24 @@ export class CinemaFacadeScene3D {
       expression: 'joyeux',
       objet: 'ticket',
     });
-    this.boby.group.position.set(-1.32, 0, 1.56);
+    this.boby.group.position.set(-1.12, 0, 2.15);
     this.boby.group.rotation.y = 0.28;
     this.boby.play('saluer');
     this.scene.add(this.boby.group);
 
-    // Villageois du joueur (optionnel, si configuré)
     this.playerVillager = null;
 
     this._textureLoader = new THREE.TextureLoader();
     this._textureLoader.setCrossOrigin('anonymous');
+
+    // Raycaster interactif (cliquer une affiche ou Boby)
+    this._raycaster = new THREE.Raycaster();
+    this._pointer = new THREE.Vector2();
+    this._pointerDownPos = null;
+    this._onPointerDown = this._onPointerDown.bind(this);
+    this._onPointerUp = this._onPointerUp.bind(this);
+    canvas.addEventListener('pointerdown', this._onPointerDown);
+    canvas.addEventListener('pointerup', this._onPointerUp);
 
     this.applyMoment(momentDuJour);
     this.updatePosters(programmationEnCours);
@@ -359,210 +442,244 @@ export class CinemaFacadeScene3D {
     this._animate();
   }
 
+  _onPointerDown(e) {
+    this._pointerDownPos = { x: e.clientX, y: e.clientY };
+  }
+
+  _onPointerUp(e) {
+    if (!this._pointerDownPos || this._disposed) return;
+    const dx = e.clientX - this._pointerDownPos.x;
+    const dy = e.clientY - this._pointerDownPos.y;
+    this._pointerDownPos = null;
+    if (Math.hypot(dx, dy) > 12) return;
+
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    this._pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    this._pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    this._raycaster.setFromCamera(this._pointer, this.camera);
+
+    const posterHits = this._raycaster.intersectObjects(this.posterMeshes, false);
+    if (posterHits.length > 0) {
+      const room = posterHits[0].object.userData?.roomNumber;
+      if (room && this._onSelectRoom) {
+        this._onSelectRoom(room);
+        return;
+      }
+    }
+
+    if (this.boby) {
+      const bobyHits = this._raycaster.intersectObject(this.boby.group, true);
+      if (bobyHits.length > 0) {
+        this.boby.play('saluer');
+        this._onTapBoby?.();
+      }
+    }
+  }
+
   _buildEnvironment() {
-    // Pelouse
+    // Pelouse village autour
     const grassMat = toonMat({ map: createGrassTexture() });
-    const lawn = new THREE.Mesh(new THREE.CircleGeometry(14, 36), grassMat);
+    const lawn = new THREE.Mesh(new THREE.CircleGeometry(16, 40), grassMat);
     lawn.rotation.x = -Math.PI / 2;
-    lawn.position.y = 0;
+    lawn.position.y = -0.02;
     this.scene.add(lawn);
 
-    // Chemin dallé devant la porte
-    const pathGeo = new THREE.BoxGeometry(1.18, 0.03, 3.2);
-    const pathMat = toonMat({ color: '#E6D3A8' });
-    const path = new THREE.Mesh(pathGeo, pathMat);
-    path.position.set(0, 0.015, 2.15);
-    this.scene.add(path);
+    // Parvis pavé chaud devant le cinéma
+    const cobbleMat = toonMat({ map: createCobbleTexture() });
+    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.3, 0.05, 36), cobbleMat);
+    plaza.position.set(0, -0.005, 1.95);
+    this.scene.add(plaza);
 
-    // Halos lumineux de porte la nuit sur le chemin
+    // Bordure pierre douce du parvis
+    const curb = new THREE.Mesh(
+      new THREE.TorusGeometry(4.22, 0.08, 8, 48),
+      toonMat({ color: '#E5D3B3' }),
+    );
+    curb.rotation.x = Math.PI / 2;
+    curb.position.set(0, 0.02, 1.95);
+    this.scene.add(curb);
+
+    // Halos lumineux de porte la nuit sur les pavés
     this._doorSpillMat = new THREE.MeshBasicMaterial({
       color: 0xffd77a,
       transparent: true,
       opacity: 0.0,
       depthWrite: false,
     });
-    const spill = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 1.8), this._doorSpillMat);
+    const spill = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.2), this._doorSpillMat);
     spill.rotation.x = -Math.PI / 2;
-    spill.position.set(0, 0.035, 1.75);
+    spill.position.set(0, 0.03, 1.85);
     this.scene.add(spill);
 
-    // Sapins & buissons encadrant la place
-    const leftFir = buildFirTree(1.22);
-    leftFir.position.set(-3.25, 0, -0.5);
-    this.scene.add(leftFir);
+    // Arbres ronds feuillus & buissons encadrant la place
+    const leftTree = buildRoundTree(1.25);
+    leftTree.position.set(-2.95, 0, -0.25);
+    this.scene.add(leftTree);
 
-    const leftFir2 = buildFirTree(0.92);
-    leftFir2.position.set(-3.85, 0, 0.75);
-    this.scene.add(leftFir2);
+    const rightTree = buildRoundTree(1.22);
+    rightTree.position.set(3.0, 0, -0.15);
+    this.scene.add(rightTree);
 
-    const rightFir = buildFirTree(1.28);
-    rightFir.position.set(3.32, 0, -0.35);
-    this.scene.add(rightFir);
+    const backTreeL = buildRoundTree(1.0);
+    backTreeL.position.set(-3.4, 0, -2.4);
+    this.scene.add(backTreeL);
 
-    const rightFir2 = buildFirTree(0.96);
-    rightFir2.position.set(3.9, 0, 0.85);
-    this.scene.add(rightFir2);
+    const backTreeR = buildRoundTree(1.05);
+    backTreeR.position.set(3.45, 0, -2.2);
+    this.scene.add(backTreeR);
 
-    const bushL = buildBush(0.92);
-    bushL.position.set(-2.32, 0, 0.95);
+    const bushL = buildBush(0.95);
+    bushL.position.set(-2.22, 0, 1.25);
     this.scene.add(bushL);
 
-    const bushR = buildBush(0.95);
-    bushR.position.set(2.26, 0, 0.92);
+    const bushR = buildBush(0.98);
+    bushR.position.set(2.2, 0, 1.2);
     this.scene.add(bushR);
 
-    // Nuages toon doux (visibles de jour)
-    const cloud1 = buildCloud(0.95);
-    cloud1.position.set(-2.4, 3.55, -2.8);
+    // Chevalet ardoise sur le trottoir à droite
+    const easel = new THREE.Group();
+    const board = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.56, 0.06),
+      toonMat({ color: '#4B2D1B' }),
+    );
+    board.position.set(0, 0.34, 0);
+    board.rotation.x = -0.14;
+    easel.add(board);
+    const slate = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.34, 0.44),
+      toonMat({ color: '#2B3A3D' }),
+    );
+    slate.position.set(0, 0.35, 0.035);
+    slate.rotation.x = -0.14;
+    easel.add(slate);
+    easel.position.set(1.78, 0, 1.52);
+    easel.rotation.y = -0.35;
+    this.scene.add(easel);
+
+    // Nuages ronds (visibles de jour)
+    const cloud1 = buildCloud(1.0);
+    cloud1.position.set(-1.65, 4.75, -3.2);
     this.scene.add(cloud1);
-    const cloud2 = buildCloud(0.72);
-    cloud2.position.set(2.6, 3.85, -3.2);
+    const cloud2 = buildCloud(0.8);
+    cloud2.position.set(1.75, 5.15, -3.6);
     this.scene.add(cloud2);
-    this.clouds.push(cloud1, cloud2);
+    const cloud3 = buildCloud(0.65);
+    cloud3.position.set(-0.15, 5.55, -4.0);
+    this.scene.add(cloud3);
+    this.clouds.push(cloud1, cloud2, cloud3);
   }
 
   _buildCinemaFacade() {
     const facadeGroup = new THREE.Group();
 
-    // Corps principal du cinéma (crème #FFF5D8 + soubassement #F1E2BF)
+    // Corps principal du cinéma (enduit crème chaud + soubassement pierre)
     const body = new THREE.Mesh(
-      new THREE.BoxGeometry(4.36, 2.86, 2.0),
-      toonMat({ color: '#FFF5D8' }),
+      new THREE.BoxGeometry(4.1, 3.15, 2.2),
+      toonMat({ color: '#F6EBD4' }),
     );
-    body.position.set(0, 1.43, -0.35);
+    body.position.set(0, 1.57, -0.35);
     facadeGroup.add(body);
 
     const plinth = new THREE.Mesh(
-      new THREE.BoxGeometry(4.44, 0.44, 2.08),
-      toonMat({ color: '#F1E2BF' }),
+      new THREE.BoxGeometry(4.2, 0.46, 2.28),
+      toonMat({ color: '#DFC9A3' }),
     );
-    plinth.position.set(0, 0.22, -0.35);
+    plinth.position.set(0, 0.23, -0.35);
     facadeGroup.add(plinth);
 
-    // Toit terracotta arrondi + corniche
-    const roof = new THREE.Mesh(
-      new THREE.BoxGeometry(4.68, 0.42, 2.34),
-      toonMat({ color: '#E8866C' }),
+    // Fronton cintré au sommet du bâtiment (silhouette chaleureuse Planche 1)
+    const pedimentBox = new THREE.Mesh(
+      new THREE.BoxGeometry(2.15, 0.65, 0.42),
+      toonMat({ color: '#F6EBD4' }),
     );
-    roof.position.set(0, 3.04, -0.32);
-    facadeGroup.add(roof);
+    pedimentBox.position.set(0, 3.42, 0.56);
+    facadeGroup.add(pedimentBox);
 
-    const trim = new THREE.Mesh(
-      new THREE.BoxGeometry(4.78, 0.22, 2.42),
-      toonMat({ color: '#D86F54' }),
+    const pedimentArch = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.08, 1.08, 0.42, 24, 1, false, 0, Math.PI),
+      toonMat({ color: '#F6EBD4' }),
     );
-    trim.position.set(0, 2.80, -0.30);
-    facadeGroup.add(trim);
+    pedimentArch.rotation.z = Math.PI / 2;
+    pedimentArch.rotation.y = Math.PI / 2;
+    pedimentArch.position.set(0, 3.45, 0.56);
+    facadeGroup.add(pedimentArch);
 
-    // Marquise ardoise (#2B3D59) + fronton "CINÉMA"
-    const marquee = new THREE.Mesh(
-      new THREE.BoxGeometry(2.42, 0.26, 0.72),
-      toonMat({ color: '#2B3D59' }),
+    const pedimentTrim = new THREE.Mesh(
+      new THREE.TorusGeometry(1.08, 0.08, 10, 28, Math.PI),
+      toonMat({ color: '#D47152' }),
     );
-    marquee.position.set(0, 1.48, 0.92);
-    facadeGroup.add(marquee);
+    pedimentTrim.position.set(0, 3.45, 0.77);
+    facadeGroup.add(pedimentTrim);
 
-    const signMat = toonMat({ map: createSignTexture('CINÉMA', '#2B3D59', '#E8A825') });
-    const signBox = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.34, 0.16), [
-      toonMat({ color: '#2B3D59' }),
-      toonMat({ color: '#2B3D59' }),
-      toonMat({ color: '#2B3D59' }),
-      toonMat({ color: '#2B3D59' }),
-      signMat,
-      toonMat({ color: '#2B3D59' }),
-    ]);
-    signBox.position.set(0, 1.72, 1.12);
-    facadeGroup.add(signBox);
-
-    // 9 ampoules sur le bandeau avant de la marquise
-    const bulbGeo = new THREE.SphereGeometry(0.055, 10, 8);
-    for (let i = 0; i < 9; i++) {
-      const mat = new THREE.MeshBasicMaterial({ color: 0xfff5d8 });
-      this.bulbMats.push(mat);
-      const bulb = new THREE.Mesh(bulbGeo, mat);
-      const x = -1.04 + (i / 8) * 2.08;
-      bulb.position.set(x, 1.46, 1.30);
-      facadeGroup.add(bulb);
-    }
-
-    // Porte cintrée en bois (#7D5336) + poignée dorée
-    const doorMat = toonMat({ color: '#7D5336' });
-    const doorRect = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.92, 0.12), doorMat);
-    doorRect.position.set(0, 0.46, 0.64);
-    facadeGroup.add(doorRect);
-
-    const doorArch = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.42, 0.42, 0.12, 18),
-      doorMat,
-    );
-    doorArch.rotation.x = Math.PI / 2;
-    doorArch.position.set(0, 0.92, 0.64);
-    facadeGroup.add(doorArch);
-
-    const handle = new THREE.Mesh(
-      new THREE.SphereGeometry(0.045, 10, 8),
-      toonMat({ color: '#E8A825' }),
-    );
-    handle.position.set(0.24, 0.64, 0.72);
-    facadeGroup.add(handle);
-
-    // 2 fenêtres hublots (gauche & droite)
-    const rimMat = toonMat({ color: '#D9A066' });
-    for (const wx of [-1.42, 1.42]) {
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 18), rimMat);
-      rim.rotation.x = Math.PI / 2;
-      rim.position.set(wx, 0.88, 0.66);
-      facadeGroup.add(rim);
-
-      const winMat = new THREE.MeshBasicMaterial({ color: 0xbfe3f5 });
-      this.windowMats.push(winMat);
-      const pane = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.10, 18), winMat);
-      pane.rotation.x = Math.PI / 2;
-      pane.position.set(wx, 0.88, 0.67);
-      facadeGroup.add(pane);
-    }
-
-    // Petit comptoir Guichet à gauche où Boby accueille les joueurs
-    const boothGroup = new THREE.Group();
-    const counter = new THREE.Mesh(
-      new THREE.BoxGeometry(0.76, 0.56, 0.44),
-      toonMat({ color: '#C8925A' }),
-    );
-    counter.position.set(0, 0.28, 0);
-    boothGroup.add(counter);
-
-    const ledge = new THREE.Mesh(
-      new THREE.BoxGeometry(0.84, 0.07, 0.52),
-      toonMat({ color: '#A87842' }),
-    );
-    ledge.position.set(0, 0.58, 0);
-    boothGroup.add(ledge);
-
-    const miniSign = new THREE.Mesh(
-      new THREE.BoxGeometry(0.68, 0.17, 0.06),
+    // Enseigne "CINÉMA" sur le fronton
+    const topSign = new THREE.Mesh(
+      new THREE.BoxGeometry(1.54, 0.36, 0.12),
       [
-        toonMat({ color: '#2B3D59' }),
-        toonMat({ color: '#2B3D59' }),
-        toonMat({ color: '#2B3D59' }),
-        toonMat({ color: '#2B3D59' }),
-        toonMat({ map: createSignTexture('GUICHET', '#2B3D59', '#E8A825') }),
-        toonMat({ color: '#2B3D59' }),
+        toonMat({ color: '#4B2D1B' }),
+        toonMat({ color: '#4B2D1B' }),
+        toonMat({ color: '#4B2D1B' }),
+        toonMat({ color: '#4B2D1B' }),
+        toonMat({ map: createSignTexture('CINÉMA', '#4B2D1B', '#F9E3A8') }),
+        toonMat({ color: '#4B2D1B' }),
       ],
     );
-    miniSign.position.set(0, 0.36, 0.23);
-    boothGroup.add(miniSign);
+    topSign.position.set(0, 3.54, 0.80);
+    facadeGroup.add(topSign);
 
-    boothGroup.position.set(-1.72, 0, 1.06);
-    boothGroup.rotation.y = 0.24;
-    facadeGroup.add(boothGroup);
+    // Toit tuiles terracotta en pente douce
+    const roofTex = createRoofTilesTexture();
+    const roof = new THREE.Mesh(
+      new THREE.BoxGeometry(4.46, 0.44, 2.52),
+      toonMat({ map: roofTex }),
+    );
+    roof.position.set(0, 3.24, -0.28);
+    facadeGroup.add(roof);
 
-    // 5 cadres d'affiches de la programmation en cours sur le haut de la façade
-    const frameMat = toonMat({ color: '#2B3D59' });
-    const posterXs = [-1.62, -0.81, 0, 0.81, 1.62];
+    const cornice = new THREE.Mesh(
+      new THREE.BoxGeometry(4.56, 0.18, 2.6),
+      toonMat({ color: '#B85A3F' }),
+    );
+    cornice.position.set(0, 3.0, -0.26);
+    facadeGroup.add(cornice);
+
+    // Auvent / Marquise lumineuse qui porte les 5 affiches réelles
+    const marqueeBox = new THREE.Mesh(
+      new THREE.BoxGeometry(3.62, 1.18, 0.52),
+      toonMat({ color: '#5A341E' }),
+    );
+    marqueeBox.position.set(0, 2.24, 0.92);
+    facadeGroup.add(marqueeBox);
+
+    // Petit toit tuiles au-dessus de la marquise
+    const awning = new THREE.Mesh(
+      new THREE.BoxGeometry(3.86, 0.24, 0.74),
+      toonMat({ color: '#D47152' }),
+    );
+    awning.rotation.x = 0.22;
+    awning.position.set(0, 2.86, 0.96);
+    facadeGroup.add(awning);
+
+    // Guirlande d'ampoules dorées autour de la marquise
+    const bulbGeo = new THREE.SphereGeometry(0.052, 10, 8);
+    for (let i = 0; i < 11; i++) {
+      const x = -1.68 + (i / 10) * 3.36;
+      for (const y of [2.76, 1.72]) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0xfff2c6 });
+        this.bulbMats.push(mat);
+        const bulb = new THREE.Mesh(bulbGeo, mat);
+        bulb.position.set(x, y, 1.2);
+        facadeGroup.add(bulb);
+      }
+    }
+
+    // 5 cadres d'affiches de la programmation en cours (cliquables !)
+    const frameMat = toonMat({ color: '#E4B65B' });
+    const posterXs = [-1.32, -0.66, 0, 0.66, 1.32];
     for (let i = 0; i < 5; i++) {
       const x = posterXs[i];
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.94, 0.08), frameMat);
-      frame.position.set(x, 2.22, 0.66);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.88, 0.06), frameMat);
+      frame.position.set(x, 2.24, 1.18);
       facadeGroup.add(frame);
 
       const fallbackTex = createPosterFallbackTexture(i + 1, null);
@@ -572,11 +689,95 @@ export class CinemaFacadeScene3D {
         emissiveIntensity: 0.0,
       });
       this.posterMats.push(pMat);
-      const pMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.86), pMat);
-      pMesh.position.set(x, 2.22, 0.71);
+      const pMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.8), pMat);
+      pMesh.position.set(x, 2.24, 1.22);
+      pMesh.userData.roomNumber = i + 1;
       this.posterMeshes.push(pMesh);
       facadeGroup.add(pMesh);
     }
+
+    // Double porte cintrée en noyer + poignées laiton
+    const doorFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(1.16, 1.12, 0.14),
+      toonMat({ color: '#4B2D1B' }),
+    );
+    doorFrame.position.set(0, 0.56, 0.74);
+    facadeGroup.add(doorFrame);
+
+    const doorMat = toonMat({ color: '#7D4F30' });
+    const doorRect = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.96, 0.16), doorMat);
+    doorRect.position.set(0, 0.48, 0.75);
+    facadeGroup.add(doorRect);
+
+    const doorArch = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.49, 0.49, 0.16, 20),
+      doorMat,
+    );
+    doorArch.rotation.x = Math.PI / 2;
+    doorArch.position.set(0, 0.96, 0.75);
+    facadeGroup.add(doorArch);
+
+    for (const hx of [-0.1, 0.1]) {
+      const handle = new THREE.Mesh(
+        new THREE.SphereGeometry(0.045, 10, 8),
+        toonMat({ color: '#E4B65B' }),
+      );
+      handle.position.set(hx, 0.62, 0.85);
+      facadeGroup.add(handle);
+    }
+
+    // 2 grandes fenêtres bois chaleureuses de chaque côté de la porte
+    const rimMat = toonMat({ color: '#8C5B34' });
+    for (const wx of [-1.28, 1.28]) {
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.76, 0.1), rimMat);
+      rim.position.set(wx, 0.82, 0.74);
+      facadeGroup.add(rim);
+
+      const winMat = new THREE.MeshBasicMaterial({ color: 0xfbe5b0 });
+      this.windowMats.push(winMat);
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.62), winMat);
+      pane.position.set(wx, 0.82, 0.80);
+      facadeGroup.add(pane);
+    }
+
+    // Kiosque Guichet en bois sculpté à gauche (où Boby accueille les joueurs)
+    const boothGroup = new THREE.Group();
+    const boothBase = new THREE.Mesh(
+      new THREE.BoxGeometry(0.86, 0.74, 0.62),
+      toonMat({ color: '#96643E' }),
+    );
+    boothBase.position.set(0, 0.37, 0);
+    boothGroup.add(boothBase);
+
+    const boothTop = new THREE.Mesh(
+      new THREE.BoxGeometry(0.96, 0.08, 0.72),
+      toonMat({ color: '#6E4429' }),
+    );
+    boothTop.position.set(0, 0.76, 0);
+    boothGroup.add(boothTop);
+
+    const boothRoof = new THREE.Mesh(
+      new THREE.ConeGeometry(0.68, 0.42, 4),
+      toonMat({ color: '#B58152' }),
+    );
+    boothRoof.rotation.y = Math.PI / 4;
+    boothRoof.position.set(0, 1.56, 0);
+    boothGroup.add(boothRoof);
+
+    // 4 colonnettes du guichet
+    const postGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.62, 8);
+    const postMat = toonMat({ color: '#6E4429' });
+    for (const px of [-0.36, 0.36]) {
+      for (const pz of [-0.24, 0.24]) {
+        const post = new THREE.Mesh(postGeo, postMat);
+        post.position.set(px, 1.07, pz);
+        boothGroup.add(post);
+      }
+    }
+
+    boothGroup.position.set(-1.76, 0, 1.38);
+    boothGroup.rotation.y = 0.26;
+    facadeGroup.add(boothGroup);
 
     this.scene.add(facadeGroup);
   }
@@ -598,50 +799,50 @@ export class CinemaFacadeScene3D {
 
     if (clean === 'nuit') {
       this.hemiLight.color.setHex(0x6b84b8);
-      this.hemiLight.groundColor.setHex(0x1b2d3b);
-      this.hemiLight.intensity = 0.62;
-      this.keyLight.color.setHex(0x8faee0);
-      this.keyLight.intensity = 0.68;
+      this.hemiLight.groundColor.setHex(0x281e18);
+      this.hemiLight.intensity = 0.68;
+      this.keyLight.color.setHex(0x95b3e3);
+      this.keyLight.intensity = 0.65;
       this.keyLight.position.set(3.5, 6.8, 5.2);
-      this.marqueeLight.intensity = 1.65;
+      this.marqueeLight.intensity = 1.85;
 
       for (const m of this.windowMats) m.color.setHex(0xffd77a);
       for (const m of this.bulbMats) m.color.setHex(0xfff6d8);
       for (const m of this.posterMats) {
         m.emissive.setHex(0xffe9a8);
-        m.emissiveIntensity = 0.28;
+        m.emissiveIntensity = 0.32;
       }
-      if (this._doorSpillMat) this._doorSpillMat.opacity = 0.34;
+      if (this._doorSpillMat) this._doorSpillMat.opacity = 0.38;
     } else if (clean === 'soir') {
-      this.hemiLight.color.setHex(0xffd3a6);
-      this.hemiLight.groundColor.setHex(0x6e5a78);
-      this.hemiLight.intensity = 0.92;
+      this.hemiLight.color.setHex(0xffd6ac);
+      this.hemiLight.groundColor.setHex(0x6f5547);
+      this.hemiLight.intensity = 0.96;
       this.keyLight.color.setHex(0xffbe80);
-      this.keyLight.intensity = 1.15;
+      this.keyLight.intensity = 1.18;
       this.keyLight.position.set(-5.2, 4.2, 5.2);
-      this.marqueeLight.intensity = 1.1;
+      this.marqueeLight.intensity = 1.15;
 
       for (const m of this.windowMats) m.color.setHex(0xffe9a8);
       for (const m of this.bulbMats) m.color.setHex(0xffe9a8);
       for (const m of this.posterMats) {
         m.emissive.setHex(0xffe9a8);
-        m.emissiveIntensity = 0.14;
+        m.emissiveIntensity = 0.16;
       }
-      if (this._doorSpillMat) this._doorSpillMat.opacity = 0.14;
+      if (this._doorSpillMat) this._doorSpillMat.opacity = 0.16;
     } else {
-      this.hemiLight.color.setHex(0xfffef8);
-      this.hemiLight.groundColor.setHex(0x7bc952);
-      this.hemiLight.intensity = 1.08;
-      this.keyLight.color.setHex(0xfff8eb);
-      this.keyLight.intensity = 1.32;
-      this.keyLight.position.set(-4.2, 7.2, 5.8);
-      this.marqueeLight.intensity = 0.0;
+      this.hemiLight.color.setHex(0xfffaf0);
+      this.hemiLight.groundColor.setHex(0x88a85e);
+      this.hemiLight.intensity = 1.12;
+      this.keyLight.color.setHex(0xfff4e0);
+      this.keyLight.intensity = 1.3;
+      this.keyLight.position.set(-4.2, 7.6, 6.2);
+      this.marqueeLight.intensity = 0.45;
 
-      for (const m of this.windowMats) m.color.setHex(0xbfe3f5);
-      for (const m of this.bulbMats) m.color.setHex(0xfff5d8);
+      for (const m of this.windowMats) m.color.setHex(0xf6e6c4);
+      for (const m of this.bulbMats) m.color.setHex(0xfff4d2);
       for (const m of this.posterMats) {
-        m.emissive.setHex(0x000000);
-        m.emissiveIntensity = 0.0;
+        m.emissive.setHex(0xffe9a8);
+        m.emissiveIntensity = 0.05;
       }
       if (this._doorSpillMat) this._doorSpillMat.opacity = 0.0;
     }
@@ -666,7 +867,6 @@ export class CinemaFacadeScene3D {
       const title = entry?.title || null;
       const posterUrl = entry?.posterUrl || null;
 
-      // Applique immédiatement un fallback propre (numéroté ou titre)
       const prevMap = mat.map;
       mat.map = createPosterFallbackTexture(roomNum, title);
       mat.needsUpdate = true;
@@ -687,9 +887,7 @@ export class CinemaFacadeScene3D {
             if (old) old.dispose();
           },
           undefined,
-          () => {
-            // garde le fallback propre en cas d'erreur réseau
-          },
+          () => {},
         );
       }
     }
@@ -702,10 +900,12 @@ export class CinemaFacadeScene3D {
       typeof avatar.espece === 'string' &&
       isEspeceLancement(avatar.espece);
 
-    const key = valid
-      ? `${avatar.espece}|${avatar.fourrure ?? 0}|${avatar.tenue || 'ouvreur'}|${avatar.chapeau || ''}|${avatar.accessoire || ''}`
-      : 'none';
+    // Si aucun villageois n'est encore configuré, on place un Lapin ouvreur chaleureux sur la place
+    const cfg = valid
+      ? avatar
+      : { espece: 'lapin', fourrure: 0, tenue: 'ouvreur', chapeau: null, accessoire: null };
 
+    const key = `${cfg.espece}|${cfg.fourrure ?? 0}|${cfg.tenue || 'ouvreur'}|${cfg.chapeau || ''}|${cfg.accessoire || ''}`;
     if (key === this._avatarKey) return;
     this._avatarKey = key;
 
@@ -715,39 +915,43 @@ export class CinemaFacadeScene3D {
       this.playerVillager = null;
     }
 
-    if (!valid) return;
-
-    const spec = getEspeceSpec(avatar.espece);
+    const spec = getEspeceSpec(cfg.espece);
     const maxFur = Math.max(0, (spec.fourrures?.length || 1) - 1);
     const fourrure =
-      typeof avatar.fourrure === 'number'
-        ? Math.max(0, Math.min(maxFur, Math.round(avatar.fourrure)))
+      typeof cfg.fourrure === 'number'
+        ? Math.max(0, Math.min(maxFur, Math.round(cfg.fourrure)))
         : 0;
     const allowedTenues = new Set(['aucune', 'ouvreur', 'projectionniste', 'confiseur']);
-    const tenue = allowedTenues.has(avatar.tenue) ? avatar.tenue : 'ouvreur';
+    const tenue = allowedTenues.has(cfg.tenue) ? cfg.tenue : 'ouvreur';
     const allowedHats = new Set(['casquette', 'beret']);
-    const chapeau = allowedHats.has(avatar.chapeau) ? avatar.chapeau : null;
+    const chapeau = allowedHats.has(cfg.chapeau) ? cfg.chapeau : null;
     const allowedAcc = new Set(['popcorn', 'ticket', 'cassette']);
-    const objet = allowedAcc.has(avatar.accessoire) ? avatar.accessoire : null;
+    const objet = allowedAcc.has(cfg.accessoire) ? cfg.accessoire : null;
 
     const v = createVillageois({
-      espece: avatar.espece,
+      espece: cfg.espece,
       fourrure,
       tenue,
       chapeau,
       expression: 'joyeux',
       objet,
     });
-    v.group.position.set(1.16, 0, 1.62);
-    v.group.rotation.y = -0.32;
+    v.group.position.set(0.95, 0, 2.25);
+    v.group.rotation.y = -0.26;
     v.play(objet ? 'tenir' : 'repos');
     this.scene.add(v.group);
     this.playerVillager = v;
   }
 
-  updateProps({ programmationEnCours, momentDuJour, avatar, reducedMotion }) {
+  updateProps({ programmationEnCours, momentDuJour, avatar, reducedMotion, onSelectRoom, onTapBoby }) {
     if (reducedMotion !== undefined) {
       this.reducedMotion = Boolean(reducedMotion);
+    }
+    if (onSelectRoom !== undefined) {
+      this._onSelectRoom = onSelectRoom;
+    }
+    if (onTapBoby !== undefined) {
+      this._onTapBoby = onTapBoby;
     }
     if (momentDuJour && momentDuJour !== this._moment) {
       this.applyMoment(momentDuJour);
@@ -764,9 +968,27 @@ export class CinemaFacadeScene3D {
     if (this._disposed || !this.canvas) return;
     const parent = this.canvas.parentElement;
     const w = Math.max(1, parent ? parent.clientWidth : this.canvas.clientWidth || 360);
-    const h = Math.max(1, parent ? parent.clientHeight : this.canvas.clientHeight || 200);
+    const h = Math.max(1, parent ? parent.clientHeight : this.canvas.clientHeight || 640);
     this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h;
+    const aspect = w / h;
+    this.camera.aspect = aspect;
+
+    // Cadrage portrait plein écran vs paysage : garde toujours la marquise + Boby + villageois lisibles
+    if (aspect < 0.78) {
+      this.camera.fov = 40;
+      this._baseCamPos.set(0, 2.35, 9.5);
+      this._lookTarget.set(0, 1.85, 0);
+    } else if (aspect < 1.15) {
+      this.camera.fov = 38;
+      this._baseCamPos.set(0, 2.2, 8.2);
+      this._lookTarget.set(0, 1.65, 0);
+    } else {
+      this.camera.fov = 34;
+      this._baseCamPos.set(0, 2.1, 7.2);
+      this._lookTarget.set(0, 1.5, 0);
+    }
+    this.camera.position.copy(this._baseCamPos);
+    this.camera.lookAt(this._lookTarget);
     this.camera.updateProjectionMatrix();
   }
 
@@ -780,25 +1002,23 @@ export class CinemaFacadeScene3D {
       this.boby?.update(dt);
       this.playerVillager?.update(dt);
 
-      // Doux mouvement des nuages
       if (this._moment === 'jour') {
         this.clouds.forEach((c, idx) => {
-          c.position.x += dt * (idx === 0 ? 0.08 : 0.055);
+          c.position.x += dt * (idx === 0 ? 0.065 : idx === 1 ? 0.048 : 0.036);
           if (c.position.x > 4.2) c.position.x = -4.2;
         });
       }
 
-      // Scintillement doux des ampoules de la marquise le soir et la nuit
-      if (this._moment === 'soir' || this._moment === 'nuit') {
-        this.bulbMats.forEach((mat, i) => {
-          const wave = 0.72 + 0.28 * Math.sin(this._elapsed * 3.2 + i * 0.75);
-          mat.color.setRGB(1.0 * wave, 0.91 * wave, 0.66 * wave);
-        });
-      }
+      // Scintillement doux des ampoules de la marquise
+      this.bulbMats.forEach((mat, i) => {
+        const amp = this._moment === 'jour' ? 0.08 : 0.25;
+        const wave = 1 - amp + amp * Math.sin(this._elapsed * 3.0 + i * 0.65);
+        mat.color.setRGB(1.0 * wave, 0.92 * wave, 0.7 * wave);
+      });
 
-      // Respirations caméra ultra subtiles
-      this.camera.position.x = Math.sin(this._elapsed * 0.35) * 0.14;
-      this.camera.lookAt(0, 1.38, 0);
+      this.camera.position.x = this._baseCamPos.x + Math.sin(this._elapsed * 0.32) * 0.12;
+      this.camera.position.y = this._baseCamPos.y + Math.sin(this._elapsed * 0.45) * 0.04;
+      this.camera.lookAt(this._lookTarget);
     }
 
     this.renderer.render(this.scene, this.camera);
@@ -808,6 +1028,8 @@ export class CinemaFacadeScene3D {
     if (this._disposed) return;
     this._disposed = true;
     cancelAnimationFrame(this._raf);
+    this.canvas?.removeEventListener('pointerdown', this._onPointerDown);
+    this.canvas?.removeEventListener('pointerup', this._onPointerUp);
     if (this.boby) {
       this.scene.remove(this.boby.group);
       this.boby.dispose();

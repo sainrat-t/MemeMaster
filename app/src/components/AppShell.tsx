@@ -13,7 +13,7 @@ export interface AppShellProps {
   noScroll?: boolean;
 }
 
-const TAB_ROOTS = ['/', '/programme', '/programme/prochaine', '/programme/en-cours', '/tapes', '/cinema', '/club', '/me'];
+const TAB_ROOTS: string[] = [];
 
 function hidesTabBar(pathname: string): boolean {
   return (

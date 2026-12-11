@@ -1,112 +1,39 @@
-// Lieu village (B3) : La place
-import React from 'react';
-import { ChevronRight, Lock } from 'lucide-react';
+// Lieu village : Accueil · La Place 3D (diorama plein écran + HUD parchemin minimal)
+import React, { useCallback, useState } from 'react';
+import { Bell, Clapperboard, Lock, Sparkles, Ticket } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { AvatarConfig, RoomNumber } from '../api/types';
 import { CinemaFacadeStage, type FacadeFilmSlot } from '../components/CinemaFacadeStage';
 import { useApp } from '../context/AppContext';
-import type { MomentDuJour } from '../domain/semaine';
+import { useBobines } from '../hooks/useBobines';
 import { usePacks } from '../hooks/usePacks';
-import { useProgrammation, type SalleFixe } from '../hooks/useProgrammation';
+import { useProgrammation } from '../hooks/useProgrammation';
 import { useQuetes } from '../hooks/useQuetes';
 import { useSemaine } from '../hooks/useSemaine';
-import { CATEGORIES, FR } from '../i18n/fr';
+import { FR } from '../i18n/fr';
 import { REPLIQUES } from '../i18n/repliques';
 import { sound } from '../poc/sound.js';
-import { Bouton, Carte, Etiquette, LieuScreen, LigneCarte, PlaceSalle, Replique } from '../ui';
-import s from './V0Screens.module.css';
-
-interface ScenePlaceProps {
-  programmationEnCours: FacadeFilmSlot[];
-  sallesProchaines: SalleFixe[];
-  nbSallesRemplies: number;
-  moment: MomentDuJour;
-  avatar: AvatarConfig;
-  reducedMotion: boolean;
-  compteAReboursVerrouillage: string;
-  libelleVerrouillageCourt: string;
-  onChoisirSalle: (salle: RoomNumber) => void;
-}
-
-/**
- * Scène 100 % pilotée par props (règle 3 B3 — aucun fetch interne).
- * Affiche la façade 3D toon du cinéma (« La place » : marquise + affiches de la programmation
- * en cours + Boby devant le guichet + lumière jour/soir/nuit) au-dessus des 5 salles fixes
- * directement cliquables de la Prochaine programmation.
- */
-function SceneLaPlace({
-  programmationEnCours,
-  sallesProchaines,
-  nbSallesRemplies,
-  moment,
-  avatar,
-  reducedMotion,
-  compteAReboursVerrouillage,
-  libelleVerrouillageCourt,
-  onChoisirSalle,
-}: ScenePlaceProps) {
-  return (
-    <div className={s.sceneBloc} data-moment={moment}>
-      <CinemaFacadeStage
-        programmationEnCours={programmationEnCours}
-        momentDuJour={moment}
-        avatar={avatar}
-        reducedMotion={reducedMotion}
-      />
-
-      <div className={s.sceneEntete}>
-        <span className={s.sceneTitre}>
-          {CATEGORIES.prochaineProgrammation} · {nbSallesRemplies}/5
-        </span>
-        <Etiquette ton="accent">{compteAReboursVerrouillage}</Etiquette>
-      </div>
-
-      <div className={s.grille5}>
-        {sallesProchaines.map((item) => (
-          <PlaceSalle
-            key={item.salle}
-            salle={item.salle}
-            etat={item.slot ? 'brouillon' : 'vide'}
-            decor={item.decor}
-            compact
-            film={
-              item.slot
-                ? {
-                    title: item.slot.title,
-                    posterPath: item.slot.poster_path,
-                    rarity: item.slot.current_rarity,
-                    caseDisplayName: item.slot.case_display_name,
-                    caseTier: item.slot.case_tier,
-                  }
-                : null
-            }
-            onClick={() => onChoisirSalle(item.salle)}
-          />
-        ))}
-      </div>
-
-      <div className={s.marquiseDate}>
-        {FR.verrouillagePrefix} · {libelleVerrouillageCourt}
-      </div>
-    </div>
-  );
-}
+import { CompteurBobines } from '../ui';
+import d from './DioramaScreens.module.css';
 
 export function HomePage() {
   const navigate = useNavigate();
-  const { user, prefs } = useApp();
+  const { user, prefs, unreadCount } = useApp();
+  const { solde } = useBobines();
   const semaine = useSemaine();
   const prog = useProgrammation();
   const packs = usePacks();
   const quetes = useQuetes();
 
-  // Masquée totalement s'il n'y a aucune programmation verrouillée en cours (ex. 1re semaine de jeu)
+  const [bobyVisible, setBobyVisible] = useState(true);
+
   const aProgrammationEnCours = Boolean(
     prog.programmationEnCours && prog.sallesEnCours.some((item) => Boolean(item.slot)),
   );
   const nbSallesEnCours = prog.sallesEnCours.filter((item) => Boolean(item.slot)).length;
 
-  const facadeFilms: FacadeFilmSlot[] = prog.sallesEnCours.map((item) => ({
+  // Sur la marquise : affiche la programmation en cours si verrouillée, sinon les affiches en cours de préparation
+  const sourceMarquise = aProgrammationEnCours ? prog.sallesEnCours : prog.sallesProchaines;
+  const facadeFilms: FacadeFilmSlot[] = sourceMarquise.map((item) => ({
     salle: item.salle,
     title: item.slot?.title ?? null,
     posterPath: item.slot?.poster_path ?? null,
@@ -119,94 +46,142 @@ export function HomePage() {
         ? REPLIQUES.accueilSoir
         : REPLIQUES.accueilJour;
 
+  const handleSelectRoom = useCallback(
+    (salle: number) => {
+      sound.click(1.04);
+      if (aProgrammationEnCours) {
+        navigate('/programme/en-cours');
+      } else {
+        navigate(`/programme/choisir/${salle}`);
+      }
+    },
+    [aProgrammationEnCours, navigate],
+  );
+
+  const handleTapBoby = useCallback(() => {
+    sound.click(1.08);
+    setBobyVisible(true);
+  }, []);
+
   return (
-    <LieuScreen
-      scene={
-        <SceneLaPlace
+    <div className={d.dioramaViewport} data-moment={semaine.moment}>
+      {/* Scène 3D plein écran : La Place du Cinéma */}
+      <div className={d.dioramaCanvasLayer}>
+        <CinemaFacadeStage
           programmationEnCours={facadeFilms}
-          sallesProchaines={prog.sallesProchaines}
-          nbSallesRemplies={prog.nbSallesRemplies}
-          moment={semaine.moment}
+          momentDuJour={semaine.moment}
           avatar={user?.avatar ?? null}
           reducedMotion={prefs.reduced_motion}
-          compteAReboursVerrouillage={semaine.compteAReboursVerrouillage}
-          libelleVerrouillageCourt={semaine.libelleVerrouillageCourt}
-          onChoisirSalle={(salle) => {
-            sound.click(1.02);
-            navigate(`/programme/choisir/${salle}`);
-          }}
+          fullscreen
+          onSelectRoom={handleSelectRoom}
+          onTapBoby={handleTapBoby}
         />
-      }
-      panneau={
-        <>
-          <Bouton
-            variante="principal"
-            plein
-            to="/open"
-            onClick={() => sound.click(1.06)}
+      </div>
+
+      {/* HUD supérieur flottant : verrouillage + Bobines + notifications */}
+      <div className={d.hudTop}>
+        <div className={d.hudGroup}>
+          <Link
+            to="/programme"
+            className={d.hudPill}
+            onClick={() => sound.click(1.02)}
+            aria-label={`Prochaine programmation : ${prog.nbSallesRemplies} sur 5 salles`}
           >
-            {packs.labelBouton}
-          </Bouton>
-
-          <Link to="/programme" className={s.ligneAction} onClick={() => sound.click(1.0)}>
-            <span>Composer {FR.prochaineProgrammation.toLowerCase()}</span>
-            <span className={s.ligneActionDroite}>
-              <Etiquette ton="neutre">{prog.nbSallesRemplies}/5</Etiquette>
-              <ChevronRight size={16} aria-hidden="true" />
+            <Clapperboard size={14} aria-hidden="true" />
+            <span>
+              {semaine.libelleVerrouillageCourt} · {prog.nbSallesRemplies}/5
             </span>
           </Link>
 
-          {aProgrammationEnCours && (
-            <Link to="/programme/en-cours" className={s.lienCarte} onClick={() => sound.click(1.0)}>
-              <Carte
-                categorie={`${CATEGORIES.programmationEnCours} · ${nbSallesEnCours}/5`}
-                action={
-                  <Etiquette ton="or">
-                    <Lock size={11} aria-hidden="true" />
-                    {semaine.libelleTapeReportCourt}
-                  </Etiquette>
-                }
+          <div className={d.hudRow}>
+            {aProgrammationEnCours && (
+              <Link
+                to="/programme/en-cours"
+                className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}`}
+                onClick={() => sound.click(1.0)}
               >
-                <LigneCarte
-                  libelle={`${CATEGORIES.tapeReport} · ${semaine.libelleTapeReport}`}
-                  sousTexte={FR.aucunChiffreAvantReport}
-                  valeur={<ChevronRight size={16} aria-hidden="true" />}
-                />
-              </Carte>
-            </Link>
-          )}
+                <Lock size={11} aria-hidden="true" />
+                <span>En cours · {nbSallesEnCours}/5</span>
+              </Link>
+            )}
 
-          {prog.dernierReport && (
-            <Link to="/tape-report" className={s.ligneAction} onClick={() => sound.click(1.0)}>
+            {prog.dernierReport && (
+              <Link
+                to="/tape-report"
+                className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}`}
+                onClick={() => sound.click(1.02)}
+              >
+                <Sparkles size={11} aria-hidden="true" />
+                <span>Tape Report</span>
+              </Link>
+            )}
+
+            <Link
+              to="/quests"
+              className={`${d.hudPill} ${d.hudPillCompact}`}
+              onClick={() => sound.click(1.0)}
+            >
               <span>
-                {CATEGORIES.tapeReport} · {prog.dernierReport.week_key}
-              </span>
-              <span className={s.ligneActionDroite}>
-                <Etiquette ton="or">
-                  {Math.round(prog.dernierReport.final_score).toLocaleString('fr-FR')} pts
-                </Etiquette>
-                <ChevronRight size={16} aria-hidden="true" />
+                Quêtes {quetes.terminees}/{quetes.totalJour}
               </span>
             </Link>
-          )}
+          </div>
+        </div>
 
-          <Link to="/quests" className={s.ligneAction} onClick={() => sound.click(1.0)}>
-            <span>Quêtes du jour</span>
-            <span className={s.ligneActionDroite}>
-              <span>
-                {quetes.terminees}/{quetes.totalJour}
-              </span>
-              <ChevronRight size={16} aria-hidden="true" />
-            </span>
+        <div className={d.hudRight}>
+          <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
+          <Link
+            to="/notifications"
+            className={d.hudIconBtn}
+            aria-label={FR.a11y.notifications(unreadCount)}
+            onClick={() => sound.click(0.96)}
+          >
+            <Bell size={16} aria-hidden="true" />
+            {unreadCount > 0 && (
+              <span className={d.hudBadgeDot}>{unreadCount > 9 ? '9+' : unreadCount}</span>
+            )}
           </Link>
+        </div>
+      </div>
 
-          <Replique
-            qui={repliqueMoment.qui}
-            expression={repliqueMoment.expression}
-            texte={repliqueMoment.texte}
-          />
-        </>
-      }
-    />
+      {/* HUD inférieur flottant : mot de Boby discret + bouton OPEN */}
+      <div className={d.hudBottom}>
+        <div className={d.hudBottomRow}>
+          {bobyVisible ? (
+            <button
+              type="button"
+              className={d.bobyWhisper}
+              onClick={() => {
+                sound.click(0.95);
+                setBobyVisible(false);
+              }}
+              aria-label="Masquer le mot de Boby"
+            >
+              <span className={d.bobyWhisperText}>
+                <span className={d.bobyWhisperName}>Boby</span>
+                {repliqueMoment.texte}
+              </span>
+            </button>
+          ) : (
+            <span />
+          )}
+
+          <Link
+            to="/open"
+            className={d.openFab}
+            onClick={() => sound.click(1.08)}
+            aria-label={packs.labelBouton}
+          >
+            {packs.disponibles > 0 && (
+              <span className={d.openFabCount}>{packs.disponibles}</span>
+            )}
+            <span className={d.openFabIcon} aria-hidden="true">
+              <Ticket size={18} />
+            </span>
+            <span className={d.openFabLabel}>OPEN</span>
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }

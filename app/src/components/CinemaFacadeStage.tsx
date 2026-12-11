@@ -17,6 +17,9 @@ export interface CinemaFacadeStageProps {
   momentDuJour: MomentDuJour;
   avatar?: AvatarConfig;
   reducedMotion?: boolean;
+  fullscreen?: boolean;
+  onSelectRoom?: (salle: number) => void;
+  onTapBoby?: () => void;
 }
 
 const MOMENT_LABEL: Record<MomentDuJour, string> = {
@@ -35,10 +38,14 @@ export function CinemaFacadeStage({
   momentDuJour,
   avatar = null,
   reducedMotion = false,
+  fullscreen = false,
+  onSelectRoom,
+  onTapBoby,
 }: CinemaFacadeStageProps) {
   const effectiveReduced = reducedMotion || prefersOsReducedMotion();
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
+  const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sceneRef = useRef<CinemaFacadeScene3D | null>(null);
 
@@ -55,7 +62,6 @@ export function CinemaFacadeStage({
     [programmationEnCours],
   );
 
-  // Monte la scène 3D toon légère sauf si prefers-reduced-motion ou WebGL indisponible
   useEffect(() => {
     if (effectiveReduced || webglUnavailable) return;
     const canvas = canvasRef.current;
@@ -68,6 +74,8 @@ export function CinemaFacadeStage({
         momentDuJour,
         avatar: avatar as Record<string, unknown> | null,
         reducedMotion: false,
+        onSelectRoom: onSelectRoom ?? null,
+        onTapBoby: onTapBoby ?? null,
       });
     } catch {
       setWebglUnavailable(true);
@@ -77,56 +85,54 @@ export function CinemaFacadeStage({
     sceneRef.current = scene;
     const onResize = () => scene.resize();
     window.addEventListener('resize', onResize);
+    const ro = typeof ResizeObserver !== 'undefined' && wrapRef.current
+      ? new ResizeObserver(() => scene.resize())
+      : null;
+    if (ro && wrapRef.current) ro.observe(wrapRef.current);
 
     return () => {
       window.removeEventListener('resize', onResize);
+      ro?.disconnect();
       scene.dispose();
       sceneRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectiveReduced, webglUnavailable]);
 
-  // Synchronise les props sans recréer le renderer WebGL
   useEffect(() => {
     sceneRef.current?.updateProps({
       programmationEnCours: resolvedPosters,
       momentDuJour,
       avatar: avatar as Record<string, unknown> | null,
       reducedMotion: effectiveReduced,
+      onSelectRoom: onSelectRoom ?? null,
+      onTapBoby: onTapBoby ?? null,
     });
-  }, [resolvedPosters, momentDuJour, avatar, effectiveReduced]);
+  }, [resolvedPosters, momentDuJour, avatar, effectiveReduced, onSelectRoom, onTapBoby]);
 
   const showFallback = effectiveReduced || webglUnavailable;
 
   return (
-    <div className={s.facadeWrap} data-moment={momentDuJour}>
+    <div
+      ref={wrapRef}
+      className={fullscreen ? s.facadeWrapFull : s.facadeWrap}
+      data-moment={momentDuJour}
+    >
       {showFallback ? (
         <>
           <svg
             className={s.fallbackSvg}
-            viewBox="0 0 400 225"
+            viewBox="0 0 400 500"
+            preserveAspectRatio="xMidYMid slice"
             role="img"
             aria-label={`Façade du cinéma de village (${MOMENT_LABEL[momentDuJour]})`}
           >
-            <rect width="400" height="225" fill="var(--scene-sky-top)" />
-            <rect y="180" width="400" height="45" fill="var(--scene-ground)" />
-            {/* Sapins latéraux */}
-            <path d="M46 112 L74 176 H18 Z" fill="var(--scene-tree)" />
-            <path d="M354 110 L384 176 H324 Z" fill="var(--scene-tree)" />
-            {/* Façade du cinéma */}
-            <rect x="70" y="54" width="260" height="132" rx="6" fill="var(--scene-facade)" />
-            <rect x="60" y="42" width="280" height="20" rx="8" fill="var(--scene-roof)" />
-            {/* Marquise + ampoules */}
-            <rect x="130" y="122" width="140" height="16" rx="5" fill="var(--marquee-bg)" />
-            <circle cx="144" cy="130" r="3" fill="var(--scene-bulb)" />
-            <circle cx="172" cy="130" r="3" fill="var(--scene-bulb)" />
-            <circle cx="200" cy="130" r="3" fill="var(--scene-bulb)" />
-            <circle cx="228" cy="130" r="3" fill="var(--scene-bulb)" />
-            <circle cx="256" cy="130" r="3" fill="var(--scene-bulb)" />
-            {/* Porte cintrée + hublots */}
-            <path d="M178 186 V152 A22 22 0 0 1 222 152 V186 Z" fill="var(--scene-door)" />
-            <circle cx="122" cy="158" r="14" fill="var(--scene-window)" />
-            <circle cx="278" cy="158" r="14" fill="var(--scene-window)" />
+            <rect width="400" height="500" fill="var(--scene-sky-top)" />
+            <rect y="360" width="400" height="140" fill="var(--scene-ground)" />
+            <rect x="65" y="135" width="270" height="235" rx="8" fill="var(--scene-facade)" />
+            <rect x="52" y="122" width="296" height="24" rx="10" fill="var(--scene-roof)" />
+            <rect x="78" y="182" width="244" height="82" rx="6" fill="var(--wood-dark)" />
+            <path d="M168 370 V306 A32 32 0 0 1 232 306 V370 Z" fill="var(--scene-door)" />
           </svg>
           <div className={s.fallbackPosters} aria-hidden="true">
             {resolvedPosters.map((p) => (
@@ -147,7 +153,7 @@ export function CinemaFacadeStage({
           aria-label={`Façade 3D toon du cinéma (${MOMENT_LABEL[momentDuJour]}) avec Boby devant le guichet`}
         />
       )}
-      <span className={s.facadeBadge}>{MOMENT_LABEL[momentDuJour]}</span>
+      {!fullscreen && <span className={s.facadeBadge}>{MOMENT_LABEL[momentDuJour]}</span>}
     </div>
   );
 }

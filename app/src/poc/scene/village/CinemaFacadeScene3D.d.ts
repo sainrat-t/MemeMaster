@@ -9,6 +9,8 @@ export interface CinemaFacadeSceneOptions {
   momentDuJour?: 'jour' | 'soir' | 'nuit';
   avatar?: Record<string, unknown> | null;
   reducedMotion?: boolean;
+  onSelectRoom?: ((salle: number) => void) | null;
+  onTapBoby?: (() => void) | null;
 }
 
 export class CinemaFacadeScene3D {

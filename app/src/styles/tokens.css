@@ -12,138 +12,160 @@
 [data-theme="essai"] {
   color-scheme: light;
 
-  /* ---- Palette officielle B3 (« Le village pour de vrai ») ----
-     Herbe #7BC952 · Sapin #3B854F · Forêt #2F6C47 · Crème #FAF8F2
-     Terracotta #D86F54 · Miel #E8A825 · Ardoise #2B3D59           */
-  --bg-page: #e9f6df;
-  --bg-page-top: #d6edc6;
-  --bg-dots: #d6edc6;
+  /* ---- Palette officielle Le Village Cinéma Chaleureux ----
+     Parchemin #FBF6EB · Noyer #6E4429 · Velours #74222C · Laiton #E4B65B
+     Sapin #3D7A47 · Terracotta #D86F54 · Expresso #3C2618           */
+  --bg-page: #f5eee0;
+  --bg-page-top: #fbf7ee;
+  --bg-dots: transparent;
   --bg-scene: #bfe3f5;
-  --scene-sky-top: #bfe3f5;
-  --scene-sky-bottom: #e3f4fb;
-  --scene-ground: #7bc952;
-  --scene-ground-shadow: #5fa845;
-  --scene-tree: #3b854f;
-  --scene-tree-shadow: #2e6e40;
-  --scene-facade: #fff5d8;
-  --scene-facade-side: #ead9b5;
-  --scene-roof: #d86f54;
-  --scene-roof-light: #e8866c;
-  --scene-door: #7d5336;
-  --scene-window: #bfe3f5;
-  --scene-bulb: #fff5d8;
-  --scene-glow: rgba(232, 168, 37, 0.25);
+  --scene-sky-top: #a9d9f2;
+  --scene-sky-bottom: #e5f4fc;
+  --scene-ground: #86b95c;
+  --scene-ground-shadow: #679944;
+  --scene-tree: #4b874e;
+  --scene-tree-shadow: #35673a;
+  --scene-facade: #f8eed8;
+  --scene-facade-side: #e5d2b0;
+  --scene-roof: #d47152;
+  --scene-roof-light: #e4896c;
+  --scene-door: #6e4429;
+  --scene-window: #d8eef9;
+  --scene-bulb: #fff4d2;
+  --scene-glow: rgba(228, 182, 91, 0.34);
 
-  --surface: #faf8f2;
-  --surface-2: #ffffff;
-  --surface-deep: #eaf5e2;
-  --ink: #2b3d59;
-  --ink-dim: #55657d;
-  --line: #bfb6a3;
-  --line-soft: #d6edc6;
+  /* Matériaux diorama cinéma (bois noyer, velours bordeaux, laiton, parchemin) */
+  --wood-dark: #4b2d1b;
+  --wood-mid: #6e4429;
+  --wood-light: #96643e;
+  --wood-trim: #b58152;
+  --wood-shadow: #311c10;
+  --velvet-deep: #4e1820;
+  --velvet-mid: #74222c;
+  --velvet-bright: #962f3b;
+  --brass: #e4b65b;
+  --brass-deep: #b8852b;
+  --brass-light: #f9e3a8;
+  --brass-shadow: #7a5414;
+  --parchment-glass: rgba(251, 246, 235, 0.92);
+  --parchment-border: #d9c7a6;
+  --parchment-shadow: 0 3px 0 rgba(75, 45, 27, 0.22), 0 8px 20px rgba(49, 28, 16, 0.16);
+  --hud-dark-glass: rgba(49, 28, 16, 0.72);
+  --hud-dark-border: rgba(228, 182, 91, 0.45);
+  --gold-btn-bg: linear-gradient(180deg, #f3cd74 0%, #d89b37 100%);
+  --gold-btn-ink: #3c2618;
+  --gold-btn-shadow: 0 4px 0 #8d5c16;
 
-  --accent: #2f6c47;
-  --accent-bg: #eaf5e2;
-  --accent-border: #3b854f;
-  --on-accent: #ffffff;
-  --accent-2: #e8a825;
-  --on-accent-2: #2b3d59;
+  --surface: #fbf6eb;
+  --surface-2: #fffdf8;
+  --surface-deep: #efe6d3;
+  --ink: #3c2618;
+  --ink-dim: #745842;
+  --line: #d4c1a0;
+  --line-soft: #e6dac3;
 
-  /* Boutons pilule vert forêt (b3.html) */
+  --accent: #3d7a47;
+  --accent-bg: #e9f2e4;
+  --accent-border: #3d7a47;
+  --on-accent: #fffdf8;
+  --accent-2: #d89b37;
+  --on-accent-2: #3c2618;
+
+  /* Boutons pilule vert sapin chaleureux */
   --btn-radius: 999px;
-  --btn-primary-bg: #2f6c47;
-  --btn-primary-ink: #ffffff;
-  --btn-primary-shadow: 0 4px 0 #214e33;
-  --btn-secondary-bg: #ffffff;
-  --btn-secondary-ink: #2b3d59;
-  --btn-secondary-border: #d6edc6;
-  --btn-secondary-shadow: 0 3px 0 #d6edc6;
+  --btn-primary-bg: linear-gradient(180deg, #529459 0%, #387240 100%);
+  --btn-primary-ink: #fffdf8;
+  --btn-primary-shadow: 0 3px 0 #264f2c;
+  --btn-secondary-bg: #fbf6eb;
+  --btn-secondary-ink: #3c2618;
+  --btn-secondary-border: #d4c1a0;
+  --btn-secondary-shadow: 0 3px 0 #d4c1a0;
 
-  /* Cartes crème perle (b3.html) */
-  --card-border-width: 2.5px;
-  --card-border: #bfb6a3;
-  --card-shadow: 0 4px 0 #bfb6a3;
+  /* Cartes parchemin chaud */
+  --card-border-width: 2px;
+  --card-border: #d9c7a6;
+  --card-shadow: 0 3px 0 #d4c1a0;
 
-  /* Pastille miel CompteurBobines (b3.html .bob) */
-  --bobines-bg: #fef4d6;
-  --bobines-border: #e8c775;
-  --bobines-ink: #2b3d59;
-  --bobines-icon: #e8a825;
+  /* Pastille miel CompteurBobines */
+  --bobines-bg: #fdf5de;
+  --bobines-border: #e0bd72;
+  --bobines-ink: #3c2618;
+  --bobines-icon: #d89b37;
 
-  /* Boîte de dialogue Boby (b3.html .dlg) */
-  --dlg-bg: #fffbef;
-  --dlg-border: #5a4636;
-  --dlg-ink: #3a2e26;
-  --dlg-shadow: 0 3px 0 rgba(90, 70, 54, 0.22);
-  --dlg-tag-bg: #2f6c47;
-  --dlg-tag-ink: #ffffff;
-  --dlg-tick: #e8a825;
-  --dlg-avatar-bg: #eaf5e2;
-  --dlg-avatar-border: #5a4636;
+  /* Boîte de dialogue Boby */
+  --dlg-bg: #fffaf0;
+  --dlg-border: #6e4429;
+  --dlg-ink: #3c2618;
+  --dlg-shadow: 0 3px 0 rgba(75, 45, 27, 0.24);
+  --dlg-tag-bg: #74222c;
+  --dlg-tag-ink: #fffdf8;
+  --dlg-tick: #d89b37;
+  --dlg-avatar-bg: #f3e6cc;
+  --dlg-avatar-border: #6e4429;
 
   /* Portes de salle (PlaceSalle) */
   --door-radius: 18px 18px 10px 10px;
-  --door-border: #bfb6a3;
-  --door-bg: #fff5d8;
-  --door-frame-bg: #faf8f2;
-  --door-num-bg: #2b3d59;
-  --door-num-ink: #fef4d6;
-  --door-shadow: 0 3px 0 #bfb6a3;
+  --door-border: #b58152;
+  --door-bg: #f6ead4;
+  --door-frame-bg: #fbf6eb;
+  --door-num-bg: #4b2d1b;
+  --door-num-ink: #f9e3a8;
+  --door-shadow: 0 3px 0 #c9b28d;
 
   /* Avatar villageois */
-  --avatar-bg: #eaf5e2;
-  --avatar-border: #bfb6a3;
-  --avatar-ink: #2b3d59;
+  --avatar-bg: #f3e6cc;
+  --avatar-border: #b58152;
+  --avatar-ink: #3c2618;
 
-  --danger: #d86f54;
-  --danger-deep: #b8533a;
-  --danger-shadow: #8e3b27;
-  --on-danger: #ffffff;
+  --danger: #c74b3a;
+  --danger-deep: #9f3829;
+  --danger-shadow: #6e2318;
+  --on-danger: #fffdf8;
 
-  --success: #3b854f;
-  --warning: #e8a825;
-  --gold: #e8a825;
-  --on-gold: #2b3d59;
+  --success: #3d7a47;
+  --warning: #d89b37;
+  --gold: #e4b65b;
+  --on-gold: #3c2618;
 
-  /* Barre de lieux (NavLieux) & Chrome village */
-  --topbar-bg: #faf8f2;
-  --topbar-line: #d6edc6;
-  --tabbar-bg: #faf8f2;
-  --tabbar-stripe: linear-gradient(90deg, #7bc952 0 35%, #3b854f 35% 70%, #e8a825 70% 100%);
-  --tab-ink: #55657d;
-  --tab-line: #e6efdd;
-  --tab-active-bg: #2f6c47;
-  --tab-active-shadow: 0 3px 0 #214e33;
-  --tab-active-ink: #ffffff;
+  /* Barre de lieux (NavLieux) & Chrome parchemin */
+  --topbar-bg: #faf4e6;
+  --topbar-line: #e2d3b5;
+  --tabbar-bg: #faf4e6;
+  --tabbar-stripe: linear-gradient(90deg, #b58152 0%, #e4b65b 50%, #b58152 100%);
+  --tab-ink: #7d5d43;
+  --tab-line: transparent;
+  --tab-active-bg: #4b2d1b;
+  --tab-active-shadow: 0 2px 0 #311c10;
+  --tab-active-ink: #fdf5de;
 
   /* Toasts, dialogues & effets Tape Report */
-  --toast-bg: #2b3d59;
-  --toast-border: #2b3d59;
-  --toast-ink: #ffffff;
-  --toast-dot: #7bc952;
-  --backdrop: rgba(43, 61, 89, 0.56);
-  --shell-frame-shadow: 0 0 0 2px #bfb6a3, 0 20px 50px rgba(43, 61, 89, 0.22);
+  --toast-bg: #3c2618;
+  --toast-border: #b58152;
+  --toast-ink: #fffdf8;
+  --toast-dot: #e4b65b;
+  --backdrop: rgba(49, 28, 16, 0.58);
+  --shell-frame-shadow: 0 0 0 2px #d4c1a0, 0 20px 50px rgba(49, 28, 16, 0.24);
 
-  /* Ticket & grande salle Tape Report */
-  --ticket-bg: #fffbef;
-  --ticket-ink: #2b3d59;
-  --ticket-dim: #55657d;
-  --ticket-line: #bfb6a3;
-  --marquee-bg: #2b3d59;
-  --marquee-ink: #faf8f2;
-  --marquee-dim: #c9d5e6;
-  --marquee-glow: rgba(232, 168, 37, 0.48);
-  --flame-1: #e8a825;
+  /* Ticket & grande salle Tape Report (velours bordeaux & laiton) */
+  --ticket-bg: #fffaf0;
+  --ticket-ink: #3c2618;
+  --ticket-dim: #745842;
+  --ticket-line: #c9b28d;
+  --marquee-bg: #4e1820;
+  --marquee-ink: #fbf6eb;
+  --marquee-dim: #e3c8b2;
+  --marquee-glow: rgba(228, 182, 91, 0.45);
+  --flame-1: #e4b65b;
   --flame-2: #d86f54;
-  --flame-3: #c4583f;
+  --flame-3: #b03a2e;
 
   /* Rayons & ombres village */
   --radius-s: 12px;
   --radius-m: 18px;
   --radius-l: 22px;
   --radius-pill: 999px;
-  --shadow-1: 0 4px 0 #bfb6a3;
-  --shadow-2: 0 12px 28px rgba(43, 61, 89, 0.22);
+  --shadow-1: 0 3px 0 #d4c1a0;
+  --shadow-2: 0 12px 28px rgba(49, 28, 16, 0.24);
 
   /* Typographie village (Fredoka + Nunito) */
   --font-title: 'Fredoka', 'Nunito', system-ui, sans-serif;
@@ -151,35 +173,35 @@
   --font-mono: 'Fredoka', 'Nunito', sans-serif;
   --font-hand: 'Fredoka', 'Nunito', sans-serif;
 
-  /* Jetons de compatibilité pour les pages historiques */
-  --bg: #e9f6df;
-  --bg-top: #d6edc6;
-  --panel: #faf8f2;
-  --panel-deep: #eaf5e2;
-  --text: #2b3d59;
-  --dim: #55657d;
-  --lcd-bg: #fef4d6;
-  --lcd-border: #bfb6a3;
-  --lcd-green: #2f6c47;
-  --lcd-dim: #3b854f;
-  --rec: #d86f54;
-  --amber: #e8a825;
-  --yellow: #e8a825;
-  --paper: #fffbef;
-  --pen-ink: #2b3d59;
-  --navy-deep: #2b3d59;
-  --navy: #354b6e;
-  --navy-mid: #445e86;
-  --navy-line: #657ea3;
-  --navy-text: #eaf0f8;
-  --navy-missing-ink: #9eb0c9;
-  --navy-tray-border: #3b5378;
-  --navy-tray-glow: #3f5880;
-  --red-tab: #d86f54;
-  --alu-top: #faf8f2;
+  /* Jetons de compatibilité & Vitrine bois de noyer (Vidéothèque) */
+  --bg: #f5eee0;
+  --bg-top: #fbf7ee;
+  --panel: #fbf6eb;
+  --panel-deep: #efe6d3;
+  --text: #3c2618;
+  --dim: #745842;
+  --lcd-bg: #fdf5de;
+  --lcd-border: #d4c1a0;
+  --lcd-green: #3d7a47;
+  --lcd-dim: #529459;
+  --rec: #c74b3a;
+  --amber: #d89b37;
+  --yellow: #e4b65b;
+  --paper: #fffaf0;
+  --pen-ink: #3c2618;
+  --navy-deep: #462a18;
+  --navy: #5c3720;
+  --navy-mid: #7d4f30;
+  --navy-line: #9a6c45;
+  --navy-text: #f9ebd2;
+  --navy-missing-ink: #c7a47e;
+  --navy-tray-border: #331c0e;
+  --navy-tray-glow: #6d4327;
+  --red-tab: #74222c;
+  --alu-top: #fbf6eb;
   --alu-bot: #ead9b5;
-  --alu-shadow: #bfb6a3;
-  --stripe: linear-gradient(90deg, #7bc952 0 33%, #e8a825 33% 66%, #d86f54 66% 100%);
+  --alu-shadow: #c9b28d;
+  --stripe: linear-gradient(90deg, #b58152 0 33%, #e4b65b 33% 66%, #74222c 66% 100%);
 
   --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
   --font-lcd: 'Fredoka', 'Nunito', sans-serif;
@@ -315,6 +337,27 @@
   --scene-window: #a8f07a;
   --scene-bulb: #ffd43b;
   --scene-glow: rgba(255, 212, 59, 0.3);
+
+  --wood-dark: #141518;
+  --wood-mid: #1f2126;
+  --wood-light: #26282e;
+  --wood-trim: #33363d;
+  --wood-shadow: #0a0b0d;
+  --velvet-deep: #141518;
+  --velvet-mid: #26282e;
+  --velvet-bright: #c92e24;
+  --brass: #ffd43b;
+  --brass-deep: #b8852b;
+  --brass-light: #ffe999;
+  --brass-shadow: #6e5010;
+  --parchment-glass: rgba(31, 33, 38, 0.92);
+  --parchment-border: #33363d;
+  --parchment-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  --hud-dark-glass: rgba(14, 15, 17, 0.8);
+  --hud-dark-border: rgba(168, 240, 122, 0.35);
+  --gold-btn-bg: linear-gradient(180deg, #ffe066 0%, #d9a120 100%);
+  --gold-btn-ink: #141518;
+  --gold-btn-shadow: 0 4px 0 #7a580b;
 
   --surface: #1f2126;
   --surface-2: #26282e;
