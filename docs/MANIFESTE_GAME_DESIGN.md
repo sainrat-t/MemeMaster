@@ -1,7 +1,7 @@
 # Manifeste de Game Design — filmarena (nom temporaire ; ex-Fantasy Box-Office, ex-MemeMasters)
 
 > **Statut :** vivant. Chaque décision de game design y est consignée au fil des sessions.
-> **Dernière mise à jour :** 7 décembre 2026 — **« Mon Top 5 » devient « Ma programmation »** (onglet PROGRAMME, programmation en cours / prochaine programmation, §1.1, §8) ; walkout réservé uniquement à la rareté de la cassette (`Legendary+`, plus de walkout sur boîtiers/stickers, §7) ; textes d'effet : « sur tes 5 films » et « Top 20 du box-office », plus jamais « Top 5 » dans un effet (§1.1). 6 décembre 2026 — DA « village » et wireframes v3 validés : onglets (§1.1), lieux des deux Top 5 (§8), **le Cinéma du joueur : décor, villageois, visites (§22)**. 4 décembre 2026 — le club devient le **Cinéma** du joueur (§1.1). 3 décembre 2026 — **lexique officiel (§1.1) appliqué à tout le manifeste, app en français** ; refonte complète pour le pivot cinéma (02/12) ; sticker orange avant-sortie permanent et suppression du sticker décoratif `REPORTÉ` (§2.2, §5.4).
+> **Dernière mise à jour :** 8 décembre 2026 — **Boby**, le panda roux groom, devient la mascotte du cinéma (§1.1, §16, §22.6) ; **gabarit des villageois** pour des modèles 3D cohérents, 7 espèces proposées, groom réservé à Boby (§22.4). 7 décembre 2026 — **« Mon Top 5 » devient « Ma programmation »** (onglet PROGRAMME, programmation en cours / prochaine programmation, §1.1, §8) ; walkout réservé uniquement à la rareté de la cassette (`Legendary+`, plus de walkout sur boîtiers/stickers, §7) ; textes d'effet : « sur tes 5 films » et « Top 20 du box-office », plus jamais « Top 5 » dans un effet (§1.1). 6 décembre 2026 — DA « village » et wireframes v3 validés : onglets (§1.1), lieux des deux Top 5 (§8), **le Cinéma du joueur : décor, villageois, visites (§22)**. 4 décembre 2026 — le club devient le **Cinéma** du joueur (§1.1). 3 décembre 2026 — **lexique officiel (§1.1) appliqué à tout le manifeste, app en français** ; refonte complète pour le pivot cinéma (02/12) ; sticker orange avant-sortie permanent et suppression du sticker décoratif `REPORTÉ` (§2.2, §5.4).
 > **Version précédente (TCG sur les YouTube Shorts) :** [`archive/MANIFESTE_GAME_DESIGN_shorts_2026-11-30.md`](./archive/MANIFESTE_GAME_DESIGN_shorts_2026-11-30.md).
 > **Analyse et modèle chiffré du pivot :** [`../design/pivot-boxoffice/NOTE_PIVOT_GAME_DESIGN.md`](../design/pivot-boxoffice/NOTE_PIVOT_GAME_DESIGN.md) et [`model.mjs`](../design/pivot-boxoffice/model.mjs).
 > **Document lié :** [SPEC_V1.md](./SPEC_V1.md) (cahier des charges de la V1, refondu le 02/12 : périmètre, écrans, besoins techniques). Il renvoie ici pour toutes les règles et tous les barèmes.
@@ -108,6 +108,7 @@ Cinq principes posés par Thibaut. Ils priment sur les propositions d'écran et 
 | `EN SALLE MERCREDI PROCHAIN` | Le statut d'un film pas encore sorti (§2.2) | — | ✅ |
 | **Cinéma** | Le petit cinéma de village que gère le joueur : son hall, ses 5 salles, son décor. Ses amis viennent le visiter. C'est aussi le nom de l'onglet | onglet *CLUB*, *club* | ✅ 04/12 |
 | **Salle 1 à 5** | Les 5 salles du Cinéma. Chaque film de Ma programmation passe dans une salle | — | ✅ 03/12 (DA petit cinéma) |
+| **Boby** | Le panda roux groom, mascotte du cinéma. Son nom vient des Bobines (§22.6) | *Rémi* (planche d'inspiration) | ✅ 08/12 |
 
 **Gardés en anglais** ✅ 03/12 : les 7 raretés (Common, Rare, Epic, Legendary, Mythic, Iconic…), **Tape Report**, **Reveal**, **Walkout**, **God Pack**, les touches **OPEN** et **EJECT** (et ▶ LECTURE), le statut **ARCHIVED**.
 
@@ -648,6 +649,7 @@ Le tuto de la version Shorts (§16 archivé) enseignait les archétypes, la lect
 - Le pack n°2 à thème (9 archétypes) disparaît ou devient un pack de nouveautés.
 - `first_tape` et `day_one` sont retirés (§5.4) : le souvenir du premier tirage est à repenser.
 - **Nouvelle étape : composer sa première programmation**, guidée, avec un combo qui s'allume.
+- **Boby guide le tuto** (§22.6) : c'est lui qui accueille le joueur, lui tend son premier pack et lui fait composer sa première programmation. 📝
 - **Un joueur qui arrive un jeudi** doit pouvoir aligner dès le verrouillage suivant : le tuto doit lui donner de quoi faire 5 films jouables.
 
 ---
@@ -773,8 +775,11 @@ La **v0** de l'app se construit dans la DA actuelle (VHS), mais prête pour l'ha
 ### 22.4 Le villageois
 
 - Le joueur est un **villageois animal** : il choisit une espèce, puis l'habille (tête, tenue, accessoire). ✅ 06/12
-- **Toutes les espèces sont gratuites dès le départ** ; 6 au lancement (lapin, chat, ours, renard, chien, mouton) 📝. ✅ 06/12 (gratuité)
-- Les tenues du personnel du cinéma (ouvreuse, projectionniste, confiseur) sont les premières de la garde-robe. 📝
+- **Toutes les espèces sont gratuites dès le départ.** ✅ 06/12
+- **Espèces au lancement** 📝 08/12 : lapin, chat, chien, ours, mouton, souris, crocodile. Chacune se reconnaît de dos, rien qu'à la tête. Écartés : le renard (trop proche de Boby), l'oiseau et le héron (pas de mains, cou hors gabarit). Le panda roux est réservé à Boby.
+- **Un seul gabarit pour tous** ✅ 08/12 : 2,2 têtes de haut, même torse pour toutes les espèces (les tenues se partagent), mains en boule, pas de nez en triangle ni rien qui recopie un autre jeu. Mesures, points d'accroche, rendu et prompts de génération : [`design/cinema-da/GABARIT_AVATAR.md`](../design/cinema-da/GABARIT_AVATAR.md).
+- Les tenues du personnel du cinéma (ouvreuse, projectionniste, confiseur) sont les premières de la garde-robe. 📝 Pas de tenue de réalisateur : on programme des films, on ne les tourne pas. ✅ 08/12
+- **L'uniforme de groom** (veste de velours rouge, calot, badge « Directeur ») **est réservé à Boby** et n'est jamais proposé au joueur. ✅ 08/12
 - Une tenue « Champion » pourrait s'ajouter aux récompenses de saison du Ciné-Club (§11.3). 📝
 
 ### 22.5 Les visites
@@ -785,7 +790,20 @@ La **v0** de l'app se construit dans la DA actuelle (VHS), mais prête pour l'ha
 - Les amis présents dans son hall s'affichent en direct. 📝
 - Ce que la visite rapporte d'autre (compteur de visites, cosmétique) : 📝.
 
-### 22.6 Encore ouvert 📝
+### 22.6 Boby, le groom du cinéma ✅ 08/12 (personnage et nom), 📝 (rôles)
+
+**Boby** est un panda roux en uniforme de groom : veste de velours rouge à boutons dorés, calot rouge brodé d'un petit projecteur, nœud papillon noir, badge « Directeur ». Son nom vient des **Bobines**. Image de référence : la planche d'inspiration du 08/12 (Nano Banana), où il s'appelait Rémi.
+
+- Ce n'est **pas l'avatar du joueur** : le joueur reste son propre villageois (§22.4). Boby est le personnage qui habite tous les cinémas. ✅ 08/12
+- Rôles proposés 📝 :
+  - il guide l'**onboarding** (§16) ;
+  - il parle dans les **boîtes de dialogue**, son nom sur l'étiquette ;
+  - il tient le **guichet** (packs) et le **catalogue de décor**, là où passent les Bobines.
+- Expressions à prévoir : accueil, calcul (prix en Bobines), émerveillé, surpris, fatigué (fin de séance), fier. 📝
+- Même gabarit que les villageois des joueurs ([`GABARIT_AVATAR.md`](../design/cinema-da/GABARIT_AVATAR.md)). ✅ 08/12
+- Il ne reprend ni le nom, ni le rôle, ni l'allure d'un personnage existant d'un autre jeu. ✅ 08/12
+
+### 22.7 Encore ouvert 📝
 
 - Une maison pour le villageois, en plus du cinéma.
 - L'onboarding : choisir son villageois avant ou après le premier pack (§16).

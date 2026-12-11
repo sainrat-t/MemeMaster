@@ -1,0 +1,59 @@
+export interface FourrureSpec {
+  id: string;
+  nom: string;
+  principal: string;
+  clair: string;
+  membres?: string;
+  queueSombre?: string;
+  queueCouleur?: string;
+  oreilles?: string;
+  pointes?: string;
+  rayures?: string;
+  visage?: string;
+  cornes?: string;
+  crete?: string;
+  ailes?: string;
+  bec?: string;
+  pattes?: string;
+  truffe?: string;
+}
+
+export interface EspeceSpec {
+  id: string;
+  nom: string;
+  jouable: boolean;
+  especeLabel?: string;
+  tenueFixe?: string;
+  membresType?: 'oiseau' | 'heron';
+  couHauteur?: number;
+  teteEchelleGlobale?: number;
+  corpsEchelle?: { y: number; xz: number };
+  fourrures: FourrureSpec[];
+  oreilles: Record<string, unknown>;
+  museau: Record<string, unknown>;
+  queue: Record<string, unknown>;
+  visage: {
+    type: string;
+    moustaches?: boolean;
+    touffesJoues?: boolean | string;
+    laineTete?: boolean;
+    bossesYeux?: boolean;
+    houppe?: string;
+  };
+  chapeau: {
+    offset: [number, number, number];
+    echelle?: number;
+    inclinaisonXDeg?: number;
+    inclinaisonYDeg?: number;
+    inclinaisonZDeg?: number;
+  };
+}
+
+export const GABARIT: Record<string, unknown>;
+export const ESPECES_JOUEUR: Record<string, EspeceSpec>;
+export const BOBY_SPEC: EspeceSpec;
+export const TOUTES_ESPECES: Record<string, EspeceSpec>;
+
+export function getEspecesJoueurList(): EspeceSpec[];
+export function getToutesEspecesList(): EspeceSpec[];
+export function getEspeceSpec(especeId: string): EspeceSpec;

@@ -36,6 +36,9 @@ import { WelcomePage } from './pages/WelcomePage';
 import { applyAppTheme } from './styles/theme';
 
 const LabPage = React.lazy(() => import('./pages/LabPage').then((m) => ({ default: m.LabPage })));
+const LabVillageoisPage = React.lazy(() =>
+  import('./pages/LabVillageoisPage').then((m) => ({ default: m.LabVillageoisPage })),
+);
 const PlaytestTop5Page = React.lazy(() =>
   import('./pages/PlaytestTop5Page').then((m) => ({ default: m.PlaytestTop5Page })),
 );
@@ -88,6 +91,7 @@ function AppRouter() {
       >
         <Routes>
           <Route path="/lab" element={<LabPage />} />
+          <Route path="/lab/villageois" element={<LabVillageoisPage />} />
           <Route path="/lab/programme" element={<PlaytestTop5Page />} />
           <Route path="/lab/top5" element={<Navigate to="/lab/programme" replace />} />
           <Route path="/lab/tape-report" element={<PlaytestTapeReportPage />} />

@@ -20,6 +20,14 @@ import {
 } from '../poc/catalog.js';
 import type { StudioScene } from '../poc/scene/StudioScene.js';
 import { hasPreReleaseTag } from '../poc/cinemaMeta.js';
+import {
+  CASSETTE_STYLES,
+  CASSETTE_STYLE_LIST,
+  getToyOutlinesEnabled,
+  setCassetteStyle,
+  setToyOutlinesEnabled,
+  type CassetteStyleId,
+} from '../poc/scene/cassetteStyle.js';
 import { getMaterialMode, setMaterialMode } from '../poc/scene/materialFactory.js';
 import { sound } from '../poc/sound.js';
 import { getActiveTheme, toggleAppTheme } from '../styles/theme';
@@ -473,13 +481,45 @@ export function LabPage() {
     }
   }, [buildSceneTape, tape]);
 
+  const [cassetteStyle, setCassetteStyleState] = useState<CassetteStyleId>(() => {
+    const param = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('style') : null;
+    const initial: CassetteStyleId =
+      param && param in CASSETTE_STYLES ? (param as CassetteStyleId) : 'toy_vinyl_crisp';
+    setCassetteStyle(initial);
+    return initial;
+  });
+  const [toyOutlines, setToyOutlines] = useState<boolean>(() => getToyOutlinesEnabled());
+  const [stageAmbience, setStageAmbience] = useState<'dark' | 'village'>(() =>
+    CASSETTE_STYLES[cassetteStyle]?.defaultAmbience ?? 'village',
+  );
+  const [bobyCompanion, setBobyCompanion] = useState<boolean>(false);
+
+  const cassetteStyleRef = useRef(cassetteStyle);
+  cassetteStyleRef.current = cassetteStyle;
+  const stageAmbienceRef = useRef(stageAmbience);
+  stageAmbienceRef.current = stageAmbience;
+  const bobyCompanionRef = useRef(bobyCompanion);
+  bobyCompanionRef.current = bobyCompanion;
+
+  // Keep active lab style synced (handles React StrictMode mount/cleanup/remount) and restore 'retro' on real unmount
+  useEffect(() => {
+    setCassetteStyle(cassetteStyleRef.current);
+    return () => {
+      setCassetteStyle('retro');
+    };
+  }, []);
+
   const handleStageReady = useCallback(
     (scene: StudioScene) => {
       const mountCassette = () => {
         if (stageRef.current?.scene !== scene) return;
         const current = tapeRef.current;
         const r = RARITY_MAP[current.rarity] || RARITY_MAP.common;
+        scene.setStageAmbience?.(stageAmbienceRef.current);
         scene.showCassette(buildSceneTape(current), { direction: 0, rarityGlow: r.glowHex });
+        if (bobyCompanionRef.current) {
+          void scene.setBobyCompanion?.(true);
+        }
         sceneReadyRef.current = true;
       };
 
@@ -493,6 +533,54 @@ export function LabPage() {
     },
     [buildSceneTape],
   );
+
+  const handleSelectCassetteStyle = useCallback(
+    (nextStyle: CassetteStyleId) => {
+      sound.click(nextStyle === 'retro' ? 0.96 : 1.12);
+      setCassetteStyle(nextStyle);
+      setCassetteStyleState(nextStyle);
+      const cfg = CASSETTE_STYLES[nextStyle];
+      setStageAmbience(cfg.defaultAmbience);
+      const scene = stageRef.current?.scene;
+      if (scene) {
+        scene.setStageAmbience?.(cfg.defaultAmbience);
+        const current = tapeRef.current;
+        const r = RARITY_MAP[current.rarity] || RARITY_MAP.common;
+        scene.updateCassetteInPlace(buildSceneTape(current), { rarityGlow: r.glowHex });
+      }
+      showToast(`STYLE 3D · ${cfg.label.toUpperCase()}`);
+    },
+    [buildSceneTape, showToast],
+  );
+
+  const handleToggleToyOutlines = useCallback(() => {
+    const next = setToyOutlinesEnabled(!toyOutlines);
+    setToyOutlines(next);
+    sound.click(next ? 1.14 : 0.94);
+    const scene = stageRef.current?.scene;
+    if (scene) {
+      const current = tapeRef.current;
+      const r = RARITY_MAP[current.rarity] || RARITY_MAP.common;
+      scene.updateCassetteInPlace(buildSceneTape(current), { rarityGlow: r.glowHex });
+    }
+    showToast(`CONTOURS BRUNS · ${next ? 'ON' : 'OFF'}`);
+  }, [buildSceneTape, showToast, toyOutlines]);
+
+  const handleToggleStageAmbience = useCallback(() => {
+    const next: 'dark' | 'village' = stageAmbience === 'village' ? 'dark' : 'village';
+    setStageAmbience(next);
+    sound.click(next === 'village' ? 1.1 : 0.95);
+    stageRef.current?.scene?.setStageAmbience?.(next);
+    showToast(`AMBIANCE · ${next === 'village' ? 'LUMIÈRE VILLAGE' : 'STUDIO SOMBRE'}`);
+  }, [showToast, stageAmbience]);
+
+  const handleToggleBobyCompanion = useCallback(() => {
+    const next = !bobyCompanion;
+    setBobyCompanion(next);
+    sound.click(next ? 1.18 : 0.96);
+    void stageRef.current?.scene?.setBobyCompanion?.(next);
+    showToast(`BOBY À CÔTÉ · ${next ? 'ON' : 'OFF'}`);
+  }, [bobyCompanion, showToast]);
 
   const handleExtractOrPlay = useCallback(async () => {
     const scene = stageRef.current?.scene;
@@ -1174,6 +1262,9 @@ export function LabPage() {
           >
             {sfxEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
           </button>
+          <Link to="/lab/villageois" className="lab-action-btn" onClick={() => sound.click(1.05)}>
+            VILLAGEOIS 3D
+          </Link>
           <Link to="/" className="lab-action-btn ghost" onClick={() => sound.click(0.95)}>
             &larr; APP
           </Link>
@@ -1181,7 +1272,7 @@ export function LabPage() {
       </header>
 
       <div className="lab-workspace">
-        <main className="lab-stage-wrap">
+        <main className={`lab-stage-wrap${stageAmbience === 'village' ? ' is-village' : ''}`}>
           <div className="stage-hud-bar lab-hud-bar" aria-live="polite">
             {revealStage ? (
               <div className="stage-reveal-steps">
@@ -1399,6 +1490,60 @@ export function LabPage() {
         </main>
 
         <aside className="lab-deck" aria-label="Cassette and case configurator">
+          {/* Style 3D — Propositions Style Jouet (cohérent Boby & Villageois) */}
+          <fieldset className="lab-section lab-style-section">
+            <div className="lab-section-head">
+              <legend className="lab-legend">★ STYLE 3D · PROPOSITIONS JOUET</legend>
+              <span className="lab-style-badge">
+                {CASSETTE_STYLES[cassetteStyle].isToy ? 'DA VILLAGE' : 'DA ORIGINE'}
+              </span>
+            </div>
+            <div className="lab-style-grid" role="group" aria-label="Propositions de style 3D cassette">
+              {CASSETTE_STYLE_LIST.map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  className="lab-style-card"
+                  aria-pressed={cassetteStyle === st.id}
+                  onClick={() => handleSelectCassetteStyle(st.id)}
+                >
+                  <span className="lab-style-name">{st.shortLabel}</span>
+                </button>
+              ))}
+            </div>
+            <p className="lab-style-tagline">{CASSETTE_STYLES[cassetteStyle].tagline}</p>
+            <div className="lab-toggles-row">
+              <button
+                type="button"
+                className="lab-chip"
+                aria-pressed={toyOutlines}
+                disabled={!CASSETTE_STYLES[cassetteStyle].isToy}
+                title="Activer ou désactiver les contours bruns doux (#543728)"
+                onClick={handleToggleToyOutlines}
+              >
+                Contours bruns : {toyOutlines ? 'ON' : 'OFF'}
+              </button>
+              <button
+                type="button"
+                className="lab-chip"
+                aria-pressed={stageAmbience === 'village'}
+                title="Basculer entre éclairage Village (crème/soleil) et Studio sombre"
+                onClick={handleToggleStageAmbience}
+              >
+                Fond : {stageAmbience === 'village' ? 'Village' : 'Sombre'}
+              </button>
+              <button
+                type="button"
+                className="lab-chip"
+                aria-pressed={bobyCompanion}
+                title="Afficher Boby 3D à côté de la cassette pour comparer la DA"
+                onClick={handleToggleBobyCompanion}
+              >
+                + Boby à côté
+              </button>
+            </div>
+          </fieldset>
+
           {/* 0. Real 20-Film Test Dataset Selector */}
           <fieldset className="lab-section">
             <div className="lab-section-head">

@@ -98,6 +98,8 @@ export class StudioScene {
   }): Promise<void>;
   skipActiveReveal(): boolean;
   updateCassetteInPlace(tape: unknown, opts?: { rarityGlow?: string }): void;
+  setStageAmbience(ambience?: 'dark' | 'village'): void;
+  setBobyCompanion(enabled: boolean): Promise<void>;
   resetCassettePose(): void;
   flipCassetteBack(): void;
   toggleLidPeek(): boolean;

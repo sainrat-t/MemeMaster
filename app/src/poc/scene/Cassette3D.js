@@ -10,6 +10,16 @@
 
 import * as THREE from 'three';
 import { createPhysicalMaterial, createStandardMaterial } from './materialFactory.js';
+import { getCassetteStyleConfig, getToyOutlinesEnabled } from './cassetteStyle.js';
+import {
+  RoundedBoxGeometry,
+  createRoundedFrameGeometry,
+  createRoundedPaneGeometry,
+  createSmoothOutlineGeometry,
+  createToyOutlineMaterial,
+  resolveToyCasePalette,
+  resolveToyShellMaterialParams,
+} from './cassetteToyBuilder.js';
 import { RARITIES, STICKER_CATALOG, THEMES } from '../catalog.js';
 import { hasPreReleaseTag } from '../cinemaMeta.js';
 import {
@@ -78,7 +88,7 @@ const HOLO_SHADER_MODE = {
  * Dynamic holographic / chrome / 24K gold / glitch / seasonal reflection shader applied
  * directly to the OUTER JEWEL CASE LID & BACK PLATE so every finish is unmistakable without text stickers!
  */
-function createCaseHoloShader(holo) {
+function createCaseHoloShader(holo, intensity = 1.0) {
   const mode = HOLO_SHADER_MODE[holo] || 1.0;
 
   return new THREE.ShaderMaterial({
@@ -90,6 +100,7 @@ function createCaseHoloShader(holo) {
       uTilt: { value: new THREE.Vector2(0, 0) },
       uTime: { value: 0 },
       uMode: { value: mode },
+      uIntensity: { value: intensity },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -103,6 +114,7 @@ function createCaseHoloShader(holo) {
       uniform vec2 uTilt;
       uniform float uTime;
       uniform float uMode;
+      uniform float uIntensity;
 
       vec3 rainbow(float t) {
         return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
@@ -175,7 +187,7 @@ function createCaseHoloShader(holo) {
           alpha = clamp(energy * 0.42 + edge * 0.18, 0.0, 0.58);
         }
 
-        gl_FragColor = vec4(col, alpha);
+        gl_FragColor = vec4(col, alpha * uIntensity);
       }
     `,
   });
@@ -1013,7 +1025,15 @@ export class Cassette3D {
     this._baseShellColor = null;
     this._baseShellEmissive = null;
     this.shellEdgeLine = null;
+    this.shellOutlineMesh = null;
     this._baseEdgeColor = null;
+    this._styleCfg = getCassetteStyleConfig();
+    this._caseW = this._styleCfg.caseW;
+    this._caseH = this._styleCfg.caseH;
+    this._caseD = this._styleCfg.caseD;
+    this._tapeW = this._styleCfg.tapeW;
+    this._tapeH = this._styleCfg.tapeH;
+    this._tapeD = this._styleCfg.tapeD;
     this.pearlPlanes = [];
     this.posterMesh = null;
     this.posterTex = null;
@@ -1053,10 +1073,35 @@ export class Cassette3D {
     return item;
   }
 
+  _addToyOutline(mesh, thickness, colorHex) {
+    if (!getToyOutlinesEnabled() || thickness <= 0 || !mesh?.geometry) return null;
+    const smoothGeo = this._track(createSmoothOutlineGeometry(mesh.geometry));
+    const outlineMat = this._track(createToyOutlineMaterial(thickness, colorHex));
+    const outlineMesh = new THREE.Mesh(smoothGeo, outlineMat);
+    outlineMesh.name = '__toy_outline';
+    outlineMesh.renderOrder = 0;
+    mesh.add(outlineMesh);
+    return outlineMesh;
+  }
+
   _build() {
     const rarity = RARITIES[this.tape.rarity] || RARITIES.common;
     const holo = this.tape.holo || 'none';
     const isLost = Boolean(this.tape.lost);
+    const styleCfg = this._styleCfg || getCassetteStyleConfig();
+    const isToy = Boolean(styleCfg.isToy);
+    const cW = isToy ? styleCfg.caseW : CASE_W;
+    const cH = isToy ? styleCfg.caseH : CASE_H;
+    const cD = isToy ? styleCfg.caseD : CASE_D;
+    const tW = isToy ? styleCfg.tapeW : TAPE_W;
+    const tH = isToy ? styleCfg.tapeH : TAPE_H;
+    const tD = isToy ? styleCfg.tapeD : TAPE_D;
+    this._caseW = cW;
+    this._caseH = cH;
+    this._caseD = cD;
+    this._tapeW = tW;
+    this._tapeH = tH;
+    this._tapeD = tD;
 
     // Explicit Case Finish flags (material & shader speak for themselves!)
     const isGoldCase = holo === 'gold';
@@ -1081,42 +1126,47 @@ export class Cassette3D {
     // -------------------------------------------------------------------------
     // 1. OUTER JEWEL CASE MATERIALS ("LA CASE")
     // -------------------------------------------------------------------------
-    let casePaneColorHex = '#F4F8FF';
-    let casePaneOpacity = 0.19;
-    let casePaneRoughness = 0.06;
-    let casePaneMetalness = 0.06;
+    const toyPal = isToy ? resolveToyCasePalette(styleCfg, holo) : null;
+    const toyOutlineT = isToy ? styleCfg.outlineThickness : 0;
+
+    let casePaneColorHex = isToy ? toyPal.paneColor : '#F4F8FF';
+    let casePaneOpacity = isToy ? toyPal.paneOpacity : 0.19;
+    let casePaneRoughness = isToy ? toyPal.paneRoughness : 0.06;
+    let casePaneMetalness = isToy ? toyPal.paneMetalness : 0.06;
     let edgeColorHex = 0xffffff;
 
-    if (isGoldCase) {
-      casePaneColorHex = '#FFF1BE';
-      casePaneOpacity = 0.24;
-      casePaneMetalness = 0.38;
-      edgeColorHex = 0xffe88c;
-    } else if (isGlitchCase) {
-      casePaneColorHex = '#191D2B';
-      casePaneOpacity = 0.3;
-      casePaneMetalness = 0.48;
-      edgeColorHex = 0x00f5d4;
-    } else if (isHalloweenCase) {
-      casePaneColorHex = '#241430';
-      casePaneOpacity = 0.36;
-      casePaneRoughness = 0.12;
-      edgeColorHex = 0xff7b1c;
-    } else if (isWinterCase) {
-      casePaneColorHex = '#DDF7FF';
-      casePaneOpacity = 0.34;
-      casePaneRoughness = 0.24;
-      edgeColorHex = 0x9ce8ff;
-    } else if (isNeonCase) {
-      casePaneColorHex = '#38FFD2';
-      casePaneOpacity = 0.26;
-      casePaneRoughness = 0.08;
-      edgeColorHex = 0x52ff9a;
-    } else if (isPrismaCase) {
-      edgeColorHex = 0xf4d8ff;
-    } else if (isFoilCase) {
-      casePaneMetalness = 0.24;
-      edgeColorHex = 0xeef5ff;
+    if (!isToy) {
+      if (isGoldCase) {
+        casePaneColorHex = '#FFF1BE';
+        casePaneOpacity = 0.24;
+        casePaneMetalness = 0.38;
+        edgeColorHex = 0xffe88c;
+      } else if (isGlitchCase) {
+        casePaneColorHex = '#191D2B';
+        casePaneOpacity = 0.3;
+        casePaneMetalness = 0.48;
+        edgeColorHex = 0x00f5d4;
+      } else if (isHalloweenCase) {
+        casePaneColorHex = '#241430';
+        casePaneOpacity = 0.36;
+        casePaneRoughness = 0.12;
+        edgeColorHex = 0xff7b1c;
+      } else if (isWinterCase) {
+        casePaneColorHex = '#DDF7FF';
+        casePaneOpacity = 0.34;
+        casePaneRoughness = 0.24;
+        edgeColorHex = 0x9ce8ff;
+      } else if (isNeonCase) {
+        casePaneColorHex = '#38FFD2';
+        casePaneOpacity = 0.26;
+        casePaneRoughness = 0.08;
+        edgeColorHex = 0x52ff9a;
+      } else if (isPrismaCase) {
+        edgeColorHex = 0xf4d8ff;
+      } else if (isFoilCase) {
+        casePaneMetalness = 0.24;
+        edgeColorHex = 0xeef5ff;
+      }
     }
 
     // Lost Media KEEPS its case finish & stickers intact (§19.3) — only the red ERASED stamp marks it.
@@ -1127,8 +1177,8 @@ export class Cassette3D {
         opacity: casePaneOpacity,
         roughness: casePaneRoughness,
         metalness: casePaneMetalness,
-        clearcoat: 1.0,
-        clearcoatRoughness: isWinterCase ? 0.28 : 0.04,
+        clearcoat: isToy ? 0.85 : 1.0,
+        clearcoatRoughness: isWinterCase ? 0.28 : isToy ? 0.12 : 0.04,
         reflectivity: 1.0,
         ior: 1.49,
         side: THREE.DoubleSide,
@@ -1137,7 +1187,38 @@ export class Cassette3D {
     );
 
     let caseRimMat;
-    if (isGoldCase) {
+    let toyAccentMat = null;
+    let toyBackShellMat = null;
+    if (isToy) {
+      caseRimMat = createPhysicalMaterial({
+        color: new THREE.Color(toyPal.frameColor),
+        emissive: new THREE.Color(toyPal.frameEmissive),
+        transparent: toyPal.frameTransparent,
+        opacity: toyPal.frameOpacity,
+        roughness: toyPal.frameRoughness,
+        metalness: toyPal.frameMetalness,
+        clearcoat: toyPal.frameClearcoat,
+        clearcoatRoughness: styleCfg.id === 'toy_chubby' ? 0.12 : 0.26,
+        depthWrite: true,
+      });
+      toyAccentMat = this._track(
+        createPhysicalMaterial({
+          color: new THREE.Color(toyPal.accentColor),
+          roughness: isGoldCase || isFoilCase ? 0.22 : styleCfg.id === 'toy_chubby' ? 0.28 : 0.72,
+          metalness: isGoldCase ? 0.84 : isFoilCase ? 0.72 : 0.06,
+          clearcoat: styleCfg.id === 'toy_chubby' ? 0.75 : 0.14,
+        }),
+      );
+      toyBackShellMat = this._track(
+        createPhysicalMaterial({
+          color: new THREE.Color(toyPal.backShellColor),
+          emissive: new THREE.Color(toyPal.frameEmissive),
+          roughness: toyPal.frameRoughness,
+          metalness: toyPal.frameMetalness,
+          clearcoat: toyPal.frameClearcoat * 0.7,
+        }),
+      );
+    } else if (isGoldCase) {
       caseRimMat = createPhysicalMaterial({
         color: 0xe8c254,
         roughness: 0.15,
@@ -1210,72 +1291,135 @@ export class Cassette3D {
     this.root.add(caseHousingGroup);
 
     // -------------------------------------------------------------------------
-    // OUTER NORELCO JEWEL CASE — BACK TRAY
+    // OUTER JEWEL CASE — BACK TRAY
     // -------------------------------------------------------------------------
     const trayGroup = new THREE.Group();
     caseHousingGroup.add(trayGroup);
 
-    const backPlateGeo = this._track(new THREE.BoxGeometry(CASE_W, CASE_H, WALL_T));
-    const backPlate = new THREE.Mesh(backPlateGeo, casePaneMat);
-    backPlate.position.z = -CASE_D / 2 + WALL_T / 2;
-    addEdgeLines(backPlate, hasCaseHolo ? 0.68 : 0.44, edgeColorHex);
-    trayGroup.add(backPlate);
-
-    const sideWallGeo = this._track(new THREE.BoxGeometry(WALL_T, CASE_H, CASE_D - WALL_T));
-    const leftWall = new THREE.Mesh(sideWallGeo, caseRimMat);
-    leftWall.position.set(-CASE_W / 2 + WALL_T / 2, 0, -WALL_T * 0.5);
-    addEdgeLines(leftWall, hasCaseHolo ? 0.75 : 0.5, edgeColorHex);
-    trayGroup.add(leftWall);
-
-    const rightWall = new THREE.Mesh(sideWallGeo, caseRimMat);
-    rightWall.position.set(CASE_W / 2 - WALL_T / 2, 0, -WALL_T * 0.5);
-    addEdgeLines(rightWall, hasCaseHolo ? 0.75 : 0.5, edgeColorHex);
-    trayGroup.add(rightWall);
-
-    const bottomWallGeo = this._track(new THREE.BoxGeometry(CASE_W - WALL_T * 2, WALL_T, CASE_D));
-    const bottomWall = new THREE.Mesh(bottomWallGeo, caseRimMat);
-    bottomWall.position.set(0, -CASE_H / 2 + WALL_T / 2, 0);
-    addEdgeLines(bottomWall, hasCaseHolo ? 0.78 : 0.52, edgeColorHex);
-    trayGroup.add(bottomWall);
-
-    const topWallGeo = this._track(new THREE.BoxGeometry(CASE_W - WALL_T * 2, WALL_T, CASE_D * 0.58));
-    const topWall = new THREE.Mesh(topWallGeo, caseRimMat);
-    topWall.position.set(0, CASE_H / 2 - WALL_T / 2, -CASE_D * 0.21);
-    addEdgeLines(topWall, 0.52, edgeColorHex);
-    trayGroup.add(topWall);
-
-    const pocketRibGeo = this._track(new THREE.BoxGeometry(CASE_W - WALL_T * 2.2, 0.04, 0.14));
-    const pocketRib = new THREE.Mesh(pocketRibGeo, caseRimMat);
-    pocketRib.position.set(0, -CASE_H / 2 + 0.52, -CASE_D / 2 + 0.11);
-    addEdgeLines(pocketRib, 0.4, edgeColorHex);
-    trayGroup.add(pocketRib);
-
-    const notchGeo = this._track(new THREE.BoxGeometry(0.032, 0.16, 0.12));
-    [-0.78, 0.78].forEach((nx) => {
-      const notch = new THREE.Mesh(notchGeo, caseRimMat);
-      notch.position.set(nx, -CASE_H / 2 + 0.12, -CASE_D / 2 + 0.1);
-      trayGroup.add(notch);
-    });
-
-    const hubPostGeo = this._track(new THREE.CylinderGeometry(0.14, 0.15, 0.16, 20, 1, true));
-    hubPostGeo.rotateX(Math.PI / 2);
-    [-0.44, 0.44].forEach((hx) => {
-      const post = new THREE.Mesh(hubPostGeo, caseRimMat);
-      post.position.set(hx, -0.66, -CASE_D / 2 + 0.12);
-      addEdgeLines(post, 0.4, edgeColorHex);
-      trayGroup.add(post);
-    });
-
-    const pinY = CASE_H / 2 - 0.18;
+    const pinY = isToy ? cH / 2 - (styleCfg.caseRadius < 0.06 ? 0.20 : 0.25) : CASE_H / 2 - 0.18;
     const pinZ = 0.04;
-    const pinGeo = this._track(new THREE.CylinderGeometry(0.055, 0.055, 0.1, 16));
-    pinGeo.rotateZ(Math.PI / 2);
-    [-1, 1].forEach((dir) => {
-      const pin = new THREE.Mesh(pinGeo, caseRimMat);
-      pin.position.set(dir * (CASE_W / 2 + 0.028), pinY, pinZ);
-      addEdgeLines(pin, 0.65, edgeColorHex);
-      trayGroup.add(pin);
-    });
+
+    if (isToy) {
+      const frameT = styleCfg.frameThickness;
+      const outerR = styleCfg.caseRadius;
+      const innerR = Math.max(0.016, outerR - Math.min(0.045, outerR * 0.45));
+      const winW = cW - frameT * 2;
+      const winH = cH - frameT * 2;
+      const trayDepth = cD * 0.60;
+      const bevel = styleCfg.bevel ?? (styleCfg.id === 'toy_chubby' ? 0.036 : 0.024);
+
+      // Continuous rounded tray rim frame (zero seam at corners!)
+      const trayFrameGeo = this._track(
+        createRoundedFrameGeometry(cW, cH, winW, winH, trayDepth, outerR, innerR, bevel),
+      );
+      const trayFrame = new THREE.Mesh(trayFrameGeo, caseRimMat);
+      trayFrame.position.z = -cD / 2 + trayDepth / 2;
+      this._addToyOutline(trayFrame, toyOutlineT, toyPal.outlineColor);
+      trayGroup.add(trayFrame);
+
+      if (styleCfg.solidCaseFrame) {
+        // Prop. B (Écrin Cosy): solid matte rounded back shell framing the J-card
+        const solidBackGeo = this._track(
+          new RoundedBoxGeometry(cW - 0.03, cH - 0.03, 0.068, 4, outerR * 0.88),
+        );
+        const solidBack = new THREE.Mesh(solidBackGeo, toyBackShellMat);
+        solidBack.position.z = -cD / 2 + 0.036;
+        trayGroup.add(solidBack);
+      } else {
+        // Prop. A & C: rounded clear crystal rear window pane
+        const backPaneGeo = this._track(
+          createRoundedPaneGeometry(winW + 0.06, winH + 0.06, innerR),
+        );
+        const backPane = new THREE.Mesh(backPaneGeo, casePaneMat);
+        backPane.position.z = -cD / 2 + 0.022;
+        trayGroup.add(backPane);
+      }
+
+      // Rounded interior cassette cradle ledge & twin spindle posts
+      const ribGeo = this._track(new RoundedBoxGeometry(winW - 0.14, 0.055, 0.12, 3, 0.022));
+      const pocketRib = new THREE.Mesh(ribGeo, toyAccentMat);
+      pocketRib.position.set(0, -cH / 2 + 0.48, -cD / 2 + 0.11);
+      trayGroup.add(pocketRib);
+
+      const hubPostGeo = this._track(new THREE.CylinderGeometry(0.135, 0.145, 0.14, 18));
+      hubPostGeo.rotateX(Math.PI / 2);
+      [-0.44, 0.44].forEach((hx) => {
+        const post = new THREE.Mesh(hubPostGeo, caseRimMat);
+        post.position.set(hx, -0.66, -cD / 2 + 0.11);
+        trayGroup.add(post);
+      });
+
+      // Toy hinge buttons on left & right
+      const pinR = styleCfg.hingeRadius ?? 0.085;
+      const pinGeo = this._track(new THREE.CylinderGeometry(pinR, pinR, 0.10, 18));
+      pinGeo.rotateZ(Math.PI / 2);
+      [-1, 1].forEach((dir) => {
+        const pin = new THREE.Mesh(pinGeo, toyAccentMat);
+        pin.position.set(dir * (cW / 2 + 0.028), pinY, pinZ);
+        this._addToyOutline(pin, toyOutlineT * 0.8, toyPal.outlineColor);
+        trayGroup.add(pin);
+      });
+    } else {
+      const backPlateGeo = this._track(new THREE.BoxGeometry(CASE_W, CASE_H, WALL_T));
+      const backPlate = new THREE.Mesh(backPlateGeo, casePaneMat);
+      backPlate.position.z = -CASE_D / 2 + WALL_T / 2;
+      addEdgeLines(backPlate, hasCaseHolo ? 0.68 : 0.44, edgeColorHex);
+      trayGroup.add(backPlate);
+
+      const sideWallGeo = this._track(new THREE.BoxGeometry(WALL_T, CASE_H, CASE_D - WALL_T));
+      const leftWall = new THREE.Mesh(sideWallGeo, caseRimMat);
+      leftWall.position.set(-CASE_W / 2 + WALL_T / 2, 0, -WALL_T * 0.5);
+      addEdgeLines(leftWall, hasCaseHolo ? 0.75 : 0.5, edgeColorHex);
+      trayGroup.add(leftWall);
+
+      const rightWall = new THREE.Mesh(sideWallGeo, caseRimMat);
+      rightWall.position.set(CASE_W / 2 - WALL_T / 2, 0, -WALL_T * 0.5);
+      addEdgeLines(rightWall, hasCaseHolo ? 0.75 : 0.5, edgeColorHex);
+      trayGroup.add(rightWall);
+
+      const bottomWallGeo = this._track(new THREE.BoxGeometry(CASE_W - WALL_T * 2, WALL_T, CASE_D));
+      const bottomWall = new THREE.Mesh(bottomWallGeo, caseRimMat);
+      bottomWall.position.set(0, -CASE_H / 2 + WALL_T / 2, 0);
+      addEdgeLines(bottomWall, hasCaseHolo ? 0.78 : 0.52, edgeColorHex);
+      trayGroup.add(bottomWall);
+
+      const topWallGeo = this._track(new THREE.BoxGeometry(CASE_W - WALL_T * 2, WALL_T, CASE_D * 0.58));
+      const topWall = new THREE.Mesh(topWallGeo, caseRimMat);
+      topWall.position.set(0, CASE_H / 2 - WALL_T / 2, -CASE_D * 0.21);
+      addEdgeLines(topWall, 0.52, edgeColorHex);
+      trayGroup.add(topWall);
+
+      const pocketRibGeo = this._track(new THREE.BoxGeometry(CASE_W - WALL_T * 2.2, 0.04, 0.14));
+      const pocketRib = new THREE.Mesh(pocketRibGeo, caseRimMat);
+      pocketRib.position.set(0, -CASE_H / 2 + 0.52, -CASE_D / 2 + 0.11);
+      addEdgeLines(pocketRib, 0.4, edgeColorHex);
+      trayGroup.add(pocketRib);
+
+      const notchGeo = this._track(new THREE.BoxGeometry(0.032, 0.16, 0.12));
+      [-0.78, 0.78].forEach((nx) => {
+        const notch = new THREE.Mesh(notchGeo, caseRimMat);
+        notch.position.set(nx, -CASE_H / 2 + 0.12, -CASE_D / 2 + 0.1);
+        trayGroup.add(notch);
+      });
+
+      const hubPostGeo = this._track(new THREE.CylinderGeometry(0.14, 0.15, 0.16, 20, 1, true));
+      hubPostGeo.rotateX(Math.PI / 2);
+      [-0.44, 0.44].forEach((hx) => {
+        const post = new THREE.Mesh(hubPostGeo, caseRimMat);
+        post.position.set(hx, -0.66, -CASE_D / 2 + 0.12);
+        addEdgeLines(post, 0.4, edgeColorHex);
+        trayGroup.add(post);
+      });
+
+      const pinGeo = this._track(new THREE.CylinderGeometry(0.055, 0.055, 0.1, 16));
+      pinGeo.rotateZ(Math.PI / 2);
+      [-1, 1].forEach((dir) => {
+        const pin = new THREE.Mesh(pinGeo, caseRimMat);
+        pin.position.set(dir * (CASE_W / 2 + 0.028), pinY, pinZ);
+        addEdgeLines(pin, 0.65, edgeColorHex);
+        trayGroup.add(pin);
+      });
+    }
 
     // Back J-Card archival sticker (NO barcode, handwritten provenance box!)
     // Skipped in shelfMode since the rear face is tucked inside the caddy shelf
@@ -1283,10 +1427,18 @@ export class Cassette3D {
       if (hasCaseHolo) {
         const backHoloMat = this._track(createCaseHoloShader(holo));
         this.holoMaterials.push(backHoloMat);
-        const backHoloGeo = this._track(new THREE.PlaneGeometry(CASE_W - 0.06, CASE_H - 0.06));
+        const backHoloGeo = this._track(
+          isToy
+            ? createRoundedPaneGeometry(
+                cW - 0.10,
+                cH - 0.10,
+                Math.max(0.016, styleCfg.caseRadius - Math.min(0.04, styleCfg.caseRadius * 0.45)),
+              )
+            : new THREE.PlaneGeometry(CASE_W - 0.06, CASE_H - 0.06),
+        );
         const backHolo = new THREE.Mesh(backHoloGeo, backHoloMat);
         backHolo.rotation.y = Math.PI;
-        backHolo.position.z = -CASE_D / 2 - 0.002;
+        backHolo.position.z = -cD / 2 - (isToy ? 0.005 : 0.002);
         trayGroup.add(backHolo);
       }
 
@@ -1305,15 +1457,17 @@ export class Cassette3D {
       );
       const backCard = new THREE.Mesh(backCardGeo, backCardMat);
       backCard.rotation.y = Math.PI;
-      backCard.position.z = -CASE_D / 2 - 0.007;
+      backCard.position.z = -cD / 2 - (isToy ? 0.011 : 0.007);
       this.backJCardMesh = backCard;
       trayGroup.add(backCard);
     }
 
     if (!this.compact) {
       const spineTex = this._track(createSpineTexture(this.tape));
-      // Pasted ON THE OUTSIDE of the case's left spine (below the hinge ear) so it stays 100% visible on EVERY case finish (including opaque Gold / Glitch / Halloween)!
-      const spineGeo = this._track(new THREE.PlaneGeometry(CASE_D - 0.14, CASE_H - 0.54));
+      // Pasted ON THE OUTSIDE of the case's left spine (below the hinge ear) so it stays 100% visible on EVERY case finish!
+      const spineW = isToy ? Math.min(0.36, cD - 0.16) : CASE_D - 0.14;
+      const spineH = isToy ? cH - 0.72 : CASE_H - 0.54;
+      const spineGeo = this._track(new THREE.PlaneGeometry(spineW, spineH));
       const spineMat = this._track(
         createStandardMaterial({
           map: spineTex,
@@ -1326,19 +1480,18 @@ export class Cassette3D {
       );
       const spine = new THREE.Mesh(spineGeo, spineMat);
       spine.rotation.y = -Math.PI / 2;
-      spine.position.set(-CASE_W / 2 - 0.006, -0.16, -0.04);
+      spine.position.set(-cW / 2 - (isToy ? 0.009 : 0.006), -0.16, -0.04);
       this.spineMesh = spine;
       trayGroup.add(spine);
 
       // Animated holographic / chrome / 24K gold / glitch reflection sweep directly on the SPINE
-      // so rare jewel cases are unmistakably recognizable even when lined up on the library shelf!
       if (hasCaseHolo) {
         const spineHoloMat = this._track(createCaseHoloShader(holo));
         this.holoMaterials.push(spineHoloMat);
-        const spineHoloGeo = this._track(new THREE.PlaneGeometry(CASE_D - 0.02, CASE_H - 0.06));
+        const spineHoloGeo = this._track(new THREE.PlaneGeometry(spineW + 0.04, spineH + 0.08));
         const spineHolo = new THREE.Mesh(spineHoloGeo, spineHoloMat);
         spineHolo.rotation.y = -Math.PI / 2;
-        spineHolo.position.set(-CASE_W / 2 - 0.012, 0, -0.01);
+        spineHolo.position.set(-cW / 2 - (isToy ? 0.014 : 0.012), -0.16, -0.04);
         trayGroup.add(spineHolo);
       }
     }
@@ -1352,66 +1505,141 @@ export class Cassette3D {
     caseHousingGroup.add(lidPivot);
 
     const lidCenterY = -pinY;
-    const lidFrontZ = CASE_D / 2 - pinZ;
+    const lidFrontZ = cD / 2 - pinZ;
     this._lidCenterY = lidCenterY;
     this._lidFrontZ = lidFrontZ;
 
     this.slapGroup = new THREE.Group();
     lidPivot.add(this.slapGroup);
 
-    const lidFaceGeo = this._track(new THREE.BoxGeometry(CASE_W, CASE_H, WALL_T * 0.85));
-    const lidFace = new THREE.Mesh(lidFaceGeo, casePaneMat);
-    lidFace.position.set(0, lidCenterY, lidFrontZ);
-    addEdgeLines(lidFace, hasCaseHolo ? 0.82 : 0.54, edgeColorHex);
-    lidPivot.add(lidFace);
+    if (isToy) {
+      const frameT = styleCfg.frameThickness;
+      const outerR = styleCfg.caseRadius;
+      const innerR = Math.max(0.016, outerR - Math.min(0.045, outerR * 0.45));
+      const winW = cW - frameT * 2;
+      const winH = cH - frameT * 2;
+      const lidRimDepth = cD * 0.42;
+      const bevel = styleCfg.bevel ?? (styleCfg.id === 'toy_chubby' ? 0.036 : 0.024);
 
-    const lidCreaseGeo = this._track(new THREE.BoxGeometry(CASE_W - 0.14, 0.032, 0.04));
-    const lidCrease = new THREE.Mesh(lidCreaseGeo, caseRimMat);
-    lidCrease.position.set(0, lidCenterY + CASE_H / 2 - 0.32, lidFrontZ - 0.015);
-    lidPivot.add(lidCrease);
+      // Front rounded perimeter frame (solid/satin molding with warm-brown outline!)
+      const lidFrameGeo = this._track(
+        createRoundedFrameGeometry(cW, cH, winW, winH, lidRimDepth, outerR, innerR, bevel),
+      );
+      const lidFrame = new THREE.Mesh(lidFrameGeo, caseRimMat);
+      lidFrame.position.set(0, lidCenterY, lidFrontZ - lidRimDepth / 2);
+      this._addToyOutline(lidFrame, toyOutlineT, toyPal.outlineColor);
+      lidPivot.add(lidFrame);
 
-    const lidLipDepth = 0.17;
-    const lidTopLip = new THREE.Mesh(
-      this._track(new THREE.BoxGeometry(CASE_W, WALL_T, lidLipDepth)),
-      caseRimMat,
-    );
-    lidTopLip.position.set(0, lidCenterY + CASE_H / 2 - WALL_T / 2, lidFrontZ - lidLipDepth / 2);
-    addEdgeLines(lidTopLip, 0.62, edgeColorHex);
-    lidPivot.add(lidTopLip);
+      // Prop. B (Écrin Cosy): inner two-tone wood/gold/accent picture-frame bezel around the crystal window!
+      if (styleCfg.solidCaseFrame) {
+        const trimGeo = this._track(
+          createRoundedFrameGeometry(
+            winW + 0.09,
+            winH + 0.09,
+            winW - 0.015,
+            winH - 0.015,
+            0.052,
+            innerR + 0.03,
+            Math.max(0.03, innerR - 0.01),
+            0.014,
+          ),
+        );
+        const trimMesh = new THREE.Mesh(trimGeo, toyAccentMat);
+        trimMesh.position.set(0, lidCenterY, lidFrontZ - 0.012);
+        lidPivot.add(trimMesh);
+      }
 
-    const lidBottomLip = new THREE.Mesh(
-      this._track(new THREE.BoxGeometry(CASE_W, WALL_T * 1.1, lidLipDepth * 0.65)),
-      caseRimMat,
-    );
-    lidBottomLip.position.set(0, lidCenterY - CASE_H / 2 + WALL_T / 2, lidFrontZ - lidLipDepth * 0.32);
-    addEdgeLines(lidBottomLip, 0.58, edgeColorHex);
-    lidPivot.add(lidBottomLip);
+      // Clear rounded viewing glass seated cleanly inside the front frame
+      const lidPaneGeo = this._track(
+        createRoundedPaneGeometry(winW + 0.06, winH + 0.06, innerR),
+      );
+      const lidPane = new THREE.Mesh(lidPaneGeo, casePaneMat);
+      lidPane.position.set(0, lidCenterY, lidFrontZ - 0.008);
+      lidPivot.add(lidPane);
 
-    const lidSideLipGeo = this._track(new THREE.BoxGeometry(WALL_T, CASE_H * 0.96, lidLipDepth));
-    [-1, 1].forEach((dir) => {
-      const lip = new THREE.Mesh(lidSideLipGeo, caseRimMat);
-      lip.position.set(dir * (CASE_W / 2 - WALL_T / 2), lidCenterY, lidFrontZ - lidLipDepth / 2);
-      addEdgeLines(lip, 0.58, edgeColorHex);
-      lidPivot.add(lip);
-    });
+      // Cute rounded bottom thumb-latch / clasp on Prop. B & Prop. C
+      if (styleCfg.cozyLatch) {
+        const latchW = styleCfg.id === 'toy_chubby' ? 0.54 : 0.48;
+        const latchH = styleCfg.id === 'toy_chubby' ? 0.13 : 0.11;
+        const latchGeo = this._track(new RoundedBoxGeometry(latchW, latchH, 0.13, 4, 0.048));
+        const latch = new THREE.Mesh(latchGeo, toyAccentMat);
+        latch.position.set(0, lidCenterY - cH / 2 + 0.025, lidFrontZ - 0.05);
+        this._addToyOutline(latch, toyOutlineT * 0.8, toyPal.outlineColor);
+        lidPivot.add(latch);
+      }
 
-    const earGeo = this._track(new THREE.BoxGeometry(WALL_T * 1.15, 0.38, 0.29));
-    [-1, 1].forEach((dir) => {
-      const ear = new THREE.Mesh(earGeo, caseRimMat);
-      ear.position.set(dir * (CASE_W / 2 + WALL_T * 0.3), 0.02, 0.07);
-      addEdgeLines(ear, 0.7, edgeColorHex);
-      lidPivot.add(ear);
-    });
+      // Toy hinge ears wrapping the twin pins
+      const earR = styleCfg.earRadius ?? 0.035;
+      const earW = styleCfg.caseRadius < 0.06 ? 0.072 : 0.09;
+      const earH = styleCfg.caseRadius < 0.06 ? 0.36 : 0.34;
+      const earGeo = this._track(new RoundedBoxGeometry(earW, earH, 0.28, 3, earR));
+      [-1, 1].forEach((dir) => {
+        const ear = new THREE.Mesh(earGeo, caseRimMat);
+        ear.position.set(dir * (cW / 2 + 0.016), 0.01, 0.06);
+        this._addToyOutline(ear, toyOutlineT * 0.72, toyPal.outlineColor);
+        lidPivot.add(ear);
+      });
+    } else {
+      const lidFaceGeo = this._track(new THREE.BoxGeometry(CASE_W, CASE_H, WALL_T * 0.85));
+      const lidFace = new THREE.Mesh(lidFaceGeo, casePaneMat);
+      lidFace.position.set(0, lidCenterY, lidFrontZ);
+      addEdgeLines(lidFace, hasCaseHolo ? 0.82 : 0.54, edgeColorHex);
+      lidPivot.add(lidFace);
+
+      const lidCreaseGeo = this._track(new THREE.BoxGeometry(CASE_W - 0.14, 0.032, 0.04));
+      const lidCrease = new THREE.Mesh(lidCreaseGeo, caseRimMat);
+      lidCrease.position.set(0, lidCenterY + CASE_H / 2 - 0.32, lidFrontZ - 0.015);
+      lidPivot.add(lidCrease);
+
+      const lidLipDepth = 0.17;
+      const lidTopLip = new THREE.Mesh(
+        this._track(new THREE.BoxGeometry(CASE_W, WALL_T, lidLipDepth)),
+        caseRimMat,
+      );
+      lidTopLip.position.set(0, lidCenterY + CASE_H / 2 - WALL_T / 2, lidFrontZ - lidLipDepth / 2);
+      addEdgeLines(lidTopLip, 0.62, edgeColorHex);
+      lidPivot.add(lidTopLip);
+
+      const lidBottomLip = new THREE.Mesh(
+        this._track(new THREE.BoxGeometry(CASE_W, WALL_T * 1.1, lidLipDepth * 0.65)),
+        caseRimMat,
+      );
+      lidBottomLip.position.set(0, lidCenterY - CASE_H / 2 + WALL_T / 2, lidFrontZ - lidLipDepth * 0.32);
+      addEdgeLines(lidBottomLip, 0.58, edgeColorHex);
+      lidPivot.add(lidBottomLip);
+
+      const lidSideLipGeo = this._track(new THREE.BoxGeometry(WALL_T, CASE_H * 0.96, lidLipDepth));
+      [-1, 1].forEach((dir) => {
+        const lip = new THREE.Mesh(lidSideLipGeo, caseRimMat);
+        lip.position.set(dir * (CASE_W / 2 - WALL_T / 2), lidCenterY, lidFrontZ - lidLipDepth / 2);
+        addEdgeLines(lip, 0.58, edgeColorHex);
+        lidPivot.add(lip);
+      });
+
+      const earGeo = this._track(new THREE.BoxGeometry(WALL_T * 1.15, 0.38, 0.29));
+      [-1, 1].forEach((dir) => {
+        const ear = new THREE.Mesh(earGeo, caseRimMat);
+        ear.position.set(dir * (CASE_W / 2 + WALL_T * 0.3), 0.02, 0.07);
+        addEdgeLines(ear, 0.7, edgeColorHex);
+        lidPivot.add(ear);
+      });
+    }
 
     // Dynamic Case Finish Shader (Foil / Prisma / Gold / Glitch / Event cases)
     if (hasCaseHolo && !this.compact) {
-      const lidHoloMat = this._track(createCaseHoloShader(holo));
+      const lidHoloMat = this._track(createCaseHoloShader(holo, isToy ? 0.56 : 1.0));
       this.holoMaterials.push(lidHoloMat);
-      const lidHoloPlane = new THREE.Mesh(
-        this._track(new THREE.PlaneGeometry(CASE_W - 0.06, CASE_H - 0.06)),
-        lidHoloMat,
+      const lidHoloGeo = this._track(
+        isToy
+          ? createRoundedPaneGeometry(
+              cW - styleCfg.frameThickness * 1.5,
+              cH - styleCfg.frameThickness * 1.5,
+              Math.max(0.016, styleCfg.caseRadius - Math.min(0.04, styleCfg.caseRadius * 0.45)),
+            )
+          : new THREE.PlaneGeometry(CASE_W - 0.06, CASE_H - 0.06),
       );
-      lidHoloPlane.position.set(0, lidCenterY, lidFrontZ + WALL_T * 0.45);
+      const lidHoloPlane = new THREE.Mesh(lidHoloGeo, lidHoloMat);
+      lidHoloPlane.position.set(0, lidCenterY, lidFrontZ + (isToy ? 0.008 : WALL_T * 0.45));
       lidHoloPlane.renderOrder = 2;
       lidPivot.add(lidHoloPlane);
     }
@@ -1600,35 +1828,51 @@ export class Cassette3D {
     const isMythicTape = rarity.id === 'mythic';
 
     // Lost Media KEEPS its fixed rarity shell color (§19.3)
-    const shellColor = new THREE.Color(rarity.shellHex);
+    const toyShellParams = isToy ? resolveToyShellMaterialParams(styleCfg, rarity) : null;
+    const shellColor = isToy ? toyShellParams.color : new THREE.Color(rarity.shellHex);
     const cassetteBodyMat = this._track(
-      createPhysicalMaterial({
-        color: shellColor,
-        emissive: isIconicTape ? 0x2c2416 : isMythicTape ? 0x26040d : 0x000000,
-        transparent: Boolean(rarity.transparent),
-        opacity: rarity.opacity ?? 0.92,
-        roughness: isIconicTape ? 0.1 : isLegendaryTape ? 0.2 : 0.24,
-        metalness: isLegendaryTape ? 0.86 : isIconicTape ? 0.22 : 0.08,
-        clearcoat: isIconicTape ? 1.0 : 0.72,
-        clearcoatRoughness: isIconicTape ? 0.04 : 0.2,
-      }),
+      createPhysicalMaterial(
+        isToy
+          ? toyShellParams
+          : {
+              color: shellColor,
+              emissive: isIconicTape ? 0x2c2416 : isMythicTape ? 0x26040d : 0x000000,
+              transparent: Boolean(rarity.transparent),
+              opacity: rarity.opacity ?? 0.92,
+              roughness: isIconicTape ? 0.1 : isLegendaryTape ? 0.2 : 0.24,
+              metalness: isLegendaryTape ? 0.86 : isIconicTape ? 0.22 : 0.08,
+              clearcoat: isIconicTape ? 1.0 : 0.72,
+              clearcoatRoughness: isIconicTape ? 0.04 : 0.2,
+            },
+      ),
     );
 
-    const shellMesh = new THREE.Mesh(
-      this._track(new THREE.BoxGeometry(TAPE_W, TAPE_H, TAPE_D)),
-      cassetteBodyMat,
+    const shellGeo = this._track(
+      isToy
+        ? new RoundedBoxGeometry(tW, tH, tD, styleCfg.tapeRadius < 0.05 ? 3 : 5, styleCfg.tapeRadius)
+        : new THREE.BoxGeometry(TAPE_W, TAPE_H, TAPE_D),
     );
-    const shellEdgeLine = addEdgeLines(
-      shellMesh,
-      isIconicTape ? 0.85 : isLegendaryTape ? 0.42 : 0.26,
-      isIconicTape ? 0xf2c94c : isLegendaryTape ? 0xfff3c4 : 0xffffff,
-    );
+    const shellMesh = new THREE.Mesh(shellGeo, cassetteBodyMat);
     this.cassetteBodyMat = cassetteBodyMat;
     this._baseShellColor = shellColor.clone();
     this._baseShellEmissive = cassetteBodyMat.emissive.clone();
-    this.shellEdgeLine = shellEdgeLine;
-    this._baseEdgeColor = shellEdgeLine.material.color.clone();
-    this._baseEdgeOpacity = shellEdgeLine.material.opacity;
+    if (isToy) {
+      this.shellEdgeLine = null;
+      this.shellOutlineMesh = this._addToyOutline(
+        shellMesh,
+        toyOutlineT * 0.95,
+        isIconicTape ? '#8A6A2C' : isLegendaryTape ? '#6D4F14' : styleCfg.outlineColor,
+      );
+    } else {
+      const shellEdgeLine = addEdgeLines(
+        shellMesh,
+        isIconicTape ? 0.85 : isLegendaryTape ? 0.42 : 0.26,
+        isIconicTape ? 0xf2c94c : isLegendaryTape ? 0xfff3c4 : 0xffffff,
+      );
+      this.shellEdgeLine = shellEdgeLine;
+      this._baseEdgeColor = shellEdgeLine.material.color.clone();
+      this._baseEdgeOpacity = shellEdgeLine.material.opacity;
+    }
     shellSubGroup.add(shellMesh);
 
     // Subtle animated pearlescent-gold sheen on Iconic ceramic shell (front + left spine edge!)
@@ -1636,51 +1880,69 @@ export class Cassette3D {
       const pearlMat = this._track(createIconicPearlShader());
       this.holoMaterials.push(pearlMat);
       const pearlPlane = new THREE.Mesh(
-        this._track(new THREE.PlaneGeometry(TAPE_W - 0.02, TAPE_H - 0.02)),
+        this._track(
+          isToy
+            ? createRoundedPaneGeometry(tW - 0.06, tH - 0.06, Math.max(0.03, styleCfg.tapeRadius - 0.03))
+            : new THREE.PlaneGeometry(TAPE_W - 0.02, TAPE_H - 0.02),
+        ),
         pearlMat,
       );
-      pearlPlane.position.z = TAPE_D / 2 + 0.002;
+      pearlPlane.position.z = tD / 2 + 0.004;
       shellSubGroup.add(pearlPlane);
 
       const pearlSpinePlane = new THREE.Mesh(
-        this._track(new THREE.PlaneGeometry(TAPE_D - 0.02, TAPE_H - 0.04)),
+        this._track(new THREE.PlaneGeometry(tD - 0.06, tH - 0.24)),
         pearlMat,
       );
       pearlSpinePlane.rotation.y = -Math.PI / 2;
-      pearlSpinePlane.position.x = -TAPE_W / 2 - 0.002;
+      pearlSpinePlane.position.x = -tW / 2 - 0.003;
       shellSubGroup.add(pearlSpinePlane);
       this.pearlPlanes.push(pearlPlane, pearlSpinePlane);
     }
 
-    // Subtle dark inner chassis core so translucent colored plastics show rich depth
-    const coreMesh = new THREE.Mesh(
-      this._track(new THREE.BoxGeometry(TAPE_W - 0.22, TAPE_H - 0.36, TAPE_D * 0.44)),
-      this._track(createStandardMaterial({ color: 0x121318, roughness: 0.85 })),
-    );
-    coreMesh.position.z = -0.01;
-    shellSubGroup.add(coreMesh);
+    // Subtle dark inner chassis core so translucent colored plastics show rich depth (retro mode)
+    if (!isToy) {
+      const coreMesh = new THREE.Mesh(
+        this._track(new THREE.BoxGeometry(TAPE_W - 0.22, TAPE_H - 0.36, TAPE_D * 0.44)),
+        this._track(createStandardMaterial({ color: 0x121318, roughness: 0.85 })),
+      );
+      coreMesh.position.z = -0.01;
+      shellSubGroup.add(coreMesh);
+    }
 
     // -------------------------------------------------------------------------
     // 3a. FRONT FACE OF INNER MINI-CASSETTE (Piste D): FULL 2:3 MOVIE POSTER + COMPACT FOOTER
-    //     Shell color forms the 8 u frame around the 186×279 u poster; clearcoat varnish over poster.
+    //     Shell color forms the frame around the 186×279 u poster.
     // -------------------------------------------------------------------------
     const posterTex = this._track(createFrontPosterTexture(this.tape));
     this.posterTex = posterTex;
     const posterMesh = new THREE.Mesh(
       this._track(new THREE.PlaneGeometry(1.86, 2.79)),
       this._track(
-        createPhysicalMaterial({
-          map: posterTex,
-          transparent: true,
-          roughness: 0.14,
-          metalness: 0.04,
-          clearcoat: 1.0,
-          clearcoatRoughness: 0.06,
-          envMapIntensity: 1.35,
-        }),
+        createPhysicalMaterial(
+          isToy
+            ? {
+                map: posterTex,
+                transparent: true,
+                roughness: styleCfg.id === 'toy_chubby' ? 0.20 : 0.46,
+                metalness: 0.02,
+                clearcoat: styleCfg.id === 'toy_chubby' ? 0.65 : 0.16,
+                clearcoatRoughness: 0.18,
+                envMapIntensity: 0.85,
+              }
+            : {
+                map: posterTex,
+                transparent: true,
+                roughness: 0.14,
+                metalness: 0.04,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.06,
+                envMapIntensity: 1.35,
+              },
+        ),
       ),
     );
-    posterMesh.position.set(0, 0.045, TAPE_D / 2 + 0.008);
+    posterMesh.position.set(0, 0.045, tD / 2 + 0.008);
     this.posterMesh = posterMesh;
     shellSubGroup.add(posterMesh);
 
@@ -1690,16 +1952,13 @@ export class Cassette3D {
         this._track(new THREE.PlaneGeometry(TAPE_W - 0.04, 0.15)),
         this._track(new THREE.MeshBasicMaterial({ map: frontFooterTex, transparent: true })),
       );
-      frontFooterMesh.position.set(0, -1.435, TAPE_D / 2 + 0.008);
+      frontFooterMesh.position.set(0, -1.435, tD / 2 + 0.009);
       this.frontFooterMesh = frontFooterMesh;
       shellSubGroup.add(frontFooterMesh);
     }
 
     // -------------------------------------------------------------------------
     // 3b. BACK FACE OF INNER MINI-CASSETTE (Piste D): MECHANICAL HARDWARE
-    //     Rotated π around Y at -TAPE_D / 2: grip ribs, 4 corner screws, archival paper label,
-    //     recessed tape window + fixed 0.23 reels, rarity footer, neutral grey write-protect tab.
-    //     Back camcorder screen is completely removed.
     // -------------------------------------------------------------------------
     const backMechGroup = new THREE.Group();
     backMechGroup.rotation.y = Math.PI;
@@ -1711,39 +1970,48 @@ export class Cassette3D {
     tapeGroup.add(backPartsGroup);
 
     // Top horizontal molded grip ribs (back face)
-    const ribGeo = this._track(new THREE.BoxGeometry(TAPE_W * 0.68, 0.032, 0.02));
+    const isCrispToy = isToy && styleCfg.caseRadius < 0.06;
+    const ribGeo = this._track(
+      isToy
+        ? new RoundedBoxGeometry(tW * (isCrispToy ? 0.66 : 0.62), isCrispToy ? 0.036 : 0.042, 0.028, 3, isCrispToy ? 0.008 : 0.014)
+        : new THREE.BoxGeometry(TAPE_W * 0.68, 0.032, 0.02),
+    );
     const ribMat = this._track(
       createStandardMaterial({
-        color: isIconicTape ? 0xd4ae48 : 0x101216,
-        roughness: isIconicTape ? 0.25 : 0.6,
-        metalness: isIconicTape ? 0.85 : 0.05,
+        color: isIconicTape ? 0xd4ae48 : isToy ? 0x3b2c25 : 0x101216,
+        roughness: isIconicTape ? 0.25 : isToy ? 0.78 : 0.6,
+        metalness: isIconicTape ? 0.85 : 0.04,
       }),
     );
     for (let i = 0; i < 4; i++) {
       const rib = new THREE.Mesh(ribGeo, ribMat);
-      rib.position.set(0, TAPE_H / 2 - 0.11 - i * 0.06, TAPE_D / 2 + 0.004);
+      rib.position.set(0, tH / 2 - 0.13 - i * 0.062, tD / 2 + 0.004);
       backMechGroup.add(rib);
     }
 
-    // 4 metallic corner screws (24K gold screws on Iconic!) — pop out during recycling!
-    const screwGeo = this._track(new THREE.CylinderGeometry(0.036, 0.036, 0.02, 12));
+    // 4 metallic corner screws (24K gold screws on Iconic, warm brass/button domes in toy styles!)
+    const screwGeo = this._track(
+      isToy
+        ? new THREE.CylinderGeometry(0.046, 0.048, 0.026, 16)
+        : new THREE.CylinderGeometry(0.036, 0.036, 0.02, 12),
+    );
     screwGeo.rotateX(Math.PI / 2);
     const screwMat = this._track(
       createStandardMaterial({
-        color: isIconicTape ? 0xf2c94c : 0xc8ccd4,
-        roughness: 0.22,
-        metalness: 0.92,
+        color: isIconicTape ? 0xf2c94c : isToy ? 0xe6cfa2 : 0xc8ccd4,
+        roughness: isToy ? 0.42 : 0.22,
+        metalness: isToy ? 0.45 : 0.92,
       }),
     );
     [
-      [-TAPE_W / 2 + 0.12, TAPE_H / 2 - 0.12, -1, 1],
-      [TAPE_W / 2 - 0.12, TAPE_H / 2 - 0.12, 1, 1],
-      [-TAPE_W / 2 + 0.12, -TAPE_H / 2 + 0.14, -1, -1],
-      [TAPE_W / 2 - 0.12, -TAPE_H / 2 + 0.14, 1, -1],
+      [-tW / 2 + 0.15, tH / 2 - 0.15, -1, 1],
+      [tW / 2 - 0.15, tH / 2 - 0.15, 1, 1],
+      [-tW / 2 + 0.15, -tH / 2 + 0.16, -1, -1],
+      [tW / 2 - 0.15, -tH / 2 + 0.16, 1, -1],
     ].forEach(([sx, sy, dx, dy]) => {
       const screw = new THREE.Mesh(screwGeo, screwMat);
-      screw.position.set(sx, sy, TAPE_D / 2 + 0.004);
-      screw.userData.basePos = new THREE.Vector3(sx, sy, TAPE_D / 2 + 0.004);
+      screw.position.set(sx, sy, tD / 2 + 0.004);
+      screw.userData.basePos = new THREE.Vector3(sx, sy, tD / 2 + 0.004);
       screw.userData.ejectDir = new THREE.Vector3(dx * 0.95, dy * 0.72, 1.35);
       this.screwMeshes.push(screw);
       backPartsGroup.add(screw);
@@ -1756,9 +2024,9 @@ export class Cassette3D {
     this.labelTex = labelTex;
     const labelMesh = new THREE.Mesh(
       this._track(new THREE.PlaneGeometry(labelW, labelH)),
-      this._track(createStandardMaterial({ map: labelTex, roughness: 0.82, metalness: 0.02 })),
+      this._track(createStandardMaterial({ map: labelTex, roughness: 0.84, metalness: 0.02 })),
     );
-    labelMesh.position.set(0, 0.44, TAPE_D / 2 + 0.008);
+    labelMesh.position.set(0, 0.44, tD / 2 + 0.009);
     this.labelMesh = labelMesh;
     backMechGroup.add(labelMesh);
 
@@ -1767,15 +2035,24 @@ export class Cassette3D {
     const winH = 0.68;
     const winY = -0.66;
     const winFrame = new THREE.Mesh(
-      this._track(new THREE.BoxGeometry(winW, winH, 0.04)),
-      this._track(createStandardMaterial({ color: 0x0a0a0d, roughness: 0.4 })),
+      this._track(
+        isToy
+          ? new RoundedBoxGeometry(winW + 0.05, winH + 0.05, 0.048, 3, styleCfg.windowRadius ?? 0.09)
+          : new THREE.BoxGeometry(winW, winH, 0.04),
+      ),
+      this._track(
+        createStandardMaterial({
+          color: isToy ? 0x261d19 : 0x0a0a0d,
+          roughness: isToy ? 0.78 : 0.4,
+        }),
+      ),
     );
-    winFrame.position.set(0, winY, TAPE_D / 2 - 0.006);
+    winFrame.position.set(0, winY, tD / 2 - 0.006);
     backMechGroup.add(winFrame);
 
     const socketGeo = this._track(new THREE.CylinderGeometry(0.16, 0.16, 0.012, 20));
     socketGeo.rotateX(Math.PI / 2);
-    const socketMat = this._track(new THREE.MeshBasicMaterial({ color: 0x040406 }));
+    const socketMat = this._track(new THREE.MeshBasicMaterial({ color: isToy ? 0x17110e : 0x040406 }));
     const spindlePinGeo = this._track(new THREE.CylinderGeometry(0.032, 0.036, 0.04, 12));
     spindlePinGeo.rotateX(Math.PI / 2);
     const spindlePinMat = this._track(
@@ -1783,28 +2060,28 @@ export class Cassette3D {
     );
     [-0.44, 0.44].forEach((sx) => {
       const sock = new THREE.Mesh(socketGeo, socketMat);
-      sock.position.set(sx, winY, TAPE_D / 2 + 0.009);
+      sock.position.set(sx, winY, tD / 2 + 0.01);
       backMechGroup.add(sock);
       const pin = new THREE.Mesh(spindlePinGeo, spindlePinMat);
-      pin.position.set(sx, winY, TAPE_D / 2 + 0.006);
+      pin.position.set(sx, winY, tD / 2 + 0.007);
       backMechGroup.add(pin);
     });
 
     const buildReel = (xPos, initialRadius) => {
       const reelGroup = new THREE.Group();
-      reelGroup.position.set(xPos, winY, TAPE_D / 2 + 0.01);
-      reelGroup.userData.basePos = new THREE.Vector3(xPos, winY, TAPE_D / 2 + 0.01);
+      reelGroup.position.set(xPos, winY, tD / 2 + 0.012);
+      reelGroup.userData.basePos = new THREE.Vector3(xPos, winY, tD / 2 + 0.012);
 
-      const packGeo = this._track(new THREE.CylinderGeometry(1, 1, 0.022, 28));
+      const packGeo = this._track(new THREE.CylinderGeometry(1, 1, isToy ? 0.034 : 0.022, 28));
       packGeo.rotateX(Math.PI / 2);
       // Brown magnetic oxide normally; demagnetized grey (#7C7873) when erased (§19.6)
       const pack = new THREE.Mesh(
         packGeo,
         this._track(
           createStandardMaterial({
-            color: isLost ? 0x7c7873 : 0x3b2a20,
-            roughness: isLost ? 0.78 : 0.65,
-            metalness: isLost ? 0.04 : 0.12,
+            color: isLost ? 0x7c7873 : isToy ? 0x4b3326 : 0x3b2a20,
+            roughness: isLost ? 0.78 : isToy ? 0.82 : 0.65,
+            metalness: isLost ? 0.04 : isToy ? 0.04 : 0.12,
           }),
         ),
       );
@@ -1812,27 +2089,27 @@ export class Cassette3D {
       pack.visible = true;
       reelGroup.add(pack);
 
-      const hubGeo = this._track(new THREE.CylinderGeometry(0.115, 0.115, 0.032, 20));
+      const hubRadius = isToy ? 0.128 : 0.115;
+      const hubGeo = this._track(new THREE.CylinderGeometry(hubRadius, hubRadius, isToy ? 0.044 : 0.032, 22));
       hubGeo.rotateX(Math.PI / 2);
-      reelGroup.add(
-        new THREE.Mesh(
-          hubGeo,
-          this._track(
-            createStandardMaterial({
-              color: isIconicTape ? 0xf4d57b : 0xe8e6e1,
-              roughness: isIconicTape ? 0.25 : 0.45,
-              metalness: isIconicTape ? 0.82 : 0.05,
-            }),
-          ),
+      const hubMesh = new THREE.Mesh(
+        hubGeo,
+        this._track(
+          createStandardMaterial({
+            color: isIconicTape ? 0xf4d57b : isToy ? 0xfaf2e2 : 0xe8e6e1,
+            roughness: isIconicTape ? 0.25 : isToy ? 0.72 : 0.45,
+            metalness: isIconicTape ? 0.82 : 0.04,
+          }),
         ),
       );
+      reelGroup.add(hubMesh);
 
-      const holeGeo = this._track(new THREE.CylinderGeometry(0.048, 0.048, 0.038, 16));
+      const holeGeo = this._track(new THREE.CylinderGeometry(0.05, 0.05, isToy ? 0.05 : 0.038, 16));
       holeGeo.rotateX(Math.PI / 2);
-      const holeMat = this._track(new THREE.MeshBasicMaterial({ color: 0x121316 }));
+      const holeMat = this._track(new THREE.MeshBasicMaterial({ color: isToy ? 0x3c271d : 0x121316 }));
       reelGroup.add(new THREE.Mesh(holeGeo, holeMat));
 
-      const toothGeo = this._track(new THREE.BoxGeometry(0.022, 0.18, 0.036));
+      const toothGeo = this._track(new THREE.BoxGeometry(isToy ? 0.028 : 0.022, 0.18, isToy ? 0.048 : 0.036));
       for (let t = 0; t < 2; t++) {
         const tooth = new THREE.Mesh(toothGeo, holeMat);
         tooth.rotation.z = (t * Math.PI) / 2;
@@ -1900,7 +2177,7 @@ export class Cassette3D {
         this._track(new THREE.PlaneGeometry(TAPE_W - 0.04, 0.34)),
         this._track(new THREE.MeshBasicMaterial({ map: footerTex, transparent: true })),
       );
-      footerMesh.position.set(0, -TAPE_H / 2 + 0.22, TAPE_D / 2 + 0.008);
+      footerMesh.position.set(0, -tH / 2 + 0.24, tD / 2 + 0.009);
       this.footerMesh = footerMesh;
       backMechGroup.add(footerMesh);
     }
@@ -1908,13 +2185,20 @@ export class Cassette3D {
     // Write-protect tab stays neutral grey (on back mechanical face)
     const tabMat = this._track(
       createStandardMaterial({
-        color: 0x6e6b65,
+        color: isToy ? 0x857c74 : 0x6e6b65,
         emissive: 0x000000,
-        roughness: 0.35,
+        roughness: isToy ? 0.72 : 0.35,
       }),
     );
-    this.writeTabMesh = new THREE.Mesh(this._track(new THREE.BoxGeometry(0.24, 0.12, 0.032)), tabMat);
-    this.writeTabMesh.position.set(TAPE_W / 2 - 0.26, -TAPE_H / 2 + 0.22, TAPE_D / 2 + 0.012);
+    this.writeTabMesh = new THREE.Mesh(
+      this._track(
+        isToy
+          ? new RoundedBoxGeometry(0.25, 0.13, 0.038, 3, isCrispToy ? 0.01 : 0.02)
+          : new THREE.BoxGeometry(0.24, 0.12, 0.032),
+      ),
+      tabMat,
+    );
+    this.writeTabMesh.position.set(tW / 2 - 0.28, -tH / 2 + 0.24, tD / 2 + 0.012);
     backMechGroup.add(this.writeTabMesh);
   }
 
@@ -2397,18 +2681,18 @@ export class Cassette3D {
       isMythic,
     });
     const veilMesh = new THREE.Mesh(veilGeo, veilMat);
-    veilMesh.position.set(0, 0.045, TAPE_D / 2 + 0.012);
+    veilMesh.position.set(0, 0.045, (this._tapeD || TAPE_D) / 2 + 0.012);
     veilMesh.renderOrder = 9;
     this.shellSubGroup.add(veilMesh);
     this.walkoutLabelVeilMesh = veilMesh;
     this._walkoutDisposables.push(veilGeo, veilMat);
 
     if (!this.compact && !this.shelfMode) {
-      const backGeo = new THREE.PlaneGeometry(TAPE_W - 0.04, TAPE_H - 0.04);
+      const backGeo = new THREE.PlaneGeometry((this._tapeW || TAPE_W) - 0.04, (this._tapeH || TAPE_H) - 0.04);
       const backMat = createWalkoutBackVeilShader(accentHex);
       const backMesh = new THREE.Mesh(backGeo, backMat);
       backMesh.rotation.y = Math.PI;
-      backMesh.position.z = -TAPE_D / 2 - 0.022;
+      backMesh.position.z = -(this._tapeD || TAPE_D) / 2 - 0.022;
       backMesh.renderOrder = 9;
       this.shellSubGroup.add(backMesh);
       this.walkoutBackVeilMesh = backMesh;
@@ -2968,18 +3252,34 @@ export class Cassette3D {
     const isMythic = rarity.id === 'mythic';
 
     if (this.cassetteBodyMat) {
-      const nextCol = new THREE.Color(rarity.shellHex);
-      this.cassetteBodyMat.color.copy(nextCol);
-      this.cassetteBodyMat.emissive.setHex(isIconic ? 0x2c2416 : isMythic ? 0x26040d : 0x000000);
-      this.cassetteBodyMat.transparent = Boolean(rarity.transparent);
-      this.cassetteBodyMat.opacity = rarity.opacity ?? 0.92;
-      this.cassetteBodyMat.roughness = isIconic ? 0.1 : isLegendary ? 0.2 : 0.24;
-      this.cassetteBodyMat.metalness = isLegendary ? 0.86 : isIconic ? 0.22 : 0.08;
-      this.cassetteBodyMat.clearcoat = isIconic ? 1.0 : 0.72;
-      this.cassetteBodyMat.clearcoatRoughness = isIconic ? 0.04 : 0.2;
-      this.cassetteBodyMat.needsUpdate = true;
-      this._baseShellColor = nextCol.clone();
-      this._baseShellEmissive = this.cassetteBodyMat.emissive.clone();
+      const styleCfg = this._styleCfg || getCassetteStyleConfig();
+      if (styleCfg.isToy) {
+        const toyParams = resolveToyShellMaterialParams(styleCfg, rarity);
+        this.cassetteBodyMat.color.copy(toyParams.color);
+        this.cassetteBodyMat.emissive.setHex(toyParams.emissive);
+        this.cassetteBodyMat.transparent = false;
+        this.cassetteBodyMat.opacity = 1.0;
+        this.cassetteBodyMat.roughness = toyParams.roughness;
+        this.cassetteBodyMat.metalness = toyParams.metalness;
+        this.cassetteBodyMat.clearcoat = toyParams.clearcoat;
+        this.cassetteBodyMat.clearcoatRoughness = toyParams.clearcoatRoughness;
+        this.cassetteBodyMat.needsUpdate = true;
+        this._baseShellColor = toyParams.color.clone();
+        this._baseShellEmissive = this.cassetteBodyMat.emissive.clone();
+      } else {
+        const nextCol = new THREE.Color(rarity.shellHex);
+        this.cassetteBodyMat.color.copy(nextCol);
+        this.cassetteBodyMat.emissive.setHex(isIconic ? 0x2c2416 : isMythic ? 0x26040d : 0x000000);
+        this.cassetteBodyMat.transparent = Boolean(rarity.transparent);
+        this.cassetteBodyMat.opacity = rarity.opacity ?? 0.92;
+        this.cassetteBodyMat.roughness = isIconic ? 0.1 : isLegendary ? 0.2 : 0.24;
+        this.cassetteBodyMat.metalness = isLegendary ? 0.86 : isIconic ? 0.22 : 0.08;
+        this.cassetteBodyMat.clearcoat = isIconic ? 1.0 : 0.72;
+        this.cassetteBodyMat.clearcoatRoughness = isIconic ? 0.04 : 0.2;
+        this.cassetteBodyMat.needsUpdate = true;
+        this._baseShellColor = nextCol.clone();
+        this._baseShellEmissive = this.cassetteBodyMat.emissive.clone();
+      }
     }
 
     if (this.shellEdgeLine?.material) {
@@ -3073,10 +3373,10 @@ export class Cassette3D {
     if (!this.shellSubGroup) return;
     const fromMeta = RARITIES[fromRarityId] || RARITIES.common;
     const toMeta = RARITIES[toRarityId] || RARITIES.rare;
-    const geo = new THREE.PlaneGeometry(TAPE_W + 0.015, TAPE_H + 0.015);
+    const geo = new THREE.PlaneGeometry((this._tapeW || TAPE_W) + 0.015, (this._tapeH || TAPE_H) + 0.015);
     const mat = createReRecordWipeShader(fromMeta.shellHex, toMeta.shellHex);
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(0, 0, TAPE_D / 2 + 0.006);
+    mesh.position.set(0, 0, (this._tapeD || TAPE_D) / 2 + 0.006);
     mesh.renderOrder = 6;
     this.shellSubGroup.add(mesh);
     this._reRecordWipeMesh = mesh;
@@ -3123,7 +3423,7 @@ export class Cassette3D {
 
     group.add(pinkMesh, blueMesh);
     group.rotation.set(0.18, -0.12, -0.38);
-    group.position.set(-0.78, 0.44, TAPE_D / 2 + 0.15);
+    group.position.set(-0.78, 0.44, (this._tapeD || TAPE_D) / 2 + 0.15);
     group.renderOrder = 15;
     this.shellSubGroup.add(group);
     this._eraserGroup = group;
@@ -3138,7 +3438,7 @@ export class Cassette3D {
     // Sweep left-to-right across the label while scrubbing diagonally up and down
     const x = THREE.MathUtils.lerp(-0.72, 0.88, c);
     const scrubY = Math.sin(time * 24) * 0.28;
-    const pressZ = TAPE_D / 2 + 0.11 + Math.abs(Math.cos(time * 24)) * 0.03;
+    const pressZ = (this._tapeD || TAPE_D) / 2 + 0.11 + Math.abs(Math.cos(time * 24)) * 0.03;
     this._eraserGroup.position.set(x, 0.42 + scrubY, pressZ);
     this._eraserGroup.rotation.z = -0.38 + Math.sin(time * 24) * 0.16;
   }

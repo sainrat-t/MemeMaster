@@ -179,6 +179,53 @@ function buildStudioEnvironment(renderer) {
   return rt.texture;
 }
 
+/**
+ * Generates a bright, warm sunlit village studio environment texture
+ * so matte toy vinyl reads soft and creamy while gold/foil/prisma still sparkle cleanly.
+ */
+function buildVillageEnvironment(renderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0xf7efe0);
+
+  const addPanel = (w, h, color, pos, lookAt = [0, 0, 0]) => {
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }),
+    );
+    mesh.position.set(...pos);
+    mesh.lookAt(...lookAt);
+    envScene.add(mesh);
+  };
+
+  addPanel(16, 10, 0xfffef8, [0, 9, 2]);
+  addPanel(8, 12, 0xe8f4ff, [-9, 3, 4]);
+  addPanel(8, 12, 0xffe9c7, [9, 2, 4]);
+  addPanel(14, 6, 0xfff6e2, [0, 4, -9]);
+  addPanel(18, 18, 0xd8be9a, [0, -8, 0]);
+
+  const rt = pmrem.fromScene(envScene, 0.04);
+  pmrem.dispose();
+  return rt.texture;
+}
+
+function createSoftShadowDiscTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 14, 128, 128, 124);
+  g.addColorStop(0.0, 'rgba(84, 55, 40, 0.24)');
+  g.addColorStop(0.55, 'rgba(84, 55, 40, 0.10)');
+  g.addColorStop(1.0, 'rgba(84, 55, 40, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export class StudioScene {
   constructor(canvas, { onTapObject = null } = {}) {
     this.canvas = canvas;
@@ -201,7 +248,19 @@ export class StudioScene {
 
     // Scene & Environment
     this.scene = new THREE.Scene();
-    this.scene.environment = buildStudioEnvironment(this.renderer);
+    this._darkEnvTex = buildStudioEnvironment(this.renderer);
+    this._villageEnvTex = null;
+    this._stageAmbience = 'dark';
+    this.scene.environment = this._darkEnvTex;
+
+    // Soft grounded shadow disc shown under the cassette in Village ambience
+    this._villageShadowDisc = null;
+    // Optional 3D Boby companion (for /lab DA comparison)
+    this._bobyEnabled = false;
+    this._bobyGroup = null;
+    this._bobyChar = null;
+    this._bobyUpdateAnim = null;
+    this._bobyLoadToken = 0;
 
     // Camera
     this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
@@ -431,8 +490,144 @@ export class StudioScene {
       this.baseCamZ = this._computeFitCamZ(1.52, 2.04, 0.85, 1.12);
     } else {
       // 360° cassette & case inspection
-      this.baseCamZ = this._computeFitCamZ(1.44, 1.88, 0.72, 1.1);
+      if (this._bobyEnabled && this._bobyGroup?.visible) {
+        this.baseCamZ = this._computeFitCamZ(2.65, 2.02, 0.85, 1.12);
+      } else {
+        this.baseCamZ = this._computeFitCamZ(1.48, 1.94, 0.78, 1.12);
+      }
     }
+  }
+
+  /**
+   * Switches studio lighting & reflections between 'dark' (default app studio)
+   * and 'village' (warm sunlit tabletop lighting matching Boby & the 3D villagers).
+   */
+  setStageAmbience(ambience = 'dark') {
+    const next = ambience === 'village' ? 'village' : 'dark';
+    this._stageAmbience = next;
+
+    if (next === 'village') {
+      if (!this._villageEnvTex) {
+        this._villageEnvTex = buildVillageEnvironment(this.renderer);
+      }
+      this.scene.environment = this._villageEnvTex;
+      this.renderer.toneMappingExposure = 0.96;
+      this.hemiLight.color.setHex(0xfffdf6);
+      this.hemiLight.groundColor.setHex(0xd4b28a);
+      this.hemiLight.intensity = 1.05;
+      this.keyLight.color.setHex(0xfff7e6);
+      this.keyLight.intensity = 1.38;
+      this.keyLight.position.set(4.2, 6.4, 7.8);
+      this.rimLight.color.setHex(0xffe6c4);
+      this.rimLight.intensity = 0.58;
+      this.warmFill.color.setHex(0xdcf0e8);
+      this.warmFill.intensity = 0.36;
+      this.raritySpot.intensity = Math.min(this.raritySpot.intensity, 0.16);
+
+      if (!this._villageShadowDisc) {
+        const tex = createSoftShadowDiscTexture();
+        const geo = new THREE.PlaneGeometry(3.2, 1.45);
+        const mat = new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          depthWrite: false,
+        });
+        const disc = new THREE.Mesh(geo, mat);
+        disc.rotation.x = -Math.PI / 2;
+        disc.position.set(0, -1.78, 0);
+        this.scene.add(disc);
+        this._villageShadowDisc = disc;
+      }
+      this._villageShadowDisc.visible = this.mode === 'inspect';
+    } else {
+      this.scene.environment = this._darkEnvTex;
+      this.renderer.toneMappingExposure = 1.18;
+      this.hemiLight.color.setHex(0xeef4ff);
+      this.hemiLight.groundColor.setHex(0x1a1c24);
+      this.hemiLight.intensity = 0.9;
+      this.keyLight.color.setHex(0xffffff);
+      this.keyLight.intensity = 2.1;
+      this.keyLight.position.set(4.5, 6.0, 7.5);
+      this.rimLight.color.setHex(0x8bb8ff);
+      this.rimLight.intensity = 1.35;
+      this.warmFill.color.setHex(0xffdca8);
+      this.warmFill.intensity = 0.75;
+      if (this._villageShadowDisc) {
+        this._villageShadowDisc.visible = false;
+      }
+    }
+  }
+
+  /**
+   * Shows or hides 3D Boby standing next to the cassette in /lab for instant DA & scale comparison.
+   */
+  async setBobyCompanion(enabled) {
+    this._bobyEnabled = Boolean(enabled);
+    const token = ++this._bobyLoadToken;
+
+    if (!this._bobyEnabled) {
+      if (this._bobyGroup) {
+        this._bobyGroup.visible = false;
+      }
+      this._updateCameraFit();
+      return;
+    }
+
+    if (!this._bobyGroup) {
+      try {
+        const [{ createVillageois }, { updateAnimation }] = await Promise.all([
+          import('./village/Villageois3D.js'),
+          import('./village/animations.js'),
+        ]);
+        if (token !== this._bobyLoadToken || !this._bobyEnabled) return;
+
+        this._bobyUpdateAnim = updateAnimation;
+        const boby = createVillageois({
+          espece: 'boby',
+          tenue: 'groom',
+          expression: 'joyeux',
+          chapeau: 'aucun',
+          objet: 'aucun',
+        });
+        boby.group.scale.setScalar(2.25);
+
+        // Little sunlit meadow/wood coaster pedestal under Boby
+        const pedGeo = new THREE.CylinderGeometry(0.76, 0.84, 0.14, 28);
+        const pedMat = new THREE.MeshStandardMaterial({
+          color: 0x7bc952,
+          roughness: 0.88,
+          metalness: 0.0,
+        });
+        const ped = new THREE.Mesh(pedGeo, pedMat);
+        ped.position.y = -0.07;
+
+        const rimGeo = new THREE.CylinderGeometry(0.84, 0.88, 0.11, 28);
+        const rimMat = new THREE.MeshStandardMaterial({
+          color: 0xc8925a,
+          roughness: 0.85,
+          metalness: 0.0,
+        });
+        const rim = new THREE.Mesh(rimGeo, rimMat);
+        rim.position.y = -0.14;
+
+        const grp = new THREE.Group();
+        grp.add(ped, rim, boby.group);
+        grp.position.set(1.78, -1.56, -0.22);
+        grp.rotation.y = -0.34;
+        this.scene.add(grp);
+
+        this._bobyChar = boby;
+        this._bobyGroup = grp;
+      } catch (err) {
+        console.warn('[StudioScene] Unable to load Boby companion:', err);
+        return;
+      }
+    }
+
+    if (this._bobyGroup) {
+      this._bobyGroup.visible = this.mode === 'inspect';
+    }
+    this._updateCameraFit();
   }
 
   resize() {
@@ -995,7 +1190,7 @@ export class StudioScene {
     this.targetStageOffsetY = 0.28;
 
     this.raritySpot.color.set(rarityGlow);
-    this.raritySpot.intensity = 1.1;
+    this.raritySpot.intensity = this._stageAmbience === 'village' ? 0.22 : 1.1;
     this.resize();
   }
 
@@ -1032,7 +1227,7 @@ export class StudioScene {
 
     this.swapProgress = 1;
     this.raritySpot.color.set(rarityGlow);
-    this.raritySpot.intensity = 1.15;
+    this.raritySpot.intensity = this._stageAmbience === 'village' ? 0.22 : 1.15;
     this.resize();
   }
 
@@ -4600,7 +4795,20 @@ export class StudioScene {
       swapOffsetX = (1 - ease) * this.swapDir * 1.45;
     }
 
-    this.stageRoot.position.set(swapOffsetX + this._godShakeX, this.stageOffsetY + floatY + this._godShakeY, 0);
+    const bobyActive = Boolean(this._bobyEnabled && this._bobyGroup && this.mode === 'inspect');
+    if (this._bobyGroup) {
+      this._bobyGroup.visible = bobyActive;
+      if (bobyActive && this._bobyChar && this._bobyUpdateAnim) {
+        this._bobyUpdateAnim(this._bobyChar, 'repos', this._elapsed);
+      }
+    }
+    if (this._villageShadowDisc) {
+      this._villageShadowDisc.visible = this._stageAmbience === 'village' && this.mode === 'inspect';
+      this._villageShadowDisc.position.x = bobyActive ? -0.68 : 0;
+    }
+
+    const bobyShiftX = bobyActive ? -0.68 : 0;
+    this.stageRoot.position.set(bobyShiftX + swapOffsetX + this._godShakeX, this.stageOffsetY + floatY + this._godShakeY, 0);
     this.stageRoot.rotation.set(this.rotX, this.rotY + idleYaw, 0);
     this.stageRoot.scale.setScalar(this.zoomScale);
 
@@ -4691,6 +4899,29 @@ export class StudioScene {
       this._resizeObserver = null;
     }
     this._clearStage();
+    if (this._bobyChar) {
+      this._bobyChar.dispose?.();
+      this._bobyChar = null;
+    }
+    if (this._bobyGroup) {
+      this.scene.remove(this._bobyGroup);
+      this._bobyGroup = null;
+    }
+    if (this._villageShadowDisc) {
+      this.scene.remove(this._villageShadowDisc);
+      this._villageShadowDisc.geometry.dispose();
+      this._villageShadowDisc.material.map?.dispose();
+      this._villageShadowDisc.material.dispose();
+      this._villageShadowDisc = null;
+    }
+    if (this._darkEnvTex) {
+      this._darkEnvTex.dispose();
+      this._darkEnvTex = null;
+    }
+    if (this._villageEnvTex) {
+      this._villageEnvTex.dispose();
+      this._villageEnvTex = null;
+    }
     if (this.vcrRig) {
       this.scene.remove(this.vcrRig.root);
       this.vcrRig.dispose();
