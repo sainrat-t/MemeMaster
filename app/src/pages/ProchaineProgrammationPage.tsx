@@ -183,7 +183,11 @@ export function ProchaineProgrammationPage() {
             </span>
           </button>
 
-          <Replique qui={replique.qui} texte={replique.texte} />
+          <Replique
+            qui={replique.qui}
+            expression={replique.expression}
+            texte={replique.texte}
+          />
 
           <Feuille
             ouverte={noticeOuverte}

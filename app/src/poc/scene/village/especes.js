@@ -498,6 +498,28 @@ export const TOUTES_ESPECES = {
   boby: BOBY_SPEC,
 };
 
+/**
+ * Les 7 espèces joueur gratuites au lancement (manifeste §22.4, GABARIT_AVATAR.md §4).
+ * Le panda roux et la tenue de groom sont strictement réservés à Boby.
+ */
+export const ESPECES_LANCEMENT_IDS = Object.freeze([
+  'lapin',
+  'chat',
+  'chien',
+  'ours',
+  'mouton',
+  'souris',
+  'crocodile',
+]);
+
+export function isEspeceLancement(especeId) {
+  return ESPECES_LANCEMENT_IDS.includes(especeId);
+}
+
+export function getEspecesLancementList() {
+  return ESPECES_LANCEMENT_IDS.map((id) => ESPECES_JOUEUR[id]).filter(Boolean);
+}
+
 export function getEspecesJoueurList() {
   return Object.values(ESPECES_JOUEUR);
 }

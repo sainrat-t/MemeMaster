@@ -54,6 +54,10 @@ export const ESPECES_JOUEUR: Record<string, EspeceSpec>;
 export const BOBY_SPEC: EspeceSpec;
 export const TOUTES_ESPECES: Record<string, EspeceSpec>;
 
+export const ESPECES_LANCEMENT_IDS: readonly string[];
+
+export function isEspeceLancement(especeId: string): boolean;
+export function getEspecesLancementList(): EspeceSpec[];
 export function getEspecesJoueurList(): EspeceSpec[];
 export function getToutesEspecesList(): EspeceSpec[];
 export function getEspeceSpec(especeId: string): EspeceSpec;
