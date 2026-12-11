@@ -1,10 +1,16 @@
-// Lieu village (B3) : La loge du villageois
-import React, { useState } from 'react';
-import { ChevronRight, Share2, UserPlus } from 'lucide-react';
+// Lieu village : Moi · La Loge 3D plein écran + personnalisation villageois + feuille profil
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronRight, Settings, Share2, User, UserPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/api';
-import type { VillageoisAvatarConfig } from '../api/types';
-import { LogeVillageois3D } from '../components/LogeVillageois3D';
+import type {
+  AccessoireJoueurId,
+  AvatarConfig,
+  ChapeauJoueurId,
+  EspeceJoueurId,
+  TenueJoueurId,
+  VillageoisAvatarConfig,
+} from '../api/types';
 import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
 import { useParrainage } from '../hooks/useParrainage';
@@ -12,18 +18,60 @@ import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
 import { useVideotheque } from '../hooks/useVideotheque';
 import { CATEGORIES, FR } from '../i18n/fr';
+import { LogeScene3D } from '../poc/scene/village/LogeScene3D.js';
+import { CHAPEAUX_CATALOG } from '../poc/scene/village/chapeaux.js';
+import { getEspecesLancementList, getEspeceSpec, isEspeceLancement } from '../poc/scene/village/especes.js';
+import { OBJETS_CATALOG } from '../poc/scene/village/objets.js';
+import { getVillagerPortraitUrl } from '../poc/scene/village/portraitRenderer.js';
+import { TENUES_JOUEUR } from '../poc/scene/village/tenues.js';
 import { sound } from '../poc/sound.js';
 import {
   Avatar,
   Bouton,
   Carte,
+  CompteurBobines,
   Etiquette,
   Feuille,
-  LieuScreen,
   LigneCarte,
   Replique,
 } from '../ui';
+import d from './DioramaScreens.module.css';
 import s from './V0Screens.module.css';
+
+const DEFAULT_AVATAR: VillageoisAvatarConfig = {
+  espece: 'lapin',
+  fourrure: 0,
+  tenue: 'ouvreur',
+  chapeau: null,
+  accessoire: null,
+};
+
+function sanitizeInitialAvatar(raw: AvatarConfig | null): VillageoisAvatarConfig {
+  if (!raw || !isEspeceLancement(raw.espece)) {
+    return { ...DEFAULT_AVATAR };
+  }
+  const spec = getEspeceSpec(raw.espece);
+  const maxFur = Math.max(0, (spec.fourrures?.length || 1) - 1);
+  const fourrure = Math.max(0, Math.min(maxFur, Number.isFinite(raw.fourrure) ? raw.fourrure : 0));
+  const allowedTenues = new Set<string>(['aucune', 'ouvreur', 'projectionniste', 'confiseur']);
+  const tenue = (allowedTenues.has(raw.tenue) ? raw.tenue : 'ouvreur') as TenueJoueurId;
+  const chapeau =
+    raw.chapeau === 'casquette' || raw.chapeau === 'beret' ? (raw.chapeau as ChapeauJoueurId) : null;
+  const accessoire =
+    raw.accessoire === 'popcorn' || raw.accessoire === 'ticket' || raw.accessoire === 'cassette'
+      ? (raw.accessoire as AccessoireJoueurId)
+      : null;
+
+  return {
+    espece: raw.espece as EspeceJoueurId,
+    fourrure,
+    tenue,
+    chapeau,
+    accessoire,
+  };
+}
+
+type OngletLoge = 'tenue' | 'robe' | 'chapeau' | 'objet';
 
 export function ProfilePage() {
   const { user, prefs, setUserDirect, refreshAll, showToast } = useApp();
@@ -33,17 +81,96 @@ export function ProfilePage() {
   const semaine = useSemaine();
   const parrainage = useParrainage(Boolean(user && !user.is_guest));
 
+  const especes = useMemo(() => getEspecesLancementList(), []);
+  const [draft, setDraft] = useState<VillageoisAvatarConfig>(() =>
+    sanitizeInitialAvatar(user?.avatar ?? null),
+  );
+  const [ongletLoge, setOngletLoge] = useState<OngletLoge>('tenue');
+  const [savingAvatar, setSavingAvatar] = useState(false);
+  const [webglFailed, setWebglFailed] = useState(false);
+
+  const [profilOuvert, setProfilOuvert] = useState(false);
   const [codeOuvert, setCodeOuvert] = useState(false);
   const [codeSaisi, setCodeSaisi] = useState('');
   const [codeErreur, setCodeErreur] = useState<string | null>(null);
   const [envoiCode, setEnvoiCode] = useState(false);
-  const [savingAvatar, setSavingAvatar] = useState(false);
 
-  const sauvegarderAvatar = async (nextAvatar: VillageoisAvatarConfig) => {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const sceneRef = useRef<LogeScene3D | null>(null);
+
+  useEffect(() => {
+    if (user?.avatar) {
+      setDraft(sanitizeInitialAvatar(user.avatar));
+    }
+  }, [user?.avatar]);
+
+  // Monte la scène 3D plein écran de La Loge
+  useEffect(() => {
+    if (webglFailed) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    let scene: LogeScene3D;
+    try {
+      scene = new LogeScene3D(canvas, {
+        avatar: draft as unknown as Record<string, unknown>,
+        reducedMotion: prefs.reduced_motion,
+      });
+    } catch {
+      setWebglFailed(true);
+      return;
+    }
+
+    sceneRef.current = scene;
+    const onResize = () => scene.resize();
+    window.addEventListener('resize', onResize);
+    const ro =
+      typeof ResizeObserver !== 'undefined' && wrapRef.current
+        ? new ResizeObserver(() => scene.resize())
+        : null;
+    if (ro && wrapRef.current) ro.observe(wrapRef.current);
+
+    return () => {
+      window.removeEventListener('resize', onResize);
+      ro?.disconnect();
+      scene.dispose();
+      sceneRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [webglFailed]);
+
+  useEffect(() => {
+    sceneRef.current?.updateProps({
+      avatar: draft as unknown as Record<string, unknown>,
+      reducedMotion: prefs.reduced_motion,
+    });
+  }, [draft, prefs.reduced_motion]);
+
+  const currentSpec = useMemo(() => getEspeceSpec(draft.espece), [draft.espece]);
+
+  const isDirty = useMemo(() => {
+    if (!user?.avatar) return true;
+    const cleanInit = sanitizeInitialAvatar(user.avatar);
+    return (
+      cleanInit.espece !== draft.espece ||
+      cleanInit.fourrure !== draft.fourrure ||
+      cleanInit.tenue !== draft.tenue ||
+      (cleanInit.chapeau ?? null) !== (draft.chapeau ?? null) ||
+      (cleanInit.accessoire ?? null) !== (draft.accessoire ?? null)
+    );
+  }, [user?.avatar, draft]);
+
+  const fallbackPortrait = useMemo(() => {
+    if (!webglFailed) return null;
+    return getVillagerPortraitUrl(draft);
+  }, [webglFailed, draft]);
+
+  const sauvegarderAvatar = async () => {
     if (savingAvatar) return;
     setSavingAvatar(true);
     try {
-      const res = await api.updateMyAvatar(nextAvatar);
+      const res = await api.updateMyAvatar(draft);
       if (user) {
         setUserDirect({ ...user, avatar: res.avatar });
       }
@@ -106,168 +233,430 @@ export function ProfilePage() {
     (user?.is_guest || (parrainage.etat !== null && !parrainage.etat.referred_by_user_id));
 
   return (
-    <LieuScreen
-      scene={
-        <div className={s.sceneBloc} data-moment={semaine.moment}>
-          <div className={s.profilEntete}>
-            <Avatar
-              playerId={user?.id}
-              pseudo={user?.username || 'Invité'}
-              avatar={user?.avatar ?? null}
-              taille="lg"
-            />
-            <div className={s.profilInfos}>
-              <h1 className={s.profilPseudo}>{handle}</h1>
-              <div className={s.pucesLigne}>
-                <Etiquette ton={user?.is_guest ? 'or' : 'succes'}>
-                  {user?.is_guest ? 'Compte invité' : 'Compte lié'}
-                </Etiquette>
-                <Etiquette ton="neutre">{solde.toLocaleString('fr-FR')} {FR.bobines}</Etiquette>
-              </div>
+    <div className={d.dioramaViewport} data-moment={semaine.moment}>
+      {/* Scène 3D plein écran : La Loge (miroir à ampoules + portant + villageois orientable) */}
+      <div ref={wrapRef} className={d.dioramaCanvasLayer}>
+        {webglFailed ? (
+          <div
+            style={{
+              width: '100%',
+              height: '100%',
+              display: 'grid',
+              placeItems: 'center',
+              background: 'var(--surface-deep)',
+            }}
+          >
+            {fallbackPortrait ? (
+              <img
+                src={fallbackPortrait}
+                alt={currentSpec.nom}
+                style={{ width: 160, height: 160, borderRadius: '50%' }}
+              />
+            ) : null}
+          </div>
+        ) : (
+          <canvas
+            ref={canvasRef}
+            style={{ width: '100%', height: '100%', display: 'block', touchAction: 'none' }}
+            aria-label={`La Loge 3D de ton villageois (${currentSpec.nom}) — glisser pour tourner`}
+          />
+        )}
+      </div>
+
+      {/* HUD supérieur flottant : profil + Bobines + réglages */}
+      <div className={d.hudTop}>
+        <button
+          type="button"
+          className={d.hudPill}
+          onClick={() => {
+            sound.click(1.02);
+            setProfilOuvert(true);
+          }}
+        >
+          <User size={14} aria-hidden="true" />
+          <span>{handle}</span>
+        </button>
+
+        <div className={d.hudRight}>
+          <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
+          <Link
+            to="/settings"
+            className={d.hudIconBtn}
+            aria-label={FR.a11y.reglages}
+            onClick={() => sound.click(0.95)}
+          >
+            <Settings size={16} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+
+      {/* HUD inférieur flottant : sélecteur espèces + tenues/robes + Enregistrer (fidèle Planche 1 #4) */}
+      <div className={d.hudBottom}>
+        <div className={d.logeControlsPanel}>
+          {/* Bandeau espèces gratuites (7 espèces joueur, Boby exclu) */}
+          <div className={d.logeSpeciesStrip} role="radiogroup" aria-label="Choisir une espèce">
+            {especes.map((esp) => {
+              const actif = draft.espece === esp.id;
+              return (
+                <button
+                  key={esp.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={actif}
+                  className={`${d.logeSpeciesBtn}${actif ? ` ${d.logeSpeciesBtnActif}` : ''}`}
+                  onClick={() => {
+                    sound.click(1.02);
+                    setDraft((prev) => ({
+                      ...prev,
+                      espece: esp.id as EspeceJoueurId,
+                      fourrure: 0,
+                    }));
+                  }}
+                >
+                  {esp.nom}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Mini-onglets catégorie (Tenue / Robe / Chapeau / Objet) */}
+          <div className={d.hudRow} style={{ justifyContent: 'center' }}>
+            {(
+              [
+                ['tenue', 'Tenues'],
+                ['robe', 'Robe'],
+                ['chapeau', 'Chapeau'],
+                ['objet', 'Objet'],
+              ] as [OngletLoge, string][]
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className={`${d.hudPill} ${d.hudPillCompact}${
+                  ongletLoge === key ? ` ${d.hudPillGold}` : ''
+                }`}
+                onClick={() => {
+                  sound.click(0.98);
+                  setOngletLoge(key);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {/* Barre basse bois sombre : options de l'onglet actif + bouton vert sapin Enregistrer */}
+          <div className={d.logeBottomBar}>
+            <div className={d.logeChipScroll}>
+              {ongletLoge === 'tenue' &&
+                TENUES_JOUEUR.map((t) => {
+                  const actif = draft.tenue === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`${d.logeChip}${actif ? ` ${d.logeChipActif}` : ''}`}
+                      onClick={() => {
+                        sound.click(1.02);
+                        setDraft((prev) => ({ ...prev, tenue: t.id as TenueJoueurId }));
+                      }}
+                    >
+                      {t.nom}
+                    </button>
+                  );
+                })}
+
+              {ongletLoge === 'robe' &&
+                currentSpec.fourrures.map((fur, idx) => {
+                  const actif = draft.fourrure === idx;
+                  return (
+                    <button
+                      key={fur.nom}
+                      type="button"
+                      className={`${d.logeChip}${actif ? ` ${d.logeChipActif}` : ''}`}
+                      onClick={() => {
+                        sound.click(1.0);
+                        setDraft((prev) => ({ ...prev, fourrure: idx }));
+                      }}
+                    >
+                      <span className={d.logeFurDot} style={{ background: fur.principal }} aria-hidden="true" />
+                      {fur.nom}
+                    </button>
+                  );
+                })}
+
+              {ongletLoge === 'chapeau' && (
+                <>
+                  <button
+                    type="button"
+                    className={`${d.logeChip}${!draft.chapeau ? ` ${d.logeChipActif}` : ''}`}
+                    onClick={() => {
+                      sound.click(0.98);
+                      setDraft((prev) => ({ ...prev, chapeau: null }));
+                    }}
+                  >
+                    Aucun
+                  </button>
+                  {CHAPEAUX_CATALOG.map((hat) => {
+                    const actif = draft.chapeau === hat.id;
+                    return (
+                      <button
+                        key={hat.id}
+                        type="button"
+                        className={`${d.logeChip}${actif ? ` ${d.logeChipActif}` : ''}`}
+                        onClick={() => {
+                          sound.click(1.02);
+                          setDraft((prev) => ({ ...prev, chapeau: hat.id as ChapeauJoueurId }));
+                        }}
+                      >
+                        {hat.nom}
+                      </button>
+                    );
+                  })}
+                </>
+              )}
+
+              {ongletLoge === 'objet' && (
+                <>
+                  <button
+                    type="button"
+                    className={`${d.logeChip}${!draft.accessoire ? ` ${d.logeChipActif}` : ''}`}
+                    onClick={() => {
+                      sound.click(0.98);
+                      setDraft((prev) => ({ ...prev, accessoire: null }));
+                    }}
+                  >
+                    Mains libres
+                  </button>
+                  {OBJETS_CATALOG.map((obj) => {
+                    const actif = draft.accessoire === obj.id;
+                    return (
+                      <button
+                        key={obj.id}
+                        type="button"
+                        className={`${d.logeChip}${actif ? ` ${d.logeChipActif}` : ''}`}
+                        onClick={() => {
+                          sound.click(1.02);
+                          setDraft((prev) => ({
+                            ...prev,
+                            accessoire: obj.id as AccessoireJoueurId,
+                          }));
+                        }}
+                      >
+                        {obj.nom}
+                      </button>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className={d.logeSaveBtn}
+              disabled={savingAvatar || !isDirty}
+              onClick={() => void sauvegarderAvatar()}
+            >
+              {savingAvatar ? '…' : isDirty ? 'Enregistrer' : 'Prêt'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Feuille Mon Profil, Parrainage, Vitrine & Compte (100 % des fonctionnalités préservées) */}
+      <Feuille
+        ouverte={profilOuvert}
+        titre="MON PROFIL & COMPTE"
+        onFermer={() => setProfilOuvert(false)}
+      >
+        <div className={s.profilEntete}>
+          <Avatar
+            playerId={user?.id}
+            pseudo={user?.username || 'Invité'}
+            avatar={user?.avatar ?? null}
+            taille="lg"
+          />
+          <div className={s.profilInfos}>
+            <h2 className={s.profilPseudo}>{handle}</h2>
+            <div className={s.pucesLigne}>
+              <Etiquette ton={user?.is_guest ? 'or' : 'succes'}>
+                {user?.is_guest ? 'Compte invité' : 'Compte lié'}
+              </Etiquette>
+              <Etiquette ton="neutre">
+                {solde.toLocaleString('fr-FR')} {FR.bobines}
+              </Etiquette>
             </div>
           </div>
         </div>
-      }
-      panneau={
-        <>
-          <Carte
-            categorie="LA LOGE · MON VILLAGEOIS"
-            action={<Etiquette ton="succes">100 % gratuit</Etiquette>}
-          >
-            <LogeVillageois3D
-              initialAvatar={user?.avatar ?? null}
-              reducedMotion={prefs.reduced_motion}
-              saving={savingAvatar}
-              onSave={sauvegarderAvatar}
-            />
-          </Carte>
 
-          <div className={s.grille2}>
-            <div className={s.kpi}>
-              <span className={s.kpiLabel}>{FR.videotheque}</span>
-              <span className={s.kpiValeur}>{vid.cassettes.length}</span>
-            </div>
-            <div className={s.kpi}>
-              <span className={s.kpiLabel}>{CATEGORIES.prochaineProgrammation}</span>
-              <span className={s.kpiValeur}>{prog.nbSallesRemplies}/5</span>
-            </div>
+        <div className={s.grille2}>
+          <div className={s.kpi}>
+            <span className={s.kpiLabel}>{FR.videotheque}</span>
+            <span className={s.kpiValeur}>{vid.cassettes.length}</span>
           </div>
+          <div className={s.kpi}>
+            <span className={s.kpiLabel}>{CATEGORIES.prochaineProgrammation}</span>
+            <span className={s.kpiValeur}>{prog.nbSallesRemplies}/5</span>
+          </div>
+        </div>
 
-          {user?.is_guest && (
-            <Carte categorie="SAUVEGARDE">
+        {user?.is_guest && (
+          <Carte categorie="SAUVEGARDE">
+            <LigneCarte
+              libelle="Lier ton compte"
+              sousTexte="Indispensable pour sauvegarder ta vidéothèque, échanger et rejoindre un Ciné-Club."
+            />
+            <Bouton variante="principal" plein to="/account" onClick={() => sound.click(1.0)}>
+              Lier mon compte
+            </Bouton>
+          </Carte>
+        )}
+
+        <Carte categorie="PARRAINAGE">
+          {parrainage.etat ? (
+            <>
               <LigneCarte
-                libelle="Lier ton compte"
-                sousTexte="Indispensable pour sauvegarder ta vidéothèque, échanger et rejoindre un Ciné-Club."
+                libelle={`Code : ${parrainage.etat.referral_code}`}
+                sousTexte={
+                  plafondAtteint
+                    ? 'Plafond mensuel atteint : tes prochains filleuls compteront le mois prochain.'
+                    : `Récompense (+${parrainage.etat.referrer_boosters} packs / +${parrainage.etat.referee_boosters} pack ami) créditée dès que ton ami termine le tutoriel et lie son compte.`
+                }
+                valeur={
+                  <Etiquette ton={plafondAtteint ? 'or' : 'accent'}>
+                    {parrainage.etat.monthly_rewarded_count}/{parrainage.etat.monthly_limit} ce mois
+                  </Etiquette>
+                }
               />
-              <Bouton variante="principal" plein to="/account" onClick={() => sound.click(1.0)}>
-                Lier mon compte
+              <Bouton variante="principal" plein onClick={() => void partagerLien()}>
+                <Share2 size={15} aria-hidden="true" />
+                Partager mon lien d’invitation
               </Bouton>
-            </Carte>
+            </>
+          ) : (
+            <LigneCarte
+              libelle="Invite tes amis sur filmarena"
+              sousTexte="Lie ton compte pour obtenir ton lien personnel."
+            />
           )}
 
-          <Carte categorie="PARRAINAGE">
-            {parrainage.etat ? (
-              <>
-                <LigneCarte
-                  libelle={`Code : ${parrainage.etat.referral_code}`}
-                  sousTexte={
-                    plafondAtteint
-                      ? 'Plafond mensuel atteint : tes prochains filleuls compteront le mois prochain.'
-                      : `Récompense (+${parrainage.etat.referrer_boosters} packs / +${parrainage.etat.referee_boosters} pack ami) créditée dès que ton ami termine le tutoriel et lie son compte. +${parrainage.etat.first_trade_bonus_shards} Bobines à son 1er échange.`
-                  }
-                  valeur={
-                    <Etiquette ton={plafondAtteint ? 'or' : 'accent'}>
-                      {parrainage.etat.monthly_rewarded_count}/{parrainage.etat.monthly_limit} ce mois
-                    </Etiquette>
-                  }
-                />
-                <Bouton variante="principal" plein onClick={() => void partagerLien()}>
-                  <Share2 size={15} aria-hidden="true" />
-                  Partager mon lien d’invitation
-                </Bouton>
-              </>
-            ) : (
-              <LigneCarte
-                libelle="Invite tes amis sur filmarena"
-                sousTexte="Lie ton compte pour obtenir ton lien personnel. La récompense est créditée une fois le tutoriel terminé et le compte lié."
-              />
-            )}
+          {peutSaisirCode && (
+            <Bouton
+              variante="secondaire"
+              plein
+              onClick={() => {
+                sound.click(1.0);
+                setCodeErreur(null);
+                setCodeOuvert(true);
+              }}
+            >
+              <UserPlus size={15} aria-hidden="true" />
+              Saisir un code d’invitation
+            </Bouton>
+          )}
+        </Carte>
 
-            {peutSaisirCode && (
-              <Bouton
-                variante="secondaire"
-                plein
-                onClick={() => {
-                  sound.click(1.0);
-                  setCodeErreur(null);
-                  setCodeOuvert(true);
-                }}
-              >
-                <UserPlus size={15} aria-hidden="true" />
-                Saisir un code d’invitation
-              </Bouton>
-            )}
-          </Carte>
-
-          <Carte categorie="RACCOURCIS">
-            {user?.username && (
-              <Link to={`/@${user.username}`} className={s.ligneAction} onClick={() => sound.click(1.0)}>
-                <span>Ma vitrine publique</span>
-                <ChevronRight size={16} aria-hidden="true" />
-              </Link>
-            )}
-            <Link to="/me/showcase" className={s.ligneAction} onClick={() => sound.click(1.0)}>
-              <span>Modifier ma vitrine</span>
+        <Carte categorie="RACCOURCIS">
+          {user?.username && (
+            <Link
+              to={`/@${user.username}`}
+              className={s.ligneAction}
+              onClick={() => {
+                sound.click(1.0);
+                setProfilOuvert(false);
+              }}
+            >
+              <span>Ma vitrine publique</span>
               <ChevronRight size={16} aria-hidden="true" />
             </Link>
-            <Link to="/shop" className={s.ligneAction} onClick={() => sound.click(1.0)}>
-              <span>Boutique (packs en Bobines)</span>
-              <ChevronRight size={16} aria-hidden="true" />
-            </Link>
-            <Link to="/quests" className={s.ligneAction} onClick={() => sound.click(1.0)}>
-              <span>Quêtes du jour</span>
-              <ChevronRight size={16} aria-hidden="true" />
-            </Link>
-            <Link to="/settings" className={s.ligneAction} onClick={() => sound.click(1.0)}>
-              <span>Réglages (son, mode rapide, thème)</span>
-              <ChevronRight size={16} aria-hidden="true" />
-            </Link>
-          </Carte>
-
-          <Replique
-            qui="boby"
-            expression="fier"
-            texte="Bienvenue dans ta loge ! Choisis ton espèce et ta tenue de staff — tes amis te reconnaîtront dans le Ciné-Club."
-          />
-
-          <Feuille
-            ouverte={codeOuvert}
-            titre="CODE D'INVITATION"
-            onFermer={() => setCodeOuvert(false)}
+          )}
+          <Link
+            to="/me/showcase"
+            className={s.ligneAction}
+            onClick={() => {
+              sound.click(1.0);
+              setProfilOuvert(false);
+            }}
           >
-            <form onSubmit={(e) => void validerCode(e)} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <input
-                type="text"
-                className={s.rechercheChamp}
-                value={codeSaisi}
-                onChange={(e) => {
-                  setCodeSaisi(e.target.value.replace(/\s/g, '').toUpperCase());
-                  setCodeErreur(null);
-                }}
-                placeholder="Ex. FILM2026"
-                aria-label="Code de parrainage"
-                maxLength={16}
-                autoCapitalize="characters"
-                spellCheck={false}
-              />
-              {codeErreur && <Etiquette ton="danger">{codeErreur}</Etiquette>}
-              <Bouton type="submit" variante="principal" plein disabled={!codeSaisi.trim() || envoiCode}>
-                {envoiCode ? 'VALIDATION…' : 'VALIDER LE CODE'}
-              </Bouton>
-            </form>
-          </Feuille>
-        </>
-      }
-    />
+            <span>Modifier ma vitrine</span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </Link>
+          <Link
+            to="/shop"
+            className={s.ligneAction}
+            onClick={() => {
+              sound.click(1.0);
+              setProfilOuvert(false);
+            }}
+          >
+            <span>Boutique (packs en Bobines)</span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </Link>
+          <Link
+            to="/quests"
+            className={s.ligneAction}
+            onClick={() => {
+              sound.click(1.0);
+              setProfilOuvert(false);
+            }}
+          >
+            <span>Quêtes du jour</span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </Link>
+          <Link
+            to="/settings"
+            className={s.ligneAction}
+            onClick={() => {
+              sound.click(1.0);
+              setProfilOuvert(false);
+            }}
+          >
+            <span>Réglages (son, mode rapide, thème)</span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </Link>
+        </Carte>
+
+        <Replique
+          qui="boby"
+          expression="fier"
+          texte="Bienvenue dans ta loge ! Choisis ton espèce et ta tenue de staff — tes amis te reconnaîtront dans le Ciné-Club."
+        />
+      </Feuille>
+
+      <Feuille
+        ouverte={codeOuvert}
+        titre="CODE D'INVITATION"
+        onFermer={() => setCodeOuvert(false)}
+      >
+        <form
+          onSubmit={(e) => void validerCode(e)}
+          style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+        >
+          <input
+            type="text"
+            className={s.rechercheChamp}
+            value={codeSaisi}
+            onChange={(e) => {
+              setCodeSaisi(e.target.value.replace(/\s/g, '').toUpperCase());
+              setCodeErreur(null);
+            }}
+            placeholder="Ex. FILM2026"
+            aria-label="Code de parrainage"
+            maxLength={16}
+            autoCapitalize="characters"
+            autoFocus
+          />
+          {codeErreur && <div className={s.alerteCarte}>{codeErreur}</div>}
+          <Bouton
+            variante="principal"
+            plein
+            type="submit"
+            disabled={envoiCode || codeSaisi.trim().length < 4}
+          >
+            {envoiCode ? 'Validation…' : 'Appliquer le code'}
+          </Bouton>
+        </form>
+      </Feuille>
+    </div>
   );
 }
