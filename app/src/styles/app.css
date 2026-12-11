@@ -475,6 +475,23 @@ button {
   box-shadow: var(--shadow-1);
 }
 
+/* Pilule titre flottante au survol 3D d'une cassette (CaddyHoverOverlay3D) */
+.caddy-hover-3d-pill {
+  background: var(--toast-bg) !important;
+  border: 1.5px solid var(--brass) !important;
+  color: var(--toast-ink) !important;
+}
+
+.caddy-hover-3d-pill .caddy-shelf-peek-title {
+  color: var(--toast-ink) !important;
+  font-weight: 700;
+}
+
+.caddy-hover-3d-pill .caddy-shelf-peek-meta {
+  color: var(--brass-light) !important;
+  font-weight: 700;
+}
+
 /* ---------- Native <dialog> Modal ---------- */
 dialog.mm-dialog {
   padding: 0;
