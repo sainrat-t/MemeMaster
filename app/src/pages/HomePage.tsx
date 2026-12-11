@@ -2,7 +2,9 @@
 import React from 'react';
 import { ChevronRight, Lock } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { RoomNumber } from '../api/types';
+import type { AvatarConfig, RoomNumber } from '../api/types';
+import { CinemaFacadeStage, type FacadeFilmSlot } from '../components/CinemaFacadeStage';
+import { useApp } from '../context/AppContext';
 import type { MomentDuJour } from '../domain/semaine';
 import { usePacks } from '../hooks/usePacks';
 import { useProgrammation, type SalleFixe } from '../hooks/useProgrammation';
@@ -15,9 +17,12 @@ import { Bouton, Carte, Etiquette, LieuScreen, LigneCarte, PlaceSalle, Replique 
 import s from './V0Screens.module.css';
 
 interface ScenePlaceProps {
+  programmationEnCours: FacadeFilmSlot[];
   sallesProchaines: SalleFixe[];
   nbSallesRemplies: number;
   moment: MomentDuJour;
+  avatar: AvatarConfig;
+  reducedMotion: boolean;
   compteAReboursVerrouillage: string;
   libelleVerrouillageCourt: string;
   onChoisirSalle: (salle: RoomNumber) => void;
@@ -25,19 +30,30 @@ interface ScenePlaceProps {
 
 /**
  * Scène 100 % pilotée par props (règle 3 B3 — aucun fetch interne).
- * Arbitrage validé le 07/12 : la Prochaine programmation est mise en avant sur l'Accueil
- * (5 salles fixes 1..5 directement cliquables, avec compte à rebours du verrouillage).
+ * Affiche la façade 3D toon du cinéma (« La place » : marquise + affiches de la programmation
+ * en cours + Boby devant le guichet + lumière jour/soir/nuit) au-dessus des 5 salles fixes
+ * directement cliquables de la Prochaine programmation.
  */
 function SceneLaPlace({
+  programmationEnCours,
   sallesProchaines,
   nbSallesRemplies,
   moment,
+  avatar,
+  reducedMotion,
   compteAReboursVerrouillage,
   libelleVerrouillageCourt,
   onChoisirSalle,
 }: ScenePlaceProps) {
   return (
     <div className={s.sceneBloc} data-moment={moment}>
+      <CinemaFacadeStage
+        programmationEnCours={programmationEnCours}
+        momentDuJour={moment}
+        avatar={avatar}
+        reducedMotion={reducedMotion}
+      />
+
       <div className={s.sceneEntete}>
         <span className={s.sceneTitre}>
           {CATEGORIES.prochaineProgrammation} · {nbSallesRemplies}/5
@@ -78,6 +94,7 @@ function SceneLaPlace({
 
 export function HomePage() {
   const navigate = useNavigate();
+  const { user, prefs } = useApp();
   const semaine = useSemaine();
   const prog = useProgrammation();
   const packs = usePacks();
@@ -88,6 +105,12 @@ export function HomePage() {
     prog.programmationEnCours && prog.sallesEnCours.some((item) => Boolean(item.slot)),
   );
   const nbSallesEnCours = prog.sallesEnCours.filter((item) => Boolean(item.slot)).length;
+
+  const facadeFilms: FacadeFilmSlot[] = prog.sallesEnCours.map((item) => ({
+    salle: item.salle,
+    title: item.slot?.title ?? null,
+    posterPath: item.slot?.poster_path ?? null,
+  }));
 
   const repliqueMoment =
     semaine.moment === 'nuit'
@@ -100,9 +123,12 @@ export function HomePage() {
     <LieuScreen
       scene={
         <SceneLaPlace
+          programmationEnCours={facadeFilms}
           sallesProchaines={prog.sallesProchaines}
           nbSallesRemplies={prog.nbSallesRemplies}
           moment={semaine.moment}
+          avatar={user?.avatar ?? null}
+          reducedMotion={prefs.reduced_motion}
           compteAReboursVerrouillage={semaine.compteAReboursVerrouillage}
           libelleVerrouillageCourt={semaine.libelleVerrouillageCourt}
           onChoisirSalle={(salle) => {
@@ -174,7 +200,11 @@ export function HomePage() {
             </span>
           </Link>
 
-          <Replique qui={repliqueMoment.qui} texte={repliqueMoment.texte} />
+          <Replique
+            qui={repliqueMoment.qui}
+            expression={repliqueMoment.expression}
+            texte={repliqueMoment.texte}
+          />
         </>
       }
     />
