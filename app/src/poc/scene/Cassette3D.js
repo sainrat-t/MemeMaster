@@ -17,6 +17,9 @@ import {
   createRoundedPaneGeometry,
   createSmoothOutlineGeometry,
   createToyOutlineMaterial,
+  createToyPremiumShellShader,
+  getChinesePorcelainTextures,
+  remapPorcelainBoxUVs,
   resolveToyCasePalette,
   resolveToyShellMaterialParams,
 } from './cassetteToyBuilder.js';
@@ -1828,7 +1831,14 @@ export class Cassette3D {
     const isMythicTape = rarity.id === 'mythic';
 
     // Lost Media KEEPS its fixed rarity shell color (§19.3)
+    const isToyPorcelainIconic = isToy && isIconicTape;
     const toyShellParams = isToy ? resolveToyShellMaterialParams(styleCfg, rarity) : null;
+    if (isToyPorcelainIconic && toyShellParams) {
+      const porcelainTex = getChinesePorcelainTextures();
+      toyShellParams.map = porcelainTex.map;
+      toyShellParams.bumpMap = porcelainTex.bumpMap;
+      toyShellParams.bumpScale = 0.008;
+    }
     const shellColor = isToy ? toyShellParams.color : new THREE.Color(rarity.shellHex);
     const cassetteBodyMat = this._track(
       createPhysicalMaterial(
@@ -1852,6 +1862,9 @@ export class Cassette3D {
         ? new RoundedBoxGeometry(tW, tH, tD, styleCfg.tapeRadius < 0.05 ? 3 : 5, styleCfg.tapeRadius)
         : new THREE.BoxGeometry(TAPE_W, TAPE_H, TAPE_D),
     );
+    if (isToyPorcelainIconic) {
+      remapPorcelainBoxUVs(shellGeo);
+    }
     const shellMesh = new THREE.Mesh(shellGeo, cassetteBodyMat);
     this.cassetteBodyMat = cassetteBodyMat;
     this._baseShellColor = shellColor.clone();
@@ -1861,7 +1874,13 @@ export class Cassette3D {
       this.shellOutlineMesh = this._addToyOutline(
         shellMesh,
         toyOutlineT * 0.95,
-        isIconicTape ? '#8A6A2C' : isLegendaryTape ? '#6D4F14' : styleCfg.outlineColor,
+        isIconicTape
+          ? '#1E3470'
+          : isMythicTape
+            ? '#5E162B'
+            : isLegendaryTape
+              ? '#6D4F14'
+              : styleCfg.outlineColor,
       );
     } else {
       const shellEdgeLine = addEdgeLines(
@@ -1875,29 +1894,126 @@ export class Cassette3D {
     }
     shellSubGroup.add(shellMesh);
 
-    // Subtle animated pearlescent-gold sheen on Iconic ceramic shell (front + left spine edge!)
-    if (isIconicTape && !this.compact) {
-      const pearlMat = this._track(createIconicPearlShader());
-      this.holoMaterials.push(pearlMat);
-      const pearlPlane = new THREE.Mesh(
-        this._track(
-          isToy
-            ? createRoundedPaneGeometry(tW - 0.06, tH - 0.06, Math.max(0.03, styleCfg.tapeRadius - 0.03))
-            : new THREE.PlaneGeometry(TAPE_W - 0.02, TAPE_H - 0.02),
+    // Premium animated sheen & metallic jewelry inlays for Iconic (Chinese Porcelain + Gilt Trim) & Mythic (Ruby Lacquer + Rose-Gold)
+    const isToyPremiumTape = isToy && (isIconicTape || isMythicTape);
+    let toyPremiumMetalMat = null;
+    let toyPorcelainCobaltMat = null;
+    if (isToyPremiumTape) {
+      toyPremiumMetalMat = this._track(
+        createPhysicalMaterial(
+          isIconicTape
+            ? {
+                color: 0xeed076,
+                emissive: 0x2c1f05,
+                emissiveIntensity: 0.18,
+                roughness: 0.16,
+                metalness: 0.92,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.05,
+              }
+            : {
+                color: 0xf8b4c8,
+                emissive: 0x3b081a,
+                emissiveIntensity: 0.22,
+                roughness: 0.16,
+                metalness: 0.88,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.06,
+              },
         ),
-        pearlMat,
       );
-      pearlPlane.position.z = tD / 2 + 0.004;
-      shellSubGroup.add(pearlPlane);
+      if (isIconicTape) {
+        toyPorcelainCobaltMat = this._track(
+          createPhysicalMaterial({
+            color: 0x1b3b99,
+            roughness: 0.12,
+            metalness: 0.06,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.03,
+          }),
+        );
+      }
+    }
 
-      const pearlSpinePlane = new THREE.Mesh(
-        this._track(new THREE.PlaneGeometry(tD - 0.06, tH - 0.24)),
-        pearlMat,
-      );
-      pearlSpinePlane.rotation.y = -Math.PI / 2;
-      pearlSpinePlane.position.x = -tW / 2 - 0.003;
-      shellSubGroup.add(pearlSpinePlane);
-      this.pearlPlanes.push(pearlPlane, pearlSpinePlane);
+    if ((isIconicTape || isToyPremiumTape) && !this.compact) {
+      // Sur la Porcelaine de Chine (Iconic en style jouet), on laisse le vrai vernis PBR (clearcoat 1.0)
+      // refléter la lumière sans voile additif blanc qui délaverait le bleu de cobalt !
+      if (!isToyPorcelainIconic) {
+        const pearlMat = this._track(
+          isToyPremiumTape
+            ? createToyPremiumShellShader('mythic')
+            : createIconicPearlShader(),
+        );
+        this.holoMaterials.push(pearlMat);
+        const pearlPlane = new THREE.Mesh(
+          this._track(
+            isToy
+              ? createRoundedPaneGeometry(
+                  tW - 0.05,
+                  tH - 0.05,
+                  Math.max(0.018, styleCfg.tapeRadius - 0.015),
+                )
+              : new THREE.PlaneGeometry(TAPE_W - 0.02, TAPE_H - 0.02),
+          ),
+          pearlMat,
+        );
+        pearlPlane.position.z = tD / 2 + 0.003;
+        shellSubGroup.add(pearlPlane);
+
+        const pearlSpinePlane = new THREE.Mesh(
+          this._track(new THREE.PlaneGeometry(tD - 0.05, tH - 0.16)),
+          pearlMat,
+        );
+        pearlSpinePlane.rotation.y = -Math.PI / 2;
+        pearlSpinePlane.position.x = -tW / 2 - 0.003;
+        shellSubGroup.add(pearlSpinePlane);
+        this.pearlPlanes.push(pearlPlane, pearlSpinePlane);
+
+        if (isToyPremiumTape) {
+          const pearlRightSpine = new THREE.Mesh(
+            this._track(new THREE.PlaneGeometry(tD - 0.05, tH - 0.16)),
+            pearlMat,
+          );
+          pearlRightSpine.rotation.y = Math.PI / 2;
+          pearlRightSpine.position.x = tW / 2 + 0.003;
+          shellSubGroup.add(pearlRightSpine);
+
+          const pearlBackPlane = new THREE.Mesh(
+            this._track(
+              createRoundedPaneGeometry(
+                tW - 0.05,
+                tH - 0.05,
+                Math.max(0.018, styleCfg.tapeRadius - 0.015),
+              ),
+            ),
+            pearlMat,
+          );
+          pearlBackPlane.rotation.y = Math.PI;
+          pearlBackPlane.position.z = -tD / 2 - 0.003;
+          shellSubGroup.add(pearlBackPlane);
+          this.pearlPlanes.push(pearlRightSpine, pearlBackPlane);
+        }
+      }
+
+      if (isToyPremiumTape) {
+        // 3D metallic jewel bezel inlaid around the 2:3 movie poster (ultra-fine gilt hairline on Porcelain so cobalt vines shine!)
+        const bezelPad = isToyPorcelainIconic ? 0.032 : 0.07;
+        const posterTrimGeo = this._track(
+          createRoundedFrameGeometry(
+            1.86 + bezelPad,
+            2.79 + bezelPad,
+            1.855,
+            2.785,
+            isToyPorcelainIconic ? 0.016 : 0.024,
+            0.026,
+            0.012,
+            isToyPorcelainIconic ? 0.004 : 0.007,
+          ),
+        );
+        const posterTrimMesh = new THREE.Mesh(posterTrimGeo, toyPremiumMetalMat);
+        posterTrimMesh.position.set(0, 0.045, tD / 2 + 0.003);
+        shellSubGroup.add(posterTrimMesh);
+      }
     }
 
     // Subtle dark inner chassis core so translucent colored plastics show rich depth (retro mode)
@@ -1976,33 +2092,39 @@ export class Cassette3D {
         ? new RoundedBoxGeometry(tW * (isCrispToy ? 0.66 : 0.62), isCrispToy ? 0.036 : 0.042, 0.028, 3, isCrispToy ? 0.008 : 0.014)
         : new THREE.BoxGeometry(TAPE_W * 0.68, 0.032, 0.02),
     );
-    const ribMat = this._track(
-      createStandardMaterial({
-        color: isIconicTape ? 0xd4ae48 : isToy ? 0x3b2c25 : 0x101216,
-        roughness: isIconicTape ? 0.25 : isToy ? 0.78 : 0.6,
-        metalness: isIconicTape ? 0.85 : 0.04,
-      }),
-    );
+    const ribMat = toyPorcelainCobaltMat
+      ? toyPorcelainCobaltMat
+      : toyPremiumMetalMat
+        ? toyPremiumMetalMat
+        : this._track(
+            createStandardMaterial({
+              color: isIconicTape ? 0xd4ae48 : isToy ? 0x3b2c25 : 0x101216,
+              roughness: isIconicTape ? 0.25 : isToy ? 0.78 : 0.6,
+              metalness: isIconicTape ? 0.85 : 0.04,
+            }),
+          );
     for (let i = 0; i < 4; i++) {
       const rib = new THREE.Mesh(ribGeo, ribMat);
       rib.position.set(0, tH / 2 - 0.13 - i * 0.062, tD / 2 + 0.004);
       backMechGroup.add(rib);
     }
 
-    // 4 metallic corner screws (24K gold screws on Iconic, warm brass/button domes in toy styles!)
+    // 4 metallic corner screws (24K gold screws on Iconic, rose-gold on Mythic, warm brass/button domes in toy styles!)
     const screwGeo = this._track(
       isToy
         ? new THREE.CylinderGeometry(0.046, 0.048, 0.026, 16)
         : new THREE.CylinderGeometry(0.036, 0.036, 0.02, 12),
     );
     screwGeo.rotateX(Math.PI / 2);
-    const screwMat = this._track(
-      createStandardMaterial({
-        color: isIconicTape ? 0xf2c94c : isToy ? 0xe6cfa2 : 0xc8ccd4,
-        roughness: isToy ? 0.42 : 0.22,
-        metalness: isToy ? 0.45 : 0.92,
-      }),
-    );
+    const screwMat = toyPremiumMetalMat
+      ? toyPremiumMetalMat
+      : this._track(
+          createStandardMaterial({
+            color: isIconicTape ? 0xf2c94c : isToy ? 0xe6cfa2 : 0xc8ccd4,
+            roughness: isToy ? 0.42 : 0.22,
+            metalness: isToy ? 0.45 : 0.92,
+          }),
+        );
     [
       [-tW / 2 + 0.15, tH / 2 - 0.15, -1, 1],
       [tW / 2 - 0.15, tH / 2 - 0.15, 1, 1],
@@ -2042,13 +2164,39 @@ export class Cassette3D {
       ),
       this._track(
         createStandardMaterial({
-          color: isToy ? 0x261d19 : 0x0a0a0d,
-          roughness: isToy ? 0.78 : 0.4,
+          color:
+            isToyPremiumTape && isIconicTape
+              ? 0x122354
+              : isToyPremiumTape && isMythicTape
+                ? 0x2b0714
+                : isToy
+                  ? 0x261d19
+                  : 0x0a0a0d,
+          roughness: isToyPremiumTape && isIconicTape ? 0.28 : isToy ? 0.78 : 0.4,
         }),
       ),
     );
     winFrame.position.set(0, winY, tD / 2 - 0.006);
     backMechGroup.add(winFrame);
+
+    // Metallic jewel bezel framing the rear tape window on Toy Mythic (rose-gold) & Iconic (24K gold)
+    if (isToyPremiumTape && toyPremiumMetalMat) {
+      const winBezelGeo = this._track(
+        createRoundedFrameGeometry(
+          winW + 0.13,
+          winH + 0.13,
+          winW + 0.035,
+          winH + 0.035,
+          0.032,
+          (styleCfg.windowRadius ?? 0.05) + 0.02,
+          Math.max(0.015, styleCfg.windowRadius ?? 0.03),
+          0.008,
+        ),
+      );
+      const winBezel = new THREE.Mesh(winBezelGeo, toyPremiumMetalMat);
+      winBezel.position.set(0, winY, tD / 2 + 0.004);
+      backMechGroup.add(winBezel);
+    }
 
     const socketGeo = this._track(new THREE.CylinderGeometry(0.16, 0.16, 0.012, 20));
     socketGeo.rotateX(Math.PI / 2);
@@ -2094,19 +2242,25 @@ export class Cassette3D {
       hubGeo.rotateX(Math.PI / 2);
       const hubMesh = new THREE.Mesh(
         hubGeo,
-        this._track(
-          createStandardMaterial({
-            color: isIconicTape ? 0xf4d57b : isToy ? 0xfaf2e2 : 0xe8e6e1,
-            roughness: isIconicTape ? 0.25 : isToy ? 0.72 : 0.45,
-            metalness: isIconicTape ? 0.82 : 0.04,
-          }),
-        ),
+        toyPremiumMetalMat
+          ? toyPremiumMetalMat
+          : this._track(
+              createStandardMaterial({
+                color: isIconicTape ? 0xf4d57b : isToy ? 0xfaf2e2 : 0xe8e6e1,
+                roughness: isIconicTape ? 0.25 : isToy ? 0.72 : 0.45,
+                metalness: isIconicTape ? 0.82 : 0.04,
+              }),
+            ),
       );
       reelGroup.add(hubMesh);
 
       const holeGeo = this._track(new THREE.CylinderGeometry(0.05, 0.05, isToy ? 0.05 : 0.038, 16));
       holeGeo.rotateX(Math.PI / 2);
-      const holeMat = this._track(new THREE.MeshBasicMaterial({ color: isToy ? 0x3c271d : 0x121316 }));
+      const holeMat = this._track(
+        new THREE.MeshBasicMaterial({
+          color: isToyPorcelainIconic ? 0x15296b : isToy ? 0x3c271d : 0x121316,
+        }),
+      );
       reelGroup.add(new THREE.Mesh(holeGeo, holeMat));
 
       const toothGeo = this._track(new THREE.BoxGeometry(isToy ? 0.028 : 0.022, 0.18, isToy ? 0.048 : 0.036));
@@ -2182,14 +2336,18 @@ export class Cassette3D {
       backMechGroup.add(footerMesh);
     }
 
-    // Write-protect tab stays neutral grey (on back mechanical face)
-    const tabMat = this._track(
-      createStandardMaterial({
-        color: isToy ? 0x857c74 : 0x6e6b65,
-        emissive: 0x000000,
-        roughness: isToy ? 0.72 : 0.35,
-      }),
-    );
+    // Write-protect tab stays neutral grey (or glossy cobalt ceramic on Toy Iconic / rose-gold on Mythic)
+    const tabMat = toyPorcelainCobaltMat
+      ? toyPorcelainCobaltMat
+      : toyPremiumMetalMat
+        ? toyPremiumMetalMat
+        : this._track(
+            createStandardMaterial({
+              color: isToy ? 0x857c74 : 0x6e6b65,
+              emissive: 0x000000,
+              roughness: isToy ? 0.72 : 0.35,
+            }),
+          );
     this.writeTabMesh = new THREE.Mesh(
       this._track(
         isToy
@@ -3257,12 +3415,27 @@ export class Cassette3D {
         const toyParams = resolveToyShellMaterialParams(styleCfg, rarity);
         this.cassetteBodyMat.color.copy(toyParams.color);
         this.cassetteBodyMat.emissive.setHex(toyParams.emissive);
+        this.cassetteBodyMat.emissiveIntensity = toyParams.emissiveIntensity ?? 1.0;
         this.cassetteBodyMat.transparent = false;
         this.cassetteBodyMat.opacity = 1.0;
         this.cassetteBodyMat.roughness = toyParams.roughness;
         this.cassetteBodyMat.metalness = toyParams.metalness;
         this.cassetteBodyMat.clearcoat = toyParams.clearcoat;
         this.cassetteBodyMat.clearcoatRoughness = toyParams.clearcoatRoughness;
+        if ('iridescence' in this.cassetteBodyMat) {
+          this.cassetteBodyMat.iridescence = toyParams.iridescence ?? 0;
+          this.cassetteBodyMat.iridescenceIOR = toyParams.iridescenceIOR ?? 1.3;
+          this.cassetteBodyMat.iridescenceThicknessRange = toyParams.iridescenceThicknessRange ?? [100, 400];
+        }
+        if (isIconic) {
+          const porcelainTex = getChinesePorcelainTextures();
+          this.cassetteBodyMat.map = porcelainTex.map;
+          this.cassetteBodyMat.bumpMap = porcelainTex.bumpMap;
+          this.cassetteBodyMat.bumpScale = 0.008;
+        } else {
+          this.cassetteBodyMat.map = null;
+          this.cassetteBodyMat.bumpMap = null;
+        }
         this.cassetteBodyMat.needsUpdate = true;
         this._baseShellColor = toyParams.color.clone();
         this._baseShellEmissive = this.cassetteBodyMat.emissive.clone();
