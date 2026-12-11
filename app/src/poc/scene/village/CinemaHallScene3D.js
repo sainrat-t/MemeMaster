@@ -202,6 +202,7 @@ export class CinemaHallScene3D {
     this.boardMesh = null;
     this.boardMat = null;
     this.sconceMats = [];
+    this._projVec = new THREE.Vector3();
 
     this._buildRoom();
     this.updateBoard(clubName, members);
@@ -218,7 +219,6 @@ export class CinemaHallScene3D {
     this._elapsed = 0;
     this._clock = new THREE.Clock();
     this._raf = 0;
-    this._projVec = new THREE.Vector3();
     this._animate = this._animate.bind(this);
     this.resize();
     this._animate();

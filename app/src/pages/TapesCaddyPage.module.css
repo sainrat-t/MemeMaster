@@ -96,8 +96,8 @@
 
 .woodSelect {
   flex: none;
-  min-height: 34px;
-  padding: 0 10px;
+  height: 34px;
+  padding: 0 12px;
   border-radius: var(--radius-pill);
   border: 1.5px solid var(--parchment-border);
   background: var(--surface);
@@ -105,6 +105,7 @@
   font-family: var(--font-title);
   font-size: 12px;
   font-weight: 700;
+  line-height: 30px;
   box-shadow: 0 2px 0 var(--wood-shadow);
 }
 
@@ -172,9 +173,9 @@
   padding: 22px 10px;
   border-radius: var(--radius-s);
   background: var(--wood-dark);
-  color: var(--parchment-border);
+  color: var(--brass-light);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .searchInput {

@@ -51,34 +51,38 @@
 }
 
 .alu {
-  background: linear-gradient(180deg, var(--alu-top) 0%, var(--alu-bot) 100%);
-  box-shadow: 0 4px 0 var(--alu-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  color: var(--bg);
+  background: var(--btn-primary-bg);
+  box-shadow: var(--btn-primary-shadow);
+  color: var(--btn-primary-ink);
 }
-.alu:active:not(:disabled) { box-shadow: 0 1px 0 var(--alu-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.85); }
+.alu:active:not(:disabled) {
+  transform: translateY(2px);
+}
 .navy {
-  background: #172247;
-  box-shadow: inset 0 0 0 1px var(--navy-line), 0 4px 0 #0b1129;
-  color: var(--text);
+  background: var(--wood-dark);
+  box-shadow: inset 0 0 0 1px var(--wood-trim), 0 4px 0 var(--wood-shadow);
+  color: var(--brass-light);
 }
-.navy:active:not(:disabled) { box-shadow: inset 0 0 0 1px var(--navy-line), 0 1px 0 #0b1129; }
+.navy:active:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--wood-trim), 0 1px 0 var(--wood-shadow);
+}
 .dark {
-  background: #2a2d34;
-  box-shadow: inset 0 0 0 1px #3f434c, 0 3px 0 var(--panel-deep);
-  color: var(--text);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1.5px var(--line), 0 3px 0 var(--line);
+  color: var(--ink);
 }
 .red {
-  background: linear-gradient(180deg, #f0473b 0%, #c92e24 100%);
-  box-shadow: 0 4px 0 #7a1712;
-  color: #fff;
+  background: var(--danger);
+  box-shadow: 0 4px 0 var(--danger-shadow);
+  color: var(--on-danger);
 }
 .light {
-  background: #f4f2ec;
-  box-shadow: 0 4px 0 var(--alu-shadow);
-  color: var(--bg);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1.5px var(--line), 0 3px 0 var(--line);
+  color: var(--ink);
   font-family: var(--font-sans);
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
 }

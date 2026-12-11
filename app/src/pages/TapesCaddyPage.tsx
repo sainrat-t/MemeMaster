@@ -192,7 +192,7 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
             value={genre}
             onChange={(e) => setGenre(e.target.value)}
           >
-            <option value="tous">{FR.filtres.genre} ▾</option>
+            <option value="tous">{FR.filtres.genre}</option>
             {vid.genresDisponibles.map((g) => (
               <option key={g.code} value={g.code}>
                 {g.nom}

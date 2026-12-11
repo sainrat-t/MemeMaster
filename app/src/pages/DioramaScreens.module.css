@@ -379,22 +379,25 @@
 .logeBottomBar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 6px 8px;
   border-radius: var(--radius-l);
   background: var(--hud-dark-glass);
   border: 1.5px solid var(--hud-dark-border);
   backdrop-filter: blur(8px);
+  overflow: hidden;
 }
 
 .logeChipScroll {
-  flex: 1;
+  flex: 1 1 0%;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 5px;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
+  padding-right: 4px;
 }
 
 .logeChipScroll::-webkit-scrollbar {
@@ -404,13 +407,13 @@
 .logeChip {
   flex: none;
   min-height: 34px;
-  padding: 0 10px;
+  padding: 0 9px;
   border-radius: var(--radius-s);
   border: 1.5px solid var(--parchment-border);
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-title);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -434,7 +437,9 @@
 }
 
 .logeSaveBtn {
-  flex: none;
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 2;
   min-height: 36px;
   padding: 0 14px;
   border: 0;
@@ -450,7 +455,11 @@
 }
 
 .logeSaveBtn:disabled {
-  opacity: 0.55;
+  background: var(--surface);
+  color: var(--ink-dim);
+  border: 1.5px solid var(--parchment-border);
+  box-shadow: none;
+  opacity: 1;
   cursor: default;
 }
 

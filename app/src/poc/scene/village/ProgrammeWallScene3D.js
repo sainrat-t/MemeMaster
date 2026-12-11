@@ -503,12 +503,12 @@ export class ProgrammeWallScene3D {
     this.camera.aspect = aspect;
 
     if (this.mode === 'en-cours') {
-      this.camera.fov = aspect < 0.72 ? 40 : 35;
-      this._baseCamPos.set(0, 1.45, aspect < 0.72 ? 7.1 : 6.0);
-      this._lookTarget.set(0, 1.35, 0);
+      this.camera.fov = aspect < 0.6 ? 44 : aspect < 0.78 ? 40 : 35;
+      this._baseCamPos.set(0, 1.48, aspect < 0.6 ? 8.3 : aspect < 0.78 ? 7.3 : 6.0);
+      this._lookTarget.set(0, 1.38, 0);
     } else {
-      this.camera.fov = aspect < 0.72 ? 40 : 35;
-      this._baseCamPos.set(0, 1.72, aspect < 0.72 ? 6.8 : 5.8);
+      this.camera.fov = aspect < 0.6 ? 44 : aspect < 0.78 ? 40 : 35;
+      this._baseCamPos.set(0, 1.72, aspect < 0.6 ? 7.9 : aspect < 0.78 ? 7.0 : 5.8);
       this._lookTarget.set(0, 1.62, 0);
     }
     this.camera.position.copy(this._baseCamPos);

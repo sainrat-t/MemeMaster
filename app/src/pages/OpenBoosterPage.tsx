@@ -13,6 +13,7 @@ import {
   type OpenBoosterOverlayContext,
 } from '../components/OpenBoosterOverlaySlot';
 import { StudioStage3D, type StudioStage3DHandle } from '../components/StudioStage3D';
+import { TicketBoothStage } from '../components/TicketBoothStage';
 import { WalkoutOverlay } from '../components/WalkoutOverlay';
 import {
   clearTutorialStage,
@@ -1158,37 +1159,43 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       </div>
       )}
 
-      {/* FULL-HEIGHT 3D WEBGL STAGE (100% unobstructed during unboxing, 3-stage reveal & inspection!) */}
-      <StudioStage3D
-        ref={stageRef}
-        fullStage
-        vcrPlaybackActive={screen === 'playing'}
-        reducedMotion={prefs.reduced_motion}
-        onReady={(scene) => scene.showBooster({ boosterType, isGodPack: false, themeCount })}
-        onTapObject={handleStageTap}
-      >
-        {screen === 'playing' && activeCard && (
-          <CamcorderPlayer
-            card={activeCard}
-            scene={stageRef.current?.scene ?? null}
-            extractFromCase={false}
-            onEject={handleEjectPlayer}
-            onSoundBlockedChange={setCamSoundBlocked}
-            onEjectPromptReady={() => setCamEjectReady(true)}
-            onFirstWatch={() =>
-              api
-                .markCardWatched(activeCard.id)
-                .then((r) => {
-                  if (r.shards_awarded > 0) {
-                    showToast(`Premier visionnage · +${r.shards_awarded} Bobines`);
-                    refreshAll();
-                  }
-                })
-                .catch(() => {})
-            }
-          />
+      {/* FULL-HEIGHT 3D WEBGL STAGE (Boby au guichet sur ready -> cascade 3D StudioStage3D dès OPEN !) */}
+      <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <StudioStage3D
+          ref={stageRef}
+          fullStage
+          vcrPlaybackActive={screen === 'playing'}
+          reducedMotion={prefs.reduced_motion}
+          onReady={(scene) => scene.showBooster({ boosterType, isGodPack: false, themeCount })}
+          onTapObject={handleStageTap}
+        >
+          {screen === 'playing' && activeCard && (
+            <CamcorderPlayer
+              card={activeCard}
+              scene={stageRef.current?.scene ?? null}
+              extractFromCase={false}
+              onEject={handleEjectPlayer}
+              onSoundBlockedChange={setCamSoundBlocked}
+              onEjectPromptReady={() => setCamEjectReady(true)}
+              onFirstWatch={() =>
+                api
+                  .markCardWatched(activeCard.id)
+                  .then((r) => {
+                    if (r.shards_awarded > 0) {
+                      showToast(`Premier visionnage · +${r.shards_awarded} Bobines`);
+                      refreshAll();
+                    }
+                  })
+                  .catch(() => {})
+              }
+            />
+          )}
+        </StudioStage3D>
+
+        {screen === 'ready' && !fromTutorial && (
+          <TicketBoothStage reducedMotion={prefs.reduced_motion} onTapPack={startOpen} />
         )}
-      </StudioStage3D>
+      </div>
 
       {/* Bottom Stage Footer Rail (hidden during guided pauses A-E) */}
       {!guidedStop && (
