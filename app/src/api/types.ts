@@ -481,6 +481,7 @@ export interface ShowcaseData {
   current_lineup?: ShowcaseCurrentLineup | null;
   best_scores?: ShowcasePublishedScore[];
   equipped_avatar_cosmetic?: string | null;
+  avatar?: AvatarConfig;
   export_story_url: string;
   export_og_url: string;
 }
@@ -593,8 +594,29 @@ export type RoomNumber = 1 | 2 | 3 | 4 | 5;
 /** Réservation règle 9 B3 : décor d'une salle 1..5 (null en v0). */
 export type RoomDecor = Record<string, unknown> | null;
 
-/** Réservation règle 9 B3 : avatar villageois sur le profil (null en v0, pas de colonne DB). */
-export type AvatarConfig = Record<string, unknown> | null;
+export type EspeceJoueurId =
+  | 'lapin'
+  | 'chat'
+  | 'chien'
+  | 'ours'
+  | 'mouton'
+  | 'souris'
+  | 'crocodile';
+
+export type TenueJoueurId = 'aucune' | 'ouvreur' | 'projectionniste' | 'confiseur';
+export type ChapeauJoueurId = 'casquette' | 'beret';
+export type AccessoireJoueurId = 'popcorn' | 'ticket' | 'cassette';
+
+export interface VillageoisAvatarConfig {
+  espece: EspeceJoueurId;
+  fourrure: number;
+  tenue: TenueJoueurId;
+  chapeau?: ChapeauJoueurId | null;
+  accessoire?: AccessoireJoueurId | null;
+}
+
+/** Configuration persistée du villageois du joueur (users.avatar_json). */
+export type AvatarConfig = VillageoisAvatarConfig | null;
 
 /** Réservation règle 9 B3 : motif des mouvements de Bobines (`shard_ledger`). */
 export type BobinesMotif = 'pack' | 'recyclage' | 'echange' | 'quete' | 'craft' | 'cosmetique';
@@ -638,6 +660,7 @@ export interface CineClubDuel {
   is_ghost?: boolean;
   opponent_handle: string;
   opponent_player_id: string;
+  opponent_avatar?: AvatarConfig;
   my_score: number | null;
   opponent_score: number | null;
   outcome: 'pending' | 'win' | 'draw' | 'loss';
@@ -650,6 +673,7 @@ export interface CineClubStanding {
   rank: number;
   player_id: string;
   handle: string;
+  avatar?: AvatarConfig;
   is_me: boolean;
   best_n_score: number;
   cumulative_score: number;
@@ -688,6 +712,7 @@ export interface CineClubMemberLineup {
   week_key: string;
   member_user_id: string;
   handle: string;
+  avatar?: AvatarConfig;
   fog_lifted: boolean;
   fog_lifted_at: string;
   is_auto_renewed: boolean;

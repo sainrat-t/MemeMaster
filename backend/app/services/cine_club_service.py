@@ -1192,6 +1192,7 @@ async def get_cine_club_member_lineup(
         "week_key": target_wk,
         "member_user_id": str(member_user_id),
         "handle": member_user.username if (member_user and member_user.username) else f"joueur_{str(member_user_id)[:6]}",
+        "avatar": member_user.avatar_json if member_user else None,
         "fog_lifted": True,
         "fog_lifted_at": fog_at.isoformat(),
         "is_auto_renewed": bool(lineup.is_auto_renewed) if lineup else False,
@@ -1307,6 +1308,12 @@ async def get_cine_club_state_for_user(
         u = users_map.get(uid)
         return (u.username if u and u.username else f"joueur_{str(uid)[:6]}")
 
+    def _avatar(uid: uuid.UUID | None) -> dict[str, Any] | None:
+        if uid is None:
+            return None
+        u = users_map.get(uid)
+        return u.avatar_json if u else None
+
     season_total = int(season.total_weeks) if season else int(club_cfg.get("season_weeks", 8))
     best_n = int(season.best_weeks_count) if season else int(club_cfg.get("best_weeks_count", 6))
     season_week = 1
@@ -1334,6 +1341,7 @@ async def get_cine_club_state_for_user(
                     "rank": st.cumulative_rank,
                     "player_id": str(st.user_id),
                     "handle": _handle(st.user_id),
+                    "avatar": _avatar(st.user_id),
                     "is_me": st.user_id == user.id,
                     "best_n_score": int(st.best_n_score),
                     "cumulative_score": int(st.total_season_score),
@@ -1352,6 +1360,7 @@ async def get_cine_club_state_for_user(
                     "rank": st.duel_rank,
                     "player_id": str(st.user_id),
                     "handle": _handle(st.user_id),
+                    "avatar": _avatar(st.user_id),
                     "is_me": st.user_id == user.id,
                     "points": int(st.duel_points),
                     "cumulative_score": int(st.total_season_score),
@@ -1369,6 +1378,7 @@ async def get_cine_club_state_for_user(
                     "rank": idx,
                     "player_id": str(m.user_id),
                     "handle": _handle(m.user_id),
+                    "avatar": _avatar(m.user_id),
                     "is_me": m.user_id == user.id,
                     "best_n_score": 0,
                     "cumulative_score": 0,
@@ -1434,6 +1444,7 @@ async def get_cine_club_state_for_user(
                 "is_ghost": is_ghost,
                 "opponent_handle": ghost_name if is_ghost else _handle(opp_uid),  # type: ignore[arg-type]
                 "opponent_player_id": GHOST_PLAYER_ID if is_ghost else str(opp_uid),
+                "opponent_avatar": None if is_ghost else _avatar(opp_uid),
                 "my_score": current_duel.score_a if is_a else current_duel.score_b,
                 "opponent_score": current_duel.score_b if is_a else current_duel.score_a,
                 "outcome": current_duel.outcome_a if is_a else current_duel.outcome_b,

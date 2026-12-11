@@ -337,6 +337,7 @@ async def get_public_showcase(
         current_lineup=current_lineup_out,
         best_scores=best_scores_out,
         equipped_avatar_cosmetic=user.equipped_avatar_cosmetic,
+        avatar=user.avatar_json,
         story_export_url=f"{base}/@{user.username}/export.png?format=story",
         og_export_url=f"{base}/@{user.username}/export.png?format=og",
     )

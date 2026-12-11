@@ -169,7 +169,7 @@ export function PlayerProfilePage({ handleProp }: { handleProp?: string }) {
       scene={
         <div className={v.sceneBloc}>
           <div className={v.profilEntete}>
-            <Avatar pseudo={showcase.username} taille="lg" />
+            <Avatar pseudo={showcase.username} avatar={showcase.avatar ?? null} taille="lg" />
             <div className={v.profilInfos}>
               <h2 className={v.profilPseudo}>@{showcase.username}</h2>
               <div className={v.pucesLigne}>

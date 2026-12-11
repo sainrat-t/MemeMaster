@@ -2,6 +2,9 @@
 import React, { useState } from 'react';
 import { ChevronRight, Share2, UserPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { api } from '../api/api';
+import type { VillageoisAvatarConfig } from '../api/types';
+import { LogeVillageois3D } from '../components/LogeVillageois3D';
 import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
 import { useParrainage } from '../hooks/useParrainage';
@@ -23,7 +26,7 @@ import {
 import s from './V0Screens.module.css';
 
 export function ProfilePage() {
-  const { user, refreshAll, showToast } = useApp();
+  const { user, prefs, setUserDirect, refreshAll, showToast } = useApp();
   const { solde } = useBobines();
   const vid = useVideotheque();
   const prog = useProgrammation();
@@ -34,6 +37,24 @@ export function ProfilePage() {
   const [codeSaisi, setCodeSaisi] = useState('');
   const [codeErreur, setCodeErreur] = useState<string | null>(null);
   const [envoiCode, setEnvoiCode] = useState(false);
+  const [savingAvatar, setSavingAvatar] = useState(false);
+
+  const sauvegarderAvatar = async (nextAvatar: VillageoisAvatarConfig) => {
+    if (savingAvatar) return;
+    setSavingAvatar(true);
+    try {
+      const res = await api.updateMyAvatar(nextAvatar);
+      if (user) {
+        setUserDirect({ ...user, avatar: res.avatar });
+      }
+      sound.click(1.08);
+      showToast('Ton villageois a été enregistré !');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Impossible d’enregistrer ton villageois');
+    } finally {
+      setSavingAvatar(false);
+    }
+  };
 
   const handle = user?.username ? `@${user.username}` : 'Invité';
   const plafondAtteint =
@@ -109,6 +130,18 @@ export function ProfilePage() {
       }
       panneau={
         <>
+          <Carte
+            categorie="LA LOGE · MON VILLAGEOIS"
+            action={<Etiquette ton="succes">100 % gratuit</Etiquette>}
+          >
+            <LogeVillageois3D
+              initialAvatar={user?.avatar ?? null}
+              reducedMotion={prefs.reduced_motion}
+              saving={savingAvatar}
+              onSave={sauvegarderAvatar}
+            />
+          </Carte>
+
           <div className={s.grille2}>
             <div className={s.kpi}>
               <span className={s.kpiLabel}>{FR.videotheque}</span>
@@ -202,8 +235,9 @@ export function ProfilePage() {
           </Carte>
 
           <Replique
-            qui="staff"
-            texte="Ta loge et ton villageois personnalisable arriveront après la v0 avec l’habillage village."
+            qui="boby"
+            expression="fier"
+            texte="Bienvenue dans ta loge ! Choisis ton espèce et ta tenue de staff — tes amis te reconnaîtront dans le Ciné-Club."
           />
 
           <Feuille

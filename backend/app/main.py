@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes.admin import router as admin_router
 from app.api.routes.admin_pool import router as admin_pool_router
 from app.api.routes.auth import router as auth_router
+from app.api.routes.avatar import router as avatar_router
 from app.api.routes.boosters import router as boosters_router
 from app.api.routes.box_sets import router as box_sets_router
 from app.api.routes.cine_club import router as cine_club_router
@@ -56,6 +57,7 @@ app.add_middleware(
 
 app.include_router(health_router)
 app.include_router(auth_router)
+app.include_router(avatar_router)
 app.include_router(boosters_router)
 app.include_router(box_sets_router)
 app.include_router(inventory_router)

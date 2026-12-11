@@ -82,6 +82,7 @@ class User(Base, TimestampMixin):
     equipped_avatar_cosmetic: Mapped[str | None] = mapped_column(String(64), nullable=True)
     equipped_case_cosmetic: Mapped[str | None] = mapped_column(String(64), nullable=True)
     profile_title: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    avatar_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     preferences_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     timezone: Mapped[str | None] = mapped_column(String(64), nullable=True, default="Europe/Paris")
     last_tape_report_seen_at: Mapped[datetime | None] = mapped_column(
@@ -105,6 +106,10 @@ class User(Base, TimestampMixin):
     @property
     def preferences(self) -> dict | None:
         return self.preferences_json
+
+    @property
+    def avatar(self) -> dict | None:
+        return self.avatar_json
 
 
 class OAuthAccount(Base, TimestampMixin):

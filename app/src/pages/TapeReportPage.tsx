@@ -105,7 +105,7 @@ export function TapeReportPage() {
   const [searchParams] = useSearchParams();
   const forceDemo = searchParams.get('demo') === '1';
   const navigate = useNavigate();
-  const { prefs, showToast, markTapeReportSeen } = useApp();
+  const { user, prefs, showToast, markTapeReportSeen } = useApp();
   const semaine = useSemaine();
   const { semaines, report, duel, estRecord, chargement, erreur, exporterImagePartage } = useTapeReport(
     weekKey,
@@ -1006,7 +1006,7 @@ export function TapeReportPage() {
                       <LigneCarte
                         libelle={
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                            <Avatar playerId="me" pseudo="Toi" taille="sm" />
+                            <Avatar playerId={user?.id || 'me'} pseudo={user?.username || 'Toi'} avatar={user?.avatar ?? null} taille="sm" />
                             Toi
                           </span>
                         }
@@ -1015,7 +1015,12 @@ export function TapeReportPage() {
                       <LigneCarte
                         libelle={
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                            <Avatar playerId={duel.opponent_player_id} pseudo={duel.opponent_handle} taille="sm" />
+                            <Avatar
+                              playerId={duel.opponent_player_id}
+                              pseudo={duel.opponent_handle}
+                              avatar={duel.opponent_avatar ?? null}
+                              taille="sm"
+                            />
                             @{duel.opponent_handle}
                           </span>
                         }

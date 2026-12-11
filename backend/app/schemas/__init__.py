@@ -26,6 +26,28 @@ class UserPreferencesOut(BaseModel):
     timezone: str | None = None
 
 
+class AvatarConfigIn(BaseModel):
+    espece: str = Field(min_length=1, max_length=32)
+    fourrure: int = Field(default=0)
+    tenue: str = Field(default="ouvreur", max_length=32)
+    chapeau: str | None = Field(default=None, max_length=32)
+    tete: str | None = Field(default=None, max_length=32)
+    accessoire: str | None = Field(default=None, max_length=32)
+    objet: str | None = Field(default=None, max_length=32)
+
+
+class AvatarConfigOut(BaseModel):
+    espece: str
+    fourrure: int = 0
+    tenue: str = "ouvreur"
+    chapeau: str | None = None
+    accessoire: str | None = None
+
+
+class AvatarResponse(BaseModel):
+    avatar: AvatarConfigOut | None = None
+
+
 class UserProfileOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -45,6 +67,7 @@ class UserProfileOut(BaseModel):
     showcase_max_slots: int = 6
     equipped_avatar_cosmetic: str | None = None
     equipped_case_cosmetic: str | None = None
+    avatar: AvatarConfigOut | None = None
     profile_title: str | None = None
     timezone: str | None = None
     last_tape_report_seen_at: datetime | None = None
@@ -582,6 +605,7 @@ class ShowcaseOut(BaseModel):
     current_lineup: ShowcaseCurrentLineupOut | None = None
     best_scores: list[ShowcasePublishedScoreOut] = []
     equipped_avatar_cosmetic: str | None = None
+    avatar: AvatarConfigOut | None = None
     story_export_url: str
     og_export_url: str
 

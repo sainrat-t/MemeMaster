@@ -37,6 +37,7 @@ import type {
   AchievementItem,
   ActiveEventData,
   AuthTokenResponse,
+  AvatarConfig,
   BoosterOpening,
   BoosterStatus,
   BoxSetDetail,
@@ -65,6 +66,7 @@ import type {
   UserCard,
   UserPreferences,
   UserProfile,
+  VillageoisAvatarConfig,
 } from './types';
 
 function isMissingEndpoint(err: unknown): boolean {
@@ -118,6 +120,24 @@ export const api = {
 
   async getMe(): Promise<UserProfile> {
     return apiRequest<UserProfile>('/api/auth/me');
+  },
+
+  async getMyAvatar(): Promise<{ avatar: AvatarConfig }> {
+    try {
+      return await apiRequest<{ avatar: AvatarConfig }>('/api/me/avatar');
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        return { avatar: null };
+      }
+      throw err;
+    }
+  },
+
+  async updateMyAvatar(avatar: VillageoisAvatarConfig): Promise<{ avatar: VillageoisAvatarConfig }> {
+    return apiRequest<{ avatar: VillageoisAvatarConfig }>('/api/me/avatar', {
+      method: 'PUT',
+      body: JSON.stringify(avatar),
+    });
   },
 
   async getAuthProviders(): Promise<{ email: boolean; google: boolean; discord: boolean }> {
@@ -915,6 +935,7 @@ export const api = {
       current_lineup?: ShowcaseData['current_lineup'];
       best_scores?: ShowcaseData['best_scores'];
       equipped_avatar_cosmetic?: string | null;
+      avatar?: AvatarConfig;
       story_export_url: string;
       og_export_url: string;
     }>(`/api/showcase/${encodeURIComponent(username)}`);
@@ -931,6 +952,7 @@ export const api = {
       current_lineup: raw.current_lineup ?? null,
       best_scores: raw.best_scores || [],
       equipped_avatar_cosmetic: raw.equipped_avatar_cosmetic,
+      avatar: raw.avatar ?? null,
       export_story_url: raw.story_export_url,
       export_og_url: raw.og_export_url,
     };
@@ -949,6 +971,7 @@ export const api = {
       wishlist?: ShortMeta[];
       current_lineup?: ShowcaseData['current_lineup'];
       best_scores?: ShowcaseData['best_scores'];
+      avatar?: AvatarConfig;
       story_export_url: string;
       og_export_url: string;
     }>('/api/showcase', {
@@ -967,6 +990,7 @@ export const api = {
       wishlist: raw.wishlist || [],
       current_lineup: raw.current_lineup ?? null,
       best_scores: raw.best_scores || [],
+      avatar: raw.avatar ?? null,
       export_story_url: raw.story_export_url,
       export_og_url: raw.og_export_url,
     };

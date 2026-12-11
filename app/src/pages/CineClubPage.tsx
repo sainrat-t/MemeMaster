@@ -177,6 +177,7 @@ export function CineClubPage() {
               <>
                 <Replique
                   qui={REPLIQUES.cineClubVide.qui}
+                  expression={REPLIQUES.cineClubVide.expression}
                   texte={REPLIQUES.cineClubVide.texte}
                 />
 
@@ -309,7 +310,12 @@ export function CineClubPage() {
                     >
                       <div className={s.rangGauche}>
                         <span className={s.rangNumero}>{row.rank}.</span>
-                        <Avatar playerId={row.player_id} pseudo={row.handle} taille="sm" />
+                        <Avatar
+                          playerId={row.player_id}
+                          pseudo={row.handle}
+                          avatar={row.avatar ?? null}
+                          taille="sm"
+                        />
                         <span>
                           <strong>
                             {row.is_me ? 'Toi' : `@${row.handle}`}
@@ -336,6 +342,7 @@ export function CineClubPage() {
 
                 <Replique
                   qui={REPLIQUES.cineClubAccueil.qui}
+                  expression={REPLIQUES.cineClubAccueil.expression}
                   texte={REPLIQUES.cineClubAccueil.texte}
                 />
               </>
@@ -390,7 +397,8 @@ export function CineClubPage() {
               </Carte>
 
               <Replique
-                qui="staff"
+                qui="boby"
+                expression="calcul"
                 texte="Remis à zéro chaque mercredi au Tape Report. Récompenses cosmétiques uniquement, jamais de packs ni de Bobines au rang."
               />
             </>
