@@ -11,9 +11,11 @@ import './styles/antigravity.css';
 import './styles/app.css';
 import { App } from './App';
 import { registerServiceWorker } from './hooks/usePwaInstall';
-import { applyAppTheme, resolveInitialTheme } from './styles/theme';
+import { applyAppTheme, applyMomentDuJour, resolveInitialTheme } from './styles/theme';
+import { momentDuJour } from './domain/semaine';
 
-// Pose data-theme="vhs" par défaut ou data-theme="essai" si ?theme=essai (B3 règle 1)
+// Pose data-theme="village" par défaut (ou "vhs" si ?theme=vhs) + moment du jour
+applyMomentDuJour(momentDuJour());
 applyAppTheme(resolveInitialTheme());
 
 // Eagerly preload Web Fonts used on 3D WebGL CanvasTextures & B3 theme test

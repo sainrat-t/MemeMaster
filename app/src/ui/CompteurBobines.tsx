@@ -12,13 +12,13 @@ export interface CompteurBobinesProps {
 function IconeBobine() {
   return (
     <svg className={s.compteurBobinesIcon} viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2.4" />
-      <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-      <circle cx="12" cy="6.6" r="1.7" fill="currentColor" />
-      <circle cx="16.8" cy="10.2" r="1.7" fill="currentColor" />
-      <circle cx="15.1" cy="16.2" r="1.7" fill="currentColor" />
-      <circle cx="8.9" cy="16.2" r="1.7" fill="currentColor" />
-      <circle cx="7.2" cy="10.2" r="1.7" fill="currentColor" />
+      <circle cx="12" cy="12" r="10.5" fill="currentColor" />
+      <circle cx="12" cy="6.2" r="2.4" fill="var(--bobines-bg)" />
+      <circle cx="17.5" cy="10.2" r="2.4" fill="var(--bobines-bg)" />
+      <circle cx="15.4" cy="16.7" r="2.4" fill="var(--bobines-bg)" />
+      <circle cx="8.6" cy="16.7" r="2.4" fill="var(--bobines-bg)" />
+      <circle cx="6.5" cy="10.2" r="2.4" fill="var(--bobines-bg)" />
+      <circle cx="12" cy="12" r="1.5" fill="var(--bobines-bg)" />
     </svg>
   );
 }

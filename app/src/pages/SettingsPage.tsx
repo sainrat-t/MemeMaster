@@ -61,7 +61,7 @@ export function SettingsPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [themeEssai, setThemeEssai] = useState(() => getActiveTheme() === 'essai');
+  const [themeVillage, setThemeVillage] = useState(() => getActiveTheme() === 'village');
   const codeTitleId = useId();
   const deleteTitleId = useId();
 
@@ -170,21 +170,21 @@ export function SettingsPage() {
 
       <div className={s.body}>
         <section aria-labelledby="rg-theme" className={s.group}>
-          <SectionLabel id="rg-theme">THÈME (TEST B3)</SectionLabel>
+          <SectionLabel id="rg-theme">THÈME</SectionLabel>
           <ul className={s.rows}>
             <li className={s.row}>
               <span className={s.rowText}>
-                <span className={s.rowLabel}>Palette essai village (B3)</span>
-                <span className={s.rowHint}>Bascule data-theme="essai" (Fredoka / Nunito)</span>
+                <span className={s.rowLabel}>Thème Village (DA B3)</span>
+                <span className={s.rowHint}>Palette village, Fredoka / Nunito et cassettes toon (désactiver pour le mode VHS rétro)</span>
               </span>
               <span className={s.switchSlot}>
                 <Toggle
-                  label="Palette essai village"
-                  checked={themeEssai}
+                  label="Thème Village"
+                  checked={themeVillage}
                   onChange={() => {
                     const next = toggleAppTheme();
-                    setThemeEssai(next === 'essai');
-                    showToast(next === 'essai' ? 'Thème essai (B3) actif' : 'Thème VHS actif');
+                    setThemeVillage(next === 'village');
+                    showToast(next === 'village' ? 'Thème Village actif' : 'Thème VHS rétro actif');
                   }}
                 />
               </span>

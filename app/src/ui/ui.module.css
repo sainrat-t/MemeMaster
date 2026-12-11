@@ -1,7 +1,7 @@
 /* ==========================================================================
-   filmarena — Kit UI unique (src/ui/) · Règles 1, 2 & 3 B3
+   filmarena — Kit UI unique (src/ui/) · DA Village B3 & compatibilité VHS
    ZERO couleur hexadécimale ici : 100 % jetons de styles/tokens.css.
-   Basculer <html data-theme="essai"> rethème automatiquement tout ce kit.
+   Basculer <html data-theme="village" | "vhs"> rethème automatiquement le kit.
    ========================================================================== */
 
 /* ---------- LieuScreen (gabarit scène + panneau) ---------- */
@@ -9,13 +9,14 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  background: var(--bg-page);
+  background: transparent;
   color: var(--ink);
   font-family: var(--font-body);
 }
 
 .lieuScreenDark {
-  background: var(--surface-deep);
+  background: var(--marquee-bg);
+  color: var(--marquee-ink);
 }
 
 .lieuEntete {
@@ -25,7 +26,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: max(10px, env(safe-area-inset-top)) 12px 10px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 2px solid var(--topbar-line);
   background: var(--topbar-bg);
   position: sticky;
   top: 0;
@@ -43,58 +44,61 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0 10px;
-  border-radius: var(--radius-s);
-  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--btn-secondary-border);
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-title);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
+  box-shadow: var(--btn-secondary-shadow);
 }
 
 .lieuTitre {
   margin: 0;
   font-family: var(--font-title);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.04em;
   color: var(--ink);
-  text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+:global([data-theme="village"][data-moment="nuit"]) .lieuTitre {
+  color: var(--surface);
 }
 
 .lieuScene {
   flex: none;
   width: 100%;
   background: var(--bg-scene);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 2.5px solid var(--card-border);
 }
 
 .lieuPanneau {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px 24px;
+  gap: 12px;
+  padding: 14px 14px 26px;
 }
 
-/* ---------- Bouton ---------- */
+/* ---------- Bouton (pilule vert forêt en DA Village) ---------- */
 .bouton {
   min-height: 46px;
-  padding: 0 16px;
+  padding: 0 18px;
   border: 0;
-  border-radius: var(--radius-m);
+  border-radius: var(--btn-radius);
   font-family: var(--font-title);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.03em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -102,6 +106,12 @@
   text-decoration: none;
   cursor: pointer;
   transition: transform 90ms ease, opacity 120ms ease;
+}
+
+:global([data-theme="vhs"]) .bouton {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .bouton:active:not(:disabled) {
@@ -118,8 +128,12 @@
 }
 
 .boutonCompact {
-  min-height: 40px;
-  padding: 0 12px;
+  min-height: 38px;
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+
+:global([data-theme="vhs"]) .boutonCompact {
   font-size: 10px;
 }
 
@@ -132,29 +146,35 @@
 .boutonSecondaire {
   background: var(--btn-secondary-bg);
   color: var(--btn-secondary-ink);
-  border: 1.5px solid var(--line);
+  border: 2.5px solid var(--btn-secondary-border);
+  box-shadow: var(--btn-secondary-shadow);
 }
 
 .boutonFantome {
-  background: transparent;
+  background: var(--surface);
   color: var(--ink);
-  border: 1.5px solid var(--line);
+  border: 2px solid var(--line-soft);
+}
+
+:global([data-theme="vhs"]) .boutonFantome {
+  background: transparent;
+  border-width: 1.5px;
 }
 
 .boutonDanger {
   background: var(--danger);
   color: var(--on-danger);
-  box-shadow: 0 3px 0 var(--danger-shadow);
+  box-shadow: 0 4px 0 var(--danger-shadow);
 }
 
-/* ---------- Carte ---------- */
+/* ---------- Carte (carte crème perle en DA Village) ---------- */
 .carte {
   background: var(--surface);
   color: var(--ink);
-  border: 1.5px solid var(--line);
-  border-radius: var(--radius-m);
-  padding: 12px 14px;
-  box-shadow: var(--shadow-1);
+  border: var(--card-border-width) solid var(--card-border);
+  border-radius: var(--radius-l);
+  padding: 13px 14px;
+  box-shadow: var(--card-shadow);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -166,7 +186,9 @@
 }
 
 .carteSombre {
-  background: var(--surface-deep);
+  background: var(--marquee-bg);
+  color: var(--marquee-ink);
+  border-color: var(--marquee-bg);
 }
 
 .carteEntete {
@@ -178,11 +200,17 @@
 
 .carteCategorie {
   font-family: var(--font-title);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+:global([data-theme="vhs"]) .carteCategorie {
+  font-size: 10px;
   letter-spacing: 0.1em;
   color: var(--ink-dim);
-  text-transform: uppercase;
 }
 
 .carteLigne {
@@ -190,8 +218,8 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  font-size: 13.5px;
-  line-height: 1.35;
+  font-size: 14px;
+  line-height: 1.38;
 }
 
 .carteLigneDim {
@@ -199,6 +227,7 @@
 }
 
 .carteLigneValeur {
+  font-family: var(--font-title);
   font-weight: 700;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -211,7 +240,7 @@
   width: min(430px, 100vw);
   max-width: 100vw;
   max-height: 86dvh;
-  border: 1.5px solid var(--line);
+  border: var(--card-border-width) solid var(--card-border);
   border-bottom: 0;
   border-radius: var(--radius-l) var(--radius-l) 0 0;
   background: var(--surface);
@@ -236,24 +265,29 @@
   justify-content: space-between;
   gap: 10px;
   padding: 14px 16px 10px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 2px solid var(--line-soft);
 }
 
 .feuilleTitre {
   margin: 0;
   font-family: var(--font-title);
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.03em;
   color: var(--ink);
 }
 
+:global([data-theme="vhs"]) .feuilleTitre {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .feuilleFermer {
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: var(--radius-s);
-  border: 1px solid var(--line);
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--line-soft);
   background: var(--surface-2);
   color: var(--ink);
   display: inline-flex;
@@ -269,22 +303,28 @@
   gap: 12px;
 }
 
-/* ---------- Etiquette ---------- */
+/* ---------- Etiquette (pilule ronde) ---------- */
 .etiquette {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
+  padding: 3px 10px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line-soft);
   background: var(--surface-2);
   color: var(--ink);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+:global([data-theme="vhs"]) .etiquette {
   font-family: var(--font-body);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-  line-height: 1.25;
 }
 
 .etiquetteAccent {
@@ -294,9 +334,14 @@
 }
 
 .etiquetteOr {
+  background: var(--bobines-bg);
+  border-color: var(--bobines-border);
+  color: var(--on-gold);
+}
+
+:global([data-theme="vhs"]) .etiquetteOr {
   background: var(--gold);
   border-color: var(--gold);
-  color: var(--on-gold);
 }
 
 .etiquetteDanger {
@@ -311,57 +356,141 @@
   color: var(--on-accent);
 }
 
-/* ---------- CompteurBobines ---------- */
+/* ---------- CompteurBobines (pastille miel avec bobine · b3.html) ---------- */
 .compteurBobines {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 11px;
+  gap: 5px;
+  min-height: 34px;
+  padding: 2px 11px 2px 6px;
   border-radius: var(--radius-pill);
-  background: var(--accent-bg);
-  border: 1px solid var(--accent-border);
-  color: var(--accent);
+  background: var(--bobines-bg);
+  border: 2px solid var(--bobines-border);
+  color: var(--bobines-ink);
   font-family: var(--font-mono);
-  font-size: 19px;
+  font-size: 15px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-decoration: none;
   white-space: nowrap;
 }
 
-.compteurBobinesIcon {
-  width: 15px;
-  height: 15px;
-  flex: none;
+:global([data-theme="vhs"]) .compteurBobines {
+  font-size: 19px;
+  border-width: 1px;
 }
 
-/* ---------- Replique ---------- */
+.compteurBobinesIcon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--bobines-icon);
+}
+
+/* ---------- Replique (boîte de dialogue village + portrait Boby · b3.html) ---------- */
 .replique {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 11px;
+  margin-top: 10px;
+  padding: 15px 14px 12px;
   border-radius: var(--radius-m);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  color: var(--ink);
+  background: var(--dlg-bg);
+  border: 3px solid var(--dlg-border);
+  box-shadow: var(--dlg-shadow);
+  color: var(--dlg-ink);
+  font-family: var(--font-title);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+:global([data-theme="vhs"]) .replique {
+  margin-top: 0;
+  padding: 10px 12px;
+  border-width: 1px;
+  font-family: var(--font-body);
   font-size: 13px;
-  line-height: 1.4;
+  font-weight: 500;
 }
 
 .repliqueQui {
-  /* Masqué en v0 (règle 8 B3) ; rendu visible lors de la passe DA village */
+  position: absolute;
+  top: -13px;
+  left: 14px;
+  background: var(--dlg-tag-bg);
+  color: var(--dlg-tag-ink);
+  border-radius: var(--radius-pill);
+  padding: 1px 12px;
+  font-family: var(--font-title);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+
+:global([data-theme="vhs"]) .repliqueQui {
   display: none;
+}
+
+.repliquePortrait {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--dlg-avatar-bg);
+  border: 2.5px solid var(--dlg-avatar-border);
+  overflow: hidden;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+:global([data-theme="vhs"]) .repliquePortrait {
+  display: none;
+}
+
+.repliquePortraitImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.repliquePortraitFallback {
+  font-family: var(--font-title);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--dlg-ink);
 }
 
 .repliqueTexte {
   margin: 0;
   flex: 1;
+  min-width: 0;
 }
 
-/* ---------- Toast ---------- */
+.repliqueTick {
+  width: 10px;
+  height: 8px;
+  flex: none;
+  align-self: flex-end;
+  color: var(--dlg-tick);
+  animation: repliqueTickBlink 1.3s steps(2) infinite;
+}
+
+:global([data-theme="vhs"]) .repliqueTick {
+  display: none;
+}
+
+@keyframes repliqueTickBlink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* ---------- Toast (bulle ardoise · b3.html) ---------- */
 .toast {
   position: fixed;
   left: 50%;
@@ -369,35 +498,35 @@
   transform: translateX(-50%);
   z-index: 90;
   max-width: min(370px, calc(100vw - 24px));
-  padding: 10px 14px;
-  border-radius: var(--radius-m);
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
   background: var(--toast-bg);
-  border: 1.5px solid var(--toast-border);
+  border: 2px solid var(--toast-border);
   color: var(--toast-ink);
-  font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 700;
+  font-family: var(--font-title);
+  font-size: 13.5px;
+  font-weight: 600;
   box-shadow: var(--shadow-2);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   pointer-events: none;
 }
 
 .toastDot {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: var(--radius-pill);
   background: var(--toast-dot);
   flex: none;
 }
 
-/* ---------- PlaceSalle (5 salles fixes 1..5) ---------- */
+/* ---------- PlaceSalle (porte de salle avec affiche · b3.html) ---------- */
 .placeSalle {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
 }
 
@@ -406,10 +535,11 @@
   width: 100%;
   aspect-ratio: 2 / 3;
   padding: 0;
-  border-radius: var(--radius-s);
-  border: 1.5px solid var(--line);
-  background: var(--surface);
+  border-radius: var(--door-radius);
+  border: 2.5px solid var(--door-border);
+  background: var(--door-bg);
   color: var(--ink);
+  box-shadow: var(--door-shadow);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -424,10 +554,11 @@
 }
 
 .placeSalleBoutonVide {
-  background: var(--surface-2);
+  background: var(--door-bg);
   border-style: dashed;
-  border-color: var(--ink-dim);
+  border-color: var(--line);
   color: var(--ink-dim);
+  box-shadow: none;
 }
 
 .placeSalleBoutonVerrou {
@@ -445,7 +576,8 @@
 .placeSalleFallback {
   padding: 6px 4px;
   font-family: var(--font-title);
-  font-size: 9px;
+  font-size: 10px;
+  font-weight: 700;
   text-align: center;
   line-height: 1.2;
   color: var(--ink);
@@ -459,15 +591,15 @@
   position: absolute;
   top: 4px;
   left: 4px;
-  min-width: 20px;
-  height: 20px;
+  min-width: 22px;
+  height: 22px;
   padding: 0 5px;
   border-radius: var(--radius-pill);
-  background: var(--surface-deep);
-  border: 1px solid var(--line);
-  color: var(--ink);
+  background: var(--door-num-bg);
+  border: 1.5px solid var(--surface);
+  color: var(--door-num-ink);
   font-family: var(--font-title);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -481,7 +613,7 @@
   width: 22px;
   height: 22px;
   border-radius: var(--radius-pill);
-  background: var(--surface-deep);
+  background: var(--door-num-bg);
   color: var(--gold);
   display: inline-flex;
   align-items: center;
@@ -490,7 +622,7 @@
 
 .placeSallePlus {
   font-family: var(--font-title);
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   line-height: 1;
 }
@@ -503,9 +635,9 @@
   height: 22px;
   padding: 0;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--line);
-  background: var(--surface-deep);
-  color: var(--danger);
+  border: 1.5px solid var(--surface);
+  background: var(--danger);
+  color: var(--on-danger);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -513,8 +645,9 @@
 }
 
 .placeSalleLegende {
-  font-size: 10.5px;
-  font-weight: 700;
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 600;
   color: var(--ink);
   text-align: center;
   white-space: nowrap;
@@ -532,24 +665,25 @@
   left: 4px;
   right: 4px;
   bottom: 4px;
-  padding: 2px 4px;
-  border-radius: var(--radius-s);
-  background: var(--surface-deep);
+  padding: 2px 5px;
+  border-radius: var(--radius-pill);
+  background: var(--door-num-bg);
   color: var(--gold);
+  font-family: var(--font-title);
   font-size: 9px;
-  font-weight: 800;
+  font-weight: 700;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* ---------- Avatar ---------- */
+/* ---------- Avatar (tête du villageois ou initiale en repli) ---------- */
 .avatar {
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--on-accent);
-  border: 2px solid var(--line);
+  background: var(--avatar-bg);
+  color: var(--avatar-ink);
+  border: 2.5px solid var(--avatar-border);
   font-family: var(--font-title);
   font-weight: 700;
   display: inline-flex;
@@ -558,35 +692,44 @@
   flex: none;
   text-transform: uppercase;
   user-select: none;
+  overflow: hidden;
+  position: relative;
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .avatarSm {
-  width: 28px;
-  height: 28px;
-  font-size: 11px;
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
 }
 
 .avatarMd {
-  width: 40px;
-  height: 40px;
-  font-size: 15px;
+  width: 44px;
+  height: 44px;
+  font-size: 16px;
 }
 
 .avatarLg {
-  width: 58px;
-  height: 58px;
-  font-size: 22px;
+  width: 64px;
+  height: 64px;
+  font-size: 24px;
 }
 
-/* ---------- NavLieux (5 onglets officiels) ---------- */
+/* ---------- NavLieux (5 onglets officiels village) ---------- */
 .navLieux {
   position: relative;
   flex: none;
-  padding: 9px 6px max(11px, env(safe-area-inset-bottom));
+  padding: 10px 6px max(11px, env(safe-area-inset-bottom));
   background: var(--tabbar-bg);
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
+  gap: 5px;
   z-index: 25;
 }
 
@@ -602,17 +745,17 @@
 
 .navLieuLien {
   min-height: 50px;
-  padding: 4px 2px;
-  border-radius: var(--radius-s);
+  padding: 5px 2px;
+  border-radius: var(--radius-m);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   color: var(--tab-ink);
-  border: 1px solid var(--tab-line);
+  border: 1.5px solid var(--tab-line);
   text-decoration: none;
-  transition: transform 90ms ease;
+  transition: transform 90ms ease, background-color 120ms ease;
 }
 
 .navLieuLien:active {
@@ -628,25 +771,35 @@
 
 .navLieuLabel {
   font-family: var(--font-title);
-  font-size: 7.2px;
+  font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
 }
 
-/* ---------- Segment ---------- */
+:global([data-theme="vhs"]) .navLieuLabel {
+  font-size: 7.2px;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Segment (sélecteur pilule village) ---------- */
 .segment {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  padding: 3px;
-  gap: 3px;
+  padding: 4px;
+  gap: 4px;
   border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 2px solid var(--card-border);
+}
+
+:global([data-theme="vhs"]) .segment {
   background: var(--surface-deep);
-  border: 1px solid var(--line);
+  border-width: 1px;
 }
 
 .segmentBtn {
@@ -657,30 +810,36 @@
   background: transparent;
   color: var(--ink-dim);
   font-family: var(--font-title);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   cursor: pointer;
   white-space: nowrap;
+}
+
+:global([data-theme="vhs"]) .segmentBtn {
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .segmentBtnActif {
   background: var(--btn-primary-bg);
   color: var(--btn-primary-ink);
+  box-shadow: var(--tab-active-shadow);
 }
 
-/* ---------- CompteurScore ---------- */
+/* ---------- CompteurScore (marquise ardoise & miel) ---------- */
 .compteurScore {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px 14px;
-  border-radius: var(--radius-m);
+  padding: 12px 16px;
+  border-radius: var(--radius-l);
   background: var(--marquee-bg);
-  border: 1.5px solid var(--line);
-  color: var(--ink);
+  border: 2.5px solid var(--marquee-bg);
+  color: var(--marquee-ink);
 }
 
 .compteurScoreMarquise {
@@ -696,9 +855,9 @@
 
 .compteurScoreEtiquette {
   font-family: var(--font-title);
-  font-size: 9.5px;
-  letter-spacing: 0.1em;
-  color: var(--ink-dim);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--marquee-dim);
   text-transform: uppercase;
 }
 
@@ -712,17 +871,17 @@
 }
 
 .compteurScoreAccent {
-  color: var(--accent);
+  color: var(--toast-dot);
 }
 
 .compteurScoreDetail {
-  font-size: 11.5px;
-  color: var(--ink-dim);
+  font-size: 12px;
+  color: var(--marquee-dim);
   font-variant-numeric: tabular-nums;
 }
 
 .compteurScoreOp {
   font-family: var(--font-title);
-  font-size: 16px;
-  color: var(--ink-dim);
+  font-size: 18px;
+  color: var(--marquee-dim);
 }

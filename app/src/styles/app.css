@@ -1,6 +1,6 @@
 /* ==========================================================================
    filmarena — Reset & layout global 100dvh (0 couleur hexadécimale)
-   Tous les jetons proviennent de ./tokens.css ([data-theme="vhs" | "essai"]).
+   Tous les jetons proviennent de ./tokens.css ([data-theme="village" | "vhs"]).
    ========================================================================== */
 
 *, *::before, *::after {
@@ -19,7 +19,11 @@ html, body {
 
 body {
   min-height: 100dvh;
-  background: radial-gradient(120% 55% at 50% 0%, var(--bg-page-top) 0%, var(--bg-page) 62%);
+  background-color: var(--bg-page);
+  background-image:
+    radial-gradient(var(--bg-dots) 2px, transparent 2.5px),
+    radial-gradient(120% 55% at 50% 0%, var(--bg-page-top) 0%, var(--bg-page) 62%);
+  background-size: 22px 22px, 100% 100%;
 }
 
 a {
@@ -46,7 +50,9 @@ button {
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  background: var(--bg-page);
+  background-color: var(--bg-page);
+  background-image: radial-gradient(var(--bg-dots) 2px, transparent 2.5px);
+  background-size: 22px 22px;
 }
 
 @media (min-width: 460px) {
@@ -78,10 +84,15 @@ button {
   margin: 0;
   font-family: var(--font-title);
   font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.1em;
+  font-size: 16px;
+  letter-spacing: 0.04em;
   white-space: nowrap;
   color: var(--ink);
+}
+
+:global([data-theme="village"][data-moment="nuit"]) .mm-brand-title,
+[data-theme="village"][data-moment="nuit"] .mm-brand-title {
+  color: var(--surface);
 }
 
 .mm-topbar-right {

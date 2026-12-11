@@ -1,127 +1,190 @@
 /* ==========================================================================
    filmarena — Jetons de design par rôle (source unique de vérité · B3 règle 1)
-   Thème v0 par défaut : [data-theme="vhs"] (DA VHS / magnétoscope)
-   Thème de test B3    : [data-theme="essai"] (palette village B3 + Fredoka/Nunito)
+   Thème officiel par défaut : [data-theme="village"] (DA B3 « Le village pour de vrai »)
+   Variations lumière        : [data-moment="jour" | "soir" | "nuit"]
+   Thème rétro conservé      : [data-theme="vhs"] (accessible via ?theme=vhs ou /lab)
    Aucun code couleur hexadécimal n'est autorisé hors de ce fichier dans les
-   fichiers neufs ou réécrits de la v0.
+   fichiers UI neufs ou modifiés.
    ========================================================================== */
 
 :root,
-[data-theme="vhs"] {
-  color-scheme: dark;
+[data-theme="village"],
+[data-theme="essai"] {
+  color-scheme: light;
 
-  /* ---- Jetons sémantiques par rôle (B3 règle 1) ---- */
-  --bg-page: #141518;
-  --bg-page-top: #26282e;
-  --bg-scene: #0e0f11;
-  --surface: #1f2126;
-  --surface-2: #26282e;
-  --surface-deep: #0e0f11;
-  --ink: #e8e6e1;
-  --ink-dim: #a29f97;
-  --line: #33363d;
+  /* ---- Palette officielle B3 (« Le village pour de vrai ») ----
+     Herbe #7BC952 · Sapin #3B854F · Forêt #2F6C47 · Crème #FAF8F2
+     Terracotta #D86F54 · Miel #E8A825 · Ardoise #2B3D59           */
+  --bg-page: #e9f6df;
+  --bg-page-top: #d6edc6;
+  --bg-dots: #d6edc6;
+  --bg-scene: #bfe3f5;
+  --scene-sky-top: #bfe3f5;
+  --scene-sky-bottom: #e3f4fb;
+  --scene-ground: #7bc952;
+  --scene-ground-shadow: #5fa845;
+  --scene-tree: #3b854f;
+  --scene-tree-shadow: #2e6e40;
+  --scene-facade: #fff5d8;
+  --scene-facade-side: #ead9b5;
+  --scene-roof: #d86f54;
+  --scene-roof-light: #e8866c;
+  --scene-door: #7d5336;
+  --scene-window: #bfe3f5;
+  --scene-bulb: #fff5d8;
+  --scene-glow: rgba(232, 168, 37, 0.25);
 
-  --accent: #a8f07a;
-  --accent-bg: #1d2a1b;
-  --accent-border: #0e150d;
-  --on-accent: #141518;
-  --accent-2: #ffb84d;
-  --on-accent-2: #141518;
+  --surface: #faf8f2;
+  --surface-2: #ffffff;
+  --surface-deep: #eaf5e2;
+  --ink: #2b3d59;
+  --ink-dim: #55657d;
+  --line: #bfb6a3;
+  --line-soft: #d6edc6;
 
-  --btn-primary-bg: linear-gradient(180deg, #ece9e2 0%, #b9b5ac 100%);
-  --btn-primary-ink: #141518;
-  --btn-primary-shadow: 0 4px 0 #6e6b65, inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --btn-secondary-bg: #1f2126;
-  --btn-secondary-ink: #e8e6e1;
+  --accent: #2f6c47;
+  --accent-bg: #eaf5e2;
+  --accent-border: #3b854f;
+  --on-accent: #ffffff;
+  --accent-2: #e8a825;
+  --on-accent-2: #2b3d59;
 
-  --danger: #ff453a;
-  --danger-deep: #c92e24;
-  --danger-shadow: #7a1712;
+  /* Boutons pilule vert forêt (b3.html) */
+  --btn-radius: 999px;
+  --btn-primary-bg: #2f6c47;
+  --btn-primary-ink: #ffffff;
+  --btn-primary-shadow: 0 4px 0 #214e33;
+  --btn-secondary-bg: #ffffff;
+  --btn-secondary-ink: #2b3d59;
+  --btn-secondary-border: #d6edc6;
+  --btn-secondary-shadow: 0 3px 0 #d6edc6;
+
+  /* Cartes crème perle (b3.html) */
+  --card-border-width: 2.5px;
+  --card-border: #bfb6a3;
+  --card-shadow: 0 4px 0 #bfb6a3;
+
+  /* Pastille miel CompteurBobines (b3.html .bob) */
+  --bobines-bg: #fef4d6;
+  --bobines-border: #e8c775;
+  --bobines-ink: #2b3d59;
+  --bobines-icon: #e8a825;
+
+  /* Boîte de dialogue Boby (b3.html .dlg) */
+  --dlg-bg: #fffbef;
+  --dlg-border: #5a4636;
+  --dlg-ink: #3a2e26;
+  --dlg-shadow: 0 3px 0 rgba(90, 70, 54, 0.22);
+  --dlg-tag-bg: #2f6c47;
+  --dlg-tag-ink: #ffffff;
+  --dlg-tick: #e8a825;
+  --dlg-avatar-bg: #eaf5e2;
+  --dlg-avatar-border: #5a4636;
+
+  /* Portes de salle (PlaceSalle) */
+  --door-radius: 18px 18px 10px 10px;
+  --door-border: #bfb6a3;
+  --door-bg: #fff5d8;
+  --door-frame-bg: #faf8f2;
+  --door-num-bg: #2b3d59;
+  --door-num-ink: #fef4d6;
+  --door-shadow: 0 3px 0 #bfb6a3;
+
+  /* Avatar villageois */
+  --avatar-bg: #eaf5e2;
+  --avatar-border: #bfb6a3;
+  --avatar-ink: #2b3d59;
+
+  --danger: #d86f54;
+  --danger-deep: #b8533a;
+  --danger-shadow: #8e3b27;
   --on-danger: #ffffff;
 
-  --success: #24b46a;
-  --warning: #ffb84d;
-  --gold: #ffd43b;
-  --on-gold: #141518;
+  --success: #3b854f;
+  --warning: #e8a825;
+  --gold: #e8a825;
+  --on-gold: #2b3d59;
 
-  /* Barre de lieux (NavLieux) & Chrome */
-  --topbar-bg: rgba(20, 21, 24, 0.92);
-  --topbar-line: rgba(51, 54, 61, 0.7);
-  --tabbar-bg: linear-gradient(180deg, #1a2750 0%, #111936 100%);
-  --tabbar-stripe: linear-gradient(90deg, #e8402e 0 33%, #f2902a 33% 66%, #f5c83a 66% 100%);
-  --tab-ink: #a9b4d8;
-  --tab-line: #2b3b74;
-  --tab-active-bg: linear-gradient(180deg, #f0473b 0%, #c92e24 100%);
-  --tab-active-shadow: 0 3px 0 #7a1712;
+  /* Barre de lieux (NavLieux) & Chrome village */
+  --topbar-bg: #faf8f2;
+  --topbar-line: #d6edc6;
+  --tabbar-bg: #faf8f2;
+  --tabbar-stripe: linear-gradient(90deg, #7bc952 0 35%, #3b854f 35% 70%, #e8a825 70% 100%);
+  --tab-ink: #55657d;
+  --tab-line: #e6efdd;
+  --tab-active-bg: #2f6c47;
+  --tab-active-shadow: 0 3px 0 #214e33;
   --tab-active-ink: #ffffff;
 
   /* Toasts, dialogues & effets Tape Report */
-  --toast-bg: #1d2a1b;
-  --toast-border: #a8f07a;
-  --toast-ink: #a8f07a;
-  --toast-dot: #a8f07a;
-  --backdrop: rgba(8, 9, 12, 0.78);
-  --shell-frame-shadow: 0 0 0 1px #26282e, 0 24px 64px rgba(0, 0, 0, 0.7);
+  --toast-bg: #2b3d59;
+  --toast-border: #2b3d59;
+  --toast-ink: #ffffff;
+  --toast-dot: #7bc952;
+  --backdrop: rgba(43, 61, 89, 0.56);
+  --shell-frame-shadow: 0 0 0 2px #bfb6a3, 0 20px 50px rgba(43, 61, 89, 0.22);
 
   /* Ticket & grande salle Tape Report */
-  --ticket-bg: #f2eee2;
-  --ticket-ink: #141518;
-  --ticket-dim: #55534c;
-  --ticket-line: #c9c3b3;
-  --marquee-bg: #0e0f11;
-  --marquee-glow: rgba(255, 212, 59, 0.35);
-  --flame-1: #ffd43b;
-  --flame-2: #ff9f1c;
-  --flame-3: #ff453a;
+  --ticket-bg: #fffbef;
+  --ticket-ink: #2b3d59;
+  --ticket-dim: #55657d;
+  --ticket-line: #bfb6a3;
+  --marquee-bg: #2b3d59;
+  --marquee-ink: #faf8f2;
+  --marquee-dim: #c9d5e6;
+  --marquee-glow: rgba(232, 168, 37, 0.48);
+  --flame-1: #e8a825;
+  --flame-2: #d86f54;
+  --flame-3: #c4583f;
 
-  /* Rayons & ombres */
-  --radius-s: 6px;
-  --radius-m: 10px;
-  --radius-l: 16px;
+  /* Rayons & ombres village */
+  --radius-s: 12px;
+  --radius-m: 18px;
+  --radius-l: 22px;
   --radius-pill: 999px;
-  --shadow-1: 0 6px 16px rgba(0, 0, 0, 0.36);
-  --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.62);
+  --shadow-1: 0 4px 0 #bfb6a3;
+  --shadow-2: 0 12px 28px rgba(43, 61, 89, 0.22);
 
-  /* Typographie par rôle */
-  --font-title: 'Michroma', sans-serif;
-  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
-  --font-mono: 'VT323', monospace;
-  --font-hand: 'Permanent Marker', cursive;
+  /* Typographie village (Fredoka + Nunito) */
+  --font-title: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --font-body: 'Nunito', 'Fredoka', system-ui, sans-serif;
+  --font-mono: 'Fredoka', 'Nunito', sans-serif;
+  --font-hand: 'Fredoka', 'Nunito', sans-serif;
 
-  /* ---- Jetons VHS historiques conservés (antigravity.css / 3D / Lab / Admin) ---- */
-  --bg: #141518;
-  --bg-top: #26282e;
-  --panel: #1f2126;
-  --panel-deep: #0e0f11;
-  --text: #e8e6e1;
-  --dim: #a29f97;
-  --lcd-bg: #1d2a1b;
-  --lcd-border: #0e150d;
-  --lcd-green: #a8f07a;
-  --lcd-dim: #7fb85c;
-  --rec: #ff453a;
-  --amber: #ffb84d;
-  --yellow: #ffd43b;
-  --paper: #f2eee2;
-  --pen-ink: #1d3ba8;
-  --navy-deep: #0d1330;
-  --navy: #162044;
-  --navy-mid: #1f2e5c;
-  --navy-line: #2b3b74;
-  --navy-text: #a9b4d8;
-  --navy-missing-ink: #6f7ca8;
-  --navy-tray-border: #1b2952;
-  --navy-tray-glow: #15214d;
-  --red-tab: #d8322a;
-  --alu-top: #ece9e2;
-  --alu-bot: #b9b5ac;
-  --alu-shadow: #6e6b65;
-  --stripe: linear-gradient(90deg, #e8402e 0 33%, #f2902a 33% 66%, #f5c83a 66% 100%);
+  /* Jetons de compatibilité pour les pages historiques */
+  --bg: #e9f6df;
+  --bg-top: #d6edc6;
+  --panel: #faf8f2;
+  --panel-deep: #eaf5e2;
+  --text: #2b3d59;
+  --dim: #55657d;
+  --lcd-bg: #fef4d6;
+  --lcd-border: #bfb6a3;
+  --lcd-green: #2f6c47;
+  --lcd-dim: #3b854f;
+  --rec: #d86f54;
+  --amber: #e8a825;
+  --yellow: #e8a825;
+  --paper: #fffbef;
+  --pen-ink: #2b3d59;
+  --navy-deep: #2b3d59;
+  --navy: #354b6e;
+  --navy-mid: #445e86;
+  --navy-line: #657ea3;
+  --navy-text: #eaf0f8;
+  --navy-missing-ink: #9eb0c9;
+  --navy-tray-border: #3b5378;
+  --navy-tray-glow: #3f5880;
+  --red-tab: #d86f54;
+  --alu-top: #faf8f2;
+  --alu-bot: #ead9b5;
+  --alu-shadow: #bfb6a3;
+  --stripe: linear-gradient(90deg, #7bc952 0 33%, #e8a825 33% 66%, #d86f54 66% 100%);
 
-  --font-display: 'Michroma', sans-serif;
-  --font-lcd: 'VT323', monospace;
-  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
-  --font-marker: 'Permanent Marker', cursive;
+  --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --font-lcd: 'Fredoka', 'Nunito', sans-serif;
+  --font-sans: 'Nunito', 'Fredoka', system-ui, sans-serif;
+  --font-marker: 'Fredoka', 'Nunito', sans-serif;
 
   /* ---- 7 niveaux de rareté (coques — communs aux thèmes) ---- */
   --rarity-common: #8a8e96;
@@ -185,104 +248,213 @@
   --genre-wes-ink: #ffffff;
 }
 
+/* ---- Variations lumière village selon momentDuJour() : soir (17h-22h) & nuit (>=22h) ---- */
+[data-theme="village"][data-moment="soir"],
+[data-theme="essai"][data-moment="soir"] {
+  --bg-page: #f5ecdc;
+  --bg-page-top: #f7cfa6;
+  --bg-dots: #e9d9be;
+  --bg-scene: #f7b98b;
+  --scene-sky-top: #9b7bc4;
+  --scene-sky-bottom: #fbd3a4;
+  --scene-ground: #6eb54b;
+  --scene-ground-shadow: #4f8c39;
+  --scene-window: #ffe9a8;
+  --scene-bulb: #ffe9a8;
+  --scene-glow: rgba(255, 233, 168, 0.55);
+  --topbar-line: #e4d3b8;
+  --tab-line: #e9dec8;
+}
+
+[data-theme="village"][data-moment="nuit"],
+[data-theme="essai"][data-moment="nuit"] {
+  --bg-page: #142233;
+  --bg-page-top: #1e3047;
+  --bg-dots: #1e3047;
+  --bg-scene: #16213a;
+  --scene-sky-top: #16213a;
+  --scene-sky-bottom: #23365a;
+  --scene-ground: #3b6b3a;
+  --scene-ground-shadow: #284b2c;
+  --scene-tree: #265437;
+  --scene-tree-shadow: #1b3d28;
+  --scene-facade: #c7bfac;
+  --scene-facade-side: #9e9686;
+  --scene-window: #ffd77a;
+  --scene-bulb: #fff6d8;
+  --scene-glow: rgba(255, 215, 122, 0.65);
+  --topbar-bg: #1b2c42;
+  --topbar-line: #2d4361;
+  --tabbar-bg: #1b2c42;
+  --tab-ink: #b9c7da;
+  --tab-line: #2d4361;
+  --shell-frame-shadow: 0 0 0 2px #2d4361, 0 20px 50px rgba(7, 13, 24, 0.55);
+}
+
 /* ==========================================================================
-   Thème d'essai B3 (« Le village pour de vrai »)
-   Palette exacte du brief :
-     herbe #7BC952 · sapin #3B854F · crème #FAF8F2
-     terracotta #D86F54 · miel #E8A825 · ardoise #2B3D59
-   Polices : Fredoka (titres) & Nunito (corps)
+   Thème VHS rétro (accessible via ?theme=vhs ou /lab)
    ========================================================================== */
-[data-theme="essai"] {
-  color-scheme: light;
+[data-theme="vhs"] {
+  color-scheme: dark;
 
-  --bg-page: #7bc952;
-  --bg-page-top: #7bc952;
-  --bg-scene: #3b854f;
-  --surface: #faf8f2;
-  --surface-2: #f1ecd9;
-  --surface-deep: #e6dfc8;
-  --ink: #2b3d59;
-  --ink-dim: #55657d;
-  --line: #d5ccb4;
+  --bg-page: #141518;
+  --bg-page-top: #26282e;
+  --bg-dots: transparent;
+  --bg-scene: #0e0f11;
+  --scene-sky-top: #141518;
+  --scene-sky-bottom: #0e0f11;
+  --scene-ground: #1f2126;
+  --scene-ground-shadow: #141518;
+  --scene-tree: #26282e;
+  --scene-tree-shadow: #141518;
+  --scene-facade: #26282e;
+  --scene-facade-side: #1f2126;
+  --scene-roof: #c92e24;
+  --scene-roof-light: #e8402e;
+  --scene-door: #33363d;
+  --scene-window: #a8f07a;
+  --scene-bulb: #ffd43b;
+  --scene-glow: rgba(255, 212, 59, 0.3);
 
-  --accent: #3b854f;
-  --accent-bg: #e8a825;
-  --accent-border: #3b854f;
-  --on-accent: #faf8f2;
-  --accent-2: #e8a825;
-  --on-accent-2: #2b3d59;
+  --surface: #1f2126;
+  --surface-2: #26282e;
+  --surface-deep: #0e0f11;
+  --ink: #e8e6e1;
+  --ink-dim: #a29f97;
+  --line: #33363d;
+  --line-soft: #33363d;
 
-  --btn-primary-bg: #3b854f;
-  --btn-primary-ink: #faf8f2;
-  --btn-primary-shadow: 0 4px 0 #2b3d59;
-  --btn-secondary-bg: #faf8f2;
-  --btn-secondary-ink: #2b3d59;
+  --accent: #a8f07a;
+  --accent-bg: #1d2a1b;
+  --accent-border: #0e150d;
+  --on-accent: #141518;
+  --accent-2: #ffb84d;
+  --on-accent-2: #141518;
 
-  --danger: #d86f54;
-  --danger-deep: #b8533a;
-  --danger-shadow: #2b3d59;
-  --on-danger: #faf8f2;
+  --btn-radius: 10px;
+  --btn-primary-bg: linear-gradient(180deg, #ece9e2 0%, #b9b5ac 100%);
+  --btn-primary-ink: #141518;
+  --btn-primary-shadow: 0 4px 0 #6e6b65, inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --btn-secondary-bg: #1f2126;
+  --btn-secondary-ink: #e8e6e1;
+  --btn-secondary-border: #33363d;
+  --btn-secondary-shadow: none;
 
-  --success: #3b854f;
-  --warning: #e8a825;
-  --gold: #e8a825;
-  --on-gold: #2b3d59;
+  --card-border-width: 1.5px;
+  --card-border: #33363d;
+  --card-shadow: 0 6px 16px rgba(0, 0, 0, 0.36);
 
-  --topbar-bg: #faf8f2;
-  --topbar-line: #d5ccb4;
-  --tabbar-bg: #faf8f2;
-  --tabbar-stripe: #3b854f;
-  --tab-ink: #55657d;
-  --tab-line: #d5ccb4;
-  --tab-active-bg: #3b854f;
-  --tab-active-shadow: 0 3px 0 #2b3d59;
-  --tab-active-ink: #faf8f2;
+  --bobines-bg: #1d2a1b;
+  --bobines-border: #0e150d;
+  --bobines-ink: #a8f07a;
+  --bobines-icon: #a8f07a;
 
-  --toast-bg: #2b3d59;
-  --toast-border: #7bc952;
-  --toast-ink: #faf8f2;
-  --toast-dot: #7bc952;
-  --backdrop: rgba(43, 61, 89, 0.56);
-  --shell-frame-shadow: 0 0 0 2px #2b3d59, 0 20px 50px rgba(43, 61, 89, 0.25);
+  --dlg-bg: #26282e;
+  --dlg-border: #33363d;
+  --dlg-ink: #e8e6e1;
+  --dlg-shadow: none;
+  --dlg-tag-bg: #1d2a1b;
+  --dlg-tag-ink: #a8f07a;
+  --dlg-tick: #a8f07a;
+  --dlg-avatar-bg: #141518;
+  --dlg-avatar-border: #33363d;
 
-  --ticket-bg: #faf8f2;
-  --ticket-ink: #2b3d59;
-  --ticket-dim: #55657d;
-  --ticket-line: #d5ccb4;
-  --marquee-bg: #2b3d59;
-  --marquee-glow: rgba(232, 168, 37, 0.45);
-  --flame-1: #e8a825;
-  --flame-2: #d86f54;
-  --flame-3: #d86f54;
+  --door-radius: 6px;
+  --door-border: #33363d;
+  --door-bg: #1f2126;
+  --door-frame-bg: #1f2126;
+  --door-num-bg: #0e0f11;
+  --door-num-ink: #e8e6e1;
+  --door-shadow: none;
 
-  --radius-s: 10px;
-  --radius-m: 16px;
-  --radius-l: 22px;
+  --avatar-bg: #a8f07a;
+  --avatar-border: #33363d;
+  --avatar-ink: #141518;
+
+  --danger: #ff453a;
+  --danger-deep: #c92e24;
+  --danger-shadow: #7a1712;
+  --on-danger: #ffffff;
+
+  --success: #24b46a;
+  --warning: #ffb84d;
+  --gold: #ffd43b;
+  --on-gold: #141518;
+
+  --topbar-bg: rgba(20, 21, 24, 0.92);
+  --topbar-line: rgba(51, 54, 61, 0.7);
+  --tabbar-bg: linear-gradient(180deg, #1a2750 0%, #111936 100%);
+  --tabbar-stripe: linear-gradient(90deg, #e8402e 0 33%, #f2902a 33% 66%, #f5c83a 66% 100%);
+  --tab-ink: #a9b4d8;
+  --tab-line: #2b3b74;
+  --tab-active-bg: linear-gradient(180deg, #f0473b 0%, #c92e24 100%);
+  --tab-active-shadow: 0 3px 0 #7a1712;
+  --tab-active-ink: #ffffff;
+
+  --toast-bg: #1d2a1b;
+  --toast-border: #a8f07a;
+  --toast-ink: #a8f07a;
+  --toast-dot: #a8f07a;
+  --backdrop: rgba(8, 9, 12, 0.78);
+  --shell-frame-shadow: 0 0 0 1px #26282e, 0 24px 64px rgba(0, 0, 0, 0.7);
+
+  --ticket-bg: #f2eee2;
+  --ticket-ink: #141518;
+  --ticket-dim: #55534c;
+  --ticket-line: #c9c3b3;
+  --marquee-bg: #0e0f11;
+  --marquee-ink: #e8e6e1;
+  --marquee-dim: #a29f97;
+  --marquee-glow: rgba(255, 212, 59, 0.35);
+  --flame-1: #ffd43b;
+  --flame-2: #ff9f1c;
+  --flame-3: #ff453a;
+
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 16px;
   --radius-pill: 999px;
-  --shadow-1: 0 4px 12px rgba(43, 61, 89, 0.14);
-  --shadow-2: 0 12px 28px rgba(43, 61, 89, 0.24);
+  --shadow-1: 0 6px 16px rgba(0, 0, 0, 0.36);
+  --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.62);
 
-  --font-title: 'Fredoka', 'Nunito', system-ui, sans-serif;
-  --font-body: 'Nunito', system-ui, sans-serif;
-  --font-mono: 'Fredoka', 'Nunito', sans-serif;
+  --font-title: 'Michroma', sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'VT323', monospace;
+  --font-hand: 'Permanent Marker', cursive;
 
-  /* Compatibilité avec les quelques classes utilitaires legacy */
-  --bg: #7bc952;
-  --bg-top: #7bc952;
-  --panel: #faf8f2;
-  --panel-deep: #f1ecd9;
-  --text: #2b3d59;
-  --dim: #55657d;
-  --lcd-bg: #e8a825;
-  --lcd-border: #2b3d59;
-  --lcd-green: #2b3d59;
-  --lcd-dim: #2b3d59;
-  --rec: #d86f54;
-  --amber: #e8a825;
-  --yellow: #e8a825;
-  --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
-  --font-sans: 'Nunito', system-ui, sans-serif;
-  --font-lcd: 'Fredoka', 'Nunito', sans-serif;
+  --bg: #141518;
+  --bg-top: #26282e;
+  --panel: #1f2126;
+  --panel-deep: #0e0f11;
+  --text: #e8e6e1;
+  --dim: #a29f97;
+  --lcd-bg: #1d2a1b;
+  --lcd-border: #0e150d;
+  --lcd-green: #a8f07a;
+  --lcd-dim: #7fb85c;
+  --rec: #ff453a;
+  --amber: #ffb84d;
+  --yellow: #ffd43b;
+  --paper: #f2eee2;
+  --pen-ink: #1d3ba8;
+  --navy-deep: #0d1330;
+  --navy: #162044;
+  --navy-mid: #1f2e5c;
+  --navy-line: #2b3b74;
+  --navy-text: #a9b4d8;
+  --navy-missing-ink: #6f7ca8;
+  --navy-tray-border: #1b2952;
+  --navy-tray-glow: #15214d;
+  --red-tab: #d8322a;
+  --alu-top: #ece9e2;
+  --alu-bot: #b9b5ac;
+  --alu-shadow: #6e6b65;
+  --stripe: linear-gradient(90deg, #e8402e 0 33%, #f2902a 33% 66%, #f5c83a 66% 100%);
+
+  --font-display: 'Michroma', sans-serif;
+  --font-lcd: 'VT323', monospace;
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-marker: 'Permanent Marker', cursive;
 }
 
 /* Global reduced-motion enforcement (OS setting + in-app toggle) */

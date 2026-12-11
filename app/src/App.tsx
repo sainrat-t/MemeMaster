@@ -33,7 +33,8 @@ import { TapeReportPage } from './pages/TapeReportPage';
 import { TapesCaddyPage } from './pages/TapesCaddyPage';
 import { TutorialPage } from './pages/TutorialPage';
 import { WelcomePage } from './pages/WelcomePage';
-import { applyAppTheme } from './styles/theme';
+import { applyAppTheme, applyMomentDuJour, normalizeThemeParam } from './styles/theme';
+import { useSemaine } from './hooks/useSemaine';
 
 const LabPage = React.lazy(() => import('./pages/LabPage').then((m) => ({ default: m.LabPage })));
 const LabVillageoisPage = React.lazy(() =>
@@ -64,11 +65,17 @@ function HandleOrFallback() {
 function AppRouter() {
   const { pathname, search } = useLocation();
   const { user, loadingAuth, pendingTapeReport } = useApp();
+  const semaine = useSemaine();
 
-  // Permet de basculer à chaud via ?theme=essai ou ?theme=vhs sur n'importe quel écran v0
+  // Synchronise la lumière du thème village selon momentDuJour() (jour / soir / nuit)
   useEffect(() => {
-    const q = new URLSearchParams(search).get('theme');
-    if (q === 'essai' || q === 'vhs') {
+    applyMomentDuJour(semaine.moment);
+  }, [semaine.moment]);
+
+  // Permet de basculer à chaud via ?theme=village ou ?theme=vhs sur n'importe quel écran
+  useEffect(() => {
+    const q = normalizeThemeParam(new URLSearchParams(search).get('theme'));
+    if (q) {
       applyAppTheme(q);
     }
   }, [search]);
