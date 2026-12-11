@@ -118,10 +118,11 @@ export class TicketBoothOverlay3D {
     this.scene.environmentIntensity = 0.34;
     pmrem.dispose();
 
-    // Caméra alignée sur le-guichet.jpg (fenêtre en haut-milieu ~28–56%, comptoir en bas ~70–88%)
+    // Caméra alignée sur le-guichet.jpg (proportions exactes Planche #6 :
+    // fenêtre Boby ~26–53%, boiserie comptoir ~54–78%, coffret lumineux ~56–84%)
     this.camera = new THREE.PerspectiveCamera(34, 9 / 16, 0.1, 30);
-    this.camera.position.set(0, 1.48, 5.2);
-    this.camera.lookAt(0, 1.15, 0);
+    this.camera.position.set(0, 1.5, 5.15);
+    this.camera.lookAt(0, 1.1, 0);
 
     // Lumières chaudes des lanternes & du spot comptoir
     const hemi = new THREE.HemisphereLight(0xfff2d6, 0x5c341d, 1.15);
@@ -142,17 +143,17 @@ export class TicketBoothOverlay3D {
     this._shadowTex = createContactShadowTexture();
     this._glowTex = createGlowTexture();
 
-    // 1. Plan d'occlusion invisible calé pile sur le rebord en noyer du guichet
+    // 1. Plan d'occlusion invisible calé pile sur le rebord en noyer (~53.5% de la hauteur)
     const occluderMat = new THREE.MeshBasicMaterial({
       colorWrite: false,
       depthWrite: true,
     });
     const occluder = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 2.2), occluderMat);
-    occluder.position.set(0, -0.16, -0.2);
+    occluder.position.set(0, -0.14, -0.35);
     occluder.renderOrder = 0;
     this.scene.add(occluder);
 
-    // 2. Boby (panda roux en groom) debout pile derrière le rebord du guichet
+    // 2. Boby (panda roux en groom) grand & proche dans la fenêtre du guichet (fidèle Planche #6)
     this.boby = createVillageois({
       espece: 'boby',
       fourrure: 0,
@@ -161,16 +162,16 @@ export class TicketBoothOverlay3D {
       expression: 'joyeux',
       objet: null,
     });
-    this.boby.group.position.set(0, 0.66, -0.78);
-    this.boby.group.scale.setScalar(0.86);
+    this.boby.group.position.set(0, 0.76, -0.64);
+    this.boby.group.scale.setScalar(1.02);
     this.boby.play('saluer');
     this.boby.group.traverse((n) => {
       if (n.isMesh) n.renderOrder = 1;
     });
     this.scene.add(this.boby.group);
 
-    // 3. Coffret lumineux 3D de 5 cassettes posé sur le comptoir au premier plan
-    this._packYaw = -0.22;
+    // 3. Coffret lumineux 3D de 5 cassettes posé devant le comptoir (3/4 compact fidèle Planche #6)
+    this._packYaw = -0.34;
     this.packGroup = null;
     this.packHalo = null;
     this._buildPackOnCounter();
@@ -242,33 +243,34 @@ export class TicketBoothOverlay3D {
       new THREE.SpriteMaterial({
         map: this._glowTex,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.92,
         depthWrite: false,
       }),
     );
-    this.packHalo.scale.set(1.5, 1.3, 1);
+    this.packHalo.scale.set(2.05, 1.7, 1);
     this.packHalo.position.set(0, 0.48, 0.26);
     g.add(this.packHalo);
 
-    g.position.set(0, 0.22, 1.05);
+    g.position.set(0, 0.26, 0.85);
     g.rotation.y = this._packYaw;
-    g.scale.setScalar(0.6);
+    g.rotation.x = 0.14;
+    g.scale.setScalar(0.58);
     g.traverse((n) => {
       if (n.isMesh || n.isSprite) n.renderOrder = 2;
     });
     this.scene.add(g);
     this.packGroup = g;
 
-    // Ombre de contact douce sous le coffret posé sur le bois
+    // Ombre de contact douce sous le coffret sur le parquet bois
     const shMat = new THREE.MeshBasicMaterial({
       map: this._shadowTex,
       transparent: true,
       depthWrite: false,
       opacity: 0.92,
     });
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.72), shMat);
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.72), shMat);
     sh.rotation.x = -Math.PI / 2;
-    sh.position.set(0, 0.2, 1.05);
+    sh.position.set(0, 0.23, 0.85);
     sh.renderOrder = 1;
     this.scene.add(sh);
   }
@@ -332,7 +334,7 @@ export class TicketBoothOverlay3D {
       this._elapsed += dt;
       this.boby?.update(dt);
       if (this.packGroup) {
-        this.packGroup.position.y = 0.22 + Math.sin(this._elapsed * 2.1) * 0.018;
+        this.packGroup.position.y = 0.26 + Math.sin(this._elapsed * 2.1) * 0.015;
         this.packGroup.rotation.y = this._packYaw + Math.sin(this._elapsed * 0.9) * 0.06;
       }
       if (this.packHalo) {

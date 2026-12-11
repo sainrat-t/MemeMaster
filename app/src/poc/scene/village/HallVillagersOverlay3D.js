@@ -69,10 +69,10 @@ export class HallVillagersOverlay3D {
     this.scene.environmentIntensity = 0.34;
     pmrem.dispose();
 
-    // Caméra synchronisée sur le tapis ovale de le-hall.jpg (y_screen ~ 74–82 %)
-    this.camera = new THREE.PerspectiveCamera(32, 9 / 16, 0.1, 30);
-    this.camera.position.set(0, 2.25, 6.75);
-    this.camera.lookAt(0, 1.25, 0);
+    // Caméra synchronisée sur le tapis ovale de le-hall.jpg (proportions fidèles à la planche Hall)
+    this.camera = new THREE.PerspectiveCamera(33, 9 / 16, 0.1, 30);
+    this.camera.position.set(0, 1.95, 5.65);
+    this.camera.lookAt(0, 1.18, 0);
 
     // Lumières chaudes d'appliques de foyer cinéma
     const hemi = new THREE.HemisphereLight(0xfff1d6, 0x6b3a24, 1.15);
@@ -168,15 +168,15 @@ export class HallVillagersOverlay3D {
         : [{ playerId: null, label: 'Boby', isBoby: true, avatar: null }];
 
     const layouts = {
-      1: [[0, 0.48, 0]],
+      1: [[0, 0.45, 0]],
       2: [
-        [-0.44, 0.44, 0.2],
-        [0.44, 0.44, -0.2],
+        [-0.54, 0.45, 0.22],
+        [0.54, 0.45, -0.22],
       ],
       3: [
-        [-0.64, 0.36, 0.26],
+        [-0.68, 0.38, 0.28],
         [0, 0.56, 0],
-        [0.64, 0.36, -0.26],
+        [0.68, 0.38, -0.28],
       ],
     };
     const posArr = layouts[Math.min(3, effective.length)] || layouts[1];
@@ -227,15 +227,15 @@ export class HallVillagersOverlay3D {
         inst.play(objet ? 'tenir' : 'repos');
       }
 
-      const scale = effective.length === 3 ? 0.54 : 0.6;
-      inst.group.position.set(px, 0, pz);
+      const scale = effective.length === 3 ? 0.68 : 0.78;
+      inst.group.position.set(px, 0.26, pz);
       inst.group.rotation.y = ry;
       inst.group.scale.setScalar(scale);
       this.scene.add(inst.group);
 
-      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.36), this._shadowMat);
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.44), this._shadowMat);
       shadow.rotation.x = -Math.PI / 2;
-      shadow.position.set(px, 0.005, pz);
+      shadow.position.set(px, 0.265, pz);
       this.scene.add(shadow);
 
       this.villagerEntries.push({
@@ -243,7 +243,7 @@ export class HallVillagersOverlay3D {
         label: m.label || '',
         instance: inst,
         shadow,
-        anchor: new THREE.Vector3(px, 1.35 * scale + 0.06, pz),
+        anchor: new THREE.Vector3(px, 0.26 + 1.24 * scale + 0.04, pz),
       });
     });
 

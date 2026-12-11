@@ -28,13 +28,13 @@ const PROCHAINE_SLOTS: readonly SlotBox[] = [
   { salle: 5, left: '54.63%', top: '52.75%', width: '18.39%', height: '16.29%' },
 ];
 
-/** Coordonnées mesurées au sous-pixel sur /scenes/les-5-portes.jpg (756×1344) */
+/** Coordonnées mesurées au sous-pixel sur /scenes/les-5-portes.jpg (756×1344 · plan rapproché) */
 const EN_COURS_SLOTS: readonly SlotBox[] = [
-  { salle: 1, left: '11.90%', top: '40.40%', width: '6.61%', height: '8.56%' },
-  { salle: 2, left: '29.10%', top: '40.25%', width: '6.88%', height: '8.71%' },
-  { salle: 3, left: '46.56%', top: '40.25%', width: '6.88%', height: '8.78%' },
-  { salle: 4, left: '64.02%', top: '40.25%', width: '6.88%', height: '8.71%' },
-  { salle: 5, left: '81.48%', top: '40.33%', width: '6.61%', height: '8.63%' },
+  { salle: 1, left: '8.33%', top: '30.95%', width: '10.71%', height: '11.61%' },
+  { salle: 2, left: '26.46%', top: '30.95%', width: '10.85%', height: '11.61%' },
+  { salle: 3, left: '44.58%', top: '30.95%', width: '10.98%', height: '11.76%' },
+  { salle: 4, left: '62.70%', top: '30.95%', width: '10.85%', height: '11.68%' },
+  { salle: 5, left: '80.95%', top: '30.95%', width: '10.71%', height: '11.61%' },
 ];
 
 export function ProgrammeWallStage({

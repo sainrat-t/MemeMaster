@@ -61,8 +61,7 @@ export function TicketBoothStage({ reducedMotion = false, onTapPack }: TicketBoo
       style={{
         position: 'absolute',
         inset: 0,
-        zIndex: 4,
-        borderRadius: 'var(--radius-m)',
+        zIndex: 1,
         overflow: 'hidden',
         background: 'var(--wood-dark)',
       }}

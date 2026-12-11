@@ -980,11 +980,19 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const decorumClass =
     screen === 'ready' ? dec.guichetScreen : screen === 'playing' ? '' : dec.salleVelours;
 
+  const isBoothReady = screen === 'ready' && !fromTutorial;
+
   return (
     <div
       className={`poc-open-screen ${decorumClass}${walkoutCard && opening ? ' is-walkout' : ''}`}
-      style={fromTutorial ? { paddingTop: 'calc(94px + env(safe-area-inset-top, 0px))' } : undefined}
+      style={{
+        position: 'relative',
+        ...(fromTutorial ? { paddingTop: 'calc(94px + env(safe-area-inset-top, 0px))' } : {}),
+      }}
     >
+      {isBoothReady && (
+        <TicketBoothStage reducedMotion={prefs.reduced_motion} onTapPack={startOpen} />
+      )}
       {walkoutCard && opening && (
         <WalkoutOverlay
           card={walkoutCard}
@@ -1010,7 +1018,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
 
       {/* Compact POC Sub-Header (hidden in tutorial since StepBar occupies the top bar) */}
       {!fromTutorial && (
-      <div className="back-row" style={{ flex: 'none' }}>
+      <div className="back-row" style={{ flex: 'none', position: 'relative', zIndex: 5 }}>
         <div className={dec.guichetHeaderTitle}>
           {screen === 'ready' && bobyGuichetUrl && (
             <img src={bobyGuichetUrl} alt="Boby au guichet" className={dec.bobyMini} />
@@ -1069,7 +1077,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       )}
 
       {/* Top Stage HUD Rail (hidden during guided pauses so the guided overlay owns the HUD cleanly) */}
-      {!guidedStop && (
+      {!guidedStop && !isBoothReady && (
       <div className="stage-hud-bar" aria-live="polite">
         {revealStage ? (
           <div className="stage-reveal-steps">
@@ -1159,8 +1167,19 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       </div>
       )}
 
-      {/* FULL-HEIGHT 3D WEBGL STAGE (Boby au guichet sur ready -> cascade 3D StudioStage3D dès OPEN !) */}
-      <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      {/* FULL-HEIGHT 3D WEBGL STAGE (Boby au guichet plein écran sur ready -> cascade 3D StudioStage3D dès OPEN !) */}
+      <div
+        style={{
+          position: 'relative',
+          flex: 1,
+          minHeight: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          opacity: isBoothReady ? 0 : 1,
+          pointerEvents: isBoothReady ? 'none' : 'auto',
+          zIndex: 2,
+        }}
+      >
         <StudioStage3D
           ref={stageRef}
           fullStage
@@ -1191,14 +1210,10 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             />
           )}
         </StudioStage3D>
-
-        {screen === 'ready' && !fromTutorial && (
-          <TicketBoothStage reducedMotion={prefs.reduced_motion} onTapPack={startOpen} />
-        )}
       </div>
 
-      {/* Bottom Stage Footer Rail (hidden during guided pauses A-E) */}
-      {!guidedStop && (
+      {/* Bottom Stage Footer Rail (hidden during guided pauses A-E and full-bleed booth ready) */}
+      {!guidedStop && !isBoothReady && (
       <div className="stage-footer-bar">
         {harvestBurst ? (
           <div
@@ -1319,8 +1334,26 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
 
       {/* Bottom Deck: READY */}
       {screen === 'ready' && (
-        <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4 }}>
-          <button type="button" className={dec.openGoldBtn} data-tuto-target="eject-pack" onClick={startOpen}>
+        <div
+          style={{
+            flex: 'none',
+            position: 'relative',
+            zIndex: 5,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 8,
+            paddingTop: 4,
+            paddingBottom: 6,
+          }}
+        >
+          <button
+            type="button"
+            className={dec.openGoldBtn}
+            style={{ maxWidth: 220 }}
+            data-tuto-target="eject-pack"
+            onClick={startOpen}
+          >
             OPEN
           </button>
         </div>

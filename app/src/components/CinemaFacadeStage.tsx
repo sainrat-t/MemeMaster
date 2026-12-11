@@ -35,8 +35,8 @@ const BACKDROP_URL: Record<MomentDuJour, string> = {
 };
 
 /**
- * Coordonnées exactes (mesurées au sous-pixel sur le décor maître 756×1344)
- * des 5 cadres vides de la marquise du cinéma.
+ * Coordonnées exactes (mesurées au sous-pixel sur le décor maître rapproché 756×1344)
+ * des 5 grands cadres de la marquise du cinéma.
  */
 const MARQUEE_SLOTS: readonly {
   salle: number;
@@ -45,11 +45,11 @@ const MARQUEE_SLOTS: readonly {
   width: string;
   height: string;
 }[] = [
-  { salle: 1, left: '19.31%', top: '50.07%', width: '9.39%', height: '7.89%' },
-  { salle: 2, left: '32.41%', top: '50.07%', width: '9.39%', height: '7.96%' },
-  { salle: 3, left: '45.50%', top: '50.07%', width: '9.52%', height: '7.96%' },
-  { salle: 4, left: '58.60%', top: '50.15%', width: '9.39%', height: '7.89%' },
-  { salle: 5, left: '71.69%', top: '50.15%', width: '9.26%', height: '7.89%' },
+  { salle: 1, left: '13.62%', top: '45.16%', width: '11.24%', height: '10.12%' },
+  { salle: 2, left: '29.10%', top: '45.16%', width: '11.24%', height: '10.12%' },
+  { salle: 3, left: '44.71%', top: '45.16%', width: '11.24%', height: '10.12%' },
+  { salle: 4, left: '60.19%', top: '45.16%', width: '11.24%', height: '10.12%' },
+  { salle: 5, left: '75.66%', top: '45.16%', width: '11.24%', height: '10.12%' },
 ];
 
 const STAGE_ASPECT = 9 / 16;
