@@ -6,13 +6,14 @@ import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
 import { useCineClub } from '../hooks/useCineClub';
 import { useSemaine } from '../hooks/useSemaine';
+import { useStageLock } from '../hooks/useStageLock';
 import { CATEGORIES, FR } from '../i18n/fr';
 import { REPLIQUES } from '../i18n/repliques';
 import {
-  CinemaHallScene3D,
-  type HallMemberProp,
-  type HallProjectedLabel,
-} from '../poc/scene/village/CinemaHallScene3D.js';
+  HallVillagersOverlay3D,
+  type HallOverlayLabel,
+  type HallOverlayMember,
+} from '../poc/scene/village/HallVillagersOverlay3D.js';
 import { sound } from '../poc/sound.js';
 import {
   Avatar,
@@ -51,12 +52,13 @@ export function CineClubPage() {
     handle: string;
   } | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [labels3D, setLabels3D] = useState<HallProjectedLabel[]>([]);
+  const [labels3D, setLabels3D] = useState<HallOverlayLabel[]>([]);
   const [webglFailed, setWebglFailed] = useState(false);
 
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const sceneRef = useRef<CinemaHallScene3D | null>(null);
+  const sceneRef = useRef<HallVillagersOverlay3D | null>(null);
+  const stageDims = useStageLock(wrapRef);
 
   useEffect(() => {
     if (routeInviteCode) {
@@ -129,13 +131,11 @@ export function CineClubPage() {
   };
 
   // Construit les villageois 3D affichés dans Le Hall (le joueur + ses amis du Ciné-Club)
-  const hallMembers = useMemo<HallMemberProp[]>(() => {
+  const hallMembers = useMemo<HallOverlayMember[]>(() => {
     if (club.hasClub && club.classement.length > 0) {
       return club.classement.slice(0, 3).map((row) => ({
         playerId: row.player_id,
         label: row.is_me ? 'Toi' : row.handle,
-        rank: row.rank,
-        score: row.best_n_score,
         avatar: (row.avatar ?? null) as Record<string, unknown> | null,
       }));
     }
@@ -177,20 +177,18 @@ export function CineClubPage() {
     [club.hasClub, ouvrirMembre],
   );
 
-  // Monte la scène 3D plein écran du Hall
+  // Monte le calque 3D transparent du Hall sur le décor pré-rendu 9:16
   useEffect(() => {
     if (webglFailed) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    let scene: CinemaHallScene3D;
+    let scene: HallVillagersOverlay3D;
     try {
-      scene = new CinemaHallScene3D(canvas, {
-        clubName: clubTitle,
+      scene = new HallVillagersOverlay3D(canvas, {
         members: hallMembers,
         reducedMotion: prefs.reduced_motion,
         onSelectMember: handleSelectMember3D,
-        onTapBoard: handleTapBoard,
         onLabelsUpdate: setLabels3D,
       });
     } catch {
@@ -199,17 +197,7 @@ export function CineClubPage() {
     }
 
     sceneRef.current = scene;
-    const onResize = () => scene.resize();
-    window.addEventListener('resize', onResize);
-    const ro =
-      typeof ResizeObserver !== 'undefined' && wrapRef.current
-        ? new ResizeObserver(() => scene.resize())
-        : null;
-    if (ro && wrapRef.current) ro.observe(wrapRef.current);
-
     return () => {
-      window.removeEventListener('resize', onResize);
-      ro?.disconnect();
       scene.dispose();
       sceneRef.current = null;
     };
@@ -217,15 +205,19 @@ export function CineClubPage() {
   }, [webglFailed]);
 
   useEffect(() => {
+    if (stageDims) {
+      sceneRef.current?.resize();
+    }
+  }, [stageDims]);
+
+  useEffect(() => {
     sceneRef.current?.updateProps({
-      clubName: clubTitle,
       members: hallMembers,
       reducedMotion: prefs.reduced_motion,
       onSelectMember: handleSelectMember3D,
-      onTapBoard: handleTapBoard,
       onLabelsUpdate: setLabels3D,
     });
-  }, [clubTitle, hallMembers, prefs.reduced_motion, handleSelectMember3D, handleTapBoard]);
+  }, [hallMembers, prefs.reduced_motion, handleSelectMember3D]);
 
   const minMembres = club.data?.min_members ?? 4;
   const maxMembres = club.data?.max_members ?? 20;
@@ -243,50 +235,79 @@ export function CineClubPage() {
 
   return (
     <div className={d.dioramaViewport} data-moment={semaine.moment}>
-      {/* Scène 3D plein écran : Le Hall du Cinéma (velours bordeaux + amis villageois 3D) */}
+      {/* Scène 2.5D plein écran : Le Hall du Cinéma (décor 9:16 + tableau + amis villageois 3D) */}
       <div ref={wrapRef} className={d.dioramaCanvasLayer}>
-        {webglFailed ? (
-          <div
-            style={{
-              width: '100%',
-              height: '100%',
-              background: 'var(--velvet-deep)',
-              display: 'grid',
-              placeItems: 'center',
-              color: 'var(--brass-light)',
-              fontFamily: 'var(--font-title)',
-            }}
-          >
-            {clubTitle}
-          </div>
-        ) : (
-          <canvas
-            ref={canvasRef}
-            style={{ width: '100%', height: '100%', display: 'block', touchAction: 'manipulation' }}
-            aria-label={`Le Hall 3D du ${clubTitle}`}
+        <div
+          className={d.stageLock}
+          style={
+            stageDims
+              ? { width: `${stageDims.width}px`, height: `${stageDims.height}px` }
+              : { width: '100%', height: '100%' }
+          }
+        >
+          <img
+            src="/scenes/le-hall.jpg"
+            alt={`Le Hall du ${clubTitle}`}
+            className={d.stageBackdropImg}
+            draggable={false}
           />
-        )}
 
-        {/* Étiquettes de pseudo flottantes au-dessus des villageois 3D */}
-        {!webglFailed &&
-          labels3D.map((lbl, idx) => (
-            <button
-              key={`${lbl.label}-${idx}`}
-              type="button"
-              className={d.hallNameTag}
-              style={{ left: lbl.x, top: lbl.y, zIndex: 5 }}
-              onClick={() => {
-                if (lbl.playerId && club.hasClub) {
-                  ouvrirMembre(lbl.playerId, lbl.label);
-                } else {
-                  sound.click(1.0);
-                  setTableauOuvert(true);
-                }
-              }}
-            >
-              {lbl.label}
-            </button>
-          ))}
+          {/* Tableau Ciné-Club cliquable calé dans le cadre bois du mur */}
+          <button
+            type="button"
+            className={d.hallNoticeBoard}
+            onClick={handleTapBoard}
+            aria-label={`Ouvrir le classement ${clubTitle}`}
+          >
+            <span className={d.hallBoardTitle}>{clubTitle}</span>
+            {club.hasClub && club.classement.length > 0 ? (
+              club.classement.slice(0, 3).map((row) => (
+                <span key={row.player_id} className={d.hallBoardRow}>
+                  <span className={d.hallBoardName}>
+                    {row.rank}. {row.is_me ? 'Toi' : row.handle}
+                  </span>
+                  <span className={d.hallBoardScore}>
+                    {row.best_n_score.toLocaleString('fr-FR')}
+                  </span>
+                </span>
+              ))
+            ) : (
+              <span className={d.hallBoardRow} style={{ justifyContent: 'center', margin: 'auto 0' }}>
+                Ligue entre amis · 4–20
+              </span>
+            )}
+          </button>
+
+          {!webglFailed && (
+            <canvas
+              ref={canvasRef}
+              className={d.stageOverlayCanvas}
+              style={{ touchAction: 'manipulation' }}
+              aria-label={`Les villageois 3D dans Le Hall du ${clubTitle}`}
+            />
+          )}
+
+          {/* Étiquettes de pseudo flottantes au-dessus des villageois 3D */}
+          {!webglFailed &&
+            labels3D.map((lbl, idx) => (
+              <button
+                key={`${lbl.label}-${idx}`}
+                type="button"
+                className={d.hallNameTag}
+                style={{ left: lbl.x, top: lbl.y, zIndex: 5 }}
+                onClick={() => {
+                  if (lbl.playerId && club.hasClub) {
+                    ouvrirMembre(lbl.playerId, lbl.label);
+                  } else {
+                    sound.click(1.0);
+                    setTableauOuvert(true);
+                  }
+                }}
+              >
+                {lbl.label}
+              </button>
+            ))}
+        </div>
       </div>
 
       {/* HUD supérieur flottant : nom du Ciné-Club + Bobines */}

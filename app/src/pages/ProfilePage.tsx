@@ -16,9 +16,10 @@ import { useBobines } from '../hooks/useBobines';
 import { useParrainage } from '../hooks/useParrainage';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
+import { useStageLock } from '../hooks/useStageLock';
 import { useVideotheque } from '../hooks/useVideotheque';
 import { CATEGORIES, FR } from '../i18n/fr';
-import { LogeScene3D } from '../poc/scene/village/LogeScene3D.js';
+import { LogeVillagerOverlay3D } from '../poc/scene/village/LogeVillagerOverlay3D.js';
 import { CHAPEAUX_CATALOG } from '../poc/scene/village/chapeaux.js';
 import { getEspecesLancementList, getEspeceSpec, isEspeceLancement } from '../poc/scene/village/especes.js';
 import { OBJETS_CATALOG } from '../poc/scene/village/objets.js';
@@ -97,7 +98,8 @@ export function ProfilePage() {
 
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const sceneRef = useRef<LogeScene3D | null>(null);
+  const sceneRef = useRef<LogeVillagerOverlay3D | null>(null);
+  const stageDims = useStageLock(wrapRef);
 
   useEffect(() => {
     if (user?.avatar) {
@@ -105,15 +107,15 @@ export function ProfilePage() {
     }
   }, [user?.avatar]);
 
-  // Monte la scène 3D plein écran de La Loge
+  // Monte le calque 3D transparent de La Loge sur le décor pré-rendu 9:16
   useEffect(() => {
     if (webglFailed) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    let scene: LogeScene3D;
+    let scene: LogeVillagerOverlay3D;
     try {
-      scene = new LogeScene3D(canvas, {
+      scene = new LogeVillagerOverlay3D(canvas, {
         avatar: draft as unknown as Record<string, unknown>,
         reducedMotion: prefs.reduced_motion,
       });
@@ -123,22 +125,18 @@ export function ProfilePage() {
     }
 
     sceneRef.current = scene;
-    const onResize = () => scene.resize();
-    window.addEventListener('resize', onResize);
-    const ro =
-      typeof ResizeObserver !== 'undefined' && wrapRef.current
-        ? new ResizeObserver(() => scene.resize())
-        : null;
-    if (ro && wrapRef.current) ro.observe(wrapRef.current);
-
     return () => {
-      window.removeEventListener('resize', onResize);
-      ro?.disconnect();
       scene.dispose();
       sceneRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [webglFailed]);
+
+  useEffect(() => {
+    if (stageDims) {
+      sceneRef.current?.resize();
+    }
+  }, [stageDims]);
 
   useEffect(() => {
     sceneRef.current?.updateProps({
@@ -234,33 +232,48 @@ export function ProfilePage() {
 
   return (
     <div className={d.dioramaViewport} data-moment={semaine.moment}>
-      {/* Scène 3D plein écran : La Loge (miroir à ampoules + portant + villageois orientable) */}
+      {/* Scène 2.5D plein écran : La Loge (décor pré-rendu 9:16 + villageois 3D orientable) */}
       <div ref={wrapRef} className={d.dioramaCanvasLayer}>
-        {webglFailed ? (
-          <div
-            style={{
-              width: '100%',
-              height: '100%',
-              display: 'grid',
-              placeItems: 'center',
-              background: 'var(--surface-deep)',
-            }}
-          >
-            {fallbackPortrait ? (
+        <div
+          className={d.stageLock}
+          style={
+            stageDims
+              ? { width: `${stageDims.width}px`, height: `${stageDims.height}px` }
+              : { width: '100%', height: '100%' }
+          }
+        >
+          <img
+            src="/scenes/la-loge.jpg"
+            alt="La Loge du cinéma"
+            className={d.stageBackdropImg}
+            draggable={false}
+          />
+          {webglFailed ? (
+            fallbackPortrait ? (
               <img
                 src={fallbackPortrait}
                 alt={currentSpec.nom}
-                style={{ width: 160, height: 160, borderRadius: '50%' }}
+                style={{
+                  position: 'absolute',
+                  left: '50%',
+                  top: '56%',
+                  transform: 'translate(-50%, -50%)',
+                  width: 140,
+                  height: 140,
+                  borderRadius: '50%',
+                  zIndex: 2,
+                }}
               />
-            ) : null}
-          </div>
-        ) : (
-          <canvas
-            ref={canvasRef}
-            style={{ width: '100%', height: '100%', display: 'block', touchAction: 'none' }}
-            aria-label={`La Loge 3D de ton villageois (${currentSpec.nom}) — glisser pour tourner`}
-          />
-        )}
+            ) : null
+          ) : (
+            <canvas
+              ref={canvasRef}
+              className={d.stageOverlayCanvas}
+              style={{ touchAction: 'none' }}
+              aria-label={`La Loge 3D de ton villageois (${currentSpec.nom}) — glisser pour tourner`}
+            />
+          )}
+        </div>
       </div>
 
       {/* HUD supérieur flottant : profil + Bobines + réglages */}

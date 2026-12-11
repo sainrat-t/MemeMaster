@@ -1,10 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
-import {
-  ProgrammeWallScene3D,
-  type ProgrammeWallSalleProp,
-} from '../poc/scene/village/ProgrammeWallScene3D.js';
+import React, { useMemo, useRef } from 'react';
 import type { SalleFixe } from '../hooks/useProgrammation';
+import { useStageLock } from '../hooks/useStageLock';
+import { resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
+import s from './ProgrammeWallStage.module.css';
 
 export interface ProgrammeWallStageProps {
   mode: 'prochaine' | 'en-cours';
@@ -13,140 +11,123 @@ export interface ProgrammeWallStageProps {
   onSelectRoom?: (salle: number) => void;
 }
 
+interface SlotBox {
+  salle: number;
+  left: string;
+  top: string;
+  width: string;
+  height: string;
+}
+
+/** Coordonnées mesurées au sous-pixel sur /scenes/le-mur-prochaine.jpg (756×1344) */
+const PROCHAINE_SLOTS: readonly SlotBox[] = [
+  { salle: 1, left: '12.04%', top: '31.70%', width: '18.25%', height: '16.15%' },
+  { salle: 2, left: '40.34%', top: '31.47%', width: '18.65%', height: '16.37%' },
+  { salle: 3, left: '68.92%', top: '31.40%', width: '18.78%', height: '16.44%' },
+  { salle: 4, left: '26.46%', top: '52.90%', width: '17.99%', height: '16.07%' },
+  { salle: 5, left: '54.63%', top: '52.75%', width: '18.39%', height: '16.29%' },
+];
+
+/** Coordonnées mesurées au sous-pixel sur /scenes/les-5-portes.jpg (756×1344) */
+const EN_COURS_SLOTS: readonly SlotBox[] = [
+  { salle: 1, left: '11.90%', top: '40.40%', width: '6.61%', height: '8.56%' },
+  { salle: 2, left: '29.10%', top: '40.25%', width: '6.88%', height: '8.71%' },
+  { salle: 3, left: '46.56%', top: '40.25%', width: '6.88%', height: '8.78%' },
+  { salle: 4, left: '64.02%', top: '40.25%', width: '6.88%', height: '8.71%' },
+  { salle: 5, left: '81.48%', top: '40.33%', width: '6.61%', height: '8.63%' },
+];
+
 export function ProgrammeWallStage({
   mode,
   salles,
-  reducedMotion = false,
   onSelectRoom,
 }: ProgrammeWallStageProps) {
-  const [webglUnavailable, setWebglUnavailable] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const sceneRef = useRef<ProgrammeWallScene3D | null>(null);
+  const stageDims = useStageLock(wrapRef);
 
-  const mapped = useMemo<ProgrammeWallSalleProp[]>(
+  const slotDefs = mode === 'en-cours' ? EN_COURS_SLOTS : PROCHAINE_SLOTS;
+  const backdropUrl = mode === 'en-cours' ? '/scenes/les-5-portes.jpg' : '/scenes/le-mur-prochaine.jpg';
+
+  const mapped = useMemo(
     () =>
-      [1, 2, 3, 4, 5].map((num) => {
-        const found = salles.find((it) => it.salle === num);
+      slotDefs.map((def) => {
+        const found = salles.find((it) => it.salle === def.salle);
         return {
-          salle: num,
+          ...def,
           title: found?.slot?.title ?? null,
           posterUrl: found?.slot?.poster_path ? resolveTmdbPosterUrl(found.slot.poster_path) : null,
         };
       }),
-    [salles],
+    [slotDefs, salles],
   );
 
-  useEffect(() => {
-    if (webglUnavailable) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    let scene: ProgrammeWallScene3D;
-    try {
-      scene = new ProgrammeWallScene3D(canvas, {
-        mode,
-        salles: mapped,
-        reducedMotion,
-        onSelectRoom: onSelectRoom ?? null,
-      });
-    } catch {
-      setWebglUnavailable(true);
-      return;
-    }
-
-    sceneRef.current = scene;
-    const onResize = () => scene.resize();
-    window.addEventListener('resize', onResize);
-    const ro =
-      typeof ResizeObserver !== 'undefined' && wrapRef.current
-        ? new ResizeObserver(() => scene.resize())
-        : null;
-    if (ro && wrapRef.current) ro.observe(wrapRef.current);
-
-    return () => {
-      window.removeEventListener('resize', onResize);
-      ro?.disconnect();
-      scene.dispose();
-      sceneRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, webglUnavailable]);
-
-  useEffect(() => {
-    sceneRef.current?.updateProps({
-      salles: mapped,
-      reducedMotion,
-      onSelectRoom: onSelectRoom ?? null,
-    });
-  }, [mapped, reducedMotion, onSelectRoom]);
-
-  if (webglUnavailable) {
-    return (
-      <div
-        ref={wrapRef}
-        style={{
-          width: '100%',
-          height: '100%',
-          background: 'var(--wood-mid)',
-          display: 'grid',
-          placeItems: 'center',
-          padding: 20,
-        }}
-      >
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-            gap: 10,
-            width: '100%',
-            maxWidth: 320,
-          }}
-        >
-          {mapped.map((m) => (
-            <button
-              key={m.salle}
-              type="button"
-              onClick={() => onSelectRoom?.(m.salle)}
-              style={{
-                aspectRatio: '2 / 3',
-                borderRadius: 8,
-                border: '2px solid var(--brass)',
-                background: 'var(--wood-dark)',
-                color: 'var(--brass-light)',
-                overflow: 'hidden',
-                padding: 0,
-                fontFamily: 'var(--font-title)',
-                fontWeight: 700,
-              }}
-            >
-              {m.posterUrl ? (
-                <img
-                  src={m.posterUrl}
-                  alt={m.title || `Salle ${m.salle}`}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                />
-              ) : (
-                <span>{mode === 'en-cours' ? m.salle : '+'}</span>
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div ref={wrapRef} style={{ width: '100%', height: '100%' }}>
-      <canvas
-        ref={canvasRef}
-        style={{ width: '100%', height: '100%', display: 'block', touchAction: 'manipulation' }}
-        aria-label={
-          mode === 'en-cours'
-            ? 'Les 5 portes de salle de la programmation en cours'
-            : 'Le mur 3D des 5 cadres de la prochaine programmation'
+    <div ref={wrapRef} className={s.wrap}>
+      <div
+        className={s.stageLock}
+        style={
+          stageDims
+            ? { width: `${stageDims.width}px`, height: `${stageDims.height}px` }
+            : { width: '100%', height: '100%' }
         }
-      />
+      >
+        <img
+          src={backdropUrl}
+          alt={
+            mode === 'en-cours'
+              ? 'Les 5 portes verrouillées de la programmation en cours'
+              : 'Le mur des 5 cadres de la prochaine programmation'
+          }
+          className={s.backdrop}
+          draggable={false}
+        />
+
+        {mapped.map((slot) => (
+          <button
+            key={slot.salle}
+            type="button"
+            className={s.posterSlot}
+            disabled={mode === 'en-cours' || !onSelectRoom}
+            style={{
+              left: slot.left,
+              top: slot.top,
+              width: slot.width,
+              height: slot.height,
+            }}
+            aria-label={
+              slot.title
+                ? `Salle ${slot.salle} : ${slot.title}`
+                : mode === 'en-cours'
+                  ? `Salle ${slot.salle} libre`
+                  : `Salle ${slot.salle} libre — programmer un film`
+            }
+            onClick={() => onSelectRoom?.(slot.salle)}
+          >
+            <span className={s.posterInner}>
+              {slot.posterUrl ? (
+                <>
+                  <img src={slot.posterUrl} alt={slot.title || ''} className={s.posterImg} />
+                  <span className={s.posterGlass} aria-hidden="true" />
+                </>
+              ) : (
+                <span
+                  className={`${s.posterEmpty}${mode === 'en-cours' ? ` ${s.posterEmptyDoor}` : ''}`}
+                  aria-hidden="true"
+                >
+                  {mode === 'en-cours' ? '—' : '+'}
+                </span>
+              )}
+            </span>
+
+            <span
+              className={mode === 'en-cours' ? s.doorMedallion : s.roomMedallion}
+              aria-hidden="true"
+            >
+              {slot.salle}
+            </span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

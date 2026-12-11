@@ -1,0 +1,140 @@
+/* ==========================================================================
+   filmarena — Programme · Mur 2.5D & Les 5 Portes (0 couleur hexadécimale)
+   ========================================================================== */
+
+.wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--wood-dark);
+}
+
+.stageLock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.posterSlot {
+  position: absolute;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  overflow: visible;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 110ms ease;
+}
+
+.posterSlot:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.posterSlot:disabled {
+  cursor: default;
+}
+
+.posterInner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.posterImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.posterGlass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 245, 220, 0.25), inset 0 3px 8px rgba(0, 0, 0, 0.24);
+}
+
+.posterEmpty {
+  width: 84%;
+  height: 86%;
+  border-radius: 5px;
+  border: 2px dashed var(--wood-trim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--wood-light);
+  font-family: var(--font-title);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.posterEmptyDoor {
+  font-size: 14px;
+  border-width: 1.5px;
+}
+
+.roomMedallion {
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-btn-bg);
+  border: 2px solid var(--wood-dark);
+  color: var(--gold-btn-ink);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.doorMedallion {
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-btn-bg);
+  border: 1.5px solid var(--wood-dark);
+  color: var(--gold-btn-ink);
+  font-family: var(--font-title);
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
