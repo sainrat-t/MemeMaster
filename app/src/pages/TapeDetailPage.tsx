@@ -1,6 +1,6 @@
 // Lieu village (B3) : Le magnétoscope
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, ChevronRight, Clapperboard, LayoutGrid, RefreshCw, Share2, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, Clapperboard, RefreshCw, Share2, Trash2, TriangleAlert } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/api';
 import {
@@ -687,14 +687,6 @@ export function TapeDetailPage() {
               ÉCHANGER
             </KeyLink>
           )}
-          <KeyLink
-            variant="navy"
-            className={s.smallKey}
-            to={user?.is_guest ? '/account' : '/me/showcase'}
-            icon={<LayoutGrid size={14} strokeWidth={2.4} aria-hidden="true" />}
-          >
-            VITRINE
-          </KeyLink>
           <Key
             variant="dark"
             className={s.smallKey}

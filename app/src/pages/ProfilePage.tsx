@@ -557,30 +557,6 @@ export function ProfilePage() {
         </Carte>
 
         <Carte categorie="RACCOURCIS">
-          {user?.username && (
-            <Link
-              to={`/@${user.username}`}
-              className={s.ligneAction}
-              onClick={() => {
-                sound.click(1.0);
-                setProfilOuvert(false);
-              }}
-            >
-              <span>Ma vitrine publique</span>
-              <ChevronRight size={16} aria-hidden="true" />
-            </Link>
-          )}
-          <Link
-            to="/me/showcase"
-            className={s.ligneAction}
-            onClick={() => {
-              sound.click(1.0);
-              setProfilOuvert(false);
-            }}
-          >
-            <span>Modifier ma vitrine</span>
-            <ChevronRight size={16} aria-hidden="true" />
-          </Link>
           <Link
             to="/shop"
             className={s.ligneAction}
@@ -590,17 +566,6 @@ export function ProfilePage() {
             }}
           >
             <span>Boutique (packs en Bobines)</span>
-            <ChevronRight size={16} aria-hidden="true" />
-          </Link>
-          <Link
-            to="/quests"
-            className={s.ligneAction}
-            onClick={() => {
-              sound.click(1.0);
-              setProfilOuvert(false);
-            }}
-          >
-            <span>Quêtes du jour</span>
             <ChevronRight size={16} aria-hidden="true" />
           </Link>
           <Link

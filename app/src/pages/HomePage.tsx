@@ -7,7 +7,6 @@ import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
 import { usePacks } from '../hooks/usePacks';
 import { useProgrammation } from '../hooks/useProgrammation';
-import { useQuetes } from '../hooks/useQuetes';
 import { useSemaine } from '../hooks/useSemaine';
 import { FR } from '../i18n/fr';
 import { REPLIQUES } from '../i18n/repliques';
@@ -22,7 +21,6 @@ export function HomePage() {
   const semaine = useSemaine();
   const prog = useProgrammation();
   const packs = usePacks();
-  const quetes = useQuetes();
 
   const [bobyVisible, setBobyVisible] = useState(true);
 
@@ -93,39 +91,31 @@ export function HomePage() {
             </span>
           </Link>
 
-          <div className={d.hudRow}>
-            {aProgrammationEnCours && (
-              <Link
-                to="/programme/en-cours"
-                className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}`}
-                onClick={() => sound.click(1.0)}
-              >
-                <Lock size={11} aria-hidden="true" />
-                <span>En cours · {nbSallesEnCours}/5</span>
-              </Link>
-            )}
+          {(aProgrammationEnCours || prog.dernierReport) && (
+            <div className={d.hudRow}>
+              {aProgrammationEnCours && (
+                <Link
+                  to="/programme/en-cours"
+                  className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}`}
+                  onClick={() => sound.click(1.0)}
+                >
+                  <Lock size={11} aria-hidden="true" />
+                  <span>En cours · {nbSallesEnCours}/5</span>
+                </Link>
+              )}
 
-            {prog.dernierReport && (
-              <Link
-                to="/tape-report"
-                className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}`}
-                onClick={() => sound.click(1.02)}
-              >
-                <Sparkles size={11} aria-hidden="true" />
-                <span>Tape Report</span>
-              </Link>
-            )}
-
-            <Link
-              to="/quests"
-              className={`${d.hudPill} ${d.hudPillCompact}`}
-              onClick={() => sound.click(1.0)}
-            >
-              <span>
-                Quêtes {quetes.terminees}/{quetes.totalJour}
-              </span>
-            </Link>
-          </div>
+              {prog.dernierReport && (
+                <Link
+                  to="/tape-report"
+                  className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}`}
+                  onClick={() => sound.click(1.02)}
+                >
+                  <Sparkles size={11} aria-hidden="true" />
+                  <span>Tape Report</span>
+                </Link>
+              )}
+            </div>
+          )}
         </div>
 
         <div className={d.hudRight}>

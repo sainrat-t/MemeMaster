@@ -144,8 +144,8 @@ export function ChoisirFilmPage() {
     }
 
     const list: RayonSection[] = [
-      { code: 'in_theaters', titre: CATEGORIES.enSalle, cassettes: inTheaters },
       { code: 'upcoming', titre: CATEGORIES.mercrediProchain, cassettes: upcoming },
+      { code: 'in_theaters', titre: CATEGORIES.enSalle, cassettes: inTheaters },
     ];
     const hasFilter = genre !== 'tous' || pays !== 'tous' || Boolean(recherche.trim());
     return hasFilter ? list.filter((r) => r.cassettes.length > 0) : list;

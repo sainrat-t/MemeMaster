@@ -113,23 +113,13 @@ export function ProchaineProgrammationPage() {
             {FR.verrouillagePrefix} {semaine.libelleVerrouillageCourt}
           </span>
 
-          <div className={d.hudBottomActions}>
-            <button type="button" className={d.programmeCta} onClick={handleProgrammerCta}>
-              {manquantes > 0 ? 'Programmer un film' : 'Modifier mes 5 salles'}
-            </button>
-            {prog.nbSallesRemplies > 0 && manquantes > 0 && (
-              <button
-                type="button"
-                className={`${d.hudPill} ${d.hudPillDark}`}
-                onClick={() => {
-                  sound.click(1.0);
-                  setSallesOuvert(true);
-                }}
-              >
-                Gérer
+          {manquantes > 0 && (
+            <div className={d.hudBottomActions}>
+              <button type="button" className={d.programmeCta} onClick={handleProgrammerCta}>
+                Programmer un film
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
 

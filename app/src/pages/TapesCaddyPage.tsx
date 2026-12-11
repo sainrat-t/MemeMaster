@@ -123,8 +123,8 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
     }
 
     const list: RayonSection[] = [
-      { code: 'in_theaters', titre: CATEGORIES.enSalle, cassettes: inTheaters },
       { code: 'upcoming', titre: CATEGORIES.mercrediProchain, cassettes: upcoming },
+      { code: 'in_theaters', titre: CATEGORIES.enSalle, cassettes: inTheaters },
       { code: 'archived', titre: CATEGORIES.archived, cassettes: archived },
     ];
     const hasFilter = genre !== 'tous' || doublonsSeulement || Boolean(recherche.trim());

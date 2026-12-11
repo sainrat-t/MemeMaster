@@ -1,6 +1,6 @@
 // Lieu village (B3) : La grande salle
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Download, FastForward, Flame, Share2, Zap } from 'lucide-react';
+import { FastForward, Flame, Zap } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { normalizeRarity, RARITY_LABELS, userCardToPocTape } from '../api/cardMapper';
 import { StudioStage3D, type StudioStage3DHandle } from '../components/StudioStage3D';
@@ -15,7 +15,6 @@ import { formatFrenchStampDate } from '../poc/cinemaMeta.js';
 import type { StudioScene } from '../poc/scene/StudioScene.js';
 import { sound } from '../poc/sound.js';
 import {
-  Avatar,
   Bouton,
   Carte,
   CompteurScore,
@@ -26,17 +25,15 @@ import {
   LieuScreen,
   LigneCarte,
   Replique,
-  Segment,
 } from '../ui';
 import s from './TapeReportPage.module.css';
 
-type EtapeReport = 'jetons' | 'multi' | 'score' | 'duel' | 'classement' | 'collection' | 'recap';
+type EtapeReport = 'jetons' | 'multi' | 'score' | 'classement' | 'collection' | 'recap';
 
 const ORDRE_ETAPES: readonly EtapeReport[] = [
   'jetons',
   'multi',
   'score',
-  'duel',
   'classement',
   'collection',
   'recap',
@@ -46,9 +43,8 @@ const TITRES_ETAPES: Record<EtapeReport, string> = {
   jetons: '1 · JETONS',
   multi: '2 · MULTI',
   score: '3 · SCORE',
-  duel: '4 · DUEL',
-  classement: '5 · CLASSEMENT',
-  collection: '6 · TA COLLECTION',
+  classement: '4 · CLASSEMENT',
+  collection: '5 · TA COLLECTION',
   recap: 'RÉCAPITULATIF',
 };
 
@@ -105,9 +101,9 @@ export function TapeReportPage() {
   const [searchParams] = useSearchParams();
   const forceDemo = searchParams.get('demo') === '1';
   const navigate = useNavigate();
-  const { user, prefs, showToast, markTapeReportSeen } = useApp();
+  const { prefs, markTapeReportSeen } = useApp();
   const semaine = useSemaine();
-  const { semaines, report, duel, estRecord, chargement, erreur, exporterImagePartage } = useTapeReport(
+  const { semaines, report, estRecord, chargement, erreur } = useTapeReport(
     weekKey,
     forceDemo,
   );
@@ -122,8 +118,6 @@ export function TapeReportPage() {
   const [multiVisibles, setMultiVisibles] = useState(0);
   const [secousse, setSecousse] = useState(false);
   const [detailOuvert, setDetailOuvert] = useState(false);
-  const [formatPartage, setFormatPartage] = useState<'story' | 'og'>('story');
-  const [partageEnCours, setPartageEnCours] = useState(false);
 
   // État de l'enchaînement 3D plein écran : montées de rareté + archivages (étape 6)
   const [collectionIdx, setCollectionIdx] = useState(0);
@@ -433,14 +427,14 @@ export function TapeReportPage() {
   // Impact sonore à l'entrée du temps SCORE
   useEffect(() => {
     if (etape === 'score' && score) {
-      sound.revealChord(estRecord || duel?.outcome === 'win' ? 6 : 4, estRecord);
+      sound.revealChord(estRecord ? 6 : 4, estRecord);
       if (!reduced) {
         setSecousse(true);
         const t = window.setTimeout(() => setSecousse(false), 380);
         return () => window.clearTimeout(t);
       }
     }
-  }, [etape, score, estRecord, duel?.outcome, reduced]);
+  }, [etape, score, estRecord, reduced]);
 
   const jetonsCourants = useMemo(() => {
     if (!score) return 0;
@@ -469,7 +463,7 @@ export function TapeReportPage() {
   );
 
   const pelliculeEnFeu = Boolean(
-    !reduced && (etape === 'score' || etape === 'recap') && (estRecord || duel?.outcome === 'win'),
+    !reduced && (etape === 'score' || etape === 'recap') && estRecord,
   );
 
   const indexEtape = ORDRE_ETAPES.indexOf(etape);
@@ -517,63 +511,6 @@ export function TapeReportPage() {
     setTicketsVisibles(slots.length);
     setMultiVisibles(multiBeats.length);
     setEtape('recap');
-  };
-
-  const partagerRecap = async () => {
-    if (!score || !report?.week_key || partageEnCours) return;
-    sound.click(1.05);
-    setPartageEnCours(true);
-    const lignes = [
-      `filmarena · Tape Report ${report.week_key}`,
-      `Ma programmation : ${formatEntierFr(score.final_score)} pts (${formatEntierFr(score.total_chips)} jetons × ${formatMultiFr(score.total_multi)})`,
-      score.percentile_rank != null ? `Box-Office Hebdo : Top ${score.percentile_rank} %` : null,
-      duel ? `Duel contre @${duel.opponent_handle} : ${duel.outcome === 'win' ? 'Victoire' : duel.outcome === 'draw' ? 'Nul' : 'Défaite'}` : null,
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    const filename = `filmarena-tape-report-${report.week_key}-${formatPartage}.png`;
-    try {
-      const blob = await exporterImagePartage(formatPartage);
-      const file = new File([blob], filename, { type: blob.type || 'image/png' });
-      let shared = false;
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: `filmarena · Tape Report ${report.week_key}`,
-            text: lignes,
-          });
-          shared = true;
-        } catch (err) {
-          shared = err instanceof DOMException && err.name === 'AbortError';
-        }
-      }
-      if (!shared) {
-        const href = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = href;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        window.setTimeout(() => URL.revokeObjectURL(href), 1500);
-        showToast('Image PNG téléchargée');
-      }
-    } catch {
-      try {
-        if (navigator.share) {
-          await navigator.share({ title: `filmarena · Tape Report ${report.week_key}`, text: lignes });
-        } else {
-          await navigator.clipboard.writeText(lignes);
-          showToast('Récapitulatif copié');
-        }
-      } catch {
-        showToast('Partage annulé');
-      }
-    } finally {
-      setPartageEnCours(false);
-    }
   };
 
   // État étanche d'attente avant publication
@@ -747,24 +684,7 @@ export function TapeReportPage() {
             </div>
             <div className={s.ecranSousLigne}>
               {formatEntierFr(score.total_chips)} JETONS × {formatMultiFr(score.total_multi)}
-              {pelliculeEnFeu ? ' · RECORD / VICTOIRE' : ''}
-            </div>
-          </>
-        )}
-
-        {etape === 'duel' && (
-          <>
-            <div className={s.ecranChiffre}>
-              {duel?.outcome === 'win'
-                ? 'VICTOIRE'
-                : duel?.outcome === 'draw'
-                  ? 'NUL'
-                  : duel?.outcome === 'loss'
-                    ? 'DÉFAITE'
-                    : 'DUEL'}
-            </div>
-            <div className={s.ecranSousLigne}>
-              {duel ? `Contre @${duel.opponent_handle}` : 'Hors Ciné-Club cette semaine'}
+              {pelliculeEnFeu ? ' · RECORD' : ''}
             </div>
           </>
         )}
@@ -790,9 +710,9 @@ export function TapeReportPage() {
         {pelliculeEnFeu && <div className={s.pelliculeFlammes} aria-hidden="true" />}
       </div>
 
-      {/* Progression sur les 6 temps nommés */}
-      <div className={s.etapesBarre} aria-label={`Étape ${Math.min(6, indexEtape + 1)} sur 6`}>
-        {ORDRE_ETAPES.slice(0, 6).map((stepKey, idx) => (
+      {/* Progression sur les 5 temps nommés */}
+      <div className={s.etapesBarre} aria-label={`Étape ${Math.min(5, indexEtape + 1)} sur 5`}>
+        {ORDRE_ETAPES.slice(0, 5).map((stepKey, idx) => (
           <span
             key={stepKey}
             className={`${s.etapeSegment}${
@@ -971,76 +891,12 @@ export function TapeReportPage() {
                   />
                 )}
                 <Bouton variante="principal" plein onClick={passerEtapeSuivante}>
-                  VOIR LE DUEL ›
-                </Bouton>
-              </>
-            )}
-
-            {/* 4 · DUEL */}
-            {etape === 'duel' && (
-              <>
-                <Carte
-                  categorie={CATEGORIES.duel}
-                  action={
-                    duel ? (
-                      <Etiquette
-                        ton={
-                          duel.outcome === 'win'
-                            ? 'succes'
-                            : duel.outcome === 'draw'
-                              ? 'or'
-                              : 'danger'
-                        }
-                      >
-                        {duel.outcome === 'win'
-                          ? FR.duel.victoire
-                          : duel.outcome === 'draw'
-                            ? FR.duel.nul
-                            : FR.duel.defaite}
-                      </Etiquette>
-                    ) : null
-                  }
-                >
-                  {duel ? (
-                    <>
-                      <LigneCarte
-                        libelle={
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                            <Avatar playerId={user?.id || 'me'} pseudo={user?.username || 'Toi'} avatar={user?.avatar ?? null} taille="sm" />
-                            Toi
-                          </span>
-                        }
-                        valeur={`${formatEntierFr(score.final_score)} pts`}
-                      />
-                      <LigneCarte
-                        libelle={
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                            <Avatar
-                              playerId={duel.opponent_player_id}
-                              pseudo={duel.opponent_handle}
-                              avatar={duel.opponent_avatar ?? null}
-                              taille="sm"
-                            />
-                            @{duel.opponent_handle}
-                          </span>
-                        }
-                        valeur={
-                          duel.opponent_score != null ? `${formatEntierFr(duel.opponent_score)} pts` : '—'
-                        }
-                      />
-                    </>
-                  ) : (
-                    <LigneCarte dim libelle="Rejoins un Ciné-Club pour jouer des duels hebdo." />
-                  )}
-                </Carte>
-
-                <Bouton variante="principal" plein onClick={passerEtapeSuivante}>
                   VOIR LE CLASSEMENT ›
                 </Bouton>
               </>
             )}
 
-            {/* 5 · CLASSEMENT */}
+            {/* 4 · CLASSEMENT */}
             {etape === 'classement' && (
               <>
                 <Carte
@@ -1132,23 +988,6 @@ export function TapeReportPage() {
                   />
                 </Carte>
 
-                <Carte categorie={CATEGORIES.duel}>
-                  {duel ? (
-                    <LigneCarte
-                      libelle={`Contre @${duel.opponent_handle} · ${duel.opponent_score != null ? formatEntierFr(duel.opponent_score) : '—'}`}
-                      valeur={
-                        duel.outcome === 'win'
-                          ? FR.duel.victoire
-                          : duel.outcome === 'draw'
-                            ? FR.duel.nul
-                            : FR.duel.defaite
-                      }
-                    />
-                  ) : (
-                    <LigneCarte dim libelle="Pas de duel cette semaine" />
-                  )}
-                </Carte>
-
                 <Carte categorie={CATEGORIES.classement}>
                   <LigneCarte
                     libelle="Box-Office Hebdo"
@@ -1175,40 +1014,16 @@ export function TapeReportPage() {
                   )}
                 </Carte>
 
-                <Carte categorie="PARTAGER TON TAPE REPORT">
-                  <Segment<'story' | 'og'>
-                    ariaLabel="Format de l'image de partage"
-                    valeur={formatPartage}
-                    onChange={setFormatPartage}
-                    options={[
-                      { value: 'story', label: 'STORY 9:16' },
-                      { value: 'og', label: 'POST 16:9' },
-                    ]}
-                  />
-                  <div className={s.actionsLigne}>
-                    <Bouton
-                      variante="fantome"
-                      onClick={() => {
-                        sound.click(1.0);
-                        setDetailOuvert(true);
-                      }}
-                    >
-                      {FR.detail}
-                    </Bouton>
-                    <Bouton
-                      variante="principal"
-                      disabled={partageEnCours}
-                      onClick={() => void partagerRecap()}
-                    >
-                      {typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
-                        <Share2 size={14} aria-hidden="true" />
-                      ) : (
-                        <Download size={14} aria-hidden="true" />
-                      )}
-                      {partageEnCours ? 'EXPORT PNG…' : 'PARTAGER / TÉLÉCHARGER'}
-                    </Bouton>
-                  </div>
-                </Carte>
+                <Bouton
+                  variante="fantome"
+                  plein
+                  onClick={() => {
+                    sound.click(1.0);
+                    setDetailOuvert(true);
+                  }}
+                >
+                  {FR.detail}
+                </Bouton>
 
                 <Bouton variante="secondaire" plein to="/">
                   RETOUR ACCUEIL

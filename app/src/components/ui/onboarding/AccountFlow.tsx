@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowLeftRight, Check, Library, Share } from 'lucide-react';
+import { ArrowLeftRight, Check } from 'lucide-react';
 import { api } from '../../../api/api';
 import { useApp } from '../../../context/AppContext';
 import { trackEvent } from '../../../utils/analytics';
 import { Key, TextButton } from '../Key';
 import { LcdChip, LcdPanel } from '../Lcd';
-import { Panel, SectionLabel } from '../Layout';
+import { SectionLabel } from '../Layout';
 import { NameEntry, type NameStatus } from './NameEntry';
 import s from './onboarding.module.css';
 
@@ -131,14 +131,6 @@ export function AccountFlow({ stepChip, onDone }: AccountFlowProps) {
             <span className={s.unlockName}>CINÉ-CLUB</span>
             <span className={s.unlockDesc}>Ligue entre amis</span>
           </li>
-          <li className={s.unlock}>
-            <span className={s.unlockHead}>
-              <Library size={18} aria-hidden="true" />
-              <span className={s.led} aria-hidden="true" />
-            </span>
-            <span className={s.unlockName}>VITRINE</span>
-            <span className={s.unlockShelf}>/@{name || 'pseudo'}</span>
-          </li>
         </ul>
       </section>
 
@@ -206,19 +198,8 @@ interface LockedViewProps {
   onContinue: () => void;
 }
 
-/** pc-verrouille: the caddy gets stamped LOCKED, unlocks light up, the shelf is live. */
+/** pc-verrouille: the caddy gets stamped LOCKED, unlocks light up. */
 function LockedView({ name, tapes, onContinue }: LockedViewProps) {
-  const shelf = `/@${name}`;
-  const share = async () => {
-    const url = `${window.location.origin}${shelf}`;
-    try {
-      if (navigator.share) await navigator.share({ url });
-      else await navigator.clipboard.writeText(url);
-    } catch {
-      // share sheet dismissed
-    }
-  };
-
   return (
     <div className={s.screen}>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
@@ -253,23 +234,13 @@ function LockedView({ name, tapes, onContinue }: LockedViewProps) {
       </LcdPanel>
 
       <ul className={s.onChips} aria-label="Fonctionnalités débloquées">
-        {['ÉCHANGES ACTIFS', 'CINÉ-CLUB ACTIF', 'VITRINE ACTIVE'].map((label) => (
+        {['ÉCHANGES ACTIFS', 'CINÉ-CLUB ACTIF'].map((label) => (
           <li key={label} className={s.onChip}>
             <span aria-hidden="true" className={[s.led, s.ledOn].join(' ')} />
             {label}
           </li>
         ))}
       </ul>
-
-      <Panel className={s.shelfRow}>
-        <span className={s.shelfText}>
-          <span className={s.shelfLabel}>Ta vitrine publique est en ligne</span>
-          <span className={s.shelfUrl}>{shelf}</span>
-        </span>
-        <Key variant="dark" size="sm" onClick={share} icon={<Share size={14} aria-hidden="true" />}>
-          PARTAGER
-        </Key>
-      </Panel>
 
       <div className={s.bottom}>
         <Key variant="alu" block size="lg" onClick={onContinue}>

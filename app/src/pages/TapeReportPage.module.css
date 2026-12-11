@@ -124,10 +124,10 @@
   100% { filter: brightness(1); transform: scaleY(1); }
 }
 
-/* Barre de progression des 6 temps nommés */
+/* Barre de progression des 5 temps nommés */
 .etapesBarre {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
 }
 

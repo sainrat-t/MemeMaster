@@ -290,9 +290,6 @@
 
 [data-theme="village"][data-moment="nuit"],
 [data-theme="essai"][data-moment="nuit"] {
-  --bg-page: #142233;
-  --bg-page-top: #1e3047;
-  --bg-dots: #1e3047;
   --bg-scene: #16213a;
   --scene-sky-top: #16213a;
   --scene-sky-bottom: #23365a;
@@ -305,12 +302,6 @@
   --scene-window: #ffd77a;
   --scene-bulb: #fff6d8;
   --scene-glow: rgba(255, 215, 122, 0.65);
-  --topbar-bg: #1b2c42;
-  --topbar-line: #2d4361;
-  --tabbar-bg: #1b2c42;
-  --tab-ink: #b9c7da;
-  --tab-line: #2d4361;
-  --shell-frame-shadow: 0 0 0 2px #2d4361, 0 20px 50px rgba(7, 13, 24, 0.55);
 }
 
 /* ==========================================================================
