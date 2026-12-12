@@ -3,15 +3,20 @@ import { useStageLock } from '../hooks/useStageLock';
 import { TicketBoothOverlay3D } from '../poc/scene/village/TicketBoothOverlay3D.js';
 
 export interface TicketBoothStageProps {
+  boosterType?: string;
   reducedMotion?: boolean;
   onTapPack?: () => void;
 }
 
 /**
  * Scène 2.5D « Au Guichet » : décor pré-rendu 9:16 + Boby en 3D derrière le comptoir
- * et coffret lumineux de 5 cassettes au premier plan (calque 3D transparent synchronisé).
+ * et mallette 3D `BoosterCase3D` de 5 cassettes au premier plan (calque 3D synchronisé).
  */
-export function TicketBoothStage({ reducedMotion = false, onTapPack }: TicketBoothStageProps) {
+export function TicketBoothStage({
+  boosterType = 'global',
+  reducedMotion = false,
+  onTapPack,
+}: TicketBoothStageProps) {
   const [webglFailed, setWebglFailed] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -26,6 +31,7 @@ export function TicketBoothStage({ reducedMotion = false, onTapPack }: TicketBoo
     let overlay: TicketBoothOverlay3D;
     try {
       overlay = new TicketBoothOverlay3D(canvas, {
+        boosterType,
         reducedMotion,
         onTapPack: onTapPack ?? null,
       });

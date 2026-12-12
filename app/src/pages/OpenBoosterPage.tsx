@@ -991,7 +991,11 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       }}
     >
       {isBoothReady && (
-        <TicketBoothStage reducedMotion={prefs.reduced_motion} onTapPack={startOpen} />
+        <TicketBoothStage
+          boosterType={boosterType}
+          reducedMotion={prefs.reduced_motion}
+          onTapPack={startOpen}
+        />
       )}
       {walkoutCard && opening && (
         <WalkoutOverlay

@@ -4,21 +4,14 @@
  * Superposé sur `/scenes/le-guichet.jpg` (conteneur 9:16 synchronisé) :
  *  - Boby (panda roux en groom) debout dans la fenêtre du guichet, masqué proprement sous
  *    le rebord du comptoir en noyer par un plan d'occlusion profondeur-seule (`colorWrite: false`)
- *  - Coffret lumineux 3D de 5 cassettes VHS posé au premier plan sur le comptoir en bois
- *    avec ombre de contact douce + halo doré + interaction glisser & clic
+ *  - La vraie mallette 3D `BoosterCase3D` (5 cassettes scellées, loquet, poignée, fenêtre)
+ *    posée au premier plan avec ombre de contact douce + halo doré + interaction glisser & clic
  */
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createVillageois } from './Villageois3D.js';
-
-function softMat(params = {}) {
-  return new THREE.MeshStandardMaterial({
-    roughness: 0.82,
-    metalness: 0.0,
-    ...params,
-  });
-}
+import { BoosterCase3D } from '../BoosterCase3D.js';
 
 function createContactShadowTexture() {
   const S = 128;
@@ -55,27 +48,6 @@ function createGlowTexture() {
   return tex;
 }
 
-function createPackStripeTexture() {
-  const W = 256;
-  const H = 128;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#F4E2C3';
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#C9724B';
-  ctx.fillRect(0, 74, W, 16);
-  ctx.fillStyle = '#DCA242';
-  ctx.fillRect(0, 90, W, 14);
-  ctx.fillStyle = '#7E4727';
-  ctx.fillRect(0, 104, W, 24);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 function disposeTree(obj) {
   if (!obj) return;
   obj.traverse((node) => {
@@ -92,8 +64,9 @@ function disposeTree(obj) {
 }
 
 export class TicketBoothOverlay3D {
-  constructor(canvas, { reducedMotion = false, onTapPack = null } = {}) {
+  constructor(canvas, { boosterType = 'global', reducedMotion = false, onTapPack = null } = {}) {
     this.canvas = canvas;
+    this.boosterType = boosterType || 'global';
     this.reducedMotion = Boolean(reducedMotion);
     this._onTapPack = onTapPack;
     this._disposed = false;
@@ -170,8 +143,9 @@ export class TicketBoothOverlay3D {
     });
     this.scene.add(this.boby.group);
 
-    // 3. Coffret lumineux 3D de 5 cassettes posé devant le comptoir (3/4 compact fidèle Planche #6)
-    this._packYaw = -0.34;
+    // 3. Vraie mallette 3D BoosterCase3D posée devant le comptoir (3/4 interactif)
+    this._packYaw = -0.38;
+    this.booster = null;
     this.packGroup = null;
     this.packHalo = null;
     this._buildPackOnCounter();
@@ -198,79 +172,43 @@ export class TicketBoothOverlay3D {
 
   _buildPackOnCounter() {
     const g = new THREE.Group();
-    const boxTex = createPackStripeTexture();
-    const boxMat = softMat({ map: boxTex, roughness: 0.78 });
-    const boxInnerMat = softMat({ color: '#5A341E', roughness: 0.9 });
 
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.44, 0.7), boxMat);
-    base.position.set(0, 0.22, 0);
-    g.add(base);
-
-    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.075, 0.72), boxMat);
-    lid.position.set(0, 0.68, -0.42);
-    lid.rotation.x = -1.08;
-    g.add(lid);
-
-    const tapeColors = ['#3B3F4A', '#2B3A5C', '#38424D', '#4A3142', '#353C46'];
-    const spineAccents = ['#E4B65B', '#D86F54', '#5CA86F', '#7294D4', '#E8A825'];
-    for (let i = 0; i < 5; i++) {
-      const tGroup = new THREE.Group();
-      const shell = new THREE.Mesh(
-        new THREE.BoxGeometry(0.135, 0.62, 0.46),
-        softMat({ color: tapeColors[i], roughness: 0.65 }),
-      );
-      tGroup.add(shell);
-
-      const label = new THREE.Mesh(
-        new THREE.BoxGeometry(0.14, 0.42, 0.12),
-        softMat({ color: spineAccents[i], roughness: 0.58 }),
-      );
-      label.position.set(0, 0.04, 0.19);
-      tGroup.add(label);
-
-      const win = new THREE.Mesh(new THREE.BoxGeometry(0.141, 0.14, 0.22), boxInnerMat);
-      win.position.set(0, -0.02, -0.04);
-      tGroup.add(win);
-
-      const offset = (i - 2) * 0.16;
-      tGroup.position.set(offset, 0.42 + (2 - Math.abs(i - 2)) * 0.03, (i - 2) * 0.025);
-      tGroup.rotation.z = -(i - 2) * 0.11;
-      tGroup.rotation.y = (i - 2) * 0.06;
-      g.add(tGroup);
-    }
+    this.booster = new BoosterCase3D({ boosterType: this.boosterType });
+    this.booster.root.scale.setScalar(0.215);
+    g.add(this.booster.root);
 
     this.packHalo = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: this._glowTex,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.72,
         depthWrite: false,
       }),
     );
-    this.packHalo.scale.set(2.05, 1.7, 1);
-    this.packHalo.position.set(0, 0.48, 0.26);
+    this.packHalo.scale.set(1.25, 0.96, 1);
+    this.packHalo.position.set(0, -0.02, -0.18);
+    this.packHalo.renderOrder = 1;
     g.add(this.packHalo);
 
-    g.position.set(0, 0.26, 0.85);
+    g.position.set(0, 0.54, 0.84);
     g.rotation.y = this._packYaw;
-    g.rotation.x = 0.14;
-    g.scale.setScalar(0.58);
-    g.traverse((n) => {
-      if (n.isMesh || n.isSprite) n.renderOrder = 2;
+    g.rotation.x = 0.34;
+    this.booster.root.traverse((n) => {
+      if (n.isMesh || n.isLineSegments) n.renderOrder = 2;
     });
     this.scene.add(g);
     this.packGroup = g;
 
-    // Ombre de contact douce sous le coffret sur le parquet bois
+    // Ombre de contact douce sous la mallette sur le parquet bois
     const shMat = new THREE.MeshBasicMaterial({
       map: this._shadowTex,
       transparent: true,
       depthWrite: false,
-      opacity: 0.92,
+      opacity: 0.9,
     });
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.72), shMat);
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.7), shMat);
     sh.rotation.x = -Math.PI / 2;
-    sh.position.set(0, 0.23, 0.85);
+    sh.position.set(0, 0.28, 0.84);
     sh.renderOrder = 1;
     this.scene.add(sh);
   }
@@ -333,12 +271,13 @@ export class TicketBoothOverlay3D {
     if (!this.reducedMotion) {
       this._elapsed += dt;
       this.boby?.update(dt);
+      this.booster?.update(dt);
       if (this.packGroup) {
-        this.packGroup.position.y = 0.26 + Math.sin(this._elapsed * 2.1) * 0.015;
+        this.packGroup.position.y = 0.54 + Math.sin(this._elapsed * 2.1) * 0.014;
         this.packGroup.rotation.y = this._packYaw + Math.sin(this._elapsed * 0.9) * 0.06;
       }
       if (this.packHalo) {
-        this.packHalo.material.opacity = 0.72 + 0.22 * Math.sin(this._elapsed * 2.8);
+        this.packHalo.material.opacity = 0.56 + 0.18 * Math.sin(this._elapsed * 2.8);
       }
     } else if (this.packGroup) {
       this.packGroup.rotation.y = this._packYaw;
@@ -358,6 +297,10 @@ export class TicketBoothOverlay3D {
       this.scene.remove(this.boby.group);
       this.boby.dispose();
       this.boby = null;
+    }
+    if (this.booster) {
+      this.booster.dispose();
+      this.booster = null;
     }
     this._shadowTex?.dispose();
     this._glowTex?.dispose();

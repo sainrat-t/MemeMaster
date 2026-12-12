@@ -1,4 +1,5 @@
 export interface TicketBoothOverlayOptions {
+  boosterType?: string;
   reducedMotion?: boolean;
   onTapPack?: (() => void) | null;
 }
