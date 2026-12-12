@@ -37,6 +37,20 @@
   display: block;
   pointer-events: none;
   z-index: 1;
+  transition: opacity 0.35s ease;
+}
+
+.backdropHidden {
+  opacity: 0;
+}
+
+.backdropVisible {
+  opacity: 1;
+}
+
+.backdropLift {
+  transform: translateY(-6.5%) scale(1.07);
+  transform-origin: center bottom;
 }
 
 .canvas3d {

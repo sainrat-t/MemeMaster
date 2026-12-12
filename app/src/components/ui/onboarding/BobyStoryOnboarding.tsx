@@ -5,7 +5,6 @@ import type { EspeceJoueurId, VillageoisAvatarConfig } from '../../../api/types'
 import { useApp } from '../../../context/AppContext';
 import { useStageLock } from '../../../hooks/useStageLock';
 import { LogeVillagerOverlay3D } from '../../../poc/scene/village/LogeVillagerOverlay3D.js';
-import { PlaceVillagersOverlay3D } from '../../../poc/scene/village/PlaceVillagersOverlay3D.js';
 import { getEspecesLancementList, getEspeceSpec } from '../../../poc/scene/village/especes.js';
 import { getBobyPortraitUrl } from '../../../poc/scene/village/portraitRenderer.js';
 import { sound } from '../../../poc/sound.js';
@@ -18,12 +17,17 @@ interface StoryBeat {
   body: React.ReactNode;
   expression: 'accueil' | 'calcul' | 'fier';
   cta: string;
+  sceneSrc: string;
+  sceneAlt: string;
+  lift?: boolean;
 }
 
 const STORY_BEATS: StoryBeat[] = [
   {
     title: 'UN CINÉMA TOUT NEUF',
     expression: 'accueil',
+    sceneSrc: '/scenes/tuto-boby-1-cinema.jpg',
+    sceneAlt: 'Boby tenant la clé devant son cinéma fraîchement retapé',
     body: (
       <>
         Salut ! Moi c&apos;est <strong>Boby</strong>. Je viens de retaper ce cinéma de fond en comble :
@@ -35,6 +39,8 @@ const STORY_BEATS: StoryBeat[] = [
   {
     title: 'CHERCHE CO-FONDATEUR',
     expression: 'calcul',
+    sceneSrc: '/scenes/tuto-boby-2-salles.jpg',
+    sceneAlt: 'Boby dans la salle de cinéma avec son bloc-notes et ses cassettes',
     body: (
       <>
         Mais je ne peux pas tout gérer seul : je cherche un <strong>co-fondateur</strong> pour
@@ -47,6 +53,9 @@ const STORY_BEATS: StoryBeat[] = [
   {
     title: 'OBJECTIF : MAGNAT DU CINÉMA',
     expression: 'fier',
+    sceneSrc: '/scenes/tuto-boby-3-magnat.jpg',
+    sceneAlt: 'Boby sur le tapis rouge devant le cinéma illuminé avec des bobines d’or',
+    lift: true,
     body: (
       <>
         À nous deux, on va remplir les salles et bâtir un vrai empire du cinéma. Avant d&apos;ouvrir
@@ -56,6 +65,8 @@ const STORY_BEATS: StoryBeat[] = [
     cta: 'Entrer dans La Loge',
   },
 ];
+
+const CONTRACT_SCENE_SRC = '/scenes/tuto-boby-4-contrat.jpg';
 
 export interface BobyStoryOnboardingProps {
   mode: 'story' | 'character';
@@ -67,8 +78,9 @@ export interface BobyStoryOnboardingProps {
 
 /**
  * Parcours narratif incarné avec Boby :
- *  - `story`     : devant le cinéma fraîchement retapé (/scenes/la-place-jour.jpg + Boby 3D)
- *  - `character` : choix unique du petit animal (10 espèces + couleur définitive) dans La Loge 3D
+ *  - `story`     : 3 scènes illustrées dédiées avec Boby (cinéma retapé -> salle -> rêve de magnat)
+ *  - `character` : choix unique de ton petit animal (10 espèces + couleur définitive) en 3D dans La Loge,
+ *                  suivi de la scène illustrée de signature du contrat au guichet avec Boby.
  */
 export function BobyStoryOnboarding({
   mode,
@@ -90,7 +102,6 @@ export function BobyStoryOnboarding({
 
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const placeRef = useRef<PlaceVillagersOverlay3D | null>(null);
   const logeRef = useRef<LogeVillagerOverlay3D | null>(null);
   const stageDims = useStageLock(wrapRef);
 
@@ -114,35 +125,30 @@ export function BobyStoryOnboarding({
     [mode, currentBeat.expression, signed],
   );
 
+  // Précharge les 4 illustrations Boby + La Loge pour des transitions instantanées sans flash
+  useEffect(() => {
+    const urls = [
+      ...STORY_BEATS.map((b) => b.sceneSrc),
+      '/scenes/la-loge.jpg',
+      CONTRACT_SCENE_SRC,
+    ];
+    urls.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+  }, []);
+
   useEffect(() => {
     trackEvent('tuto_step_view', { step: mode === 'story' ? 0 : 1, name: `boby_${mode}` });
   }, [mode]);
 
-  // Monte le calque 3D approprié (La Place avec Boby pour `story` ou La Loge avec le perso pour `character`)
+  // Monte le calque 3D orientable de La Loge uniquement pendant le choix du personnage
+  const showLoge3D = mode === 'character' && !signed && !webglFailed;
+
   useEffect(() => {
-    if (webglFailed) return;
+    if (!showLoge3D) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-
-    if (mode === 'story') {
-      let overlay: PlaceVillagersOverlay3D;
-      try {
-        overlay = new PlaceVillagersOverlay3D(canvas, {
-          momentDuJour: 'jour',
-          avatar: null,
-          reducedMotion: prefs.reduced_motion,
-          soloBoby: true,
-        });
-      } catch {
-        setWebglFailed(true);
-        return;
-      }
-      placeRef.current = overlay;
-      return () => {
-        overlay.dispose();
-        placeRef.current = null;
-      };
-    }
 
     let overlay: LogeVillagerOverlay3D;
     try {
@@ -160,22 +166,21 @@ export function BobyStoryOnboarding({
       logeRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, webglFailed]);
+  }, [showLoge3D]);
 
   useEffect(() => {
     if (!stageDims) return;
-    placeRef.current?.resize();
     logeRef.current?.resize();
   }, [stageDims]);
 
   useEffect(() => {
-    if (mode === 'character') {
+    if (showLoge3D) {
       logeRef.current?.updateProps({
         avatar: draftAvatar as unknown as Record<string, unknown>,
         reducedMotion: prefs.reduced_motion,
       });
     }
-  }, [mode, draftAvatar, prefs.reduced_motion]);
+  }, [showLoge3D, draftAvatar, prefs.reduced_motion]);
 
   const handleNextBeat = () => {
     sound.click(1.04);
@@ -208,7 +213,7 @@ export function BobyStoryOnboarding({
 
   return (
     <div className={s.viewport}>
-      {/* Scène 2.5D plein écran synchronisée */}
+      {/* Scène 2.5D plein écran synchronisée (illustrations dédiées Boby + La Loge 3D) */}
       <div ref={wrapRef} className={s.backdropLayer}>
         <div
           className={s.stageLock}
@@ -218,22 +223,43 @@ export function BobyStoryOnboarding({
               : { width: '100%', height: '100%' }
           }
         >
-          <img
-            src={mode === 'story' ? '/scenes/la-place-jour.jpg' : '/scenes/la-loge.jpg'}
-            alt={mode === 'story' ? 'La façade du cinéma fraîchement retapée' : 'La Loge du cinéma'}
-            className={s.backdropImg}
-            draggable={false}
-          />
-          {!webglFailed && (
-            <canvas
-              key={mode}
-              ref={canvasRef}
-              className={s.canvas3d}
-              aria-label={
-                mode === 'story'
-                  ? 'Boby devant le cinéma'
-                  : `Aperçu 3D de ton personnage (${currentSpec.nom})`
-              }
+          {mode === 'story' &&
+            STORY_BEATS.map((beat, idx) => (
+              <img
+                key={beat.sceneSrc}
+                src={beat.sceneSrc}
+                alt={beat.sceneAlt}
+                className={`${s.backdropImg} ${
+                  idx === beatIdx ? s.backdropVisible : s.backdropHidden
+                }${beat.lift ? ` ${s.backdropLift}` : ''}`}
+                draggable={false}
+              />
+            ))}
+
+          {mode === 'character' && !signed && (
+            <>
+              <img
+                src="/scenes/la-loge.jpg"
+                alt="La Loge du cinéma"
+                className={s.backdropImg}
+                draggable={false}
+              />
+              {showLoge3D && (
+                <canvas
+                  ref={canvasRef}
+                  className={s.canvas3d}
+                  aria-label={`Aperçu 3D de ton personnage (${currentSpec.nom})`}
+                />
+              )}
+            </>
+          )}
+
+          {mode === 'character' && signed && (
+            <img
+              src={CONTRACT_SCENE_SRC}
+              alt="Boby au guichet avec ton contrat de co-fondateur et ton premier pack de cassettes"
+              className={s.backdropImg}
+              draggable={false}
             />
           )}
         </div>
@@ -243,7 +269,11 @@ export function BobyStoryOnboarding({
       <div className={s.topBar}>
         <span className={s.stepPill}>
           <Sparkles size={13} aria-hidden="true" />
-          {mode === 'story' ? 'PROLOGUE · BOBY' : 'CO-FONDATEUR · TON PERSONNAGE'}
+          {mode === 'story'
+            ? `PROLOGUE · ${beatIdx + 1}/${STORY_BEATS.length}`
+            : signed
+              ? 'CONTRAT SIGNÉ · AU GUICHET'
+              : 'CO-FONDATEUR · TON PERSONNAGE'}
         </span>
         <button
           type="button"
@@ -257,7 +287,7 @@ export function BobyStoryOnboarding({
         </button>
       </div>
 
-      {/* Mode 1 : Dialogue incarné avec Boby devant le cinéma */}
+      {/* Mode 1 : Dialogue incarné illustré avec Boby */}
       {mode === 'story' && (
         <div className={s.bottomDock}>
           <div className={s.dialogueCard}>
@@ -416,7 +446,7 @@ export function BobyStoryOnboarding({
         </>
       )}
 
-      {/* Célébration immédiate après signature -> départ vers le 1er pack au guichet */}
+      {/* Célébration illustrée au guichet après signature -> départ vers le 1er pack */}
       {mode === 'character' && signed && (
         <div className={s.bottomDock}>
           <div className={s.dialogueCard}>
