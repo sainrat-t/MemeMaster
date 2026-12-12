@@ -1,9 +1,9 @@
-"""Tests Sprint 7 — Mon Villageois (`avatar_json`, GET/PUT `/api/me/avatar`, exposition Ciné-Club & /@pseudo).
+"""Tests — Personnage animal (`avatar_json`, GET/PUT `/api/me/avatar`, exposition Ciné-Club & /@pseudo).
 
 Vérifie :
-- Persistance et normalisation sur les 7 espèces joueur gratuites + garde-robe gratuite
+- Persistance et normalisation sur les 10 espèces animales jouables (dont renard, oiseau, héron)
+- Verrouillage définitif de l'espèce et de la couleur après le 1er choix (tenue/chapeau/accessoire modifiables)
 - Blocage explicite (422) du panda roux / Boby, de l'uniforme de groom et du calot de groom
-- Rejet des espèces hors lancement (renard, oiseau, héron) et des valeurs invalides
 - Exposition dans `/api/auth/me`, `/api/cine-club/current` et `/@pseudo` (`/api/showcase/{username}`)
 """
 
@@ -24,42 +24,82 @@ async def _register_user(client: AsyncClient, email: str, username: str) -> dict
 
 
 @pytest.mark.asyncio
-async def test_avatar_get_put_persistence_and_all_7_species(client: AsyncClient) -> None:
-    headers = await _register_user(client, "lou@example.com", "lou_cinema")
-
-    # 1. Initialement null sur /api/me/avatar et /api/auth/me
-    r_init = await client.get("/api/me/avatar", headers=headers)
-    assert r_init.status_code == 200
-    assert r_init.json() == {"avatar": None}
-
-    r_me_init = await client.get("/api/auth/me", headers=headers)
-    assert r_me_init.status_code == 200
-    assert r_me_init.json()["avatar"] is None
-
-    # 2. Les 7 espèces joueur gratuites + garde-robe gratuite passent
-    valid_cases = [
+async def test_avatar_get_put_persistence_all_10_species_and_identity_lock(client: AsyncClient) -> None:
+    # Les 10 espèces animales jouables sont toutes disponibles au premier choix
+    all_10_cases = [
         {"espece": "lapin", "fourrure": 0, "tenue": "ouvreur", "chapeau": "casquette", "accessoire": "popcorn"},
         {"espece": "chat", "fourrure": 3, "tenue": "projectionniste", "chapeau": "beret", "accessoire": "ticket"},
         {"espece": "chien", "fourrure": 2, "tenue": "confiseur", "chapeau": None, "accessoire": "cassette"},
         {"espece": "ours", "fourrure": 1, "tenue": "aucune", "chapeau": None, "accessoire": None},
+        {"espece": "renard", "fourrure": 2, "tenue": "ouvreur", "chapeau": "beret", "accessoire": "ticket"},
         {"espece": "mouton", "fourrure": 0, "tenue": "ouvreur", "chapeau": "beret", "accessoire": None},
         {"espece": "souris", "fourrure": 2, "tenue": "confiseur", "chapeau": "casquette", "accessoire": "popcorn"},
         {"espece": "crocodile", "fourrure": 1, "tenue": "projectionniste", "chapeau": None, "accessoire": "ticket"},
+        {"espece": "oiseau", "fourrure": 3, "tenue": "confiseur", "chapeau": "casquette", "accessoire": "popcorn"},
+        {"espece": "heron", "fourrure": 2, "tenue": "projectionniste", "chapeau": "beret", "accessoire": "cassette"},
     ]
-    for cfg in valid_cases:
+
+    for idx, cfg in enumerate(all_10_cases):
+        headers = await _register_user(client, f"animal_{idx}@example.com", f"animal_u{idx}")
+
+        r_init = await client.get("/api/me/avatar", headers=headers)
+        assert r_init.status_code == 200
+        assert r_init.json() == {"avatar": None}
+
         r_put = await client.put("/api/me/avatar", json=cfg, headers=headers)
         assert r_put.status_code == 200, f"Échec pour {cfg}: {r_put.text}"
         assert r_put.json() == {"avatar": cfg}
 
-    # 3. Persistance vérifiée sur GET /api/me/avatar et GET /api/auth/me
-    expected = valid_cases[-1]
-    r_get = await client.get("/api/me/avatar", headers=headers)
-    assert r_get.status_code == 200
-    assert r_get.json() == {"avatar": expected}
+    # Test du verrouillage espèce + couleur sur un joueur (renard / fourrure 1)
+    headers_lock = await _register_user(client, "lock_fox@example.com", "lock_fox")
+    initial = {
+        "espece": "renard",
+        "fourrure": 1,
+        "tenue": "ouvreur",
+        "chapeau": None,
+        "accessoire": None,
+    }
+    assert (await client.put("/api/me/avatar", json=initial, headers=headers_lock)).status_code == 200
 
-    r_me = await client.get("/api/auth/me", headers=headers)
+    # Changer uniquement tenue / chapeau / accessoire fonctionne (avec ou sans espece/fourrure)
+    wardrobe_update = {
+        "tenue": "projectionniste",
+        "chapeau": "beret",
+        "accessoire": "cassette",
+    }
+    r_wardrobe = await client.put("/api/me/avatar", json=wardrobe_update, headers=headers_lock)
+    assert r_wardrobe.status_code == 200, r_wardrobe.text
+    expected_after = {
+        "espece": "renard",
+        "fourrure": 1,
+        "tenue": "projectionniste",
+        "chapeau": "beret",
+        "accessoire": "cassette",
+    }
+    assert r_wardrobe.json() == {"avatar": expected_after}
+
+    # Tenter de changer l'espèce après coup -> 422
+    r_change_species = await client.put(
+        "/api/me/avatar",
+        json={"espece": "oiseau", "fourrure": 1, "tenue": "confiseur"},
+        headers=headers_lock,
+    )
+    assert r_change_species.status_code == 422
+    assert "définitives" in r_change_species.json()["detail"]
+
+    # Tenter de changer la couleur après coup -> 422
+    r_change_fur = await client.put(
+        "/api/me/avatar",
+        json={"espece": "renard", "fourrure": 0, "tenue": "confiseur"},
+        headers=headers_lock,
+    )
+    assert r_change_fur.status_code == 422
+    assert "définitives" in r_change_fur.json()["detail"]
+
+    # L'avatar persisté reste bien intact
+    r_me = await client.get("/api/auth/me", headers=headers_lock)
     assert r_me.status_code == 200
-    assert r_me.json()["avatar"] == expected
+    assert r_me.json()["avatar"] == expected_after
 
 
 @pytest.mark.asyncio
@@ -95,16 +135,16 @@ async def test_avatar_blocks_boby_red_panda_and_groom_uniform(client: AsyncClien
     assert res_calot.status_code == 422
     assert "Boby" in res_calot.json()["detail"]
 
-    # Espèces hors des 7 gratuites de lancement rejetées (renard, oiseau, héron)
-    for non_launch in ("renard", "oiseau", "heron", "licorne"):
+    # Espèces inconnues rejetées
+    for invalid_species in ("licorne", "dragon"):
         res = await client.put(
             "/api/me/avatar",
-            json={"espece": non_launch, "fourrure": 0, "tenue": "ouvreur"},
+            json={"espece": invalid_species, "fourrure": 0, "tenue": "ouvreur"},
             headers=headers,
         )
-        assert res.status_code == 422, f"Devrait rejeter {non_launch}"
+        assert res.status_code == 422, f"Devrait rejeter {invalid_species}"
 
-    # Indice de fourrure hors bornes rejeté
+    # Indice de couleur hors bornes rejeté
     res_fur = await client.put(
         "/api/me/avatar",
         json={"espece": "chien", "fourrure": 9, "tenue": "ouvreur"},
@@ -124,14 +164,14 @@ async def test_avatar_exposed_in_cine_club_and_public_showcase(client: AsyncClie
     headers_b = await _register_user(client, "bob_vil@example.com", "bob_vil")
 
     avatar_a = {
-        "espece": "lapin",
+        "espece": "oiseau",
         "fourrure": 1,
         "tenue": "ouvreur",
         "chapeau": "beret",
         "accessoire": "popcorn",
     }
     avatar_b = {
-        "espece": "ours",
+        "espece": "heron",
         "fourrure": 2,
         "tenue": "confiseur",
         "chapeau": "casquette",
@@ -151,7 +191,7 @@ async def test_avatar_exposed_in_cine_club_and_public_showcase(client: AsyncClie
     assert r_at_b.json()["avatar"] == avatar_b
 
     # Exposition dans le Ciné-Club
-    r_create = await client.post("/api/cine-club", json={"name": "Les Villageois"}, headers=headers_a)
+    r_create = await client.post("/api/cine-club", json={"name": "Les Associés"}, headers=headers_a)
     assert r_create.status_code == 201, r_create.text
     invite_code = r_create.json()["invite_code"]
 

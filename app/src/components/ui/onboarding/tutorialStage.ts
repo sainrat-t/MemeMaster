@@ -1,10 +1,12 @@
 /**
- * Progression du tutoriel filmarena (Manifeste §16), stockée en sessionStorage :
- *   pack1  -> Étape 1 : Premier pack guidé (3 pauses : rareté -> boîtier -> stickers bonus)
- *   pack2  -> Étape 2 : Second pack bonus (1 Epic garantie, sans archétypes Shorts)
- *   shelve -> Étape 3 : Vidéothèque, accès à Ma programmation et liaison de compte
+ * Progression du tutoriel incarné filmarena, stockée en sessionStorage :
+ *   story     -> Étape 0 : Rencontre avec Boby devant le cinéma fraîchement retapé
+ *   character -> Étape 1 : Choix unique de ton personnage animal (espèce + couleur définitives)
+ *   pack1     -> Étape 2 : Premier pack guidé (rareté -> boîtier -> stickers bonus)
+ *   pack2     -> Étape 3 : Second pack bonus (1 Epic garantie)
+ *   shelve    -> Étape 4 : Vidéothèque, accès à Ma programmation et sauvegarde de compte
  */
-export type TutorialStage = 'pack1' | 'pack2' | 'shelve';
+export type TutorialStage = 'story' | 'character' | 'pack1' | 'pack2' | 'shelve';
 
 const STAGE_KEY = 'mm_tuto_v2_stage';
 const PLAYED_TAPE1_KEY = 'mm_tuto_v2_played_tape1';
@@ -29,10 +31,12 @@ function write(key: string, value: string | null) {
 
 export function getTutorialStage(): TutorialStage {
   const v = read(STAGE_KEY);
-  if (v === 'pack2' || v === 'shelve') return v;
+  if (v === 'story' || v === 'character' || v === 'pack1' || v === 'pack2' || v === 'shelve') {
+    return v;
+  }
   // Compatibilité si une ancienne session était restée sur pick_pack
   if (v === 'pick_pack') return 'pack2';
-  return 'pack1';
+  return 'story';
 }
 
 export function setTutorialStage(stage: TutorialStage) {

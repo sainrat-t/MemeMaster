@@ -499,7 +499,7 @@ export const TOUTES_ESPECES = {
 };
 
 /**
- * Les 7 espèces joueur gratuites au lancement (manifeste §22.4, GABARIT_AVATAR.md §4).
+ * Toutes les 10 espèces animales jouables (aucune restriction entre joueurs).
  * Le panda roux et la tenue de groom sont strictement réservés à Boby.
  */
 export const ESPECES_LANCEMENT_IDS = Object.freeze([
@@ -507,9 +507,12 @@ export const ESPECES_LANCEMENT_IDS = Object.freeze([
   'chat',
   'chien',
   'ours',
+  'renard',
   'mouton',
   'souris',
   'crocodile',
+  'oiseau',
+  'heron',
 ]);
 
 export function isEspeceLancement(especeId) {

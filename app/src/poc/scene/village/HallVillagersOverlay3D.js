@@ -13,7 +13,18 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { createVillageois } from './Villageois3D.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
 
-const FALLBACK_SPECIES = ['lapin', 'chat', 'ours', 'chien', 'mouton', 'souris', 'crocodile'];
+const FALLBACK_SPECIES = [
+  'lapin',
+  'chat',
+  'ours',
+  'renard',
+  'chien',
+  'oiseau',
+  'heron',
+  'mouton',
+  'souris',
+  'crocodile',
+];
 
 function createContactShadowTexture() {
   const S = 128;

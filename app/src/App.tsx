@@ -183,7 +183,8 @@ function AppRouter() {
     pathname.startsWith('/cinema/rejoindre/') ||
     pathname === '/club' ||
     pathname === '/me';
-  const noScroll = pathname.startsWith('/open') || isPlayRoute || isDioramaFullscreen;
+  const noScroll =
+    pathname === '/welcome' || pathname.startsWith('/open') || isPlayRoute || isDioramaFullscreen;
 
   return (
     <AppShell hideChrome={hideChrome} noScroll={noScroll}>

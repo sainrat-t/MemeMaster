@@ -5,7 +5,7 @@ import { usePwaInstall } from '../../../hooks/usePwaInstall';
 import { TapesCaddyPage } from '../../../pages/TapesCaddyPage';
 import { formatLongCountdown, useNow, usePackAccess } from '../../../pages/homeKit';
 import { sound } from '../../../poc/sound.js';
-import { Bouton } from '../../../ui';
+import { Bouton, Replique } from '../../../ui';
 import { trackEvent } from '../../../utils/analytics';
 import { StepBar } from '../Coach';
 import { LcdPanel } from '../Lcd';
@@ -63,6 +63,11 @@ export function ShelveItStep({ onClaimAccount, onLater, onSkip }: ShelveItStepPr
       <TapesCaddyPage tutorialMode />
 
       <div className={s.dock}>
+        <Replique
+          qui="boby"
+          expression="fier"
+          texte="Notre première vidéothèque prend forme, co-fondateur ! Il ne reste plus qu'à aligner 5 films dans nos salles avant mardi 17h."
+        />
         <LcdPanel className={s.charge} aria-label="Prochaine recharge de pack">
           <div className={s.chargeRow}>
             <span>

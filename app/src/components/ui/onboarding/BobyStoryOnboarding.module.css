@@ -1,0 +1,364 @@
+/* ==========================================================================
+   Tutoriel incarné avec Boby (Histoire Co-fondateur + Création unique)
+   100 % jetons sémantiques de tokens.css (0 couleur hexadécimale)
+   ========================================================================== */
+
+.viewport {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--wood-dark);
+  user-select: none;
+}
+
+.backdropLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--wood-dark);
+}
+
+.stageLock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+}
+
+.backdropImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.canvas3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  z-index: 2;
+}
+
+.topBar {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 14px;
+  right: 14px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.topBar > * {
+  pointer-events: auto;
+}
+
+.stepPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--wood-mid);
+  box-shadow: var(--shadow-soft);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.skipBtn {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--brass);
+  background: var(--wood-dark);
+  color: var(--marquee-ink);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.bottomDock {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Boîte de dialogue Boby */
+.dialogueCard {
+  position: relative;
+  padding: 16px 16px 14px;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  border: 2.5px solid var(--wood-mid);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.speakerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.speakerBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.speakerAvatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--surface);
+  background: var(--surface);
+}
+
+.beatDots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.beatDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.beatDotActive {
+  background: var(--accent);
+  transform: scale(1.25);
+}
+
+.dialogueTitle {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--wood-dark);
+}
+
+.dialogueText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.48;
+  color: var(--ink);
+}
+
+.dialogueText strong {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+/* Panneau de création unique du personnage dans La Loge */
+.creatorWhisper {
+  position: absolute;
+  top: calc(56px + env(safe-area-inset-top, 0px));
+  left: 14px;
+  right: 14px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  border: 2px solid var(--wood-mid);
+  box-shadow: var(--shadow-soft);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.creatorWhisperImg {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid var(--brass);
+  background: var(--surface-2);
+}
+
+.creatorPanel {
+  padding: 12px;
+  border-radius: var(--radius-l);
+  background: var(--wood-dark);
+  border: 2px solid var(--brass);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.selectorHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.selectorLabel {
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brass-light);
+}
+
+.lockNotice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--marquee-dim);
+}
+
+.speciesGrid {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.speciesGrid::-webkit-scrollbar {
+  display: none;
+}
+
+.speciesChip {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--wood-light);
+  background: var(--wood-mid);
+  color: var(--marquee-ink);
+  font-family: var(--font-title);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.speciesChipActive {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--brass-light);
+  transform: translateY(-1px);
+}
+
+.colorRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.colorRow::-webkit-scrollbar {
+  display: none;
+}
+
+.colorChip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--wood-light);
+  background: var(--wood-mid);
+  color: var(--marquee-ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.colorChipActive {
+  background: var(--brass-light);
+  color: var(--ink);
+  border-color: var(--surface);
+}
+
+.colorDot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid var(--wood-dark);
+  flex-shrink: 0;
+}
+
+.confirmCard {
+  padding: 10px 12px;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  border: 2px solid var(--brass);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.confirmText {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.confirmActions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+
+.dragHint {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  pointer-events: none;
+}

@@ -28,8 +28,11 @@ async def update_my_avatar(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> AvatarResponse:
-    """Valide et persiste le villageois du joueur (7 espèces gratuites, groom/panda roux bloqués)."""
-    normalized = validate_and_normalize_avatar(payload.model_dump(exclude_unset=True))
+    """Valide et persiste le personnage du joueur (10 espèces, identité verrouillée après 1er choix, Boby bloqué)."""
+    normalized = validate_and_normalize_avatar(
+        payload.model_dump(exclude_unset=True),
+        existing_avatar=user.avatar_json,
+    )
     user.avatar_json = normalized
     await db.commit()
     await db.refresh(user)

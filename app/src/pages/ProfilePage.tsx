@@ -1,6 +1,6 @@
-// Lieu village : Moi · La Loge 3D plein écran + personnalisation villageois + feuille profil
+// Lieu : Moi · La Loge 3D plein écran + garde-robe du personnage + feuille profil
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, Settings, Share2, User, UserPlus } from 'lucide-react';
+import { ChevronRight, Lock, Settings, Share2, User, UserPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/api';
 import type {
@@ -83,10 +83,17 @@ export function ProfilePage() {
   const parrainage = useParrainage(Boolean(user && !user.is_guest));
 
   const especes = useMemo(() => getEspecesLancementList(), []);
+  const identityLocked = Boolean(user?.avatar?.espece);
   const [draft, setDraft] = useState<VillageoisAvatarConfig>(() =>
     sanitizeInitialAvatar(user?.avatar ?? null),
   );
   const [ongletLoge, setOngletLoge] = useState<OngletLoge>('tenue');
+
+  useEffect(() => {
+    if (identityLocked && ongletLoge === 'robe') {
+      setOngletLoge('tenue');
+    }
+  }, [identityLocked, ongletLoge]);
   const [savingAvatar, setSavingAvatar] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
 
@@ -146,6 +153,7 @@ export function ProfilePage() {
   }, [draft, prefs.reduced_motion]);
 
   const currentSpec = useMemo(() => getEspeceSpec(draft.espece), [draft.espece]);
+  const currentFur = currentSpec.fourrures?.[draft.fourrure] ?? currentSpec.fourrures?.[0];
 
   const isDirty = useMemo(() => {
     if (!user?.avatar) return true;
@@ -173,9 +181,9 @@ export function ProfilePage() {
         setUserDirect({ ...user, avatar: res.avatar });
       }
       sound.click(1.08);
-      showToast('Ton villageois a été enregistré !');
+      showToast(identityLocked ? 'Ta tenue a été enregistrée !' : 'Ton personnage a été enregistré !');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Impossible d’enregistrer ton villageois');
+      showToast(err instanceof Error ? err.message : 'Impossible d’enregistrer ton personnage');
     } finally {
       setSavingAvatar(false);
     }
@@ -270,7 +278,7 @@ export function ProfilePage() {
               ref={canvasRef}
               className={d.stageOverlayCanvas}
               style={{ touchAction: 'none' }}
-              aria-label={`La Loge 3D de ton villageois (${currentSpec.nom}) — glisser pour tourner`}
+              aria-label={`La Loge 3D de ton personnage (${currentSpec.nom}) — glisser pour tourner`}
             />
           )}
         </div>
@@ -303,44 +311,68 @@ export function ProfilePage() {
         </div>
       </div>
 
-      {/* HUD inférieur flottant : sélecteur espèces + tenues/robes + Enregistrer (fidèle Planche 1 #4) */}
+      {/* HUD inférieur flottant : garde-robe (espèce/couleur verrouillées après 1er choix) */}
       <div className={d.hudBottom}>
         <div className={d.logeControlsPanel}>
-          {/* Bandeau espèces gratuites (7 espèces joueur, Boby exclu) */}
-          <div className={d.logeSpeciesStrip} role="radiogroup" aria-label="Choisir une espèce">
-            {especes.map((esp) => {
-              const actif = draft.espece === esp.id;
-              return (
-                <button
-                  key={esp.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={actif}
-                  className={`${d.logeSpeciesBtn}${actif ? ` ${d.logeSpeciesBtnActif}` : ''}`}
-                  onClick={() => {
-                    sound.click(1.02);
-                    setDraft((prev) => ({
-                      ...prev,
-                      espece: esp.id as EspeceJoueurId,
-                      fourrure: 0,
-                    }));
-                  }}
-                >
-                  {esp.nom}
-                </button>
-              );
-            })}
-          </div>
+          {identityLocked ? (
+            <div className={d.hudRow} style={{ justifyContent: 'center' }}>
+              <span className={`${d.hudPill} ${d.hudPillCompact}`} aria-label="Identité définitive">
+                <Lock size={12} aria-hidden="true" />
+                <span>
+                  {currentSpec.nom}
+                  {currentFur?.nom ? ` · ${currentFur.nom}` : ''}
+                </span>
+              </span>
+            </div>
+          ) : (
+            <>
+              <div className={d.hudRow} style={{ justifyContent: 'center' }}>
+                <span className={`${d.hudPill} ${d.hudPillCompact}`}>
+                  Choix unique · espèce &amp; couleur définitives après validation
+                </span>
+              </div>
+              <div className={d.logeSpeciesStrip} role="radiogroup" aria-label="Choisir une espèce">
+                {especes.map((esp) => {
+                  const actif = draft.espece === esp.id;
+                  return (
+                    <button
+                      key={esp.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={actif}
+                      className={`${d.logeSpeciesBtn}${actif ? ` ${d.logeSpeciesBtnActif}` : ''}`}
+                      onClick={() => {
+                        sound.click(1.02);
+                        setDraft((prev) => ({
+                          ...prev,
+                          espece: esp.id as EspeceJoueurId,
+                          fourrure: 0,
+                        }));
+                      }}
+                    >
+                      {esp.nom}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
 
-          {/* Mini-onglets catégorie (Tenue / Robe / Chapeau / Objet) */}
+          {/* Mini-onglets catégorie (Tenues / Chapeau / Accessoire + Couleur si non verrouillé) */}
           <div className={d.hudRow} style={{ justifyContent: 'center' }}>
             {(
-              [
-                ['tenue', 'Tenues'],
-                ['robe', 'Robe'],
-                ['chapeau', 'Chapeau'],
-                ['objet', 'Objet'],
-              ] as [OngletLoge, string][]
+              (identityLocked
+                ? [
+                    ['tenue', 'Tenues'],
+                    ['chapeau', 'Chapeau'],
+                    ['objet', 'Accessoire'],
+                  ]
+                : [
+                    ['robe', 'Couleur'],
+                    ['tenue', 'Tenues'],
+                    ['chapeau', 'Chapeau'],
+                    ['objet', 'Accessoire'],
+                  ]) as [OngletLoge, string][]
             ).map(([key, label]) => (
               <button
                 key={key}

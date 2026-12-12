@@ -3,6 +3,7 @@ export interface PlaceVillagersOverlayOptions {
   avatar?: Record<string, unknown> | null;
   reducedMotion?: boolean;
   onTapBoby?: (() => void) | null;
+  soloBoby?: boolean;
 }
 
 export class PlaceVillagersOverlay3D {

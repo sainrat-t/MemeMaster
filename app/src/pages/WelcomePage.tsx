@@ -1,36 +1,76 @@
-// Lieu village (B3) : Le guichet (accueil nouveau joueur)
-import React, { useEffect, useState } from 'react';
+// Accueil nouveau joueur (/welcome) — La Place avec Boby qui cherche un co-fondateur
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { RARITY_ORDER } from '../api/cardMapper';
-import { StudioStage3D } from '../components/StudioStage3D';
-import { clearTutorialStage } from '../components/ui/onboarding/tutorialStage';
-import { rarityName } from '../components/ui/rarity';
+import { clearTutorialStage, setTutorialStage } from '../components/ui/onboarding/tutorialStage';
 import { useApp } from '../context/AppContext';
-import { APP_NAME, FR } from '../i18n/fr';
-import { Bouton, Carte, Etiquette, LieuScreen, Replique } from '../ui';
+import { useStageLock } from '../hooks/useStageLock';
+import { APP_NAME } from '../i18n/fr';
+import { PlaceVillagersOverlay3D } from '../poc/scene/village/PlaceVillagersOverlay3D.js';
+import { getBobyPortraitUrl } from '../poc/scene/village/portraitRenderer.js';
+import { sound } from '../poc/sound.js';
+import { Bouton, Etiquette } from '../ui';
 import { trackEvent } from '../utils/analytics';
 import w from './WelcomePage.module.css';
-
-/** Les 4 premières raretés sont visibles ; les 3 plus hautes restent secrètes avant tirage. */
-const VISIBLE_RARITIES = 4;
 
 export function WelcomePage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { startGuestSession, showToast, prefs } = useApp();
   const [busy, setBusy] = useState(false);
+  const [webglFailed, setWebglFailed] = useState(false);
+
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const overlayRef = useRef<PlaceVillagersOverlay3D | null>(null);
+  const stageDims = useStageLock(wrapRef);
 
   const refCode = params.get('ref')?.trim() || undefined;
+  const bobyPortrait = useMemo(() => getBobyPortraitUrl('accueil'), []);
 
   useEffect(() => {
     trackEvent('tuto_step_view', { step: 0, name: 'welcome' });
   }, []);
 
+  useEffect(() => {
+    if (webglFailed) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    let overlay: PlaceVillagersOverlay3D;
+    try {
+      overlay = new PlaceVillagersOverlay3D(canvas, {
+        momentDuJour: 'jour',
+        avatar: null,
+        reducedMotion: prefs.reduced_motion,
+        soloBoby: true,
+      });
+    } catch {
+      setWebglFailed(true);
+      return;
+    }
+
+    overlayRef.current = overlay;
+    return () => {
+      overlay.dispose();
+      overlayRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [webglFailed]);
+
+  useEffect(() => {
+    if (stageDims) {
+      overlayRef.current?.resize();
+    }
+  }, [stageDims]);
+
   const start = async () => {
     if (busy) return;
     setBusy(true);
+    sound.click(1.06);
     try {
       clearTutorialStage();
+      setTutorialStage('story');
       await startGuestSession(refCode);
       navigate('/tutorial', { replace: true });
     } catch (err) {
@@ -40,73 +80,57 @@ export function WelcomePage() {
   };
 
   return (
-    <LieuScreen
-      sombre
-      scene={
-        <div className={w.sceneWrap}>
-          <div className={w.entete}>
-            <h1 className={w.marque}>{APP_NAME}</h1>
-            <Etiquette ton={refCode ? 'or' : 'accent'}>
-              {refCode ? `INVITATION · ${refCode}` : 'EN SALLE'}
-            </Etiquette>
-          </div>
-          <div className={w.stageBox}>
-            <StudioStage3D
-              height={230}
-              reducedMotion={prefs.reduced_motion}
-              onReady={(scene) => scene.showBooster({ style: 'navy', isGodPack: false })}
-              onTapObject={start}
-            />
-          </div>
-        </div>
-      }
-      panneau={
-        <>
-          <div className={w.intro}>
-            <h2 className={w.titre}>TON PREMIER PACK</h2>
-            <p className={w.sousTitre}>
-              5 cassettes scellées de films en salle. Tire tes films, découvre leur boîtier et leurs stickers bonus, puis compose ta programmation.
-            </p>
-          </div>
-
-          <Carte categorie={`${RARITY_ORDER.length} RARETÉS`}>
-            <div className={w.raretes} role="list" aria-label="Niveaux de rareté">
-              {RARITY_ORDER.map((r, i) =>
-                i < VISIBLE_RARITIES ? (
-                  <span
-                    key={r}
-                    role="listitem"
-                    aria-label={rarityName(r)}
-                    className={w.raretePuce}
-                    style={{
-                      background: `var(--rarity-${r}-bg)`,
-                      color: `var(--rarity-${r}-fg)`,
-                    }}
-                  >
-                    {r === 'uncommon' ? 'U' : r.charAt(0).toUpperCase()}
-                  </span>
-                ) : (
-                  <span
-                    key={r}
-                    role="listitem"
-                    aria-label="Rareté secrète"
-                    className={[w.raretePuce, w.rareteCachee].join(' ')}
-                  >
-                    ?
-                  </span>
-                ),
-              )}
-            </div>
-          </Carte>
-
-          <Replique
-            qui="staff"
-            texte="Chaque semaine, aligne 5 cassettes dans tes salles avant mardi 17h00 : le vrai box-office décide du score."
+    <div className={w.viewport}>
+      <div ref={wrapRef} className={w.backdropLayer}>
+        <div
+          className={w.stageLock}
+          style={
+            stageDims
+              ? { width: `${stageDims.width}px`, height: `${stageDims.height}px` }
+              : { width: '100%', height: '100%' }
+          }
+        >
+          <img
+            src="/scenes/la-place-jour.jpg"
+            alt="Le cinéma fraîchement retapé par Boby"
+            className={w.backdropImg}
+            draggable={false}
           />
+          {!webglFailed && (
+            <canvas
+              ref={canvasRef}
+              className={w.canvas3d}
+              aria-label="Boby devant le cinéma"
+            />
+          )}
+        </div>
+      </div>
+
+      <div className={w.topBar}>
+        <h1 className={w.brandPill}>{APP_NAME}</h1>
+        <Etiquette ton={refCode ? 'or' : 'accent'}>
+          {refCode ? `INVITATION · ${refCode}` : 'RÉOUVERTURE'}
+        </Etiquette>
+      </div>
+
+      <div className={w.bottomDock}>
+        <div className={w.card}>
+          <span className={w.bobyBadge}>
+            {bobyPortrait && <img src={bobyPortrait} alt="Boby" className={w.bobyAvatar} />}
+            <span>BOBY · CHERCHE CO-FONDATEUR</span>
+          </span>
+
+          <h2 className={w.titre}>Prêt à devenir un magnat du cinéma ?</h2>
+          <p className={w.sousTitre}>
+            Je viens de retaper ce cinéma de fond en comble, mais j&apos;ai besoin d&apos;un{' '}
+            <strong>co-fondateur</strong> pour piloter la programmation de nos 5 salles face au vrai
+            box-office !
+          </p>
 
           <div className={w.actions}>
             <Bouton variante="principal" plein disabled={busy} onClick={() => void start()}>
-              {busy ? 'CHARGEMENT…' : `${FR.open} · MON PREMIER PACK`}
+              {busy ? 'OUVERTURE DES PORTES…' : 'REJOINDRE BOBY'}
+              {!busy && <ChevronRight size={16} aria-hidden="true" />}
             </Bouton>
             <Link to="/account?mode=signin" className={w.lienCompte}>
               J&apos;ai déjà un compte
@@ -115,8 +139,8 @@ export function WelcomePage() {
               Jeu 100 % gratuit. En jouant, tu acceptes les conditions d&apos;utilisation.
             </p>
           </div>
-        </>
-      }
-    />
+        </div>
+      </div>
+    </div>
   );
 }

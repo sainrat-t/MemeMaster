@@ -1,94 +1,160 @@
 /* ==========================================================================
-   Accueil nouveau joueur (/welcome) — 100 % jetons de tokens.css (0 hex)
+   Accueil nouveau joueur (/welcome) — Diorama plein écran avec Boby (0 hex)
    ========================================================================== */
 
-.sceneWrap {
-  padding: 12px 14px 8px;
-  background: var(--bg-scene);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.viewport {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--wood-dark);
+  user-select: none;
 }
 
-.entete {
+.backdropLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--wood-dark);
+}
+
+.stageLock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+}
+
+.backdropImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.canvas3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  z-index: 2;
+}
+
+.topBar {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  left: 14px;
+  right: 14px;
+  z-index: 6;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.marque {
+.brandPill {
   margin: 0;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--wood-dark);
+  border: 2px solid var(--brass);
+  color: var(--brass-light);
   font-family: var(--font-title);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--ink);
+  letter-spacing: 0.12em;
+  box-shadow: var(--shadow-soft);
 }
 
-.stageBox {
-  width: 100%;
-  min-height: 230px;
-}
-
-.intro {
-  text-align: center;
+.bottomDock {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  z-index: 7;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
+}
+
+.card {
+  padding: 16px 16px 14px;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  border: 2.5px solid var(--wood-mid);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bobyBadge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.bobyAvatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--surface);
+  background: var(--surface);
 }
 
 .titre {
   margin: 0;
   font-family: var(--font-title);
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--brass-light);
+  line-height: 1.2;
+  color: var(--wood-dark);
 }
 
 .sousTitre {
   margin: 0;
   font-size: 13.5px;
-  line-height: 1.45;
-  color: var(--marquee-ink);
+  line-height: 1.46;
+  color: var(--ink);
 }
 
-.raretes {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.raretePuce {
-  height: 36px;
-  border-radius: var(--radius-s);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-mono);
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.rareteCachee {
-  background: var(--surface-deep);
-  border: 1px solid var(--line);
+.sousTitre strong {
   color: var(--accent);
+  font-weight: 800;
 }
 
 .actions {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
   align-items: stretch;
+  margin-top: 2px;
 }
 
 .lienCompte {
   align-self: center;
-  color: var(--brass-light);
-  font-size: 14px;
-  font-weight: 700;
+  color: var(--wood-dark);
+  font-size: 13.5px;
+  font-weight: 800;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -96,6 +162,6 @@
 .legal {
   margin: 0;
   text-align: center;
-  font-size: 11.5px;
-  color: var(--marquee-dim);
+  font-size: 11px;
+  color: var(--ink-dim);
 }

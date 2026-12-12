@@ -33,12 +33,19 @@ function createContactShadowTexture() {
 export class PlaceVillagersOverlay3D {
   constructor(
     canvas,
-    { momentDuJour = 'jour', avatar = null, reducedMotion = false, onTapBoby = null } = {},
+    {
+      momentDuJour = 'jour',
+      avatar = null,
+      reducedMotion = false,
+      onTapBoby = null,
+      soloBoby = false,
+    } = {},
   ) {
     this.canvas = canvas;
     this.reducedMotion = Boolean(reducedMotion);
     this._moment = momentDuJour;
     this._onTapBoby = onTapBoby;
+    this._soloBoby = Boolean(soloBoby);
     this._disposed = false;
     this._avatarKey = '';
 
@@ -89,7 +96,7 @@ export class PlaceVillagersOverlay3D {
       opacity: 0.9,
     });
 
-    // Boby (panda roux en groom) devant le guichet bois à gauche du parvis
+    // Boby (panda roux en groom) — centré et mis en avant si soloBoby (prologue / welcome)
     this.boby = createVillageois({
       espece: 'boby',
       fourrure: 0,
@@ -98,22 +105,36 @@ export class PlaceVillagersOverlay3D {
       expression: 'joyeux',
       objet: 'ticket',
     });
-    this.boby.group.position.set(-0.46, 0, 0.72);
-    this.boby.group.rotation.y = 0.28;
-    this.boby.group.scale.setScalar(0.58);
+    if (this._soloBoby) {
+      this.boby.group.position.set(0, 0.34, 0.56);
+      this.boby.group.rotation.y = 0.08;
+      this.boby.group.scale.setScalar(0.72);
+    } else {
+      this.boby.group.position.set(-0.46, 0, 0.72);
+      this.boby.group.rotation.y = 0.28;
+      this.boby.group.scale.setScalar(0.58);
+    }
     this.boby.play('saluer');
     this.scene.add(this.boby.group);
 
-    this.bobyShadow = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.38), this._shadowMat);
+    this.bobyShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(this._soloBoby ? 0.68 : 0.58, this._soloBoby ? 0.42 : 0.38),
+      this._shadowMat,
+    );
     this.bobyShadow.rotation.x = -Math.PI / 2;
-    this.bobyShadow.position.set(-0.46, 0.005, 0.72);
+    this.bobyShadow.position.set(
+      this._soloBoby ? 0 : -0.46,
+      this._soloBoby ? 0.345 : 0.005,
+      this._soloBoby ? 0.56 : 0.72,
+    );
     this.scene.add(this.bobyShadow);
 
-    // Villageois du joueur à droite du parvis pavé
+    // Personnage du joueur à droite du parvis pavé (masqué si soloBoby)
     this.playerVillager = null;
     this.playerShadow = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.38), this._shadowMat);
     this.playerShadow.rotation.x = -Math.PI / 2;
     this.playerShadow.position.set(0.45, 0.005, 0.85);
+    this.playerShadow.visible = !this._soloBoby;
     this.scene.add(this.playerShadow);
 
     // Raycast léger (uniquement sur les 2 personnages)
@@ -204,6 +225,16 @@ export class PlaceVillagersOverlay3D {
   }
 
   updatePlayerAvatar(avatar) {
+    if (this._soloBoby) {
+      if (this.playerVillager) {
+        this.scene.remove(this.playerVillager.group);
+        this.playerVillager.dispose();
+        this.playerVillager = null;
+      }
+      if (this.playerShadow) this.playerShadow.visible = false;
+      return;
+    }
+
     const valid =
       avatar &&
       typeof avatar === 'object' &&

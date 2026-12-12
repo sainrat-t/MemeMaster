@@ -599,9 +599,12 @@ export type EspeceJoueurId =
   | 'chat'
   | 'chien'
   | 'ours'
+  | 'renard'
   | 'mouton'
   | 'souris'
-  | 'crocodile';
+  | 'crocodile'
+  | 'oiseau'
+  | 'heron';
 
 export type TenueJoueurId = 'aucune' | 'ouvreur' | 'projectionniste' | 'confiseur';
 export type ChapeauJoueurId = 'casquette' | 'beret';

@@ -27,8 +27,8 @@ class UserPreferencesOut(BaseModel):
 
 
 class AvatarConfigIn(BaseModel):
-    espece: str = Field(min_length=1, max_length=32)
-    fourrure: int = Field(default=0)
+    espece: str | None = Field(default=None, max_length=32)
+    fourrure: int | None = Field(default=None)
     tenue: str = Field(default="ouvreur", max_length=32)
     chapeau: str | None = Field(default=None, max_length=32)
     tete: str | None = Field(default=None, max_length=32)

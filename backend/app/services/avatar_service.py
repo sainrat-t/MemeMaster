@@ -1,11 +1,13 @@
-"""Validation et normalisation serveur de l'avatar villageois (Manifeste §22.4 & §22.6).
+"""Validation et normalisation serveur du personnage animal du joueur.
 
-Règles absolues :
-- 7 espèces joueur gratuites au lancement : lapin, chat, chien, ours, mouton, souris, crocodile.
+Règles :
+- Toutes les 10 espèces animales jouables sont disponibles gratuitement :
+  lapin, chat, chien, ours, renard, mouton, souris, crocodile, oiseau, heron.
 - L'espèce panda roux et l'uniforme de groom (veste rouge, calot, badge Directeur)
   sont strictement réservés à Boby et bloqués côté API.
-- Garde-robe gratuite de lancement : tenues (aucune, ouvreur, projectionniste, confiseur),
-  chapeaux (aucun, casquette, beret), accessoires (aucun, popcorn, ticket, cassette).
+- Identité définitive : une fois l'espèce et la couleur (fourrure/plumage) enregistrées,
+  elles sont verrouillées côté serveur. Seules la tenue, le chapeau et l'accessoire
+  restent modifiables librement dans La Loge.
 """
 
 from __future__ import annotations
@@ -14,15 +16,18 @@ from typing import Any
 
 from fastapi import HTTPException, status
 
-# 7 espèces gratuites au lancement et leur nombre de teintes de fourrure (index 0..N-1)
+# Les 10 espèces animales jouables et leur nombre de teintes (index 0..N-1)
 ALLOWED_PLAYER_SPECIES_FUR_COUNTS: dict[str, int] = {
     "lapin": 4,
     "chat": 4,
     "chien": 3,
     "ours": 3,
+    "renard": 3,
     "mouton": 3,
     "souris": 3,
     "crocodile": 3,
+    "oiseau": 4,
+    "heron": 3,
 }
 
 BOBY_RESERVED_SPECIES: frozenset[str] = frozenset(
@@ -43,6 +48,11 @@ BOBY_RESERVED_HATS: frozenset[str] = frozenset({"calot", "calot_groom", "groom",
 
 ALLOWED_PLAYER_ACCESSORIES: frozenset[str] = frozenset({"popcorn", "ticket", "cassette"})
 
+IDENTITY_LOCKED_DETAIL = (
+    "Ton espèce et ta couleur sont définitives une fois choisies. "
+    "Tu peux librement changer ta tenue, ton chapeau et ton accessoire dans La Loge."
+)
+
 
 def _normalize_optional_code(value: Any) -> str | None:
     if value is None:
@@ -53,18 +63,35 @@ def _normalize_optional_code(value: Any) -> str | None:
     return clean
 
 
-def validate_and_normalize_avatar(payload: dict[str, Any]) -> dict[str, Any]:
-    """Valide et normalise une configuration d'avatar villageois joueur.
+def _parse_fur_index(raw_fur: Any) -> int:
+    if isinstance(raw_fur, bool) or not isinstance(raw_fur, int):
+        try:
+            return int(raw_fur)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="L'indice de couleur doit être un entier.",
+            ) from exc
+    return raw_fur
 
-    Lève HTTP 422 si l'espèce, la fourrure, la tenue, le chapeau ou l'accessoire
-    est invalide ou réservé à Boby.
+
+def validate_and_normalize_avatar(
+    payload: dict[str, Any],
+    existing_avatar: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Valide et normalise une configuration de personnage animal joueur.
+
+    - Si `existing_avatar` possède déjà `espece`, l'espèce et la couleur (`fourrure`)
+      sont verrouillées : toute tentative de modification lève HTTP 422, tandis que
+      la tenue, le chapeau et l'accessoire restent modifiables librement.
+    - Lève HTTP 422 si une valeur est invalide ou réservée à Boby.
     """
-    raw_species = str(payload.get("espece") or "").strip().lower()
-    if not raw_species:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="Choisis une espèce parmi les 7 espèces villageoises gratuites.",
-        )
+    has_locked_identity = bool(
+        isinstance(existing_avatar, dict) and existing_avatar.get("espece")
+    )
+
+    raw_species_in = payload.get("espece")
+    raw_species = str(raw_species_in).strip().lower() if raw_species_in is not None else ""
 
     if raw_species in BOBY_RESERVED_SPECIES:
         raise HTTPException(
@@ -72,37 +99,59 @@ def validate_and_normalize_avatar(payload: dict[str, Any]) -> dict[str, Any]:
             detail="L'espèce panda roux est strictement réservée à Boby.",
         )
 
-    if raw_species not in ALLOWED_PLAYER_SPECIES_FUR_COUNTS:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=(
-                f"Espèce « {raw_species} » non autorisée. "
-                "Espèces gratuites disponibles : lapin, chat, chien, ours, mouton, souris, crocodile."
-            ),
-        )
+    if has_locked_identity:
+        assert existing_avatar is not None
+        locked_species = str(existing_avatar["espece"]).strip().lower()
+        locked_fur = int(existing_avatar.get("fourrure", 0))
 
-    # Fourrure (index entier 0..count-1)
-    raw_fur = payload.get("fourrure", 0)
-    if isinstance(raw_fur, bool) or not isinstance(raw_fur, int):
-        try:
-            fourrure = int(raw_fur)
-        except (TypeError, ValueError) as exc:
+        if raw_species and raw_species != locked_species:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="L'indice de fourrure doit être un entier.",
-            ) from exc
-    else:
-        fourrure = raw_fur
+                detail=IDENTITY_LOCKED_DETAIL,
+            )
 
-    max_fur = ALLOWED_PLAYER_SPECIES_FUR_COUNTS[raw_species] - 1
-    if fourrure < 0 or fourrure > max_fur:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=f"Fourrure invalide pour {raw_species} (attendu entre 0 et {max_fur}).",
-        )
+        raw_fur_in = payload.get("fourrure")
+        if raw_fur_in is not None:
+            parsed_fur = _parse_fur_index(raw_fur_in)
+            if parsed_fur != locked_fur:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=IDENTITY_LOCKED_DETAIL,
+                )
+
+        species = locked_species
+        fourrure = locked_fur
+    else:
+        if not raw_species:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Choisis une espèce parmi les 10 espèces animales disponibles.",
+            )
+
+        if raw_species not in ALLOWED_PLAYER_SPECIES_FUR_COUNTS:
+            allowed_str = ", ".join(ALLOWED_PLAYER_SPECIES_FUR_COUNTS.keys())
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"Espèce « {raw_species} » non autorisée. Espèces disponibles : {allowed_str}.",
+            )
+
+        raw_fur = payload.get("fourrure")
+        fourrure = 0 if raw_fur is None else _parse_fur_index(raw_fur)
+        max_fur = ALLOWED_PLAYER_SPECIES_FUR_COUNTS[raw_species] - 1
+        if fourrure < 0 or fourrure > max_fur:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"Couleur invalide pour {raw_species} (attendu entre 0 et {max_fur}).",
+            )
+        species = raw_species
 
     # Tenue
-    raw_outfit = str(payload.get("tenue") or "ouvreur").strip().lower()
+    default_outfit = (
+        str(existing_avatar.get("tenue") or "ouvreur")
+        if has_locked_identity and existing_avatar
+        else "ouvreur"
+    )
+    raw_outfit = str(payload.get("tenue") or default_outfit).strip().lower()
     if raw_outfit in BOBY_RESERVED_OUTFITS:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -118,8 +167,14 @@ def validate_and_normalize_avatar(payload: dict[str, Any]) -> dict[str, Any]:
         )
 
     # Chapeau (tête) — accepte aussi l'alias `tete`
-    raw_hat_input = payload.get("chapeau") if "chapeau" in payload else payload.get("tete")
-    hat = _normalize_optional_code(raw_hat_input)
+    if "chapeau" in payload or "tete" in payload:
+        raw_hat_input = payload.get("chapeau") if "chapeau" in payload else payload.get("tete")
+        hat = _normalize_optional_code(raw_hat_input)
+    elif has_locked_identity and existing_avatar:
+        hat = _normalize_optional_code(existing_avatar.get("chapeau"))
+    else:
+        hat = None
+
     if hat is not None:
         if hat in BOBY_RESERVED_HATS:
             raise HTTPException(
@@ -136,8 +191,14 @@ def validate_and_normalize_avatar(payload: dict[str, Any]) -> dict[str, Any]:
             )
 
     # Accessoire (objet tenu) — accepte aussi l'alias `objet`
-    raw_acc_input = payload.get("accessoire") if "accessoire" in payload else payload.get("objet")
-    accessoire = _normalize_optional_code(raw_acc_input)
+    if "accessoire" in payload or "objet" in payload:
+        raw_acc_input = payload.get("accessoire") if "accessoire" in payload else payload.get("objet")
+        accessoire = _normalize_optional_code(raw_acc_input)
+    elif has_locked_identity and existing_avatar:
+        accessoire = _normalize_optional_code(existing_avatar.get("accessoire"))
+    else:
+        accessoire = None
+
     if accessoire is not None and accessoire not in ALLOWED_PLAYER_ACCESSORIES:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -148,7 +209,7 @@ def validate_and_normalize_avatar(payload: dict[str, Any]) -> dict[str, Any]:
         )
 
     return {
-        "espece": raw_species,
+        "espece": species,
         "fourrure": fourrure,
         "tenue": raw_outfit,
         "chapeau": hat,
