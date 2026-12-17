@@ -9,13 +9,14 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_admin
 from app.core.constants import CASE_MAX_TIER
 from app.db.session import get_db
 from app.models.film import AdminAuditLog, CaseFinish, CaseTier, Film
+from app.models.social import Notification
 from app.models.user import User
 from app.services.auto_pipeline_service import (
     apply_auto_archival_for_week,
@@ -935,3 +936,195 @@ async def admin_auto_lock_tick(
     )
     await db.commit()
     return res
+
+
+# --- Admin Gifts & Players Management ---
+class GrantBonusBoostersRequest(BaseModel):
+    scope: Literal["selected", "all_registered", "all"] = "selected"
+    user_ids: list[uuid.UUID] = Field(default_factory=list, max_length=500)
+    amount: int = Field(ge=1, le=50)
+    title: str | None = Field(default=None, max_length=120)
+    message: str = Field(min_length=1, max_length=500)
+
+
+@router.get("/players")
+async def admin_list_players(
+    q: str | None = Query(default=None, max_length=120),
+    include_guests: bool = Query(default=True),
+    limit: int = Query(default=150, ge=1, le=500),
+    _admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    total_players = int((await db.execute(select(func.count(User.id)))).scalar() or 0)
+    registered_players = int(
+        (await db.execute(select(func.count(User.id)).where(User.is_guest.is_(False)))).scalar()
+        or 0
+    )
+    guest_players = max(0, total_players - registered_players)
+
+    stmt = select(User)
+    if not include_guests:
+        stmt = stmt.where(User.is_guest.is_(False))
+    if q and q.strip():
+        pattern = f"%{q.strip()}%"
+        stmt = stmt.where(
+            or_(
+                User.username.ilike(pattern),
+                User.email.ilike(pattern),
+                cast(User.id, String).ilike(pattern),
+            )
+        )
+    stmt = stmt.order_by(
+        User.last_seen_at.desc().nullslast(),
+        User.created_at.desc(),
+    ).limit(limit)
+
+    rows = (await db.execute(stmt)).scalars().all()
+    return {
+        "total_players": total_players,
+        "registered_players": registered_players,
+        "guest_players": guest_players,
+        "players": [
+            {
+                "id": str(u.id),
+                "username": u.username,
+                "email": u.email,
+                "is_guest": u.is_guest,
+                "role": u.role,
+                "bonus_boosters": u.bonus_boosters,
+                "booster_charges": u.booster_charges,
+                "shards_balance": u.shards_balance,
+                "tutorial_completed": u.tutorial_completed,
+                "created_at": u.created_at.isoformat() if u.created_at else None,
+                "last_seen_at": u.last_seen_at.isoformat() if u.last_seen_at else None,
+            }
+            for u in rows
+        ],
+    }
+
+
+@router.post("/gifts/boosters")
+async def admin_grant_bonus_boosters(
+    payload: GrantBonusBoostersRequest,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    clean_message = payload.message.strip()
+    if not clean_message:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Écris un petit message à afficher aux joueurs.",
+        )
+
+    clean_title = (payload.title or "").strip()
+    if not clean_title:
+        plural = "s" if payload.amount > 1 else ""
+        clean_title = f"+{payload.amount} pack{plural} bonus offert{plural} !"
+
+    stmt = select(User)
+    if payload.scope == "selected":
+        unique_ids = list(dict.fromkeys(payload.user_ids))
+        if not unique_ids:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Sélectionne au moins un joueur ou choisis un envoi groupé.",
+            )
+        stmt = stmt.where(User.id.in_(unique_ids))
+    elif payload.scope == "all_registered":
+        stmt = stmt.where(User.is_guest.is_(False))
+
+    users = (await db.execute(stmt.with_for_update())).scalars().all()
+    if not users:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Aucun joueur correspondant trouvé.",
+        )
+
+    recipients: list[dict] = []
+    for u in users:
+        u.bonus_boosters += payload.amount
+        db.add(
+            Notification(
+                user_id=u.id,
+                kind="admin_gift",
+                title=clean_title,
+                body=clean_message,
+                link_path="/open",
+                is_read=False,
+            )
+        )
+        recipients.append(
+            {
+                "id": str(u.id),
+                "username": u.username,
+                "is_guest": u.is_guest,
+                "bonus_boosters": u.bonus_boosters,
+            }
+        )
+
+    actor = _actor_label(admin)
+    db.add(
+        AdminAuditLog(
+            actor=actor,
+            action="grant_bonus_boosters",
+            entity_type="gift",
+            entity_id=payload.scope,
+            field_name="bonus_boosters",
+            new_value={
+                "scope": payload.scope,
+                "amount": payload.amount,
+                "recipients_count": len(users),
+                "total_boosters_granted": len(users) * payload.amount,
+                "title": clean_title,
+                "message": clean_message,
+                "recipient_labels": [
+                    u.username or f"Invité #{str(u.id)[:6]}" for u in users[:15]
+                ],
+            },
+            notes=clean_message[:255],
+        )
+    )
+
+    await db.commit()
+    return {
+        "granted_count": len(users),
+        "amount_per_player": payload.amount,
+        "total_boosters_granted": len(users) * payload.amount,
+        "title": clean_title,
+        "message": clean_message,
+        "recipients": recipients,
+    }
+
+
+@router.get("/gifts/history")
+async def admin_list_gift_history(
+    limit: int = Query(default=25, ge=1, le=100),
+    _admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict]:
+    rows = (
+        await db.execute(
+            select(AdminAuditLog)
+            .where(AdminAuditLog.action == "grant_bonus_boosters")
+            .order_by(AdminAuditLog.created_at.desc())
+            .limit(limit)
+        )
+    ).scalars().all()
+    out: list[dict] = []
+    for row in rows:
+        meta = row.new_value if isinstance(row.new_value, dict) else {}
+        out.append(
+            {
+                "id": str(row.id),
+                "created_at": row.created_at.isoformat() if row.created_at else None,
+                "actor": row.actor,
+                "scope": meta.get("scope", row.entity_id or "selected"),
+                "amount": int(meta.get("amount", 0)),
+                "recipients_count": int(meta.get("recipients_count", 0)),
+                "total_boosters_granted": int(meta.get("total_boosters_granted", 0)),
+                "title": str(meta.get("title", "")),
+                "message": str(meta.get("message", row.notes or "")),
+                "recipient_labels": list(meta.get("recipient_labels", [])),
+            }
+        )
+    return out

@@ -172,7 +172,7 @@ CONFIG_DESCRIPTIONS: dict[str, str] = {
     "walkout_thresholds": "Manifeste §7 Walkout trigger (cassette shell rarity only, Legendary+)",
     "holo_probabilities": "Manifeste §4.1-4.2 independent case finish drop rates across all rarities",
     "rarity_thresholds": "Legacy view thresholds (kept for compatibility)",
-    "economy": "Manifeste §6.1 & §13 Bobines cadence (12h/cap 2), pack pricing, recycling, craft",
+    "economy": "Manifeste §6.1 & §13 Bobines cadence (3h/cap 2), pack pricing, recycling, craft",
     "social_limits": "Anti-abuse caps and rewards for trades, votes, submissions, and referrals",
     "feature_flags": "Configurable game switches (first watch reward, etc.)",
     "box_sets": "Box Sets test switches (pinned_slot_enabled) and milestone Spool rewards",

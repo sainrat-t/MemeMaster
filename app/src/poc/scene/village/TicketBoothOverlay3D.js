@@ -65,11 +65,15 @@ function disposeTree(obj) {
 }
 
 export class TicketBoothOverlay3D {
-  constructor(canvas, { boosterType = 'global', reducedMotion = false, onTapPack = null } = {}) {
+  constructor(
+    canvas,
+    { boosterType = 'global', reducedMotion = false, onTapPack = null, hasPack = true } = {},
+  ) {
     this.canvas = canvas;
     this.boosterType = boosterType || 'global';
     this.reducedMotion = Boolean(reducedMotion);
     this._onTapPack = onTapPack;
+    this.hasPack = Boolean(hasPack);
     this._disposed = false;
 
     this.renderer = new THREE.WebGLRenderer({
@@ -153,7 +157,9 @@ export class TicketBoothOverlay3D {
     this.booster = null;
     this.packGroup = null;
     this.packHalo = null;
+    this.packShadow = null;
     this._buildPackOnCounter();
+    this._applyPackVisibility();
 
     this._raycaster = new THREE.Raycaster();
     this._pointer = new THREE.Vector2();
@@ -216,6 +222,12 @@ export class TicketBoothOverlay3D {
     sh.position.set(0, 0.28, 0.84);
     sh.renderOrder = 1;
     this.scene.add(sh);
+    this.packShadow = sh;
+  }
+
+  _applyPackVisibility() {
+    if (this.packGroup) this.packGroup.visible = this.hasPack;
+    if (this.packShadow) this.packShadow.visible = this.hasPack;
   }
 
   _onPointerDown(e) {
@@ -245,7 +257,12 @@ export class TicketBoothOverlay3D {
     this._pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     this._raycaster.setFromCamera(this._pointer, this.camera);
 
-    if (this.packGroup && this._raycaster.intersectObject(this.packGroup, true).length > 0) {
+    if (
+      this.hasPack &&
+      this.packGroup &&
+      this.packGroup.visible &&
+      this._raycaster.intersectObject(this.packGroup, true).length > 0
+    ) {
       this._onTapPack?.();
       return;
     }
@@ -254,9 +271,13 @@ export class TicketBoothOverlay3D {
     }
   }
 
-  updateProps({ reducedMotion, onTapPack }) {
+  updateProps({ reducedMotion, onTapPack, hasPack }) {
     if (reducedMotion !== undefined) this.reducedMotion = Boolean(reducedMotion);
     if (onTapPack !== undefined) this._onTapPack = onTapPack;
+    if (hasPack !== undefined) {
+      this.hasPack = Boolean(hasPack);
+      this._applyPackVisibility();
+    }
   }
 
   resize() {

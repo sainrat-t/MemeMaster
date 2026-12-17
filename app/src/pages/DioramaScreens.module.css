@@ -311,30 +311,77 @@
 .openFab {
   pointer-events: auto;
   position: relative;
-  width: 78px;
-  min-height: 78px;
-  padding: 8px 6px 7px;
+  width: 82px;
+  height: 82px;
+  padding: 8px 6px 6px;
   border-radius: var(--radius-l);
   background: var(--parchment-glass);
-  border: 2.5px solid var(--bobines-border);
+  border: 0;
   box-shadow: var(--parchment-shadow);
   color: var(--ink);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   text-decoration: none;
-  transition: transform 90ms ease;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 90ms ease, box-shadow 220ms ease;
+}
+
+.openFabFull {
+  box-shadow: var(--parchment-shadow), 0 0 16px var(--marquee-glow);
+}
+
+.openFabEmpty .openFabIcon {
+  filter: grayscale(0.85);
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+.openFabEmpty .openFabLabel {
+  color: var(--ink-dim);
+  opacity: 0.72;
 }
 
 .openFab:active {
   transform: translateY(2px);
 }
 
+.openFabRing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 1;
+}
+
+.openFabRingTrack {
+  fill: none;
+  stroke: var(--parchment-border);
+  stroke-width: 4.5;
+  opacity: 0.72;
+}
+
+.openFabRingFill {
+  fill: none;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 450ms linear, opacity 200ms ease;
+}
+
+.openFabFull .openFabRingFill {
+  filter: drop-shadow(0 0 3px var(--marquee-glow));
+}
+
 .openFabIcon {
-  width: 38px;
-  height: 30px;
+  position: relative;
+  z-index: 2;
+  width: 36px;
+  height: 26px;
   border-radius: 7px;
   background: var(--velvet-mid);
   border: 2px solid var(--brass);
@@ -346,6 +393,8 @@
 }
 
 .openFabLabel {
+  position: relative;
+  z-index: 2;
   font-family: var(--font-title);
   font-size: 12px;
   font-weight: 700;
@@ -354,23 +403,54 @@
   line-height: 1;
 }
 
+.openFabTimer {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-dim);
+  line-height: 1;
+}
+
+.openFabTimerReady {
+  color: var(--accent);
+}
+
 .openFabCount {
   position: absolute;
-  top: -7px;
-  right: -7px;
-  min-width: 24px;
-  height: 24px;
+  z-index: 3;
+  top: -8px;
+  right: -8px;
+  min-width: 28px;
+  height: 22px;
   padding: 0 6px;
   border-radius: var(--radius-pill);
   background: var(--btn-primary-bg);
   border: 2px solid var(--surface);
   color: var(--btn-primary-ink);
   font-family: var(--font-title);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.openFabCountEmpty {
+  background: var(--surface-deep);
+  border-color: var(--parchment-border);
+  color: var(--ink-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .openFabRingFill {
+    transition: none;
+  }
 }
 
 /* ---------- Bulle Boby discrète sur La Place ---------- */

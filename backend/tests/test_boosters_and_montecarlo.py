@@ -130,20 +130,20 @@ def test_personal_pity_guarantees_manifeste_thresholds() -> None:
     assert any(s.rarity == Rarity.ICONIC.value for s in roll_i.slots)
 
 
-def test_continuous_12h_recharge_cap_2() -> None:
+def test_continuous_3h_recharge_cap_2() -> None:
     eco = DEFAULT_GAME_CONFIGS["economy"]
-    now = datetime(2026, 12, 6, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 17, 12, 0, 0, tzinfo=timezone.utc)
 
     u = User(
         booster_charges=0,
-        last_booster_recharge_at=now - timedelta(hours=13, minutes=30),
+        last_booster_recharge_at=now - timedelta(hours=3, minutes=30),
     )
     charges, last_at, next_in = compute_recharge_state(u, eco, now=now)
     assert charges == 1
-    assert last_at == now - timedelta(hours=1, minutes=30)
-    assert next_in == int(10.5 * 3600)
+    assert last_at == now - timedelta(minutes=30)
+    assert next_in == int(2.5 * 3600)
 
-    u2 = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=48))
+    u2 = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=12))
     charges2, _, next_in2 = compute_recharge_state(u2, eco, now=now)
     assert charges2 == 2
     assert next_in2 == 0

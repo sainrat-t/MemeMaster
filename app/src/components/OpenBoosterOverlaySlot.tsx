@@ -12,9 +12,6 @@ import { rarityName } from './ui/rarity';
 import {
   clearTutorialStage,
   getTutorialStage,
-  hasPlayedFirstTape,
-  markPlayedFirstTape,
-  type TutorialStage,
 } from './ui/onboarding/tutorialStage';
 import s from './OpenBoosterOverlaySlot.module.css';
 
@@ -399,17 +396,14 @@ function GuidedPauseOverlay({
 function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
   const navigate = useNavigate();
   const { user, prefs, refreshAll, showToast } = useApp();
-  const [stage] = useState<TutorialStage>(getTutorialStage);
-  const [playedFirst, setPlayedFirst] = useState<boolean>(hasPlayedFirstTape);
   const [apiStickers, setApiStickers] = useState<StickerDropItem[]>([]);
   const [tape5FoilCallout, setTape5FoilCallout] = useState(false);
 
-  const stepTrackedRef = useRef<Set<number>>(new Set());
+  const stepTrackedRef = useRef(false);
   const tape5TimerRef = useRef<number | undefined>(undefined);
 
   // Preload sticker drop table for Pause E frieze
   useEffect(() => {
-    if (stage !== 'pack1') return;
     let active = true;
     api
       .getStickerDropTable()
@@ -420,47 +414,31 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
     return () => {
       active = false;
     };
-  }, [stage]);
+  }, []);
 
   const friezeGroups = useMemo(() => buildFriezeGroups(apiStickers), [apiStickers]);
 
-  // Reset playedFirst if a fresh scripted Pack #1 was just opened (e.g. after account reset)
-  useEffect(() => {
-    if (ctx.opening?.tutorial_pack_number === 1 && ctx.watchedIds.size === 0 && playedFirst) {
-      setPlayedFirst(false);
-    }
-  }, [ctx.opening?.opening_id, ctx.opening?.tutorial_pack_number, ctx.watchedIds.size, playedFirst]);
-
-  // Mark Tape 1 played as soon as the player ejects from the Camcorder on Pack 1
-  useEffect(() => {
-    if (stage === 'pack1' && !playedFirst && ctx.watchedIds.size > 0 && ctx.screen === 'recap') {
-      markPlayedFirstTape();
-      setPlayedFirst(true);
-    }
-  }, [stage, playedFirst, ctx.watchedIds, ctx.screen]);
-
-  // Track Step 1 & Step 2 views once each
-  const currentStep = stage === 'pack2' ? 2 : playedFirst ? 1 : 1;
-  const currentTitle =
-    stage === 'pack2' ? 'SECOND PACK BONUS' : playedFirst ? 'RÉVÈLE LA SUITE' : 'TA PREMIÈRE CASSETTE';
+  const currentStep = 1;
+  const currentTitle = ctx.allRevealed
+    ? 'PACK OUVERT'
+    : ctx.revealedCount > 0
+      ? 'RÉVÈLE TES CASSETTES'
+      : 'OUVRE TON PACK';
 
   useEffect(() => {
-    if (stepTrackedRef.current.has(currentStep)) return;
-    stepTrackedRef.current.add(currentStep);
-    const name =
-      currentStep === 1 ? 'your_first_tape' : currentStep === 2 ? 'reveal_the_rest' : 'pick_your_pack';
-    trackEvent('tuto_step_view', { step: currentStep, name });
-  }, [currentStep]);
+    if (stepTrackedRef.current) return;
+    stepTrackedRef.current = true;
+    trackEvent('tuto_step_view', { step: 1, name: 'open_first_pack' });
+  }, []);
 
-  // Tape 5 (Rare Foil) promise callout: "Told you: Foil." during case close, without pausing
+  // Tape 5 (Rare Foil) callout during case close, without pausing
   useEffect(() => {
-    if (stage !== 'pack1' || !playedFirst) return;
     if (ctx.selectedIdx === 4 && ctx.revealStep === 'case') {
       setTape5FoilCallout(true);
       window.clearTimeout(tape5TimerRef.current);
       tape5TimerRef.current = window.setTimeout(() => setTape5FoilCallout(false), 4200);
     }
-  }, [stage, playedFirst, ctx.selectedIdx, ctx.revealStep]);
+  }, [ctx.selectedIdx, ctx.revealStep]);
 
   useEffect(() => {
     return () => window.clearTimeout(tape5TimerRef.current);
@@ -491,7 +469,7 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
   if (ctx.guidedStop) {
     return (
       <>
-        <StepBar step={1} title="TA PREMIÈRE CASSETTE" onSkip={skip} />
+        <StepBar step={1} total={4} title="OUVRE TON PACK" onSkip={skip} />
         <GuidedPauseOverlay
           stop={ctx.guidedStop}
           staticFrieze={Boolean(prefs.reduced_motion || prefs.fast_mode)}
@@ -502,49 +480,32 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
     );
   }
 
-  // Compute Step 1 / Step 2 / Step 3 coach spotlight
+  // Compute Step 1/4 coach spotlight
   let coachTarget: string | null = null;
   let coachText: string | null = null;
 
-  if (stage === 'pack1') {
+  const stage = getTutorialStage();
+  if (stage === 'pack') {
     if (ctx.screen === 'ready') {
       coachTarget = t('eject-pack');
-      coachText = 'La plus rare sort toujours en dernier.';
-    } else if (ctx.screen === 'playing' && !playedFirst) {
-      if (ctx.camSoundBlocked) {
-        coachTarget = t('cam-sound');
-        coachText = 'Touche pour le son.';
-      } else if (ctx.camEjectReady) {
-        coachTarget = t('cam-eject');
-        coachText = 'Éjecte quand tu veux. Quatre cassettes restantes.';
-      }
+      coachText = 'Ouvre ton premier pack ! La plus rare sort toujours en dernier.';
     } else if (ctx.screen === 'recap' && !ctx.revealing) {
-      if (!playedFirst) {
-        if (ctx.revealedCount === 0) {
-          coachTarget = t('reveal-next');
-          coachText = 'Révèle ta première cassette.';
-        } else if (ctx.activeCard && ctx.inspectStage === 'in_case') {
-          coachTarget = t('open-case-or-play');
-          coachText = 'Ouvre le boîtier.';
-        } else if (ctx.activeCard && ctx.inspectStage === 'out_of_case') {
-          coachTarget = t('open-case-or-play');
-          coachText = 'Lance la bande-annonce.';
-        }
+      if (ctx.revealedCount === 0) {
+        coachTarget = t('reveal-next');
+        coachText = 'Révèle ta première cassette.';
       } else if (ctx.revealedCount === 1 && !ctx.allRevealed) {
         coachTarget = t('reveal-next');
-        coachText = 'Encore quatre. La plus rare sort en dernier.';
+        coachText = 'Encore quatre cassettes ! La plus rare arrive en dernier.';
+      } else if (ctx.allRevealed) {
+        coachTarget = t('done');
+        coachText = 'Super tirage ! Maintenant, programmons un de tes films.';
       }
-    }
-  } else if (stage === 'pack2') {
-    if (ctx.screen === 'ready') {
-      coachTarget = t('eject-pack');
-      coachText = 'Ouvre ton pack. Une Epic est dedans.';
     }
   }
 
   return (
     <>
-      <StepBar step={currentStep} title={currentTitle} onSkip={skip} />
+      <StepBar step={currentStep} total={4} title={currentTitle} onSkip={skip} />
       {coachText && <Coach target={coachTarget} text={coachText} />}
       {tape5FoilCallout && (
         <div className={s.floatingBubbleWrap} aria-live="polite">

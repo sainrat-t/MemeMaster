@@ -8,7 +8,7 @@ Plus:
   - Slot novelty fallback when 0 upcoming films exist (week 0)
   - Pity Mythic (200) / Iconic (500) kept armed when rarity absent from pool, reset only when delivered
   - Parametric `marquee_cameo` drawn from published Top 20 (or rare-first active pool fallback)
-  - 12h / max 2 free pack cadence + unlimited Shards purchase
+  - 3h / max 2 free pack cadence + unlimited Shards purchase
   - Walkout trigger on game value (Gold/Glitch case, >=2 stickers, or Epic+ sticker on Common)
   - Reproducible `BoosterOpenLog` persisted in PostgreSQL
 """
@@ -339,16 +339,16 @@ def test_reduced_pool_edge_cases_arbitrated_06_12() -> None:
     assert res_pity.pity_after["mythic"] >= 200  # Kept armed!
     assert res_pity.pity_after["iconic"] >= 500  # Kept armed!
 
-    # 3. 12h recharge / cap 2 cadence (E3-S3)
+    # 3. 3h recharge / cap 2 cadence (E3-S3, Manifeste §6.1 17/12/2026)
     eco = DEFAULT_GAME_CONFIGS["economy"]
-    assert eco["booster_recharge_hours"] == 12
+    assert eco["booster_recharge_hours"] == 3
     assert eco["booster_max_charges"] == 2
-    now = datetime(2026, 12, 6, 18, 0, tzinfo=timezone.utc)
-    u = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=13))
+    now = datetime(2026, 12, 17, 18, 0, tzinfo=timezone.utc)
+    u = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=4))
     charges, _, next_in = compute_recharge_state(u, eco, now=now)
     assert charges == 1
-    assert 10 * 3600 < next_in <= 11 * 3600
-    u_full = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=40))
+    assert 1 * 3600 < next_in <= 2 * 3600
+    u_full = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=10))
     charges_full, _, next_full = compute_recharge_state(u_full, eco, now=now)
     assert charges_full == 2
     assert next_full == 0

@@ -2,15 +2,26 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { api } from '../api/api';
 import { getStoredTokens } from '../api/client';
 import { FALLBACK_CONFIG } from '../api/mockFallback';
-import type { BoosterStatus, PublicGameConfig, TapeReportPending, UserPreferences, UserProfile } from '../api/types';
+import type {
+  BoosterStatus,
+  NotificationItem,
+  PublicGameConfig,
+  TapeReportPending,
+  UserPreferences,
+  UserProfile,
+} from '../api/types';
 import { sound } from '../poc/sound.js';
+import { clearTutorialStage } from '../components/ui/onboarding/tutorialStage';
 
 interface AppContextValue {
   user: UserProfile | null;
   loadingAuth: boolean;
   config: PublicGameConfig;
   boosterStatus: BoosterStatus | null;
+  boosterStatusAt: number;
   unreadCount: number;
+  unreadGifts: NotificationItem[];
+  dismissGiftNotification: (notificationId: string) => Promise<void>;
   pendingTapeReport: TapeReportPending | null;
   activeTapeReport: TapeReportPending | null;
   prefs: UserPreferences;
@@ -49,11 +60,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [config, setConfig] = useState<PublicGameConfig>(FALLBACK_CONFIG);
-  const [boosterStatus, setBoosterStatus] = useState<BoosterStatus | null>(null);
+  const [boosterStatus, setBoosterStatusRaw] = useState<BoosterStatus | null>(null);
+  const [boosterStatusAt, setBoosterStatusAt] = useState<number>(() => Date.now());
+  const setBoosterStatus = useCallback((status: BoosterStatus | null) => {
+    setBoosterStatusRaw(status);
+    setBoosterStatusAt(Date.now());
+  }, []);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadGifts, setUnreadGifts] = useState<NotificationItem[]>([]);
   const [pendingTapeReport, setPendingTapeReport] = useState<TapeReportPending | null>(null);
   const [activeTapeReport, setActiveTapeReport] = useState<TapeReportPending | null>(null);
   const tzSyncedRef = useRef<string | null>(null);
+  const lastVisibilitySyncRef = useRef<number>(Date.now());
+
+  const applyNotifications = useCallback((notifs: NotificationItem[]) => {
+    const unread = notifs.filter((n) => !n.is_read);
+    setUnreadCount(unread.length);
+    setUnreadGifts(
+      unread
+        .filter((n) => n.kind === 'admin_gift')
+        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    );
+  }, []);
+
+  const dismissGiftNotification = useCallback(async (notificationId: string) => {
+    setUnreadGifts((prev) => prev.filter((g) => g.id !== notificationId));
+    setUnreadCount((prev) => Math.max(0, prev - 1));
+    await api.markNotificationRead(notificationId).catch(() => {});
+  }, []);
   const [prefs, setPrefs] = useState<UserPreferences>(() => {
     try {
       return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem('mm_prefs') || '{}') };
@@ -135,7 +169,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         me.tutorial_completed ? api.getPendingTapeReport().catch(() => null) : Promise.resolve(null),
       ]);
       setBoosterStatus(status);
-      setUnreadCount(notifs.filter((n) => !n.is_read).length);
+      applyNotifications(notifs);
       if (
         report &&
         report.has_pending &&
@@ -148,9 +182,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch {
       setUser(null);
       setBoosterStatus(null);
+      setUnreadCount(0);
+      setUnreadGifts([]);
       setPendingTapeReport(null);
     }
-  }, [syncUserTimezone]);
+  }, [applyNotifications, setBoosterStatus, syncUserTimezone]);
 
   useEffect(() => {
     let active = true;
@@ -177,7 +213,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             ]);
             if (active) {
               setBoosterStatus(status);
-              setUnreadCount(notifs.filter((n) => !n.is_read).length);
+              applyNotifications(notifs);
               setPendingTapeReport(
                 report &&
                   report.has_pending &&
@@ -204,7 +240,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [refreshAll, syncUserTimezone]);
+  }, [applyNotifications, refreshAll, setBoosterStatus, syncUserTimezone]);
+
+  // Rafraîchit les cadeaux & le stock de packs au retour sur l'onglet (playtest live)
+  useEffect(() => {
+    if (!user) return;
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      if (now - lastVisibilitySyncRef.current < 15000) return;
+      lastVisibilitySyncRef.current = now;
+      Promise.all([
+        api.getBoosterStatus().catch(() => null),
+        api.getNotifications().catch(() => null),
+      ]).then(([status, notifs]) => {
+        if (status) setBoosterStatus(status);
+        if (notifs) applyNotifications(notifs);
+      });
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [user, applyNotifications, setBoosterStatus]);
 
   const startGuestSession = useCallback(
     async (referralCode?: string) => {
@@ -226,9 +282,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     await api.logout();
+    clearTutorialStage();
     setUser(null);
     setBoosterStatus(null);
     setUnreadCount(0);
+    setUnreadGifts([]);
     setPendingTapeReport(null);
     setActiveTapeReport(null);
     tzSyncedRef.current = null;
@@ -241,7 +299,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         loadingAuth,
         config,
         boosterStatus,
+        boosterStatusAt,
         unreadCount,
+        unreadGifts,
+        dismissGiftNotification,
         pendingTapeReport,
         activeTapeReport,
         prefs,

@@ -414,6 +414,29 @@ export const adminPoolApi = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+  listPlayers: (params?: { q?: string; include_guests?: boolean; limit?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set('q', params.q);
+    if (params?.include_guests !== undefined) {
+      qs.set('include_guests', String(params.include_guests));
+    }
+    if (params?.limit) qs.set('limit', String(params.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return adminFetch<AdminPlayersResponse>(`/api/admin/players${suffix}`);
+  },
+  grantBonusBoosters: (payload: {
+    scope: 'selected' | 'all_registered' | 'all';
+    user_ids?: string[];
+    amount: number;
+    title?: string;
+    message: string;
+  }) =>
+    adminFetch<GrantBonusBoostersResult>('/api/admin/gifts/boosters', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  listGiftHistory: (limit = 25) =>
+    adminFetch<AdminGiftHistoryRow[]>(`/api/admin/gifts/history?limit=${encodeURIComponent(String(limit))}`),
 };
 
 export interface LockWeekResult {
@@ -580,4 +603,52 @@ export interface PlaytestDashboardData {
     upgrades_count: number;
     archives_count: number;
   }>;
+}
+
+export interface AdminPlayerRow {
+  id: string;
+  username: string | null;
+  email: string | null;
+  is_guest: boolean;
+  role: string;
+  bonus_boosters: number;
+  booster_charges: number;
+  shards_balance: number;
+  tutorial_completed: boolean;
+  created_at: string | null;
+  last_seen_at: string | null;
+}
+
+export interface AdminPlayersResponse {
+  total_players: number;
+  registered_players: number;
+  guest_players: number;
+  players: AdminPlayerRow[];
+}
+
+export interface GrantBonusBoostersResult {
+  granted_count: number;
+  amount_per_player: number;
+  total_boosters_granted: number;
+  title: string;
+  message: string;
+  recipients: Array<{
+    id: string;
+    username: string | null;
+    is_guest: boolean;
+    bonus_boosters: number;
+  }>;
+}
+
+export interface AdminGiftHistoryRow {
+  id: string;
+  created_at: string | null;
+  actor: string;
+  scope: string;
+  amount: number;
+  recipients_count: number;
+  total_boosters_granted: number;
+  title: string;
+  message: string;
+  recipient_labels: string[];
 }

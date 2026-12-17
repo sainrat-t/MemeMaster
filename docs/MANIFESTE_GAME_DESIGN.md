@@ -1,7 +1,7 @@
 # Manifeste de Game Design — filmarena (nom temporaire ; ex-Fantasy Box-Office, ex-MemeMasters)
 
 > **Statut :** vivant. Chaque décision de game design y est consignée au fil des sessions.
-> **Dernière mise à jour :** 8 décembre 2026 — **Boby**, le panda roux groom, devient la mascotte du cinéma (§1.1, §16, §22.6) ; **gabarit des villageois** pour des modèles 3D cohérents, 7 espèces proposées, groom réservé à Boby (§22.4). 7 décembre 2026 — **« Mon Top 5 » devient « Ma programmation »** (onglet PROGRAMME, programmation en cours / prochaine programmation, §1.1, §8) ; walkout réservé uniquement à la rareté de la cassette (`Legendary+`, plus de walkout sur boîtiers/stickers, §7) ; textes d'effet : « sur tes 5 films » et « Top 20 du box-office », plus jamais « Top 5 » dans un effet (§1.1). 6 décembre 2026 — DA « village » et wireframes v3 validés : onglets (§1.1), lieux des deux Top 5 (§8), **le Cinéma du joueur : décor, villageois, visites (§22)**. 4 décembre 2026 — le club devient le **Cinéma** du joueur (§1.1). 3 décembre 2026 — **lexique officiel (§1.1) appliqué à tout le manifeste, app en français** ; refonte complète pour le pivot cinéma (02/12) ; sticker orange avant-sortie permanent et suppression du sticker décoratif `REPORTÉ` (§2.2, §5.4).
+> **Dernière mise à jour :** 17 décembre 2026 — **Cadence des packs gratuits passée à 1 toutes les 3 h** (stock max 2 conservé, §0.2, §6.1) + jauges visuelles de recharge temps réel (contour du bouton OPEN sur La Place, boîte de pop-corn qui se remplit à côté de Boby au Guichet). 8 décembre 2026 — **Boby**, le panda roux groom, devient la mascotte du cinéma (§1.1, §16, §22.6) ; **gabarit des villageois** pour des modèles 3D cohérents, 7 espèces proposées, groom réservé à Boby (§22.4). 7 décembre 2026 — **« Mon Top 5 » devient « Ma programmation »** (onglet PROGRAMME, programmation en cours / prochaine programmation, §1.1, §8) ; walkout réservé uniquement à la rareté de la cassette (`Legendary+`, plus de walkout sur boîtiers/stickers, §7) ; textes d'effet : « sur tes 5 films » et « Top 20 du box-office », plus jamais « Top 5 » dans un effet (§1.1). 6 décembre 2026 — DA « village » et wireframes v3 validés : onglets (§1.1), lieux des deux Top 5 (§8), **le Cinéma du joueur : décor, villageois, visites (§22)**. 4 décembre 2026 — le club devient le **Cinéma** du joueur (§1.1). 3 décembre 2026 — **lexique officiel (§1.1) appliqué à tout le manifeste, app en français** ; refonte complète pour le pivot cinéma (02/12) ; sticker orange avant-sortie permanent et suppression du sticker décoratif `REPORTÉ` (§2.2, §5.4).
 > **Version précédente (TCG sur les YouTube Shorts) :** [`archive/MANIFESTE_GAME_DESIGN_shorts_2026-11-30.md`](./archive/MANIFESTE_GAME_DESIGN_shorts_2026-11-30.md).
 > **Analyse et modèle chiffré du pivot :** [`../design/pivot-boxoffice/NOTE_PIVOT_GAME_DESIGN.md`](../design/pivot-boxoffice/NOTE_PIVOT_GAME_DESIGN.md) et [`model.mjs`](../design/pivot-boxoffice/model.mjs).
 > **Document lié :** [SPEC_V1.md](./SPEC_V1.md) (cahier des charges de la V1, refondu le 02/12 : périmètre, écrans, besoins techniques). Il renvoie ici pour toutes les règles et tous les barèmes.
@@ -38,7 +38,7 @@ Inspirations : *Balatro* (combos et multiplicateurs), *MPG* et *Fantasy Premier 
 
 | Rendez-vous | Quand | Ce qui se passe |
 |---|---|---|
-| Packs | 2 par jour + celui de la routine (🧪, §6) | Ouvrir, chercher le boîtier et les stickers qui feront le multi |
+| Packs | 1 gratuit toutes les 3 h (max 2 en stock) + celui de la routine (✅ 17/12, §6) | Ouvrir, chercher le boîtier et les stickers qui feront le multi |
 | Routine | Quotidienne | Quêtes du jour (§17) |
 | **Verrouillage de la programmation** | **Mardi 17h00** | Les 5 cassettes sont verrouillées pour la semaine cinéma. Le brouillard se lève : les programmations des amis deviennent visibles (§10) |
 | **Tape Report** | **Mercredi 15h00** | Scores de la semaine écoulée, duels de Ciné-Club, montées de rareté, archivages (§15) |
@@ -360,7 +360,7 @@ Le modèle a été calibré avec des stickers qui donnent tous du multi (+0,1 à
 
 - **5 cassettes par pack**, comme les 5 salles de la programmation.
 - **Au moins 1 sticker bonus par pack** ✅ 07/12 (§5.1), quel que soit le pack : gratuit, routine, acheté en Bobines, thématique, God Pack.
-- **2 packs gratuits par jour** : 1 toutes les 12 h, 2 en stock au maximum. Le check-in de 4 h de la version Shorts disparaît : le rendez-vous structurant devient la semaine. 📝
+- **1 pack gratuit toutes les 3 h**, 2 en stock au maximum ✅ 17/12 (ex-12 h). La progression vers le prochain pack gratuit s'affiche en temps réel via le contour du bouton **OPEN** sur La Place (1 tour complet = 1 nouveau pack) et une **boîte de pop-corn** qui se remplit à côté de Boby au Guichet (boîte pleine = 1 pack gratuit).
 - **Le pack de la routine** (250 Bobines gagnées par les quêtes du jour) reste. ♻️
 - **Pas de plafond sur les packs achetés en Bobines.** ✅ 01/12 Un joueur qui vide ses Bobines pour gagner une semaine n'en a plus pour la suivante : c'est son pari.
 

@@ -6,6 +6,7 @@ import { useBobines } from '../hooks/useBobines';
 import { APP_NAME, FR } from '../i18n/fr';
 import { sound } from '../poc/sound.js';
 import { CompteurBobines, NavLieux, Toast } from '../ui';
+import { GiftNoticeBanner } from './GiftNoticeBanner';
 
 export interface AppShellProps {
   children: React.ReactNode;
@@ -79,6 +80,8 @@ export function AppShell({ children, hideChrome = false, noScroll = false }: App
       <main className={`mm-main${noScroll ? ' no-scroll' : ''}`}>{children}</main>
 
       {showTabBar && <NavLieux pathname={pathname} />}
+
+      {!hideChrome && <GiftNoticeBanner />}
 
       <Toast message={toastMessage} />
     </div>

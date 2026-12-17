@@ -123,7 +123,7 @@ export const FALLBACK_CONFIG: PublicGameConfig = {
     nuit_hour: 22,
   },
   economy: {
-    booster_recharge_hours: 12,
+    booster_recharge_hours: 3,
     booster_max_charges: 2,
     global_booster_cost_shards: 250,
     theme_booster_cost_shards: 320,
@@ -181,7 +181,7 @@ export function createDemoBoosterStatus(): BoosterStatus {
     booster_fragments: 3,
     fragments_per_booster: 5,
     shards_balance: 1240,
-    recharge_interval_hours: 12,
+    recharge_interval_hours: 3,
     next_recharge_in_seconds: 0,
     global_booster_cost_shards: 250,
     theme_booster_cost_shards: 320,

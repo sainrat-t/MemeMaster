@@ -74,6 +74,100 @@
   cursor: pointer;
 }
 
+.readyDeck {
+  flex: none;
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 6px;
+}
+
+.packStockBar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--hud-dark-glass);
+  border: 1.5px solid var(--hud-dark-border);
+  color: var(--surface);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 3px 10px rgba(49, 28, 16, 0.32);
+}
+
+.packStockGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.packStockPips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.packStockPip {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--brass-light);
+  background: transparent;
+  opacity: 0.55;
+}
+
+.packStockPipReady {
+  background: var(--brass-light);
+  opacity: 1;
+  box-shadow: 0 0 6px var(--marquee-glow);
+}
+
+.packStockText {
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--surface);
+  letter-spacing: 0.02em;
+}
+
+.packStockText strong {
+  color: var(--brass-light);
+  font-weight: 700;
+}
+
+.packStockMeta {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(251, 246, 235, 0.12);
+  color: var(--parchment-border);
+}
+
+.packStockMetaFull {
+  background: var(--brass);
+  color: var(--on-gold);
+}
+
+.packBonusChip {
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  letter-spacing: 0.02em;
+}
+
 .openGoldBtn {
   min-height: 52px;
   width: 100%;
@@ -88,11 +182,38 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: transform 80ms ease;
+  transition: transform 80ms ease, opacity 160ms ease;
 }
 
-.openGoldBtn:active {
+.openGoldBtn:active:not(:disabled) {
   transform: translateY(2px);
+}
+
+.openGoldBtnDisabled,
+.openGoldBtn:disabled {
+  background: var(--hud-dark-glass);
+  border-color: var(--parchment-border);
+  box-shadow: none;
+  color: var(--parchment-border);
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  opacity: 0.78;
+  cursor: not-allowed;
+}
+
+.buyShardsBtn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--bobines-border);
+  background: var(--bobines-bg);
+  color: var(--bobines-ink);
+  font-family: var(--font-title);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: var(--parchment-shadow);
 }
 
 /* Contraste élevé pour tous les badges, indices et étiquettes legacy sur fond bois / velours */

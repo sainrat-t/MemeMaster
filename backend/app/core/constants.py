@@ -1093,8 +1093,8 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "iconic": 200_000_000,
     },
     "economy": {
-        # Manifeste §6.1: 1 free pack every 12h, stock cap 2; unlimited Shards purchase
-        "booster_recharge_hours": 12,
+        # Manifeste §6.1: 1 free pack every 3h, stock cap 2; unlimited Shards purchase
+        "booster_recharge_hours": 3,
         "booster_max_charges": 2,
         "tutorial_free_boosters": 5,
         "global_booster_cost_shards": 250,

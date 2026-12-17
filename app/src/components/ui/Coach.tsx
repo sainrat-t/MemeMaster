@@ -99,24 +99,24 @@ interface StepBarProps {
   onSkip?: () => void;
 }
 
-/** Tutorial header: LCD step label, SKIP key and progress segments. */
+/** Tutorial header: LCD step label, PASSER key and progress segments. */
 export function StepBar({ step, total = 4, title, onSkip }: StepBarProps) {
   return (
     <div className={s.stepBar}>
       <div className={s.stepRow}>
         <LcdChip>
-          STEP {step}/{total} · {title}
+          ÉTAPE {step}/{total} · {title}
         </LcdChip>
         {onSkip && (
           <Key variant="dark" size="sm" onClick={onSkip}>
-            SKIP
+            PASSER
           </Key>
         )}
       </div>
       <div
         className={s.stepTrack}
         role="progressbar"
-        aria-label="Tutorial progress"
+        aria-label="Progression du tutoriel"
         aria-valuemin={1}
         aria-valuemax={total}
         aria-valuenow={step}

@@ -958,6 +958,16 @@ export const api = {
     }
   },
 
+  async markNotificationRead(notificationId: string): Promise<void> {
+    try {
+      await apiRequest(`/api/notifications/${encodeURIComponent(notificationId)}/read`, {
+        method: 'POST',
+      });
+    } catch (err) {
+      if (!isMissingEndpoint(err)) throw err;
+    }
+  },
+
   // ---------------- Showcase & Referrals ----------------
   async getShowcase(username: string): Promise<ShowcaseData> {
     const raw = await apiRequest<{

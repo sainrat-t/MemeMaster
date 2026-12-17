@@ -18,7 +18,7 @@ interface ShelveItStepProps {
 }
 
 /**
- * Dernière étape du tutoriel : vue de la Vidéothèque, compteur de recharge (12h),
+ * Dernière étape du tutoriel : vue de la Vidéothèque, compteur de recharge (3h),
  * opt-in notifications et accès direct à la sauvegarde de compte ou à Ma programmation.
  */
 export function ShelveItStep({ onClaimAccount, onLater, onSkip }: ShelveItStepProps) {
@@ -35,7 +35,7 @@ export function ShelveItStep({ onClaimAccount, onLater, onSkip }: ShelveItStepPr
   const charges = boosterStatus?.booster_charges ?? 0;
   const maxCharges = boosterStatus?.max_charges ?? 2;
   const bonus = boosterStatus?.bonus_boosters ?? 0;
-  const hours = boosterStatus?.recharge_interval_hours ?? 12;
+  const hours = boosterStatus?.recharge_interval_hours ?? 3;
   const nextIn = pack.nextIn(now);
 
   const canAskPush =

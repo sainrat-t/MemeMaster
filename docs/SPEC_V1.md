@@ -127,7 +127,7 @@ Une cassette est **l'exemplaire d'un film**. Deux exemplaires du même film peuv
 | Règle | Valeur |
 |---|---|
 | Taille | 5 cassettes ✅ |
-| Gratuits | 2 par jour : 1 toutes les 12 h, 2 en stock au maximum 🧪 |
+| Gratuits | 1 toutes les 3 h, 2 en stock au maximum ✅ 17/12 |
 | Routine | 1 pack payé par la routine du jour (250 Bobines) ♻️ |
 | Achat en Bobines | 250 Bobines, **sans plafond** ✅ |
 | Onboarding | Packs offerts, en nombre suffisant pour aligner 5 films dès le premier verrouillage (§3.8) |

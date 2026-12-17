@@ -58,8 +58,8 @@ const EDITABLE_CONFIG_KEYS: Array<{ key: string; label: string; hint: string }> 
   },
   {
     key: 'economy',
-    label: 'Économie Bobines & Cadence Packs (12h / cap 2)',
-    hint: 'Recharge 12h, stock max 2, prix packs (250/320), valeurs recyclage.',
+    label: 'Économie Bobines & Cadence Packs (3h / cap 2)',
+    hint: 'Recharge 3h, stock max 2, prix packs (250/320), valeurs recyclage.',
   },
   {
     key: 'pool_rules',

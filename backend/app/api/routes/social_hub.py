@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -420,6 +421,31 @@ async def mark_all_notifications_read(
         n.is_read = True
     await db.commit()
     return {"marked_read": len(rows)}
+
+
+@router.post("/notifications/{notification_id}/read")
+async def mark_notification_read(
+    notification_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    notif = (
+        await db.execute(
+            select(Notification).where(
+                Notification.id == notification_id,
+                Notification.user_id == user.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if notif is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Notification introuvable.",
+        )
+    if not notif.is_read:
+        notif.is_read = True
+        await db.commit()
+    return {"id": str(notif.id), "is_read": True}
 
 
 # ---------------- Hub "Le Videoclub" (Manifeste §11 — V1 Async REST) ----------------

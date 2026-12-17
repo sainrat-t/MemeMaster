@@ -13,7 +13,7 @@ Exact 8-step order (SPEC §3.2):
   6. Case finish rolled independently of rarity from `case_tiers`/`case_finishes` (M§4.1–4.3).
   7. Bonus stickers (0–3, independent, 10% total density, no dup on case) + parametric
      actor/director draw from published Top 20 (or rare-first active pool fallback, E3-S1).
-  8. Atomic PostgreSQL transaction: `SELECT ... FOR UPDATE`, 12h/cap 2 recharge, Bobines
+  8. Atomic PostgreSQL transaction: `SELECT ... FOR UPDATE`, 3h/cap 2 recharge, Bobines
      ledger (`shard_ledger`), `UserCard`, `CardSticker`, `BoosterOpening`, and reproducible
      `BoosterOpenLog` (exact `rng_seed` + config/pool/pity snapshots).
 """
@@ -618,10 +618,10 @@ def compute_recharge_state(
     economy_cfg: dict,
     now: datetime | None = None,
 ) -> tuple[int, datetime, int]:
-    """Compute free pack recharge gauge (M§6.1: 1 pack / 12h, stock cap 2 — from game_configs)."""
+    """Compute free pack recharge gauge (M§6.1: 1 pack / 3h, stock cap 2 — from game_configs)."""
     ref = now or datetime.now(timezone.utc)
     max_charges = int(economy_cfg.get("booster_max_charges", 2))
-    interval_hours = int(economy_cfg.get("booster_recharge_hours", 12))
+    interval_hours = int(economy_cfg.get("booster_recharge_hours", 3))
     interval_sec = interval_hours * 3600
 
     charges = user.booster_charges
@@ -773,7 +773,7 @@ async def get_booster_status(session: AsyncSession, user: User) -> BoosterStatus
         booster_fragments=user.booster_fragments,
         fragments_per_booster=int(eco.get("fragments_per_booster", 5)),
         shards_balance=user.shards_balance,
-        recharge_interval_hours=int(eco.get("booster_recharge_hours", 12)),
+        recharge_interval_hours=int(eco.get("booster_recharge_hours", 3)),
         next_recharge_in_seconds=next_in,
         global_booster_cost_shards=int(eco.get("global_booster_cost_shards", 250)),
         theme_booster_cost_shards=int(eco.get("theme_booster_cost_shards", 320)),
@@ -865,7 +865,7 @@ async def open_booster_atomic(
         "iconic": user.pity_iconic,
     }
 
-    # 2. Recompute continuous 12h recharge gauge (max 2 charges, M§6.1)
+    # 2. Recompute continuous 3h recharge gauge (max 2 charges, M§6.1)
     new_charges, new_last_at, _ = compute_recharge_state(user, eco, now=now)
     user.booster_charges = new_charges
     user.last_booster_recharge_at = new_last_at

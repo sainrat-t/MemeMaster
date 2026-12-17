@@ -1,11 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStageLock } from '../hooks/useStageLock';
 import { TicketBoothOverlay3D } from '../poc/scene/village/TicketBoothOverlay3D.js';
+import { PopcornRechargeGauge, type PopcornRechargeGaugeProps } from './PopcornRechargeGauge';
 
 export interface TicketBoothStageProps {
   boosterType?: string;
   reducedMotion?: boolean;
+  hasPack?: boolean;
   onTapPack?: () => void;
+  /** Jauge boîte de pop-corn posée sur le comptoir à côté de Boby. */
+  popcornGauge?: Omit<PopcornRechargeGaugeProps, 'reducedMotion'>;
 }
 
 /**
@@ -15,7 +19,9 @@ export interface TicketBoothStageProps {
 export function TicketBoothStage({
   boosterType = 'global',
   reducedMotion = false,
+  hasPack = true,
   onTapPack,
+  popcornGauge,
 }: TicketBoothStageProps) {
   const [webglFailed, setWebglFailed] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -33,6 +39,7 @@ export function TicketBoothStage({
       overlay = new TicketBoothOverlay3D(canvas, {
         boosterType,
         reducedMotion,
+        hasPack,
         onTapPack: onTapPack ?? null,
       });
     } catch {
@@ -57,9 +64,10 @@ export function TicketBoothStage({
   useEffect(() => {
     overlayRef.current?.updateProps({
       reducedMotion,
+      hasPack,
       onTapPack: onTapPack ?? null,
     });
-  }, [reducedMotion, onTapPack]);
+  }, [reducedMotion, hasPack, onTapPack]);
 
   return (
     <div
@@ -112,6 +120,21 @@ export function TicketBoothStage({
             }}
             aria-label="Boby derrière le guichet du cinéma avec ton pack de 5 cassettes"
           />
+        )}
+        {popcornGauge && (
+          <div
+            style={{
+              position: 'absolute',
+              left: '73%',
+              top: '55.5%',
+              width: '21%',
+              transform: 'translateY(-82%)',
+              zIndex: 3,
+              pointerEvents: 'auto',
+            }}
+          >
+            <PopcornRechargeGauge {...popcornGauge} reducedMotion={reducedMotion} />
+          </div>
         )}
       </div>
     </div>

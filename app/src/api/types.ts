@@ -519,7 +519,16 @@ export interface ActiveEventData {
 
 export interface NotificationItem {
   id: string;
-  kind: 'trade_offer' | 'early_pull' | 'recharge' | 'lost_media' | 'submission_votes' | 'event' | 'box_complete' | 'system';
+  kind:
+    | 'trade_offer'
+    | 'early_pull'
+    | 'recharge'
+    | 'lost_media'
+    | 'submission_votes'
+    | 'event'
+    | 'box_complete'
+    | 'admin_gift'
+    | 'system';
   title: string;
   body: string;
   link_path: string;

@@ -27,6 +27,11 @@ const KIND: Record<Kind, { label: string; tone: string; icon: string }> = {
     tone: s.toneEvent,
     icon: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z',
   },
+  admin_gift: {
+    label: 'CADEAU',
+    tone: s.toneEvent,
+    icon: 'M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z',
+  },
   system: { label: 'SYSTÈME', tone: s.toneClub, icon: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 7.5v.5' },
 };
 

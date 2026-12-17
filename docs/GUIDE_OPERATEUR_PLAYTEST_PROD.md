@@ -54,7 +54,7 @@ flowchart LR
 | **4. Import CSV / TSV** | Alternative rapide à l'onglet 3 | Copier-coller direct depuis Google Sheets / Excel (`mode = pool` ou `mode = weekly`). |
 | **5. Journal d'audit** | Vérification / contrôle | Historique horodaté de toutes tes modifications, temps de saisie et corrections `POST-PUB`. |
 | **6. Verrouillage & Tape Report** | **Mardi 17h00** & **Mercredi 15h00** | **Les 4 boutons critiques** : 🔒 Verrouiller · 👁 Prévisualiser (`staged`) · 🚀 Valider & Publier · ♻️ Recalculer après correction. |
-| **7. Barèmes (Config)** | Après débrief playtest | Modifier 100 % des règles sans livrer de code (mesure `entrees`/`seances`, paliers, Top 20, combos, boîtiers, 21 stickers, cadence 12h, `momentDuJour` 17h/22h). Incrémente `config_version`. |
+| **7. Barèmes (Config)** | Après débrief playtest | Modifier 100 % des règles sans livrer de code (mesure `entrees`/`seances`, paliers, Top 20, combos, boîtiers, 21 stickers, cadence 3h, `momentDuJour` 17h/22h). Incrémente `config_version`. |
 | **8. Playtest M§20** | Mercredi après 15h00 | Tableau de bord des objectifs `M§20`, taux de drop réels vs configurés, ton temps de saisie cumulé et le compteur de corrections. |
 
 ---

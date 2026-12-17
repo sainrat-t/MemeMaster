@@ -8,6 +8,7 @@ import {
   type PoolSummary,
   type TmdbPreview,
 } from '../api/adminPoolApi';
+import { AdminGiftsTab } from '../components/AdminGiftsTab';
 import {
   AdminConfigTab,
   AdminPlaytestMetricsTab,
@@ -16,7 +17,7 @@ import {
 import { resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
 import styles from './AdminPoolPage.module.css';
 
-type AdminTab = 'import' | 'pool' | 'weekly' | 'csv' | 'audit' | 'tapereport' | 'config' | 'playtest';
+type AdminTab = 'import' | 'pool' | 'weekly' | 'csv' | 'audit' | 'tapereport' | 'config' | 'playtest' | 'gifts';
 
 const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'iconic'] as const;
 
@@ -614,6 +615,7 @@ export function AdminPoolPage() {
             ['tapereport', '6. Verrouillage & Tape Report'],
             ['config', '7. Barèmes (Config)'],
             ['playtest', '8. Playtest M§20'],
+            ['gifts', '9. Cadeaux Joueurs'],
           ] as Array<[AdminTab, string]>
         ).map(([id, label]) => (
           <button
@@ -1259,6 +1261,8 @@ export function AdminPoolPage() {
       )}
 
       {activeTab === 'playtest' && <AdminPlaytestMetricsTab onFeedback={setFeedback} />}
+
+      {activeTab === 'gifts' && <AdminGiftsTab onFeedback={setFeedback} />}
     </main>
   );
 }
