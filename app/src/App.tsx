@@ -2,6 +2,7 @@ import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { AppProvider, useApp } from './context/AppContext';
+import { MobileBridge } from './native/MobileBridge';
 import { AccountPage } from './pages/AccountPage';
 // Box sets kept dormant in codebase until cinema equivalent is decided (SPEC §6 / Lot 0)
 // import { BoxSetPage } from './pages/BoxSetPage';
@@ -167,9 +168,12 @@ function AppRouter() {
     user.tutorial_completed &&
     pathname === '/' &&
     pendingTapeReport?.has_pending &&
-    pendingTapeReport.items.length > 0
+    (pendingTapeReport.items.length > 0 || Boolean(pendingTapeReport.pending_week_key))
   ) {
-    return <Navigate to={`/tape-report${search || ''}`} replace />;
+    const targetPath = pendingTapeReport.pending_week_key
+      ? `/tape-report/${pendingTapeReport.pending_week_key}`
+      : '/tape-report';
+    return <Navigate to={`${targetPath}${search || ''}`} replace />;
   }
 
   const isPlayRoute = /^\/tape\/[^/]+\/play$/.test(pathname);
@@ -245,6 +249,7 @@ export function App() {
   return (
     <BrowserRouter>
       <AppProvider>
+        <MobileBridge />
         <AppRouter />
       </AppProvider>
     </BrowserRouter>

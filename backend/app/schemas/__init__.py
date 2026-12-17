@@ -794,6 +794,7 @@ class TapeReportItemOut(BaseModel):
 
 class TapeReportOut(BaseModel):
     has_pending: bool = False
+    pending_week_key: str | None = None
     latest_refresh_at: datetime | None = None
     total_items: int = 0
     upgrades_count: int = 0

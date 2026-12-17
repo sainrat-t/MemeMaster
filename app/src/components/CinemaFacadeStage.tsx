@@ -3,6 +3,7 @@ import type { AvatarConfig } from '../api/types';
 import type { MomentDuJour } from '../domain/semaine';
 import { resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
 import { PlaceVillagersOverlay3D } from '../poc/scene/village/PlaceVillagersOverlay3D.js';
+import type { BobyReaction } from '../poc/scene/village/bobyReactions';
 import s from './CinemaFacadeStage.module.css';
 
 export interface FacadeFilmSlot {
@@ -19,7 +20,7 @@ export interface CinemaFacadeStageProps {
   reducedMotion?: boolean;
   fullscreen?: boolean;
   onSelectRoom?: (salle: number) => void;
-  onTapBoby?: () => void;
+  onTapBoby?: (reaction?: BobyReaction) => void;
 }
 
 const MOMENT_LABEL: Record<MomentDuJour, string> = {

@@ -124,6 +124,7 @@ export class StudioScene {
     onInsert?: (() => void) | null;
     onTvBounce?: (() => void) | null;
     onCrtPowerOn?: (() => void) | null;
+    onProjectorPowerOn?: (() => void) | null;
     onVideoStart?: (() => void) | null;
   }): Promise<void>;
   playVcrEjectSequence(opts?: {

@@ -1,21 +1,99 @@
+import { Preferences } from '@capacitor/preferences';
+import { isNativeCapacitor, resolveApiUrl } from '../native/runtime';
+
 const ACCESS_KEY = 'mm_access_token';
 const REFRESH_KEY = 'mm_refresh_token';
 
+function readLocalStorageSafe(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalStorageSafe(key: string, value: string | null): void {
+  try {
+    if (value === null) {
+      localStorage.removeItem(key);
+    } else {
+      localStorage.setItem(key, value);
+    }
+  } catch {
+    // ignore WebView quota / private mode errors
+  }
+}
+
+let memoryAccess: string | null = readLocalStorageSafe(ACCESS_KEY);
+let memoryRefresh: string | null = readLocalStorageSafe(REFRESH_KEY);
+
+/**
+ * Hydrates JWT tokens from native storage (`UserDefaults` on iOS / `SharedPreferences` on Android)
+ * before React mounts so iOS `WKWebView` localStorage eviction never logs the player out.
+ */
+export async function hydrateStoredTokens(): Promise<void> {
+  if (!isNativeCapacitor()) {
+    memoryAccess = readLocalStorageSafe(ACCESS_KEY);
+    memoryRefresh = readLocalStorageSafe(REFRESH_KEY);
+    return;
+  }
+  try {
+    const [accRes, refRes] = await Promise.all([
+      Preferences.get({ key: ACCESS_KEY }),
+      Preferences.get({ key: REFRESH_KEY }),
+    ]);
+    const nativeAccess = accRes.value ?? null;
+    const nativeRefresh = refRes.value ?? null;
+
+    if (nativeAccess || nativeRefresh) {
+      memoryAccess = nativeAccess;
+      memoryRefresh = nativeRefresh;
+      writeLocalStorageSafe(ACCESS_KEY, nativeAccess);
+      writeLocalStorageSafe(REFRESH_KEY, nativeRefresh);
+    } else if (memoryAccess || memoryRefresh) {
+      // One-time migration from WebView localStorage -> native Preferences
+      await Promise.all([
+        memoryAccess ? Preferences.set({ key: ACCESS_KEY, value: memoryAccess }) : Promise.resolve(),
+        memoryRefresh ? Preferences.set({ key: REFRESH_KEY, value: memoryRefresh }) : Promise.resolve(),
+      ]);
+    }
+  } catch {
+    // Fallback to in-memory / localStorage tokens
+  }
+}
+
 export function getStoredTokens() {
-  return {
-    access: localStorage.getItem(ACCESS_KEY),
-    refresh: localStorage.getItem(REFRESH_KEY),
-  };
+  const access = memoryAccess ?? readLocalStorageSafe(ACCESS_KEY);
+  const refresh = memoryRefresh ?? readLocalStorageSafe(REFRESH_KEY);
+  memoryAccess = access;
+  memoryRefresh = refresh;
+  return { access, refresh };
 }
 
 export function setStoredTokens(access: string, refresh: string) {
-  localStorage.setItem(ACCESS_KEY, access);
-  localStorage.setItem(REFRESH_KEY, refresh);
+  memoryAccess = access;
+  memoryRefresh = refresh;
+  writeLocalStorageSafe(ACCESS_KEY, access);
+  writeLocalStorageSafe(REFRESH_KEY, refresh);
+  if (isNativeCapacitor()) {
+    void Promise.all([
+      Preferences.set({ key: ACCESS_KEY, value: access }),
+      Preferences.set({ key: REFRESH_KEY, value: refresh }),
+    ]).catch(() => {});
+  }
 }
 
 export function clearStoredTokens() {
-  localStorage.removeItem(ACCESS_KEY);
-  localStorage.removeItem(REFRESH_KEY);
+  memoryAccess = null;
+  memoryRefresh = null;
+  writeLocalStorageSafe(ACCESS_KEY, null);
+  writeLocalStorageSafe(REFRESH_KEY, null);
+  if (isNativeCapacitor()) {
+    void Promise.all([
+      Preferences.remove({ key: ACCESS_KEY }),
+      Preferences.remove({ key: REFRESH_KEY }),
+    ]).catch(() => {});
+  }
 }
 
 export class ApiError extends Error {
@@ -35,7 +113,7 @@ async function tryRefreshSession(): Promise<boolean> {
   refreshPromise = (async () => {
     try {
       const { refresh } = getStoredTokens();
-      const res = await fetch('/api/auth/refresh', {
+      const res = await fetch(resolveApiUrl('/api/auth/refresh'), {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -70,19 +148,25 @@ export async function apiRequest<T>(
     headers.set('Authorization', `Bearer ${access}`);
   }
 
-  let res = await fetch(path, { ...init, headers, credentials: 'include' });
+  const targetUrl = resolveApiUrl(path);
+  let res = await fetch(targetUrl, { ...init, headers, credentials: 'include' });
 
   if (res.status === 401 && !skipAuthRefresh && !path.startsWith('/api/auth/refresh')) {
     const refreshed = await tryRefreshSession();
     if (refreshed) {
       const { access: nextAccess } = getStoredTokens();
       if (nextAccess) headers.set('Authorization', `Bearer ${nextAccess}`);
-      res = await fetch(path, { ...init, headers, credentials: 'include' });
+      res = await fetch(targetUrl, { ...init, headers, credentials: 'include' });
     }
   }
 
   if (res.status === 204) {
     return undefined as T;
+  }
+
+  const contentType = (res.headers.get('content-type') || '').toLowerCase();
+  if (path.startsWith('/api/') && contentType.includes('text/html')) {
+    throw new ApiError(404, 'API non disponible (mode hors-ligne / SPA statique)');
   }
 
   const text = await res.text();

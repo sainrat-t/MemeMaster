@@ -66,12 +66,20 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
       setHoveredTarget(null);
       setActive3DCardId(null);
     };
+    const onDocPointerDown = (e: PointerEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (!el?.closest('.caddy-spine-v2') && !el?.closest('.caddy-hover-3d-pill')) {
+        clearHover();
+      }
+    };
     const mainEl = document.querySelector('.mm-main');
     mainEl?.addEventListener('scroll', clearHover, { passive: true });
     window.addEventListener('resize', clearHover, { passive: true });
+    document.addEventListener('pointerdown', onDocPointerDown, { passive: true });
     return () => {
       mainEl?.removeEventListener('scroll', clearHover);
       window.removeEventListener('resize', clearHover);
+      document.removeEventListener('pointerdown', onDocPointerDown);
     };
   }, []);
 
@@ -253,12 +261,24 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
 
       {/* Étagères bois de noyer — philosophie CaddyShelf3D + HoverCassette3D 100 % préservée */}
       <div className={t.vitrineBody}>
-        {modeProgrammer && (
+        {modeProgrammer ? (
           <Replique
             qui="boby"
             expression="accueil"
             texte="Touche une cassette sur un rayon pour la placer dans une salle (1 à 5) de ta prochaine programmation."
           />
+        ) : (
+          <p
+            style={{
+              margin: '0 2px',
+              fontSize: 11.5,
+              fontWeight: 700,
+              color: 'var(--ink-dim)',
+              textAlign: 'center',
+            }}
+          >
+            Appui long et glisse sur une étagère (ou double-tap) pour sortir la cassette en 3D
+          </p>
         )}
 
         {vid.chargement ? (
@@ -305,6 +325,7 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
                       hoveredBayCode={hoveredTarget?.bayCode ?? null}
                       hoveredIndex={hoveredTarget?.index ?? -1}
                       ownedCountByVideoId={vid.exemplairesParVideo}
+                      immediateTouchSelect={modeProgrammer}
                       onHoverCard={handleHoverCard}
                       onSelectCard={(card) => {
                         sound.click(1.05);
@@ -330,6 +351,16 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
         target={hoveredTarget}
         reducedMotion={Boolean(prefs.reduced_motion)}
         onSettledHidden={handleSettledHidden}
+        onOpenCard={(card) => {
+          sound.click(1.05);
+          setHoveredTarget(null);
+          setActive3DCardId(null);
+          if (modeProgrammer) {
+            setCarteAProgrammer(card);
+          } else {
+            navigate(`/tape/${card.id}`);
+          }
+        }}
       />
 
       <ProgrammerSalleSheet

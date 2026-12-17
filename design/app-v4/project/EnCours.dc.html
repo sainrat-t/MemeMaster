@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Programme — programmation en cours</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Nunito:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0} a{color:inherit;text-decoration:none}</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #e9f6df; font-family: Nunito, Fredoka, system-ui, sans-serif; color: #2b3d59">
+
+<header style="height: 56px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 16px; background: #faf8f2; border-bottom: 2px solid #d6edc6">
+<span style="font-family: Fredoka, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: .5px">filmarena</span>
+<div style="display: flex; align-items: center; gap: 6px">
+<a href="#" style="display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 6px; background: #fef4d6; border: 2px solid #e8c775; border-radius: 999px; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 15px">
+<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="#e8a825" stroke="#5a4636" stroke-width="2"></circle><circle cx="11" cy="6.6" r="2" fill="#fef4d6"></circle><circle cx="7" cy="13" r="2" fill="#fef4d6"></circle><circle cx="15" cy="13" r="2" fill="#fef4d6"></circle><circle cx="11" cy="11" r="1.2" fill="#5a4636"></circle></svg>
+1 450</a>
+<button aria-label="Notifications" style="width: 44px; height: 44px; border: 0; background: transparent; color: #2b3d59; cursor: pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg>
+</button>
+</div>
+</header>
+
+<div style="padding: 10px 16px; background: #faf8f2">
+<div role="tablist" aria-label="Programmation" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #eaf5e2; border: 2px solid #d6edc6; border-radius: 999px">
+<a href="Prochaine.dc.html" role="tab" aria-selected="false" style="height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 999px; color: #55657d; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 15px">Prochaine</a>
+<a href="EnCours.dc.html" role="tab" aria-selected="true" style="height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 999px; background: #2f6c47; color: #ffffff; box-shadow: 0 3px 0 #214e33; font-family: Fredoka, sans-serif; font-weight: 600; font-size: 15px">En cours</a>
+</div>
+</div>
+
+<svg width="390" height="246" viewBox="0 0 390 246" aria-hidden="true" style="display: block">
+<rect width="390" height="246" fill="#f3dfb8"></rect>
+<g stroke="#e6cd9c" stroke-width="2"><path d="M0 60h390M0 120h390"></path></g>
+<rect y="200" width="390" height="46" fill="#c2453a"></rect>
+<path d="M0 200h390" stroke="#5a4636" stroke-width="4"></path>
+<rect x="60" y="8" width="270" height="36" rx="12" fill="#2b3d59" stroke="#5a4636" stroke-width="3"></rect>
+<text x="195" y="32" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="600" font-size="17" fill="#fef4d6">En salle cette semaine</text>
+<g fill="#ffe9a8"><circle cx="72" cy="26" r="3"></circle><circle cx="318" cy="26" r="3"></circle></g>
+<sc-for list="{{doors}}" as="d" hint-placeholder-count="5">
+<g transform="{{d.tr}}">
+<path d="M0 196 V86 a31 31 0 0 1 62 0 V196Z" fill="#7d5336" stroke="#5a4636" stroke-width="3"></path>
+<rect x="9" y="78" width="44" height="62" rx="4" fill="{{d.c}}" stroke="#5a4636" stroke-width="2.5"></rect>
+<rect x="9" y="126" width="44" height="14" fill="#000000" opacity=".25"></rect>
+<circle cx="31" cy="66" r="11" fill="#2b3d59" stroke="#fff5d8" stroke-width="2"></circle>
+<text x="31" y="71" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="13" fill="#fef4d6">{{d.n}}</text>
+<g transform="translate(31 166)"><path d="M-6 -4 v-5 a6 6 0 0 1 12 0 v5" fill="none" stroke="#5a4636" stroke-width="3"></path><rect x="-9" y="-5" width="18" height="15" rx="3" fill="#e8a825" stroke="#5a4636" stroke-width="2.5"></rect><circle cx="0" cy="2" r="2" fill="#5a4636"></circle></g>
+</g>
+</sc-for>
+</svg>
+
+<div style="padding: 12px 16px 0; display: flex; flex-direction: column; gap: 10px">
+<a href="TapeReport.dc.html" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; background: #2b3d59; color: #fef4d6; border-radius: 16px; box-shadow: 0 4px 0 #1b2c42">
+<span style="font-weight: 800; font-size: 15px">Tape Report mercredi 15h00</span>
+<span style="font-family: Fredoka, sans-serif; font-weight: 600; font-size: 18px; color: #e8a825">dans 20 h</span>
+</a>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{films}}" as="f" hint-placeholder-count="5">
+<div style="height: 50px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 8px; background: #faf8f2; border: 2px solid #d6edc6; border-radius: 14px">
+<span style="width: 26px; height: 26px; flex: none; border-radius: 50%; background: #2b3d59; color: #fef4d6; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 700; font-size: 13px">{{f.n}}</span>
+<span style="width: 24px; height: 34px; flex: none; border-radius: 3px; background: {{f.c}}; border: 2px solid #5a4636; box-sizing: border-box"></span>
+<span style="flex: 1; font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.t}}</span>
+<span style="font-size: 13px; font-weight: 700; color: #55657d">{{f.g}}</span>
+<span aria-label="{{f.rl}}" style="width: 26px; height: 26px; flex: none; border-radius: 8px; background: {{f.rc}}; color: #ffffff; display: flex; align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 700; font-size: 14px; box-shadow: 0 2px 0 rgba(0,0,0,.2)">{{f.r}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="position: absolute; left: 0; bottom: 0">
+<dc-import name="TabBar" active="programme" hint-size="390px,76px"></dc-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const R = { C: ['#7c828c', 'Coque Common'], U: ['#3b854f', 'Coque Uncommon'], R: ['#3a7fb8', 'Coque Rare'], E: ['#6c4b9e', 'Coque Epic'], L: ['#c98a12', 'Coque Legendary'] };
+    const films = [
+      { n: 1, t: 'Le Secret du pirate', g: 'Aventure', c: '#3a7fb8', r: 'R' },
+      { n: 2, t: 'Brume', g: 'Drame', c: '#d86f54', r: 'U' },
+      { n: 3, t: 'Orbite', g: 'SF', c: '#6c4b9e', r: 'L' },
+      { n: 4, t: 'La Maison des lilas', g: 'Comédie', c: '#e8a825', r: 'C' },
+      { n: 5, t: 'Nuit blanche', g: 'Thriller', c: '#2f6c47', r: 'E' }
+    ].map((f) => ({ ...f, rc: R[f.r][0], rl: R[f.r][1] }));
+    const doors = films.map((f, i) => ({ n: f.n, c: f.c, tr: 'translate(' + (16 + i * 74) + ' 0)' }));
+    return { films, doors };
+  }
+}
+</script>
+</body>
+</html>

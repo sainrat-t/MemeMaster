@@ -692,7 +692,7 @@ async def publish_cinema_tape_report(
                         kind="tape_report",
                         title=f"Tape Report {target_wk} publié",
                         body=body,
-                        link_path=f"/lab/tape-report/{target_wk}",
+                        link_path=f"/tape-report/{target_wk}",
                         created_at=ref_now,
                     )
                 )
@@ -704,7 +704,7 @@ async def publish_cinema_tape_report(
                         kind="tape_report",
                         title="filmarena — Tape Report",
                         body=body,
-                        target_url=f"/lab/tape-report/{target_wk}",
+                        target_url=f"/tape-report/{target_wk}",
                         status="queued",
                         scheduled_for=compute_push_scheduled_for(
                             ref_now, u.timezone if u else None
@@ -730,7 +730,7 @@ async def publish_cinema_tape_report(
                             kind="tape_report_correction",
                             title=f"Correction Tape Report {target_wk}",
                             body=body,
-                            link_path=f"/lab/tape-report/{target_wk}",
+                            link_path=f"/tape-report/{target_wk}",
                             created_at=ref_now,
                         )
                     )

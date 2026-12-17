@@ -466,6 +466,7 @@ function computeDemoPreview(rooms: LineupRoom[]) {
       actorMap.set(actor, list);
     }
   }
+  let linkComboFound = false;
   for (const [actor, rNums] of actorMap.entries()) {
     if (rNums.length >= 2) {
       combos.push({
@@ -477,7 +478,32 @@ function computeDemoPreview(rooms: LineupRoom[]) {
         room_numbers: rNums,
         detail: `${actor} présent dans ${rNums.length} films`,
       });
+      linkComboFound = true;
       break;
+    }
+  }
+  if (!linkComboFound) {
+    const dirMap = new Map<string, number[]>();
+    for (const sl of filled) {
+      for (const d of sl.directors) {
+        const list = dirMap.get(d) || [];
+        list.push(sl.room_number);
+        dirMap.set(d, list);
+      }
+    }
+    for (const [dir, rNums] of dirMap.entries()) {
+      if (rNums.length >= 2) {
+        combos.push({
+          family: 'Lien',
+          code: 'double_real',
+          display_name: `Double Réal · ${dir}`,
+          multi_add: 0.6,
+          surcharges_used: 0,
+          room_numbers: rNums,
+          detail: `${dir} à la réalisation sur ${rNums.length} films`,
+        });
+        break;
+      }
     }
   }
 
@@ -605,6 +631,7 @@ export function getDemoCurrentLineups(): CurrentLineupsState {
       fog_lifted_at: new Date(Date.now() - 2 * 86400 * 1000 + 60_000).toISOString(),
       tape_report_target_at: reportDate.toISOString(),
       rooms: inTheatersRooms,
+      preview: computeDemoPreview(inTheatersRooms),
     },
     next_draft: {
       lineup_id: 'demo-draft-w50',

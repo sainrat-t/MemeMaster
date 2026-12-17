@@ -12,6 +12,8 @@ import type {
   VillageoisAvatarConfig,
 } from '../api/types';
 import { useApp } from '../context/AppContext';
+import { getPublicWebOrigin } from '../native/runtime';
+import { shareOrCopyUrl } from '../native/share';
 import { useBobines } from '../hooks/useBobines';
 import { useParrainage } from '../hooks/useParrainage';
 import { useProgrammation } from '../hooks/useProgrammation';
@@ -197,21 +199,15 @@ export function ProfilePage() {
   const partagerLien = async () => {
     if (!parrainage.etat) return;
     sound.click(1.0);
-    const url = `${window.location.origin}/?ref=${parrainage.etat.referral_code}`;
-    if (navigator.share) {
-      await navigator
-        .share({
-          title: 'Rejoins-moi sur filmarena',
-          text: `Rejoins filmarena avec mon code ${parrainage.etat.referral_code} !`,
-          url,
-        })
-        .catch(() => {});
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(url);
+    const url = `${getPublicWebOrigin()}/?ref=${parrainage.etat.referral_code}`;
+    const outcome = await shareOrCopyUrl({
+      title: 'Rejoins-moi sur filmarena',
+      text: `Rejoins filmarena avec mon code ${parrainage.etat.referral_code} !`,
+      url,
+    });
+    if (outcome === 'copied') {
       showToast('Lien de parrainage copié');
-    } catch {
+    } else if (outcome === 'failed') {
       showToast(url);
     }
   };

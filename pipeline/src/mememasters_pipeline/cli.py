@@ -173,18 +173,21 @@ def cmd_worker() -> None:
                 now_paris = datetime.now(timezone.utc).astimezone(PARIS_TZ)
                 today_iso = now_paris.date().isoformat()
                 try:
-                    # 1. Dispatch deferred push notifications whose window arrived
-                    async with factory() as session:
-                        await session.execute(
-                            text(
-                                """
-                                UPDATE push_notifications
-                                SET status = 'sent', sent_at = NOW()
-                                WHERE status = 'queued' AND scheduled_for <= NOW()
-                                """
+                    # 1. Dispatch deferred push notifications (FCM HTTP v1 native + Web Push queue)
+                    try:
+                        await _call_backend_admin("/api/admin/push/dispatch", payload={}, timeout=30.0)
+                    except Exception:
+                        async with factory() as session:
+                            await session.execute(
+                                text(
+                                    """
+                                    UPDATE push_notifications
+                                    SET status = 'sent', sent_at = NOW()
+                                    WHERE status = 'queued' AND scheduled_for <= NOW()
+                                    """
+                                )
                             )
-                        )
-                        await session.commit()
+                            await session.commit()
                 except Exception as exc:  # pragma: no cover - defensive worker loop
                     console.print(f"[red][pipeline] Push dispatch error: {exc}[/red]")
 

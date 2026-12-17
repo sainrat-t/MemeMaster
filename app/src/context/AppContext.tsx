@@ -91,7 +91,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const refreshTapeReport = useCallback(async (): Promise<TapeReportPending | null> => {
     try {
       const report = await api.getPendingTapeReport();
-      setPendingTapeReport(report.has_pending && report.items.length > 0 ? report : null);
+      const hasContent = Boolean(
+        report.has_pending && (report.items.length > 0 || report.pending_week_key),
+      );
+      setPendingTapeReport(hasContent ? report : null);
       return report;
     } catch {
       return null;
@@ -133,7 +136,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ]);
       setBoosterStatus(status);
       setUnreadCount(notifs.filter((n) => !n.is_read).length);
-      if (report && report.has_pending && report.items.length > 0) {
+      if (
+        report &&
+        report.has_pending &&
+        (report.items.length > 0 || Boolean(report.pending_week_key))
+      ) {
         setPendingTapeReport(report);
       } else {
         setPendingTapeReport(null);
@@ -171,7 +178,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             if (active) {
               setBoosterStatus(status);
               setUnreadCount(notifs.filter((n) => !n.is_read).length);
-              setPendingTapeReport(report && report.has_pending && report.items.length > 0 ? report : null);
+              setPendingTapeReport(
+                report &&
+                  report.has_pending &&
+                  (report.items.length > 0 || Boolean(report.pending_week_key))
+                  ? report
+                  : null,
+              );
             }
           }
         } catch {

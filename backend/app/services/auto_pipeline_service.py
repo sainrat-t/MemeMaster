@@ -31,6 +31,7 @@ from app.services.cinema_tape_report_service import (
 )
 from app.services.film_pool_service import (
     import_film_from_tmdb,
+    refresh_critic_scores_from_mdblist,
     serialize_film_for_admin,
     sync_film_to_short_catalog,
 )
@@ -619,6 +620,18 @@ def cinema_week_bounds_for_date(target_date: date) -> tuple[str, date, date]:
     return cinema_week_key_for_wednesday(wed), wed, tue
 
 
+def _parse_int_header(headers: Any, name: str) -> int | None:
+    if headers is None:
+        return None
+    raw = headers.get(name) if hasattr(headers, "get") else None
+    if raw is None:
+        return None
+    try:
+        return int(float(str(raw).strip()))
+    except (TypeError, ValueError):
+        return None
+
+
 async def fetch_api_cinema_showtimes_for_date(
     target_date: date,
     *,
@@ -626,15 +639,24 @@ async def fetch_api_cinema_showtimes_for_date(
     tmdb_id: int | None = None,
     limit: int = 50,
     max_pages: int = 600,
+    max_rate_limit_retries: int = 4,
     http_client: httpx.AsyncClient | None = None,
 ) -> list[dict[str, Any]]:
-    """Fetch French showtimes for `target_date` from `api-cinema.com` using cursor pagination (`limit <= 50`)."""
+    """Fetch French showtimes for `target_date` from `api-cinema.com` using cursor pagination (`limit <= 50`).
+
+    Respects `X-RateLimit-*` (per-minute window with automatic wait/retry on HTTP 429) and guards
+    against burning `X-Weekly-Quota-Remaining` when the full sweep exceeds the plan's weekly quota.
+    """
     key = (api_key if api_key is not None else get_settings().API_CINEMA_KEY or "").strip()
     if not key:
-        raise RuntimeError("API_CINEMA_KEY manquante dans .env.")
+        raise HTTPException(
+            status_code=503,
+            detail="API_CINEMA_KEY manquante dans .env (recréer le conteneur backend si .env vient d'être modifié).",
+        )
 
     headers = {"Authorization": f"Bearer {key}", "Accept": "application/json"}
     day_iso = target_date.isoformat()
+    page_limit = min(50, max(1, int(limit)))
     items: list[dict[str, Any]] = []
     cursor: str | None = None
     pages = 0
@@ -647,15 +669,46 @@ async def fetch_api_cinema_showtimes_for_date(
                 "country": "FR",
                 "from": day_iso,
                 "to": day_iso,
-                "limit": min(50, max(1, int(limit))),
+                "limit": page_limit,
             }
             if tmdb_id is not None:
                 params["tmdb_id"] = int(tmdb_id)
             if cursor:
                 params["cursor"] = cursor
-            resp = await client.get(
-                f"{API_CINEMA_BASE}/v1/showtimes", headers=headers, params=params
-            )
+
+            resp: httpx.Response | None = None
+            for attempt in range(max_rate_limit_retries + 1):
+                resp = await client.get(
+                    f"{API_CINEMA_BASE}/v1/showtimes", headers=headers, params=params
+                )
+                if resp.status_code != 429:
+                    break
+                weekly_rem = _parse_int_header(resp.headers, "X-Weekly-Quota-Remaining")
+                weekly_lim = _parse_int_header(resp.headers, "X-Weekly-Quota-Limit")
+                weekly_reset = _parse_int_header(resp.headers, "X-Weekly-Quota-Reset")
+                if weekly_rem is not None and weekly_rem <= 0:
+                    reset_h = round(weekly_reset / 3600, 1) if weekly_reset else None
+                    reset_txt = f" (reset dans ~{reset_h}h)" if reset_h is not None else ""
+                    raise HTTPException(
+                        status_code=429,
+                        detail=(
+                            f"Quota hebdomadaire api-cinema.com épuisé "
+                            f"(0/{weekly_lim or '?'} requêtes restantes{reset_txt})."
+                        ),
+                    )
+                if attempt >= max_rate_limit_retries:
+                    raise HTTPException(
+                        status_code=429,
+                        detail="Limite de requêtes par minute api-cinema.com atteinte après plusieurs tentatives.",
+                    )
+                retry_after = (
+                    _parse_int_header(resp.headers, "Retry-After")
+                    or _parse_int_header(resp.headers, "X-RateLimit-Reset")
+                    or min(60, 2 ** (attempt + 1))
+                )
+                await asyncio.sleep(min(65.0, max(1.0, float(retry_after) + 1.0)))
+
+            assert resp is not None
             resp.raise_for_status()
             payload = resp.json()
             batch = payload.get("data") or []
@@ -666,6 +719,35 @@ async def fetch_api_cinema_showtimes_for_date(
             pages += 1
             if not next_cursor or not batch:
                 break
+
+            # Pre-flight weekly quota guard on the first page so we never burn quota on an impossible sweep.
+            if pages == 1:
+                total_rows = meta.get("total")
+                weekly_rem = _parse_int_header(resp.headers, "X-Weekly-Quota-Remaining")
+                weekly_lim = _parse_int_header(resp.headers, "X-Weekly-Quota-Limit")
+                if (
+                    isinstance(total_rows, int)
+                    and total_rows > len(batch)
+                    and weekly_rem is not None
+                ):
+                    est_remaining_pages = (total_rows - len(batch) + page_limit - 1) // page_limit
+                    if est_remaining_pages > weekly_rem:
+                        raise HTTPException(
+                            status_code=429,
+                            detail=(
+                                f"Relevé France complet ({total_rows} séances ≈ {est_remaining_pages + 1} requêtes) "
+                                f"supérieur au quota hebdomadaire api-cinema.com restant "
+                                f"({weekly_rem}/{weekly_lim or '?'} requêtes). "
+                                f"Un plan api-cinema supérieur ou un relevé ciblé par film est nécessaire."
+                            ),
+                        )
+
+            # Proactively pause if the per-minute window is about to be exhausted.
+            minute_rem = _parse_int_header(resp.headers, "X-RateLimit-Remaining")
+            if minute_rem is not None and minute_rem <= 1:
+                minute_reset = _parse_int_header(resp.headers, "X-RateLimit-Reset") or 5
+                await asyncio.sleep(min(65.0, max(1.0, float(minute_reset) + 0.5)))
+
             cursor = str(next_cursor)
     finally:
         if own_client:
@@ -839,6 +921,19 @@ async def ingest_daily_showtimes_for_date(
     films_by_id = {f.id: f for f in active_films}
     updated_daily_rows = 0
     s1_copies_frozen = 0
+
+    # Zero out any previously recorded daily rows on `target_date` whose showtimes were all cancelled
+    existing_for_day = (
+        await session.execute(
+            select(FilmDailyShowtime).where(FilmDailyShowtime.show_date == target_date)
+        )
+    ).scalars().all()
+    for prev_daily in existing_for_day:
+        if prev_daily.film_id not in daily_seances and prev_daily.seances > 0:
+            prev_daily.seances = 0
+            prev_daily.salles = 0
+            prev_daily.cinema_ids_json = []
+            prev_daily.updated_at = ref_now
 
     for fid, count in daily_seances.items():
         cinema_list = sorted(daily_cinemas.get(fid, set()))
@@ -1155,6 +1250,27 @@ async def apply_auto_archival_for_week(
     stats = (
         await session.execute(select(FilmWeeklyStat).where(FilmWeeklyStat.week_key == target_wk))
     ).scalars().all()
+    if not stats:
+        session.add(
+            AdminAuditLog(
+                actor=actor,
+                action="auto_archive_skipped_empty_week",
+                entity_type="week",
+                entity_id=target_wk,
+                new_value_json={"week_key": target_wk, "reason": "no_weekly_stats"},
+                notes=f"Archivage auto ignoré sur {target_wk} : aucune statistique hebdomadaire présente.",
+            )
+        )
+        return {
+            "week_key": target_wk,
+            "min_seances_threshold": min_seances,
+            "checked_count": len(in_theaters),
+            "archived_count": 0,
+            "archived_films": [],
+            "s1_alerts_count": 0,
+            "s1_alerts": [],
+            "skipped_no_weekly_stats": True,
+        }
     stats_by_film = {s.film_id: s for s in stats}
 
     archived: list[dict[str, Any]] = []
@@ -1231,6 +1347,64 @@ async def apply_auto_archival_for_week(
     }
 
 
+async def backfill_missing_week_showtimes(
+    session: AsyncSession,
+    *,
+    week_key: str,
+    actor: str = "auto_pipeline",
+    showtimes_fetch_fn: Callable[[date], Awaitable[list[dict[str, Any]]]] | None = None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Ensure all completed days (Wed..Tue `< today_paris`) of `week_key` were swept in `film_daily_showtimes`."""
+    ref_now = now or datetime.now(timezone.utc)
+    if ref_now.tzinfo is None:
+        ref_now = ref_now.replace(tzinfo=timezone.utc)
+    today_paris = ref_now.astimezone(PARIS_TZ).date()
+
+    target_wk = week_key.strip().upper()
+    week_wed = wednesday_from_week_key(target_wk)
+    expected_dates = [
+        week_wed + timedelta(days=offset)
+        for offset in range(7)
+        if (week_wed + timedelta(days=offset)) < today_paris
+    ]
+    if not expected_dates:
+        return {"week_key": target_wk, "missing_dates": [], "backfilled_dates": []}
+
+    existing_dates = set(
+        (
+            await session.execute(
+                select(FilmDailyShowtime.show_date)
+                .where(FilmDailyShowtime.week_key == target_wk)
+                .distinct()
+            )
+        ).scalars().all()
+    )
+    missing_dates = [d for d in expected_dates if d not in existing_dates]
+    backfilled: list[str] = []
+    errors: list[dict[str, str]] = []
+
+    for missing_d in missing_dates:
+        try:
+            await ingest_daily_showtimes_for_date(
+                session,
+                target_date=missing_d,
+                actor=actor,
+                showtimes_fetch_fn=showtimes_fetch_fn,
+                now=ref_now,
+            )
+            backfilled.append(missing_d.isoformat())
+        except Exception as exc:
+            errors.append({"date": missing_d.isoformat(), "error": str(exc)})
+
+    return {
+        "week_key": target_wk,
+        "missing_dates": [d.isoformat() for d in missing_dates],
+        "backfilled_dates": backfilled,
+        "errors": errors,
+    }
+
+
 # =============================================================================
 # E5-S7 — Automatic Wednesday 15h00 Tape Report switch & Admin Config toggle
 # =============================================================================
@@ -1240,6 +1414,9 @@ async def run_auto_tape_report_tick(
     week_key: str | None = None,
     actor: str = "auto_scheduler",
     now: datetime | None = None,
+    refresh_critics: bool | None = None,
+    backfill_showtimes: bool | None = None,
+    showtimes_fetch_fn: Callable[[date], Awaitable[list[dict[str, Any]]]] | None = None,
 ) -> dict[str, Any]:
     """E5-S7 — Automated Tape Report scheduler tick (`Europe/Paris`, idempotent, airtight before 15h00).
 
@@ -1300,6 +1477,57 @@ async def run_auto_tape_report_tick(
             "week_key": target_wk,
             "now_paris": now_paris.isoformat(),
         }
+
+    # Before pre-compute or publish in production (or when explicitly enabled), backfill any missed
+    # daily showtime sweep across the 7 closed days and refresh MDBList critic scores + snapshots.
+    settings = get_settings()
+    is_live_env = settings.APP_ENV != "test"
+    wm_cfg = configs.get("weekly_metric") or DEFAULT_GAME_CONFIGS["weekly_metric"]
+    metric_mode = str(wm_cfg.get("metric") or "entrees").strip().lower()
+
+    should_backfill = (
+        backfill_showtimes
+        if backfill_showtimes is not None
+        else (is_live_env and metric_mode == "seances" and bool((settings.API_CINEMA_KEY or "").strip()))
+    )
+    if should_backfill:
+        await backfill_missing_week_showtimes(
+            session,
+            week_key=target_wk,
+            actor=actor,
+            showtimes_fetch_fn=showtimes_fetch_fn,
+            now=ref_now,
+        )
+        await session.flush()
+
+    should_refresh_critics = (
+        refresh_critics
+        if refresh_critics is not None
+        else (is_live_env and bool((settings.MDBLIST_API_KEY or "").strip()))
+    )
+    if should_refresh_critics:
+        try:
+            active_fids = list(
+                (
+                    await session.execute(
+                        select(Film.id).where(
+                            Film.status.in_(
+                                [FilmStatus.IN_THEATERS.value, FilmStatus.UPCOMING.value]
+                            )
+                        )
+                    )
+                ).scalars().all()
+            )
+            if active_fids:
+                await refresh_critic_scores_from_mdblist(
+                    session,
+                    actor=actor,
+                    only_missing=False,
+                    film_ids=active_fids,
+                )
+                await session.flush()
+        except Exception:
+            pass
 
     # Ensure Plan B ranks are up to date before pre-compute or publish
     ranks_updated = 0

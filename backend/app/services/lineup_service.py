@@ -263,6 +263,33 @@ def _extract_card_bonus_stickers(card: UserCard) -> list[dict[str, Any]]:
     return out
 
 
+def compute_film_week_number_for_target_week(
+    film: Film,
+    target_week_start: date | None,
+) -> int:
+    """Compute a film's exploitation week (`S1`, `S2`, ...) during `target_week_start` (Wed..Tue).
+
+    Ensures a film currently finishing `S1` on Tuesday 17h00 is frozen as `S2` when locking for
+    tomorrow's Wednesday week (`target_week_start`), and an `UPCOMING` film releasing during
+    `target_week_start` is frozen as `S1`.
+    """
+    eff_rel = film.effective_release_date or film.release_date
+    if target_week_start is not None and eff_rel is not None:
+        target_week_end = target_week_start + timedelta(days=6)
+        if eff_rel > target_week_end:
+            return 0
+        if eff_rel >= target_week_start:
+            return 1
+        rel_days_since_wed = (eff_rel.weekday() - 2) % 7
+        rel_wed = eff_rel - timedelta(days=rel_days_since_wed)
+        return max(1, ((target_week_start - rel_wed).days // 7) + 1)
+
+    eff_week = int(film.week_number or 0)
+    if film.status == FilmStatus.UPCOMING.value and eff_week == 0:
+        eff_week = 1
+    return eff_week
+
+
 def build_slot_snapshot(
     *,
     room_number: int,
@@ -278,10 +305,7 @@ def build_slot_snapshot(
     bonus_stickers = _extract_card_bonus_stickers(card)
 
     if film is not None:
-        # For an UPCOMING film whose release_date falls in `target_week_start`, its playing week is S1
-        eff_week = int(film.week_number or 0)
-        if film.status == FilmStatus.UPCOMING.value and eff_week == 0:
-            eff_week = 1
+        eff_week = compute_film_week_number_for_target_week(film, target_week_start)
         return {
             "room_number": room_number,
             "user_card_id": str(card.id),
@@ -662,6 +686,17 @@ async def put_draft_lineup(
                 detail=f"« {title} » est ARCHIVED : impossible de le programmer.",
             )
 
+        if film is not None and str(film_status or "").upper() == FilmStatus.UPCOMING.value:
+            eff_rel = film.effective_release_date or film.release_date
+            if eff_rel is not None and eff_rel > target_wed + timedelta(days=6):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=(
+                        f"« {film.title} » ne sort en salle que le {eff_rel.isoformat()} : "
+                        f"impossible de le programmer pour la semaine {target_wk}."
+                    ),
+                )
+
         snap = build_slot_snapshot(
             room_number=rm,
             card=card,
@@ -788,6 +823,7 @@ async def get_current_lineups_state(
         align_map = (run.alignment_stats_json or {}) if (run and fog_lifted) else {}
 
         slots_by_room: dict[int, dict[str, Any]] = {}
+        scoring_inputs: list[Any] = []
         for slot in locked_lineup.slots:
             snap = dict(slot.snapshot_json or {})
             snap["room_number"] = slot.room_number
@@ -798,6 +834,14 @@ async def get_current_lineups_state(
             else:
                 snap["alignment_pct"] = None
             slots_by_room[slot.room_number] = snap
+            scoring_inputs.append(snapshot_dict_to_scoring_input(slot.room_number, snap))
+
+        sticker_params = await _load_sticker_params_map(session)
+        in_theaters_preview = evaluate_draft_preview(
+            scoring_inputs,
+            combos_cfg=configs.get("combos"),
+            sticker_params_map=sticker_params,
+        )
 
         tr_wed = locked_lineup.week_start_date + timedelta(days=7)
         tr_hour = int((sched_cfg or {}).get("tape_report_target_hour", 15))
@@ -817,6 +861,7 @@ async def get_current_lineups_state(
             "fog_lifted_at": run.fog_lifted_at.isoformat() if (run and run.fog_lifted_at) else None,
             "tape_report_target_at": tr_target.isoformat(),
             "rooms": [{"room_number": r, "slot": slots_by_room.get(r)} for r in range(1, 6)],
+            "preview": in_theaters_preview,
         }
 
     # 3. Latest PUBLISHED Tape Report summary pointer (strictly `is_published == True`)

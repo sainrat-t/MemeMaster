@@ -7,6 +7,8 @@ import type { TradeItem } from '../api/types';
 import { ExemplarImpactCard } from '../components/ExemplarImpactCard';
 import { rarityName } from '../components/ui';
 import { useApp } from '../context/AppContext';
+import { getPublicWebOrigin, isNativeCapacitor } from '../native/runtime';
+import { shareOrCopyUrl } from '../native/share';
 import { FR } from '../i18n/fr';
 import { sound } from '../poc/sound.js';
 import { Bouton, Carte, Etiquette, LieuScreen, LigneCarte, Replique, Toast } from '../ui';
@@ -51,14 +53,22 @@ export function SwapLinkPage() {
   }
 
   const lienPartage = trade
-    ? `${window.location.origin}/t/${trade.share_code}`
+    ? `${getPublicWebOrigin()}/t/${trade.share_code}`
     : '';
 
   const copierLien = async () => {
     if (!lienPartage) return;
+    sound.click(1.06);
+    if (isNativeCapacitor()) {
+      const outcome = await shareOrCopyUrl({
+        title: 'Échange de cassette · filmarena',
+        url: lienPartage,
+      });
+      if (outcome === 'copied') afficherToast("Lien d'échange copié !");
+      return;
+    }
     try {
       await navigator.clipboard.writeText(lienPartage);
-      sound.click(1.06);
       afficherToast("Lien d'échange copié !");
     } catch {
       afficherToast(`Code : ${trade?.share_code}`);

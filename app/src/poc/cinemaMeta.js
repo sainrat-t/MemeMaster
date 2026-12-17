@@ -1,3 +1,5 @@
+import { resolveApiUrl } from '../native/runtime';
+
 /**
  * Shared Fantasy Box-Office Cinema Metadata:
  *  - 18 TMDB Genres with Videoclub Rayon colors & 3-letter codes (brief cassette §3)
@@ -391,12 +393,12 @@ export function resolveTmdbPosterUrl(posterPath) {
   if (!clean) return null;
   if (/^https?:\/\//i.test(clean)) {
     const tmdbMatch = clean.match(/^https?:\/\/image\.tmdb\.org(\/t\/p\/.+)$/i);
-    if (tmdbMatch) return `/tmdb-img${tmdbMatch[1]}`;
+    if (tmdbMatch) return resolveApiUrl(`/tmdb-img${tmdbMatch[1]}`);
     return clean;
   }
-  if (clean.startsWith('/tmdb-img/')) return clean;
+  if (clean.startsWith('/tmdb-img/')) return resolveApiUrl(clean);
   const path = clean.startsWith('/') ? clean : `/${clean}`;
-  return `/tmdb-img/t/p/w500${path}`;
+  return resolveApiUrl(`/tmdb-img/t/p/w500${path}`);
 }
 
 /**

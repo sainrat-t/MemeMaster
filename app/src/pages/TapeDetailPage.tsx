@@ -30,6 +30,7 @@ import {
   TextLink,
 } from '../components/ui';
 import { useApp } from '../context/AppContext';
+import { getPublicWebOrigin } from '../native/runtime';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { CATEGORIES, FR } from '../i18n/fr';
 import { formatStickerRule, RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
@@ -365,7 +366,7 @@ export function TapeDetailPage() {
   const handleShareTape = async () => {
     if (!card) return;
     sound.click(1.0);
-    const url = `${window.location.origin}/library/${encodeURIComponent(card.video_id)}`;
+    const url = `${getPublicWebOrigin()}/library/${encodeURIComponent(card.video_id)}`;
     const outcome = await shareOrCopy({
       url,
       title: `${card.short.clean_title} · ${rarityName(card.current_rarity)}`,

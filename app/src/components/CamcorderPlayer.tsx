@@ -4,6 +4,12 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { formatErasedDate } from '../api/cardMapper';
 import type { UserCard } from '../api/types';
 import {
+  lockTrailerPortrait,
+  setTrailerFullscreenChrome,
+  useTrailerLandscapeFullscreen,
+} from '../native/orientation';
+import { isNativeCapacitor, resolveApiUrl } from '../native/runtime';
+import {
   formatCountryNameFr,
   formatDirectorsFull,
   formatFrenchInt,
@@ -71,6 +77,116 @@ function disableCaptions(target: YTPlayerInstance | null | undefined) {
   }
 }
 
+interface RelayPlayerCallbacks {
+  onReady: (player: YTPlayerInstance) => void;
+  onStateChange: (player: YTPlayerInstance, state: number) => void;
+  onError: () => void;
+}
+
+/**
+ * Native Capacitor iOS/Android YouTube relay adapter:
+ * Embeds `https://<backend>/embed/trailer/{videoId}` so YouTube sees a valid HTTPS origin
+ * (preventing Error 150/153 on `capacitor://localhost`) while preserving inline 3D screen projection.
+ */
+function mountHttpsRelayTrailerPlayer(
+  host: HTMLElement,
+  videoId: string,
+  callbacks: RelayPlayerCallbacks,
+): YTPlayerInstance {
+  const iframe = document.createElement('iframe');
+  iframe.src = resolveApiUrl(`/embed/trailer/${encodeURIComponent(videoId)}`);
+  iframe.title = 'filmarena trailer relay';
+  iframe.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+  iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+  iframe.setAttribute('playsinline', '1');
+  iframe.setAttribute('webkit-playsinline', '1');
+  iframe.style.width = '100%';
+  iframe.style.height = '100%';
+  iframe.style.border = '0';
+
+  host.innerHTML = '';
+  host.appendChild(iframe);
+
+  let currentState = -1;
+  let currentTime = 0;
+  let mutedState = true;
+  let destroyed = false;
+
+  const sendCmd = (cmd: string, value?: number) => {
+    if (destroyed) return;
+    try {
+      iframe.contentWindow?.postMessage(
+        { target: 'filmarena-yt-relay', cmd, value },
+        '*',
+      );
+    } catch {
+      // ignore detached iframe errors
+    }
+  };
+
+  const instance: YTPlayerInstance = {
+    playVideo: () => sendCmd('play'),
+    pauseVideo: () => sendCmd('pause'),
+    seekTo: (sec: number) => {
+      currentTime = sec;
+      sendCmd('seekTo', sec);
+    },
+    getCurrentTime: () => currentTime,
+    getPlayerState: () => currentState,
+    setVolume: (vol: number) => sendCmd('setVolume', vol),
+    mute: () => {
+      mutedState = true;
+      sendCmd('mute');
+    },
+    unMute: () => {
+      mutedState = false;
+      sendCmd('unmute', 100);
+    },
+    isMuted: () => mutedState,
+    unloadModule: () => sendCmd('unloadCaptions'),
+    destroy: () => {
+      if (destroyed) return;
+      destroyed = true;
+      window.removeEventListener('message', onMessage);
+      try {
+        iframe.src = 'about:blank';
+        iframe.remove();
+      } catch {
+        // ignore
+      }
+    },
+  };
+
+  function onMessage(ev: MessageEvent) {
+    if (destroyed || ev.source !== iframe.contentWindow) return;
+    const data = ev.data as
+      | {
+          source?: string;
+          event?: string;
+          state?: number;
+          currentTime?: number;
+          muted?: boolean;
+        }
+      | undefined;
+    if (!data || data.source !== 'filmarena-yt-relay') return;
+
+    if (typeof data.currentTime === 'number') currentTime = data.currentTime;
+    if (typeof data.muted === 'boolean') mutedState = data.muted;
+    if (typeof data.state === 'number') currentState = data.state;
+
+    if (data.event === 'ready') {
+      callbacks.onReady(instance);
+    } else if (data.event === 'state' && typeof data.state === 'number') {
+      callbacks.onStateChange(instance, data.state);
+    } else if (data.event === 'error') {
+      callbacks.onError();
+    }
+  }
+
+  window.addEventListener('message', onMessage);
+  return instance;
+}
+
 function formatClock(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = String(sec % 60).padStart(2, '0');
@@ -78,13 +194,14 @@ function formatClock(sec: number): string {
 }
 
 /**
- * Piste D — 3D VCR + 4:3 CRT TV Trailer Player (replaces horizontal CamcorderPlayer).
- *  - When `scene` is provided: mounts transparent overlay projected onto the 3D 4:3 CRT TV screen
- *    (300×225px on 375px phone, 16:9 letterboxed natively by YouTube — no cropping) & 3D VCR facade keys.
- *  - Creates the YouTube iframe hidden immediately at t=0 (paused) while the 1.8s 3D VCR insertion plays,
- *    then triggers CRT white horizontal line + playVideo() + 2.4s 94%-opaque TRACKING veil.
- *  - Keys: SON, INFOS, ⏏ EJECT (>= 44px) on the VCR facade; INFOS opens the film drawer strictly below the scene.
- *  - Standalone fallback (no `scene`, e.g. /tape/:id/play): renders a crisp 2D 4:3 CRT TV + VCR deck.
+ * Village Cinema Projection Player — 3D Magnétoscope + Cinema Projector + Cinema Screen.
+ *  - When `scene` is provided: mounts transparent overlay projected onto the 3D 16:9 village
+ *    cinema screen & 3D magnétoscope facade keys.
+ *  - Creates the YouTube iframe hidden immediately at t=0 (paused) while the 3D magnétoscope
+ *    insertion, projector rise, golden light beam & curtain reveal play, then triggers warm
+ *    projector lamp bloom + playVideo() + 2.4s 94%-opaque cinema projection veil.
+ *  - Keys: SON, INFOS, ⏏ EJECT (>= 44px) on the magnétoscope facade; INFOS opens strictly below the scene.
+ *  - Standalone fallback (no `scene`, e.g. /tape/:id/play): renders a crisp 2D village cinema screen + deck.
  */
 export function CamcorderPlayer({
   card,
@@ -109,6 +226,8 @@ export function CamcorderPlayer({
   const trackingTimerRef = useRef<number | undefined>(undefined);
   const clockIntervalRef = useRef<number | undefined>(undefined);
   const ejectReadyTimerRef = useRef<number | undefined>(undefined);
+  const fsHudTimerRef = useRef<number | undefined>(undefined);
+  const prevLandscapeFsRef = useRef(false);
 
   const onSoundBlockedRef = useRef(onSoundBlockedChange);
   const onEjectPromptReadyRef = useRef(onEjectPromptReady);
@@ -128,6 +247,8 @@ export function CamcorderPlayer({
   const [infosOpen, setInfosOpen] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [standaloneClock, setStandaloneClock] = useState('▶ 0:00');
+  const [ejecting, setEjecting] = useState(false);
+  const [fsHudVisible, setFsHudVisible] = useState(false);
 
   const trailerKey = String(
     card.short.trailer_youtube_key ||
@@ -149,6 +270,7 @@ export function CamcorderPlayer({
   const isSuspended = !isArchived && card.short.status === 'suspended';
   const isDemoFakeId = trailerKey.startsWith('DM');
   const isNoSignal = isArchived || isSuspended || !trailerKey;
+  const isLandscapeFs = useTrailerLandscapeFullscreen(!isNoSignal && !ejecting, screenOn);
   const erasedDate = isArchived
     ? formatErasedDate(card.short.last_showing_date || card.short.erased_at)
     : '';
@@ -220,6 +342,58 @@ export function CamcorderPlayer({
     const host = rootRef.current.closest('.stage-box')?.querySelector('.vcr-drawer-host') ?? null;
     setDrawerHost(host);
   }, [is3DMode]);
+
+  // Sync HUD auto-hide & 3D scene resize when entering/leaving landscape fullscreen
+  useEffect(() => {
+    const wasFs = prevLandscapeFsRef.current;
+    prevLandscapeFsRef.current = isLandscapeFs;
+
+    if (isLandscapeFs) {
+      setInfosOpen(false);
+      setFsHudVisible(true);
+      window.clearTimeout(fsHudTimerRef.current);
+      fsHudTimerRef.current = window.setTimeout(() => {
+        setFsHudVisible(false);
+      }, 2600);
+      return () => {
+        window.clearTimeout(fsHudTimerRef.current);
+      };
+    }
+
+    window.clearTimeout(fsHudTimerRef.current);
+    setFsHudVisible(false);
+
+    if (wasFs && scene) {
+      const raf = requestAnimationFrame(() => scene.resize());
+      const t = window.setTimeout(() => scene.resize(), 180);
+      return () => {
+        cancelAnimationFrame(raf);
+        window.clearTimeout(t);
+      };
+    }
+    return undefined;
+  }, [isLandscapeFs, scene]);
+
+  const scheduleFsHudHide = (delayMs = 3000) => {
+    window.clearTimeout(fsHudTimerRef.current);
+    fsHudTimerRef.current = window.setTimeout(() => {
+      setFsHudVisible(false);
+    }, delayMs);
+  };
+
+  const handleFsSurfaceTap = () => {
+    if (!isLandscapeFs) return;
+    setFsHudVisible((prev) => {
+      const next = !prev;
+      window.clearTimeout(fsHudTimerRef.current);
+      if (next) {
+        fsHudTimerRef.current = window.setTimeout(() => {
+          setFsHudVisible(false);
+        }, 3000);
+      }
+      return next;
+    });
+  };
 
   // Continuously sync DOM screen & VCR key rects with the live 3D camera projection
   useEffect(() => {
@@ -421,7 +595,38 @@ export function CamcorderPlayer({
     };
 
     if (!isNoSignal && !isDemoFakeId) {
-      if (window.YT?.Player) {
+      const useRelay =
+        isNativeCapacitor() ||
+        (typeof window !== 'undefined' && window.location.protocol === 'capacitor:');
+      if (useRelay && hostRef.current) {
+        playerRef.current = mountHttpsRelayTrailerPlayer(hostRef.current, trailerKey, {
+          onReady: (target) => {
+            if (cancelled) return;
+            playerReadyRef.current = true;
+            disableCaptions(target);
+            if (videoStartPendingRef.current) {
+              videoStartPendingRef.current = false;
+              playbackStartedRef.current = false;
+              startVideoPlayback();
+            }
+          },
+          onStateChange: (target, state) => {
+            if (cancelled) return;
+            if (state === 1) {
+              disableCaptions(target);
+            } else if (state === 0) {
+              fireEjectPrompt();
+            }
+          },
+          onError: () => {
+            if (!cancelled) {
+              setUnavailable(true);
+              setTrackingVisible(false);
+              scheduleEjectReady();
+            }
+          },
+        });
+      } else if (window.YT?.Player) {
         mountPlayer();
       } else {
         const prev = window.onYouTubeIframeAPIReady;
@@ -438,7 +643,7 @@ export function CamcorderPlayer({
       }
     }
 
-    // 2. Drive the 3D VCR + 4:3 CRT TV insertion sequence (or start immediately in standalone mode)
+    // 2. Drive the 3D Magnétoscope + Village Cinema Projector sequence (or start immediately in standalone mode)
     if (scene) {
       void scene.playVcrInsertionSequence({
         extractFromCase,
@@ -451,22 +656,23 @@ export function CamcorderPlayer({
             if (!cancelled) sound.latchPop();
           }, 220);
         },
-        onTvBounce: () => sound.click(0.75),
-        onCrtPowerOn: () => {
+        onTvBounce: () => sound.click(0.78),
+        onProjectorPowerOn: () => {
           if (cancelled) return;
-          sound.crtPowerOn();
-          setCrtLineOn(true);
+          sound.projectorPowerOn();
         },
         onVideoStart: () => {
-          if (!cancelled) startVideoPlayback();
+          if (cancelled) return;
+          setCrtLineOn(true);
+          startVideoPlayback();
         },
       });
     } else {
-      sound.crtPowerOn();
+      sound.projectorPowerOn();
       setCrtLineOn(true);
       const t = window.setTimeout(() => {
         if (!cancelled) startVideoPlayback();
-      }, 160);
+      }, 220);
       return () => {
         cancelled = true;
         window.clearTimeout(t);
@@ -521,16 +727,22 @@ export function CamcorderPlayer({
 
   const handleEjectClick = async () => {
     if (ejectingRef.current) return;
+    const wasLandscape = isLandscapeFs;
     ejectingRef.current = true;
+    setEjecting(true);
     setKeysEnabled(false);
     setInfosOpen(false);
+    setFsHudVisible(false);
     setScreenOn(false);
     setCrtLineOn(false);
     setTrackingVisible(false);
     window.clearInterval(clockIntervalRef.current);
     window.clearTimeout(trackingTimerRef.current);
     window.clearTimeout(soundFallbackTimerRef.current);
-    sound.crtPowerOff();
+    window.clearTimeout(fsHudTimerRef.current);
+    setTrailerFullscreenChrome(false);
+    void lockTrailerPortrait();
+    sound.projectorPowerOff();
 
     try {
       playerRef.current?.destroy();
@@ -540,6 +752,10 @@ export function CamcorderPlayer({
     playerRef.current = null;
 
     if (scene) {
+      if (wasLandscape) {
+        await new Promise((resolve) => window.setTimeout(resolve, 220));
+        scene.resize();
+      }
       await scene.playVcrEjectSequence({
         markWatched: true,
         onEjectSlide: () => sound.tapeSlide(true),
@@ -569,7 +785,7 @@ export function CamcorderPlayer({
 
           {trackingVisible && (
             <div className="vcr-tracking-veil" aria-hidden="true">
-              <span>TRACKING</span>
+              <span className="vcr-proj-badge">● PROJECTION</span>
             </div>
           )}
 
@@ -582,11 +798,52 @@ export function CamcorderPlayer({
         </>
       )}
 
-      {/* 160ms horizontal white CRT tube power-on line */}
+      {/* Warm golden cinema projector lamp iris bloom when the beam hits the screen */}
       {crtLineOn && <i className="vcr-crt-beam" aria-hidden="true" />}
 
-      {/* Subtle glass scanlines & CRT vignette reflection */}
+      {/* Subtle warm projected-light sheen & soft cinema screen vignette */}
       <div className="vcr-crt-glass" aria-hidden="true" />
+
+      {/* Minimal tap-to-toggle cinema HUD shown only in landscape fullscreen */}
+      {isLandscapeFs && (
+        <div
+          className={`vcr-fs-hud${fsHudVisible ? ' is-visible' : ''}`}
+          onClick={handleFsSurfaceTap}
+        >
+          <div className="vcr-fs-hud-bar" onClick={(e) => e.stopPropagation()}>
+            <span className="vcr-fs-title">{card.short.clean_title}</span>
+            <div className="vcr-fs-actions">
+              <button
+                type="button"
+                className="vcr-fs-btn"
+                disabled={!keysEnabled || isNoSignal}
+                aria-label={muted ? 'Activer le son' : 'Couper le son'}
+                aria-pressed={!muted && !isNoSignal}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleSound();
+                  setFsHudVisible(true);
+                  scheduleFsHudHide();
+                }}
+              >
+                {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
+                <span>SON</span>
+              </button>
+              <button
+                type="button"
+                className="vcr-fs-btn vcr-fs-btn-eject"
+                disabled={!keysEnabled}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void handleEjectClick();
+                }}
+              >
+                <span>⏏ EJECT</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 
@@ -700,16 +957,22 @@ export function CamcorderPlayer({
       : undefined;
 
     return (
-      <div ref={rootRef} className="vcr-3d-overlay" aria-label={`Lecture bande-annonce · ${card.short.clean_title}`}>
-        {/* 4:3 CRT TV screen overlay — stays mounted from t=0 so YT iframe loads during insertion */}
+      <div
+        ref={rootRef}
+        className={`vcr-3d-overlay${isLandscapeFs ? ' is-landscape-fs' : ''}`}
+        aria-label={`Lecture bande-annonce · ${card.short.clean_title}`}
+      >
+        {/* 16:9 cinema screen overlay — stays mounted from t=0 so YT iframe never reloads on rotation */}
         <div
-          className={`vcr-3d-screen${screenOn || crtLineOn ? ' is-lit' : ''}`}
-          style={screenStyle}
+          className={`vcr-3d-screen${screenOn || crtLineOn ? ' is-lit' : ''}${
+            isLandscapeFs ? ' is-landscape-fs' : ''
+          }`}
+          style={isLandscapeFs ? undefined : screenStyle}
         >
           {screenInner}
         </div>
 
-        {/* Tactile SON / INFOS / EJECT keys pinned onto the 3D VCR facade below the TV */}
+        {/* Tactile SON / INFOS / EJECT keys pinned onto the 3D VCR facade below the screen */}
         {keysStyle && (
           <div
             className={`vcr-3d-keys-slot${keysEnabled ? ' is-ready' : ''}`}
@@ -720,23 +983,36 @@ export function CamcorderPlayer({
         )}
 
         {/* INFOS film drawer strictly BELOW the 3D scene via portal into .vcr-drawer-host */}
-        {infosDrawerMarkup && (drawerHost ? createPortal(infosDrawerMarkup, drawerHost) : infosDrawerMarkup)}
+        {!isLandscapeFs &&
+          infosDrawerMarkup &&
+          (drawerHost ? createPortal(infosDrawerMarkup, drawerHost) : infosDrawerMarkup)}
       </div>
     );
   }
 
   // --- STANDALONE 2D FALLBACK MODE (/tape/:id/play direct route) ---
   return (
-    <div className="cam-player vcr-standalone" aria-label={`Lecture bande-annonce · ${card.short.clean_title}`}>
+    <div
+      className={`cam-player vcr-standalone${isLandscapeFs ? ' is-landscape-fs' : ''}`}
+      aria-label={`Lecture bande-annonce · ${card.short.clean_title}`}
+    >
       <div className="vcr-standalone-rig">
         <div className="vcr-standalone-tv">
-          <div className="vcr-standalone-screen">{screenInner}</div>
-          <div className="vcr-standalone-tv-bot">
-            <i className="vcr-tv-grille" aria-hidden="true" />
-            <i className={`vcr-tv-pled${screenOn ? ' is-on' : ''}`} aria-hidden="true" />
-            <i className="vcr-tv-knob" aria-hidden="true" />
-            <i className="vcr-tv-knob" aria-hidden="true" />
+          <div className="vcr-cinema-valance" aria-hidden="true" />
+          <div className="vcr-cinema-stage-row">
+            <i className="vcr-cinema-curtain is-left" aria-hidden="true" />
+            <div className="vcr-standalone-screen">{screenInner}</div>
+            <i className="vcr-cinema-curtain is-right" aria-hidden="true" />
           </div>
+          <div className="vcr-standalone-tv-bot" aria-hidden="true">
+            <span className="vcr-cinema-plaque" />
+          </div>
+        </div>
+        <div className={`vcr-standalone-projector${screenOn ? ' is-on' : ''}`} aria-hidden="true">
+          <span className="vcr-proj-beam" />
+          <span className="vcr-proj-reel is-left" />
+          <span className="vcr-proj-reel is-right" />
+          <span className="vcr-proj-body" />
         </div>
         <div className="vcr-standalone-deck">
           <div className="vcr-deck-top">

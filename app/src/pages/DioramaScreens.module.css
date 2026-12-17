@@ -589,8 +589,8 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 4px;
+  padding: 8px 10px;
   border-radius: var(--radius-l);
   background: var(--parchment-glass);
   border: 2px solid var(--parchment-border);
@@ -603,13 +603,483 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 5px 9px;
   border-radius: var(--radius-s);
   background: var(--surface-2);
   border: 1px solid var(--line-soft);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink);
+}
+
+.synergyStrip {
+  pointer-events: auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.synergyPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--parchment-glass);
+  border: 1.5px solid var(--brass);
+  box-shadow: var(--parchment-shadow);
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.synergyPillActif {
+  background: var(--gold-btn-bg);
+  color: var(--gold-btn-ink);
+  border-color: var(--wood-dark);
+}
+
+.synergyPillTimes {
+  background: var(--velvet-mid);
+  border-color: var(--brass);
+  color: var(--brass-light);
+}
+
+.weekProgressBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 2px 4px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.weekProgressHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.weekProgressLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.weekProgressCountdown {
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.weekProgressTrack {
+  width: 100%;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-deep);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.weekProgressFill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--btn-primary-bg);
+  transition: width 240ms ease;
+}
+
+.weekProgressMarks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.slotCoatings {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.coatingBadge {
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--bobines-bg);
+  border: 1px solid var(--bobines-border);
+  color: var(--bobines-ink);
+  font-family: var(--font-title);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.coatingSticker {
+  width: 17px;
+  height: 12px;
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.coatingSticker svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ---------- Planche Stickers Actifs & Fiche Film Salle (Programme) ---------- */
+@keyframes caseShimmer {
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  100% { transform: translateX(260%) skewX(-18deg); }
+}
+
+.caseShowcaseCard {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+  border: 2px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+}
+
+.caseShowcaseCard::after,
+.filmDetailHero[data-case="gold"]::after,
+.filmDetailHero[data-case="prisme"]::after,
+.filmDetailHero[data-case="diamant"]::after,
+.filmDetailHero[data-case="foil"]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 44%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.34) 50%, transparent 100%);
+  pointer-events: none;
+  animation: caseShimmer 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caseShowcaseCard::after,
+  .filmDetailHero::after {
+    animation: none;
+    display: none;
+  }
+}
+
+.caseShowcaseCard[data-case="gold"],
+.filmDetailHero[data-case="gold"] {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--gold) 28%, var(--surface)) 0%,
+    color-mix(in srgb, var(--brass-light) 65%, var(--surface-2)) 48%,
+    color-mix(in srgb, var(--gold) 32%, var(--surface)) 100%
+  );
+  border: 2px solid var(--brass);
+  box-shadow: 0 3px 0 var(--brass-deep), 0 8px 20px var(--scene-glow);
+}
+
+.caseShowcaseCard[data-case="prisme"],
+.filmDetailHero[data-case="prisme"] {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--rarity-epic) 18%, var(--surface)) 0%,
+    color-mix(in srgb, var(--rarity-rare) 14%, var(--surface-2)) 52%,
+    color-mix(in srgb, var(--gold) 22%, var(--surface)) 100%
+  );
+  border: 2px solid var(--rarity-epic);
+}
+
+.caseShowcaseCard[data-case="diamant"],
+.filmDetailHero[data-case="diamant"] {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--rarity-rare) 20%, var(--surface)) 0%,
+    var(--surface-2) 50%,
+    color-mix(in srgb, var(--rarity-uncommon) 14%, var(--surface)) 100%
+  );
+  border: 2px solid var(--rarity-rare);
+}
+
+.caseShowcaseCard[data-case="foil"],
+.filmDetailHero[data-case="foil"] {
+  background: linear-gradient(
+    135deg,
+    var(--surface-deep) 0%,
+    var(--surface-2) 52%,
+    var(--surface) 100%
+  );
+  border: 2px solid var(--parchment-border);
+}
+
+.caseShowcaseCard[data-case="noir"],
+.filmDetailHero[data-case="noir"] {
+  background: linear-gradient(145deg, var(--wood-dark) 0%, var(--wood-mid) 100%);
+  border: 2px solid var(--brass);
+  color: var(--brass-light);
+}
+
+.filmDetailHero[data-case="noir"] .filmDetailTitle,
+.caseShowcaseCard[data-case="noir"] .caseShowcaseTitle {
+  color: var(--brass-light);
+}
+
+.filmDetailHero[data-case="noir"] .filmDetailMeta,
+.caseShowcaseCard[data-case="noir"] .caseShowcaseRule {
+  color: var(--marquee-dim);
+}
+
+.caseShowcaseInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+.caseShowcaseTitle {
+  font-family: var(--font-title);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.caseShowcaseRule {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-dim);
+  line-height: 1.3;
+}
+
+.caseShowcaseFilm {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.caseShowcaseValue {
+  flex: none;
+  position: relative;
+  z-index: 1;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-btn-bg);
+  border: 1.5px solid var(--wood-dark);
+  color: var(--gold-btn-ink);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 2px 0 var(--brass-shadow);
+}
+
+.stickerGuideRow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 11px;
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+  border: 1.5px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+}
+
+.stickerGuideRow[data-family="pari"] {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--warning) 12%, var(--surface-2)) 0%,
+    var(--surface-2) 100%
+  );
+  border-color: var(--bobines-border);
+}
+
+.stickerGuideRow[data-family="surcharge"] {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--velvet-mid) 9%, var(--surface-2)) 0%,
+    var(--surface-2) 100%
+  );
+}
+
+.stickerGuideRow[data-family="joker"] {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--rarity-epic) 11%, var(--surface-2)) 0%,
+    var(--surface-2) 100%
+  );
+}
+
+.stickerArtTray {
+  flex: none;
+  width: 68px;
+  height: 52px;
+  border-radius: var(--radius-s);
+  background: var(--surface-deep);
+  border: 1.5px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  transform: rotate(-2deg);
+}
+
+.stickerGuideBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.stickerGuideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.stickerGuideRule {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.stickerGuideMeta {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.stickerGuideTrigger {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.3;
+}
+
+.filmDetailHero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  border: var(--card-border-width) solid var(--card-border);
+  box-shadow: var(--card-shadow);
+}
+
+.filmDetailPoster {
+  flex: none;
+  position: relative;
+  z-index: 1;
+  width: 66px;
+  height: 99px;
+  border-radius: var(--radius-s);
+  object-fit: cover;
+  border: 2px solid var(--wood-dark);
+  background: var(--surface-deep);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+.filmDetailPosterFallback {
+  flex: none;
+  position: relative;
+  z-index: 1;
+  width: 66px;
+  height: 99px;
+  border-radius: var(--radius-s);
+  border: 1.5px dashed var(--card-border);
+  background: var(--surface-deep);
+  color: var(--ink-dim);
+  font-family: var(--font-title);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.filmDetailInfo {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.filmDetailTitle {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.18;
+}
+
+.filmDetailMeta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-dim);
+  line-height: 1.35;
+}
+
+.upgradeAlertBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-m);
+  background: var(--bobines-bg);
+  border: 2px solid var(--danger);
+  box-shadow: var(--card-shadow);
+}
+
+.upgradeAlertHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--danger);
+  text-transform: uppercase;
+}
+
+.upgradeAlertText {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
 }
 
 .programmeSlotNum {
@@ -673,4 +1143,28 @@
   white-space: nowrap;
   pointer-events: auto;
   cursor: pointer;
+}
+
+.wipSignBtn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-s);
+  background: var(--bobines-bg);
+  border: 2px dashed var(--brass-deep);
+  box-shadow: var(--parchment-shadow);
+  color: var(--wood-dark);
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 90ms ease;
+}
+
+.wipSignBtn:active {
+  transform: translateY(1.5px);
 }

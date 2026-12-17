@@ -186,18 +186,185 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Ligne compacte film + affiche + détail dépliable au tap (Étape 1 · Jetons) */
+.jetonRowBtn {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius-s);
+  background: var(--ticket-bg);
+  color: var(--ticket-ink);
+  border: 1.5px solid var(--ticket-line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  cursor: pointer;
+  animation: impressionTicket 240ms ease-out both;
+}
+
+.jetonRowMain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.jetonFilmLeft {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.jetonPosterThumb {
+  flex: none;
+  width: 28px;
+  height: 40px;
+  border-radius: 4px;
+  object-fit: cover;
+  border: 1px solid var(--ticket-line);
+  background: var(--surface-deep);
+}
+
+.jetonPosterEmpty {
+  flex: none;
+  width: 28px;
+  height: 40px;
+  border-radius: 4px;
+  border: 1px dashed var(--ticket-line);
+  background: var(--surface-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-title);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ticket-dim);
+}
+
+.jetonTitleWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.jetonTitle {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ticket-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jetonRoomSub {
+  font-family: var(--font-title);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ticket-dim);
+}
+
+.jetonScoreRight {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-title);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.jetonDetailBox {
+  padding-top: 6px;
+  border-top: 1px dashed var(--ticket-line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11.5px;
+  color: var(--ticket-dim);
+}
+
+.stickyActionBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 12;
+  margin-top: auto;
+  padding: 10px 0 max(8px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent 0%, var(--marquee-bg) 28%);
+}
+
 /* Ligne marquise (Étape 2 · Multi) */
 .marquiseLigne {
+  width: 100%;
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
+  gap: 5px;
   padding: 7px 10px;
   border-radius: var(--radius-s);
   background: var(--surface-2);
   border: 1px solid var(--line);
+  color: var(--ink);
   font-size: 13px;
+  text-align: left;
+  cursor: pointer;
   animation: allumeMarquise 240ms ease-out both;
+}
+
+.marquiseMain {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.marquiseLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.multiBadgeIcon {
+  flex: none;
+  width: 24px;
+  height: 18px;
+  padding: 2px 3px;
+  border-radius: 5px;
+  background: var(--bobines-bg);
+  border: 1px solid var(--bobines-border);
+  color: var(--bobines-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.multiBadgeIcon[data-source="sticker"] {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.multiBadgeIcon[data-source="missed"] {
+  background: var(--surface-deep);
+  border-color: var(--line);
+  color: var(--ink-dim);
+}
+
+.multiBadgeIcon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.marquiseSub {
+  font-size: 11.5px;
+  color: var(--ink-dim);
+  padding-left: 32px;
 }
 
 .marquiseLigneTimes {
@@ -373,12 +540,20 @@
   color: var(--ink-dim);
 }
 
-.fullscreenTapPrompt {
+.fullscreenExplain {
+  max-width: 340px;
+  padding: 7px 11px;
+  border-radius: var(--radius-s);
+  background: var(--hud-dark-glass);
+  border: 1px solid var(--hud-dark-border);
+  color: var(--marquee-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.fullscreenActionWrap {
+  width: min(320px, 100%);
   margin-top: 4px;
-  font-family: var(--font-title);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent);
   pointer-events: auto;
 }

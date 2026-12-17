@@ -501,3 +501,43 @@ def test_manifeste_s9_example_and_cross_check_model_mjs_score_balatro() -> None:
     assert res_g.times_multi == pytest.approx(1.5)
     assert res_g.total_multi == pytest.approx(5.1)
     assert res_g.final_score == 8211
+
+
+def test_echo_awards_floor_chips_in_s2_plus_when_prev_week_unranked() -> None:
+    """Arbitration A2: in S2+, if S-1 had no explicit weekly row (hors Top 20), echo grants 20% of 60-chip floor (+12)."""
+    slots = [
+        _slot(
+            1,
+            country="FR",
+            genres=("COM",),
+            week=1,
+            entrees=50_000,
+            seances=3_000,
+            prev_entrees=None,
+            prev_seances=None,
+            prev_rank=None,
+            stickers=(StickerInput("echo"),),
+        ),
+        _slot(
+            2,
+            country="US",
+            genres=("DRA",),
+            week=2,
+            entrees=50_000,  # 120 chips
+            seances=3_000,   # 120 chips (tier 2_000..3_999)
+            prev_entrees=None,
+            prev_seances=None,
+            prev_rank=None,
+            stickers=(StickerInput("echo"),),
+        ),
+    ]
+
+    for metric, expected_metric_chips in (("entrees", 120), ("seances", 120)):
+        res = score_lineup(slots, metric_override=metric)
+        # S1: echo disabled
+        assert res.slots[0].echo_chips == 0
+        assert res.slots[0].stickers[0].triggered is False
+        # S2: echo awards 20% of 60-chip floor = +12 chips
+        assert res.slots[1].echo_chips == 12
+        assert res.slots[1].stickers[0].triggered is True
+        assert res.slots[1].slot_total_chips == expected_metric_chips + 12

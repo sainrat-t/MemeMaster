@@ -25,6 +25,7 @@ from app.core.constants import (
 from app.core.game_config import get_all_game_configs
 from app.models.catalog import CardChangeLog, ShortCatalog
 from app.models.game import Trade, UserCard
+from app.models.lineup import LineupScore, WeeklyTapeReportRun
 from app.models.social import (
     CardTradeHistory,
     HallOfFameEntry,
@@ -463,6 +464,83 @@ async def list_user_push_outbox(
     return [PushNotificationOut.model_validate(r) for r in rows]
 
 
+async def _find_pending_cinema_week_for_user(
+    session: AsyncSession,
+    *,
+    user: User,
+    cards: list[UserCard],
+) -> tuple[str | None, datetime | None, int, int]:
+    """Check whether the latest published Cinema WeeklyTapeReportRun is unseen and relevant to `user`."""
+    seen_cutoff = user.last_tape_report_seen_at
+    run_stmt = (
+        select(WeeklyTapeReportRun)
+        .where(
+            WeeklyTapeReportRun.status == "published",
+            WeeklyTapeReportRun.published_at.is_not(None),
+        )
+        .order_by(WeeklyTapeReportRun.published_at.desc())
+        .limit(1)
+    )
+    latest_run = (await session.execute(run_stmt)).scalar_one_or_none()
+    if latest_run is None or latest_run.published_at is None:
+        return None, None, 0, 0
+
+    pub_at = latest_run.published_at
+    if pub_at.tzinfo is None:
+        pub_at = pub_at.replace(tzinfo=timezone.utc)
+    if seen_cutoff is not None:
+        cutoff_utc = (
+            seen_cutoff if seen_cutoff.tzinfo is not None else seen_cutoff.replace(tzinfo=timezone.utc)
+        )
+        if pub_at <= cutoff_utc:
+            return None, None, 0, 0
+
+    has_score = (
+        await session.execute(
+            select(LineupScore.id).where(
+                LineupScore.user_id == user.id,
+                LineupScore.week_key == latest_run.week_key,
+                LineupScore.is_published.is_(True),
+            )
+        )
+    ).scalar_one_or_none() is not None
+
+    pre_pub_film_ids: set[str] = set()
+    pre_pub_video_ids: set[str] = set()
+    for c in cards:
+        pulled_utc = (
+            c.pulled_at if c.pulled_at.tzinfo is not None else c.pulled_at.replace(tzinfo=timezone.utc)
+        )
+        if pulled_utc <= pub_at:
+            if c.film_id is not None:
+                pre_pub_film_ids.add(str(c.film_id))
+            pre_pub_video_ids.add(c.video_id)
+
+    my_up_cnt = sum(
+        1
+        for up in (latest_run.upgrades_json or [])
+        if isinstance(up, dict)
+        and (
+            str(up.get("film_id")) in pre_pub_film_ids
+            or str(up.get("video_id")) in pre_pub_video_ids
+        )
+    )
+    my_arch_cnt = sum(
+        1
+        for ar in (latest_run.archives_json or [])
+        if isinstance(ar, dict)
+        and (
+            str(ar.get("film_id")) in pre_pub_film_ids
+            or str(ar.get("video_id")) in pre_pub_video_ids
+        )
+    )
+
+    if not has_score and my_up_cnt == 0 and my_arch_cnt == 0:
+        return None, None, 0, 0
+
+    return latest_run.week_key, pub_at, my_up_cnt, my_arch_cnt
+
+
 async def get_pending_tape_report(
     session: AsyncSession,
     *,
@@ -491,7 +569,22 @@ async def get_pending_tape_report(
     ).scalars().unique().all()
 
     if not cards:
+        pending_wk, pending_pub_at, up_cnt, arch_cnt = await _find_pending_cinema_week_for_user(
+            session, user=user, cards=[]
+        )
+        if pending_wk is not None:
+            return TapeReportOut(
+                has_pending=True,
+                pending_week_key=pending_wk,
+                latest_refresh_at=pending_pub_at,
+                upgrades_count=up_cnt,
+                erased_count=arch_cnt,
+            )
         return TapeReportOut(has_pending=False)
+
+    pending_wk, pending_pub_at, up_cnt, arch_cnt = await _find_pending_cinema_week_for_user(
+        session, user=user, cards=list(cards)
+    )
 
     # Determine when each UserCard was acquired by `user` (handling traded cards so a buyer of
     # an already-upgraded or already-erased tape does not replay pre-trade changes).
@@ -527,6 +620,14 @@ async def get_pending_tape_report(
 
     logs = (await session.execute(log_stmt)).scalars().all()
     if not logs:
+        if pending_wk is not None:
+            return TapeReportOut(
+                has_pending=True,
+                pending_week_key=pending_wk,
+                latest_refresh_at=pending_pub_at,
+                upgrades_count=up_cnt,
+                erased_count=arch_cnt,
+            )
         return TapeReportOut(has_pending=False)
 
     logs_by_video: dict[str, list[CardChangeLog]] = defaultdict(list)
@@ -645,6 +746,14 @@ async def get_pending_tape_report(
             )
 
     if not items:
+        if pending_wk is not None:
+            return TapeReportOut(
+                has_pending=True,
+                pending_week_key=pending_wk,
+                latest_refresh_at=pending_pub_at,
+                upgrades_count=up_cnt,
+                erased_count=arch_cnt,
+            )
         return TapeReportOut(has_pending=False)
 
     # Order (§1.8 & §19.5): erasures first, then upgrades from smallest to biggest
@@ -659,11 +768,14 @@ async def get_pending_tape_report(
     )
 
     latest_at = max(it.changed_at for it in items)
+    if pending_pub_at is not None and pending_pub_at > latest_at:
+        latest_at = pending_pub_at
     erased_count = sum(1 for it in items if it.change_type == "erased")
     upgrades_count = len(items) - erased_count
 
     return TapeReportOut(
         has_pending=True,
+        pending_week_key=pending_wk,
         latest_refresh_at=latest_at,
         total_items=len(items),
         upgrades_count=upgrades_count,
@@ -693,7 +805,15 @@ async def mark_tape_report_seen(
                 .where(UserCard.user_id == user_id, UserCard.is_recycled.is_(False))
             )
         ).scalar()
-        target_ts = max(now, max_log_ts) if max_log_ts is not None else now
+        max_run_ts = (
+            await session.execute(
+                select(func.max(WeeklyTapeReportRun.published_at)).where(
+                    WeeklyTapeReportRun.status == "published"
+                )
+            )
+        ).scalar()
+        candidates = [ts for ts in (now, max_log_ts, max_run_ts) if ts is not None]
+        target_ts = max(candidates)
 
     if (
         locked_user.last_tape_report_seen_at is None

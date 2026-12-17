@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createVillageois } from './Villageois3D.js';
+import { createBobyBehavior } from './bobyReactions.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
 
 function createContactShadowTexture() {
@@ -116,6 +117,10 @@ export class PlaceVillagersOverlay3D {
     }
     this.boby.play('saluer');
     this.scene.add(this.boby.group);
+    this._bobyBehavior = createBobyBehavior(this.boby, {
+      idleAnim: 'tenir',
+      greetDuration: this.reducedMotion ? 0 : 2.2,
+    });
 
     this.bobyShadow = new THREE.Mesh(
       new THREE.PlaneGeometry(this._soloBoby ? 0.68 : 0.58, this._soloBoby ? 0.42 : 0.38),
@@ -137,9 +142,32 @@ export class PlaceVillagersOverlay3D {
     this.playerShadow.visible = !this._soloBoby;
     this.scene.add(this.playerShadow);
 
-    // Raycast léger (uniquement sur les 2 personnages)
+    // Raycast léger (personnages + sol pavé pour déplacer le joueur sur le quart bas)
     this._raycaster = new THREE.Raycaster();
     this._pointer = new THREE.Vector2();
+    this._groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    this._groundHit = new THREE.Vector3();
+    this._walkTarget = null;
+    this._playerTargetRotY = -0.26;
+    this._playerReactTimer = 0;
+
+    this._tapRing = null;
+    this._tapRingLife = 0;
+    if (!this._soloBoby) {
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xffe3a8,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      this._tapRing = new THREE.Mesh(new THREE.RingGeometry(0.09, 0.145, 24), ringMat);
+      this._tapRing.rotation.x = -Math.PI / 2;
+      this._tapRing.position.y = 0.012;
+      this._tapRing.visible = false;
+      this.scene.add(this._tapRing);
+    }
+
     this._downPos = null;
     this._onPointerDown = this._onPointerDown.bind(this);
     this._onPointerUp = this._onPointerUp.bind(this);
@@ -169,13 +197,15 @@ export class PlaceVillagersOverlay3D {
 
     const rect = this.canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    this._pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    this._pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    const normX = (e.clientX - rect.left) / rect.width;
+    const normY = (e.clientY - rect.top) / rect.height;
+    this._pointer.x = normX * 2 - 1;
+    this._pointer.y = -(normY * 2 - 1);
     this._raycaster.setFromCamera(this._pointer, this.camera);
 
     if (this.boby && this._raycaster.intersectObject(this.boby.group, true).length > 0) {
-      this.boby.play('saluer');
-      this._onTapBoby?.();
+      const reaction = this._bobyBehavior.triggerNextReaction();
+      this._onTapBoby?.(reaction);
       return;
     }
 
@@ -183,7 +213,49 @@ export class PlaceVillagersOverlay3D {
       this.playerVillager &&
       this._raycaster.intersectObject(this.playerVillager.group, true).length > 0
     ) {
+      this._walkTarget = null;
       this.playerVillager.play('saluer');
+      this._playerReactTimer = 1.6;
+      return;
+    }
+
+    // Déplacement au tap sur les pavés du quart bas de la place
+    if (!this._soloBoby && this.playerVillager && normY >= 0.62) {
+      if (this._raycaster.ray.intersectPlane(this._groundPlane, this._groundHit)) {
+        let tx = THREE.MathUtils.clamp(this._groundHit.x, -1.05, 1.05);
+        let tz = THREE.MathUtils.clamp(this._groundHit.z, 0.18, 1.85);
+
+        // Évite de marcher dans Boby (-0.46, 0.72)
+        const bx = -0.46;
+        const bz = 0.72;
+        const dxB = tx - bx;
+        const dzB = tz - bz;
+        const distB = Math.hypot(dxB, dzB);
+        if (distB < 0.5) {
+          const nx = distB > 0.001 ? dxB / distB : 1;
+          const nz = distB > 0.001 ? dzB / distB : 0.4;
+          tx = THREE.MathUtils.clamp(bx + nx * 0.52, -1.05, 1.05);
+          tz = THREE.MathUtils.clamp(bz + nz * 0.52, 0.18, 1.85);
+        }
+
+        if (this._tapRing) {
+          this._tapRing.position.set(tx, 0.012, tz);
+          this._tapRing.scale.setScalar(0.8);
+          this._tapRing.visible = true;
+          this._tapRing.material.opacity = 0.85;
+          this._tapRingLife = 0.55;
+        }
+
+        if (this.reducedMotion) {
+          this.playerVillager.group.position.set(tx, 0, tz);
+          this.playerShadow.position.set(tx, 0.005, tz);
+          this._walkTarget = null;
+        } else {
+          this._walkTarget = { x: tx, z: tz };
+          this._playerReactTimer = 0;
+          this.playerVillager.play('marche');
+        }
+      }
     }
   }
 
@@ -249,6 +321,8 @@ export class PlaceVillagersOverlay3D {
     if (key === this._avatarKey) return;
     this._avatarKey = key;
 
+    const prevPos = this.playerVillager ? this.playerVillager.group.position.clone() : new THREE.Vector3(0.45, 0, 0.85);
+    const prevRotY = this.playerVillager ? this.playerVillager.group.rotation.y : -0.26;
     if (this.playerVillager) {
       this.scene.remove(this.playerVillager.group);
       this.playerVillager.dispose();
@@ -276,12 +350,13 @@ export class PlaceVillagersOverlay3D {
       expression: 'joyeux',
       objet,
     });
-    v.group.position.set(0.45, 0, 0.85);
-    v.group.rotation.y = -0.26;
+    v.group.position.set(prevPos.x, 0, prevPos.z);
+    v.group.rotation.y = prevRotY;
     v.group.scale.setScalar(0.60);
     v.play(objet ? 'tenir' : 'repos');
     this.scene.add(v.group);
     this.playerVillager = v;
+    this._playerIdleAnim = objet ? 'tenir' : 'repos';
   }
 
   updateProps({ momentDuJour, avatar, reducedMotion, onTapBoby }) {
@@ -306,6 +381,57 @@ export class PlaceVillagersOverlay3D {
     this._raf = requestAnimationFrame(this._animate);
     const dt = Math.min(this._clock.getDelta(), 0.1);
     if (!this.reducedMotion) {
+      this._bobyBehavior?.update(dt);
+      if (this.playerVillager) {
+        if (this._walkTarget) {
+          const pos = this.playerVillager.group.position;
+          const dx = this._walkTarget.x - pos.x;
+          const dz = this._walkTarget.z - pos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 0.04) {
+            pos.x = this._walkTarget.x;
+            pos.z = this._walkTarget.z;
+            this.playerShadow.position.set(pos.x, 0.005, pos.z);
+            this._walkTarget = null;
+            this.playerVillager.play(this._playerIdleAnim || 'repos');
+          } else {
+            const step = Math.min(dist, dt * 1.18);
+            pos.x += (dx / dist) * step;
+            pos.z += (dz / dist) * step;
+            this.playerShadow.position.set(pos.x, 0.005, pos.z);
+            const desiredRot = Math.atan2(dx, dz);
+            const diff = Math.atan2(
+              Math.sin(desiredRot - this.playerVillager.group.rotation.y),
+              Math.cos(desiredRot - this.playerVillager.group.rotation.y),
+            );
+            this.playerVillager.group.rotation.y += diff * Math.min(1, dt * 10);
+          }
+        } else {
+          const restRot = this._playerTargetRotY;
+          const diff = Math.atan2(
+            Math.sin(restRot - this.playerVillager.group.rotation.y),
+            Math.cos(restRot - this.playerVillager.group.rotation.y),
+          );
+          if (Math.abs(diff) > 0.01) {
+            this.playerVillager.group.rotation.y += diff * Math.min(1, dt * 6);
+          }
+          if (this._playerReactTimer > 0) {
+            this._playerReactTimer -= dt;
+            if (this._playerReactTimer <= 0) {
+              this.playerVillager.play(this._playerIdleAnim || 'repos');
+            }
+          }
+        }
+      }
+      if (this._tapRing && this._tapRingLife > 0) {
+        this._tapRingLife -= dt;
+        const u = Math.max(0, 1 - this._tapRingLife / 0.55);
+        this._tapRing.scale.setScalar(0.8 + u * 0.9);
+        this._tapRing.material.opacity = (1 - u) * 0.85;
+        if (this._tapRingLife <= 0) {
+          this._tapRing.visible = false;
+        }
+      }
       this.boby?.update(dt);
       this.playerVillager?.update(dt);
     }
@@ -330,6 +456,12 @@ export class PlaceVillagersOverlay3D {
     }
     this.bobyShadow?.geometry?.dispose();
     this.playerShadow?.geometry?.dispose();
+    if (this._tapRing) {
+      this.scene.remove(this._tapRing);
+      this._tapRing.geometry?.dispose();
+      this._tapRing.material?.dispose();
+      this._tapRing = null;
+    }
     this._shadowMat?.dispose();
     this._shadowTex?.dispose();
     this._envRT?.dispose();

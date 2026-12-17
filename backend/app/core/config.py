@@ -61,6 +61,19 @@ class Settings(BaseSettings):
     # until explicitly validated by legal & Thibaut.
     YOUTUBE_DATA_PURGE_ENABLED: bool = False
 
+    # Mobile Native Apps (Capacitor iOS & Android — Phases 3 & 4)
+    MOBILE_IOS_BUNDLE_ID: str = "fr.studiolamarck.filmarena"
+    MOBILE_APPLE_TEAM_ID: str = "TEAMIDTBD0"
+    MOBILE_ANDROID_PACKAGE_NAME: str = "fr.studiolamarck.filmarena"
+    MOBILE_ANDROID_SHA256_FINGERPRINTS: str = ""
+
+    # Native Push (Firebase Cloud Messaging HTTP v1 JSON service account) & Web Push VAPID
+    FCM_PROJECT_ID: str = ""
+    FCM_SERVICE_ACCOUNT_JSON: str = ""
+    VAPID_PUBLIC_KEY: str = ""
+    VAPID_PRIVATE_KEY: str = ""
+    VAPID_SUBJECT: str = "mailto:contact@studiolamarck.fr"
+
 
 @lru_cache
 def get_settings() -> Settings:

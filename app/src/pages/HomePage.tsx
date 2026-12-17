@@ -10,6 +10,7 @@ import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
 import { FR } from '../i18n/fr';
 import { REPLIQUES } from '../i18n/repliques';
+import type { BobyReaction } from '../poc/scene/village/bobyReactions';
 import { sound } from '../poc/sound.js';
 import { CompteurBobines } from '../ui';
 import d from './DioramaScreens.module.css';
@@ -23,6 +24,7 @@ export function HomePage() {
   const packs = usePacks();
 
   const [bobyVisible, setBobyVisible] = useState(true);
+  const [bobyReactionLine, setBobyReactionLine] = useState<string | null>(null);
 
   const aProgrammationEnCours = Boolean(
     prog.programmationEnCours && prog.sallesEnCours.some((item) => Boolean(item.slot)),
@@ -56,8 +58,11 @@ export function HomePage() {
     [aProgrammationEnCours, navigate],
   );
 
-  const handleTapBoby = useCallback(() => {
+  const handleTapBoby = useCallback((reaction?: BobyReaction) => {
     sound.click(1.08);
+    if (reaction?.line) {
+      setBobyReactionLine(reaction.line);
+    }
     setBobyVisible(true);
   }, []);
 
@@ -149,7 +154,7 @@ export function HomePage() {
             >
               <span className={d.bobyWhisperText}>
                 <span className={d.bobyWhisperName}>Boby</span>
-                {repliqueMoment.texte}
+                {bobyReactionLine || repliqueMoment.texte}
               </span>
             </button>
           ) : (

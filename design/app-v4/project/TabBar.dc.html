@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>NavLieux</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Nunito:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<nav aria-label="Navigation principale" style="width: 390px; height: 76px; box-sizing: border-box; background: #faf8f2; border-top: 2px solid #e6efdd; position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 10px 8px 12px; font-family: Fredoka, Nunito, system-ui, sans-serif">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: -2px; height: 4px; background: linear-gradient(90deg, #7bc952 0 35%, #3b854f 35% 70%, #e8a825 70% 100%)"></div>
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<sc-if value="{{t.on}}" hint-placeholder-val="{{false}}">
+<a href="{{t.href}}" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 16px; background: #2f6c47; color: #ffffff; box-shadow: 0 3px 0 #214e33; text-decoration: none; min-height: 52px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d}}"></path></svg>
+<span style="font-size: 10px; font-weight: 600; letter-spacing: .3px">{{t.label}}</span>
+</a>
+</sc-if>
+<sc-if value="{{t.off}}" hint-placeholder-val="{{true}}">
+<a href="{{t.href}}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 16px; color: #55657d; text-decoration: none; min-height: 52px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d}}"></path></svg>
+<span style="font-size: 10px; font-weight: 600; letter-spacing: .3px">{{t.label}}</span>
+</a>
+</sc-if>
+</sc-for>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["accueil","programme","videotheque","cinema","moi"],"default":"accueil"},"$preview":{"width":390,"height":76}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const a = this.props.active ?? 'accueil';
+    const tabs = [
+      { k: 'accueil', label: 'ACCUEIL', href: 'Main.dc.html', d: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
+      { k: 'programme', label: 'PROGRAMME', href: 'Prochaine.dc.html', d: 'M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 10l-.6-3.4a1 1 0 0 1 .8-1.2L18 3l.6 3.4M8.5 4.3l2.2 4M13.6 3.4l2.2 4' },
+      { k: 'videotheque', label: 'VIDÉOTHÈQUE', href: 'Videotheque.dc.html', d: 'M4 4h4v16H4zM10 4h4v16h-4zM16.4 4.6l3.7 1-3.6 14.6-3.7-1' },
+      { k: 'cinema', label: 'CINÉMA', href: 'Cinema.dc.html', d: 'M4 3h16v18H4zM8 3v18M16 3v18M4 8h4M4 13h4M4 18h4M16 8h4M16 13h4M16 18h4' },
+      { k: 'moi', label: 'MOI', href: 'Moi.dc.html', d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7' }
+    ];
+    return { tabs: tabs.map((t) => ({ ...t, on: t.k === a, off: t.k !== a })) };
+  }
+}
+</script>
+</body>
+</html>

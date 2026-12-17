@@ -6,11 +6,23 @@ import '@fontsource/permanent-marker/latin-400.css';
 import '@fontsource/dm-sans/latin-400.css';
 import '@fontsource/dm-sans/latin-500.css';
 import '@fontsource/dm-sans/latin-700.css';
+import '@fontsource/bebas-neue/400.css';
+import '@fontsource/dm-serif-display/400.css';
+import '@fontsource/dm-serif-display/400-italic.css';
+import '@fontsource/fredoka/500.css';
+import '@fontsource/fredoka/600.css';
+import '@fontsource/fredoka/700.css';
+import '@fontsource/nunito/500.css';
+import '@fontsource/nunito/700.css';
+import '@fontsource/nunito/800.css';
+import '@fontsource/playfair-display/700-italic.css';
 import './styles/tokens.css';
 import './styles/antigravity.css';
 import './styles/app.css';
 import { App } from './App';
+import { hydrateStoredTokens } from './api/client';
 import { registerServiceWorker } from './hooks/usePwaInstall';
+import { isNativeCapacitor } from './native/runtime';
 import { applyAppTheme, applyMomentDuJour, resolveInitialTheme } from './styles/theme';
 import { momentDuJour } from './domain/semaine';
 
@@ -32,10 +44,14 @@ if (typeof document !== 'undefined' && document.fonts && typeof document.fonts.l
   ]).catch(() => {});
 }
 
-registerServiceWorker();
+if (!isNativeCapacitor()) {
+  registerServiceWorker();
+}
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+void hydrateStoredTokens().finally(() => {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>,
+  );
+});

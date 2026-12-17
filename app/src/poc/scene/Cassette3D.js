@@ -1044,6 +1044,7 @@ export class Cassette3D {
     this.labelMesh = null;
     this.labelTex = null;
     this._lastEraseCover = -1;
+    this._lastMonoProgress = -1;
     this.footerMesh = null;
     this._vcrPose = null;
     this.spineMesh = null;
@@ -3396,6 +3397,17 @@ export class Cassette3D {
     if (this.labelTex) {
       redrawFrontLabelTexture(this.labelTex, this.tape, clamped);
     }
+  }
+
+  /**
+   * Balaye progressivement l'affiche du film de la couleur vers le Noir & Blanc
+   * lors d'une « Dernière Séance » (passage en archive Collector).
+   */
+  setPosterMonochrome(progress = 1) {
+    const clamped = THREE.MathUtils.clamp(progress, 0, 1);
+    if (Math.abs(clamped - this._lastMonoProgress) < 0.02 && clamped !== 0 && clamped !== 1) return;
+    this._lastMonoProgress = clamped;
+    this.posterTex?.userData?.setMonochromeProgress?.(clamped);
   }
 
   /**

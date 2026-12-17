@@ -5,6 +5,7 @@ import type { UserPreferences } from '../api/types';
 import { Key, KeyLink, LockIcon, ScreenHeader, SectionLabel, Sheet, TextButton, Toggle } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { usePwaInstall } from '../hooks/usePwaInstall';
+import { shareOrCopyUrl } from '../native/share';
 import { sound } from '../poc/sound.js';
 import { getActiveTheme, toggleAppTheme } from '../styles/theme';
 import { APP_NAME } from '../i18n/fr';
@@ -116,14 +117,13 @@ export function SettingsPage() {
   const invite = async () => {
     if (!referrals) return;
     sound.click(1.0);
-    if (navigator.share) {
-      await navigator.share({ title: APP_NAME, url: referrals.share_url }).catch(() => {});
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(referrals.share_url);
+    const outcome = await shareOrCopyUrl({
+      title: APP_NAME,
+      url: referrals.share_url,
+    });
+    if (outcome === 'copied') {
       showToast('LINK COPIED');
-    } catch {
+    } else if (outcome === 'failed') {
       showToast(referrals.share_url);
     }
   };
@@ -319,6 +319,23 @@ export function SettingsPage() {
             CURATION DECK
           </KeyLink>
         )}
+
+        <section aria-labelledby="rg-credits" className={s.group}>
+          <SectionLabel id="rg-credits">CRÉDITS &amp; DONNÉES</SectionLabel>
+          <ul className={s.rows}>
+            <li className={s.row}>
+              <span className={s.rowText}>
+                <span className={s.rowLabel}>Métadonnées &amp; affiches cinéma</span>
+                <span className={s.rowHint}>
+                  Ce produit utilise l&apos;API TMDB mais n&apos;est ni approuvé ni certifié par TMDB.
+                </span>
+              </span>
+              <span className={s.code} aria-label="The Movie Database">
+                TMDB
+              </span>
+            </li>
+          </ul>
+        </section>
 
         <div className={s.footer}>
           <button

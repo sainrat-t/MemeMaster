@@ -1,72 +1,208 @@
-/* NOTIFICATIONS (hf-notifs). */
+/* Notifications — 100 % jetons de ../styles/tokens.css (zéro code hexadécimal) */
 
 .page {
   display: flex;
   flex-direction: column;
-  padding: 8px 16px 24px;
+  gap: 10px;
 }
 
-/* 44px hit area around the 36px MARK ALL READ key */
-.markAll::after { content: ''; position: absolute; inset: -4px 0; }
-.caughtUp { color: var(--lcd-dim); }
+.caughtUp {
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+}
 
-.group { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
-.list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.groupTitle {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--ink-dim);
+  text-transform: uppercase;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
 .item {
   min-height: 64px;
-  padding: 10px;
-  border-radius: 10px;
-  background: #1a1b1f;
-  box-shadow: inset 0 0 0 1px #2a2d34;
+  padding: 10px 12px;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  border: var(--card-border-width) solid var(--card-border);
+  box-shadow: var(--card-shadow);
   text-decoration: none;
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #b5b2aa;
+  color: var(--ink);
+  transition: transform 90ms ease;
 }
-.item:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
-.unread { background: #22252b; box-shadow: inset 0 0 0 1px #3f434c; color: var(--text); }
+
+.item:active {
+  transform: translateY(1.5px);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.unread {
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
 
 .tile {
   flex: none;
   width: 42px;
   height: 42px;
-  border-radius: 8px;
+  border-radius: var(--radius-s);
   background: var(--tile-bg);
-  box-shadow: inset 0 0 0 1px var(--tile-ring);
+  border: 1.5px solid var(--tile-ring);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--tile-fg);
 }
-.body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.meta { display: flex; align-items: center; gap: 8px; }
-.kind { font-family: var(--font-display); font-size: 8.5px; letter-spacing: 0.14em; color: var(--kind-fg); }
-.when { font-family: var(--font-lcd); font-size: 16px; color: var(--dim); }
-.text { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
-.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
-.unread .dot { background: var(--rec); box-shadow: 0 0 8px var(--rec); }
-.chev { flex: none; color: var(--dim); }
 
-/* Tile colours per kind */
-.toneSwap { --tile-bg: #172247; --tile-ring: var(--navy-line); --tile-fg: var(--navy-text); --kind-fg: var(--navy-text); }
-.toneEarly { --tile-bg: #3a2c0c; --tile-ring: #5a4718; --tile-fg: var(--yellow); --kind-fg: var(--yellow); }
-.tonePacks { --tile-bg: var(--lcd-bg); --tile-ring: var(--lcd-border); --tile-fg: var(--lcd-green); --kind-fg: var(--lcd-green); }
-.toneLost { --tile-bg: #2a2d34; --tile-ring: #3f434c; --tile-fg: #ff6b61; --kind-fg: #c9c6be; }
-.toneClub { --tile-bg: var(--panel); --tile-ring: #3f434c; --tile-fg: var(--text); --kind-fg: #c9c6be; }
-.toneEvent { --tile-bg: #3a1512; --tile-ring: #7a1712; --tile-fg: #ff6b61; --kind-fg: #ff8a80; }
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
 
-/* END OF TAPE */
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kind {
+  font-family: var(--font-title);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--kind-fg);
+  text-transform: uppercase;
+}
+
+.when {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.text {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+}
+
+.unread .dot {
+  background: var(--danger);
+}
+
+.chev {
+  flex: none;
+  color: var(--ink-dim);
+}
+
+/* Couleurs lisibles par type (Village & VHS via tokens.css) */
+.toneSwap {
+  --tile-bg: var(--accent-bg);
+  --tile-ring: var(--accent-border);
+  --tile-fg: var(--accent);
+  --kind-fg: var(--accent);
+}
+
+.toneEarly {
+  --tile-bg: var(--bobines-bg);
+  --tile-ring: var(--bobines-border);
+  --tile-fg: var(--brass-deep);
+  --kind-fg: var(--brass-deep);
+}
+
+.tonePacks {
+  --tile-bg: var(--accent-bg);
+  --tile-ring: var(--accent-border);
+  --tile-fg: var(--accent);
+  --kind-fg: var(--accent);
+}
+
+.toneLost {
+  --tile-bg: var(--surface-deep);
+  --tile-ring: var(--danger);
+  --tile-fg: var(--danger);
+  --kind-fg: var(--danger);
+}
+
+.toneClub {
+  --tile-bg: var(--surface-deep);
+  --tile-ring: var(--card-border);
+  --tile-fg: var(--ink);
+  --kind-fg: var(--ink-dim);
+}
+
+.toneEvent {
+  --tile-bg: var(--bobines-bg);
+  --tile-ring: var(--danger);
+  --tile-fg: var(--danger);
+  --kind-fg: var(--danger);
+}
+
 .end {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-top: 16px;
-  font-family: var(--font-lcd);
-  font-size: 17px;
-  color: #8c8981;
+  padding: 12px 0 4px;
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-dim);
 }
-.rule { flex: 1; height: 1px; background: var(--line); }
-.endLabel { display: inline-flex; align-items: center; gap: 6px; }
-.endSquare { width: 8px; height: 8px; background: currentColor; }
+
+.rule {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.endLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.endSquare {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: currentColor;
+}

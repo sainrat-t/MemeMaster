@@ -1,10 +1,12 @@
 // Lieu village : Cinéma · Le Hall 3D (diorama plein écran + feuilles Ciné-Club / Box-Office)
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Award, ChevronRight, Copy, Plus, Trophy, UserPlus, Users } from 'lucide-react';
+import { Award, ChevronRight, Copy, Hammer, Plus, Trophy, UserPlus, Users } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
 import { useCineClub } from '../hooks/useCineClub';
+import { getPublicWebOrigin, isNativeCapacitor } from '../native/runtime';
+import { shareOrCopyUrl } from '../native/share';
 import { useSemaine } from '../hooks/useSemaine';
 import { useStageLock } from '../hooks/useStageLock';
 import { CATEGORIES, FR } from '../i18n/fr';
@@ -33,6 +35,44 @@ import s from './V0Screens.module.css';
 
 type OngletTableau = 'cine-club' | 'box-office' | 'hall-of-fame';
 
+interface HallVisitorPreset {
+  handle: string;
+  avatar: {
+    espece: string;
+    fourrure: number;
+    tenue: string;
+    chapeau: string | null;
+    accessoire: string | null;
+  };
+}
+
+const HALL_VISITOR_PRESETS: readonly HallVisitorPreset[] = [
+  {
+    handle: '@nina_pellicule',
+    avatar: { espece: 'chat', fourrure: 1, tenue: 'ouvreur', chapeau: 'beret', accessoire: 'ticket' },
+  },
+  {
+    handle: '@lucas_scope',
+    avatar: { espece: 'renard', fourrure: 0, tenue: 'projectionniste', chapeau: 'casquette', accessoire: 'cassette' },
+  },
+  {
+    handle: '@milo_35mm',
+    avatar: { espece: 'ours', fourrure: 0, tenue: 'confiseur', chapeau: null, accessoire: 'popcorn' },
+  },
+  {
+    handle: '@chloe_popcorn',
+    avatar: { espece: 'heron', fourrure: 0, tenue: 'ouvreur', chapeau: 'beret', accessoire: 'popcorn' },
+  },
+  {
+    handle: '@enzo_velours',
+    avatar: { espece: 'chien', fourrure: 1, tenue: 'projectionniste', chapeau: null, accessoire: 'ticket' },
+  },
+  {
+    handle: '@jade_marquise',
+    avatar: { espece: 'mouton', fourrure: 0, tenue: 'confiseur', chapeau: 'casquette', accessoire: 'cassette' },
+  },
+];
+
 export function CineClubPage() {
   const { inviteCode: routeInviteCode } = useParams<{ inviteCode?: string }>();
   const navigate = useNavigate();
@@ -42,6 +82,7 @@ export function CineClubPage() {
   const semaine = useSemaine();
 
   const [tableauOuvert, setTableauOuvert] = useState(false);
+  const [wipOuvert, setWipOuvert] = useState(false);
   const [onglet, setOnglet] = useState<OngletTableau>('cine-club');
   const [creerOuvert, setCreerOuvert] = useState(false);
   const [rejoindreOuvert, setRejoindreOuvert] = useState(Boolean(routeInviteCode));
@@ -53,6 +94,7 @@ export function CineClubPage() {
   } | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [labels3D, setLabels3D] = useState<HallOverlayLabel[]>([]);
+  const [randomVisitorIdx] = useState(() => Math.floor(Math.random() * HALL_VISITOR_PRESETS.length));
   const [webglFailed, setWebglFailed] = useState(false);
 
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -74,10 +116,18 @@ export function CineClubPage() {
 
   const copierLienInvitation = async () => {
     if (!club.data?.invite_code) return;
-    const url = `${window.location.origin}/cinema/rejoindre/${club.data.invite_code}`;
+    const url = `${getPublicWebOrigin()}/cinema/rejoindre/${club.data.invite_code}`;
+    sound.click(1.06);
+    if (isNativeCapacitor()) {
+      const outcome = await shareOrCopyUrl({
+        title: `Rejoins mon Ciné-Club sur filmarena`,
+        url,
+      });
+      if (outcome === 'copied') afficherToast(FR.cineClub.lienCopie);
+      return;
+    }
     try {
       await navigator.clipboard.writeText(url);
-      sound.click(1.06);
       afficherToast(FR.cineClub.lienCopie);
     } catch {
       afficherToast(`Code : ${club.data.invite_code}`);
@@ -130,15 +180,43 @@ export function CineClubPage() {
     club.fermerProgrammationMembre();
   };
 
-  // Construit les villageois 3D affichés dans Le Hall (le joueur + ses amis du Ciné-Club)
+  // Construit les villageois 3D affichés dans Le Hall (le joueur + amis du Ciné-Club ou un visiteur aléatoire)
   const hallMembers = useMemo<HallOverlayMember[]>(() => {
-    if (club.hasClub && club.classement.length > 0) {
+    if (club.hasClub && club.classement.length >= 3) {
       return club.classement.slice(0, 3).map((row) => ({
         playerId: row.player_id,
         label: row.is_me ? 'Toi' : row.handle,
         avatar: (row.avatar ?? null) as Record<string, unknown> | null,
       }));
     }
+
+    const myHandleNorm = (user?.username || '').replace(/^@/, '').toLowerCase();
+    const otherPlayers = (club.hallOfFame || []).filter(
+      (row) => row.handle && row.handle.replace(/^@/, '').toLowerCase() !== myHandleNorm,
+    );
+    const preset = HALL_VISITOR_PRESETS[randomVisitorIdx % HALL_VISITOR_PRESETS.length];
+    const visitorFromBoard =
+      otherPlayers.length > 0 ? otherPlayers[randomVisitorIdx % otherPlayers.length] : null;
+    const visitorHandle = visitorFromBoard
+      ? visitorFromBoard.handle.startsWith('@')
+        ? visitorFromBoard.handle
+        : `@${visitorFromBoard.handle}`
+      : preset.handle;
+    const visitorMember: HallOverlayMember = {
+      playerId: `visitor:${visitorHandle}`,
+      label: visitorHandle,
+      avatar: preset.avatar as Record<string, unknown>,
+    };
+
+    if (club.hasClub && club.classement.length > 0) {
+      const clubRows: HallOverlayMember[] = club.classement.slice(0, 2).map((row) => ({
+        playerId: row.player_id,
+        label: row.is_me ? 'Toi' : row.handle,
+        avatar: (row.avatar ?? null) as Record<string, unknown> | null,
+      }));
+      return [...clubRows, visitorMember];
+    }
+
     return [
       {
         playerId: null,
@@ -155,8 +233,9 @@ export function CineClubPage() {
             },
           ]
         : []),
+      visitorMember,
     ];
-  }, [club.hasClub, club.classement, user]);
+  }, [club.hasClub, club.classement, club.hallOfFame, randomVisitorIdx, user]);
 
   const clubTitle = club.hasClub && club.data?.club_name ? club.data.club_name : 'CINÉ-CLUB';
 
@@ -167,10 +246,15 @@ export function CineClubPage() {
   }, []);
 
   const handleSelectMember3D = useCallback(
-    (playerId: string, label: string) => {
+    (playerId: string | null, label: string) => {
+      if (playerId && playerId.startsWith('visitor:')) {
+        sound.click(1.04);
+        afficherToast(`${label} passe visiter ton cinéma !`);
+        return;
+      }
       if (club.hasClub && playerId) {
         ouvrirMembre(playerId, label);
-      } else {
+      } else if (playerId) {
         setTableauOuvert(true);
       }
     },
@@ -296,8 +380,14 @@ export function CineClubPage() {
                 className={d.hallNameTag}
                 style={{ left: lbl.x, top: lbl.y, zIndex: 5 }}
                 onClick={() => {
-                  if (lbl.playerId && club.hasClub) {
+                  if (lbl.playerId?.startsWith('visitor:')) {
+                    sound.click(1.04);
+                    afficherToast(`${lbl.label} passe visiter ton cinéma !`);
+                  } else if (lbl.playerId && club.hasClub) {
                     ouvrirMembre(lbl.playerId, lbl.label);
+                  } else if (lbl.label === 'Boby') {
+                    sound.click(1.02);
+                    afficherToast('Boby veille sur l’accueil du cinéma !');
                   } else {
                     sound.click(1.0);
                     setTableauOuvert(true);
@@ -331,8 +421,22 @@ export function CineClubPage() {
         <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
       </div>
 
-      {/* HUD inférieur flottant : Classement & Box-Office (fidèle Planche 1 #3) */}
+      {/* HUD inférieur flottant : panneau Work in Progress + Classement / Box-Office */}
       <div className={d.hudBottom}>
+        <div className={d.hudBottomCenter}>
+          <button
+            type="button"
+            className={d.wipSignBtn}
+            onClick={() => {
+              sound.click(1.02);
+              setWipOuvert(true);
+            }}
+          >
+            <Hammer size={13} aria-hidden="true" />
+            <span>WORK IN PROGRESS</span>
+          </button>
+        </div>
+
         <div className={d.hudBottomActions}>
           {club.hasClub ? (
             <>
@@ -817,6 +921,28 @@ export function CineClubPage() {
             {club.actionEnCours ? 'Adhésion…' : 'Rejoindre ce Ciné-Club'}
           </Bouton>
         </form>
+      </Feuille>
+      {/* Feuille Work in Progress : Design & Personnalisation du Cinéma */}
+      <Feuille
+        ouverte={wipOuvert}
+        titre="DESIGN DU CINÉMA · WORK IN PROGRESS"
+        onFermer={() => setWipOuvert(false)}
+      >
+        <Carte categorie="BIENTÔT DISPONIBLE">
+          <LigneCarte
+            libelle="Personnalisation du cinéma"
+            sousTexte="Toute la partie design et décoration de ton cinéma (façade, hall, guichet, salles et mobilier) sera disponible dans une version ultérieure."
+            valeur={<Etiquette ton="or">Bientôt</Etiquette>}
+          />
+        </Carte>
+        <Replique
+          qui="boby"
+          expression="fier"
+          texte="Les travaux avancent bien ! Bientôt tu pourras décorer chaque recoin de ton cinéma à ton goût."
+        />
+        <Bouton variante="principal" plein onClick={() => setWipOuvert(false)}>
+          Compris !
+        </Bouton>
       </Feuille>
     </div>
   );

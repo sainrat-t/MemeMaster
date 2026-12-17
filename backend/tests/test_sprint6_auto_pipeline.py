@@ -13,12 +13,17 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-from app.core.constants import FilmStatus, Rarity
-from app.models.film import AdminAuditLog, Film, FilmDailyShowtime, FilmWeeklyStat
-from app.models.lineup import WeeklyTapeReportRun
+from app.core.constants import FilmStatus, HoloVariant, Rarity
+from app.models.catalog import ShortCatalog
+from app.models.film import Film, FilmCareerStat, FilmDailyShowtime, FilmWeeklyStat
+from app.models.game import UserCard
+from app.models.lineup import Lineup, WeeklyTapeReportRun
+from app.models.social import Notification
 from app.services.auto_pipeline_service import (
     apply_auto_archival_for_week,
+    backfill_missing_week_showtimes,
     compute_film_yt_fr_views,
     compute_wave_hype_and_rarities,
     detect_postponed_and_activate_releases,
@@ -29,6 +34,8 @@ from app.services.auto_pipeline_service import (
     run_auto_tape_report_tick,
     update_automation_config,
 )
+from app.services.film_pool_service import sync_film_to_short_catalog, update_film_pool_fields
+from app.services.lineup_service import compute_film_week_number_for_target_week, lock_week_lineups
 from app.services.tmdb_service import compute_mdblist_critic_score, evaluate_non_film_filter
 
 PARIS_TZ = ZoneInfo("Europe/Paris")
@@ -719,3 +726,365 @@ async def test_tmdb_image_proxy_blocks_invalid_paths(client: AsyncClient) -> Non
     assert r_bad.status_code == 400
     r_trav = await client.get("/tmdb-img/t/p/../secret.jpg")
     assert r_trav.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_phase1_and_phase2_audit_regressions(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    admin_headers: dict[str, str],
+    tmp_path,
+    monkeypatch,
+) -> None:
+    """Covers Phase 1 & Phase 2 audit fixes:
+    - Target-week `week_number` calculation (`S1 -> S2`, `UPCOMING -> S1`) + rejection of far-future `UPCOMING`.
+    - Empty-week auto-archival safety guard + daily showtimes 0-cancellation update + missing-day backfill.
+    - `critic_score_snapshot` propagation to staged `FilmWeeklyStat` + `sync_film_to_short_catalog` stats preservation.
+    - `/api/tape-report/pending` & `/api/tape-report/seen` cinema week wiring + `/tape-report/{wk}` notifications.
+    - `/@pseudo` SPA HTML content negotiation with dynamic OpenGraph tags vs JSON API compatibility.
+    """
+    # 1. Seed 5 films for target week 2026-W51 (Wed 2026-12-16 .. Tue 2026-12-22) + 1 far-future UPCOMING film
+    films: list[Film] = [
+        # Currently S1 during 2026-W50 (released 2026-12-09), MUST lock as S2 for 2026-W51!
+        Film(
+            tmdb_id=95001,
+            video_id="film_95001",
+            title="Film Déjà S1 -> S2",
+            release_date=date(2026, 12, 9),
+            effective_release_date=date(2026, 12, 9),
+            status=FilmStatus.IN_THEATERS.value,
+            week_number=1,
+            critic_score=70,
+            current_rarity="common",
+            initial_rarity="common",
+            source="auto",
+        ),
+        # UPCOMING releasing on Wed 2026-12-16 -> MUST lock as S1 for 2026-W51!
+        Film(
+            tmdb_id=95002,
+            video_id="film_95002",
+            title="Nouveauté Mercredi -> S1",
+            release_date=date(2026, 12, 16),
+            effective_release_date=date(2026, 12, 16),
+            status=FilmStatus.UPCOMING.value,
+            week_number=0,
+            current_rarity="uncommon",
+            initial_rarity="uncommon",
+            source="auto",
+        ),
+        # Released 3 weeks earlier (2026-11-25) -> S4 during 2026-W51
+        Film(
+            tmdb_id=95003,
+            video_id="film_95003",
+            title="Film Longue Carrière -> S4",
+            release_date=date(2026, 11, 25),
+            effective_release_date=date(2026, 11, 25),
+            status=FilmStatus.IN_THEATERS.value,
+            week_number=3,
+            current_rarity="rare",
+            initial_rarity="rare",
+            source="auto",
+        ),
+        Film(
+            tmdb_id=95004,
+            video_id="film_95004",
+            title="Film Salle 4",
+            release_date=date(2026, 12, 9),
+            effective_release_date=date(2026, 12, 9),
+            status=FilmStatus.IN_THEATERS.value,
+            week_number=1,
+            current_rarity="common",
+            initial_rarity="common",
+            source="auto",
+        ),
+        Film(
+            tmdb_id=95005,
+            video_id="film_95005",
+            title="Film Salle 5",
+            release_date=date(2026, 12, 9),
+            effective_release_date=date(2026, 12, 9),
+            status=FilmStatus.IN_THEATERS.value,
+            week_number=1,
+            current_rarity="common",
+            initial_rarity="common",
+            source="auto",
+        ),
+    ]
+    far_upcoming = Film(
+        tmdb_id=95099,
+        video_id="film_95099",
+        title="Sortie Trop Lointaine",
+        release_date=date(2026, 12, 30),
+        effective_release_date=date(2026, 12, 30),
+        status=FilmStatus.UPCOMING.value,
+        week_number=0,
+        current_rarity="epic",
+        initial_rarity="epic",
+        source="auto",
+    )
+    db_session.add_all([*films, far_upcoming])
+    await db_session.flush()
+
+    assert compute_film_week_number_for_target_week(films[0], date(2026, 12, 16)) == 2
+    assert compute_film_week_number_for_target_week(films[1], date(2026, 12, 16)) == 1
+    assert compute_film_week_number_for_target_week(films[2], date(2026, 12, 16)) == 4
+    assert compute_film_week_number_for_target_week(far_upcoming, date(2026, 12, 16)) == 0
+
+    # Sync all short_catalog rows + seed career & published stat on films[0] to test stat preservation
+    db_session.add(
+        FilmCareerStat(
+            film_id=films[0].id,
+            total_entrees=150_000,
+            total_seances=8_400,
+            best_rank=4,
+            weeks_in_theaters=1,
+        )
+    )
+    db_session.add(
+        FilmWeeklyStat(
+            film_id=films[0].id,
+            week_key="2026-W50",
+            week_start_date=date(2026, 12, 9),
+            entrees=150_000,
+            seances=8_400,
+            salles=310,
+            rank=4,
+            critic_score_snapshot=70,
+            is_published=True,
+        )
+    )
+    await db_session.flush()
+    for f in [*films, far_upcoming]:
+        await sync_film_to_short_catalog(db_session, f)
+    await db_session.commit()
+
+    # Calling sync_film_to_short_catalog WITHOUT career / latest_published_stat args MUST preserve them!
+    short_f0 = await db_session.get(ShortCatalog, films[0].video_id)
+    assert short_f0 is not None
+    assert short_f0.extra_json["film"]["last_week_entrees"] == 150_000
+    assert short_f0.extra_json["film"]["career_best_rank"] == 4
+
+    # 2. Empty-week archival guard: 2026-W99 has zero FilmWeeklyStat rows -> MUST skip archival!
+    empty_arch = await apply_auto_archival_for_week(
+        db_session,
+        week_key="2026-W52",
+        now=datetime(2026, 12, 30, 6, 0, tzinfo=PARIS_TZ),
+    )
+    assert empty_arch["skipped_no_weekly_stats"] is True
+    assert empty_arch["archived_count"] == 0
+    await db_session.refresh(films[2])
+    assert films[2].status == FilmStatus.IN_THEATERS.value
+
+    # 3. Daily showtimes cancellation -> zeroes out existing day row + missing-day backfill
+    await ingest_daily_showtimes_for_date(
+        db_session,
+        target_date=date(2026, 12, 16),
+        raw_showtimes=[
+            {
+                "id": "st_95001_1",
+                "cinemaId": "cnc_1",
+                "startsAt": "2026-12-16T20:00:00",
+                "removedAt": None,
+                "movie": {"tmdbId": 95001, "title": films[0].title, "year": 2026},
+            }
+        ],
+    )
+    # Re-ingest same date where that showtime is now removedAt != None -> daily & weekly count drops to 0
+    await ingest_daily_showtimes_for_date(
+        db_session,
+        target_date=date(2026, 12, 16),
+        raw_showtimes=[
+            {
+                "id": "st_95001_1",
+                "cinemaId": "cnc_1",
+                "startsAt": "2026-12-16T20:00:00",
+                "removedAt": "2026-12-16T12:00:00Z",
+                "movie": {"tmdbId": 95001, "title": films[0].title, "year": 2026},
+            }
+        ],
+    )
+    day_row = (
+        await db_session.execute(
+            select(FilmDailyShowtime).where(
+                FilmDailyShowtime.film_id == films[0].id,
+                FilmDailyShowtime.show_date == date(2026, 12, 16),
+            )
+        )
+    ).scalar_one()
+    assert day_row.seances == 0
+
+    # Backfill missing completed days of 2026-W51 when today is Fri 2026-12-18 (Thu 2026-12-17 missing!)
+    async def mock_fetch_day(d: date) -> list[dict]:
+        return [
+            {
+                "id": f"bf_{d.isoformat()}_{idx}",
+                "cinemaId": f"cnc_{idx}",
+                "startsAt": f"{d.isoformat()}T18:00:00",
+                "removedAt": None,
+                "movie": {"tmdbId": 95001 + idx, "title": films[idx].title, "year": 2026},
+            }
+            for idx in range(5)
+        ]
+
+    bf_res = await backfill_missing_week_showtimes(
+        db_session,
+        week_key="2026-W51",
+        fetch_day_fn=mock_fetch_day,
+        now=datetime(2026, 12, 18, 9, 0, tzinfo=PARIS_TZ),
+    )
+    assert "2026-12-17" in bf_res["backfilled_dates"]
+    assert "2026-12-16" not in bf_res["backfilled_dates"]  # already had rows
+
+    # Updating critic_score on films[0] propagates into unpublished 2026-W51 FilmWeeklyStat!
+    await update_film_pool_fields(
+        db_session,
+        film_id=films[0].id,
+        patch={"critic_score": 84},
+        actor="test_admin",
+    )
+    await db_session.commit()
+    staged_w51 = (
+        await db_session.execute(
+            select(FilmWeeklyStat).where(
+                FilmWeeklyStat.film_id == films[0].id,
+                FilmWeeklyStat.week_key == "2026-W51",
+            )
+        )
+    ).scalar_one()
+    assert staged_w51.is_published is False
+    assert staged_w51.critic_score_snapshot == 84
+
+    # 4. Register player, test far-UPCOMING draft rejection, lock 2026-W51 on Tue 2026-12-15, and publish Tape Report
+    r_reg = await client.post(
+        "/api/auth/register",
+        json={
+            "email": "claire.cine@studiolamarck.fr",
+            "password": "SuperPassword123!",
+            "username": "claire_cine",
+        },
+    )
+    assert r_reg.status_code in (200, 201), r_reg.text
+    p_data = r_reg.json()
+    p_uid = p_data["user"]["id"]
+    p_headers = {"Authorization": f"Bearer {p_data['access_token']}"}
+
+    import uuid as _uuid
+    from app.models.user import User
+    from app.services.lineup_service import put_draft_lineup
+
+    p_uuid = _uuid.UUID(p_uid)
+    cards: list[UserCard] = []
+    for f in [*films, far_upcoming]:
+        uc = UserCard(
+            user_id=p_uuid,
+            video_id=f.video_id,
+            film_id=f.id,
+            rarity_at_pull=f.current_rarity,
+            holo_variant=HoloVariant.NONE.value,
+            case_finish_code=HoloVariant.NONE.value,
+            stickers_json=[{"id": "echo"}] if f.tmdb_id == 95001 else [],
+        )
+        db_session.add(uc)
+        cards.append(uc)
+    await db_session.commit()
+
+    # Draft for 2026-W51 rejecting far_upcoming (2026-12-30 > 2026-12-22)
+    player_obj = await db_session.get(User, p_uuid)
+    assert player_obj is not None
+    with pytest.raises(Exception) as exc_info:
+        await put_draft_lineup(
+            db_session,
+            user=player_obj,
+            slots_payload=[
+                {"room_number": 1, "user_card_id": cards[0].id},
+                {"room_number": 2, "user_card_id": cards[1].id},
+                {"room_number": 3, "user_card_id": cards[2].id},
+                {"room_number": 4, "user_card_id": cards[3].id},
+                {"room_number": 5, "user_card_id": cards[5].id},  # far_upcoming!
+            ],
+            now=datetime(2026, 12, 15, 14, 0, tzinfo=PARIS_TZ),
+        )
+    assert getattr(exc_info.value, "status_code", None) == 422
+
+    # Valid 5-room draft for 2026-W51 on Tuesday 2026-12-15 14:00 Paris
+    await put_draft_lineup(
+        db_session,
+        user=player_obj,
+        slots_payload=[
+            {"room_number": idx + 1, "user_card_id": cards[idx].id}
+            for idx in range(5)
+        ],
+        now=datetime(2026, 12, 15, 14, 0, tzinfo=PARIS_TZ),
+    )
+    await lock_week_lineups(
+        db_session,
+        week_key="2026-W51",
+        now=datetime(2026, 12, 15, 17, 0, tzinfo=PARIS_TZ),
+    )
+    await db_session.commit()
+
+    locked_lu = (
+        await db_session.execute(
+            select(Lineup)
+            .options(selectinload(Lineup.slots))
+            .where(
+                Lineup.user_id == player_obj.id,
+                Lineup.week_key == "2026-W51",
+            )
+        )
+    ).scalar_one()
+    snap_by_room = {int(sl.room_number): dict(sl.snapshot_json or {}) for sl in locked_lu.slots}
+    assert snap_by_room[1]["week_number"] == 2  # S1 on Tue 15/12 -> S2 for Wed 16/12!
+    assert snap_by_room[2]["week_number"] == 1  # UPCOMING 16/12 -> S1!
+    assert snap_by_room[3]["week_number"] == 4  # S3 on Tue 15/12 -> S4 for Wed 16/12!
+
+    # Publish 2026-W51 Tape Report -> check pending endpoint, notification link_path, and mark seen!
+    r_pub = await client.post(
+        "/api/admin/tape-report/weeks/2026-W51/publish",
+        headers=admin_headers,
+        json={},
+    )
+    assert r_pub.status_code == 200, r_pub.text
+
+    notif = (
+        await db_session.execute(
+            select(Notification).where(
+                Notification.user_id == player_obj.id,
+                Notification.kind == "tape_report",
+            )
+        )
+    ).scalar_one()
+    assert notif.link_path == "/tape-report/2026-W51"
+
+    r_pend = await client.get("/api/tape-report/pending", headers=p_headers)
+    assert r_pend.status_code == 200
+    assert r_pend.json()["has_pending"] is True
+    assert r_pend.json()["pending_week_key"] == "2026-W51"
+
+    r_seen = await client.post("/api/tape-report/seen", headers=p_headers, json={})
+    assert r_seen.status_code == 200
+
+    r_pend_after = await client.get("/api/tape-report/pending", headers=p_headers)
+    assert r_pend_after.status_code == 200
+    assert r_pend_after.json()["has_pending"] is False
+    assert r_pend_after.json()["pending_week_key"] is None
+
+    # 5. /@claire_cine content negotiation: JSON by default vs SPA HTML with dynamic OG tags for browsers
+    r_at_json = await client.get("/@claire_cine")
+    assert r_at_json.status_code == 200
+    assert r_at_json.json()["username"] == "claire_cine"
+
+    fake_dist = tmp_path / "dist"
+    fake_dist.mkdir()
+    (fake_dist / "index.html").write_text(
+        "<!doctype html><html><head><title>filmarena</title></head><body><div id='root'></div></body></html>",
+        encoding="utf-8",
+    )
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "FRONTEND_DIST_DIR", str(fake_dist))
+    r_at_html = await client.get("/@claire_cine", headers={"Accept": "text/html,application/xhtml+xml"})
+    assert r_at_html.status_code == 200
+    assert "text/html" in r_at_html.headers["content-type"]
+    assert "Vitrine de @claire_cine" in r_at_html.text
+    assert "/@claire_cine/export.png?format=og" in r_at_html.text

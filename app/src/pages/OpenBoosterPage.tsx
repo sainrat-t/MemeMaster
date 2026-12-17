@@ -1,6 +1,6 @@
 // Lieu village (B3) : Le guichet
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Play, Share2 } from 'lucide-react';
+import { Info, Play, Share2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/api';
 import { HOLO_LABELS, normalizeRarity, RARITY_LABELS, rarityRank, userCardToPocTape } from '../api/cardMapper';
@@ -39,6 +39,7 @@ type StickerFamilyId = StickerFamilyMeta['id'];
 import { resolvePackSkin } from '../poc/boosterSkin.js';
 import { getBobyPortraitUrl } from '../poc/scene/village/portraitRenderer.js';
 import { sound } from '../poc/sound.js';
+import { Feuille } from '../ui';
 import { trackEvent } from '../utils/analytics';
 import dec from './OpenBoosterDecorum.module.css';
 
@@ -146,6 +147,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const revealSeqRef = useRef(0);
   const pendingRevealCardRef = useRef<UserCard | null>(null);
   const [walkoutCard, setWalkoutCard] = useState<UserCard | null>(null);
+  const [detailsSheetOpen, setDetailsSheetOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [completeReward, setCompleteReward] = useState<BoxReward | null>(null);
   const [pendingAfterComplete, setPendingAfterComplete] = useState<'exit' | 'next_pack' | null>(null);
@@ -496,6 +498,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     setRevealStage(null);
     setRevealPop(null);
     setErrorMsg(null);
+    setDetailsSheetOpen(false);
     setScreen('opening');
     setInspectStage('in_case');
 
@@ -613,6 +616,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     const dir = idx >= selectedIdx ? 1 : -1;
     revealSeqRef.current += 1;
     pendingRevealCardRef.current = null;
+    setDetailsSheetOpen(false);
     setSelectedIdx(idx);
 
     if (wasUnrevealed) {
@@ -981,10 +985,66 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     screen === 'ready' ? dec.guichetScreen : screen === 'playing' ? '' : dec.salleVelours;
 
   const isBoothReady = screen === 'ready' && !fromTutorial;
+  const walkoutActive = Boolean(walkoutCard && opening);
+
+  const activeDetails = useMemo(() => {
+    if (!activeCard) return null;
+    const caseLabel =
+      activeCard.case_impact?.display_name ||
+      HOLO_LABELS[activeCard.holo_variant]?.name ||
+      'Standard';
+    const caseRule =
+      activeCard.case_impact?.rule_text ||
+      getCaseRevealRuleText(activeCard.holo_variant) ||
+      null;
+    const bonusImpacts =
+      activeCard.sticker_impacts && activeCard.sticker_impacts.length > 0
+        ? activeCard.sticker_impacts.filter((s) => !s.is_decorative)
+        : (activeCard.stickers || [])
+            .filter((st) => st.id !== 'god_pull')
+            .map((st) => {
+              const def = (STICKER_CATALOG as Record<string, { name?: string; family?: string; rarity?: string }>)[st.id];
+              const paramName = st.actor_name || st.director_name || st.name || null;
+              return {
+                code: st.id,
+                name: def?.name || st.id,
+                family: st.family || def?.family || null,
+                rarity: st.rarity || def?.rarity || null,
+                rule_text: st.rule_text || formatStickerRule(st.id, paramName),
+                current_data_line: st.current_data_line || null,
+              };
+            });
+    const filmGenres = resolveFilmGenres({
+      genres: activeCard.short.genres,
+      theme: activeCard.short.theme,
+    })
+      .map((g) => g.name)
+      .join(' · ');
+    const filmCountryCode = Array.isArray(activeCard.short.origin_country)
+      ? activeCard.short.origin_country[0]
+      : activeCard.short.origin_country;
+    const filmCountry = filmCountryCode ? formatCountryNameFr(filmCountryCode) : '';
+    const filmDirs = formatDirectorsShort({
+      directors: activeCard.short.directors,
+      director: activeCard.short.director || activeCard.short.channel_title,
+    });
+    const filmRuntime = formatFilmRuntime(activeCard.short.runtime_minutes ?? null);
+    const dupCount = Number(activeCard.owned_copies ?? 1);
+    return {
+      caseLabel,
+      caseRule,
+      bonusImpacts,
+      filmGenres,
+      filmCountry,
+      filmDirs,
+      filmRuntime,
+      dupCount,
+    };
+  }, [activeCard]);
 
   return (
     <div
-      className={`poc-open-screen ${decorumClass}${walkoutCard && opening ? ' is-walkout' : ''}`}
+      className={`poc-open-screen ${decorumClass}${walkoutActive ? ' is-walkout' : ''}`}
       style={{
         position: 'relative',
         ...(fromTutorial ? { paddingTop: 'calc(94px + env(safe-area-inset-top, 0px))' } : {}),
@@ -1080,8 +1140,8 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       </div>
       )}
 
-      {/* Top Stage HUD Rail (hidden during guided pauses so the guided overlay owns the HUD cleanly) */}
-      {!guidedStop && !isBoothReady && (
+      {/* Top Stage HUD Rail (hidden during guided pauses & walkout so the walkout owns the HUD cleanly) */}
+      {!guidedStop && !isBoothReady && !walkoutActive && (
       <div className="stage-hud-bar" aria-live="polite">
         {revealStage ? (
           <div className="stage-reveal-steps">
@@ -1174,14 +1234,14 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       {/* FULL-HEIGHT 3D WEBGL STAGE (Boby au guichet plein écran sur ready -> cascade 3D StudioStage3D dès OPEN !) */}
       <div
         style={{
-          position: 'relative',
+          position: walkoutActive || screen === 'playing' ? 'static' : 'relative',
           flex: 1,
           minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
-          opacity: isBoothReady ? 0 : 1,
-          pointerEvents: isBoothReady ? 'none' : 'auto',
-          zIndex: 2,
+          opacity: isBoothReady && !walkoutActive ? 0 : 1,
+          pointerEvents: isBoothReady && !walkoutActive ? 'none' : 'auto',
+          ...(walkoutActive || screen === 'playing' ? {} : { zIndex: 2 }),
         }}
       >
         <StudioStage3D
@@ -1216,8 +1276,8 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         </StudioStage3D>
       </div>
 
-      {/* Bottom Stage Footer Rail (hidden during guided pauses A-E and full-bleed booth ready) */}
-      {!guidedStop && !isBoothReady && (
+      {/* Bottom Stage Footer Rail (hidden during guided pauses A-E, booth ready, and walkout) */}
+      {!guidedStop && !isBoothReady && !walkoutActive && (
       <div className="stage-footer-bar">
         {harvestBurst ? (
           <div
@@ -1426,6 +1486,11 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                   className={`poc-mini-tape${isRec ? ' recycled' : ''}`}
                   onClick={() => selectTape(idx)}
                 >
+                  {ownedCopies >= 2 && !isRec && (
+                    <span className="poc-mini-dup" aria-label={`${ownedCopies} exemplaires`}>
+                      ×{ownedCopies}
+                    </span>
+                  )}
                   <span
                     className="poc-mini-shell"
                     style={
@@ -1437,11 +1502,6 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                   >
                     <span className="poc-mini-label">{card.short.clean_title}</span>
                     <span className="poc-mini-win" />
-                    {ownedCopies >= 2 && !isRec && (
-                      <span className="poc-mini-dup" aria-label={`${ownedCopies} exemplaires`}>
-                        ×{ownedCopies}
-                      </span>
-                    )}
                     <span className="poc-mini-tab" />
                   </span>
                   <span className="poc-mini-tag">
@@ -1452,152 +1512,109 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             })}
           </div>
 
-          {/* E3-S6: Catégories distinctes IMPACT & FILM (M§0.3 #3 & #5, zéro suggestion d'alignement) */}
-          {activeCard && !revealing && !recycledIds.has(activeCard.id) && (() => {
-            const caseLabel =
-              activeCard.case_impact?.display_name ||
-              HOLO_LABELS[activeCard.holo_variant]?.name ||
-              'Standard';
-            const caseRule =
-              activeCard.case_impact?.rule_text ||
-              getCaseRevealRuleText(activeCard.holo_variant) ||
-              null;
-            const bonusImpacts =
-              activeCard.sticker_impacts && activeCard.sticker_impacts.length > 0
-                ? activeCard.sticker_impacts.filter((s) => !s.is_decorative)
-                : (activeCard.stickers || [])
-                    .filter((st) => st.id !== 'god_pull')
-                    .map((st) => {
-                      const def = (STICKER_CATALOG as Record<string, { name?: string; family?: string; rarity?: string }>)[st.id];
-                      const paramName = st.actor_name || st.director_name || st.name || null;
-                      return {
-                        code: st.id,
-                        name: def?.name || st.id,
-                        family: st.family || def?.family || null,
-                        rarity: st.rarity || def?.rarity || null,
-                        rule_text: st.rule_text || formatStickerRule(st.id, paramName),
-                        current_data_line: st.current_data_line || null,
-                      };
-                    });
-            const filmGenres = resolveFilmGenres({
-              genres: activeCard.short.genres,
-              theme: activeCard.short.theme,
-            })
-              .map((g) => g.name)
-              .join(' · ');
-            const filmCountryCode = Array.isArray(activeCard.short.origin_country)
-              ? activeCard.short.origin_country[0]
-              : activeCard.short.origin_country;
-            const filmCountry = filmCountryCode ? formatCountryNameFr(filmCountryCode) : '';
-            const filmDirs = formatDirectorsShort({
-              directors: activeCard.short.directors,
-              director: activeCard.short.director || activeCard.short.channel_title,
-            });
-            const filmRuntime = formatFilmRuntime(activeCard.short.runtime_minutes ?? null);
-            const dupCount = Number(activeCard.owned_copies ?? 1);
-
-            return (
+          {/* Bandeau compact 1 ligne (laisser un maximum d'espace vertical à la cassette 3D) */}
+          {activeCard && activeDetails && !revealing && !recycledIds.has(activeCard.id) && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                padding: '6px 10px',
+                borderRadius: 'var(--radius-s)',
+                background: 'var(--parchment-glass)',
+                border: '1px solid var(--parchment-border)',
+                color: 'var(--ink)',
+                fontSize: 12,
+              }}
+            >
               <div
                 style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
+                  display: 'flex',
+                  alignItems: 'center',
                   gap: 6,
-                  fontSize: 11.5,
+                  minWidth: 0,
+                  flex: 1,
                 }}
               >
-                <div
+                <span
                   style={{
-                    padding: '7px 9px',
-                    borderRadius: 8,
-                    background: 'var(--panel)',
-                    border: '1px solid var(--line)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 4,
+                    fontWeight: 800,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
                   }}
                 >
+                  {activeCard.short.clean_title}
+                </span>
+                {activeDetails.dupCount >= 2 && (
+                  <span className="stage-callout-dup" style={{ fontSize: 10.5, flex: 'none' }}>
+                    ×{activeDetails.dupCount}
+                  </span>
+                )}
+                {activeDetails.caseRule && (
                   <span
                     style={{
+                      flex: 'none',
+                      padding: '1px 6px',
+                      borderRadius: 'var(--radius-pill)',
+                      background: 'var(--bobines-bg)',
+                      border: '1px solid var(--bobines-border)',
+                      color: 'var(--bobines-ink)',
                       fontSize: 10,
                       fontWeight: 700,
-                      letterSpacing: '0.06em',
-                      color: 'var(--lcd-green)',
                     }}
                   >
-                    IMPACT
+                    {activeDetails.caseLabel}
                   </span>
-                  {caseRule && (
-                    <div style={{ color: 'var(--text)', lineHeight: 1.3 }}>
-                      <strong>Boîtier {caseLabel}</strong> · {caseRule}
-                    </div>
-                  )}
-                  {bonusImpacts.length > 0 ? (
-                    bonusImpacts.map((st) => {
-                      const famName = st.family
-                        ? STICKER_FAMILIES[st.family as StickerFamilyId]?.name || st.family
-                        : null;
-                      return (
-                        <div key={st.code} style={{ color: 'var(--text)', lineHeight: 1.3 }}>
-                          <strong>{st.name}</strong>
-                          {famName ? ` (${famName})` : ''} : {st.rule_text}
-                          {st.current_data_line && (
-                            <div style={{ fontSize: 10.5, color: 'var(--amber)' }}>
-                              {st.current_data_line}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <div className="dim-text" style={{ fontSize: 11 }}>
-                      Aucun sticker bonus.
-                    </div>
-                  )}
-                </div>
-
-                <div
-                  style={{
-                    padding: '7px 9px',
-                    borderRadius: 8,
-                    background: 'var(--panel)',
-                    border: '1px solid var(--line)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 3,
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
-                    <span
-                      style={{
-                        fontSize: 10,
-                        fontWeight: 700,
-                        letterSpacing: '0.06em',
-                        color: 'var(--dim)',
-                      }}
-                    >
-                      FILM
-                    </span>
-                    {dupCount >= 2 && (
-                      <span className="stage-callout-dup" style={{ fontSize: 10.5 }}>
-                        ×{dupCount}
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ fontWeight: 700, color: 'var(--text)', lineHeight: 1.25 }}>
-                    {activeCard.short.clean_title}
-                  </div>
-                  <div className="dim-text" style={{ fontSize: 11, lineHeight: 1.3 }}>
-                    {[filmDirs, filmGenres, filmCountry, filmRuntime].filter(Boolean).join(' · ')}
-                  </div>
-                  {activeCard.pulled_before_release && (
-                    <div style={{ fontSize: 10.5, color: 'var(--amber)' }}>
-                      Tirée avant sortie officielle
-                    </div>
-                  )}
-                </div>
+                )}
+                {activeDetails.bonusImpacts.length > 0 && (
+                  <span
+                    style={{
+                      flex: 'none',
+                      padding: '1px 6px',
+                      borderRadius: 'var(--radius-pill)',
+                      background: 'var(--accent-bg)',
+                      border: '1px solid var(--accent-border)',
+                      color: 'var(--accent)',
+                      fontSize: 10,
+                      fontWeight: 700,
+                    }}
+                  >
+                    +{activeDetails.bonusImpacts.length} st.
+                  </span>
+                )}
               </div>
-            );
-          })()}
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>
+                <button
+                  type="button"
+                  className={dec.guichetBackBtn}
+                  onClick={() => {
+                    sound.click(1.0);
+                    setDetailsSheetOpen(true);
+                  }}
+                  aria-label="Voir les détails impact et film"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: 32, padding: '0 9px' }}
+                >
+                  <Info size={13} aria-hidden="true" />
+                  <span>INFOS</span>
+                </button>
+                {allRevealed && !fromTutorial && (
+                  <button
+                    type="button"
+                    className={dec.guichetBackBtn}
+                    data-tuto-target="recycle-active"
+                    disabled={recycling || inspectStage === 'transitioning'}
+                    onClick={handleRecycleActive}
+                    style={{ minHeight: 32, padding: '0 9px' }}
+                  >
+                    {recycling ? '…' : `RECYCLER +${activeCard.recycle_value_shards}`}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Primary Bottom Action: RÉVÉLER CASSETTE X/5 OR CONTINUER / PACK SUIVANT */}
           {awaitingFirstTapePlay ? null : !allRevealed ? (
@@ -1614,46 +1631,125 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
               {getTutorialStage() === 'pack2' ? 'RANGER MES CASSETTES' : 'PACK SUIVANT'}
             </button>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {activeCard && !recycledIds.has(activeCard.id) && (
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                    padding: '6px 10px',
-                    borderRadius: 8,
-                    background: 'var(--panel)',
-                    border: '1px solid var(--line)',
-                    fontSize: 12,
-                  }}
-                >
-                  <span className="dim-text" style={{ fontSize: 12 }}>
-                    {Number(activeCard.owned_copies ?? 1) >= 2
-                      ? `Tu possèdes ${activeCard.owned_copies} exemplaires (×${activeCard.owned_copies}).`
-                      : (activeCard.stickers || []).length > 0
-                        ? 'Le boîtier et les stickers bonus sont perdus au recyclage.'
-                        : 'Exemplaire rangé dans ta Vidéothèque.'}
-                  </span>
-                  <button
-                    type="button"
-                    className="back-btn"
-                    data-tuto-target="recycle-active"
-                    disabled={recycling || inspectStage === 'transitioning'}
-                    onClick={handleRecycleActive}
-                  >
-                    {recycling ? 'RECYCLAGE…' : `RECYCLER +${activeCard.recycle_value_shards}`}
-                  </button>
-                </div>
-              )}
-              <button type="button" className="hw-btn" onClick={handleOpenNextPack}>
-                {remainingFree > 0 ? `PACK SUIVANT · ${remainingFree}` : 'PACK SUIVANT'}
-              </button>
-            </div>
+            <button type="button" className="hw-btn" onClick={handleOpenNextPack}>
+              {remainingFree > 0 ? `PACK SUIVANT · ${remainingFree}` : 'PACK SUIVANT'}
+            </button>
           )}
         </div>
       )}
+
+      {/* Tiroir Détails IMPACT & FILM (ouvert à la demande via bouton INFOS) */}
+      <Feuille
+        ouverte={Boolean(detailsSheetOpen && activeCard && activeDetails)}
+        titre={activeCard?.short.clean_title || 'DÉTAILS'}
+        onFermer={() => setDetailsSheetOpen(false)}
+      >
+        {activeCard && activeDetails && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div
+              style={{
+                padding: '10px 12px',
+                borderRadius: 'var(--radius-s)',
+                background: 'var(--surface)',
+                border: '1px solid var(--card-border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 5,
+                fontSize: 13,
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: 'var(--font-title)',
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  color: 'var(--accent)',
+                }}
+              >
+                IMPACT
+              </span>
+              {activeDetails.caseRule && (
+                <div style={{ color: 'var(--ink)', lineHeight: 1.35 }}>
+                  <strong>Boîtier {activeDetails.caseLabel}</strong> · {activeDetails.caseRule}
+                </div>
+              )}
+              {activeDetails.bonusImpacts.length > 0 ? (
+                activeDetails.bonusImpacts.map((st) => {
+                  const famName = st.family
+                    ? STICKER_FAMILIES[st.family as StickerFamilyId]?.name || st.family
+                    : null;
+                  return (
+                    <div key={st.code} style={{ color: 'var(--ink)', lineHeight: 1.35 }}>
+                      <strong>{st.name}</strong>
+                      {famName ? ` (${famName})` : ''} : {st.rule_text}
+                      {st.current_data_line && (
+                        <div style={{ fontSize: 11.5, color: 'var(--ink-dim)' }}>
+                          {st.current_data_line}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              ) : (
+                <div style={{ fontSize: 12.5, color: 'var(--ink-dim)' }}>Aucun sticker bonus.</div>
+              )}
+            </div>
+
+            <div
+              style={{
+                padding: '10px 12px',
+                borderRadius: 'var(--radius-s)',
+                background: 'var(--surface)',
+                border: '1px solid var(--card-border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 4,
+                fontSize: 13,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <span
+                  style={{
+                    fontFamily: 'var(--font-title)',
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    letterSpacing: '0.08em',
+                    color: 'var(--ink-dim)',
+                  }}
+                >
+                  FILM
+                </span>
+                {activeDetails.dupCount >= 2 && (
+                  <span className="stage-callout-dup" style={{ fontSize: 11 }}>
+                    ×{activeDetails.dupCount} exemplaires
+                  </span>
+                )}
+              </div>
+              <div style={{ fontWeight: 800, color: 'var(--ink)', lineHeight: 1.25 }}>
+                {activeCard.short.clean_title}
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--ink-dim)', lineHeight: 1.35 }}>
+                {[activeDetails.filmDirs, activeDetails.filmGenres, activeDetails.filmCountry, activeDetails.filmRuntime]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </div>
+              {activeCard.pulled_before_release && (
+                <div style={{ fontSize: 12, color: 'var(--warning)', fontWeight: 700 }}>
+                  Tirée avant sortie officielle
+                </div>
+              )}
+              <div style={{ fontSize: 12, color: 'var(--ink-dim)', marginTop: 2 }}>
+                {activeDetails.dupCount >= 2
+                  ? `Tu possèdes ${activeDetails.dupCount} exemplaires (×${activeDetails.dupCount}).`
+                  : (activeCard.stickers || []).length > 0
+                    ? 'Le boîtier et les stickers bonus sont perdus au recyclage.'
+                    : 'Exemplaire rangé dans ta Vidéothèque.'}
+              </div>
+            </div>
+          </div>
+        )}
+      </Feuille>
 
       <BoxSetCompleteSheet
         reward={completeReward}

@@ -1,4 +1,5 @@
 import { ApiError, apiRequest, clearStoredTokens, getStoredTokens, setStoredTokens } from './client';
+import { resolveApiUrl } from '../native/runtime';
 import {
   createDemoBoosterStatus,
   createDemoUser,
@@ -85,7 +86,7 @@ export const api = {
     try {
       return await apiRequest<PublicGameConfig>('/api/config', { skipAuthRefresh: true });
     } catch (err) {
-      if (isMissingEndpoint(err)) {
+      if (isOfflineOrMissing(err)) {
         markSimulated('GET /api/config');
         return FALLBACK_CONFIG;
       }
@@ -106,6 +107,7 @@ export const api = {
     } catch (err) {
       if (isOfflineOrMissing(err)) {
         markSimulated('demo-guest');
+        setStoredTokens('demo-token', 'demo-refresh');
         return {
           access_token: 'demo-token',
           refresh_token: 'demo-refresh',
@@ -119,7 +121,15 @@ export const api = {
   },
 
   async getMe(): Promise<UserProfile> {
-    return apiRequest<UserProfile>('/api/auth/me');
+    try {
+      return await apiRequest<UserProfile>('/api/auth/me');
+    } catch (err) {
+      if (isOfflineOrMissing(err) && getStoredTokens().access === 'demo-token') {
+        markSimulated('demo-me');
+        return createDemoUser();
+      }
+      throw err;
+    }
   },
 
   async getMyAvatar(): Promise<{ avatar: AvatarConfig }> {
@@ -134,10 +144,18 @@ export const api = {
   },
 
   async updateMyAvatar(avatar: VillageoisAvatarConfig): Promise<{ avatar: VillageoisAvatarConfig }> {
-    return apiRequest<{ avatar: VillageoisAvatarConfig }>('/api/me/avatar', {
-      method: 'PUT',
-      body: JSON.stringify(avatar),
-    });
+    try {
+      return await apiRequest<{ avatar: VillageoisAvatarConfig }>('/api/me/avatar', {
+        method: 'PUT',
+        body: JSON.stringify(avatar),
+      });
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('demo-avatar');
+        return { avatar };
+      }
+      throw err;
+    }
   },
 
   async getAuthProviders(): Promise<{ email: boolean; google: boolean; discord: boolean }> {
@@ -227,7 +245,15 @@ export const api = {
   },
 
   async completeTutorial(): Promise<UserProfile> {
-    return apiRequest<UserProfile>('/api/auth/tutorial/complete', { method: 'POST' });
+    try {
+      return await apiRequest<UserProfile>('/api/auth/tutorial/complete', { method: 'POST' });
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('demo-tutorial-complete');
+        return { ...createDemoUser(), tutorial_completed: true };
+      }
+      throw err;
+    }
   },
 
   async claimDailyLogin(): Promise<{ streak: number; reward_shards: number; already_claimed: boolean; shards_balance: number }> {
@@ -436,9 +462,9 @@ export const api = {
     try {
       return await apiRequest(`/api/cards/${encodeURIComponent(cardId)}/watch`, { method: 'POST' });
     } catch (err) {
-      if (isMissingEndpoint(err)) {
+      if (isOfflineOrMissing(err)) {
         markSimulated('watch-reward');
-        return { shards_awarded: 0, shards_balance: 0, first_watch: false };
+        return { shards_awarded: 0, shards_balance: 1240, first_watch: false };
       }
       throw err;
     }
@@ -451,7 +477,19 @@ export const api = {
     was_lost_media?: boolean;
     copies_left_after?: number;
   }> {
-    return apiRequest(`/api/cards/${encodeURIComponent(cardId)}/recycle`, { method: 'POST' });
+    try {
+      return await apiRequest(`/api/cards/${encodeURIComponent(cardId)}/recycle`, { method: 'POST' });
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('demo-recycle');
+        return {
+          recycled_card_id: cardId,
+          shards_awarded: 25,
+          new_shards_balance: 1265,
+        };
+      }
+      throw err;
+    }
   },
 
   async searchCatalog(q?: string, theme?: string, includeLostMedia = false): Promise<ShortMeta[]> {
@@ -1124,7 +1162,7 @@ export const api = {
       ? `/api/tape-report/weeks/${encodeURIComponent(weekKey)}/share.png?format=${format}`
       : `/api/tape-report/weeks/latest/share.png?format=${format}`;
     const { access } = getStoredTokens();
-    const res = await fetch(path, {
+    const res = await fetch(resolveApiUrl(path), {
       credentials: 'include',
       headers: access ? { Authorization: `Bearer ${access}` } : undefined,
     });
@@ -1188,5 +1226,24 @@ export const api = {
     return apiRequest<CineClubMemberLineup>(
       `/api/cine-club/${encodeURIComponent(clubId)}/members/${encodeURIComponent(memberUserId)}/lineup${qs}`,
     );
+  },
+
+  // ---------------- Native Mobile Push Devices (Capacitor iOS/Android) ----------------
+  async registerDevicePushToken(payload: {
+    platform: 'ios' | 'android';
+    token: string;
+    app_version?: string;
+  }): Promise<{ ok: boolean }> {
+    return apiRequest<{ ok: boolean }>('/api/push/devices', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async unregisterDevicePushToken(token?: string): Promise<{ ok: boolean }> {
+    return apiRequest<{ ok: boolean }>('/api/push/devices', {
+      method: 'DELETE',
+      body: JSON.stringify(token ? { token } : {}),
+    });
   },
 };

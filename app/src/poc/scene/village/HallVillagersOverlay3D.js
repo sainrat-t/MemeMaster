@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createVillageois } from './Villageois3D.js';
+import { createBobyBehavior } from './bobyReactions.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
 
 const FALLBACK_SPECIES = [
@@ -148,8 +149,13 @@ export class HallVillagersOverlay3D {
 
     for (const entry of this.villagerEntries) {
       if (this._raycaster.intersectObject(entry.instance.group, true).length > 0) {
-        entry.instance.play('saluer');
-        if (entry.playerId && this._onSelectMember) {
+        if (entry.bobyBehavior) {
+          entry.bobyBehavior.triggerNextReaction();
+        } else {
+          entry.instance.play('saluer');
+          entry.reactTimer = 1.8;
+        }
+        if (this._onSelectMember) {
           this._onSelectMember(entry.playerId, entry.label);
         }
         return;
@@ -195,6 +201,8 @@ export class HallVillagersOverlay3D {
     effective.forEach((m, idx) => {
       const [px, pz, ry] = posArr[idx];
       let inst;
+      let bobyBehavior = null;
+      let idleAnim = 'repos';
       if (m.isBoby) {
         inst = createVillageois({
           espece: 'boby',
@@ -204,7 +212,11 @@ export class HallVillagersOverlay3D {
           expression: 'joyeux',
           objet: 'ticket',
         });
-        inst.play('saluer');
+        idleAnim = 'tenir';
+        bobyBehavior = createBobyBehavior(inst, {
+          idleAnim: 'tenir',
+          greetDuration: this.reducedMotion ? 0 : 2.2,
+        });
       } else {
         const av = m.avatar && typeof m.avatar === 'object' ? m.avatar : null;
         const espece =
@@ -235,7 +247,8 @@ export class HallVillagersOverlay3D {
           expression: 'joyeux',
           objet,
         });
-        inst.play(objet ? 'tenir' : 'repos');
+        idleAnim = objet ? 'tenir' : 'repos';
+        inst.play(idleAnim);
       }
 
       const scale = effective.length === 3 ? 0.68 : 0.78;
@@ -253,6 +266,9 @@ export class HallVillagersOverlay3D {
         playerId: m.playerId ?? null,
         label: m.label || '',
         instance: inst,
+        bobyBehavior,
+        idleAnim,
+        reactTimer: 0,
         shadow,
         anchor: new THREE.Vector3(px, 0.26 + 1.24 * scale + 0.04, pz),
       });
@@ -301,6 +317,13 @@ export class HallVillagersOverlay3D {
     const dt = Math.min(this._clock.getDelta(), 0.1);
     if (!this.reducedMotion) {
       for (const entry of this.villagerEntries) {
+        entry.bobyBehavior?.update(dt);
+        if (entry.reactTimer > 0) {
+          entry.reactTimer -= dt;
+          if (entry.reactTimer <= 0) {
+            entry.instance.play(entry.idleAnim || 'repos');
+          }
+        }
         entry.instance.update(dt);
       }
     }

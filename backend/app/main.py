@@ -16,6 +16,7 @@ from app.api.routes.cine_club import router as cine_club_router
 from app.api.routes.health import router as health_router
 from app.api.routes.inventory import router as inventory_router
 from app.api.routes.lineup import router as lineup_router
+from app.api.routes.mobile import router as mobile_router
 from app.api.routes.quests import router as quests_router
 from app.api.routes.referrals import router as referrals_router
 from app.api.routes.showcase import router as showcase_router
@@ -42,20 +43,32 @@ allowed_origins = [
         settings.APP_BASE_URL.rstrip("/"),
         "http://localhost:3000",
         "http://localhost:5173",
+        "http://localhost:5186",
         "http://localhost:8080",
+        "capacitor://localhost",
+        "https://localhost",
+        "http://localhost",
     }
     if o
 ]
 
+_dev_lan_origin_regex = (
+    r"^https?://(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|192\.168\.\d+\.\d+)(:\d+)?$"
+    if settings.APP_ENV == "development"
+    else None
+)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
+    allow_origin_regex=_dev_lan_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 app.include_router(health_router)
+app.include_router(mobile_router)
 app.include_router(auth_router)
 app.include_router(avatar_router)
 app.include_router(boosters_router)
@@ -90,7 +103,10 @@ async def proxy_tmdb_image(image_path: str) -> Response:
     return Response(
         content=upstream.content,
         media_type=upstream.headers.get("content-type", "image/jpeg"),
-        headers={"Cache-Control": "public, max-age=86400"},
+        headers={
+            "Cache-Control": "public, max-age=86400",
+            "Access-Control-Allow-Origin": "*",
+        },
     )
 
 
@@ -112,7 +128,9 @@ if _frontend_dist is not None and (_frontend_dist / "index.html").is_file():
 
     @app.get("/{full_path:path}", include_in_schema=False)
     async def serve_spa(full_path: str) -> FileResponse:
-        if full_path.startswith(("api/", "docs", "redoc", "openapi.json", "tmdb-img/", "exports/")):
+        if full_path.startswith(
+            ("api/", "docs", "redoc", "openapi.json", "tmdb-img/", "exports/", "embed/", ".well-known/")
+        ):
             raise HTTPException(status_code=404, detail="Not found")
         if full_path:
             candidate = (_dist_root / full_path).resolve()

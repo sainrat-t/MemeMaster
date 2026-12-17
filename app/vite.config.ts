@@ -13,6 +13,14 @@ export default defineConfig({
         target: backendTarget,
         changeOrigin: true,
       },
+      '/embed': {
+        target: backendTarget,
+        changeOrigin: true,
+      },
+      '/.well-known': {
+        target: backendTarget,
+        changeOrigin: true,
+      },
       '/tmdb-img': {
         target: 'https://image.tmdb.org',
         changeOrigin: true,
@@ -21,6 +29,17 @@ export default defineConfig({
       '^/@[^/]+/export\\.png': {
         target: backendTarget,
         changeOrigin: true,
+      },
+    },
+  },
+  preview: {
+    port: 4173,
+    host: true,
+    proxy: {
+      '/tmdb-img': {
+        target: 'https://image.tmdb.org',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/tmdb-img/, ''),
       },
     },
   },

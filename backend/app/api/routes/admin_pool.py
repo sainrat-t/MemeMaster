@@ -50,7 +50,7 @@ from app.services.film_pool_service import (
     update_film_pool_fields,
     upsert_weekly_stats_batch,
 )
-from app.services.lineup_service import lock_week_lineups
+from app.services.lineup_service import lock_week_lineups, prev_cinema_week_key
 from app.services.playtest_metrics_service import (
     bump_config_version,
     get_current_config_version,
@@ -773,120 +773,6 @@ async def admin_create_case_finish(
     }
 
 
-# --- Sprint 6: Phase 2 Automation Config & Jobs (EPIC-01 E1-A3/A4 & EPIC-05 E5-S7) ---
-@router.get("/pool/automation-config")
-async def admin_get_automation_config(
-    _admin: User | None = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
-) -> dict:
-    return await update_automation_config(db, actor="read")
-
-
-@router.patch("/pool/automation-config")
-async def admin_patch_automation_config(
-    payload: AutomationConfigPatchRequest,
-    admin: User | None = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
-) -> dict:
-    res = await update_automation_config(
-        db,
-        actor=_actor_label(admin),
-        weekly_metric=payload.weekly_metric,
-        tape_report_publish_mode=payload.tape_report_publish_mode,
-        top20_rank_source=payload.top20_rank_source,
-        novelty_injection_timing=payload.novelty_injection_timing,
-        auto_archive_min_seances=payload.auto_archive_min_seances,
-    )
-    await db.commit()
-    return res
-
-
-@router.post("/pool/auto/ingest-wave")
-async def admin_auto_ingest_wave(
-    payload: AutoIngestWaveRequest | None = None,
-    admin: User | None = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
-) -> dict:
-    req = payload or AutoIngestWaveRequest()
-    res = await ingest_french_release_wave(
-        db,
-        target_wednesday=req.target_wednesday,
-        actor=_actor_label(admin),
-    )
-    await db.commit()
-    return res
-
-
-@router.post("/pool/auto/daily-showtimes")
-async def admin_auto_daily_showtimes(
-    payload: AutoDailyShowtimesRequest | None = None,
-    admin: User | None = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
-) -> dict:
-    from zoneinfo import ZoneInfo
-
-    req = payload or AutoDailyShowtimesRequest()
-    target_d = req.target_date or datetime.now(ZoneInfo("Europe/Paris")).date()
-    res = await ingest_daily_showtimes_for_date(
-        db,
-        target_date=target_d,
-        actor=_actor_label(admin),
-    )
-    await db.commit()
-    return res
-
-
-@router.post("/pool/auto/maintenance")
-async def admin_auto_maintenance(
-    payload: AutoMaintenanceRequest | None = None,
-    admin: User | None = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
-) -> dict:
-    req = payload or AutoMaintenanceRequest()
-    actor = _actor_label(admin)
-    out: dict = {}
-    if req.run_postponed_check:
-        out["releases"] = await detect_postponed_and_activate_releases(db, actor=actor)
-    if req.run_archival:
-        default_wk, _ = current_cinema_week_key()
-        wk = req.week_key or default_wk
-        out["archival"] = await apply_auto_archival_for_week(db, week_key=wk, actor=actor)
-    await db.commit()
-    return out
-
-
-@router.post("/tape-report/auto-tick")
-async def admin_auto_tape_report_tick(
-    payload: AutoTapeReportTickRequest | None = None,
-    admin: User | None = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
-) -> dict:
-    req = payload or AutoTapeReportTickRequest()
-    res = await run_auto_tape_report_tick(
-        db,
-        week_key=req.week_key,
-        actor=_actor_label(admin),
-    )
-    await db.commit()
-    return res
-
-
-@router.post("/lineups/auto-lock-tick")
-async def admin_auto_lock_tick(
-    payload: AutoTapeReportTickRequest | None = None,
-    admin: User | None = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
-) -> dict:
-    req = payload or AutoTapeReportTickRequest()
-    res = await run_auto_lock_tick(
-        db,
-        week_key=req.week_key,
-        actor=_actor_label(admin),
-    )
-    await db.commit()
-    return res
-
-
 @router.patch("/cases/finishes/{code}")
 async def admin_update_case_finish(
     code: str,
@@ -1011,8 +897,9 @@ async def admin_auto_maintenance(
     if req.run_postponed_check:
         out["releases"] = await detect_postponed_and_activate_releases(db, actor=actor)
     if req.run_archival:
-        default_wk, _ = current_cinema_week_key()
-        wk = req.week_key or default_wk
+        curr_wk, _ = current_cinema_week_key()
+        prev_wk, _ = prev_cinema_week_key(curr_wk)
+        wk = req.week_key or prev_wk
         out["archival"] = await apply_auto_archival_for_week(db, week_key=wk, actor=actor)
     await db.commit()
     return out

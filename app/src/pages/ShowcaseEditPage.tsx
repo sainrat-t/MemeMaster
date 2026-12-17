@@ -3,11 +3,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Download, Lock } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
+import { getStoredTokens } from '../api/client';
 import { HOLO_LABELS, normalizeRarity, rarityRank } from '../api/cardMapper';
 import type { UserCard } from '../api/types';
 import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
 import { FR } from '../i18n/fr';
+import { resolveApiUrl } from '../native/runtime';
+import { sharePngBlob } from '../native/share';
 import { resolveFilmGenres, resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
 import {
@@ -249,32 +252,23 @@ export function ShowcaseEditPage() {
   const exportImage = async () => {
     if (exporting) return;
     setExporting(true);
-    const url = `/api/showcase/${encodeURIComponent(username)}/export.png?format=${fmt}`;
+    const url = resolveApiUrl(`/api/showcase/${encodeURIComponent(username)}/export.png?format=${fmt}`);
     const filename = `filmarena-${username}-${fmt}.png`;
     try {
       await flush();
-      const res = await fetch(url);
+      const { access } = getStoredTokens();
+      const res = await fetch(url, {
+        credentials: 'include',
+        headers: access ? { Authorization: `Bearer ${access}` } : undefined,
+      });
       if (!res.ok) throw new Error(String(res.status));
       const blob = await res.blob();
-      const file = new File([blob], filename, { type: blob.type || 'image/png' });
-      let shared = false;
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: `filmarena · @${username}` });
-          shared = true;
-        } catch (err) {
-          shared = err instanceof DOMException && err.name === 'AbortError';
-        }
-      }
-      if (!shared) {
-        const href = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = href;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        window.setTimeout(() => URL.revokeObjectURL(href), 1500);
+      const outcome = await sharePngBlob({
+        blob,
+        filename,
+        title: `filmarena · @${username}`,
+      });
+      if (outcome === 'downloaded') {
         showToast('Image téléchargée');
       }
     } catch {

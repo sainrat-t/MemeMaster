@@ -1,6 +1,6 @@
 // Lieu village (B3) : La grande salle
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FastForward, Flame, Zap } from 'lucide-react';
+import { ChevronDown, ChevronUp, Clapperboard, FastForward, Share2, Sparkles, Zap } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { normalizeRarity, RARITY_LABELS, userCardToPocTape } from '../api/cardMapper';
 import { StudioStage3D, type StudioStage3DHandle } from '../components/StudioStage3D';
@@ -8,10 +8,16 @@ import { useApp } from '../context/AppContext';
 import { useSemaine } from '../hooks/useSemaine';
 import { useTapeReport } from '../hooks/useTapeReport';
 import { useVideotheque } from '../hooks/useVideotheque';
+import { sharePngBlob } from '../native/share';
 import { CATEGORIES, FR } from '../i18n/fr';
 import { REPLIQUES } from '../i18n/repliques';
 import { RARITIES } from '../poc/catalog.js';
-import { formatFrenchStampDate } from '../poc/cinemaMeta.js';
+import {
+  formatFrenchStampDate,
+  resolveTmdbPosterUrl,
+  STICKER_FAMILIES,
+  type StickerFamilyMeta,
+} from '../poc/cinemaMeta.js';
 import type { StudioScene } from '../poc/scene/StudioScene.js';
 import { sound } from '../poc/sound.js';
 import {
@@ -54,6 +60,8 @@ interface MultiBeat {
   sub?: string;
   valueLabel: string;
   kind: 'add' | 'times' | 'missed';
+  sourceKind: 'combo' | 'case' | 'sticker';
+  stickerFamily?: string | null;
   addValue: number;
   timesValue: number;
 }
@@ -101,9 +109,9 @@ export function TapeReportPage() {
   const [searchParams] = useSearchParams();
   const forceDemo = searchParams.get('demo') === '1';
   const navigate = useNavigate();
-  const { prefs, markTapeReportSeen } = useApp();
+  const { prefs, markTapeReportSeen, showToast } = useApp();
   const semaine = useSemaine();
-  const { semaines, report, estRecord, chargement, erreur } = useTapeReport(
+  const { semaines, report, estRecord, chargement, erreur, exporterImagePartage } = useTapeReport(
     weekKey,
     forceDemo,
   );
@@ -118,6 +126,9 @@ export function TapeReportPage() {
   const [multiVisibles, setMultiVisibles] = useState(0);
   const [secousse, setSecousse] = useState(false);
   const [detailOuvert, setDetailOuvert] = useState(false);
+  const [expandedRooms, setExpandedRooms] = useState<Record<number, boolean>>({});
+  const [expandedMultiIds, setExpandedMultiIds] = useState<Record<string, boolean>>({});
+  const [partageEnCours, setPartageEnCours] = useState(false);
 
   // État de l'enchaînement 3D plein écran : montées de rareté + archivages (étape 6)
   const [collectionIdx, setCollectionIdx] = useState(0);
@@ -143,6 +154,7 @@ export function TapeReportPage() {
         sub: c.detail,
         valueLabel: `+${c.multi_add.toFixed(1).replace('.', ',')}`,
         kind: 'add',
+        sourceKind: 'combo',
         addValue: c.multi_add,
         timesValue: 1,
       });
@@ -158,6 +170,7 @@ export function TapeReportPage() {
           .join(' · '),
         valueLabel: `+${casesAdd.toFixed(2).replace('.', ',')}`,
         kind: 'add',
+        sourceKind: 'case',
         addValue: casesAdd,
         timesValue: 1,
       });
@@ -171,6 +184,7 @@ export function TapeReportPage() {
           sub: sl.title,
           valueLabel: `×${sl.case_multi_times.toFixed(1).replace('.', ',')}`,
           kind: 'times',
+          sourceKind: 'case',
           addValue: 0,
           timesValue: sl.case_multi_times,
         });
@@ -183,6 +197,8 @@ export function TapeReportPage() {
             sub: `${sl.title} · ${st.reason}`,
             valueLabel: 'raté',
             kind: 'missed',
+            sourceKind: 'sticker',
+            stickerFamily: st.family,
             addValue: 0,
             timesValue: 1,
           });
@@ -193,6 +209,8 @@ export function TapeReportPage() {
             sub: sl.title,
             valueLabel: `×${st.multi_times.toFixed(1).replace('.', ',')}`,
             kind: 'times',
+            sourceKind: 'sticker',
+            stickerFamily: st.family,
             addValue: 0,
             timesValue: st.multi_times,
           });
@@ -203,6 +221,8 @@ export function TapeReportPage() {
             sub: sl.title,
             valueLabel: `+${st.multi_add.toFixed(2).replace('.', ',')}`,
             kind: 'add',
+            sourceKind: 'sticker',
+            stickerFamily: st.family,
             addValue: st.multi_add,
             timesValue: 1,
           });
@@ -249,6 +269,8 @@ export function TapeReportPage() {
     setStage3DReady(false);
     setCollectionAnimating(false);
     setSecousse(false);
+    setExpandedRooms({});
+    setExpandedMultiIds({});
   }, [report?.week_key]);
 
   // Construit le pocTape 3D depuis l'inventaire réel (ou repli depuis le breakdown)
@@ -282,6 +304,19 @@ export function TapeReportPage() {
 
   const activeCollectionItem =
     etape === 'collection' ? collectionQueue[collectionIdx] ?? null : null;
+
+  // Précharge toutes les affiches TMDB des animations 3D pour garantir un affichage couleur dès la 1re frame
+  useEffect(() => {
+    if (!report?.published || collectionQueue.length === 0) return;
+    for (const item of collectionQueue) {
+      const pocTape = buildCollectionPocTape(item.filmId, item.title);
+      const url = resolveTmdbPosterUrl(pocTape.posterPath);
+      if (!url) continue;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.src = url;
+    }
+  }, [report?.published, collectionQueue, buildCollectionPocTape]);
 
   // Enchaîne les vraies animations 3D (RE-RECORD pour rareté + DERNIÈRE SÉANCE SAVE pour archivage)
   useEffect(() => {
@@ -376,12 +411,35 @@ export function TapeReportPage() {
     setStage3DReady(true);
   }, []);
 
-  // Marque le Tape Report comme vu dès l'entrée dans le récap
+  // Marque le Tape Report comme vu dès l'ouverture d'un rapport publié (évite toute boucle de retour / -> /tape-report)
   useEffect(() => {
-    if (etape === 'recap' && report?.published) {
+    if (!forceDemo && report?.published) {
       void markTapeReportSeen(report.published_at ?? null);
     }
-  }, [etape, report?.published, report?.published_at, markTapeReportSeen]);
+  }, [forceDemo, report?.published, report?.published_at, markTapeReportSeen]);
+
+  const partagerStoryPng = useCallback(async () => {
+    if (partageEnCours || !report) return;
+    sound.click(1.05);
+    setPartageEnCours(true);
+    const wk = report.week_key || weekKey || 'hebdo';
+    const filename = `filmarena-tape-report-${wk}.png`;
+    try {
+      const blob = await exporterImagePartage('story');
+      const outcome = await sharePngBlob({
+        blob,
+        filename,
+        title: `filmarena · Tape Report ${wk}`,
+      });
+      if (outcome === 'downloaded') {
+        showToast('Story PNG téléchargée');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Impossible de générer la Story PNG.');
+    } finally {
+      setPartageEnCours(false);
+    }
+  }, [partageEnCours, report, weekKey, exporterImagePartage, showToast]);
 
   // Cadence animée pour Étape 1 : impression ticket par ticket
   useEffect(() => {
@@ -593,19 +651,8 @@ export function TapeReportPage() {
 
         <div
           className={s.fullscreenCanvas}
-          role="button"
-          tabIndex={0}
-          aria-label={
-            collectionAnimating
-              ? 'Accélérer l’animation en cours'
-              : isLast
-                ? 'Passer au récapitulatif'
-                : 'Passer à la cassette suivante'
-          }
-          onClick={passerEtapeSuivante}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
+          onClick={() => {
+            if (collectionAnimating) {
               passerEtapeSuivante();
             }
           }}
@@ -630,13 +677,20 @@ export function TapeReportPage() {
           </span>
           <span className={s.fullscreenTitreFilm}>{activeCollectionItem.title}</span>
           <span className={s.fullscreenSousInfo}>{activeCollectionItem.subtitle}</span>
-          <span className={s.fullscreenTapPrompt}>
-            {collectionAnimating
-              ? 'TOUCHE POUR ACCÉLÉRER'
-              : isLast
-                ? 'TOUCHE POUR LE RÉCAPITULATIF ›'
-                : `TOUCHE POUR LA SUIVANTE (${collectionIdx + 2}/${collectionQueue.length}) ›`}
-          </span>
+          <div className={s.fullscreenExplain}>
+            {activeCollectionItem.kind === 'archive'
+              ? 'Ce film quitte l’affiche cette semaine : ta cassette reste précieusement dans ta Vidéothèque en Collector (ARCHIVÉE), mais n’est plus programmable.'
+              : 'Grâce à son classement au box-office, ta cassette monte définitivement d’un rang de rareté !'}
+          </div>
+          <div className={s.fullscreenActionWrap}>
+            <Bouton variante="principal" plein onClick={passerEtapeSuivante}>
+              {collectionAnimating
+                ? 'ACCÉLÉRER L’ANIMATION'
+                : isLast
+                  ? 'VOIR LE RÉCAPITULATIF ›'
+                  : `CASSETTE SUIVANTE (${collectionIdx + 2}/${collectionQueue.length}) ›`}
+            </Bouton>
+          </div>
         </footer>
       </div>
     );
@@ -798,78 +852,153 @@ export function TapeReportPage() {
               </Carte>
             )}
 
-            {/* 1 · JETONS (tickets de caisse imprimés film par film) */}
+            {/* 1 · JETONS (lignes compactes mini-poster + points, détail au tap) */}
             {etape === 'jetons' && (
               <>
                 <Carte
                   categorie={CATEGORIES.jetons}
                   action={<Etiquette ton="accent">{ticketsVisibles}/{slots.length} films</Etiquette>}
                 >
-                  {slots.slice(0, ticketsVisibles).map((sl) => (
-                    <div key={sl.room_number} className={s.ticket}>
-                      <div className={s.ticketEntete}>
-                        <span>
-                          SALLE {sl.room_number} · {sl.title}
+                  {slots.slice(0, ticketsVisibles).map((sl) => {
+                    const expanded = Boolean(expandedRooms[sl.room_number]);
+                    const posterUrl = sl.poster_path ? resolveTmdbPosterUrl(sl.poster_path) : null;
+                    return (
+                      <button
+                        key={sl.room_number}
+                        type="button"
+                        className={s.jetonRowBtn}
+                        aria-expanded={expanded}
+                        onClick={() => {
+                          sound.click(1.0);
+                          setExpandedRooms((prev) => ({
+                            ...prev,
+                            [sl.room_number]: !prev[sl.room_number],
+                          }));
+                        }}
+                      >
+                        <span className={s.jetonRowMain}>
+                          <span className={s.jetonFilmLeft}>
+                            {posterUrl ? (
+                              <img src={posterUrl} alt="" className={s.jetonPosterThumb} />
+                            ) : (
+                              <span className={s.jetonPosterEmpty}>S{sl.room_number}</span>
+                            )}
+                            <span className={s.jetonTitleWrap}>
+                              <span className={s.jetonTitle}>{sl.title}</span>
+                              <span className={s.jetonRoomSub}>
+                                Salle {sl.room_number}
+                                {sl.rank != null ? ` · Top 20 #${sl.rank}` : ''}
+                              </span>
+                            </span>
+                          </span>
+                          <span className={s.jetonScoreRight}>
+                            <span>{sl.is_dead ? '0' : `+${formatEntierFr(sl.slot_total_chips)}`}</span>
+                            {expanded ? (
+                              <ChevronUp size={15} aria-hidden="true" />
+                            ) : (
+                              <ChevronDown size={15} aria-hidden="true" />
+                            )}
+                          </span>
                         </span>
-                        <span>+{formatEntierFr(sl.slot_total_chips)}</span>
-                      </div>
-                      <div className={s.ticketMeta}>
-                        {sl.metric_value != null
-                          ? `${formatEntierFr(sl.metric_value)} ${score.metric_used === 'seances' ? 'séances' : 'entrées'}`
-                          : 'Hors classement'}
-                        {sl.rank != null ? ` · Top 20 du box-office #${sl.rank}` : ''}
-                      </div>
-                      <div className={s.ticketLigne}>
-                        <span>Palier +{sl.metric_chips}{sl.top20_chips > 0 ? ` · Top 20 +${sl.top20_chips}` : ''}{sl.echo_chips > 0 ? ` · Écho +${sl.echo_chips}` : ''}</span>
-                        <span>{sl.is_dead ? '0 pt' : 'OK'}</span>
-                      </div>
-                    </div>
-                  ))}
+
+                        {expanded && (
+                          <span className={s.jetonDetailBox}>
+                            <span>
+                              {sl.metric_value != null
+                                ? `${formatEntierFr(sl.metric_value)} ${score.metric_used === 'seances' ? 'séances' : 'entrées'}`
+                                : 'Hors classement'}
+                              {sl.rank != null ? ` · Top 20 du box-office #${sl.rank}` : ''}
+                            </span>
+                            <span>
+                              Palier +{sl.metric_chips}
+                              {sl.top20_chips > 0 ? ` · Top 20 +${sl.top20_chips}` : ''}
+                              {sl.echo_chips > 0 ? ` · Écho +${sl.echo_chips}` : ''}
+                            </span>
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </Carte>
 
-                <Bouton variante="principal" plein onClick={passerEtapeSuivante}>
-                  {ticketsVisibles < slots.length ? 'IMPRIMER TOUS LES TICKETS' : 'PASSER AU MULTI ›'}
-                </Bouton>
+                <div className={s.stickyActionBar}>
+                  <Bouton variante="principal" plein onClick={passerEtapeSuivante}>
+                    {ticketsVisibles < slots.length ? 'IMPRIMER TOUS LES TICKETS' : 'PASSER AU MULTI ›'}
+                  </Bouton>
+                </div>
               </>
             )}
 
-            {/* 2 · MULTI (lettres de marquise + secousse sur ×multi) */}
+            {/* 2 · MULTI (badges stickers/boîtiers/combos + nom + bonus, détail au tap) */}
             {etape === 'multi' && (
               <>
                 <Carte
                   categorie={CATEGORIES.multi}
                   action={<Etiquette ton="or">{formatMultiFr(multiCourant)}</Etiquette>}
                 >
-                  {multiBeats.slice(0, multiVisibles).map((beat) => (
-                    <div
-                      key={beat.id}
-                      className={`${s.marquiseLigne}${
-                        beat.kind === 'times'
-                          ? ` ${s.marquiseLigneTimes}`
-                          : beat.kind === 'missed'
-                            ? ` ${s.marquiseLigneRate}`
-                            : ''
-                      }`}
-                    >
-                      <span>
-                        <strong>{beat.label}</strong>
-                        {beat.sub ? (
-                          <small style={{ display: 'block', opacity: 0.74, fontSize: '11.5px' }}>
-                            {beat.sub}
-                          </small>
+                  {multiBeats.slice(0, multiVisibles).map((beat) => {
+                    const expanded = Boolean(expandedMultiIds[beat.id]);
+                    const fam = (beat.stickerFamily || 'acquis') as StickerFamilyMeta['id'];
+                    const famIcon = STICKER_FAMILIES[fam]?.iconSvg || STICKER_FAMILIES.acquis.iconSvg;
+                    return (
+                      <button
+                        key={beat.id}
+                        type="button"
+                        className={`${s.marquiseLigne}${
+                          beat.kind === 'times'
+                            ? ` ${s.marquiseLigneTimes}`
+                            : beat.kind === 'missed'
+                              ? ` ${s.marquiseLigneRate}`
+                              : ''
+                        }`}
+                        aria-expanded={expanded}
+                        onClick={() => {
+                          if (!beat.sub) return;
+                          sound.click(1.0);
+                          setExpandedMultiIds((prev) => ({
+                            ...prev,
+                            [beat.id]: !prev[beat.id],
+                          }));
+                        }}
+                      >
+                        <span className={s.marquiseMain}>
+                          <span className={s.marquiseLeft}>
+                            {beat.sourceKind === 'sticker' ? (
+                              <span
+                                className={s.multiBadgeIcon}
+                                data-source={beat.kind === 'missed' ? 'missed' : 'sticker'}
+                                aria-hidden="true"
+                                dangerouslySetInnerHTML={{ __html: famIcon }}
+                              />
+                            ) : beat.sourceKind === 'combo' ? (
+                              <span className={s.multiBadgeIcon} aria-hidden="true">
+                                <Clapperboard size={12} />
+                              </span>
+                            ) : (
+                              <span className={s.multiBadgeIcon} aria-hidden="true">
+                                <Sparkles size={12} />
+                              </span>
+                            )}
+                            <strong>{beat.label}</strong>
+                          </span>
+                          <strong>{beat.valueLabel}</strong>
+                        </span>
+                        {expanded && beat.sub ? (
+                          <span className={s.marquiseSub}>{beat.sub}</span>
                         ) : null}
-                      </span>
-                      <strong>{beat.valueLabel}</strong>
-                    </div>
-                  ))}
+                      </button>
+                    );
+                  })}
                   {multiBeats.length === 0 && (
                     <LigneCarte dim libelle="Multi de base ×1,00" />
                   )}
                 </Carte>
 
-                <Bouton variante="principal" plein onClick={passerEtapeSuivante}>
-                  {multiVisibles < multiBeats.length ? 'ALLUMER LA MARQUISE' : 'CHOC FINAL : SCORE ›'}
-                </Bouton>
+                <div className={s.stickyActionBar}>
+                  <Bouton variante="principal" plein onClick={passerEtapeSuivante}>
+                    {multiVisibles < multiBeats.length ? 'ALLUMER LA MARQUISE' : 'CHOC FINAL : SCORE ›'}
+                  </Bouton>
+                </div>
               </>
             )}
 
@@ -883,16 +1012,11 @@ export function TapeReportPage() {
                   score={score.final_score}
                   marquise
                 />
-                {pelliculeEnFeu && (
-                  <Replique
-                    qui={REPLIQUES.tapeReportRecord.qui}
-                    texte={REPLIQUES.tapeReportRecord.texte}
-                    action={<Flame size={18} aria-hidden="true" />}
-                  />
-                )}
-                <Bouton variante="principal" plein onClick={passerEtapeSuivante}>
-                  VOIR LE CLASSEMENT ›
-                </Bouton>
+                <div className={s.stickyActionBar}>
+                  <Bouton variante="principal" plein onClick={passerEtapeSuivante}>
+                    VOIR LE CLASSEMENT ›
+                  </Bouton>
+                </div>
               </>
             )}
 
@@ -924,9 +1048,11 @@ export function TapeReportPage() {
                   />
                 </Carte>
 
-                <Bouton variante="principal" plein onClick={passerEtapeSuivante}>
-                  {collectionQueue.length > 0 ? 'VOIR TA COLLECTION ›' : 'VOIR LE RÉCAPITULATIF ›'}
-                </Bouton>
+                <div className={s.stickyActionBar}>
+                  <Bouton variante="principal" plein onClick={passerEtapeSuivante}>
+                    {collectionQueue.length > 0 ? 'VOIR TA COLLECTION ›' : 'VOIR LE RÉCAPITULATIF ›'}
+                  </Bouton>
+                </div>
               </>
             )}
 
@@ -1013,6 +1139,16 @@ export function TapeReportPage() {
                     <LigneCarte dim libelle="Aucun changement dans ta collection." />
                   )}
                 </Carte>
+
+                <Bouton
+                  variante="principal"
+                  plein
+                  disabled={partageEnCours}
+                  onClick={() => void partagerStoryPng()}
+                >
+                  <Share2 size={15} aria-hidden="true" />
+                  {partageEnCours ? 'GÉNÉRATION DE LA STORY…' : 'PARTAGER EN STORY PNG'}
+                </Bouton>
 
                 <Bouton
                   variante="fantome"

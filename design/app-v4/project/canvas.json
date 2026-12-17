@@ -1,0 +1,23 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-11T19:30:00Z"},"title":"filmarena — maquettes village v4","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":390,"h":844,"title":"1 · Accueil","is_interactive":true,"radius":36},
+"Prochaine.dc.html":{"x":470,"y":0,"w":390,"h":844,"title":"2 · Programme — prochaine","is_interactive":true,"radius":36},
+"EnCours.dc.html":{"x":940,"y":0,"w":390,"h":844,"title":"3 · Programme — en cours","is_interactive":true,"radius":36},
+"Pack.dc.html":{"x":0,"y":1220,"w":390,"h":844,"title":"4 · Guichet — ouverture de pack","is_interactive":true,"radius":36},
+"Reveal.dc.html":{"x":470,"y":1220,"w":390,"h":844,"title":"5 · Reveal","is_interactive":true,"radius":36},
+"TapeReport.dc.html":{"x":940,"y":1220,"w":390,"h":844,"title":"6 · Tape Report","is_interactive":true,"radius":36},
+"Videotheque.dc.html":{"x":0,"y":2440,"w":390,"h":844,"title":"7 · Vidéothèque","is_interactive":true,"radius":36},
+"Cinema.dc.html":{"x":470,"y":2440,"w":390,"h":844,"title":"8 · Cinéma","is_interactive":true,"radius":36},
+"Moi.dc.html":{"x":940,"y":2440,"w":390,"h":844,"title":"9 · Moi — la loge","is_interactive":true,"radius":36},
+"TabBar.dc.html":{"x":1440,"y":0,"w":390,"h":76,"title":"Composant · NavLieux","is_interactive":true}
+},
+"order":["Main.dc.html","Prochaine.dc.html","EnCours.dc.html","Pack.dc.html","Reveal.dc.html","TapeReport.dc.html","Videotheque.dc.html","Cinema.dc.html","Moi.dc.html","TabBar.dc.html"],
+"notes":{
+"t1":{"x":0,"y":-300,"text":"Le village — la semaine","kind":"title1","maxW":1330},
+"t2":{"x":0,"y":920,"text":"Les grands moments","kind":"title1","maxW":1330},
+"t3":{"x":0,"y":2140,"text":"Chez moi","kind":"title1","maxW":1330},
+"n1":{"x":1440,"y":140,"w":360,"size":"m","fill":"green","text":"Ce que je garde de la planche\n• 1 écran = 1 lieu illustré plein cadre, l'UI posée dessus\n• guichet avec Boby, reveal dans le noir, Tape Report sur le grand écran, loge avec miroir\n\nCe que je garde de l'app\n• palette B3, Fredoka + Nunito, boutons pilule vert forêt, cartes crème\n• bulle Boby, pastille Bobines, barre NavLieux"},
+"n2":{"x":1440,"y":640,"w":360,"size":"m","fill":"orange","text":"Ce que je corrige\n• le joueur est un villageois animal, pas un enfant humain\n• PROCHAINE / EN COURS = onglets en haut, pas des écrans avec retour\n• En cours : les 5 lignes Salle vides deviennent film + coque\n• Tape Report : 1 380 × 2,7 = 3 726 (la planche affichait 420 × 2,7 = 3 744)\n• pack, reveal et Tape Report en plein écran, sans onglets, comme dans l'app"},
+"n3":{"x":1440,"y":1220,"w":360,"size":"m","fill":"blue","text":"À trancher\n• Multi de la prochaine programmation visible avant verrouillage ?\n• Décorer / Rendre visite : après la v0 (§22)\n\nFilms, titres et chiffres : exemples fictifs."}
+},
+"designSystems":[]}

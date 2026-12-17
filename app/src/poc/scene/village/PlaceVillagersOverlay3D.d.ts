@@ -1,8 +1,10 @@
+import type { BobyReaction } from './bobyReactions';
+
 export interface PlaceVillagersOverlayOptions {
   momentDuJour?: 'jour' | 'soir' | 'nuit';
   avatar?: Record<string, unknown> | null;
   reducedMotion?: boolean;
-  onTapBoby?: (() => void) | null;
+  onTapBoby?: ((reaction?: BobyReaction) => void) | null;
   soloBoby?: boolean;
 }
 

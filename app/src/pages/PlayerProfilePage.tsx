@@ -6,6 +6,8 @@ import { api } from '../api/api';
 import { normalizeRarity } from '../api/cardMapper';
 import type { ShowcaseData, UserCard } from '../api/types';
 import { useApp } from '../context/AppContext';
+import { getPublicWebOrigin } from '../native/runtime';
+import { shareOrCopyUrl } from '../native/share';
 import { CATEGORIES, FR } from '../i18n/fr';
 import { resolveFilmGenres, resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
@@ -91,15 +93,15 @@ export function PlayerProfilePage({ handleProp }: { handleProp?: string }) {
 
   const partager = async () => {
     sound.click(1.0);
-    const url = `${window.location.origin}/@${showcase?.username ?? username}`;
-    if (navigator.share) {
-      await navigator.share({ title: `filmarena · @${showcase?.username ?? username}`, url }).catch(() => {});
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(url);
+    const handle = showcase?.username ?? username;
+    const url = `${getPublicWebOrigin()}/@${handle}`;
+    const outcome = await shareOrCopyUrl({
+      title: `filmarena · @${handle}`,
+      url,
+    });
+    if (outcome === 'copied') {
       showToast('Lien de la vitrine copié');
-    } catch {
+    } else if (outcome === 'failed') {
       showToast(url);
     }
   };

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ARCHETYPE_META,
-  HOLO_LABELS,
   normalizeRarity,
   normalizeTheme,
   RARITY_LABELS,
@@ -13,7 +12,6 @@ import {
   formatCountryNameFr,
   formatDirectorsShort,
   formatFilmRuntime,
-  getCaseRevealRuleText,
   resolveFilmGenres,
   resolveTmdbPosterUrl,
 } from '../poc/cinemaMeta.js';
@@ -71,17 +69,6 @@ export function WalkoutOverlay({
   const themeKey = normalizeTheme(card.short.theme);
   const themeInfo = ARCHETYPE_META[themeKey] || ARCHETYPE_META.humor;
 
-  const caseLabel =
-    card.case_impact?.display_name || HOLO_LABELS[card.holo_variant]?.name || 'Standard';
-  const caseRule = card.case_impact?.rule_text || getCaseRevealRuleText(card.holo_variant);
-  const bonusStickers = useMemo(
-    () =>
-      (card.sticker_impacts && card.sticker_impacts.length > 0
-        ? card.sticker_impacts.filter((s) => !s.is_decorative)
-        : (card.stickers || []).filter((s) => s.id !== 'god_pull')),
-    [card.sticker_impacts, card.stickers],
-  );
-
   const nonSkippableFirstIconic = rarity === 'iconic' && isFirstIconic;
 
   const totalMs = useMemo(() => {
@@ -121,10 +108,6 @@ export function WalkoutOverlay({
   ]
     .filter(Boolean)
     .join(' · ');
-
-  const serialBadge = card.serial_number
-    ? `No. ${String(card.serial_number).padStart(3, '0')}${card.edition_max_supply ? `/${card.edition_max_supply}` : ''}`
-    : null;
 
   const completeWalkout = useCallback((skipped: boolean, has3DCassette: boolean) => {
     if (finishedRef.current) return;
@@ -310,36 +293,19 @@ export function WalkoutOverlay({
         <div className="walkout-stage-window" aria-hidden="true" />
 
         <footer className="walkout-bottom-deck">
-          <div className="walkout-clue-grid" role="group" aria-label="Indices progressifs du film">
-            {/* INDICE 1 : COQUE */}
-            <div className={`walkout-clue-card${tierRevealed ? ' is-locked' : ''}`}>
-              <span className="walkout-clue-kicker">COQUE</span>
-              <span className="walkout-clue-val accent">
-                {tierRevealed ? `${rMeta.code} · ${rMeta.name}` : '—'}
-              </span>
+          {!titleRevealed && (genreRevealed || directorRevealed) && (
+            <div className="walkout-clue-line" aria-live="polite">
+              {genreRevealed && (
+                <span className="walkout-clue-pill">
+                  <span className="walkout-theme-pip" aria-hidden="true" />
+                  <span>{primaryGenre ? primaryGenre.name.toUpperCase() : themeInfo.short}</span>
+                </span>
+              )}
+              {directorRevealed && directorsLabel && (
+                <span className="walkout-clue-pill">{directorsLabel}</span>
+              )}
             </div>
-
-            {/* INDICE 2 : GENRE */}
-            <div className={`walkout-clue-card theme${genreRevealed ? ' is-locked' : ''}`}>
-              <span className="walkout-clue-kicker">GENRE</span>
-              <span className="walkout-clue-val">
-                {genreRevealed ? (
-                  <>
-                    <span className="walkout-theme-pip" aria-hidden="true" />
-                    <span>{primaryGenre ? primaryGenre.name.toUpperCase() : themeInfo.short}</span>
-                  </>
-                ) : (
-                  '—'
-                )}
-              </span>
-            </div>
-
-            {/* INDICE 3 : RÉALISATION */}
-            <div className={`walkout-clue-card${directorRevealed ? ' is-locked' : ''}`}>
-              <span className="walkout-clue-kicker">RÉALISATION</span>
-              <span className="walkout-clue-val">{directorRevealed ? directorsLabel : '—'}</span>
-            </div>
-          </div>
+          )}
 
           {titleRevealed && (
             <div className="walkout-climax-plaque">
@@ -347,17 +313,6 @@ export function WalkoutOverlay({
                 <span className="walkout-paper-title">{card.short.clean_title}</span>
                 {cinemaMetaLine && <span className="walkout-paper-meta">{cinemaMetaLine}</span>}
               </div>
-              {(caseRule || bonusStickers.length > 0 || serialBadge) && (
-                <div className="walkout-prestige-row">
-                  {caseRule && <span className="walkout-prestige-chip gold">{caseLabel} · {caseRule}</span>}
-                  {bonusStickers.length > 0 && (
-                    <span className="walkout-prestige-chip">
-                      {bonusStickers.length} STICKER{bonusStickers.length > 1 ? 'S' : ''} BONUS
-                    </span>
-                  )}
-                  {serialBadge && <span className="walkout-prestige-chip gold">{serialBadge}</span>}
-                </div>
-              )}
             </div>
           )}
         </footer>

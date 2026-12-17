@@ -60,6 +60,7 @@ from app.models.lineup import (
 from app.models.social import (
     CardTradeHistory,
     CosmeticItem,
+    DevicePushToken,
     HallOfFameEntry,
     MysteryTradeEntry,
     Notification,
@@ -91,6 +92,7 @@ __all__ = [
     "CineClubStanding",
     "CineClubWeekScore",
     "CosmeticItem",
+    "DevicePushToken",
     "CuratedChannel",
     "CurationBatch",
     "Film",

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MemeMasters Service Worker (PWA + Web Push)
+   filmarena Service Worker (PWA + Web Push)
    Owned by Antigravity (Lead Tech).
    Kept intentionally minimal so it never interferes with Vite HMR or stale API responses.
    ========================================================================== */
@@ -15,10 +15,10 @@ self.addEventListener('activate', (event) => {
 // Web Push notification handler (ready for VAPID push payloads from backend)
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'MemeMasters',
-    body: 'A new booster charge is ready!',
+    title: 'filmarena',
+    body: 'Nouvelle actualité dans ton cinéma !',
     url: '/',
-    tag: 'mememasters-push',
+    tag: 'filmarena-push',
   };
 
   if (event.data) {

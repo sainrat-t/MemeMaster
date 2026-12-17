@@ -92,6 +92,7 @@ export interface InTheatersLineupOut {
   fog_lifted_at: string | null;
   tape_report_target_at: string;
   rooms: LineupRoom[];
+  preview?: DraftPreviewOut;
 }
 
 export interface CurrentLineupsState {

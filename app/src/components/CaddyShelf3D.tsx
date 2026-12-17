@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { ChevronRight } from 'lucide-react';
 import {
   HOLO_LABELS,
   normalizeRarity,
@@ -11,6 +12,7 @@ import {
   resolveFilmGenres,
 } from '../poc/cinemaMeta.js';
 import { HoverCassetteStage } from '../poc/scene/HoverCassette3D.js';
+import { sound } from '../poc/sound.js';
 
 export interface HoveredSpineTarget {
   card: UserCard;
@@ -50,6 +52,7 @@ interface CaddySpineRowProps {
   hoveredBayCode: string | null;
   hoveredIndex: number;
   ownedCountByVideoId?: Map<string, number>;
+  immediateTouchSelect?: boolean;
   onHoverCard: (target: HoveredSpineTarget | null) => void;
   onSelectCard: (card: UserCard) => void;
 }
@@ -66,10 +69,92 @@ export function CaddySpineRow({
   hoveredBayCode,
   hoveredIndex,
   ownedCountByVideoId,
+  immediateTouchSelect = false,
   onHoverCard,
   onSelectCard,
 }: CaddySpineRowProps) {
   const isThisBayHovered = hoveredBayCode === bayCode && hoveredIndex >= 0;
+
+  const cardsRef = useRef(cards);
+  cardsRef.current = cards;
+  const activeIdRef = useRef(active3DCardId);
+  activeIdRef.current = active3DCardId;
+  const touchStateRef = useRef<{
+    timer: number | undefined;
+    scrubActive: boolean;
+    suppressNextClick: boolean;
+    startX: number;
+    startY: number;
+    lastCardId: string | null;
+  }>({
+    timer: undefined,
+    scrubActive: false,
+    suppressNextClick: false,
+    startX: 0,
+    startY: 0,
+    lastCardId: null,
+  });
+
+  const popSpineElement = useCallback(
+    (el: HTMLElement, idx: number, card: UserCard) => {
+      const rect = el.getBoundingClientRect();
+      const shell = el.closest('.mm-shell');
+      const shellRect = shell ? shell.getBoundingClientRect() : null;
+      onHoverCard({ card, bayCode, index: idx, rect, shellRect });
+    },
+    [bayCode, onHoverCard],
+  );
+
+  useEffect(() => {
+    const st = touchStateRef.current;
+    const onMove = (e: TouchEvent) => {
+      if (e.touches.length === 0) return;
+      const touch = e.touches[0];
+      if (!st.scrubActive) {
+        if (st.timer !== undefined) {
+          const dist = Math.hypot(touch.clientX - st.startX, touch.clientY - st.startY);
+          if (dist > 10) {
+            window.clearTimeout(st.timer);
+            st.timer = undefined;
+          }
+        }
+        return;
+      }
+      e.preventDefault();
+      const hit = document.elementFromPoint(touch.clientX, touch.clientY)?.closest<HTMLElement>('[data-spine-bay]');
+      if (!hit || hit.getAttribute('data-spine-bay') !== bayCode) return;
+      const idx = Number(hit.getAttribute('data-spine-idx'));
+      const card = cardsRef.current[idx];
+      if (!card || st.lastCardId === card.id) return;
+      st.lastCardId = card.id;
+      sound.click(0.95 + (idx % 6) * 0.03);
+      popSpineElement(hit, idx, card);
+    };
+
+    const onEnd = () => {
+      if (st.timer !== undefined) {
+        window.clearTimeout(st.timer);
+        st.timer = undefined;
+      }
+      if (st.scrubActive) {
+        st.scrubActive = false;
+        st.suppressNextClick = true;
+        window.setTimeout(() => {
+          st.suppressNextClick = false;
+        }, 350);
+      }
+    };
+
+    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('touchend', onEnd, { passive: true });
+    window.addEventListener('touchcancel', onEnd, { passive: true });
+    return () => {
+      if (st.timer !== undefined) window.clearTimeout(st.timer);
+      window.removeEventListener('touchmove', onMove);
+      window.removeEventListener('touchend', onEnd);
+      window.removeEventListener('touchcancel', onEnd);
+    };
+  }, [bayCode, popSpineElement]);
 
   return (
     <>
@@ -125,6 +210,8 @@ export function CaddySpineRow({
           <button
             key={card.id}
             type="button"
+            data-spine-bay={bayCode}
+            data-spine-idx={idx}
             className={`caddy-spine-v2${isActive3D ? ' is-3d-active' : ''}${partClass}`}
             data-holo={holoId}
             data-rarity={rarity}
@@ -139,26 +226,50 @@ export function CaddySpineRow({
             aria-label={`${card.short.clean_title}, ${rInfo.name}${ownedCopies >= 2 ? `, ${ownedCopies} exemplaires` : ''}${card.holo_variant !== 'none' ? `, boîtier ${hInfo.name}` : ''}`}
             onPointerEnter={(e) => {
               if (e.pointerType === 'touch') return;
-              const el = e.currentTarget;
-              const rect = el.getBoundingClientRect();
-              const shell = el.closest('.mm-shell');
-              const shellRect = shell ? shell.getBoundingClientRect() : null;
-              onHoverCard({ card, bayCode, index: idx, rect, shellRect });
+              popSpineElement(e.currentTarget, idx, card);
             }}
             onPointerLeave={(e) => {
               if (e.pointerType === 'touch') return;
               onHoverCard(null);
             }}
+            onTouchStart={(e) => {
+              if (e.touches.length !== 1) return;
+              const touch = e.touches[0];
+              const el = e.currentTarget;
+              const st = touchStateRef.current;
+              window.clearTimeout(st.timer);
+              st.scrubActive = false;
+              st.startX = touch.clientX;
+              st.startY = touch.clientY;
+              st.lastCardId = null;
+              st.timer = window.setTimeout(() => {
+                st.timer = undefined;
+                st.scrubActive = true;
+                st.lastCardId = card.id;
+                sound.click(1.04);
+                popSpineElement(el, idx, card);
+              }, 175);
+            }}
             onFocus={(e) => {
               if (!e.currentTarget.matches(':focus-visible')) return;
-              const el = e.currentTarget;
-              const rect = el.getBoundingClientRect();
-              const shell = el.closest('.mm-shell');
-              const shellRect = shell ? shell.getBoundingClientRect() : null;
-              onHoverCard({ card, bayCode, index: idx, rect, shellRect });
+              popSpineElement(e.currentTarget, idx, card);
             }}
             onBlur={() => onHoverCard(null)}
-            onClick={() => onSelectCard(card)}
+            onClick={(e) => {
+              const st = touchStateRef.current;
+              if (st.suppressNextClick) {
+                st.suppressNextClick = false;
+                return;
+              }
+              const isTouchLike =
+                typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+              if (isTouchLike && !immediateTouchSelect && activeIdRef.current !== card.id) {
+                sound.click(1.02);
+                popSpineElement(e.currentTarget, idx, card);
+                return;
+              }
+              onSelectCard(card);
+            }}
           >
             {/* Outer clip shell for bevels + holo sheen so protruding badges stay unclipped */}
             <span className="cs2-body-clip" aria-hidden="true">
@@ -222,6 +333,7 @@ interface CaddyHoverOverlay3DProps {
   target: HoveredSpineTarget | null;
   reducedMotion?: boolean;
   onSettledHidden: () => void;
+  onOpenCard?: (card: UserCard) => void;
 }
 
 /**
@@ -232,6 +344,7 @@ export function CaddyHoverOverlay3D({
   target,
   reducedMotion = false,
   onSettledHidden,
+  onOpenCard,
 }: CaddyHoverOverlay3DProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -310,7 +423,12 @@ export function CaddyHoverOverlay3D({
     >
       <canvas ref={canvasRef} className="caddy-hover-3d-canvas" />
       {activeCard && rInfo && hInfo && (
-        <div className="caddy-hover-3d-pill">
+        <button
+          type="button"
+          className="caddy-hover-3d-pill"
+          onClick={() => onOpenCard?.(activeCard)}
+          style={onOpenCard ? undefined : { pointerEvents: 'none' }}
+        >
           <span className="caddy-shelf-peek-dot" style={{ background: rInfo.color }} />
           <span className="caddy-shelf-peek-title">
             {activeCard.short.clean_title}
@@ -320,7 +438,8 @@ export function CaddyHoverOverlay3D({
             {rInfo.code}
             {activeCard.holo_variant !== 'none' ? ` · ${hInfo.name.toUpperCase()}` : ''}
           </span>
-        </div>
+          {onOpenCard && <ChevronRight size={12} aria-hidden="true" style={{ flex: 'none', color: 'var(--yellow)' }} />}
+        </button>
       )}
     </div>
   );

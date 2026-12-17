@@ -18,20 +18,32 @@
         reverse_proxy backend:8000
     }
 
-    # Public trainer showcase profiles (/@username)
-    handle /@* {
+    # HTTPS YouTube trailer relay & iOS Universal Links / Android App Links
+    handle /embed/* {
         reverse_proxy backend:8000
     }
 
-    # Same-origin proxy for TMDB posters drawn onto 3D WebGL Canvas textures (avoids CORS taint)
+    handle /.well-known/* {
+        reverse_proxy backend:8000
+    }
+
+    # Public showcase PNG exports (/@username/export.png); /@username SPA route falls through to /index.html
+    handle /@*/export.png {
+        reverse_proxy backend:8000
+    }
+
+    # Same-origin & Capacitor mobile proxy for TMDB posters drawn onto 3D WebGL Canvas textures
     handle_path /tmdb-img/* {
+        header Access-Control-Allow-Origin "*"
         reverse_proxy https://image.tmdb.org {
             header_up Host image.tmdb.org
+            header_down -Access-Control-Allow-Origin
         }
     }
 
     # Static showcase image exports (9:16 Story & 16:9 OG)
     handle_path /exports/* {
+        header Access-Control-Allow-Origin "*"
         root * /srv/exports
         file_server
     }

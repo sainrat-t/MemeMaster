@@ -582,6 +582,7 @@ export interface TapeReportItem {
 
 export interface TapeReportPending {
   has_pending: boolean;
+  pending_week_key?: string | null;
   latest_refresh_at: string | null;
   total_items: number;
   upgrades_count: number;

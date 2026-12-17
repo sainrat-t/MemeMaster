@@ -994,16 +994,21 @@ def _evaluate_single_sticker(
         if int(slot.week_number or 0) <= 1:
             return _mk(False, reason="Sans effet en S1")
         prev_metric_val = w.prev_seances if metric == "seances" else w.prev_entrees
-        if prev_metric_val is None and w.prev_rank is None:
-            return _mk(False, reason="Pas de données S-1 disponibles")
+        # Arbitrage Thibaut 16/12/2026: a film already in theaters in S-1 (week_number >= 2)
+        # without an explicit published row receives 20% of the 60-chip floor (+12 jetons).
         prev_chips = compute_metric_chips(
             prev_metric_val, metric=metric, weekly_metric_cfg=weekly_metric_cfg
         ) + compute_top20_chips(w.prev_rank, weekly_metric_cfg=weekly_metric_cfg)
         bonus_chips = int(round(prev_chips * pct / 100.0))
+        floor_note = (
+            " · plancher hors classement"
+            if (prev_metric_val is None and w.prev_rank is None)
+            else ""
+        )
         return _mk(
             bonus_chips > 0,
             chips_add=bonus_chips,
-            reason=f"+{bonus_chips} jetons ({int(pct)} % des {prev_chips} jetons S-1)",
+            reason=f"+{bonus_chips} jetons ({int(pct)} % des {prev_chips} jetons S-1{floor_note})",
         )
 
     if code == "increvable":

@@ -4180,6 +4180,8 @@ export function createFrontPosterTexture(tape) {
   const g1 = genres[0];
   const posterUrl = resolveTmdbPosterUrl(tape.posterPath || tape.poster_path || tape.posterUrl);
   let loadedPosterImg = null;
+  let monochromeProgress =
+    tape?.lost || String(tape?.filmStatus || '').toUpperCase() === 'ARCHIVED' ? 1 : 0;
 
   const draw = (ctx) => {
     ctx.clearRect(0, 0, 768, 1152);
@@ -4266,6 +4268,38 @@ export function createFrontPosterTexture(tape) {
     ctx.fillStyle = sheen;
     ctx.fillRect(0, 0, 768, 1152);
 
+    // Transition Couleur -> Noir & Blanc (Dernière Séance / Archive Collector)
+    if (monochromeProgress > 0) {
+      const wipeY = Math.round(1152 * Math.max(0, Math.min(1, monochromeProgress)));
+      if (wipeY > 2) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, 768, wipeY);
+        ctx.clip();
+
+        ctx.globalCompositeOperation = 'saturation';
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, 768, wipeY);
+
+        // Légère patine argentique N&B sans masquer le film
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = 'rgba(18, 17, 16, 0.16)';
+        ctx.fillRect(0, 0, 768, wipeY);
+        ctx.restore();
+      }
+
+      if (monochromeProgress > 0.01 && monochromeProgress < 0.99) {
+        const beamGrad = ctx.createLinearGradient(0, wipeY - 28, 0, wipeY + 28);
+        beamGrad.addColorStop(0, 'rgba(255, 224, 130, 0)');
+        beamGrad.addColorStop(0.46, 'rgba(255, 224, 130, 0.72)');
+        beamGrad.addColorStop(0.5, 'rgba(255, 250, 228, 0.95)');
+        beamGrad.addColorStop(0.54, 'rgba(255, 224, 130, 0.72)');
+        beamGrad.addColorStop(1, 'rgba(255, 224, 130, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(0, wipeY - 28, 768, 56);
+      }
+    }
+
     ctx.restore();
 
     // Thin dark outer hairline (0.8 u)
@@ -4292,6 +4326,16 @@ export function createFrontPosterTexture(tape) {
 
   draw(canvas.getContext('2d'));
   tex = configureTexture(canvas, true);
+  tex.userData.setMonochromeProgress = (progress = 1) => {
+    const next = Math.max(0, Math.min(1, Number(progress) || 0));
+    if (disposed || Math.abs(next - monochromeProgress) < 0.005) return;
+    monochromeProgress = next;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    draw(ctx);
+    tex.needsUpdate = true;
+  };
   const origDispose = tex.dispose.bind(tex);
   tex.dispose = () => {
     disposed = true;

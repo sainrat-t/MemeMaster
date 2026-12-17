@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createVillageois } from './Villageois3D.js';
+import { createBobyBehavior } from './bobyReactions.js';
 import { BoosterCase3D } from '../BoosterCase3D.js';
 
 function createContactShadowTexture() {
@@ -142,6 +143,10 @@ export class TicketBoothOverlay3D {
       if (n.isMesh) n.renderOrder = 1;
     });
     this.scene.add(this.boby.group);
+    this._bobyBehavior = createBobyBehavior(this.boby, {
+      idleAnim: 'repos',
+      greetDuration: this.reducedMotion ? 0 : 2.2,
+    });
 
     // 3. Vraie mallette 3D BoosterCase3D posée devant le comptoir (3/4 interactif)
     this._packYaw = -0.38;
@@ -245,7 +250,7 @@ export class TicketBoothOverlay3D {
       return;
     }
     if (this.boby && this._raycaster.intersectObject(this.boby.group, true).length > 0) {
-      this.boby.play('saluer');
+      this._bobyBehavior?.triggerNextReaction();
     }
   }
 
@@ -270,6 +275,7 @@ export class TicketBoothOverlay3D {
     const dt = Math.min(this._clock.getDelta(), 0.1);
     if (!this.reducedMotion) {
       this._elapsed += dt;
+      this._bobyBehavior?.update(dt);
       this.boby?.update(dt);
       this.booster?.update(dt);
       if (this.packGroup) {

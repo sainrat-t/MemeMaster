@@ -147,6 +147,22 @@ async def sync_film_to_short_catalog(
     career: FilmCareerStat | None = None,
 ) -> ShortCatalog:
     """Keep the compatibility `shorts_catalog` mirror synchronized with canonical `films` row."""
+    if film.id is not None:
+        if career is None:
+            career = await session.get(FilmCareerStat, film.id)
+        if latest_published_stat is None:
+            latest_published_stat = (
+                await session.execute(
+                    select(FilmWeeklyStat)
+                    .where(
+                        FilmWeeklyStat.film_id == film.id,
+                        FilmWeeklyStat.is_published.is_(True),
+                    )
+                    .order_by(FilmWeeklyStat.week_start_date.desc())
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+
     genres = list(film.genres_json or ["DRA"])
     g0 = genres[0] if genres else "DRA"
     theme_code = GENRE_CODE_TO_THEME.get(str(g0).upper(), "culture")
@@ -574,8 +590,19 @@ async def update_film_pool_fields(
             old_val = getattr(film, field_name)
             if raw_val != old_val:
                 setattr(film, field_name, raw_val)
-                if field_name == "critic_score" and raw_val is not None:
-                    film.critic_score_source = "manual"
+                if field_name == "critic_score":
+                    if raw_val is not None:
+                        film.critic_score_source = "manual"
+                    staged_rows = (
+                        await session.execute(
+                            select(FilmWeeklyStat).where(
+                                FilmWeeklyStat.film_id == film.id,
+                                FilmWeeklyStat.is_published.is_(False),
+                            )
+                        )
+                    ).scalars().all()
+                    for st_row in staged_rows:
+                        st_row.critic_score_snapshot = raw_val
                 _add_audit(
                     session,
                     actor=actor,
@@ -1318,6 +1345,16 @@ async def refresh_critic_scores_from_mdblist(
             film.critic_score = score
             film.critic_score_source = "mdblist"
             updated += 1
+            staged_rows = (
+                await session.execute(
+                    select(FilmWeeklyStat).where(
+                        FilmWeeklyStat.film_id == film.id,
+                        FilmWeeklyStat.is_published.is_(False),
+                    )
+                )
+            ).scalars().all()
+            for st_row in staged_rows:
+                st_row.critic_score_snapshot = score
             _add_audit(
                 session,
                 actor=actor,

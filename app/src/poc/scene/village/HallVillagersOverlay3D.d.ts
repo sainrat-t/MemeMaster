@@ -15,7 +15,7 @@ export interface HallOverlayLabel {
 export interface HallVillagersOverlayOptions {
   members?: HallOverlayMember[];
   reducedMotion?: boolean;
-  onSelectMember?: ((playerId: string, label: string) => void) | null;
+  onSelectMember?: ((playerId: string | null, label: string) => void) | null;
   onLabelsUpdate?: ((labels: HallOverlayLabel[]) => void) | null;
 }
 

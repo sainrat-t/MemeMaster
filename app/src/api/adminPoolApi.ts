@@ -1,4 +1,5 @@
 /** Admin Pool & Case Config API client (EPIC-01 Phase 1 & EPIC-02 E2-S5). */
+import { resolveApiUrl } from '../native/runtime';
 
 const ADMIN_TOKEN_KEY = 'filmarena_admin_token';
 
@@ -31,7 +32,7 @@ async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (token) {
     headers['X-Admin-Token'] = token;
   }
-  const resp = await fetch(path, {
+  const resp = await fetch(resolveApiUrl(path), {
     ...init,
     credentials: 'include',
     headers,
