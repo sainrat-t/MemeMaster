@@ -45,6 +45,7 @@ from app.services.cine_club_service import (
     compute_hall_of_fame_for_week,
     recompute_cine_clubs_for_week,
 )
+from app.services.monthly_event_service import recompute_monthly_events_for_week
 from app.services.film_pool_service import recompute_film_career_stats, sync_film_to_short_catalog
 from app.services.lineup_service import (
     prev_cinema_week_key,
@@ -497,6 +498,10 @@ async def publish_cinema_tape_report(
         week_key=target_wk,
         configs=configs,
         now=ref_now,
+    )
+    monthly_events_summary = await recompute_monthly_events_for_week(
+        session,
+        week_key=target_wk,
     )
 
     await session.flush()

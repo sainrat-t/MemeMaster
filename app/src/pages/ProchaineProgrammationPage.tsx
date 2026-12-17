@@ -1,11 +1,12 @@
-// Lieu village : Programme · Le Mur 3D « Prochainement » (diorama plein écran)
-import React, { useCallback, useMemo, useState } from 'react';
-import { AlertCircle, BookOpen, Eye, Link2, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+// Lieu village : Programme · Ma programmation (semaine en cours, feeling Balatro, verrouillage dim. 20h00)
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, BookOpen, Eye, Lock, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { HOLO_LABELS, normalizeRarity, RARITY_LABELS } from '../api/cardMapper';
 import type { RoomNumber, UserCard } from '../api/types';
 import { GameStickerBadge } from '../components/GameStickerBadge';
 import { ProgrammeWallStage } from '../components/ProgrammeWallStage';
+import { ProgrammationEnCoursPage } from './ProgrammationEnCoursPage';
 import { useApp } from '../context/AppContext';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
@@ -79,6 +80,7 @@ function getStickerTriggerHint(family?: string | null): string {
 
 export function ProchaineProgrammationPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { prefs } = useApp();
   const semaine = useSemaine();
   const prog = useProgrammation();
@@ -90,13 +92,76 @@ export function ProchaineProgrammationPage() {
   const [sallesOuvert, setSallesOuvert] = useState(false);
   const [detailSalle, setDetailSalle] = useState<RoomNumber | null>(null);
   const [activeComboCode, setActiveComboCode] = useState<string | null>(null);
+  const [multiPop, setMultiPop] = useState(false);
+  const [celebrateCombo, setCelebrateCombo] = useState<string | null>(null);
+
+  const prevMultiRef = useRef<number | null>(null);
+  const prevComboCodesRef = useRef<Set<string> | null>(null);
 
   const preview = prog.prochaineProgrammation?.preview;
+  const totalMultiVal = preview?.static_total_multi ?? 1;
+  const triggeredComboKey = (preview?.combos ?? []).map((c) => c.code).join(',');
+
+  // Feedback Balatro : pop visuel + ping sonore à chaque hausse du Multi ou allumage de combo
+  useEffect(() => {
+    if (prog.chargement || !preview) return;
+    const currentCodes = new Set(preview.combos.map((c) => c.code));
+    if (prevMultiRef.current !== null && totalMultiVal > prevMultiRef.current + 0.001) {
+      setMultiPop(true);
+      sound.click(1.22);
+      const t = window.setTimeout(() => setMultiPop(false), 560);
+      prevMultiRef.current = totalMultiVal;
+      if (prevComboCodesRef.current) {
+        const newlyLit = preview.combos.find((c) => !prevComboCodesRef.current!.has(c.code));
+        if (newlyLit) {
+          setCelebrateCombo(`${newlyLit.display_name} (+${newlyLit.multi_add.toFixed(1).replace('.', ',')})`);
+          window.setTimeout(() => setCelebrateCombo(null), 2600);
+        }
+      }
+      prevComboCodesRef.current = currentCodes;
+      return () => window.clearTimeout(t);
+    }
+    prevMultiRef.current = totalMultiVal;
+    prevComboCodesRef.current = currentCodes;
+  }, [prog.chargement, preview, totalMultiVal, triggeredComboKey]);
+
+  const forceNextDraft = searchParams.get('next') === '1';
+
   const manquantes = Math.max(0, 5 - prog.nbSallesRemplies);
   const replique =
     manquantes === 0
       ? REPLIQUES.programmationComplete
       : REPLIQUES.programmationIncomplete(manquantes);
+
+  const highlightedCombos = useMemo(() => {
+    if (preview?.combos && preview.combos.length > 0 && (!activeComboCode || preview.combos.some((c) => c.code === activeComboCode))) {
+      return preview.combos;
+    }
+    if (activeComboCode) {
+      const gp = (prog.comboProgress || []).find((g) => g.code === activeComboCode && g.matching_rooms.length >= 2);
+      if (gp) {
+        return [
+          {
+            family: gp.family,
+            code: gp.code,
+            display_name: gp.display_name,
+            multi_add: gp.multi_add,
+            surcharges_used: gp.surcharges_used,
+            room_numbers: gp.matching_rooms,
+            detail: gp.label,
+          },
+        ];
+      }
+    }
+    return preview?.combos ?? [];
+  }, [preview?.combos, activeComboCode, prog.comboProgress]);
+
+  const visibleGauges = useMemo(() => {
+    const all = prog.comboProgress || [];
+    const triggered = all.filter((g) => g.triggered);
+    const building = all.filter((g) => !g.triggered && g.current > 0).slice(0, 3);
+    return [...triggered, ...building];
+  }, [prog.comboProgress]);
 
   // Détecte si le joueur possède dans sa vidéothèque une meilleure copie (boîtier supérieur ou plus de stickers)
   const betterCopyByRoom = useMemo(() => {
@@ -239,6 +304,11 @@ export function ProchaineProgrammationPage() {
 
   const multiStr = (preview?.static_total_multi ?? 1).toFixed(2).replace('.', ',');
 
+  // Modèle programmation unique : une fois verrouillée dim. 20h00, on affiche la semaine verrouillée jusqu'au Tape Report
+  if (!prog.chargement && prog.semaineVerrouillee && !forceNextDraft) {
+    return <ProgrammationEnCoursPage />;
+  }
+
   return (
     <div className={d.dioramaViewport} data-moment={semaine.moment}>
       {/* Scène 3D plein écran : Mur lambrissé + 5 cadres 3D sous spots laiton */}
@@ -246,7 +316,7 @@ export function ProchaineProgrammationPage() {
         <ProgrammeWallStage
           mode="prochaine"
           salles={prog.sallesProchaines}
-          combos={preview?.combos ?? []}
+          combos={highlightedCombos}
           activeComboCode={activeComboCode}
           upgradeAlertRooms={upgradeAlertRooms}
           reducedMotion={prefs.reduced_motion}
@@ -254,11 +324,14 @@ export function ProchaineProgrammationPage() {
         />
       </div>
 
-      {/* En-tête parchemin fin (fidèle Planche 1 #2) */}
+      {/* En-tête parchemin fin (programmation unique semaine en cours) */}
       <header className={d.parchmentHeader}>
         <div>
-          <h1 className={d.parchmentTitle}>PROCHAINEMENT</h1>
+          <h1 className={d.parchmentTitle}>MA PROGRAMMATION</h1>
           <span className={d.parchmentSub}>
+            {prog.prochaineProgrammation?.week_key
+              ? `${prog.prochaineProgrammation.week_key} · `
+              : ''}
             {prog.nbSallesRemplies}/5 salles · {semaine.compteAReboursVerrouillage}
           </span>
         </div>
@@ -266,93 +339,106 @@ export function ProchaineProgrammationPage() {
         <div className={d.hudRight}>
           <button
             type="button"
-            className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}`}
+            className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}${multiPop ? ` ${d.multiPop}` : ''}`}
             onClick={() => {
               sound.click(1.02);
               setCombosOuvert(true);
             }}
-            aria-label="Voir le multiplicateur et les combos allumés"
+            aria-label="Voir le multiplicateur et les jauges de combos"
           >
             <Sparkles size={12} aria-hidden="true" />
             <span>×{multiStr}</span>
           </button>
-          <button
-            type="button"
-            className={`${d.hudPill} ${d.hudPillCompact}`}
-            onClick={() => {
-              sound.click(1.0);
-              navigate('/programme/en-cours');
-            }}
-          >
-            {FR.segments.enCours}
-          </button>
+          {forceNextDraft && prog.semaineVerrouillee && (
+            <button
+              type="button"
+              className={`${d.hudPill} ${d.hudPillCompact}`}
+              onClick={() => {
+                sound.click(1.0);
+                navigate('/programme');
+              }}
+            >
+              <Lock size={11} aria-hidden="true" />
+              <span>Verrouillée</span>
+            </button>
+          )}
         </div>
       </header>
 
-      {/* Zone basse flottante : synergies actives + CTA programmation */}
+      {/* Zone basse flottante : jauges Balatro + synergies actives + CTA programmation */}
       <div className={d.hudBottom}>
         <div className={d.hudBottomCenter}>
+          {celebrateCombo && (
+            <div className={d.comboCelebrateBanner} role="status" aria-live="polite">
+              <Sparkles size={13} aria-hidden="true" />
+              <span>Combo allumé : {celebrateCombo}</span>
+            </div>
+          )}
+
+          {visibleGauges.length > 0 && (
+            <div className={d.comboGaugeStrip} aria-label="Jauges de progression des combos">
+              {visibleGauges.map((g) => {
+                const isSelected = activeComboCode === g.code;
+                return (
+                  <button
+                    key={g.code}
+                    type="button"
+                    className={`${d.comboGaugePill}${g.triggered ? ` ${d.comboGaugePillOn}` : ''}${isSelected ? ` ${d.comboGaugePillActif}` : ''}`}
+                    onClick={() => {
+                      sound.click(g.triggered ? 1.12 : 1.02);
+                      if (g.matching_rooms.length >= 2) {
+                        setActiveComboCode((prev) => (prev === g.code ? null : g.code));
+                      } else {
+                        setCombosOuvert(true);
+                      }
+                    }}
+                  >
+                    <span className={d.comboGaugeRow}>
+                      <span>{g.display_name}</span>
+                      <span>
+                        {g.triggered
+                          ? `+${g.multi_add.toFixed(1).replace('.', ',')}`
+                          : g.label}
+                      </span>
+                    </span>
+                    <span className={d.comboGaugeBar} aria-hidden="true">
+                      <span
+                        className={`${d.comboGaugeFill}${g.triggered ? ` ${d.comboGaugeFillOn}` : ''}`}
+                        style={{ width: `${g.pct}%` }}
+                      />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {preview &&
-            (preview.combos.length > 0 ||
-              preview.case_multi_add > 0 ||
+            (preview.case_multi_add > 0 ||
               preview.static_sticker_multi_add > 0 ||
               preview.static_times_multi > 1 ||
               preview.pending_paris_count > 0 ||
               activeStickersList.length > 0 ||
               activeCasesList.length > 0) && (
-              <div className={d.synergyStrip} aria-label="Stickers, boîtiers et combos actifs">
-                {/* Bouton unique Stickers & Boîtiers (1. Boîtiers, 2. Stickers) */}
-                {(activeCasesList.length > 0 ||
-                  activeStickersList.length > 0 ||
-                  preview.case_multi_add > 0 ||
-                  preview.static_sticker_multi_add > 0 ||
-                  preview.static_times_multi > 1 ||
-                  preview.pending_paris_count > 0) && (
-                  <button
-                    type="button"
-                    className={`${d.synergyPill}${preview.static_times_multi > 1 ? ` ${d.synergyPillTimes}` : ''}`}
-                    onClick={() => {
-                      sound.click(1.02);
-                      setStickersOuvert(true);
-                    }}
-                  >
-                    <Sparkles size={11} aria-hidden="true" />
-                    <span>
-                      Stickers &amp; Boîtiers ({activeCasesList.length + activeStickersList.length})
-                      {preview.static_times_multi > 1
-                        ? ` · ×${preview.static_times_multi.toFixed(1).replace('.', ',')}`
-                        : preview.case_multi_add + preview.static_sticker_multi_add > 0
-                          ? ` +${(preview.case_multi_add + preview.static_sticker_multi_add).toFixed(2).replace('.', ',')}`
-                          : ''}
-                    </span>
-                  </button>
-                )}
-
-                {/* Combos de liens / genre / origine */}
-                {preview.combos.map((combo) => {
-                  const active = activeComboCode === combo.code;
-                  const roomsTag =
-                    combo.room_numbers.length >= 2
-                      ? `S${combo.room_numbers.join('↔S')} · `
-                      : '';
-                  return (
-                    <button
-                      key={combo.code}
-                      type="button"
-                      className={`${d.synergyPill}${active ? ` ${d.synergyPillActif}` : ''}`}
-                      onClick={() => {
-                        sound.click(1.04);
-                        setActiveComboCode((prev) => (prev === combo.code ? null : combo.code));
-                      }}
-                    >
-                      <Link2 size={11} aria-hidden="true" />
-                      <span>
-                        {roomsTag}
-                        {combo.display_name} +{combo.multi_add.toFixed(1).replace('.', ',')}
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className={d.synergyStrip} aria-label="Stickers et boîtiers actifs">
+                <button
+                  type="button"
+                  className={`${d.synergyPill}${preview.static_times_multi > 1 ? ` ${d.synergyPillTimes}` : ''}`}
+                  onClick={() => {
+                    sound.click(1.02);
+                    setStickersOuvert(true);
+                  }}
+                >
+                  <Sparkles size={11} aria-hidden="true" />
+                  <span>
+                    Boîtiers &amp; Stickers ({activeCasesList.length + activeStickersList.length})
+                    {preview.static_times_multi > 1
+                      ? ` · ×${preview.static_times_multi.toFixed(1).replace('.', ',')}`
+                      : preview.case_multi_add + preview.static_sticker_multi_add > 0
+                        ? ` +${(preview.case_multi_add + preview.static_sticker_multi_add).toFixed(2).replace('.', ',')}`
+                        : ''}
+                  </span>
+                </button>
               </div>
             )}
 
@@ -443,20 +529,27 @@ export function ProchaineProgrammationPage() {
         </Carte>
 
         <Carte
-          categorie="3 · COMBOS ALLUMÉS"
-          action={<Etiquette ton="neutre">{preview?.combos.length ?? 0}</Etiquette>}
+          categorie="3 · JAUGES DE COMBOS (BALATRO)"
+          action={<Etiquette ton="neutre">{preview?.combos.length ?? 0} allumé(s)</Etiquette>}
         >
-          {preview && preview.combos.length > 0 ? (
-            preview.combos.map((combo) => (
+          {(prog.comboProgress || []).length > 0 ? (
+            prog.comboProgress.map((g) => (
               <LigneCarte
-                key={combo.code}
-                libelle={combo.display_name}
-                sousTexte={`Salles ${combo.room_numbers.join(', ')} · ${combo.detail}`}
-                valeur={`+${combo.multi_add.toFixed(1).replace('.', ',')}`}
+                key={g.code}
+                dim={!g.triggered && g.current === 0}
+                libelle={`${g.triggered ? '✓ ' : ''}${g.display_name}`}
+                sousTexte={
+                  g.triggered && g.matching_rooms.length > 0
+                    ? `Allumé · Salles ${g.matching_rooms.join(', ')}`
+                    : `Progression : ${g.label}${g.matching_rooms.length > 0 ? ` (S${g.matching_rooms.join(', S')})` : ''}`
+                }
+                valeur={
+                  g.triggered ? `+${g.multi_add.toFixed(1).replace('.', ',')}` : g.label
+                }
               />
             ))
           ) : (
-            <LigneCarte dim libelle="Aucun combo de lien ou de genre allumé." />
+            <LigneCarte dim libelle="Pose des films dans tes 5 salles pour voir tes combos progresser." />
           )}
         </Carte>
 

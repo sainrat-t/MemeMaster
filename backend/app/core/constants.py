@@ -955,13 +955,14 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
             },
         },
     },
-    # Manifeste §3.3, §8, §10, §15 & Brief B3 règle 7 — Lock, Tape Report, Upgrades & momentDuJour
+    # Manifeste §3.3, §8, §10, §15 & Brief B3 règle 7 — Lock Dimanche 20h00 (semaine en cours), Tape Report Mercredi 15h00, Upgrades & momentDuJour
     "schedule_and_rules": {
         "timezone": "Europe/Paris",
-        "lock_day_of_week": "tuesday",
-        "lock_hour": 17,
+        "lock_day_of_week": "sunday",
+        "lock_hour": 20,
         "lock_minute": 0,
         "fog_lift_minute": 1,
+        "lock_target_mode": "current_week",  # "current_week" (Mer->Dim 20h00) | "next_week" (legacy Mar 17h00)
         "tape_report_publish_mode": "manual",  # "manual" (Phase 1) | "auto" (Phase 2)
         "tape_report_precompute_hour": 10,
         "tape_report_precompute_minute": 0,
@@ -1093,8 +1094,8 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "iconic": 200_000_000,
     },
     "economy": {
-        # Manifeste §6.1: 1 free pack every 3h, stock cap 2; unlimited Shards purchase
-        "booster_recharge_hours": 3,
+        # Manifeste §6.1: 1 free pack every 4h, stock cap 2; unlimited Shards purchase
+        "booster_recharge_hours": 4,
         "booster_max_charges": 2,
         "tutorial_free_boosters": 5,
         "global_booster_cost_shards": 250,
@@ -1169,6 +1170,7 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
     "feature_flags": {
         "first_watch_reward_enabled": True,
         "youtube_lost_media_db_purge_enabled": False,
+        "daily_quests_enabled": False,
     },
     "box_sets": {
         "pinned_slot_enabled": True,
@@ -1181,12 +1183,13 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "exclude_auto_renewed": True,
         "cosmetic_only_rewards": True,
     },
-    # Manifeste §11.3 — Ciné-Clubs (4–20 membres, saison 8 sem., top 6/8 + duels 3/1/0 + Le Projectionniste)
+    # Manifeste §11.3 — Ciné-Clubs (2–20 membres, entrée libre en cours de route, duels 1v1 hebdo 3/1/0 + Le Projectionniste)
     "cine_club": {
-        "display_mode": "cumulative",  # Arbitrage Thibaut 07/12: ligues entre amis au cumul 6/8 (modèle dualisable DB)
+        "display_mode": "duels",  # Arbitrage Thibaut 17/12: duels 1v1 hebdo façon MPG (modèle dualisable DB)
+        "allow_mid_season_join": True,
         "season_weeks": 8,
         "best_weeks_count": 6,
-        "min_members": 4,
+        "min_members": 2,
         "max_members": 20,
         "duel_draw_margin_pct": 1.0,
         "duel_points_win": 3,
@@ -1202,50 +1205,50 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
 DEFAULT_COSMETICS: list[dict] = [
     {
         "code": "avatar_neon_visor",
-        "name": "Neon Visor Avatar",
+        "name": "Lunettes Nuit de Gala",
         "category": "avatar",
         "price_shards": 500,
-        "description": "90s arcade visor for your Le Videoclub avatar.",
+        "description": "Paire de lunettes néon rétro pour ton villageois dans le Hall.",
         "preview_color": "#00F5D4",
     },
     {
         "code": "avatar_camcorder_pro",
-        "name": "Pro Camcorder Rig",
+        "name": "Badge Ouvreuse Collector",
         "category": "avatar",
         "price_shards": 1200,
-        "description": "Shoulder-mount broadcast rig for Le Videoclub.",
+        "description": "Épinglette dorée de cinéma de quartier pour ton profil.",
         "preview_color": "#FFD43B",
     },
     {
         "code": "avatar_vhs_phantom",
-        "name": "VHS Phantom Aura",
+        "name": "Aura Pellicule Argentique",
         "category": "avatar",
         "price_shards": 2200,
-        "description": "Tracking-static silhouette aura in Le Videoclub.",
+        "description": "Aura lumineuse 35 mm autour de ton villageois dans le Cinéma.",
         "preview_color": "#FF2E5B",
     },
     {
         "code": "case_crt_scanline",
-        "name": "CRT Scanline Frame",
+        "name": "Cadre Vitrine Cathodique",
         "category": "case",
         "price_shards": 800,
-        "description": "Phosphor CRT trim for your collector showcase.",
+        "description": "Bordure phosphore rétro pour ta vitrine de cassettes.",
         "preview_color": "#A8F07A",
     },
     {
         "code": "case_gold_vault",
-        "name": "Vault 24K Case Trim",
+        "name": "Cadre Marquise Dorée",
         "category": "case",
         "price_shards": 2500,
-        "description": "Precious gold-anodized collector showcase frame.",
+        "description": "Finition laiton brossé de grande salle pour ta collection.",
         "preview_color": "#E7C256",
     },
     {
         "code": "case_iconic_chrome",
-        "name": "Iconic Chrome Suite",
+        "name": "Cadre Festival Chrome",
         "category": "case",
         "price_shards": 3000,
-        "description": "Ultra-prestige mirror chrome case frame.",
+        "description": "Cadre prestige miroir des grands festivals de cinéma.",
         "preview_color": "#FAF8F2",
     },
 ]

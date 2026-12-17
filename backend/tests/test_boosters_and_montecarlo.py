@@ -132,16 +132,17 @@ def test_personal_pity_guarantees_manifeste_thresholds() -> None:
 
 def test_continuous_3h_recharge_cap_2() -> None:
     eco = DEFAULT_GAME_CONFIGS["economy"]
+    assert eco["booster_recharge_hours"] == 4
     now = datetime(2026, 12, 17, 12, 0, 0, tzinfo=timezone.utc)
 
     u = User(
         booster_charges=0,
-        last_booster_recharge_at=now - timedelta(hours=3, minutes=30),
+        last_booster_recharge_at=now - timedelta(hours=4, minutes=30),
     )
     charges, last_at, next_in = compute_recharge_state(u, eco, now=now)
     assert charges == 1
     assert last_at == now - timedelta(minutes=30)
-    assert next_in == int(2.5 * 3600)
+    assert next_in == int(3.5 * 3600)
 
     u2 = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=12))
     charges2, _, next_in2 = compute_recharge_state(u2, eco, now=now)

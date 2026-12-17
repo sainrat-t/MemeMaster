@@ -753,9 +753,62 @@ export interface HallOfFameWeeklyEntry {
   detail: string;
 }
 
+export interface HallNoteItem {
+  id: string;
+  club_id: string;
+  author_user_id: string;
+  author_handle: string;
+  author_avatar?: AvatarConfig | null;
+  target_user_id: string;
+  target_handle: string;
+  week_key: string;
+  emoji: string;
+  message: string;
+  created_at: string;
+}
+
+export interface MonthlyEventSummary {
+  id: string;
+  slug: string;
+  title: string;
+  theme_code: string;
+  subtitle: string;
+  description: string;
+  accent_color: string;
+  start_week_key: string;
+  end_week_key: string;
+  week_keys: string[];
+  reward_title: string;
+  reward_cosmetic_code?: string | null;
+  is_active: boolean;
+  participants_count: number;
+  joined: boolean;
+  my_rank: number | null;
+  my_total_score: number;
+  my_weeks_played: number;
+}
+
+export interface MonthlyEventLeaderboardEntry {
+  rank: number;
+  user_id: string;
+  handle: string;
+  avatar?: AvatarConfig | null;
+  total_score: number;
+  weeks_played: number;
+  best_week_score: number;
+  week_scores: Record<string, number>;
+  is_me: boolean;
+}
+
+export interface MonthlyEventDetail extends MonthlyEventSummary {
+  leaderboard: MonthlyEventLeaderboardEntry[];
+  my_entry: MonthlyEventLeaderboardEntry | null;
+}
+
 export interface CineClubState {
   has_club: boolean;
   display_mode?: 'cumulative' | 'duels' | string;
+  allow_mid_season_join?: boolean;
   min_members?: number;
   max_members?: number;
   clubs?: CineClubSummaryOption[];
@@ -776,6 +829,7 @@ export interface CineClubState {
   duel: CineClubDuel | null;
   standings: CineClubStanding[];
   duel_standings?: CineClubStanding[];
+  hall_notes?: HallNoteItem[];
   box_office: BoxOfficeHebdoSummary;
   hall_of_fame_weekly: HallOfFameWeeklyEntry[];
 }

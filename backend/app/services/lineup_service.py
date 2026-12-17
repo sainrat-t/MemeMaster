@@ -50,6 +50,57 @@ from app.services.scoring_engine import (
 
 PARIS_TZ = ZoneInfo("Europe/Paris")
 
+# Offset in days from Wednesday (start of cinema week Wed..Tue) for current_week lock
+_LOCK_OFFSET_FROM_WED: dict[str, int] = {
+    "wednesday": 0,
+    "thursday": 1,
+    "friday": 2,
+    "saturday": 3,
+    "sunday": 4,
+    "monday": 5,
+    "tuesday": 6,
+}
+
+# Python weekday() (Mon=0..Sun=6) and JS getDay() (Sun=0..Sat=6)
+_LOCK_PYTHON_WEEKDAY: dict[str, int] = {
+    "monday": 0,
+    "tuesday": 1,
+    "wednesday": 2,
+    "thursday": 3,
+    "friday": 4,
+    "saturday": 5,
+    "sunday": 6,
+}
+_LOCK_JS_WEEKDAY: dict[str, int] = {
+    "sunday": 0,
+    "monday": 1,
+    "tuesday": 2,
+    "wednesday": 3,
+    "thursday": 4,
+    "friday": 5,
+    "saturday": 6,
+}
+
+
+def resolve_lock_schedule_params(schedule_cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    cfg = schedule_cfg or DEFAULT_GAME_CONFIGS["schedule_and_rules"]
+    lock_day = str(cfg.get("lock_day_of_week") or "sunday").strip().lower()
+    if lock_day not in _LOCK_OFFSET_FROM_WED:
+        lock_day = "sunday"
+    lock_target_mode = str(cfg.get("lock_target_mode") or "current_week").strip().lower()
+    if lock_target_mode not in ("current_week", "next_week"):
+        lock_target_mode = "current_week"
+    return {
+        "lock_day_of_week": lock_day,
+        "lock_offset_from_wed": _LOCK_OFFSET_FROM_WED[lock_day],
+        "lock_python_weekday": _LOCK_PYTHON_WEEKDAY[lock_day],
+        "lock_js_weekday": _LOCK_JS_WEEKDAY[lock_day],
+        "lock_target_mode": lock_target_mode,
+        "lock_hour": int(cfg.get("lock_hour", 20)),
+        "lock_minute": int(cfg.get("lock_minute", 0)),
+        "fog_lift_minute": int(cfg.get("fog_lift_minute", 1)),
+    }
+
 
 def week_key_from_wednesday(wed: date) -> str:
     iso_year, iso_week, _ = wed.isocalendar()
@@ -101,7 +152,7 @@ def compute_cinema_week_schedule(
     now: datetime | None = None,
     schedule_cfg: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Compute current cinema week (Wed..Tue), active draft week, Tuesday 17h00 lock, and Wednesday 15h00 Tape Report target."""
+    """Compute current cinema week (Wed..Tue), active draft week, lock (default Sunday 20h00), and Wednesday 15h00 Tape Report target."""
     cfg = schedule_cfg or DEFAULT_GAME_CONFIGS["schedule_and_rules"]
     tz_name = str(cfg.get("timezone") or "Europe/Paris")
     try:
@@ -109,8 +160,11 @@ def compute_cinema_week_schedule(
     except Exception:
         tz = PARIS_TZ
 
-    lock_hour = int(cfg.get("lock_hour", 17))
-    lock_minute = int(cfg.get("lock_minute", 0))
+    lock_params = resolve_lock_schedule_params(cfg)
+    lock_hour = lock_params["lock_hour"]
+    lock_minute = lock_params["lock_minute"]
+    lock_offset = lock_params["lock_offset_from_wed"]
+    lock_target_mode = lock_params["lock_target_mode"]
     tr_hour = int(cfg.get("tape_report_target_hour", 15))
     tr_minute = int(cfg.get("tape_report_target_minute", 0))
 
@@ -123,43 +177,89 @@ def compute_cinema_week_schedule(
     # Current cinema week starts on the most recent Wednesday (weekday == 2)
     days_since_wed = (today.weekday() - 2) % 7
     current_wed = today - timedelta(days=days_since_wed)
-    current_tue = current_wed + timedelta(days=6)
-    current_lock_dt = datetime(
-        current_tue.year,
-        current_tue.month,
-        current_tue.day,
-        lock_hour,
-        lock_minute,
-        0,
-        tzinfo=tz,
-    )
+    current_week_key = week_key_from_wednesday(current_wed)
 
-    if now_local < current_lock_dt:
-        # Before Tuesday 17h00: players compose for the Wednesday right after this Tuesday
-        draft_wed = current_wed + timedelta(days=7)
-        next_lock_dt = current_lock_dt
-        in_theaters_wed = current_wed
-    else:
-        # At or after Tuesday 17h00: next Wednesday's week just locked; new draft opens for the following Wednesday
-        draft_wed = current_wed + timedelta(days=14)
-        next_tue = current_tue + timedelta(days=7)
-        next_lock_dt = datetime(
-            next_tue.year, next_tue.month, next_tue.day, lock_hour, lock_minute, 0, tzinfo=tz
+    if lock_target_mode == "next_week":
+        current_lock_date = current_wed + timedelta(days=lock_offset)
+        current_lock_dt = datetime(
+            current_lock_date.year,
+            current_lock_date.month,
+            current_lock_date.day,
+            lock_hour,
+            lock_minute,
+            0,
+            tzinfo=tz,
         )
-        in_theaters_wed = current_wed + timedelta(days=7)
+        if now_local < current_lock_dt:
+            draft_wed = current_wed + timedelta(days=7)
+            next_lock_dt = current_lock_dt
+            in_theaters_wed = current_wed
+            is_current_week_locked = False
+        else:
+            draft_wed = current_wed + timedelta(days=14)
+            next_lock_date = current_lock_date + timedelta(days=7)
+            next_lock_dt = datetime(
+                next_lock_date.year,
+                next_lock_date.month,
+                next_lock_date.day,
+                lock_hour,
+                lock_minute,
+                0,
+                tzinfo=tz,
+            )
+            in_theaters_wed = current_wed + timedelta(days=7)
+            is_current_week_locked = True
+    else:
+        # Default "current_week": players compose for `current_wed` until Sunday 20h00 (before Monday BO estimates)
+        current_lock_date = current_wed + timedelta(days=lock_offset)
+        current_lock_dt = datetime(
+            current_lock_date.year,
+            current_lock_date.month,
+            current_lock_date.day,
+            lock_hour,
+            lock_minute,
+            0,
+            tzinfo=tz,
+        )
+        if now_local < current_lock_dt:
+            draft_wed = current_wed
+            next_lock_dt = current_lock_dt
+            in_theaters_wed = current_wed - timedelta(days=7)
+            is_current_week_locked = False
+        else:
+            in_theaters_wed = current_wed
+            draft_wed = current_wed + timedelta(days=7)
+            next_lock_date = current_lock_date + timedelta(days=7)
+            next_lock_dt = datetime(
+                next_lock_date.year,
+                next_lock_date.month,
+                next_lock_date.day,
+                lock_hour,
+                lock_minute,
+                0,
+                tzinfo=tz,
+            )
+            is_current_week_locked = True
 
-    # Tape Report target for `in_theaters_wed` is the Wednesday 7 days after its start (15h00 Paris)
-    tr_wed = in_theaters_wed + timedelta(days=7)
+    # Tape Report target for `in_theaters_wed` (or current week when composing) is the Wednesday 7 days after its start
+    tr_base_wed = in_theaters_wed if is_current_week_locked else current_wed
+    tr_wed = tr_base_wed + timedelta(days=7)
     tr_dt = datetime(tr_wed.year, tr_wed.month, tr_wed.day, tr_hour, tr_minute, 0, tzinfo=tz)
 
     return {
+        "current_week_key": current_week_key,
         "draft_week_key": week_key_from_wednesday(draft_wed),
         "draft_week_start_date": draft_wed,
         "in_theaters_week_key": week_key_from_wednesday(in_theaters_wed),
         "in_theaters_week_start_date": in_theaters_wed,
+        "is_current_week_locked": is_current_week_locked,
         "next_lock_at": next_lock_dt.astimezone(timezone.utc),
         "tape_report_target_at": tr_dt.astimezone(timezone.utc),
         "moment_du_jour": compute_moment_du_jour(ref_utc, cfg),
+        "lock_day_of_week": lock_params["lock_day_of_week"],
+        "lock_hour": lock_hour,
+        "lock_minute": lock_minute,
+        "lock_target_mode": lock_target_mode,
     }
 
 
@@ -889,10 +989,16 @@ async def get_current_lineups_state(
         else None
     )
 
+    current_week_locked = bool(sched.get("is_current_week_locked", False)) or (
+        locked_lineup is not None and locked_lineup.week_key == sched["current_week_key"]
+    )
+
     return {
         "in_theaters": in_theaters,
         "next_draft": next_draft,
         "latest_published_report": latest_published_report,
+        "current_week_key": sched["current_week_key"],
+        "is_current_week_locked": current_week_locked,
         "moment_du_jour": sched["moment_du_jour"],
         "weekly_metric": (configs.get("weekly_metric") or {}).get("metric", "entrees"),
     }

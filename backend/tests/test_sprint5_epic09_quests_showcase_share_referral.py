@@ -115,7 +115,8 @@ async def test_quests_shorts_cleanup_and_250_bobines_daily_routine_ledger(
     assert "weekly_submit_short" not in q_codes
     assert "daily_pull_gaming" not in q_codes
     daily_quests = [q for q in quests if q["frequency"] == "daily"]
-    assert len(daily_quests) == 3
+    assert len(daily_quests) == 2
+    assert "daily_recycle_2_cards" not in q_codes
 
     ach_resp = await client.get("/api/achievements", headers=headers)
     assert ach_resp.status_code == 200
@@ -129,10 +130,7 @@ async def test_quests_shorts_cleanup_and_250_bobines_daily_routine_ledger(
         assert "spools" not in blob
         assert "short" not in blob
 
-    # 2. Complete the full daily routine naturally:
-    #    - daily login (+50 Bobines)
-    #    - open 2 free tutorial packs (completes daily_open_1_booster + daily_open_2_boosters)
-    #    - recycle 2 cards (completes daily_recycle_2_cards)
+    # 2. Complete daily login (+50) + open 2 free tutorial packs (daily_open_1_booster + daily_open_2_boosters)
     login_resp = await client.post("/api/auth/daily-login", headers=headers)
     assert login_resp.status_code == 200
     assert login_resp.json()["reward_shards"] == 50
@@ -140,12 +138,8 @@ async def test_quests_shorts_cleanup_and_250_bobines_daily_routine_ledger(
     p1 = await client.post("/api/boosters/open", headers=headers)
     p2 = await client.post("/api/boosters/open", headers=headers)
     assert p1.status_code == 200 and p2.status_code == 200
-    cards_to_recycle = p1.json()["cards"][:2]
-    for c in cards_to_recycle:
-        rec = await client.post(f"/api/cards/{c['id']}/recycle", headers=headers)
-        assert rec.status_code == 200
 
-    # Claim all 3 daily quests -> 50 + 50 + (50 + 50 daily bonus) = 200 Bobines (+ 50 daily login = 250 Bobines!)
+    # Claim both daily quests -> 50 + (50 + 50 daily bonus) = 150 Bobines (+ 50 daily login = 200 Bobines)
     quest_total = 0
     bonus_total = 0
     for dq in daily_quests:
@@ -154,10 +148,10 @@ async def test_quests_shorts_cleanup_and_250_bobines_daily_routine_ledger(
         quest_total += cl.json()["reward_shards"]
         bonus_total += cl.json()["bonus_shards"]
 
-    assert quest_total == 150
+    assert quest_total == 100
     assert bonus_total == 50
 
-    # Verify shard_ledger recorded all routine Bobines with motif == 'quete' (total routine >= 250)
+    # Verify shard_ledger recorded all routine Bobines with motif == 'quete' (total == 200)
     async with session_factory() as db:
         entries = (
             await db.execute(
@@ -172,7 +166,7 @@ async def test_quests_shorts_cleanup_and_250_bobines_daily_routine_ledger(
             for e in entries
             if (e.ref_id or "").startswith(("daily_login:", "daily_", "daily_bonus:"))
         ]
-        assert sum(e.delta for e in routine_entries) == 250
+        assert sum(e.delta for e in routine_entries) == 200
 
 
 @pytest.mark.asyncio
@@ -218,13 +212,13 @@ async def test_public_showcase_airtightness_17h01_and_tape_report_share_png(
     client: AsyncClient,
     session_factory: async_sessionmaker[AsyncSession],
 ) -> None:
-    # Target cinema week: Wednesday 2026-12-09 (2026-W50) -> lock Tuesday 2026-12-08 17h00 Paris, fog lift 17h01 Paris
+    # Target cinema week: Wednesday 2026-12-09 (2026-W50) -> current_week lock Sunday 2026-12-13 20h00 Paris, fog lift 20h01 Paris
     week_key = "2026-W50"
-    tue_16_59_paris = datetime(2026, 12, 8, 16, 59, tzinfo=PARIS_TZ).astimezone(timezone.utc)
-    tue_17_00_paris = datetime(2026, 12, 8, 17, 0, tzinfo=PARIS_TZ).astimezone(timezone.utc)
-    tue_17_00_30_paris = datetime(2026, 12, 8, 17, 0, 30, tzinfo=PARIS_TZ).astimezone(timezone.utc)
-    tue_17_02_paris = datetime(2026, 12, 8, 17, 2, tzinfo=PARIS_TZ).astimezone(timezone.utc)
-    wed_15_05_paris = datetime(2026, 12, 9, 15, 5, tzinfo=PARIS_TZ).astimezone(timezone.utc)
+    tue_16_59_paris = datetime(2026, 12, 13, 19, 59, tzinfo=PARIS_TZ).astimezone(timezone.utc)
+    tue_17_00_paris = datetime(2026, 12, 13, 20, 0, tzinfo=PARIS_TZ).astimezone(timezone.utc)
+    tue_17_00_30_paris = datetime(2026, 12, 13, 20, 0, 30, tzinfo=PARIS_TZ).astimezone(timezone.utc)
+    tue_17_02_paris = datetime(2026, 12, 13, 20, 2, tzinfo=PARIS_TZ).astimezone(timezone.utc)
+    wed_15_05_paris = datetime(2026, 12, 16, 15, 5, tzinfo=PARIS_TZ).astimezone(timezone.utc)
 
     async with session_factory() as db:
         headers, user = await _mk_linked_user(

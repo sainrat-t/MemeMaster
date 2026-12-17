@@ -1,7 +1,9 @@
 // Lieu village : Accueil · La Place 3D (diorama plein écran + HUD parchemin minimal)
-import React, { useCallback, useId, useState } from 'react';
-import { Bell, Clapperboard, Lock, Sparkles, Ticket } from 'lucide-react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
+import { Bell, CalendarRange, Clapperboard, Lock, Sparkles, Ticket } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { api } from '../api/api';
+import type { MonthlyEventSummary } from '../api/types';
 import { CinemaFacadeStage, type FacadeFilmSlot } from '../components/CinemaFacadeStage';
 import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
@@ -25,14 +27,21 @@ export function HomePage() {
 
   const [bobyVisible, setBobyVisible] = useState(true);
   const [bobyReactionLine, setBobyReactionLine] = useState<string | null>(null);
+  const [activeEvent, setActiveEvent] = useState<MonthlyEventSummary | null>(null);
   const openRingGradId = useId();
   const ringProgress = Math.max(0, Math.min(1, packs.progression));
   const ringOffset = 100 - ringProgress * 100;
 
+  useEffect(() => {
+    api
+      .listMonthlyEvents()
+      .then((list) => setActiveEvent(list.find((ev) => ev.is_active) ?? list[0] ?? null))
+      .catch(() => {});
+  }, []);
+
   const aProgrammationEnCours = Boolean(
     prog.programmationEnCours && prog.sallesEnCours.some((item) => Boolean(item.slot)),
   );
-  const nbSallesEnCours = prog.sallesEnCours.filter((item) => Boolean(item.slot)).length;
 
   // Sur la marquise : affiche la programmation en cours si verrouillée, sinon les affiches en cours de préparation
   const sourceMarquise = aProgrammationEnCours ? prog.sallesEnCours : prog.sallesProchaines;
@@ -84,34 +93,33 @@ export function HomePage() {
         />
       </div>
 
-      {/* HUD supérieur flottant : verrouillage + Bobines + notifications */}
+      {/* HUD supérieur flottant : programmation unique + événement mensuel + Bobines + notifications */}
       <div className={d.hudTop}>
         <div className={d.hudGroup}>
           <Link
             to="/programme"
-            className={d.hudPill}
+            className={`${d.hudPill}${prog.semaineVerrouillee ? ` ${d.hudPillGold}` : ''}`}
             onClick={() => sound.click(1.02)}
-            aria-label={`Prochaine programmation : ${prog.nbSallesRemplies} sur 5 salles`}
+            aria-label={
+              prog.semaineVerrouillee
+                ? `Programmation verrouillée : résultats ${semaine.libelleTapeReportCourt}`
+                : `Ma programmation : ${prog.nbSallesRemplies} sur 5 salles`
+            }
           >
-            <Clapperboard size={14} aria-hidden="true" />
+            {prog.semaineVerrouillee ? (
+              <Lock size={13} aria-hidden="true" />
+            ) : (
+              <Clapperboard size={14} aria-hidden="true" />
+            )}
             <span>
-              {semaine.libelleVerrouillageCourt} · {prog.nbSallesRemplies}/5
+              {prog.semaineVerrouillee
+                ? `Verrouillée · ${semaine.libelleTapeReportCourt}`
+                : `${semaine.libelleVerrouillageCourt} · ${prog.nbSallesRemplies}/5`}
             </span>
           </Link>
 
-          {(aProgrammationEnCours || prog.dernierReport) && (
+          {(prog.dernierReport || activeEvent) && (
             <div className={d.hudRow}>
-              {aProgrammationEnCours && (
-                <Link
-                  to="/programme/en-cours"
-                  className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}`}
-                  onClick={() => sound.click(1.0)}
-                >
-                  <Lock size={11} aria-hidden="true" />
-                  <span>En cours · {nbSallesEnCours}/5</span>
-                </Link>
-              )}
-
               {prog.dernierReport && (
                 <Link
                   to="/tape-report"
@@ -120,6 +128,17 @@ export function HomePage() {
                 >
                   <Sparkles size={11} aria-hidden="true" />
                   <span>Tape Report</span>
+                </Link>
+              )}
+
+              {activeEvent && (
+                <Link
+                  to={`/event/${activeEvent.slug}`}
+                  className={`${d.hudPill} ${d.hudPillCompact}`}
+                  onClick={() => sound.click(1.02)}
+                >
+                  <CalendarRange size={11} aria-hidden="true" />
+                  <span>{activeEvent.title}</span>
                 </Link>
               )}
             </div>

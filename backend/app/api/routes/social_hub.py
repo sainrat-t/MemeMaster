@@ -38,6 +38,7 @@ from app.schemas import (
     UserProfileOut,
 )
 from app.services.card_presenter import serialize_short
+from app.services.lineup_service import resolve_lock_schedule_params
 from app.services.tape_report_service import (
     build_erased_notification_body,
     get_copies_left_map,
@@ -49,6 +50,25 @@ ALLOWED_HUB_EMOTES = {"👋", "🔥", "📼", "🤝", "✨", "👀"}
 
 
 # ---------------- Public Config ----------------
+def _build_public_schedule(sched_cfg: dict | None) -> dict:
+    cfg = sched_cfg or {}
+    lp = resolve_lock_schedule_params(cfg)
+    mdj = cfg.get("moment_du_jour") or {}
+    return {
+        "timezone": str(cfg.get("timezone") or "Europe/Paris"),
+        "lock_day": lp["lock_js_weekday"],
+        "lock_day_of_week": lp["lock_day_of_week"],
+        "lock_hour": lp["lock_hour"],
+        "lock_minute": lp["lock_minute"],
+        "lock_target_mode": lp["lock_target_mode"],
+        "tape_report_day": 3,
+        "tape_report_hour": int(cfg.get("tape_report_target_hour", 15)),
+        "tape_report_minute": int(cfg.get("tape_report_target_minute", 0)),
+        "soir_hour": int(mdj.get("jour_end_hour", 17)),
+        "nuit_hour": int(mdj.get("soir_end_hour", 22)),
+    }
+
+
 @router.get("/config")
 async def get_public_config(db: AsyncSession = Depends(get_db)) -> dict:
     configs = await get_all_game_configs(db)
@@ -56,6 +76,7 @@ async def get_public_config(db: AsyncSession = Depends(get_db)) -> dict:
     tiers = await load_case_tiers(db)
     finishes = await load_case_finishes(db)
     eff = dict((spec.code, round(prob, 6)) for spec, prob in compute_effective_case_distribution(tiers, finishes))
+    sched_cfg = configs.get("schedule_and_rules", {})
     return {
         "themes": [
             {
@@ -68,6 +89,8 @@ async def get_public_config(db: AsyncSession = Depends(get_db)) -> dict:
         ],
         "tags": list(AUTHORIZED_TAGS),
         "rarities": [r.value for r in RARITY_ORDER],
+        "schedule": _build_public_schedule(sched_cfg),
+        "schedule_and_rules": sched_cfg,
         "weekly_metric": configs.get("weekly_metric", {}),
         "pool_rules": configs.get("pool_rules", {}),
         "walkout_thresholds": configs.get("walkout_thresholds", {}),

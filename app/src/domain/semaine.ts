@@ -21,8 +21,8 @@ export interface SemaineConfig {
 
 export const DEFAULT_SEMAINE_CONFIG: Required<SemaineConfig> = {
   timezone: 'Europe/Paris',
-  lockDay: 2, // mardi
-  lockHour: 17,
+  lockDay: 0, // dimanche
+  lockHour: 20,
   lockMinute: 0,
   tapeReportDay: 3, // mercredi
   tapeReportHour: 15,

@@ -1316,17 +1316,441 @@ def score_lineup(
     return best_result
 
 
+def evaluate_combo_progress(
+    slots: list[SlotSnapshotInput],
+    *,
+    combos_cfg: dict[str, Any] | None = None,
+    sticker_params_map: dict[str, dict[str, Any]] | None = None,
+    triggered_combos: list[TriggeredCombo] | None = None,
+) -> list[dict[str, Any]]:
+    """Compute Balatro-style live progress gauges for all 10 combos on 0..5 draft slots."""
+    cfg = combos_cfg or DEFAULT_GAME_CONFIGS["combos"]
+    items_cfg = cfg.get("items") or DEFAULT_GAME_CONFIGS["combos"]["items"]
+    max_surch = int(cfg.get("max_surcharges_per_combo", 2))
+    indie_max = int(cfg.get("indie_max_release_copies", 300))
+    marathon_min = int(cfg.get("marathon_min_minutes", 660))
+    increvables_min_week = int(cfg.get("increvables_min_week", 4))
+    increvables_min_films = int(cfg.get("increvables_min_films", 3))
+
+    st_params = sticker_params_map or DEFAULT_STICKER_EFFECT_PARAMS
+    director_cut_mins = int(
+        (st_params.get("director_cut") or DEFAULT_STICKER_EFFECT_PARAMS["director_cut"]).get(
+            "add_minutes", 45
+        )
+    )
+    art_essai_max = int(
+        (st_params.get("label_art_essai") or DEFAULT_STICKER_EFFECT_PARAMS["label_art_essai"]).get(
+            "max_release_copies", indie_max
+        )
+    )
+
+    active = [s for s in slots if not s.is_dead]
+    triggered_list = (
+        triggered_combos
+        if triggered_combos is not None
+        else evaluate_combos(slots, combos_cfg=cfg, sticker_params_map=st_params)
+    )
+    triggered_by_code = {c.code: c for c in triggered_list}
+
+    slot_stickers: dict[int, list[StickerInput]] = {
+        s.room_number: _effective_surcharge_codes(_bonus_stickers_for_slot(s))
+        for s in active
+    }
+
+    def _has_code(room: int, code: str) -> bool:
+        return any(st.code == code for st in slot_stickers.get(room, ()))
+
+    def _has_wildcard(room: int) -> bool:
+        return _has_code(room, "carte_blanche")
+
+    def _combo_meta(code: str) -> tuple[str, str, float]:
+        entry = items_cfg.get(code) or DEFAULT_GAME_CONFIGS["combos"]["items"][code]
+        return (
+            str(entry["family"]),
+            str(entry["display_name"]),
+            float(entry["multi_add"]),
+        )
+
+    def _mk(
+        *,
+        code: str,
+        current: int,
+        target: int,
+        unit: str,
+        label: str,
+        matching_rooms: list[int],
+        surcharges_used: int = 0,
+        triggered_override: TriggeredCombo | None = None,
+    ) -> dict[str, Any]:
+        fam, name, mult = _combo_meta(code if code != "cycle_acteur" else "cycle_acteur_2")
+        trig = triggered_override or triggered_by_code.get(code)
+        is_trig = trig is not None
+        if trig is not None:
+            mult = trig.multi_add
+            name = trig.display_name
+            matching_rooms = list(trig.room_numbers)
+            surcharges_used = trig.surcharges_used
+        eff_current = max(current, target) if is_trig else min(current, target)
+        pct = 100 if is_trig else (min(99, int(round(100.0 * eff_current / target))) if target > 0 else 0)
+        return {
+            "code": code,
+            "family": fam,
+            "display_name": name,
+            "multi_add": round(mult, 4),
+            "triggered": is_trig,
+            "current": int(current),
+            "target": int(target),
+            "pct": pct,
+            "unit": unit,
+            "label": label,
+            "matching_rooms": sorted(set(matching_rooms)),
+            "surcharges_used": int(surcharges_used),
+        }
+
+    progress: list[dict[str, Any]] = []
+
+    # 1a. Exception Culturelle (5/5 FR)
+    nat_fr = [s.room_number for s in active if normalize_country(s.origin_country) == "FR"]
+    surch_fr = [
+        s.room_number
+        for s in active
+        if normalize_country(s.origin_country) != "FR"
+        and (_has_code(s.room_number, "visa_cnc") or _has_wildcard(s.room_number))
+    ]
+    used_fr = min(len(surch_fr), max_surch)
+    rooms_fr = sorted(nat_fr + surch_fr[:used_fr])
+    progress.append(
+        _mk(
+            code="exception_culturelle",
+            current=len(rooms_fr),
+            target=5,
+            unit="films",
+            label=f"{len(rooms_fr)}/5 FR",
+            matching_rooms=rooms_fr,
+            surcharges_used=used_fr,
+        )
+    )
+
+    # 1b. Tour du Monde (5 distinct countries)
+    best_tdm_rooms: list[int] = []
+    best_tdm_surch = 0
+    seen_countries: set[str] = set()
+    # Greedy exact count over active slots (natural first, then surcharges up to max_surch)
+    for s in active:
+        nc = normalize_country(s.origin_country)
+        if nc and nc not in seen_countries:
+            seen_countries.add(nc)
+            best_tdm_rooms.append(s.room_number)
+    rem_surch = max_surch
+    for s in active:
+        if s.room_number in best_tdm_rooms or rem_surch <= 0:
+            continue
+        nc = normalize_country(s.origin_country)
+        if _has_code(s.room_number, "passeport") or _has_wildcard(s.room_number):
+            best_tdm_rooms.append(s.room_number)
+            best_tdm_surch += 1
+            rem_surch -= 1
+        elif _has_code(s.room_number, "visa_cnc") and "FR" not in seen_countries and nc != "FR":
+            seen_countries.add("FR")
+            best_tdm_rooms.append(s.room_number)
+            best_tdm_surch += 1
+            rem_surch -= 1
+        elif _has_code(s.room_number, "version_us") and "US" not in seen_countries and nc != "US":
+            seen_countries.add("US")
+            best_tdm_rooms.append(s.room_number)
+            best_tdm_surch += 1
+            rem_surch -= 1
+    progress.append(
+        _mk(
+            code="tour_du_monde",
+            current=len(best_tdm_rooms),
+            target=5,
+            unit="pays",
+            label=f"{len(best_tdm_rooms)}/5 pays",
+            matching_rooms=best_tdm_rooms,
+            surcharges_used=best_tdm_surch,
+        )
+    )
+
+    # 1c. Nuit US (5/5 US)
+    nat_us = [s.room_number for s in active if normalize_country(s.origin_country) == "US"]
+    surch_us = [
+        s.room_number
+        for s in active
+        if normalize_country(s.origin_country) != "US"
+        and (_has_code(s.room_number, "version_us") or _has_wildcard(s.room_number))
+    ]
+    used_us = min(len(surch_us), max_surch)
+    rooms_us = sorted(nat_us + surch_us[:used_us])
+    progress.append(
+        _mk(
+            code="nuit_us",
+            current=len(rooms_us),
+            target=5,
+            unit="films",
+            label=f"{len(rooms_us)}/5 US",
+            matching_rooms=rooms_us,
+            surcharges_used=used_us,
+        )
+    )
+
+    # 2a & 2b. Quinte & Trio de genre
+    slot_genres: dict[int, set[str]] = {
+        s.room_number: {normalize_genre(g) for g in s.genres if g} for s in active
+    }
+    cand_genres: set[str] = set()
+    for gs in slot_genres.values():
+        cand_genres.update(gs)
+    if any(_has_code(s.room_number, "frisson") or _has_wildcard(s.room_number) for s in active):
+        cand_genres.add("HOR")
+
+    best_genre_label = "genre"
+    best_genre_rooms: list[int] = []
+    best_genre_surch = 0
+    for g in sorted(cand_genres):
+        nat_g = [s.room_number for s in active if g in slot_genres[s.room_number]]
+        surch_g = [
+            s.room_number
+            for s in active
+            if g not in slot_genres[s.room_number]
+            and ((g == "HOR" and _has_code(s.room_number, "frisson")) or _has_wildcard(s.room_number))
+        ]
+        used_g = min(len(surch_g), max_surch)
+        total_g = nat_g + surch_g[:used_g]
+        if len(total_g) > len(best_genre_rooms) or (
+            len(total_g) == len(best_genre_rooms) and used_g < best_genre_surch
+        ):
+            best_genre_rooms = total_g
+            best_genre_surch = used_g
+            best_genre_label = g
+
+    progress.append(
+        _mk(
+            code="quinte_de_genre",
+            current=len(best_genre_rooms),
+            target=5,
+            unit="films",
+            label=f"{len(best_genre_rooms)}/5 {best_genre_label}",
+            matching_rooms=best_genre_rooms,
+            surcharges_used=best_genre_surch,
+        )
+    )
+    progress.append(
+        _mk(
+            code="trio_de_genre",
+            current=min(len(best_genre_rooms), 3),
+            target=3,
+            unit="films",
+            label=f"{min(len(best_genre_rooms), 3)}/3 {best_genre_label}",
+            matching_rooms=best_genre_rooms,
+            surcharges_used=best_genre_surch,
+        )
+    )
+
+    # 2c. Circuit Indé (5/5 < 300 copies)
+    nat_ind = [
+        s.room_number
+        for s in active
+        if s.release_copies is not None and s.release_copies < art_essai_max
+    ]
+    surch_ind = [
+        s.room_number
+        for s in active
+        if not (s.release_copies is not None and s.release_copies < art_essai_max)
+        and (_has_code(s.room_number, "label_art_essai") or _has_wildcard(s.room_number))
+    ]
+    used_ind = min(len(surch_ind), max_surch)
+    rooms_ind = sorted(nat_ind + surch_ind[:used_ind])
+    progress.append(
+        _mk(
+            code="circuit_inde",
+            current=len(rooms_ind),
+            target=5,
+            unit="films",
+            label=f"{len(rooms_ind)}/5 indé",
+            matching_rooms=rooms_ind,
+            surcharges_used=used_ind,
+        )
+    )
+
+    # 2d. Marathon (cumulated runtime >= 660 min)
+    base_min = sum(int(s.runtime_minutes or 0) for s in active)
+    dc_rooms = [
+        s.room_number
+        for s in active
+        if _has_code(s.room_number, "director_cut") or _has_wildcard(s.room_number)
+    ]
+    used_dc = min(len(dc_rooms), max_surch)
+    total_min = base_min + used_dc * director_cut_mins
+    progress.append(
+        _mk(
+            code="marathon",
+            current=total_min,
+            target=marathon_min,
+            unit="min",
+            label=f"{total_min}/{marathon_min} min",
+            matching_rooms=[s.room_number for s in active if int(s.runtime_minutes or 0) > 0],
+            surcharges_used=used_dc if base_min < marathon_min else 0,
+        )
+    )
+
+    # 3a. Les Increvables (>= 3 films in S4+)
+    nat_inc = [s.room_number for s in active if int(s.week_number or 0) >= increvables_min_week]
+    surch_inc = [
+        s.room_number
+        for s in active
+        if int(s.week_number or 0) < increvables_min_week and _has_wildcard(s.room_number)
+    ]
+    used_inc = min(len(surch_inc), max_surch)
+    rooms_inc = sorted(nat_inc + surch_inc[:used_inc])
+    progress.append(
+        _mk(
+            code="les_increvables",
+            current=len(rooms_inc),
+            target=increvables_min_films,
+            unit="films",
+            label=f"{len(rooms_inc)}/{increvables_min_films} S{increvables_min_week}+",
+            matching_rooms=rooms_inc,
+            surcharges_used=used_inc,
+        )
+    )
+
+    # 4a. Cycle Acteur (2 or 3 films sharing an actor)
+    slot_actors: dict[int, dict[str, str]] = {}
+    all_actor_labels: dict[str, str] = {}
+    for s in active:
+        amap: dict[str, str] = {}
+        for a in list(s.cast)[:3]:
+            norm = normalize_person(a)
+            if norm:
+                amap[norm] = a.strip()
+                all_actor_labels.setdefault(norm, a.strip())
+        slot_actors[s.room_number] = amap
+        for st in slot_stickers[s.room_number]:
+            if st.code == "marquee_cameo" and st.actor_name:
+                norm = normalize_person(st.actor_name)
+                if norm:
+                    all_actor_labels.setdefault(norm, st.actor_name.strip())
+
+    best_actor_rooms: list[int] = []
+    best_actor_name = ""
+    best_actor_surch = 0
+    for norm_a, disp_a in sorted(all_actor_labels.items()):
+        nat_a = [s.room_number for s in active if norm_a in slot_actors[s.room_number]]
+        surch_a = [
+            s.room_number
+            for s in active
+            if norm_a not in slot_actors[s.room_number]
+            and (
+                any(
+                    st.code == "marquee_cameo" and normalize_person(st.actor_name) == norm_a
+                    for st in slot_stickers[s.room_number]
+                )
+                or _has_wildcard(s.room_number)
+            )
+        ]
+        used_a = min(len(surch_a), max_surch)
+        tot_a = nat_a + surch_a[:used_a]
+        if len(tot_a) > len(best_actor_rooms) or (
+            len(tot_a) == len(best_actor_rooms) and used_a < best_actor_surch
+        ):
+            best_actor_rooms = tot_a
+            best_actor_name = disp_a
+            best_actor_surch = used_a
+
+    trig_actor = triggered_by_code.get("cycle_acteur_3") or triggered_by_code.get("cycle_acteur_2")
+    actor_target = 3 if len(best_actor_rooms) >= 2 and trig_actor and trig_actor.code == "cycle_acteur_2" else (3 if len(best_actor_rooms) >= 3 else 2)
+    actor_code = "cycle_acteur_3" if actor_target == 3 else "cycle_acteur_2"
+    short_actor = best_actor_name.split()[-1] if best_actor_name else "acteur"
+    progress.append(
+        _mk(
+            code=actor_code,
+            current=len(best_actor_rooms),
+            target=actor_target,
+            unit="films",
+            label=f"{len(best_actor_rooms)}/{actor_target} · {short_actor}",
+            matching_rooms=best_actor_rooms,
+            surcharges_used=best_actor_surch,
+            triggered_override=trig_actor,
+        )
+    )
+
+    # 4b. Double Réal (2+ films sharing a director)
+    slot_dirs: dict[int, dict[str, str]] = {}
+    all_dir_labels: dict[str, str] = {}
+    for s in active:
+        dmap: dict[str, str] = {}
+        for d in s.directors:
+            norm = normalize_person(d)
+            if norm:
+                dmap[norm] = d.strip()
+                all_dir_labels.setdefault(norm, d.strip())
+        slot_dirs[s.room_number] = dmap
+        for st in slot_stickers[s.room_number]:
+            if st.code == "cyanotype_auteur" and st.director_name:
+                norm = normalize_person(st.director_name)
+                if norm:
+                    all_dir_labels.setdefault(norm, st.director_name.strip())
+
+    best_dir_rooms: list[int] = []
+    best_dir_name = ""
+    best_dir_surch = 0
+    for norm_d, disp_d in sorted(all_dir_labels.items()):
+        nat_d = [s.room_number for s in active if norm_d in slot_dirs[s.room_number]]
+        surch_d = [
+            s.room_number
+            for s in active
+            if norm_d not in slot_dirs[s.room_number]
+            and (
+                any(
+                    st.code == "cyanotype_auteur" and normalize_person(st.director_name) == norm_d
+                    for st in slot_stickers[s.room_number]
+                )
+                or _has_wildcard(s.room_number)
+            )
+        ]
+        used_d = min(len(surch_d), max_surch)
+        tot_d = nat_d + surch_d[:used_d]
+        if len(tot_d) > len(best_dir_rooms) or (
+            len(tot_d) == len(best_dir_rooms) and used_d < best_dir_surch
+        ):
+            best_dir_rooms = tot_d
+            best_dir_name = disp_d
+            best_dir_surch = used_d
+
+    short_dir = best_dir_name.split()[-1] if best_dir_name else "réal."
+    progress.append(
+        _mk(
+            code="double_real",
+            current=len(best_dir_rooms),
+            target=2,
+            unit="films",
+            label=f"{len(best_dir_rooms)}/2 · {short_dir}",
+            matching_rooms=best_dir_rooms,
+            surcharges_used=best_dir_surch,
+        )
+    )
+
+    progress.sort(
+        key=lambda item: (
+            0 if item["triggered"] else 1,
+            -int(item["pct"]),
+            -float(item["multi_add"]),
+            item["code"],
+        )
+    )
+    return progress
+
+
 def evaluate_draft_preview(
     slots: list[SlotSnapshotInput],
     *,
     combos_cfg: dict[str, Any] | None = None,
     sticker_params_map: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Compute ONLY static known multi, triggered combos, and alerts for `Mon prochain Top 5` (E4-S2).
+    """Compute static known multi, triggered combos, Balatro combo progress gauges, and alerts (M§0.3).
 
-    Strictly obeys M§0.3 #1 & #2:
-      - NEVER returns partial combos, suggestions, or "best add".
-      - NEVER touches or returns chips, weekly stats, or score projections.
+    Never touches or returns chips, weekly stats, or score projections.
     """
     cb_cfg = combos_cfg or DEFAULT_GAME_CONFIGS["combos"]
     st_params = sticker_params_map or DEFAULT_STICKER_EFFECT_PARAMS
@@ -1335,6 +1759,12 @@ def evaluate_draft_preview(
         slots,
         combos_cfg=cb_cfg,
         sticker_params_map=st_params,
+    )
+    combo_progress = evaluate_combo_progress(
+        slots,
+        combos_cfg=cb_cfg,
+        sticker_params_map=st_params,
+        triggered_combos=triggered_combos,
     )
     combo_multi_add = sum(c.multi_add for c in triggered_combos)
 
@@ -1403,6 +1833,7 @@ def evaluate_draft_preview(
     return {
         "filled_rooms_count": len(filled_rooms),
         "combos": [c.to_dict() for c in triggered_combos],
+        "combo_progress": combo_progress,
         "combo_multi_add": round(combo_multi_add, 4),
         "case_multi_add": round(case_multi_add, 4),
         "static_sticker_multi_add": round(static_sticker_multi_add, 4),

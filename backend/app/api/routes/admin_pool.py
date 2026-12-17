@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import require_admin
 from app.core.constants import CASE_MAX_TIER
 from app.db.session import get_db
+from app.models.cine_club import MonthlyEvent
 from app.models.film import AdminAuditLog, CaseFinish, CaseTier, Film
 from app.models.social import Notification
 from app.models.user import User
@@ -52,6 +53,7 @@ from app.services.film_pool_service import (
     upsert_weekly_stats_batch,
 )
 from app.services.lineup_service import lock_week_lineups, prev_cinema_week_key
+from app.services.monthly_event_service import create_monthly_event, get_monthly_event_detail
 from app.services.playtest_metrics_service import (
     bump_config_version,
     get_current_config_version,
@@ -947,6 +949,30 @@ class GrantBonusBoostersRequest(BaseModel):
     message: str = Field(min_length=1, max_length=500)
 
 
+class CreateMonthlyEventRequest(BaseModel):
+    slug: str = Field(min_length=2, max_length=64)
+    title: str = Field(min_length=2, max_length=120)
+    theme_code: str = Field(default="festival", max_length=32)
+    subtitle: str = Field(default="", max_length=240)
+    description: str = Field(default="", max_length=1000)
+    accent_color: str = Field(default="#D49A3A", max_length=16)
+    week_keys: list[str] = Field(min_length=1, max_length=5)
+    reward_title: str = Field(default="", max_length=120)
+    reward_cosmetic_code: str | None = Field(default=None, max_length=64)
+    is_active: bool = True
+
+
+class PatchMonthlyEventRequest(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    subtitle: str | None = Field(default=None, max_length=240)
+    description: str | None = Field(default=None, max_length=1000)
+    accent_color: str | None = Field(default=None, max_length=16)
+    week_keys: list[str] | None = Field(default=None, min_length=1, max_length=5)
+    reward_title: str | None = Field(default=None, max_length=120)
+    reward_cosmetic_code: str | None = Field(default=None, max_length=64)
+    is_active: bool | None = None
+
+
 @router.get("/players")
 async def admin_list_players(
     q: str | None = Query(default=None, max_length=120),
@@ -1128,3 +1154,64 @@ async def admin_list_gift_history(
             }
         )
     return out
+
+
+@router.post("/monthly-events", status_code=status.HTTP_201_CREATED)
+async def admin_create_monthly_event(
+    payload: CreateMonthlyEventRequest,
+    _admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    ev = await create_monthly_event(
+        db,
+        slug=payload.slug,
+        title=payload.title,
+        theme_code=payload.theme_code,
+        subtitle=payload.subtitle,
+        description=payload.description,
+        accent_color=payload.accent_color,
+        week_keys=payload.week_keys,
+        reward_title=payload.reward_title,
+        reward_cosmetic_code=payload.reward_cosmetic_code,
+        is_active=payload.is_active,
+    )
+    return await get_monthly_event_detail(db, slug=ev.slug)
+
+
+@router.patch("/monthly-events/{slug}")
+async def admin_update_monthly_event(
+    slug: str,
+    payload: PatchMonthlyEventRequest,
+    _admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    clean_slug = slug.strip().lower()
+    ev = (
+        await db.execute(select(MonthlyEvent).where(MonthlyEvent.slug == clean_slug))
+    ).scalar_one_or_none()
+    if ev is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Événement mensuel introuvable.",
+        )
+    if payload.title is not None:
+        ev.title = payload.title.strip()
+    if payload.subtitle is not None:
+        ev.subtitle = payload.subtitle.strip()
+    if payload.description is not None:
+        ev.description = payload.description.strip()
+    if payload.accent_color is not None:
+        ev.accent_color = payload.accent_color.strip()
+    if payload.week_keys is not None:
+        clean_weeks = [str(w).strip().upper() for w in payload.week_keys if str(w).strip()]
+        ev.week_keys_json = clean_weeks
+        ev.start_week_key = clean_weeks[0]
+        ev.end_week_key = clean_weeks[-1]
+    if payload.reward_title is not None:
+        ev.reward_title = payload.reward_title.strip()
+    if payload.reward_cosmetic_code is not None:
+        ev.reward_cosmetic_code = payload.reward_cosmetic_code
+    if payload.is_active is not None:
+        ev.is_active = payload.is_active
+    await db.commit()
+    return await get_monthly_event_detail(db, slug=clean_slug)

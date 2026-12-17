@@ -32,6 +32,7 @@ from app.core.game_config import get_all_game_configs
 from app.models.cine_club import (
     CineClub,
     CineClubDuel,
+    CineClubHallNote,
     CineClubMember,
     CineClubSeason,
     CineClubStanding,
@@ -43,10 +44,13 @@ from app.models.cine_club import (
 from app.models.film import Film, FilmWeeklyStat
 from app.models.game import UserCard
 from app.models.lineup import Lineup, LineupScore, WeeklyTapeReportRun
+from app.models.social import Notification
 from app.models.user import User
 from app.services.lineup_service import (
     PARIS_TZ,
     compute_cinema_week_schedule,
+    prev_cinema_week_key,
+    resolve_lock_schedule_params,
     week_key_from_wednesday,
     wednesday_from_week_key,
 )
@@ -181,7 +185,7 @@ def is_fog_lifted_for_week(
     schedule_cfg: dict[str, Any] | None = None,
     now: datetime | None = None,
 ) -> tuple[bool, datetime]:
-    """Check Tuesday 17h01 Europe/Paris fog-lift timing for `week_key`."""
+    """Check fog-lift timing for `week_key` (default Sunday 20h01 Europe/Paris for current_week)."""
     ref_now = now or datetime.now(timezone.utc)
     if ref_now.tzinfo is None:
         ref_now = ref_now.replace(tzinfo=timezone.utc)
@@ -193,13 +197,19 @@ def is_fog_lifted_for_week(
     except Exception:
         tz = PARIS_TZ
 
-    lock_hour = int(cfg.get("lock_hour", 17))
-    lock_min = int(cfg.get("lock_minute", 0))
-    fog_delay = int(cfg.get("fog_lift_minute", 1))
+    lp = resolve_lock_schedule_params(cfg)
+    lock_hour = lp["lock_hour"]
+    lock_min = lp["lock_minute"]
+    fog_delay = lp["fog_lift_minute"]
 
     wed = wednesday_from_week_key(week_key)
-    tue = wed - timedelta(days=1)
-    scheduled_lock_local = datetime(tue.year, tue.month, tue.day, lock_hour, lock_min, 0, tzinfo=tz)
+    if lp["lock_target_mode"] == "next_week":
+        lock_date = wed - timedelta(days=7 - lp["lock_offset_from_wed"])
+    else:
+        lock_date = wed + timedelta(days=lp["lock_offset_from_wed"])
+    scheduled_lock_local = datetime(
+        lock_date.year, lock_date.month, lock_date.day, lock_hour, lock_min, 0, tzinfo=tz
+    )
     scheduled_fog_utc = (scheduled_lock_local + timedelta(minutes=fog_delay)).astimezone(timezone.utc)
 
     if run is not None and run.fog_lifted_at is not None:
@@ -547,16 +557,22 @@ async def get_cine_club_invite_preview(
 
     configs = await get_all_game_configs(session)
     club_cfg = configs.get("cine_club") or DEFAULT_GAME_CONFIGS["cine_club"]
-    min_m = int(club_cfg.get("min_members", 4))
+    min_m = int(club_cfg.get("min_members", 2))
     max_m = int(club_cfg.get("max_members", 20))
+    allow_mid_join = bool(club_cfg.get("allow_mid_season_join", True))
     latest_season = club.seasons[0] if club.seasons else None
     owner = await session.get(User, club.owner_user_id)
     members_count = len(club.members)
     registrations_open = bool(
-        latest_season is not None
-        and latest_season.status == "recruiting"
-        and latest_season.registrations_closed_at is None
-        and members_count < max_m
+        members_count < max_m
+        and (
+            allow_mid_join
+            or (
+                latest_season is not None
+                and latest_season.status == "recruiting"
+                and latest_season.registrations_closed_at is None
+            )
+        )
     )
     return {
         "club_id": str(club.id),
@@ -598,6 +614,7 @@ async def join_cine_club_by_code(
     configs = await get_all_game_configs(session)
     club_cfg = configs.get("cine_club") or DEFAULT_GAME_CONFIGS["cine_club"]
     max_m = int(club_cfg.get("max_members", 20))
+    allow_mid_join = bool(club_cfg.get("allow_mid_season_join", True))
 
     if len(club.members) >= max_m:
         raise HTTPException(
@@ -606,8 +623,12 @@ async def join_cine_club_by_code(
         )
 
     latest_season = club.seasons[0] if club.seasons else None
-    if latest_season is not None and (
-        latest_season.registrations_closed_at is not None or latest_season.status == "active"
+    if (
+        not allow_mid_join
+        and latest_season is not None
+        and (
+            latest_season.registrations_closed_at is not None or latest_season.status == "active"
+        )
     ):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -615,11 +636,36 @@ async def join_cine_club_by_code(
         )
 
     session.add(CineClubMember(club_id=club.id, user_id=user.id, role="member"))
-    if latest_season is not None and latest_season.status == "recruiting":
+    if latest_season is not None and latest_season.status in ("recruiting", "active"):
         roster = list(latest_season.roster_user_ids_json or [])
         if str(user.id) not in roster:
             roster.append(str(user.id))
             latest_season.roster_user_ids_json = roster
+        if latest_season.status == "active":
+            existing_standing = (
+                await session.execute(
+                    select(CineClubStanding).where(
+                        CineClubStanding.season_id == latest_season.id,
+                        CineClubStanding.user_id == user.id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if existing_standing is None:
+                session.add(
+                    CineClubStanding(
+                        season_id=latest_season.id,
+                        user_id=user.id,
+                        cumulative_rank=len(roster),
+                        best_n_score=0,
+                        total_season_score=0,
+                        weeks_played=0,
+                        duel_rank=len(roster),
+                        duel_points=0,
+                        duel_wins=0,
+                        duel_draws=0,
+                        duel_losses=0,
+                    )
+                )
     await session.commit()
     await session.refresh(club)
     return club
@@ -640,8 +686,9 @@ async def lock_cine_clubs_for_week(
     target_wed = wednesday_from_week_key(target_wk)
     configs = await get_all_game_configs(session)
     club_cfg = configs.get("cine_club") or DEFAULT_GAME_CONFIGS["cine_club"]
-    min_m = int(club_cfg.get("min_members", 4))
+    min_m = int(club_cfg.get("min_members", 2))
     max_m = int(club_cfg.get("max_members", 20))
+    allow_mid_join = bool(club_cfg.get("allow_mid_season_join", True))
 
     recruiting_seasons = (
         await session.execute(
@@ -719,6 +766,119 @@ async def lock_cine_clubs_for_week(
                 )
 
         started_count += 1
+
+    # Integrate mid-season joiners & ensure 1v1 duels exist for `target_wk` on active seasons
+    if allow_mid_join:
+        active_seasons = (
+            await session.execute(
+                select(CineClubSeason)
+                .options(selectinload(CineClubSeason.club).selectinload(CineClub.members))
+                .where(CineClubSeason.status == "active")
+                .with_for_update(of=CineClubSeason)
+            )
+        ).scalars().all()
+
+        prev_wk, _ = prev_cinema_week_key(target_wk)
+        for season in active_seasons:
+            start_wed = wednesday_from_week_key(season.start_week_key)
+            delta_days = (target_wed - start_wed).days
+            if delta_days < 0 or delta_days % 7 != 0:
+                continue
+            season_week = (delta_days // 7) + 1
+            member_ids = sorted([m.user_id for m in season.club.members][:max_m], key=str)
+            if len(member_ids) < min_m:
+                continue
+
+            season.roster_user_ids_json = [str(uid) for uid in member_ids]
+
+            existing_standings = (
+                await session.execute(
+                    select(CineClubStanding).where(CineClubStanding.season_id == season.id)
+                )
+            ).scalars().all()
+            standing_uids = {st.user_id for st in existing_standings}
+            for rank_i, uid in enumerate(member_ids, start=1):
+                if uid not in standing_uids:
+                    session.add(
+                        CineClubStanding(
+                            season_id=season.id,
+                            user_id=uid,
+                            cumulative_rank=rank_i,
+                            best_n_score=0,
+                            total_season_score=0,
+                            weeks_played=0,
+                            duel_rank=rank_i,
+                            duel_points=0,
+                            duel_wins=0,
+                            duel_draws=0,
+                            duel_losses=0,
+                            updated_at=ref_now,
+                        )
+                    )
+
+            week_duels = (
+                await session.execute(
+                    select(CineClubDuel).where(
+                        CineClubDuel.season_id == season.id,
+                        CineClubDuel.week_key == target_wk,
+                    )
+                )
+            ).scalars().all()
+            covered_uids: set[uuid.UUID] = set()
+            for d in week_duels:
+                covered_uids.add(d.player_a_id)
+                if d.player_b_id is not None:
+                    covered_uids.add(d.player_b_id)
+
+            all_pending = all(d.score_a is None for d in week_duels)
+            if (not week_duels) or (set(member_ids) != covered_uids and all_pending):
+                if week_duels:
+                    await session.execute(
+                        delete(CineClubDuel).where(
+                            CineClubDuel.season_id == season.id,
+                            CineClubDuel.week_key == target_wk,
+                            CineClubDuel.score_a.is_(None),
+                        )
+                    )
+                prev_duels = (
+                    await session.execute(
+                        select(CineClubDuel).where(
+                            CineClubDuel.season_id == season.id,
+                            CineClubDuel.week_key == prev_wk,
+                        )
+                    )
+                ).scalars().all()
+                prev_opp: dict[uuid.UUID, uuid.UUID | None] = {}
+                for pd in prev_duels:
+                    prev_opp[pd.player_a_id] = pd.player_b_id
+                    if pd.player_b_id is not None:
+                        prev_opp[pd.player_b_id] = pd.player_a_id
+
+                schedule = generate_duel_schedule(
+                    member_ids, total_weeks=max(season_week, len(member_ids))
+                )
+                week_idx = (season_week - 1) % len(schedule)
+                pairs = schedule[week_idx]
+                if len(member_ids) >= 3 and len(schedule) > 1:
+                    for offset in range(len(schedule)):
+                        cand_pairs = schedule[(week_idx + offset) % len(schedule)]
+                        if not any(prev_opp.get(pa) == pb for pa, pb in cand_pairs):
+                            pairs = cand_pairs
+                            break
+                for pa, pb in pairs:
+                    session.add(
+                        CineClubDuel(
+                            season_id=season.id,
+                            week_key=target_wk,
+                            season_week=season_week,
+                            player_a_id=pa,
+                            player_b_id=pb,
+                            is_ghost_match=(pb is None),
+                            outcome_a="pending",
+                            outcome_b="pending",
+                            updated_at=ref_now,
+                        )
+                    )
 
     await session.flush()
     return {"seasons_started": started_count, "seasons_deferred": deferred_count}
@@ -1143,14 +1303,27 @@ async def get_cine_club_member_lineup(
     target_wk = (week_key or sched["in_theaters_week_key"]).strip().upper()
     run = await session.get(WeeklyTapeReportRun, target_wk)
 
-    # Privacy check: never expose another member's programmation before Tuesday 17h01 Europe/Paris
+    # Privacy check: never expose another member's programmation before fog lift (default Sunday 20h01)
     fog_lifted, fog_at = is_fog_lifted_for_week(
         target_wk, run=run, schedule_cfg=sched_cfg, now=now
     )
     if member_user_id != acting_user.id and not fog_lifted:
+        lp = resolve_lock_schedule_params(sched_cfg)
+        day_fr = {
+            "sunday": "dimanche",
+            "monday": "lundi",
+            "tuesday": "mardi",
+            "wednesday": "mercredi",
+            "thursday": "jeudi",
+            "friday": "vendredi",
+            "saturday": "samedi",
+        }.get(lp["lock_day_of_week"], "dimanche")
+        lift_min = lp["lock_minute"] + lp["fog_lift_minute"]
+        lift_hour = lp["lock_hour"] + (lift_min // 60)
+        lift_min = lift_min % 60
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="La programmation de ce membre est masquée jusqu'à mardi 17h01 (Europe/Paris).",
+            detail=f"La programmation de ce membre est masquée jusqu’à {day_fr} {lift_hour:02d}h{lift_min:02d} (Europe/Paris).",
         )
 
     member_user = await session.get(User, member_user_id)
@@ -1265,8 +1438,9 @@ async def get_cine_club_state_for_user(
         elif clubs_rows:
             selected_club = by_id.get(my_club_ids[0]) or clubs_rows[0]
 
-    display_mode = str(club_cfg.get("display_mode") or "cumulative")
-    min_members = int(club_cfg.get("min_members", 4))
+    display_mode = str(club_cfg.get("display_mode") or "duels")
+    allow_mid_join = bool(club_cfg.get("allow_mid_season_join", True))
+    min_members = int(club_cfg.get("min_members", 2))
     max_members = int(club_cfg.get("max_members", 20))
     ghost_name = str(club_cfg.get("ghost_name") or "Le Projectionniste")
 
@@ -1274,6 +1448,7 @@ async def get_cine_club_state_for_user(
         return {
             "has_club": False,
             "display_mode": display_mode,
+            "allow_mid_season_join": allow_mid_join,
             "min_members": min_members,
             "max_members": max_members,
             "clubs": [],
@@ -1293,6 +1468,7 @@ async def get_cine_club_state_for_user(
             "duel": None,
             "standings": [],
             "duel_standings": [],
+            "hall_notes": [],
             "box_office": box_office,
             "hall_of_fame_weekly": hof["entries"],
         }
@@ -1453,9 +1629,35 @@ async def get_cine_club_state_for_user(
                 "opponent_rooms": opp_rooms,
             }
 
+    notes_rows = (
+        await session.execute(
+            select(CineClubHallNote)
+            .where(CineClubHallNote.club_id == selected_club.id)
+            .order_by(CineClubHallNote.created_at.desc())
+            .limit(15)
+        )
+    ).scalars().all()
+    hall_notes_out = [
+        {
+            "id": str(n.id),
+            "club_id": str(n.club_id),
+            "author_user_id": str(n.author_user_id),
+            "author_handle": _handle(n.author_user_id),
+            "author_avatar": _avatar(n.author_user_id),
+            "target_user_id": str(n.target_user_id),
+            "target_handle": _handle(n.target_user_id),
+            "week_key": n.week_key,
+            "emoji": n.emoji,
+            "message": n.message,
+            "created_at": n.created_at.isoformat(),
+        }
+        for n in notes_rows
+    ]
+
     return {
         "has_club": True,
         "display_mode": display_mode,
+        "allow_mid_season_join": allow_mid_join,
         "min_members": min_members,
         "max_members": max_members,
         "clubs": clubs_summary,
@@ -1470,10 +1672,15 @@ async def get_cine_club_state_for_user(
         "best_weeks_count": best_n,
         "members_count": len(selected_club.members),
         "registrations_open": bool(
-            season is not None
-            and season.status == "recruiting"
-            and season.registrations_closed_at is None
-            and len(selected_club.members) < max_members
+            len(selected_club.members) < max_members
+            and (
+                allow_mid_join
+                or (
+                    season is not None
+                    and season.status == "recruiting"
+                    and season.registrations_closed_at is None
+                )
+            )
         ),
         "fog_lifted": fog_lifted,
         "fog_lifted_at": fog_at.isoformat(),
@@ -1481,6 +1688,153 @@ async def get_cine_club_state_for_user(
         "duel": duel_out,
         "standings": standings_out,
         "duel_standings": duel_standings_out,
+        "hall_notes": hall_notes_out,
         "box_office": box_office,
         "hall_of_fame_weekly": hof["entries"],
+    }
+
+
+ALLOWED_HALL_EMOJIS: frozenset[str] = frozenset(
+    {"🎬", "🍿", "🔥", "👀", "🏆", "😈", "👏", "💀"}
+)
+
+
+async def list_hall_notes(
+    session: AsyncSession,
+    *,
+    club_id: uuid.UUID,
+    acting_user: User,
+    target_user_id: uuid.UUID | None = None,
+    limit: int = 30,
+) -> list[dict[str, Any]]:
+    members = (
+        await session.execute(
+            select(CineClubMember.user_id).where(CineClubMember.club_id == club_id)
+        )
+    ).scalars().all()
+    if acting_user.id not in set(members):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Accès réservé aux membres de ce Ciné-Club.",
+        )
+
+    stmt = select(CineClubHallNote).where(CineClubHallNote.club_id == club_id)
+    if target_user_id is not None:
+        stmt = stmt.where(CineClubHallNote.target_user_id == target_user_id)
+    stmt = stmt.order_by(CineClubHallNote.created_at.desc()).limit(max(1, min(limit, 50)))
+    rows = (await session.execute(stmt)).scalars().all()
+
+    uids = {n.author_user_id for n in rows} | {n.target_user_id for n in rows}
+    users_map: dict[uuid.UUID, User] = {}
+    if uids:
+        u_rows = (await session.execute(select(User).where(User.id.in_(uids)))).scalars().all()
+        users_map = {u.id: u for u in u_rows}
+
+    def _h(uid: uuid.UUID) -> str:
+        u = users_map.get(uid)
+        return u.username if u and u.username else f"joueur_{str(uid)[:6]}"
+
+    return [
+        {
+            "id": str(n.id),
+            "club_id": str(n.club_id),
+            "author_user_id": str(n.author_user_id),
+            "author_handle": _h(n.author_user_id),
+            "author_avatar": users_map[n.author_user_id].avatar_json if n.author_user_id in users_map else None,
+            "target_user_id": str(n.target_user_id),
+            "target_handle": _h(n.target_user_id),
+            "week_key": n.week_key,
+            "emoji": n.emoji,
+            "message": n.message,
+            "created_at": n.created_at.isoformat(),
+        }
+        for n in rows
+    ]
+
+
+async def create_hall_note(
+    session: AsyncSession,
+    *,
+    club_id: uuid.UUID,
+    author: User,
+    target_user_id: uuid.UUID,
+    emoji: str,
+    message: str,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    ref_now = now or datetime.now(timezone.utc)
+    if ref_now.tzinfo is None:
+        ref_now = ref_now.replace(tzinfo=timezone.utc)
+
+    members = (
+        await session.execute(
+            select(CineClubMember.user_id).where(CineClubMember.club_id == club_id)
+        )
+    ).scalars().all()
+    member_set = set(members)
+    if author.id not in member_set or target_user_id not in member_set:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="L'auteur et le destinataire doivent être membres du même Ciné-Club.",
+        )
+
+    clean_msg = " ".join((message or "").strip().split())
+    if not clean_msg or len(clean_msg) > 140:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Le mot doit contenir entre 1 et 140 caractères.",
+        )
+    clean_emoji = (emoji or "🎬").strip()
+    if clean_emoji not in ALLOWED_HALL_EMOJIS:
+        clean_emoji = "🎬"
+
+    configs = await get_all_game_configs(session)
+    sched_cfg = configs.get("schedule_and_rules") or DEFAULT_GAME_CONFIGS["schedule_and_rules"]
+    sched = compute_cinema_week_schedule(now=ref_now, schedule_cfg=sched_cfg)
+    week_key = sched["current_week_key"]
+
+    note = CineClubHallNote(
+        club_id=club_id,
+        author_user_id=author.id,
+        target_user_id=target_user_id,
+        week_key=week_key,
+        emoji=clean_emoji,
+        message=clean_msg,
+        created_at=ref_now,
+    )
+    session.add(note)
+
+    author_handle = author.username or f"joueur_{str(author.id)[:6]}"
+    target_user = await session.get(User, target_user_id)
+    target_handle = (
+        target_user.username if target_user and target_user.username else f"joueur_{str(target_user_id)[:6]}"
+    )
+
+    if target_user_id != author.id:
+        session.add(
+            Notification(
+                user_id=target_user_id,
+                kind="cine_club_note",
+                title=f"{clean_emoji} Mot dans ton Hall (@{author_handle})",
+                body=clean_msg,
+                link_path="/cinema",
+                created_at=ref_now,
+            )
+        )
+
+    await session.commit()
+    await session.refresh(note)
+
+    return {
+        "id": str(note.id),
+        "club_id": str(note.club_id),
+        "author_user_id": str(note.author_user_id),
+        "author_handle": author_handle,
+        "author_avatar": author.avatar_json,
+        "target_user_id": str(note.target_user_id),
+        "target_handle": target_handle,
+        "week_key": note.week_key,
+        "emoji": note.emoji,
+        "message": note.message,
+        "created_at": note.created_at.isoformat(),
     }

@@ -36,13 +36,13 @@ from app.models.catalog import (
     SpecialEditionShort,
     StickerDefinition,
 )
+from app.models.cine_club import MonthlyEvent
 from app.models.config import GameConfig, ThemeDefinition
 from app.models.film import CaseFinish, CaseTier, Film, FilmCareerStat, FilmWeeklyStat
 from app.models.game import Achievement, Quest, UserAchievement
 from app.models.social import CosmeticItem
 
-# Quêtes actives (nettoyage Shorts Sprint 5 — en attendant le catalogue final M§17)
-# Routine quotidienne : 3 × 50 Bobines + bonus routine 50 + connexion 50 = 250 Bobines (= 1 pack)
+# Quêtes actives (daily_recycle_2_cards désactivée : §17 pas de quête qui pousse à détruire)
 DEFAULT_QUESTS: list[dict] = [
     {
         "code": "daily_open_1_booster",
@@ -61,17 +61,6 @@ DEFAULT_QUESTS: list[dict] = [
         "description": "Ouvre 2 packs aujourd'hui",
         "frequency": QuestFrequency.DAILY.value,
         "action_type": QuestActionType.OPEN_BOOSTER.value,
-        "action_param": None,
-        "target": 2,
-        "reward_shards": 50,
-        "reward_boosters": 0,
-    },
-    {
-        "code": "daily_recycle_2_cards",
-        "title": "Recyclage express",
-        "description": "Recycle 2 cassettes aujourd'hui",
-        "frequency": QuestFrequency.DAILY.value,
-        "action_type": QuestActionType.RECYCLE_CARD.value,
         "action_param": None,
         "target": 2,
         "reward_shards": 50,
@@ -172,12 +161,12 @@ CONFIG_DESCRIPTIONS: dict[str, str] = {
     "walkout_thresholds": "Manifeste §7 Walkout trigger (cassette shell rarity only, Legendary+)",
     "holo_probabilities": "Manifeste §4.1-4.2 independent case finish drop rates across all rarities",
     "rarity_thresholds": "Legacy view thresholds (kept for compatibility)",
-    "economy": "Manifeste §6.1 & §13 Bobines cadence (3h/cap 2), pack pricing, recycling, craft",
+    "economy": "Manifeste §6.1 & §13 Bobines cadence (4h/cap 2), pack pricing, recycling, craft",
     "social_limits": "Anti-abuse caps and rewards for trades, votes, submissions, and referrals",
     "feature_flags": "Configurable game switches (first watch reward, etc.)",
     "box_sets": "Box Sets test switches (pinned_slot_enabled) and milestone Spool rewards",
     "box_office_hebdo": "Manifeste §11.2 — Weekly Box-Office percentiles (1/5/15/50 %), auto-renewed exclusion, zero snowball",
-    "cine_club": "Manifeste §11.3 — Ciné-Clubs (4–20 members, 8-week season, top 6/8 cumulative, duels 3/1/0, 1 % draw, Le Projectionniste)",
+    "cine_club": "Manifeste §11.3 — Ciné-Clubs (2–20 members, open mid-season join, 1v1 duels 3/1/0, 1 % draw, Le Projectionniste)",
 }
 
 
@@ -235,11 +224,29 @@ async def seed_core_config(session: AsyncSession) -> None:
                     changed = True
             if changed:
                 existing.value_json = merged
+        elif key == "schedule_and_rules" and isinstance(existing.value_json, dict):
+            merged = dict(existing.value_json)
+            if "lock_target_mode" not in merged and "lock_target_mode" in value:
+                merged["lock_target_mode"] = value["lock_target_mode"]
+                existing.value_json = merged
+        elif key == "cine_club" and isinstance(existing.value_json, dict):
+            merged = dict(existing.value_json)
+            if "allow_mid_season_join" not in merged and "allow_mid_season_join" in value:
+                merged["allow_mid_season_join"] = value["allow_mid_season_join"]
+                existing.value_json = merged
+        elif key == "feature_flags" and isinstance(existing.value_json, dict):
+            merged = dict(existing.value_json)
+            if "daily_quests_enabled" not in merged and "daily_quests_enabled" in value:
+                merged["daily_quests_enabled"] = value["daily_quests_enabled"]
+                existing.value_json = merged
 
     for cos in DEFAULT_COSMETICS:
         existing = await session.get(CosmeticItem, cos["code"])
         if existing is None:
             session.add(CosmeticItem(**cos))
+        else:
+            existing.name = cos["name"]
+            existing.description = cos["description"]
 
     for tier_data in DEFAULT_CASE_TIERS:
         existing_tier = await session.get(CaseTier, tier_data["tier"])
@@ -335,6 +342,42 @@ async def seed_core_config(session: AsyncSession) -> None:
             ).scalar_one_or_none()
             if has_ref is None:
                 await session.delete(obs_ach)
+
+    # Seed an initial active 4-week Monthly Event if none exists
+    existing_active_event = (
+        await session.execute(
+            select(MonthlyEvent.id).where(MonthlyEvent.is_active.is_(True)).limit(1)
+        )
+    ).scalar_one_or_none()
+    if existing_active_event is None:
+        today = datetime.now(timezone.utc).date()
+        days_since_wed = (today.weekday() - 2) % 7
+        current_wed = today - timedelta(days=days_since_wed)
+        week_keys = []
+        for idx in range(4):
+            w_wed = current_wed + timedelta(days=7 * idx)
+            iy, iw, _ = w_wed.isocalendar()
+            week_keys.append(f"{iy}-W{iw:02d}")
+        session.add(
+            MonthlyEvent(
+                slug="festival-dhiver",
+                title="Festival d'Hiver & de Noël",
+                theme_code="christmas",
+                subtitle="4 semaines de grandes sorties de fin d'année",
+                description=(
+                    "Rejoins le classement spécial du Festival d'Hiver ! Pendant 4 semaines, "
+                    "chaque Tape Report publié cumule tes points dans ce classement dédié — "
+                    "tandis que le Box-Office Hebdo reste remis à zéro chaque mercredi."
+                ),
+                accent_color="#C94B38",
+                start_week_key=week_keys[0],
+                end_week_key=week_keys[-1],
+                week_keys_json=week_keys,
+                reward_title="Étoile du Festival d'Hiver",
+                reward_cosmetic_code="case_gold_vault",
+                is_active=True,
+            )
+        )
 
     await session.commit()
 

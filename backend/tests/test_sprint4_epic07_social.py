@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 from httpx import AsyncClient
@@ -174,10 +175,10 @@ def test_pure_percentile_tiers() -> None:
 
 
 def test_fog_lift_europe_paris_timing() -> None:
-    # Week 2026-W50 starts Wednesday 2026-12-09 -> lock Tuesday 2026-12-08 17:00 Paris (16:00 UTC)
-    # Fog lifts at 17:01 Paris (16:01 UTC)
-    before = datetime(2026, 12, 8, 16, 0, 30, tzinfo=timezone.utc)
-    after = datetime(2026, 12, 8, 16, 1, 0, tzinfo=timezone.utc)
+    # Week 2026-W50 starts Wednesday 2026-12-09 -> current_week lock Sunday 2026-12-13 20:00 Paris (19:00 UTC)
+    # Fog lifts at 20:01 Paris (19:01 UTC)
+    before = datetime(2026, 12, 13, 19, 0, 30, tzinfo=timezone.utc)
+    after = datetime(2026, 12, 13, 19, 1, 0, tzinfo=timezone.utc)
     lifted_before, _ = is_fog_lifted_for_week("2026-W50", run=None, now=before)
     lifted_after, _ = is_fog_lifted_for_week("2026-W50", run=None, now=after)
     assert lifted_before is False
@@ -318,7 +319,7 @@ async def test_cine_club_lifecycle_odd_ghost_cumulative_6_of_8_fog_and_recalc(
     club_id = uuid.UUID(club_state["club_id"])
     invite_code = club_state["invite_code"]
     assert club_state["members_count"] == 1
-    assert club_state["display_mode"] == "cumulative"
+    assert club_state["display_mode"] == "duels"
 
     # Preview invite link (public)
     prev_resp = await client.get(f"/api/cine-club/invite/{invite_code}")
@@ -326,7 +327,7 @@ async def test_cine_club_lifecycle_odd_ghost_cumulative_6_of_8_fog_and_recalc(
     assert prev_resp.json()["club_name"] == "Les Enfants du Paradis"
     assert prev_resp.json()["registrations_open"] is True
 
-    # Under 4 members -> lock defers season start
+    # Under 2 members -> lock defers season start
     lock_too_early = await lock_cine_clubs_for_week(db_session, week_key=start_wk)
     await db_session.commit()
     assert lock_too_early["seasons_started"] == 0
@@ -342,17 +343,12 @@ async def test_cine_club_lifecycle_odd_ghost_cumulative_6_of_8_fog_and_recalc(
         assert jr.status_code == 200, jr.text
     assert jr.json()["members_count"] == 5
 
-    # Lock week 1 -> registrations close & 8-week schedule generated with Le Projectionniste!
+    # Lock week 1 -> 8-week schedule generated with Le Projectionniste!
     lock_res = await lock_cine_clubs_for_week(db_session, week_key=start_wk)
     await db_session.commit()
     assert lock_res["seasons_started"] == 1
 
-    # 6th player tries to join after S1 lock -> 409 closed!
-    h6, _u6 = await _mk_player(client, db_session, "late_joiner")
-    late_resp = await client.post("/api/cine-club/join", json={"invite_code": invite_code}, headers=h6)
-    assert late_resp.status_code == 409
-
-    # Test privacy fog on member lineup: BEFORE Tuesday 17h01 -> 403, AFTER -> 200 with zero scores!
+    # Test privacy fog on member lineup: BEFORE Sunday 20h01 -> 403, AFTER -> 200 with zero scores!
     film_fog = await _mk_film(db_session, tmdb_id=9501, title="Film Secret", country="FR", genres=["DRA"])
     card_u1 = await _give_card(db_session, user_id=players[1][1].id, film=film_fog)
     await db_session.commit()
@@ -364,13 +360,14 @@ async def test_cine_club_lifecycle_odd_ghost_cumulative_6_of_8_fog_and_recalc(
     )
     await db_session.commit()
 
-    # Lock start_wk at Tuesday 17:00 Paris (16:00 UTC); fog_lifted_at = 17:01 Paris (16:01 UTC)
+    # Lock start_wk at Sunday 20:00 Paris (18:00/19:00 UTC); fog_lifted_at = +1 min
     start_wed = wednesday_from_week_key(start_wk)
-    tue_1700_utc = datetime(start_wed.year, start_wed.month, start_wed.day, 16, 0, tzinfo=timezone.utc) - timedelta(days=1)
-    await lock_week_lineups(db_session, week_key=start_wk, actor="test", lift_fog_immediately=False, now=tue_1700_utc)
+    sun_date = start_wed + timedelta(days=4)
+    sun_2000_utc = datetime(sun_date.year, sun_date.month, sun_date.day, 20, 0, tzinfo=ZoneInfo("Europe/Paris")).astimezone(timezone.utc)
+    await lock_week_lineups(db_session, week_key=start_wk, actor="test", lift_fog_immediately=False, now=sun_2000_utc)
     await db_session.commit()
 
-    # Before 17:01 -> 403
+    # Before 20:01 -> 403
     with pytest.raises(Exception) as exc_info:
         await get_cine_club_member_lineup(
             db_session,
@@ -378,18 +375,18 @@ async def test_cine_club_lifecycle_odd_ghost_cumulative_6_of_8_fog_and_recalc(
             member_user_id=players[1][1].id,
             acting_user=u0,
             week_key=start_wk,
-            now=tue_1700_utc + timedelta(seconds=30),
+            now=sun_2000_utc + timedelta(seconds=30),
         )
     assert getattr(exc_info.value, "status_code", None) == 403
 
-    # After 17:01 -> visible, with rooms & ZERO score fields
+    # After 20:01 -> visible, with rooms & ZERO score fields
     visible = await get_cine_club_member_lineup(
         db_session,
         club_id=club_id,
         member_user_id=players[1][1].id,
         acting_user=u0,
         week_key=start_wk,
-        now=tue_1700_utc + timedelta(minutes=2),
+        now=sun_2000_utc + timedelta(minutes=2),
     )
     assert visible["fog_lifted"] is True
     assert len(visible["rooms"]) == 1

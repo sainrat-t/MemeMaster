@@ -51,9 +51,25 @@ export interface TriggeredComboOut {
   detail: string;
 }
 
+export interface ComboProgressOut {
+  code: string;
+  family: string;
+  display_name: string;
+  multi_add: number;
+  triggered: boolean;
+  current: number;
+  target: number;
+  pct: number;
+  unit: string;
+  label: string;
+  matching_rooms: number[];
+  surcharges_used: number;
+}
+
 export interface DraftPreviewOut {
   filled_rooms_count: number;
   combos: TriggeredComboOut[];
+  combo_progress?: ComboProgressOut[];
   combo_multi_add: number;
   case_multi_add: number;
   static_sticker_multi_add: number;
@@ -106,6 +122,8 @@ export interface CurrentLineupsState {
     percentile_rank: number | null;
     published_at: string | null;
   } | null;
+  current_week_key?: string;
+  is_current_week_locked?: boolean;
   moment_du_jour: 'jour' | 'soir' | 'nuit';
   weekly_metric: 'entrees' | 'seances' | string;
 }

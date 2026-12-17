@@ -13,12 +13,14 @@ from app.db.session import get_db
 from app.models.user import User
 from app.services.cine_club_service import (
     create_cine_club,
+    create_hall_note,
     get_box_office_hebdo_summary,
     get_cine_club_invite_preview,
     get_cine_club_member_lineup,
     get_cine_club_state_for_user,
     get_weekly_hall_of_fame,
     join_cine_club_by_code,
+    list_hall_notes,
 )
 
 router = APIRouter(prefix="/api", tags=["cine-club"])
@@ -31,6 +33,12 @@ class CreateCineClubRequest(BaseModel):
 
 class JoinCineClubRequest(BaseModel):
     invite_code: str = Field(min_length=4, max_length=16)
+
+
+class CreateHallNoteRequest(BaseModel):
+    target_user_id: uuid.UUID
+    emoji: str = Field(default="🎬", max_length=16)
+    message: str = Field(min_length=1, max_length=140)
 
 
 @router.get("/cine-club/current")
@@ -89,6 +97,40 @@ async def read_cine_club_member_lineup(
         member_user_id=member_user_id,
         acting_user=user,
         week_key=week_key,
+    )
+
+
+@router.get("/cine-club/{club_id}/hall-notes")
+async def read_cine_club_hall_notes(
+    club_id: uuid.UUID,
+    target_user_id: uuid.UUID | None = Query(default=None),
+    limit: int = Query(default=30, ge=1, le=50),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict]:
+    return await list_hall_notes(
+        db,
+        club_id=club_id,
+        acting_user=user,
+        target_user_id=target_user_id,
+        limit=limit,
+    )
+
+
+@router.post("/cine-club/{club_id}/hall-notes", status_code=status.HTTP_201_CREATED)
+async def post_cine_club_hall_note(
+    club_id: uuid.UUID,
+    payload: CreateHallNoteRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    return await create_hall_note(
+        db,
+        club_id=club_id,
+        author=user,
+        target_user_id=payload.target_user_id,
+        emoji=payload.emoji,
+        message=payload.message,
     )
 
 

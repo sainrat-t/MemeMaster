@@ -678,27 +678,27 @@ async def test_email_password_register_guest_upgrade_and_login(
 async def test_auto_lock_tuesday_1700_and_fog_lift_1701(
     db_session: AsyncSession,
 ) -> None:
-    # Tuesday 2026-12-15 16:59 Paris -> waiting for 17h00 lock (week 2026-W51 starting Wed 2026-12-16)
+    # Current-week lock: Sunday 2026-12-20 19:59 Paris -> waiting for 20h00 lock (week 2026-W51 starting Wed 2026-12-16)
     res_wait = await run_auto_lock_tick(
-        db_session, now=datetime(2026, 12, 15, 16, 59, tzinfo=PARIS_TZ)
+        db_session, now=datetime(2026, 12, 20, 19, 59, tzinfo=PARIS_TZ)
     )
     assert res_wait["action"] == "waiting_lock_window"
     assert res_wait["week_key"] == "2026-W51"
 
-    # Tuesday 2026-12-15 17:00 Paris -> locks 2026-W51 and schedules fog lift at 17:01 Paris
+    # Sunday 2026-12-20 20:00 Paris -> locks 2026-W51 and schedules fog lift at 20:01 Paris
     res_lock = await run_auto_lock_tick(
-        db_session, now=datetime(2026, 12, 15, 17, 0, tzinfo=PARIS_TZ)
+        db_session, now=datetime(2026, 12, 20, 20, 0, tzinfo=PARIS_TZ)
     )
     await db_session.commit()
     assert res_lock["action"] == "locked_auto"
     assert res_lock["week_key"] == "2026-W51"
     run = await db_session.get(WeeklyTapeReportRun, "2026-W51")
     assert run is not None and run.status == "locked"
-    assert run.fog_lifted_at == datetime(2026, 12, 15, 17, 1, tzinfo=PARIS_TZ).astimezone(timezone.utc)
+    assert run.fog_lifted_at == datetime(2026, 12, 20, 20, 1, tzinfo=PARIS_TZ).astimezone(timezone.utc)
 
-    # Tuesday 2026-12-15 17:02 Paris -> idempotent already_locked
+    # Sunday 2026-12-20 20:02 Paris -> idempotent already_locked
     res_dup = await run_auto_lock_tick(
-        db_session, now=datetime(2026, 12, 15, 17, 2, tzinfo=PARIS_TZ)
+        db_session, now=datetime(2026, 12, 20, 20, 2, tzinfo=PARIS_TZ)
     )
     assert res_dup["action"] == "already_locked"
 

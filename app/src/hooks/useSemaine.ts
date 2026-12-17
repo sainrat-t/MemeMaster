@@ -40,8 +40,8 @@ export function useSemaine(): SemaineState {
     const s = config.schedule;
     return {
       timezone: s?.timezone ?? 'Europe/Paris',
-      lockDay: s?.lock_day ?? 2,
-      lockHour: s?.lock_hour ?? 17,
+      lockDay: s?.lock_day ?? 0,
+      lockHour: s?.lock_hour ?? 20,
       lockMinute: s?.lock_minute ?? 0,
       tapeReportDay: s?.tape_report_day ?? 3,
       tapeReportHour: s?.tape_report_hour ?? 15,

@@ -320,3 +320,100 @@ class CineClubStanding(Base):
     )
 
     season: Mapped["CineClubSeason"] = relationship(back_populates="standings")
+
+
+class CineClubHallNote(Base):
+    """Short note + emoji left in a Ciné-Club member's hall (M§11.3, micro-chambrage)."""
+
+    __tablename__ = "cine_club_hall_notes"
+    __table_args__ = (
+        Index("ix_cine_club_hall_notes_club_target", "club_id", "target_user_id", "created_at"),
+        Index("ix_cine_club_hall_notes_club_created", "club_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    club_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cine_clubs.id", ondelete="CASCADE"), nullable=False
+    )
+    author_user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    target_user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    week_key: Mapped[str] = mapped_column(String(16), nullable=False)
+    emoji: Mapped[str] = mapped_column(String(16), nullable=False, default="🎬")
+    message: Mapped[str] = mapped_column(String(140), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+
+class MonthlyEvent(Base, TimestampMixin):
+    """Opt-in 3-to-4-week cumulative thematic event leaderboard (M§11.2 / M§11.6)."""
+
+    __tablename__ = "monthly_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    slug: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(120), nullable=False)
+    theme_code: Mapped[str] = mapped_column(String(32), nullable=False, default="festival")
+    subtitle: Mapped[str] = mapped_column(String(240), nullable=False, default="")
+    description: Mapped[str] = mapped_column(String(1000), nullable=False, default="")
+    accent_color: Mapped[str] = mapped_column(String(16), nullable=False, default="#D49A3A")
+    start_week_key: Mapped[str] = mapped_column(String(16), nullable=False)
+    end_week_key: Mapped[str] = mapped_column(String(16), nullable=False)
+    week_keys_json: Mapped[list] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    reward_title: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    reward_cosmetic_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+    participants: Mapped[list["MonthlyEventParticipant"]] = relationship(
+        back_populates="event", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+
+class MonthlyEventParticipant(Base):
+    """Player opt-in & cumulative score in a MonthlyEvent."""
+
+    __tablename__ = "monthly_event_participants"
+    __table_args__ = (
+        UniqueConstraint("event_id", "user_id", name="uq_monthly_event_participant"),
+        Index("ix_monthly_event_participants_score", "event_id", "total_score"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    event_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("monthly_events.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    joined_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    total_score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    weeks_played: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    best_week_score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    week_scores_json: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+    reward_granted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+
+    event: Mapped["MonthlyEvent"] = relationship(back_populates="participants")

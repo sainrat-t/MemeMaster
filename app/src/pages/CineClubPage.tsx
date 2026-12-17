@@ -1,7 +1,9 @@
 // Lieu village : Cinéma · Le Hall 3D (diorama plein écran + feuilles Ciné-Club / Box-Office)
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Award, ChevronRight, Copy, Hammer, Plus, Trophy, UserPlus, Users } from 'lucide-react';
+import { Award, CalendarRange, ChevronRight, Copy, Hammer, MessageSquare, Plus, Send, Swords, Trophy, UserPlus, Users } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { api } from '../api/api';
+import type { MonthlyEventSummary } from '../api/types';
 import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
 import { useCineClub } from '../hooks/useCineClub';
@@ -73,6 +75,8 @@ const HALL_VISITOR_PRESETS: readonly HallVisitorPreset[] = [
   },
 ];
 
+const HALL_EMOJIS = ['🎬', '🍿', '🔥', '👀', '🏆', '😈', '👏', '💀'] as const;
+
 export function CineClubPage() {
   const { inviteCode: routeInviteCode } = useParams<{ inviteCode?: string }>();
   const navigate = useNavigate();
@@ -92,6 +96,11 @@ export function CineClubPage() {
     player_id: string;
     handle: string;
   } | null>(null);
+  const [noteEmoji, setNoteEmoji] = useState<string>('🎬');
+  const [noteMessage, setNoteMessage] = useState('');
+  const [noteTargetId, setNoteTargetId] = useState<string>('');
+  const [noteEnvoi, setNoteEnvoi] = useState(false);
+  const [activeEvent, setActiveEvent] = useState<MonthlyEventSummary | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [labels3D, setLabels3D] = useState<HallOverlayLabel[]>([]);
   const [randomVisitorIdx] = useState(() => Math.floor(Math.random() * HALL_VISITOR_PRESETS.length));
@@ -101,6 +110,20 @@ export function CineClubPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sceneRef = useRef<HallVillagersOverlay3D | null>(null);
   const stageDims = useStageLock(wrapRef);
+
+  useEffect(() => {
+    api
+      .listMonthlyEvents()
+      .then((list) => setActiveEvent(list.find((ev) => ev.is_active) ?? list[0] ?? null))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!noteTargetId && club.classement.length > 0) {
+      const firstOther = club.classement.find((r) => !r.is_me) ?? club.classement[0];
+      if (firstOther) setNoteTargetId(firstOther.player_id);
+    }
+  }, [club.classement, noteTargetId]);
 
   useEffect(() => {
     if (routeInviteCode) {
@@ -303,10 +326,34 @@ export function CineClubPage() {
     });
   }, [hallMembers, prefs.reduced_motion, handleSelectMember3D]);
 
-  const minMembres = club.data?.min_members ?? 4;
+  const minMembres = club.data?.min_members ?? 2;
   const maxMembres = club.data?.max_members ?? 20;
   const bestN = club.data?.best_weeks_count ?? 6;
   const totalWeeks = club.data?.season_total_weeks ?? 8;
+
+  const handleEnvoyerMot = async (targetUid: string, e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const clean = noteMessage.trim();
+    if (!clean || noteEnvoi || !targetUid) return;
+    setNoteEnvoi(true);
+    try {
+      await club.posterMotDansHall(targetUid, noteEmoji, clean);
+      sound.click(1.08);
+      setNoteMessage('');
+      afficherToast('Mot déposé dans le Hall !');
+    } catch (err) {
+      afficherToast(err instanceof Error ? err.message : "Impossible d'envoyer ce mot.");
+    } finally {
+      setNoteEnvoi(false);
+    }
+  };
+
+  const rowsClassement = useMemo(() => {
+    if (club.data?.display_mode === 'duels' && club.duelClassement.length > 0) {
+      return club.duelClassement;
+    }
+    return club.classement;
+  }, [club.data?.display_mode, club.duelClassement, club.classement]);
 
   const statutSaisonBadge =
     club.data?.season_status === 'completed' ? (
@@ -357,7 +404,7 @@ export function CineClubPage() {
               ))
             ) : (
               <span className={d.hallBoardRow} style={{ justifyContent: 'center', margin: 'auto 0' }}>
-                Ligue entre amis · 4–20
+                Duels entre amis · 2–20
               </span>
             )}
           </button>
@@ -528,12 +575,13 @@ export function CineClubPage() {
 
               <Carte categorie="LIGUE PRIVÉE ENTRE AMIS">
                 <LigneCarte
-                  libelle="Format de saison"
-                  valeur={`${bestN} meilleures sem. / ${totalWeeks}`}
+                  libelle="Format"
+                  valeur="Duels 1v1 hebdomadaires"
+                  sousTexte="Victoire +3 · Nul +1 · Défaite 0 (entrée libre en cours de route)"
                 />
                 <LigneCarte dim libelle="Taille du club" valeur={`${minMembres} à ${maxMembres} amis`} />
-                <LigneCarte dim libelle="Brouillard levé" valeur="Mardi 17h01" />
-                <LigneCarte dim libelle="Récompense de saison" valeur={FR.cineClub.champion} />
+                <LigneCarte dim libelle="Brouillard levé" valeur="Dimanche 20h01" />
+                <LigneCarte dim libelle="Récompense" valeur={FR.cineClub.champion} />
               </Carte>
 
               <div className={s.grille2}>
@@ -583,18 +631,79 @@ export function CineClubPage() {
                 </div>
               )}
 
+              {club.duel && (
+                <Carte
+                  categorie={`DUEL 1V1 · ${club.duel.week_key}`}
+                  action={
+                    <Etiquette
+                      ton={
+                        club.duel.outcome === 'win'
+                          ? 'succes'
+                          : club.duel.outcome === 'draw'
+                            ? 'or'
+                            : club.duel.outcome === 'loss'
+                              ? 'danger'
+                              : 'accent'
+                      }
+                    >
+                      {club.duel.outcome === 'win'
+                        ? FR.duel.victoire
+                        : club.duel.outcome === 'draw'
+                          ? FR.duel.nul
+                          : club.duel.outcome === 'loss'
+                            ? FR.duel.defaite
+                            : 'En jeu'}
+                    </Etiquette>
+                  }
+                >
+                  <LigneCarte
+                    libelle={
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <Swords size={14} aria-hidden="true" />
+                        <strong>
+                          Toi vs{' '}
+                          {club.duel.is_ghost
+                            ? club.duel.opponent_handle
+                            : `@${club.duel.opponent_handle}`}
+                        </strong>
+                      </span>
+                    }
+                    sousTexte={
+                      club.duel.my_score != null && club.duel.opponent_score != null
+                        ? `Score : ${club.duel.my_score.toLocaleString('fr-FR')} vs ${club.duel.opponent_score.toLocaleString('fr-FR')} pts`
+                        : club.duel.fog_lifted
+                          ? 'Programmations visibles'
+                          : FR.duel.cacheJusqua
+                    }
+                    valeur={
+                      !club.duel.is_ghost && club.duel.opponent_player_id ? (
+                        <Bouton
+                          variante="secondaire"
+                          compact
+                          onClick={() => {
+                            setTableauOuvert(false);
+                            ouvrirMembre(
+                              club.duel!.opponent_player_id!,
+                              club.duel!.opponent_handle,
+                            );
+                          }}
+                        >
+                          Voir prog
+                        </Bouton>
+                      ) : undefined
+                    }
+                  />
+                </Carte>
+              )}
+
               <Carte
-                categorie={`${club.data?.season_name || 'SAISON 1'} · CUMUL ${bestN}/${totalWeeks}`}
+                categorie={`${club.data?.season_name || 'SAISON'} · DUELS 1V1`}
                 action={statutSaisonBadge}
               >
                 <LigneCarte
                   libelle="Code d'invitation"
                   valeur={<strong>{club.data?.invite_code || '—'}</strong>}
-                  sousTexte={
-                    club.data?.registrations_open
-                      ? `Inscriptions ouvertes jusqu'au verrouillage S1 (${minMembres}–${maxMembres} amis)`
-                      : 'Inscriptions closes pour cette saison'
-                  }
+                  sousTexte={`Entrée libre à tout moment (${minMembres}–${maxMembres} amis)`}
                 />
                 <LigneCarte
                   dim
@@ -634,9 +743,9 @@ export function CineClubPage() {
 
               <Carte
                 categorie={`${CATEGORIES.classement} · ${club.data?.club_name || 'CINÉ-CLUB'}`}
-                action={<Etiquette ton="or">Top {bestN}/{totalWeeks}</Etiquette>}
+                action={<Etiquette ton="or">Duels 3/1/0</Etiquette>}
               >
-                {club.classement.map((row) => (
+                {rowsClassement.map((row) => (
                   <button
                     key={row.player_id}
                     type="button"
@@ -662,23 +771,123 @@ export function CineClubPage() {
                           {row.is_champion ? ' 🏆' : ''}
                         </strong>
                         <small className={s.sceneSousTitre} style={{ display: 'block' }}>
-                          {row.weeks_played > 0
-                            ? `${row.weeks_played} sem. · cumul brut ${row.cumulative_score.toLocaleString('fr-FR')} pts`
-                            : club.fogLifted
-                              ? FR.cineClub.voirProgrammation
-                              : FR.duel.cacheJusqua}
+                          {row.wins}V · {row.draws}N · {row.losses}D · cumul{' '}
+                          {row.cumulative_score.toLocaleString('fr-FR')} pts
                         </small>
                       </span>
                     </div>
                     <div className={s.ligneActionDroite}>
                       <Etiquette ton={row.is_me ? 'accent' : 'neutre'}>
-                        {row.best_n_score.toLocaleString('fr-FR')} pts
+                        {row.points} pts
                       </Etiquette>
                       <ChevronRight size={15} aria-hidden="true" />
                     </div>
                   </button>
                 ))}
               </Carte>
+
+              <Carte
+                categorie="MOTS DANS LE HALL"
+                action={<Etiquette ton="neutre">{club.hallNotes.length}</Etiquette>}
+              >
+                <form
+                  onSubmit={(e) => void handleEnvoyerMot(noteTargetId, e)}
+                  className={s.listeChoix}
+                >
+                  <div className={s.pucesLigne}>
+                    {HALL_EMOJIS.map((em) => (
+                      <button
+                        key={em}
+                        type="button"
+                        className={`${s.filtrePuce}${noteEmoji === em ? ` ${s.filtrePuceActif}` : ''}`}
+                        onClick={() => {
+                          sound.click(1.0);
+                          setNoteEmoji(em);
+                        }}
+                      >
+                        {em}
+                      </button>
+                    ))}
+                  </div>
+                  {club.classement.length > 0 && (
+                    <select
+                      aria-label="Destinataire du mot"
+                      className={s.rechercheChamp}
+                      value={noteTargetId}
+                      onChange={(e) => setNoteTargetId(e.target.value)}
+                    >
+                      {club.classement.map((m) => (
+                        <option key={m.player_id} value={m.player_id}>
+                          Hall de {m.is_me ? 'Toi' : `@${m.handle}`}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <input
+                      type="text"
+                      className={s.rechercheChamp}
+                      maxLength={140}
+                      placeholder="Un petit mot pour chambrer ou féliciter…"
+                      value={noteMessage}
+                      onChange={(e) => setNoteMessage(e.target.value)}
+                    />
+                    <Bouton
+                      type="submit"
+                      variante="principal"
+                      compact
+                      disabled={noteEnvoi || !noteMessage.trim() || !noteTargetId}
+                    >
+                      <Send size={13} aria-hidden="true" />
+                    </Bouton>
+                  </div>
+                </form>
+
+                {club.hallNotes.length === 0 ? (
+                  <LigneCarte
+                    dim
+                    libelle="Aucun mot laissé pour le moment."
+                    sousTexte="Envoie un petit mot à ton adversaire du week-end !"
+                  />
+                ) : (
+                  club.hallNotes.slice(0, 8).map((n) => (
+                    <LigneCarte
+                      key={n.id}
+                      libelle={`${n.emoji} @${n.author_handle} → @${n.target_handle}`}
+                      sousTexte={n.message}
+                      valeur={<Etiquette ton="neutre">{n.week_key}</Etiquette>}
+                    />
+                  ))
+                )}
+              </Carte>
+
+              {activeEvent && (
+                <Carte
+                  categorie="ÉVÉNEMENT MENSUEL"
+                  action={
+                    <Etiquette ton={activeEvent.joined ? 'succes' : 'or'}>
+                      {activeEvent.joined ? 'Inscrit' : 'Rejoindre'}
+                    </Etiquette>
+                  }
+                >
+                  <LigneCarte
+                    libelle={activeEvent.title}
+                    sousTexte={activeEvent.subtitle || `${activeEvent.week_keys.length} semaines · cumulatif`}
+                    valeur={
+                      <Bouton
+                        variante="secondaire"
+                        compact
+                        onClick={() => {
+                          setTableauOuvert(false);
+                          navigate(`/event/${activeEvent.slug}`);
+                        }}
+                      >
+                        <CalendarRange size={13} aria-hidden="true" /> Voir
+                      </Bouton>
+                    }
+                  />
+                </Carte>
+              )}
 
               <Replique
                 qui={REPLIQUES.cineClubAccueil.qui}
@@ -814,6 +1023,52 @@ export function CineClubPage() {
         ) : (
           <div className={s.centreVide}>Aucune programmation verrouillée cette semaine.</div>
         )}
+
+        {membreSelectionne && (
+          <Carte
+            categorie="LAISSER UN MOT DANS SON HALL"
+            action={<MessageSquare size={14} aria-hidden="true" />}
+          >
+            <form
+              onSubmit={(e) => void handleEnvoyerMot(membreSelectionne.player_id, e)}
+              className={s.listeChoix}
+            >
+              <div className={s.pucesLigne}>
+                {HALL_EMOJIS.map((em) => (
+                  <button
+                    key={em}
+                    type="button"
+                    className={`${s.filtrePuce}${noteEmoji === em ? ` ${s.filtrePuceActif}` : ''}`}
+                    onClick={() => {
+                      sound.click(1.0);
+                      setNoteEmoji(em);
+                    }}
+                  >
+                    {em}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input
+                  type="text"
+                  className={s.rechercheChamp}
+                  maxLength={140}
+                  placeholder={`Un mot pour ${membreSelectionne.handle}…`}
+                  value={noteMessage}
+                  onChange={(e) => setNoteMessage(e.target.value)}
+                />
+                <Bouton
+                  type="submit"
+                  variante="principal"
+                  compact
+                  disabled={noteEnvoi || !noteMessage.trim()}
+                >
+                  <Send size={13} aria-hidden="true" />
+                </Bouton>
+              </div>
+            </form>
+          </Carte>
+        )}
       </Feuille>
 
       {/* Feuille : Créer un Ciné-Club */}
@@ -839,7 +1094,7 @@ export function CineClubPage() {
           />
           <LigneCarte
             dim
-            libelle="Saison de 8 semaines · 6 meilleures retenues"
+            libelle="Duels 1v1 hebdomadaires · entrée libre"
             valeur={`${minMembres}–${maxMembres} amis`}
           />
           <Bouton

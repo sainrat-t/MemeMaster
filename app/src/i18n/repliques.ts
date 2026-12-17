@@ -20,7 +20,7 @@ export const REPLIQUES = {
     id: 'accueil_jour',
     qui: 'boby' as const,
     expression: 'accueil' as const,
-    texte: 'La séance du jour est ouverte. Prépare ta prochaine programmation avant mardi 17h00.',
+    texte: 'La séance de la semaine est ouverte ! Compose ton 5 avant dimanche 20h00.',
   },
   accueilSoir: {
     id: 'accueil_soir',
@@ -38,7 +38,7 @@ export const REPLIQUES = {
     id: 'prog_complete',
     qui: 'boby' as const,
     expression: 'fier' as const,
-    texte: 'Tes 5 salles sont prêtes pour le verrouillage de mardi 17h00.',
+    texte: 'Tes 5 salles sont prêtes pour le verrouillage de dimanche 20h00 !',
   },
   programmationIncomplete: (manquantes: number): RepliqueMessage => ({
     id: 'prog_incomplete',
@@ -46,8 +46,8 @@ export const REPLIQUES = {
     expression: 'calcul',
     texte:
       manquantes === 1
-        ? 'Il reste 1 salle libre dans ta prochaine programmation.'
-        : `Il reste ${manquantes} salles libres dans ta prochaine programmation.`,
+        ? 'Il reste 1 salle libre dans ta programmation de la semaine.'
+        : `Il reste ${manquantes} salles libres dans ta programmation de la semaine.`,
   }),
   programmationVerrouillee: {
     id: 'prog_verrouillee',
@@ -83,12 +83,12 @@ export const REPLIQUES = {
     id: 'cineclub_accueil',
     qui: 'boby' as const,
     expression: 'fier' as const,
-    texte: 'Suis ta ligue entre amis sur les 6 meilleures semaines de la saison, le Box-Office Hebdo et le Hall of Fame.',
+    texte: 'Affronte un ami chaque semaine en duel 1v1, laisse des mots dans son Hall et grimpe au Box-Office !',
   },
   cineClubVide: {
     id: 'cineclub_vide',
     qui: 'boby' as const,
     expression: 'accueil' as const,
-    texte: 'Crée ton Ciné-Club privé (4 à 20 amis) ou rejoins celui de tes proches via un lien d’invitation.',
+    texte: 'Crée ton Ciné-Club privé (2 à 20 amis) ou rejoins celui de tes proches à tout moment.',
   },
 } as const;

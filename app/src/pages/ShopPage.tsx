@@ -1,316 +1,253 @@
+// Lieu village (B3) : Le Comptoir des Bobines & Packs (/shop)
 import React, { useEffect, useState } from 'react';
+import { Hammer, Package, Sparkles, Ticket } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
-import { ARCHETYPE_META } from '../api/cardMapper';
 import type { CosmeticItem } from '../api/types';
-import { EjectIcon, Key, LcdChip, ScreenHeader, SectionLabel, SectionRow, ShardIcon, rarityBg } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { resolvePackSkin } from '../poc/boosterSkin.js';
+import { useBobines } from '../hooks/useBobines';
+import { usePacks } from '../hooks/usePacks';
+import { useSemaine } from '../hooks/useSemaine';
+import { FR } from '../i18n/fr';
 import { sound } from '../poc/sound.js';
-import { MiniCaddy, formatLongCountdown, num, packLabel, useNow, usePackAccess } from './homeKit';
-import k from './homeKit.module.css';
-import s from './ShopPage.module.css';
-
-/** Decorative stack of shells on the global pack (every rarity). */
-const STACK = ['common', 'rare', 'epic', 'legendary', 'uncommon', 'mythic', 'iconic', 'common'];
+import {
+  Bouton,
+  Carte,
+  CompteurBobines,
+  Etiquette,
+  LieuScreen,
+  LigneCarte,
+  Replique,
+} from '../ui';
+import { num } from './homeKit';
+import v from './V0Screens.module.css';
 
 export interface ShopPageProps {
-  /** Renders the real shop inside Tutorial Step 3 (Pick your pack): first theme pack is free. */
   tutorialMode?: boolean;
-  /** Eligible archetype codes (>=5 active cards & >=1 Epic) when in tutorialMode. */
   eligibleThemes?: string[] | null;
-  /** Called when the player picks a free theme pack during Tutorial Step 3. */
   onSelectTutorialTheme?: (themeCode: string) => void;
 }
 
-export function ShopPage({
-  tutorialMode = false,
-  eligibleThemes = null,
-  onSelectTutorialTheme,
-}: ShopPageProps = {}) {
+export function ShopPage({ tutorialMode = false }: ShopPageProps = {}) {
   const navigate = useNavigate();
   const { boosterStatus, config, refreshAll, showToast } = useApp();
-  const now = useNow(1000);
-  const pack = usePackAccess();
-  const pk = packLabel(config);
+  const { solde } = useBobines();
+  const packs = usePacks();
+  const semaine = useSemaine();
 
   const [cosmetics, setCosmetics] = useState<CosmeticItem[]>([]);
   const [busyCode, setBusyCode] = useState<string | null>(null);
-  const [shardTaps, setShardTaps] = useState(0);
-  const noRefunds = shardTaps >= 5;
 
   useEffect(() => {
     if (tutorialMode) return;
     api.getCosmetics().then(setCosmetics).catch(() => {});
   }, [tutorialMode]);
 
+  const eco = (config.economy || {}) as Record<string, unknown>;
+  const globalCost = num(eco.global_booster_cost_shards) ?? 250;
+  const rechargeHours = num(eco.booster_recharge_hours) ?? 4;
   const fragments = boosterStatus?.booster_fragments ?? 0;
-  const fragNeeded = boosterStatus?.fragments_per_booster ?? num(config.economy.fragments_per_booster);
-  const fragFull = fragNeeded !== null && fragments >= fragNeeded;
+  const fragNeeded = boosterStatus?.fragments_per_booster ?? num(eco.fragments_per_booster) ?? 5;
+  const fragFull = fragments >= fragNeeded;
+  const canPayGlobal = solde >= globalCost;
 
   const pity = boosterStatus?.pity;
-  // Counter = packs opened since the last Epic+; the pack opened at the threshold is guaranteed.
-  const epicIn = pity && pity.thresholds?.epic ? Math.max(1, pity.thresholds.epic - pity.epic + 1) : null;
-
-  const nextIn = pack.nextIn(now);
-  const canPayTheme = tutorialMode || (pack.themeCost !== null && pack.shards >= pack.themeCost);
-
-  const visibleThemeConfigs =
-    tutorialMode && eligibleThemes && eligibleThemes.length > 0
-      ? config.themes.filter((t) => eligibleThemes.includes(t.code))
-      : config.themes;
-
-  const themes = (visibleThemeConfigs.length > 0 ? visibleThemeConfigs : config.themes).map((t) => {
-    const skin = resolvePackSkin(`theme:${t.code}`);
-    return {
-      code: t.code,
-      name: ARCHETYPE_META[t.code]?.short ?? t.display_name.toUpperCase(),
-      tileStyle: {
-        '--pk-body': skin.body,
-        '--pk-deep': skin.bodyDeep,
-        '--pk-ink': skin.inkMain,
-        '--pk-stripe': `linear-gradient(90deg, ${skin.stripes[0]} 0 33.4%, ${skin.stripes[1]} 33.4% 66.7%, ${skin.stripes[2]} 66.7% 100%)`,
-      } as React.CSSProperties,
-    };
-  });
+  const epicIn =
+    pity && pity.thresholds?.epic ? Math.max(1, pity.thresholds.epic - pity.epic + 1) : null;
 
   const handleCosmetic = async (item: CosmeticItem) => {
     setBusyCode(item.code);
+    sound.click(1.05);
     try {
       if (item.owned) {
         await api.equipCosmetic(item.code);
-        showToast(`${item.name.toUpperCase()} EQUIPPED`);
+        showToast(`${item.name} équipé !`);
       } else {
         await api.buyCosmetic(item.code);
-        showToast(`-${item.price_shards} Bobines`);
+        showToast(`-${item.price_shards} ${FR.bobines} · ${item.name}`);
       }
       await refreshAll();
       setCosmetics(await api.getCosmetics());
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Purchase failed');
+      showToast(err instanceof Error ? err.message : 'Achat impossible pour le moment');
     } finally {
       setBusyCode(null);
     }
   };
 
   return (
-    <>
-      {!tutorialMode && (
-        <ScreenHeader
-          title="BOUTIQUE PACKS"
-          right={
-            <button
-              type="button"
-              className={k.shardsHit}
-              aria-label={`${pack.shards} spools`}
-              onClick={() => {
-                sound.click(1.05);
-                setShardTaps((t) => (t >= 5 ? 0 : t + 1));
-              }}
-            >
-              <span className={[k.shardsChip, noRefunds ? s.noRefunds : ''].join(' ')}>
-                <ShardIcon size={12} color="#A8F07A" />
-                {noRefunds ? 'NO REFUNDS' : pack.shards}
-              </span>
-            </button>
-          }
-        />
-      )}
-
-      <div
-        className={s.page}
-        style={
-          tutorialMode
-            ? { paddingTop: 'calc(92px + env(safe-area-inset-top, 0px))' }
-            : undefined
-        }
-      >
-        {tutorialMode && (
-          <div className={s.tutoShopHead}>
-            <span className={s.tutoShopTitle}>BOUTIQUE PACKS</span>
-            <span className={k.shardsChip}>
-              <ShardIcon size={12} color="#A8F07A" />
-              {pack.shards}
+    <LieuScreen
+      titre="COMPTOIR DES BOBINES"
+      onRetour={() => navigate('/')}
+      actionEntete={<CompteurBobines solde={solde} />}
+      scene={
+        <div className={v.sceneBloc} data-moment={semaine.moment}>
+          <div className={v.sceneEntete}>
+            <span className={v.sceneTitre}>GUICHET &amp; COLLECTION</span>
+            <span className={v.sceneSousTitre}>
+              1 pack gratuit toutes les {rechargeHours} h (max {packs.maxCharges}) · Dépense tes{' '}
+              {FR.bobines} en packs ou cosmétiques
             </span>
           </div>
-        )}
-        <SectionLabel className={s.label}>FREE</SectionLabel>
-        <section aria-label={`Free ${pk.toLowerCase()}`} className={s.free}>
-          <MiniCaddy latch rattle={pack.totalFree > 0 && !tutorialMode} />
-          <span className={s.freeText}>
-            <span className={s.packName}>{pk}</span>
-            {pack.totalFree > 0 || nextIn === null ? (
-              <LcdChip className={s.readyChip}>
-                READY {pack.charges}
-                {pack.maxCharges !== null ? `/${pack.maxCharges}` : ''}
-                {pack.bonus > 0 ? ` +${pack.bonus}` : ''}
-              </LcdChip>
-            ) : (
-              <LcdChip tone="dim" className={s.readyChip}>
-                NEXT {formatLongCountdown(nextIn)}
-              </LcdChip>
-            )}
-          </span>
-          <Key
-            variant="alu"
-            className={s.ejectKey}
-            icon={<EjectIcon />}
-            disabled={tutorialMode || pack.totalFree <= 0}
-            onClick={() => navigate('/open?type=global&mode=auto')}
-          >
-            OPEN
-          </Key>
-        </section>
-
-        <SectionLabel className={s.label}>AVEC DES BOBINES</SectionLabel>
-        <section aria-label={`Global ${pk.toLowerCase()}`} className={s.global}>
-          <span aria-hidden="true" className={s.stack}>
-            {STACK.map((r, i) => (
-              <span key={i} style={{ background: rarityBg(r) }} />
-            ))}
-          </span>
-          <span className={s.globalText}>
-            <span className={s.packName}>GLOBAL {pk}</span>
-            <span className={s.globalSub}>All {config.themes.length} archetypes, every rarity.</span>
-            {epicIn !== null && <span className={s.pity}>EPIC+ GUARANTEED IN ≤ {epicIn}</span>}
-          </span>
-          {pack.globalCost !== null && (
-            <Key
-              variant="navy"
-              className={s.priceKey}
-              disabled={tutorialMode || !pack.canPayGlobal}
-              aria-label={`Buy a global ${pk.toLowerCase()} for ${pack.globalCost} spools`}
-              onClick={() => navigate('/open?type=global&mode=shards')}
-            >
-              <ShardIcon size={12} color="#A8F07A" />
-              {pack.globalCost}
-            </Key>
-          )}
-        </section>
-
-        <div data-tuto-target="shop-theme-packs" className={s.themeSection}>
-          <SectionRow className={s.labelRow}>
-            <SectionLabel>THEME PACKS</SectionLabel>
-            <span className={s.labelNote}>
-              {tutorialMode ? '1st one free · 1 Epic inside' : 'Fill one compartment faster'}
-            </span>
-          </SectionRow>
-          <div className={s.themes}>
-            {themes.map((t) => (
-              <button
-                key={t.code}
-                type="button"
-                className={s.theme}
-                style={t.tileStyle}
-                disabled={!canPayTheme}
-                aria-label={
-                  tutorialMode
-                    ? `Open free ${t.name.toLowerCase()} theme pack with 1 guaranteed Epic`
-                    : pack.themeCost !== null
-                      ? `Buy a ${t.name.toLowerCase()} theme pack for ${pack.themeCost} spools`
-                      : `Buy a ${t.name.toLowerCase()} theme pack`
-                }
-                onClick={() => {
-                  sound.click(1.0);
-                  if (tutorialMode && onSelectTutorialTheme) {
-                    onSelectTutorialTheme(t.code);
-                  } else {
-                    navigate(`/open?type=theme:${t.code}&mode=shards`);
-                  }
-                }}
-              >
-                <span className={s.themeName}>{t.name}</span>
-                {tutorialMode ? (
-                  <span className={s.themePriceFree}>
-                    {pack.themeCost !== null && <span className={s.themePriceStrike}>{pack.themeCost}</span>}
-                    <span>FREE</span>
-                  </span>
-                ) : (
-                  pack.themeCost !== null && (
-                    <span className={s.themePrice}>
-                      <ShardIcon size={9} />
-                      {pack.themeCost}
-                    </span>
-                  )
-                )}
-              </button>
-            ))}
+          <div className={v.pucesLigne}>
+            <Etiquette ton={packs.disponibles > 0 ? 'succes' : 'neutre'}>
+              {packs.disponibles > 0
+                ? `${packs.disponibles} pack${packs.disponibles > 1 ? 's' : ''} prêt${packs.disponibles > 1 ? 's' : ''}`
+                : `Prochain dans ${packs.countdownCourt}`}
+            </Etiquette>
+            <Etiquette ton="or">
+              {solde.toLocaleString('fr-FR')} {FR.bobines}
+            </Etiquette>
           </div>
         </div>
+      }
+      panneau={
+        <>
+          <Carte
+            categorie="1 · PACK GRATUIT"
+            action={
+              <Etiquette ton={packs.disponibles > 0 ? 'succes' : 'neutre'}>
+                {packs.charges}/{packs.maxCharges}
+                {packs.bonus > 0 ? ` +${packs.bonus}` : ''}
+              </Etiquette>
+            }
+          >
+            <LigneCarte
+              libelle={`Recharge toutes les ${rechargeHours} heures`}
+              sousTexte={
+                packs.disponibles > 0
+                  ? 'Prêt au guichet : 5 cassettes dont 1 sticker bonus garanti.'
+                  : `Prochain pack gratuit prêt dans ${packs.countdownCourt}.`
+              }
+              valeur={
+                <Bouton
+                  variante="principal"
+                  compact
+                  disabled={packs.disponibles <= 0}
+                  onClick={() => {
+                    sound.click(1.06);
+                    navigate('/open?type=global&mode=auto');
+                  }}
+                >
+                  <Ticket size={14} aria-hidden="true" />
+                  Ouvrir
+                </Bouton>
+              }
+            />
+          </Carte>
 
-        <section aria-label="Fragments de pack" className={s.frags}>
-          <div className={s.fragsRow}>
-            <span className={s.fragsText}>
-              <span className={s.fragsTitle}>FRAGMENTS DE PACK</span>
-              {fragNeeded !== null && (
-                <span className={s.fragsSub}>
-                  {fragNeeded} = 1 free {pk.toLowerCase()}
-                </span>
-              )}
-            </span>
-            <span
-              role="img"
-              aria-label={fragNeeded !== null ? `${fragments} of ${fragNeeded} fragments` : `${fragments} fragments`}
-              className={s.fragMeter}
+          <Carte
+            categorie="2 · ACHETER UN PACK EN BOBINES"
+            action={<Etiquette ton="or">{globalCost} {FR.bobines}</Etiquette>}
+          >
+            <LigneCarte
+              libelle="Pack Cinéma (5 cassettes)"
+              sousTexte={
+                epicIn !== null
+                  ? `Toutes raretés + 1 sticker bonus garanti · Epic+ garantie dans ≤ ${epicIn} pack${epicIn > 1 ? 's' : ''}.`
+                  : 'Toutes raretés + 1 sticker bonus garanti · Sans plafond quotidien.'
+              }
+            />
+            <Bouton
+              variante="principal"
+              plein
+              disabled={!canPayGlobal}
+              onClick={() => {
+                sound.click(1.08);
+                navigate('/open?type=global&mode=shards');
+              }}
             >
-              {fragNeeded !== null &&
-                Array.from({ length: fragNeeded }, (_, i) => (
-                  <span
-                    key={i}
-                    className={[i < fragments ? s.fragOn : s.fragOff, i === fragments ? s.fragNext : ''].join(' ')}
-                  />
-                ))}
-              <span className={s.fragCount}>
-                {fragments}
-                {fragNeeded !== null ? `/${fragNeeded}` : ''}
-              </span>
-            </span>
-          </div>
-          {!tutorialMode && fragFull && (
-            <Key variant="navy" block onClick={() => navigate('/open?type=global&mode=fragments')}>
-              ASSEMBLE A {pk}
-            </Key>
-          )}
-        </section>
+              <Package size={15} aria-hidden="true" />
+              {canPayGlobal
+                ? `Acheter un pack (${globalCost} ${FR.bobines})`
+                : `Il manque ${(globalCost - solde).toLocaleString('fr-FR')} ${FR.bobines}`}
+            </Bouton>
+          </Carte>
 
-        {cosmetics.length > 0 && (
-          <section aria-labelledby="shop-skins" className={s.skins}>
-            <SectionLabel id="shop-skins" className={s.label}>
-              SKINS
-            </SectionLabel>
-            <ul className={s.skinList}>
-              {cosmetics.map((c) => (
-                <li key={c.code} className={s.skin}>
-                  <span aria-hidden="true" className={s.swatch} style={{ background: c.preview_color }} />
-                  <span className={s.skinText}>
-                    <span className={s.skinName}>{c.name}</span>
-                    <span className={s.skinKind}>{c.category.toUpperCase()}</span>
-                  </span>
-                  {c.equipped ? (
-                    <LcdChip tone="dim">EQUIPPED</LcdChip>
-                  ) : c.owned ? (
-                    <Key variant="dark" size="sm" className={s.skinKey} disabled={busyCode === c.code} onClick={() => handleCosmetic(c)}>
-                      EQUIP
-                    </Key>
-                  ) : (
-                    <Key
-                      variant="navy"
-                      size="sm"
-                      className={s.skinKey}
-                      disabled={busyCode === c.code || pack.shards < c.price_shards}
-                      aria-label={`Buy ${c.name} for ${c.price_shards} spools`}
-                      onClick={() => handleCosmetic(c)}
-                    >
-                      <ShardIcon size={10} color="#A8F07A" />
-                      <span className={s.skinPrice}>{c.price_shards}</span>
-                    </Key>
-                  )}
-                </li>
+          <Carte
+            categorie="3 · FRAGMENTS D'ÉCHANGE"
+            action={
+              <Etiquette ton={fragFull ? 'succes' : 'neutre'}>
+                {fragments}/{fragNeeded}
+              </Etiquette>
+            }
+          >
+            <LigneCarte
+              libelle={`${fragments} fragment${fragments > 1 ? 's' : ''} sur ${fragNeeded}`}
+              sousTexte={`Ton 1er échange du jour avec un film nouveau te rapporte +1 fragment et +50 ${FR.bobines}.`}
+            />
+            {fragFull && (
+              <Bouton
+                variante="secondaire"
+                plein
+                onClick={() => {
+                  sound.click(1.06);
+                  navigate('/open?type=global&mode=fragments');
+                }}
+              >
+                <Sparkles size={15} aria-hidden="true" />
+                Assembler 1 pack gratuit
+              </Bouton>
+            )}
+          </Carte>
+
+          {cosmetics.length > 0 && (
+            <Carte
+              categorie="4 · COSMÉTIQUES & VITRINE"
+              action={<Etiquette ton="neutre">{cosmetics.length}</Etiquette>}
+            >
+              {cosmetics.map((item) => (
+                <LigneCarte
+                  key={item.code}
+                  libelle={item.name}
+                  sousTexte={item.description}
+                  valeur={
+                    item.equipped ? (
+                      <Etiquette ton="succes">Équipé</Etiquette>
+                    ) : item.owned ? (
+                      <Bouton
+                        variante="secondaire"
+                        compact
+                        disabled={busyCode === item.code}
+                        onClick={() => void handleCosmetic(item)}
+                      >
+                        Équiper
+                      </Bouton>
+                    ) : (
+                      <Bouton
+                        variante="principal"
+                        compact
+                        disabled={busyCode === item.code || solde < item.price_shards}
+                        onClick={() => void handleCosmetic(item)}
+                      >
+                        {item.price_shards.toLocaleString('fr-FR')} {FR.bobines}
+                      </Bouton>
+                    )
+                  }
+                />
               ))}
-            </ul>
-          </section>
-        )}
-      </div>
-    </>
+            </Carte>
+          )}
+
+          <Carte
+            categorie="BIENTÔT EN BOBINES"
+            action={<Etiquette ton="or">Bientôt</Etiquette>}
+          >
+            <LigneCarte
+              dim
+              libelle="Décoration de ton Cinéma"
+              sousTexte="Fauteuils, enseignes, sols et objets du Hall à débloquer avec tes Bobines."
+              valeur={<Hammer size={15} aria-hidden="true" />}
+            />
+          </Carte>
+
+          <Replique
+            qui="boby"
+            expression="accueil"
+            texte="Recycle tes doublons dans la Vidéothèque pour gagner des Bobines et chasser le prochain boîtier Gold ou sticker rare !"
+          />
+        </>
+      }
+    />
   );
 }

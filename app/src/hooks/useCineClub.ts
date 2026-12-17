@@ -4,6 +4,7 @@ import type {
   CineClubInvitePreview,
   CineClubMemberLineup,
   CineClubState,
+  HallNoteItem,
 } from '../api/types';
 
 /**
@@ -148,12 +149,37 @@ export function useCineClub(initialInviteCode?: string | null) {
     setMembreErreur(null);
   }, []);
 
+  const posterMotDansHall = useCallback(
+    async (targetUserId: string, emoji: string, message: string): Promise<HallNoteItem> => {
+      if (!data?.club_id) {
+        throw new Error('Aucun Ciné-Club actif.');
+      }
+      const note = await api.postClubHallNote(data.club_id, {
+        target_user_id: targetUserId,
+        emoji,
+        message,
+      });
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              hall_notes: [note, ...(prev.hall_notes ?? [])].slice(0, 15),
+            }
+          : prev,
+      );
+      return note;
+    },
+    [data?.club_id],
+  );
+
   return {
     data,
     duel: data?.duel ?? null,
     hasClub: Boolean(data?.has_club && data?.club_id),
     clubs: data?.clubs ?? [],
     classement: data?.standings ?? [],
+    duelClassement: data?.duel_standings ?? [],
+    hallNotes: data?.hall_notes ?? [],
     boxOffice: data?.box_office ?? null,
     hallOfFame: data?.hall_of_fame_weekly ?? [],
     fogLifted: Boolean(data?.fog_lifted),
@@ -173,5 +199,6 @@ export function useCineClub(initialInviteCode?: string | null) {
     rejoindreClub,
     consulterProgrammationMembre,
     fermerProgrammationMembre,
+    posterMotDansHall,
   };
 }

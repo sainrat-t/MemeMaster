@@ -102,10 +102,10 @@ export function ProgrammationEnCoursPage() {
         />
       </div>
 
-      {/* En-tête parchemin fin */}
+      {/* En-tête parchemin fin (programmation unique verrouillée) */}
       <header className={d.parchmentHeader}>
         <div>
-          <h1 className={d.parchmentTitle}>{FR.segments.enCours}</h1>
+          <h1 className={d.parchmentTitle}>MA PROGRAMMATION · VERROUILLÉE</h1>
           <span className={d.parchmentSub}>
             {enCours?.week_key ? `${enCours.week_key} · ` : ''}
             {CATEGORIES.tapeReport} : {semaine.compteAReboursTapeReport}
@@ -124,17 +124,6 @@ export function ProgrammationEnCoursPage() {
           >
             <Sparkles size={12} aria-hidden="true" />
             <span>×{multiStr}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`${d.hudPill} ${d.hudPillCompact}`}
-            onClick={() => {
-              sound.click(1.0);
-              navigate('/programme');
-            }}
-          >
-            {FR.segments.prochaine}
           </button>
         </div>
       </header>
@@ -164,8 +153,8 @@ export function ProgrammationEnCoursPage() {
             </div>
             <div className={d.weekProgressMarks} aria-hidden="true">
               <span>Mer. sortie</span>
-              <span>Week-end</span>
-              <span>Tape Report</span>
+              <span>Dim. 20h lock</span>
+              <span>Mer. 15h report</span>
             </div>
           </div>
 

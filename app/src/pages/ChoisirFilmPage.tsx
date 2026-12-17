@@ -1,6 +1,6 @@
 // Lieu village : Choisir un film pour une salle 1..5 — vue Vidéothèque bois (CaddyShelf3D + HoverCassette3D)
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, Search, Trash2, X } from 'lucide-react';
+import { ChevronLeft, Search, Sparkles, Trash2, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { RoomNumber, UserCard } from '../api/types';
 import {
@@ -21,6 +21,7 @@ import { CATEGORIES, FR } from '../i18n/fr';
 import { resolveFilmGenres, resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
 import { Bouton, Etiquette, Feuille } from '../ui';
+import d from './DioramaScreens.module.css';
 import t from './TapesCaddyPage.module.css';
 import s from './V0Screens.module.css';
 
@@ -319,6 +320,37 @@ export function ChoisirFilmPage() {
             aria-label={FR.filtres.recherche}
           />
         )}
+
+        {/* Mini-bandeau Balatro : Multi actuel + top 3 jauges de combos en cours */}
+        {(() => {
+          const totalMult = (prog.prochaineProgrammation?.preview?.static_total_multi ?? 1)
+            .toFixed(2)
+            .replace('.', ',');
+          const topGauges = (prog.comboProgress || [])
+            .filter((g) => g.triggered || g.current > 0)
+            .slice(0, 3);
+          return (
+            <div className={d.balatroChooserBar} aria-label="État actuel de ta programmation">
+              <span className={`${d.balatroChooserChip} ${d.balatroChooserChipOn}`}>
+                <Sparkles size={11} aria-hidden="true" />
+                Multi ×{totalMult}
+              </span>
+              {topGauges.map((g) => (
+                <span
+                  key={g.code}
+                  className={`${d.balatroChooserChip}${g.triggered ? ` ${d.balatroChooserChipOn}` : ''}`}
+                >
+                  {g.display_name} · {g.triggered ? `+${g.multi_add.toFixed(1).replace('.', ',')}` : g.label}
+                </span>
+              ))}
+              {topGauges.length === 0 && (
+                <span style={{ opacity: 0.78 }}>
+                  {prog.nbSallesRemplies}/5 salles · choisis tes 5 films
+                </span>
+              )}
+            </div>
+          );
+        })()}
       </header>
 
       {/* Rayons bois Vidéothèque avec tranches VHS & survol 3D HoverCassette3D */}
@@ -409,39 +441,52 @@ export function ChoisirFilmPage() {
                   </Etiquette>
                 </div>
 
-                <div className={s.pucesLigne}>
-                  <Etiquette ton="neutre">{selectionInfo.country}</Etiquette>
-                  {selectionInfo.genres.map((g) => (
-                    <Etiquette key={g.code} genreCode={g.code}>
-                      {g.name}
-                    </Etiquette>
-                  ))}
-                  {selectionInfo.statut === 'UPCOMING' ? (
-                    <Etiquette ton="accent">Mer. prochain</Etiquette>
-                  ) : selectionInfo.card.short.week_number ? (
-                    <Etiquette ton="neutre">S{selectionInfo.card.short.week_number}</Etiquette>
-                  ) : null}
-                </div>
-
-                <div className={s.carteChoixImpact}>
-                  <div className={s.pucesLigne}>
-                    <Etiquette ton={selectionInfo.tier > 0 ? 'or' : 'neutre'}>
-                      Boîtier {selectionInfo.caseName} · {selectionInfo.caseMultiLabel}
-                    </Etiquette>
-                    {selectionInfo.stickers.length === 0 && (
-                      <Etiquette ton="neutre">Aucun sticker</Etiquette>
-                    )}
+                <div className={d.balatroSplitGrid}>
+                  <div className={d.balatroBucketTraits}>
+                    <span className={d.balatroBucketLabel}>Traits du film (Combos)</span>
+                    <div className={s.pucesLigne}>
+                      <Etiquette ton="neutre">{selectionInfo.country}</Etiquette>
+                      {selectionInfo.genres.map((g) => (
+                        <Etiquette key={g.code} genreCode={g.code}>
+                          {g.name}
+                        </Etiquette>
+                      ))}
+                      {selectionInfo.statut === 'UPCOMING' ? (
+                        <Etiquette ton="accent">Mer. prochain</Etiquette>
+                      ) : selectionInfo.card.short.week_number ? (
+                        <Etiquette ton="neutre">S{selectionInfo.card.short.week_number}</Etiquette>
+                      ) : null}
+                      {selectionInfo.card.short.runtime_minutes ? (
+                        <Etiquette ton="neutre">{selectionInfo.card.short.runtime_minutes} min</Etiquette>
+                      ) : null}
+                      {typeof selectionInfo.card.short.release_copies === 'number' &&
+                      selectionInfo.card.short.release_copies < 300 ? (
+                        <Etiquette ton="succes">Indé &lt;300</Etiquette>
+                      ) : null}
+                    </div>
                   </div>
 
-                  {selectionInfo.stickers.map((st) => (
-                    <div key={st.code} className={s.stickerLigne}>
-                      <span>
-                        <strong>{st.name}</strong>
-                        {st.familyName ? ` (${st.familyName})` : ''}
-                      </span>
-                      <span className={s.stickerRegle}>{st.ruleText}</span>
+                  <div className={d.balatroBucketMulti}>
+                    <span className={d.balatroBucketLabel}>Bonus Multi (Boîtier &amp; Stickers)</span>
+                    <div className={s.pucesLigne}>
+                      <Etiquette ton={selectionInfo.tier > 0 ? 'or' : 'neutre'}>
+                        Boîtier {selectionInfo.caseName} · {selectionInfo.caseMultiLabel}
+                      </Etiquette>
+                      {selectionInfo.stickers.length === 0 && (
+                        <Etiquette ton="neutre">Aucun sticker</Etiquette>
+                      )}
                     </div>
-                  ))}
+
+                    {selectionInfo.stickers.map((st) => (
+                      <div key={st.code} className={s.stickerLigne}>
+                        <span>
+                          <strong>{st.name}</strong>
+                          {st.familyName ? ` (${st.familyName})` : ''}
+                        </span>
+                        <span className={s.stickerRegle}>{st.ruleText}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>

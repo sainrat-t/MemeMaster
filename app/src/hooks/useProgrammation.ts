@@ -137,6 +137,9 @@ export function useProgrammation() {
   const programmationEnCours: InTheatersLineupOut | null = state?.in_theaters ?? null;
   const prochaineProgrammation: DraftLineupOut | null = state?.next_draft ?? null;
   const nbSallesRemplies = sallesProchaines.filter((s) => Boolean(s.slot)).length;
+  const currentWeekKey = state?.current_week_key ?? null;
+  const semaineVerrouillee = Boolean(state?.is_current_week_locked && state?.in_theaters);
+  const comboProgress = state?.next_draft?.preview?.combo_progress ?? [];
 
   return {
     chargement,
@@ -144,6 +147,9 @@ export function useProgrammation() {
     erreur,
     programmationEnCours,
     prochaineProgrammation,
+    semaineVerrouillee,
+    currentWeekKey,
+    comboProgress,
     sallesEnCours,
     sallesProchaines,
     nbSallesRemplies,

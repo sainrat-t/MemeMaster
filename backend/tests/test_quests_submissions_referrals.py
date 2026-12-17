@@ -35,7 +35,7 @@ async def test_daily_quests_progress_and_atomic_claim(client: AsyncClient) -> No
     assert q_map["daily_open_2_boosters"]["claimed"] is False
     assert payload["daily_bonus"] == {
         "claimed": 0,
-        "target": 3,
+        "target": 2,
         "reward_shards": 50,
         "granted": False,
     }
@@ -72,7 +72,7 @@ async def test_daily_quest_set_bonus_sequential_and_reset(
                 )
             )
         ).scalars().all()
-        assert len(daily_quests) == 3
+        assert len(daily_quests) == 2
         for q in daily_quests:
             db.add(
                 UserQuest(
@@ -93,54 +93,47 @@ async def test_daily_quest_set_bonus_sequential_and_reset(
     assert c1.json()["bonus_shards"] == 0
     assert c1.json()["new_shards_balance"] == 50
 
-    # 2nd CLAIM -> bonus_shards = 0
-    c2 = await client.post(f"/api/quests/{codes[1]}/claim", headers=headers)
-    assert c2.status_code == 200
-    assert c2.json()["reward_shards"] == 50
-    assert c2.json()["bonus_shards"] == 0
-    assert c2.json()["new_shards_balance"] == 100
-
-    # Check GET /api/quests before 3rd claim
+    # Check GET /api/quests before 2nd claim
     q_mid = await client.get("/api/quests", headers=headers)
     assert q_mid.status_code == 200
     assert q_mid.json()["daily_bonus"] == {
-        "claimed": 2,
-        "target": 3,
+        "claimed": 1,
+        "target": 2,
         "reward_shards": 50,
         "granted": False,
     }
 
-    # 3rd CLAIM -> bonus_shards = 50, total = 3*50 + 50 = 200
-    c3 = await client.post(f"/api/quests/{codes[2]}/claim", headers=headers)
-    assert c3.status_code == 200
-    assert c3.json()["reward_shards"] == 50
-    assert c3.json()["bonus_shards"] == 50
-    assert c3.json()["new_shards_balance"] == 200
+    # 2nd CLAIM -> bonus_shards = 50, total = 2*50 + 50 = 150
+    c2 = await client.post(f"/api/quests/{codes[1]}/claim", headers=headers)
+    assert c2.status_code == 200
+    assert c2.json()["reward_shards"] == 50
+    assert c2.json()["bonus_shards"] == 50
+    assert c2.json()["new_shards_balance"] == 150
 
-    # Check GET /api/quests after 3rd claim
+    # Check GET /api/quests after 2nd claim
     q_done = await client.get("/api/quests", headers=headers)
     assert q_done.status_code == 200
     assert q_done.json()["daily_bonus"] == {
-        "claimed": 3,
-        "target": 3,
+        "claimed": 2,
+        "target": 2,
         "reward_shards": 50,
         "granted": True,
     }
 
-    # 4th call (re-claim) -> 409 Conflict, no extra shards
-    c4 = await client.post(f"/api/quests/{codes[2]}/claim", headers=headers)
-    assert c4.status_code == 409
+    # 3rd call (re-claim) -> 409 Conflict, no extra shards
+    c3 = await client.post(f"/api/quests/{codes[1]}/claim", headers=headers)
+    assert c3.status_code == 409
 
     async with session_factory() as db:
         u = await db.get(User, user_id)
         assert u is not None
-        assert u.shards_balance == 200
+        assert u.shards_balance == 150
 
         # After daily reset (tomorrow), counter restarts at 0 and granted=False
         tomorrow = now + timedelta(days=1)
         res_tomorrow = await list_user_quests(db, u.id, now=tomorrow)
         assert res_tomorrow.daily_bonus.claimed == 0
-        assert res_tomorrow.daily_bonus.target == 3
+        assert res_tomorrow.daily_bonus.target == 2
         assert res_tomorrow.daily_bonus.reward_shards == 50
         assert res_tomorrow.daily_bonus.granted is False
 
@@ -164,7 +157,7 @@ async def test_daily_quest_set_bonus_concurrent_claims_grant_only_once(
                 )
             )
         ).scalars().all()
-        assert len(daily_quests) == 3
+        assert len(daily_quests) == 2
         for q in daily_quests:
             db.add(
                 UserQuest(
@@ -185,13 +178,13 @@ async def test_daily_quest_set_bonus_concurrent_claims_grant_only_once(
             return res.bonus_shards
 
     bonuses = await asyncio.gather(*[_claim(c) for c in codes])
-    assert sorted(bonuses) == [0, 0, 50]
+    assert sorted(bonuses) == [0, 50]
 
     async with session_factory() as verify_db:
         u_after = await verify_db.get(User, uid)
         assert u_after is not None
-        # 3 * 50 + 50 bonus = 200 Spools total
-        assert u_after.shards_balance == 200
+        # 2 * 50 + 50 bonus = 150 Spools total
+        assert u_after.shards_balance == 150
 
 
 @pytest.mark.asyncio

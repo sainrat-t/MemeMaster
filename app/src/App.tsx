@@ -206,6 +206,7 @@ function AppRouter() {
         <Route path="/open" element={<OpenBoosterPage />} />
         <Route path="/quests" element={<QuestsPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/event" element={<EventPage />} />
         <Route path="/event/:slug" element={<EventPage />} />
 
         {/* 3. PROGRAMME · Le mur « Prochainement », Les 5 portes & Choisir un film */}

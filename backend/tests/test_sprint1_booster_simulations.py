@@ -339,15 +339,15 @@ def test_reduced_pool_edge_cases_arbitrated_06_12() -> None:
     assert res_pity.pity_after["mythic"] >= 200  # Kept armed!
     assert res_pity.pity_after["iconic"] >= 500  # Kept armed!
 
-    # 3. 3h recharge / cap 2 cadence (E3-S3, Manifeste §6.1 17/12/2026)
+    # 3. 4h recharge / cap 2 cadence (E3-S3, Manifeste §6.1 17/12/2026)
     eco = DEFAULT_GAME_CONFIGS["economy"]
-    assert eco["booster_recharge_hours"] == 3
+    assert eco["booster_recharge_hours"] == 4
     assert eco["booster_max_charges"] == 2
     now = datetime(2026, 12, 17, 18, 0, tzinfo=timezone.utc)
-    u = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=4))
+    u = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=4, minutes=30))
     charges, _, next_in = compute_recharge_state(u, eco, now=now)
     assert charges == 1
-    assert 1 * 3600 < next_in <= 2 * 3600
+    assert 3 * 3600 < next_in <= 4 * 3600
     u_full = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=10))
     charges_full, _, next_full = compute_recharge_state(u_full, eco, now=now)
     assert charges_full == 2

@@ -39,7 +39,7 @@ const EDITABLE_CONFIG_KEYS: Array<{ key: string; label: string; hint: string }> 
   {
     key: 'schedule_and_rules',
     label: 'Verrouillage, Tape Report, momentDuJour (17h/22h) & Montées',
-    hint: 'Mardi 17h00, mode manual/auto, seuils jour/soir/nuit, seuils Top 20/10/3 et règle slot mort.',
+    hint: 'Dimanche 20h00 (semaine en cours), mode manual/auto, seuils jour/soir/nuit, seuils Top 20/10/3 et règle slot mort.',
   },
   {
     key: 'booster_probabilities',
@@ -223,7 +223,7 @@ export function AdminTapeReportTab({
 
   return (
     <section className={styles.panel}>
-      <h2>6. Verrouillage Mardi 17h00, Publication Tape Report & Bascule Phase 2 Auto</h2>
+      <h2>6. Verrouillage Dimanche 20h00, Publication Tape Report &amp; Bascule Phase 2 Auto</h2>
       <p className={styles.subtitle}>
         En mode <code>manual</code> (Phase 1), rien ne fuit tant que tu ne cliques pas « Valider & Publier ». En mode{' '}
         <code>auto</code> (Phase 2), le pré-calcul tourne avant 15h00 et la publication est atomique mercredi 15h00
@@ -410,7 +410,7 @@ export function AdminTapeReportTab({
           Lever le brouillard immédiatement (playtest)
         </label>
         <button type="button" className={styles.btn} disabled={busy} onClick={() => void handleLock()}>
-          🔒 Verrouiller la programmation (Mardi 17h00)
+          🔒 Verrouiller la programmation (Dimanche 20h00)
         </button>
         <button type="button" className={styles.btn} disabled={busy} onClick={() => void handlePreview()}>
           👁 Prévisualiser en staged

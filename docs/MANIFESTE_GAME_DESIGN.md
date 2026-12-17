@@ -1,7 +1,7 @@
 # Manifeste de Game Design — filmarena (nom temporaire ; ex-Fantasy Box-Office, ex-MemeMasters)
 
 > **Statut :** vivant. Chaque décision de game design y est consignée au fil des sessions.
-> **Dernière mise à jour :** 17 décembre 2026 — **Cadence des packs gratuits passée à 1 toutes les 3 h** (stock max 2 conservé, §0.2, §6.1) + jauges visuelles de recharge temps réel (contour du bouton OPEN sur La Place, boîte de pop-corn qui se remplit à côté de Boby au Guichet). 8 décembre 2026 — **Boby**, le panda roux groom, devient la mascotte du cinéma (§1.1, §16, §22.6) ; **gabarit des villageois** pour des modèles 3D cohérents, 7 espèces proposées, groom réservé à Boby (§22.4). 7 décembre 2026 — **« Mon Top 5 » devient « Ma programmation »** (onglet PROGRAMME, programmation en cours / prochaine programmation, §1.1, §8) ; walkout réservé uniquement à la rareté de la cassette (`Legendary+`, plus de walkout sur boîtiers/stickers, §7) ; textes d'effet : « sur tes 5 films » et « Top 20 du box-office », plus jamais « Top 5 » dans un effet (§1.1). 6 décembre 2026 — DA « village » et wireframes v3 validés : onglets (§1.1), lieux des deux Top 5 (§8), **le Cinéma du joueur : décor, villageois, visites (§22)**. 4 décembre 2026 — le club devient le **Cinéma** du joueur (§1.1). 3 décembre 2026 — **lexique officiel (§1.1) appliqué à tout le manifeste, app en français** ; refonte complète pour le pivot cinéma (02/12) ; sticker orange avant-sortie permanent et suppression du sticker décoratif `REPORTÉ` (§2.2, §5.4).
+> **Dernière mise à jour :** 17 décembre 2026 (soir) — **Arbitrages post-playtest v1 verrouillés** : (1) **Programmation unique sur la semaine en cours** avec verrouillage **dimanche 20h00** et brouillard levé **dimanche 20h01** (§0.2, §0.3 #2, §8, §10.1) ; (2) **Jauges de progression de combos en direct** façon Balatro sans suggestion automatique de film (§0.3 #1) ; (3) **Cadence packs 1 toutes les 4 h** (stock max 2) et **retrait des quêtes journalières** pour alléger la charge cognitive (§6.1, §13.2, §17) ; (4) **Box-Office Hebdo 100 % non cumulatif**, **Événements mensuels opt-in de 3–4 semaines** (§11.2, §11.6), et **Ciné-Clubs en duels 1v1 hebdo ouverts en cours de route + mots dans le Hall** (§11.3). 17 décembre 2026 (matin) — Cadence 3h + jauges temps réel. 8 décembre 2026 — **Boby**, le panda roux groom. 7 décembre 2026 — « Ma programmation » ; walkout `Legendary+`. 6 décembre 2026 — DA « village » B3. 3 décembre 2026 — Lexique officiel (§1.1).
 > **Version précédente (TCG sur les YouTube Shorts) :** [`archive/MANIFESTE_GAME_DESIGN_shorts_2026-11-30.md`](./archive/MANIFESTE_GAME_DESIGN_shorts_2026-11-30.md).
 > **Analyse et modèle chiffré du pivot :** [`../design/pivot-boxoffice/NOTE_PIVOT_GAME_DESIGN.md`](../design/pivot-boxoffice/NOTE_PIVOT_GAME_DESIGN.md) et [`model.mjs`](../design/pivot-boxoffice/model.mjs).
 > **Document lié :** [SPEC_V1.md](./SPEC_V1.md) (cahier des charges de la V1, refondu le 02/12 : périmètre, écrans, besoins techniques). Il renvoie ici pour toutes les règles et tous les barèmes.
@@ -38,18 +38,17 @@ Inspirations : *Balatro* (combos et multiplicateurs), *MPG* et *Fantasy Premier 
 
 | Rendez-vous | Quand | Ce qui se passe |
 |---|---|---|
-| Packs | 1 gratuit toutes les 3 h (max 2 en stock) + celui de la routine (✅ 17/12, §6) | Ouvrir, chercher le boîtier et les stickers qui feront le multi |
-| Routine | Quotidienne | Quêtes du jour (§17) |
-| **Verrouillage de la programmation** | **Mardi 17h00** | Les 5 cassettes sont verrouillées pour la semaine cinéma. Le brouillard se lève : les programmations des amis deviennent visibles (§10) |
-| **Tape Report** | **Mercredi 15h00** | Scores de la semaine écoulée, duels de Ciné-Club, montées de rareté, archivages (§15) |
-| Saison de Ciné-Club | 8 semaines | Championnat entre amis (§11) |
+| Packs | 1 gratuit toutes les 4 h (max 2 en stock, ✅ 17/12, §6) | Ouvrir, chercher le boîtier et les stickers qui feront le multi |
+| **Verrouillage de la programmation** | **Dimanche 20h00** | Les 5 cassettes de la **semaine en cours** sont verrouillées avant les estimations du lundi. À **20h01**, le brouillard se lève : les programmations des amis deviennent visibles (§10) |
+| **Tape Report** | **Mercredi 15h00** | Scores de la semaine écoulée, duels de Ciné-Club, classement d'événement mensuel, montées de rareté, archivages (§15) |
+| Ciné-Club & Événements | Hebdo (duels 1v1) / 3–4 sem. (événements opt-in) | Duels entre amis chaque semaine & événements thématiques mensuels (§11) |
 
 ### 0.3 Principes d'expérience ✅ 02/12
 
 Cinq principes posés par Thibaut. Ils priment sur les propositions d'écran et de mécanique qui les contredisent.
 
-1. **Le joueur trouve les combos lui-même.** Aucun conseil, aucune incitation sur les films à aligner : pas de tri « meilleur ajout », pas de « il te manque un film pour… », pas de suggestion après un pack. Le joueur essaie des programmations et voit si des combos apparaissent. Un combo s'allume quand il est rempli, jamais avant.
-2. **Deux programmations à ne jamais confondre.** La **programmation en cours**, verrouillée le mardi précédent, est celle que scorera le prochain Tape Report. La **prochaine programmation** est celle qu'on compose pendant la semaine pour le prochain verrouillage. Chaque écran dit clairement duquel il parle (§8).
+1. **Le joueur choisit ses films lui-même, avec jauges de combos façon *Balatro*.** ✅ 17/12 (amendé). Aucun tri « meilleur ajout » ni recommandation automatique de film : le joueur garde la pleine maîtrise de son 5. En revanche, l'écran de composition et le sélecteur affichent en direct le Multi total et les **jauges de progression des combos** (ex. `FR 3/5`, `Drame 2/3`), avec un retour visuel et sonore immédiat à chaque ajout.
+2. **Une seule programmation à la fois, sur la semaine en cours.** ✅ 17/12. Le joueur compose directement sa programmation pour le **Tape Report du mercredi suivant 15h00**, jusqu'au verrouillage du **dimanche 20h00**. Une fois verrouillée, sa programmation passe en lecture seule jusqu'au mercredi 15h00 (un nouveau joueur sans programmation verrouillée peut préparer la semaine suivante dès le dimanche soir). Plus de double onglet « En cours / Prochaine » qui prête à confusion.
 3. **Le reveal détaille l'impact des boîtiers et des stickers.** Chaque boîtier et chaque sticker révélés disent ce qu'ils apportent au score, avec leur condition (§7).
 4. **Le score du Tape Report est ultra juicy**, à la manière de *Balatro*, mais habillé de notre thème : cinéma, vidéoclub, VHS (§15).
 5. **Jamais de flux d'informations en vrac.** Toute information est rangée dans une catégorie simple et toujours la même (par exemple : Impact, Film, Résultats), pour rester lisible d'un coup d'œil.
@@ -360,8 +359,8 @@ Le modèle a été calibré avec des stickers qui donnent tous du multi (+0,1 à
 
 - **5 cassettes par pack**, comme les 5 salles de la programmation.
 - **Au moins 1 sticker bonus par pack** ✅ 07/12 (§5.1), quel que soit le pack : gratuit, routine, acheté en Bobines, thématique, God Pack.
-- **1 pack gratuit toutes les 3 h**, 2 en stock au maximum ✅ 17/12 (ex-12 h). La progression vers le prochain pack gratuit s'affiche en temps réel via le contour du bouton **OPEN** sur La Place (1 tour complet = 1 nouveau pack) et une **boîte de pop-corn** qui se remplit à côté de Boby au Guichet (boîte pleine = 1 pack gratuit).
-- **Le pack de la routine** (250 Bobines gagnées par les quêtes du jour) reste. ♻️
+- **1 pack gratuit toutes les 4 h**, 2 en stock au maximum ✅ 17/12 (arbitrage post-playtest : rythme régulier sans surcharge de doublons). La progression vers le prochain pack gratuit s'affiche en temps réel via le contour du bouton **OPEN** sur La Place (1 tour complet = 1 nouveau pack) et une **boîte de pop-corn** qui se remplit à côté de Boby au Guichet (boîte pleine = 1 pack gratuit).
+- **Quêtes journalières retirées** ✅ 17/12 (§17) : pour ne pas alourdir l'app avec une couche de tâches quotidiennes, les Bobines viennent désormais du recyclage des doublons et des bonus d'échange, et servent à acheter des **packs (250 Bobines)** ou des **cosmétiques / future déco** en boutique (§13).
 - **Pas de plafond sur les packs achetés en Bobines.** ✅ 01/12 Un joueur qui vide ses Bobines pour gagner une semaine n'en a plus pour la suivante : c'est son pari.
 
 ### 6.2 Le slot nouveauté 📝
@@ -396,20 +395,12 @@ Les 9 packs thématiques de la version Shorts (un par archétype) n'ont plus de 
 ## 8. Ma programmation (les 5 films de la semaine)
 
 - **5 films différents**, choisis dans sa collection. ✅ 01/12
-- **Deux programmations coexistent** ✅ 02/12 (§0.3) :
-
-  | | Programmation en cours | Prochaine programmation |
-  |---|---|---|
-  | Quoi | La programmation verrouillée le mardi précédent | La programmation qu'on compose pour le prochain verrouillage |
-  | Scoré | Au prochain Tape Report (mercredi 15h) | Au Tape Report d'après |
-  | Modifiable | Non | Oui, jusqu'au mardi 17h00 |
-  | Ce qu'on en voit | Ses 5 films et la date du résultat. Aucun chiffre de la semaine (§10.1) | Ses 5 films, le multi et les combos allumés |
-  | Nom à l'écran ✅ 07/12 | **Programmation en cours** | **Prochaine programmation** |
-
-  Un même exemplaire peut figurer dans les deux : un film joue plusieurs semaines.
-- **Chaque programmation a son lieu dans le Cinéma** ✅ 06/12 (§22) : la **marquise** et les **5 portes de salle** montrent la programmation en cours, avec un cadenas ; le **mur « Prochainement »** du hall porte la prochaine programmation, en 5 cadres numérotés (cadre n = salle n). Mardi 17h00, les affiches passent du mur aux portes : c'est le verrouillage.
-- **Composer sans aide** ✅ 02/12 : l'écran montre le multi et les combos **remplis**. Il ne trie pas les films par ce qu'ils rapporteraient et n'indique pas ce qui manque pour un combo (§0.3). La liste complète des combos reste consultable, comme les règles d'un jeu de cartes.
-- **Verrouillage mardi 17h00** pour la semaine cinéma qui commence le mercredi. Avant la publication des grilles de séances (mardi 18h–22h) : impossible de scraper pour optimiser. ✅ 01/12
+- **Une seule programmation active (semaine en cours)** ✅ 17/12 (§0.3) :
+  - **Du mercredi au dimanche 20h00** : le joueur compose librement sa programmation pour le **Tape Report du mercredi suivant à 15h00**.
+  - **Du dimanche 20h00 au mercredi 15h00** : la programmation est **verrouillée** (lecture seule, cadenas, zéro chiffre de box-office exposé). Un nouveau joueur arrivé après dimanche 20h00 sans programmation verrouillée peut déjà préparer celle de la semaine suivante.
+- **Un seul lieu dans le Cinéma** ✅ 17/12 : le mur « Ma programmation » (onglet PROGRAMME) affiche les 5 cadres numérotés 1..5 ; dimanche 20h00, les cadres se verrouillent en place jusqu'au Tape Report.
+- **Composer façon *Balatro*** ✅ 17/12 : l'écran affiche en direct le Multi total, les combos allumés et les **jauges de progression de combos** (sans tri ni suggestion automatique de film). La liste complète des combos reste consultable.
+- **Verrouillage dimanche 20h00** (heure de Paris) pour la semaine en cours (avant la parution des estimations week-end du lundi matin). ✅ 17/12
 - **Gel des cassettes alignées** du verrouillage au Tape Report : pas d'échange, pas de recyclage, pas d'offre. Boîtier, stickers et surcharges sont **figés au verrouillage**. 📝
 - **Reconduction automatique** de la programmation précédente si le joueur oublie, avec une alerte si un film est passé `ARCHIVED` ou `SORTIE REPORTÉE` (il ne marque rien). ✅ 01/12
 - **Location** (aligner un film qu'on ne possède pas) : **pas en V1**. ✅ 01/12
@@ -502,18 +493,19 @@ Pool d'environ 200 films, joueurs à 3 packs par jour, meilleure programmation p
 
 ## 10. Le cycle hebdomadaire
 
-### 10.1 La semaine cinéma ✅ 01/12
+### 10.1 La semaine cinéma ✅ 17/12
 
-En France, la semaine cinéma va du mercredi au mardi soir, et les circuits publient leurs grilles le mardi entre 18h et 22h.
+En France, la semaine cinéma va du mercredi au mardi soir. Le joueur compose directement pour la semaine en cours jusqu'au dimanche soir, avant la parution des estimations week-end du lundi matin.
 
 | Moment | Ce qui se passe |
 |---|---|
-| **Mardi 17h00 — Verrouillage** | La prochaine programmation est verrouillée pour la semaine S (mercredi → mardi) et devient la programmation en cours ; une nouvelle prochaine programmation s'ouvre |
-| **Mardi 17h01** | Brouillard levé : les programmations des amis et des adversaires de Ciné-Club deviennent visibles. Sur chaque film : « aligné par X % des joueurs » 📝 |
-| Pendant la semaine S | **Rien n'est affiché sur la programmation en cours** : ni score, ni projection, ni indicateur « en forme ». On attend le Tape Report. ✅ 02/12 |
-| **Mercredi 15h00 suivant (S+1) — Tape Report** | Résultats de la semaine S sur ses 7 jours officiels : séances, Top 20, stickers conditionnels. Récompenses, classements, duels, montées de rareté, archivages (§15) |
+| **Mercredi → Dimanche 20h00** | Le joueur ouvre ses packs, suit les sorties et compose sa programmation de la **semaine en cours** |
+| **Dimanche 20h00 — Verrouillage** | La programmation est verrouillée pour le Tape Report du mercredi suivant (et les programmations oubliées sont reconduites) |
+| **Dimanche 20h01** | Brouillard levé : les programmations des amis et de l'adversaire de Ciné-Club deviennent visibles. Sur chaque film : « aligné par X % des joueurs » |
+| Entre dimanche 20h01 et mercredi 15h | **Rien n'est affiché sur les scores ou séances de la semaine.** On attend le Tape Report. ✅ 02/12 |
+| **Mercredi 15h00 — Tape Report** | Résultats de la semaine écoulée sur ses 7 jours officiels : séances/entrées, Top 20, stickers conditionnels. Récompenses, duels, événement mensuel, montées de rareté, archivages (§15) |
 
-Une programmation reste donc en cours **8 jours**, du mardi 17h00 au mercredi 15h00 de la semaine suivante. Pendant ce temps, le joueur compose la suivante.
+Le temps d'attente entre l'inscription d'un nouveau joueur et son premier Tape Report tombe ainsi à **1 à 7 jours** (au lieu de 8 à 14 jours).
 
 ### 10.2 L'arrivée des nouveautés
 
@@ -531,23 +523,20 @@ Un film reste jouable plusieurs semaines. Des cassettes « dormantes » tirées 
 
 ### 11.1 Pas de classement global permanent ✅ 01/12
 
-### 11.2 Box-Office Hebdo ✅ 01/12
+### 11.2 Box-Office Hebdo & Événements mensuels ✅ 17/12
 
-- Remis à zéro chaque mercredi au Tape Report.
+- **Box-Office Hebdo 100 % non cumulatif** ✅ 17/12 : remis à zéro chaque mercredi au Tape Report. Aucune addition de score d'une semaine à l'autre au classement global, pour éviter tout décrochage à mi-saison (*anti-Runaway Leader*).
 - Affiché en **percentiles** : Top 1 %, 5 %, 15 %, 50 %.
 - **Récompenses plates ou cosmétiques, jamais de packs ni de Bobines au rang.** Sinon, les mieux classés achètent plus de packs et gagnent encore : boule de neige.
-- **Les programmations reconduites automatiquement n'entrent pas dans les percentiles** 📝 (sinon les inactifs gonflent le rang de tout le monde). Ils jouent quand même en Ciné-Club.
+- **Les programmations reconduites automatiquement n'entrent pas dans les percentiles** (sinon les inactifs gonflent le rang de tout le monde). Ils jouent quand même en Ciné-Club.
+- **Événements mensuels (3 à 4 semaines max, opt-in)** ✅ 17/12 : des mini-saisons thématiques courtes (ex. *Festival d'Hiver & de Noël*, *Mois de l'Horreur*, *Printemps du Cinéma*). Le joueur choisit volontairement de **rejoindre l'événement** : ses scores hebdomadaires pendant la fenêtre sont alors cumulés dans un classement global dédié à l'événement, avec un trophée / cosmétique à la clé.
 
-### 11.3 Ciné-Clubs (ligues privées de 4 à 20 amis) 📝
+### 11.3 Ciné-Clubs (ligues privées de 2 à 20 amis) ✅ 17/12
 
-Le brief du 01/12 prévoit des saisons de 6 à 8 semaines où **seules les 6 meilleures semaines sur 8 comptent**. Le format reste à trancher ; proposition : **des duels**.
-
-- Saison de **8 semaines**. Chaque semaine, un duel 1v1 contre un membre du club : **victoire 3, nul 1** (écart ≤ 1 %), **défaite 0**. Le moment fort, c'est mardi 17h01 : on découvre la programmation de son adversaire.
-- Calendrier aller simple ; au-delà de 8 joueurs, appariements sans répétition tant que c'est possible. Nombre impair : le fantôme **« Le Projectionniste »** joue avec la médiane du club.
-- **Départage** : box-office cumulé de la saison.
-- **Second trophée, « Box-office de saison »** : le cumul pur, avec la règle des 6 meilleures semaines sur 8.
-- Pourquoi des duels : chaque semaine a un enjeu et un adversaire nommé, une grosse semaine ne creuse pas un écart définitif, et l'absent joue quand même grâce à la reconduction. C'est aussi le format de MPG, que le public connaît.
-- Inscriptions closes au verrouillage de la semaine 1. Récompenses cosmétiques (sticker décoratif « Champion du Ciné-Club », titre de profil).
+- **Format officiel : duels 1v1 hebdomadaires** ✅ 17/12 : chaque semaine, un duel 1v1 contre un membre du club (**victoire 3, nul 1** pour écart ≤ 1 %, **défaite 0**). Le moment fort est **dimanche 20h01** : on découvre la programmation de son adversaire.
+- **Entrée libre à tout moment** ✅ 17/12 : un ami peut rejoindre le Ciné-Club même en cours de saison (dès 2 membres minimum) ; il entre dans la rotation des duels dès le verrouillage suivant. Si le club a un nombre impair de membres actifs, le fantôme **« Le Projectionniste »** joue avec la médiane du club.
+- **Mots dans le Hall (micro-chambrage)** ✅ 17/12 : les membres d'un même Ciné-Club peuvent laisser un court mot + emoji cinéma (140 caractères max) dans le Hall d'un ami ou du club.
+- **Départage** : box-office cumulé. Récompenses cosmétiques uniquement (sticker décoratif « Champion du Ciné-Club », titre de profil).
 
 ### 11.4 Hall of Fame hebdo ✅ 01/12
 
@@ -592,7 +581,7 @@ Avec des boîtiers et des stickers qui comptent, **l'échange porte désormais s
 | Mythic | 500 |
 | Iconic | 1 250 |
 
-Multiplicateur de palier de boîtier par-dessus (§4.2). Recycler perd le boîtier et les stickers. Pack global 250 Bobines, thématique 320. **La routine du jour paie un pack** : 3 quêtes × 50 + bonus de 50 + connexion 50 = 250.
+Multiplicateur de palier de boîtier par-dessus (§4.2). Recycler perd le boîtier et les stickers. Pack global **250 Bobines** (et cosmétiques / future déco du cinéma en Bobines). ✅ 17/12 : les quêtes journalières sont retirées pour garder une économie lisible (recyclage + bonus d'échange).
 
 ### 13.3 À recalculer avant le playtest 📝
 
@@ -654,11 +643,9 @@ Le tuto de la version Shorts (§16 archivé) enseignait les archétypes, la lect
 
 ---
 
-## 17. Quêtes et succès 📝 à refaire
+## 17. Quêtes et succès — Quêtes journalières retirées ✅ 17/12
 
-La proposition du 25/11 (§20 archivé) n'était pas validée. **Ses principes restent bons** : une quête du jour se finit avec les packs gratuits d'une session ; une quête n'est proposée que si le joueur peut la faire ; pas de quête qui pousse à détruire ; récompenses du jour 3 × 50 + 50 (§13.2).
-
-Ce qui change : les quêtes liées aux Shorts (lectures, archétype de la semaine) disparaissent. Pistes de quêtes de semaine : programmer 5 films avec un combo de la famille Lien, programmer un film en semaine 4 ou plus, battre son adversaire de Ciné-Club. Les succès cachés (God Pack, pity, Early Pull) restent ; Archivist disparaît avec les Lost Media.
+Les quêtes journalières sont **retirées du flux joueur** pour éviter la surcharge cognitive et les tâches répétitives inutiles (§6.1, §13.2). Seuls les **succès cinéma** (jalons permanents) et les **événements mensuels** (§11.2) rythment la progression hors boucle hebdomadaire.
 
 ---
 

@@ -51,9 +51,12 @@ import type {
   CraftCardResult,
   CraftStatus,
   DailyQuestBonus,
+  HallNoteItem,
   HallOfFameEntry,
   HubOfferItem,
   HubPresenceUser,
+  MonthlyEventDetail,
+  MonthlyEventSummary,
   NotificationItem,
   PublicGameConfig,
   QuestItem,
@@ -1236,6 +1239,35 @@ export const api = {
     return apiRequest<CineClubMemberLineup>(
       `/api/cine-club/${encodeURIComponent(clubId)}/members/${encodeURIComponent(memberUserId)}/lineup${qs}`,
     );
+  },
+
+  async getClubHallNotes(clubId: string, targetUserId?: string | null): Promise<HallNoteItem[]> {
+    const qs = targetUserId ? `?target_user_id=${encodeURIComponent(targetUserId)}` : '';
+    return apiRequest<HallNoteItem[]>(`/api/cine-club/${encodeURIComponent(clubId)}/hall-notes${qs}`);
+  },
+
+  async postClubHallNote(
+    clubId: string,
+    payload: { target_user_id: string; emoji: string; message: string },
+  ): Promise<HallNoteItem> {
+    return apiRequest<HallNoteItem>(`/api/cine-club/${encodeURIComponent(clubId)}/hall-notes`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async listMonthlyEvents(): Promise<MonthlyEventSummary[]> {
+    return apiRequest<MonthlyEventSummary[]>('/api/monthly-events');
+  },
+
+  async getMonthlyEvent(slug: string): Promise<MonthlyEventDetail> {
+    return apiRequest<MonthlyEventDetail>(`/api/monthly-events/${encodeURIComponent(slug)}`);
+  },
+
+  async joinMonthlyEvent(slug: string): Promise<MonthlyEventDetail> {
+    return apiRequest<MonthlyEventDetail>(`/api/monthly-events/${encodeURIComponent(slug)}/join`, {
+      method: 'POST',
+    });
   },
 
   // ---------------- Native Mobile Push Devices (Capacitor iOS/Android) ----------------

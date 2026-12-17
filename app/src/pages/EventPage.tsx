@@ -1,225 +1,254 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+// Lieu village (B3) : Événements mensuels (mini-saisons de 3–4 semaines opt-in)
+import React, { useCallback, useEffect, useState } from 'react';
+import { CalendarRange, CheckCircle2, Sparkles, Trophy, Users } from 'lucide-react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/api';
-import type { ActiveEventData } from '../api/types';
-import { EjectIcon, Key, ScreenHeader, SectionLabel, ShardIcon, labelBg, rarityBg } from '../components/ui';
+import type { MonthlyEventDetail, MonthlyEventSummary } from '../api/types';
 import { useApp } from '../context/AppContext';
+import { useBobines } from '../hooks/useBobines';
+import { useSemaine } from '../hooks/useSemaine';
 import { sound } from '../poc/sound.js';
-import { HeaderShardsLink, LiveTag, formatLongCountdown, spokenDuration, useNow, usePackAccess } from './homeKit';
+import {
+  Avatar,
+  Bouton,
+  Carte,
+  CompteurBobines,
+  Etiquette,
+  LieuScreen,
+  LigneCarte,
+  Replique,
+} from '../ui';
+import v from './V0Screens.module.css';
 import s from './EventPage.module.css';
 
-/** LCD digits with blinking colons. */
-function Clock({ text }: { text: string }) {
-  const parts = text.split(':');
-  return (
-    <>
-      {parts.map((p, i) => (
-        <React.Fragment key={i}>
-          {i > 0 && <span className={s.colon}>:</span>}
-          {p}
-        </React.Fragment>
-      ))}
-    </>
-  );
-}
-
 export function EventPage() {
-  const { slug } = useParams();
+  const { slug } = useParams<{ slug?: string }>();
   const navigate = useNavigate();
-  const { user } = useApp();
-  const now = useNow(1000);
-  const pack = usePackAccess();
-  // undefined = loading, null = no event
-  const [event, setEvent] = useState<ActiveEventData | null | undefined>(undefined);
-  const [mySerial, setMySerial] = useState<number | null>(null);
-  const [stampTaps, setStampTaps] = useState(0);
+  const { user, showToast } = useApp();
+  const { solde } = useBobines();
+  const semaine = useSemaine();
 
-  useEffect(() => {
-    api
-      .getActiveEvent(slug)
-      .then((e) => setEvent(e ?? null))
-      .catch(() => setEvent(null));
+  const [events, setEvents] = useState<MonthlyEventSummary[]>([]);
+  const [detail, setDetail] = useState<MonthlyEventDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [joining, setJoining] = useState(false);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const list = await api.listMonthlyEvents();
+      setEvents(list);
+      const targetSlug =
+        slug || list.find((ev) => ev.is_active)?.slug || list[0]?.slug || null;
+      if (targetSlug) {
+        const d = await api.getMonthlyEvent(targetSlug);
+        setDetail(d);
+      } else {
+        setDetail(null);
+      }
+    } catch {
+      setDetail(null);
+    } finally {
+      setLoading(false);
+    }
   }, [slug]);
 
-  // The API only says whether a serial is owned: find its number in the inventory.
-  const ownsSerial = Boolean(event?.user_already_owns_serial);
-  const eventName = event?.name;
   useEffect(() => {
-    if (!ownsSerial || !eventName || !user) return;
-    api
-      .getInventory()
-      .then((cards) => {
-        const mine = cards.find((c) => c.serial_number && c.edition_name === eventName);
-        setMySerial(mine?.serial_number ?? null);
-      })
-      .catch(() => {});
-  }, [ownsSerial, eventName, user]);
+    void loadData();
+  }, [loadData]);
 
-  const shardsRight = <HeaderShardsLink shards={pack.shards} />;
-
-  if (!event) {
-    return (
-      <ScreenHeader
-        title="EVENT"
-        sub={event === null ? <span className={s.subDim}>NO LIVE EVENT</span> : undefined}
-        right={shardsRight}
-      />
-    );
-  }
-
-  const start = new Date(event.starts_at).getTime();
-  const end = new Date(event.ends_at).getTime();
-  const phase: 'soon' | 'live' | 'ended' = now < start ? 'soon' : now < end ? 'live' : 'ended';
-  const timerSec = phase === 'soon' ? (start - now) / 1000 : (end - now) / 1000;
-  const left = Math.max(0, event.max_supply - event.minted_count);
-  const pct = event.max_supply > 0 ? Math.min(100, (event.minted_count / event.max_supply) * 100) : 0;
-
-  const notFound = stampTaps > 0 && stampTaps % 4 === 0;
-  const stampText = notFound
-    ? 'No. 404 · NOT FOUND'
-    : `No. ${mySerial ? String(mySerial).padStart(3, '0') : '???'}/${event.max_supply}`;
-
-  const free = pack.totalFree > 0;
-  const showCost = !free && pack.globalCost !== null;
-  const canOpen = phase === 'live' && (free || pack.canPayGlobal);
-  const firsts = [...event.top_serials].sort((a, b) => a.serial_number - b.serial_number);
+  const handleJoin = async () => {
+    if (!detail || joining) return;
+    setJoining(true);
+    sound.click(1.08);
+    try {
+      const updated = await api.joinMonthlyEvent(detail.slug);
+      setDetail(updated);
+      showToast(`Inscrit à « ${updated.title} » !`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Impossible de rejoindre l'événement");
+    } finally {
+      setJoining(false);
+    }
+  };
 
   return (
-    <>
-      <ScreenHeader
-        title="EVENT"
-        sub={
-          phase === 'live' ? (
-            <LiveTag>LIVE</LiveTag>
-          ) : phase === 'ended' ? (
-            <span className={s.subDim}>ENDED</span>
-          ) : undefined
-        }
-        right={shardsRight}
-      />
-
-      <div className={s.page}>
-        <section className={s.hero}>
-          <span aria-hidden="true" className={s.spot} />
-          <span aria-hidden="true" className={[s.side, s.sideLeft].join(' ')}>?</span>
-          <span aria-hidden="true" className={[s.side, s.sideRight].join(' ')}>?</span>
-          <span aria-hidden="true" className={s.tape} style={{ background: rarityBg('rare') }}>
-            <span className={s.tapeGrille} />
-            <span className={s.tapeLabel} style={{ background: labelBg('holo_foil') }}>
-              <span className={s.tapeBand} />
-              <span className={s.tapeTitle}>?</span>
-              {event.sponsor_name && <span className={s.tapeCreator}>{event.sponsor_name}</span>}
-            </span>
-            <span className={s.tapeWindow}>
-              <span className={s.reelBig} />
-              <span className={s.reelSmall} />
-            </span>
-          </span>
-          <button
-            type="button"
-            className={s.stamp}
-            aria-label={mySerial ? `Your serial number: ${mySerial} of ${event.max_supply}` : 'Your serial number: not pulled yet'}
-            onClick={() => {
-              sound.click(0.9);
-              setStampTaps((t) => t + 1);
-            }}
-          >
-            <span key={notFound ? 'nf' : 'n'} className={s.stampInk}>
-              {stampText}
-            </span>
-          </button>
-          <span aria-hidden="true" className={s.heroStripe} />
-        </section>
-
-        <h2 className={s.name}>{event.name}</h2>
-
-        <div className={s.stats}>
-          <div
-            role="timer"
-            className={s.lcd}
-            aria-label={
-              phase === 'ended'
-                ? 'Event ended'
-                : `${phase === 'soon' ? 'Starts' : 'Ends'} in ${spokenDuration(timerSec)}`
-            }
-          >
-            <span className={s.lcdLabel}>{phase === 'soon' ? 'STARTS IN' : phase === 'live' ? 'ENDS IN' : 'ENDED'}</span>
-            <span className={s.lcdBig}>{phase === 'ended' ? '--:--' : <Clock text={formatLongCountdown(timerSec)} />}</span>
-          </div>
-          <div className={s.lcd}>
-            <span className={[s.lcdLabel, s.lcdLabelRow].join(' ')}>
-              <span>NUMBERED</span>
-              <span>{left} LEFT</span>
-            </span>
-            <span className={s.lcdBig}>
-              {event.minted_count}/{event.max_supply}
-            </span>
-            <span role="img" aria-label={`${event.minted_count} of ${event.max_supply} serials pulled`} className={s.bar}>
-              <span style={{ width: `${pct}%` }} />
+    <LieuScreen
+      titre="ÉVÉNEMENTS"
+      onRetour={() => navigate('/')}
+      actionEntete={<CompteurBobines solde={solde} to="/shop" />}
+      scene={
+        <div className={v.sceneBloc} data-moment={semaine.moment}>
+          <div className={v.sceneEntete}>
+            <span className={v.sceneTitre}>MINI-SAISONS MENSUELLES</span>
+            <span className={v.sceneSousTitre}>
+              Rejoins librement un événement de 3 à 4 semaines pour cumuler tes scores sans jamais
+              alourdir le classement hebdo.
             </span>
           </div>
-        </div>
-
-        {event.rules.length > 0 && (
-          <section aria-labelledby="event-rules" className={s.rules}>
-            <SectionLabel id="event-rules" className={s.label}>
-              HOW THE SERIES WORKS
-            </SectionLabel>
-            <ol className={s.ruleList}>
-              {event.rules.map((r, i) => (
-                <li key={i} className={s.rule}>
-                  <span aria-hidden="true" className={s.ruleN}>
-                    {i + 1}
-                  </span>
-                  <span>{r}</span>
-                </li>
+          {events.length > 1 && (
+            <div className={s.eventListRow}>
+              {events.map((ev) => (
+                <Bouton
+                  key={ev.slug}
+                  variante={detail?.slug === ev.slug ? 'principal' : 'secondaire'}
+                  compact
+                  onClick={() => {
+                    sound.click(1.0);
+                    navigate(`/event/${ev.slug}`);
+                  }}
+                >
+                  {ev.title}
+                </Bouton>
               ))}
-            </ol>
-          </section>
-        )}
-
-        <Key
-          variant="alu"
-          size="lg"
-          block
-          className={s.cta}
-          icon={<EjectIcon />}
-          disabled={!canOpen}
-          aria-label={showCost ? `Open an event pack for ${pack.globalCost} spools` : undefined}
-          onClick={() => navigate('/open?type=global&mode=auto')}
-        >
-          OPEN AN EVENT PACK
-          {showCost && (
-            <span className={s.ctaCost}>
-              <ShardIcon size={11} />
-              {pack.globalCost}
-            </span>
+            </div>
           )}
-        </Key>
+        </div>
+      }
+      panneau={
+        loading ? (
+          <Carte categorie="CHARGEMENT">
+            <LigneCarte dim libelle="Chargement de l'événement en cours…" />
+          </Carte>
+        ) : !detail ? (
+          <>
+            <Carte categorie="AUCUN ÉVÉNEMENT ACTIF">
+              <LigneCarte
+                dim
+                libelle="Aucun événement mensuel n'est ouvert pour le moment."
+                sousTexte="Le prochain festival ouvrira bientôt ses portes !"
+              />
+            </Carte>
+            <Replique
+              qui="boby"
+              expression="accueil"
+              texte="Entre deux festivals, chaque mercredi remet les compteurs du Box-Office Hebdo à zéro."
+            />
+          </>
+        ) : (
+          <>
+            <div
+              className={s.heroBanner}
+              style={{
+                borderColor: detail.accent_color || 'var(--brass)',
+              }}
+            >
+              <div className={s.heroTop}>
+                <Etiquette ton={detail.is_active ? 'or' : 'neutre'}>
+                  <CalendarRange size={11} aria-hidden="true" />{' '}
+                  {detail.is_active ? 'En cours' : 'Terminé'} · {detail.week_keys.length} sem.
+                </Etiquette>
+                <Etiquette ton="accent">
+                  <Users size={11} aria-hidden="true" /> {detail.participants_count} inscrit
+                  {detail.participants_count > 1 ? 's' : ''}
+                </Etiquette>
+              </div>
+              <h2 className={s.heroTitle}>{detail.title}</h2>
+              {detail.subtitle && <p className={s.heroSub}>{detail.subtitle}</p>}
+              {detail.description && <p className={s.heroSub}>{detail.description}</p>}
+              <div className={s.weeksStrip}>
+                {detail.week_keys.map((wk) => (
+                  <span key={wk} className={s.weekPill}>
+                    {wk}
+                  </span>
+                ))}
+              </div>
+            </div>
 
-        {firsts.length > 0 && (
-          <section aria-labelledby="event-first" className={s.firsts}>
-            <SectionLabel id="event-first" className={s.label}>
-              FIRST SERIALS PULLED
-            </SectionLabel>
-            <ul className={s.firstList}>
-              {firsts.map((f) => (
-                <li key={f.serial_number}>
-                  <Link
-                    to={`/@${f.username}`}
-                    className={[s.first, f.serial_number === 1 ? s.firstOne : ''].join(' ')}
-                    aria-label={`Serial number ${f.serial_number}, pulled by @${f.username}`}
-                    onClick={() => sound.click(1.0)}
-                  >
-                    <span className={s.firstNum}>#{f.serial_number}</span>
-                    <span className={s.firstWho}>@{f.username}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
-    </>
+            <Carte
+              categorie="TA PARTICIPATION"
+              action={
+                detail.joined ? (
+                  <Etiquette ton="succes">
+                    <CheckCircle2 size={11} aria-hidden="true" /> Inscrit
+                  </Etiquette>
+                ) : (
+                  <Etiquette ton="neutre">Optionnel</Etiquette>
+                )
+              }
+            >
+              {detail.reward_title && (
+                <LigneCarte
+                  libelle="Récompense du podium"
+                  sousTexte="Titre & cosmétique collector sans impact sur le score"
+                  valeur={<Etiquette ton="or">{detail.reward_title}</Etiquette>}
+                />
+              )}
+
+              {detail.joined ? (
+                <>
+                  <LigneCarte
+                    libelle="Ton classement dans l'événement"
+                    valeur={detail.my_rank ? `#${detail.my_rank} / ${detail.participants_count}` : '—'}
+                  />
+                  <LigneCarte
+                    dim
+                    libelle={`Total cumulé (${detail.my_weeks_played} semaine${detail.my_weeks_played > 1 ? 's' : ''})`}
+                    valeur={`${detail.my_total_score.toLocaleString('fr-FR')} pts`}
+                  />
+                </>
+              ) : (
+                <Bouton
+                  variante="principal"
+                  plein
+                  disabled={!detail.is_active || joining || !user}
+                  onClick={() => void handleJoin()}
+                >
+                  <Sparkles size={15} aria-hidden="true" />
+                  {joining ? 'Inscription…' : "Rejoindre l'événement"}
+                </Bouton>
+              )}
+            </Carte>
+
+            <Carte
+              categorie="CLASSEMENT CUMULATIF"
+              action={
+                <Etiquette ton="or">
+                  <Trophy size={11} aria-hidden="true" /> Top {detail.leaderboard.length}
+                </Etiquette>
+              }
+            >
+              {detail.leaderboard.length === 0 ? (
+                <LigneCarte
+                  dim
+                  libelle="Personne n'est encore inscrit."
+                  sousTexte="Sois le premier à rejoindre le classement du festival !"
+                />
+              ) : (
+                detail.leaderboard.map((row) => (
+                  <LigneCarte
+                    key={row.user_id}
+                    libelle={
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                        <strong>#{row.rank}</strong>
+                        <Avatar
+                          playerId={row.user_id}
+                          pseudo={row.handle}
+                          avatar={row.avatar ?? null}
+                          taille="sm"
+                        />
+                        <span>{row.is_me ? 'Toi' : `@${row.handle}`}</span>
+                      </span>
+                    }
+                    sousTexte={`${row.weeks_played} sem. jouée${row.weeks_played > 1 ? 's' : ''} · record ${row.best_week_score.toLocaleString('fr-FR')} pts`}
+                    valeur={
+                      <Etiquette ton={row.is_me ? 'accent' : 'neutre'}>
+                        {row.total_score.toLocaleString('fr-FR')} pts
+                      </Etiquette>
+                    }
+                  />
+                ))
+              )}
+            </Carte>
+
+            <Replique
+              qui="boby"
+              expression="fier"
+              texte="Tes scores de Tape Report sont ajoutés automatiquement au classement du festival dès que tu es inscrit !"
+            />
+          </>
+        )
+      }
+    />
   );
 }
