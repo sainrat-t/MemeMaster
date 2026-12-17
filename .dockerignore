@@ -1,0 +1,39 @@
+# Git & IDE
+.git
+.gitignore
+.DS_Store
+.vscode
+.idea
+.claude
+.impeccable
+.ruff_cache
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+
+# Node & mobile native projects (built separately via Capacitor, not needed in web Docker image)
+**/node_modules
+app/dist
+app/ios
+app/android
+
+# Python virtualenvs & caches
+**/.venv
+**/venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+
+# Non-runtime repo folders (docs, design mockups, archive, prototypes, local backups)
+docs
+design
+prototypes
+archive
+backups
+exports
+pipeline/output
+*.db
+*.sqlite3
