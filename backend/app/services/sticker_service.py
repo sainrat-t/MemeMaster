@@ -22,14 +22,20 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import (
+    DEFAULT_STICKER_EFFECT_PARAMS,
     DEFAULT_STICKERS,
+    DROPPABLE_FILM_STATUSES,
+    RARITY_RANK,
     STICKER_MAX_PER_CARD,
     STICKER_METADATA_BY_CODE,
+    STICKER_PARAM_SAMPLE_NAMES,
     STICKER_SAFE_ZONES,
     StickerPoolType,
 )
 from app.models.catalog import StickerDefinition
+from app.models.film import Film, FilmWeeklyStat
 from app.schemas import StickerDefinitionOut
+from app.services.case_service import format_sticker_rule_line
 
 
 @dataclass(frozen=True)
@@ -121,12 +127,108 @@ def is_sticker_eligible_at(spec: StickerSpec, now: datetime) -> bool:
     return False
 
 
+async def load_parametric_sticker_pools(
+    session: AsyncSession,
+) -> tuple[list[str], list[str], str]:
+    """Load actor & director pools for `marquee_cameo` & `cyanotype_auteur` (E3-S1 validated 06/12).
+
+    Priority:
+      1. Latest published Top 20 (`FilmWeeklyStat.is_published == True`, `rank <= 20`).
+      2. Fallback before 1st Top 20 entered: active pool (`UPCOMING` / `IN_THEATERS`) sorted by highest rarity first.
+      3. Last-resort fallback (empty `films` table / legacy Shorts tests): `STICKER_PARAM_SAMPLE_NAMES`.
+    Returns `(actors, directors, source_label)`.
+    """
+    latest_wk = (
+        await session.execute(
+            select(FilmWeeklyStat.week_key)
+            .where(
+                FilmWeeklyStat.is_published.is_(True),
+                FilmWeeklyStat.rank.is_not(None),
+                FilmWeeklyStat.rank <= 20,
+            )
+            .order_by(FilmWeeklyStat.week_start_date.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+    actors: list[str] = []
+    directors: list[str] = []
+
+    if latest_wk is not None:
+        top20_films = (
+            await session.execute(
+                select(Film)
+                .join(FilmWeeklyStat, FilmWeeklyStat.film_id == Film.id)
+                .where(
+                    FilmWeeklyStat.week_key == latest_wk,
+                    FilmWeeklyStat.is_published.is_(True),
+                    FilmWeeklyStat.rank.is_not(None),
+                    FilmWeeklyStat.rank <= 20,
+                )
+                .order_by(FilmWeeklyStat.rank.asc())
+            )
+        ).scalars().all()
+        for f in top20_films:
+            for a in f.cast_json or []:
+                s = str(a).strip()
+                if s and s not in actors:
+                    actors.append(s)
+            for d in f.directors_json or []:
+                s = str(d).strip()
+                if s and s not in directors:
+                    directors.append(s)
+        if actors or directors:
+            return (
+                actors or list(STICKER_PARAM_SAMPLE_NAMES["marquee_cameo"]),
+                directors or list(STICKER_PARAM_SAMPLE_NAMES["cyanotype_auteur"]),
+                f"top20:{latest_wk}",
+            )
+
+    # Fallback before 1st Top 20: active pool ordered by highest rarity first (arbitrated 06/12)
+    active_films = (
+        await session.execute(
+            select(Film).where(Film.status.in_(DROPPABLE_FILM_STATUSES))
+        )
+    ).scalars().all()
+    if active_films:
+        active_sorted = sorted(
+            active_films,
+            key=lambda f: (-RARITY_RANK.get(f.current_rarity, 0), f.title),
+        )
+        # Prioritize top-tier / rarest half of the active pool when sufficiently populated
+        priority_slice = active_sorted[: max(10, min(20, len(active_sorted)))]
+        for f in priority_slice:
+            for a in f.cast_json or []:
+                s = str(a).strip()
+                if s and s not in actors:
+                    actors.append(s)
+            for d in f.directors_json or []:
+                s = str(d).strip()
+                if s and s not in directors:
+                    directors.append(s)
+        if actors or directors:
+            return (
+                actors or list(STICKER_PARAM_SAMPLE_NAMES["marquee_cameo"]),
+                directors or list(STICKER_PARAM_SAMPLE_NAMES["cyanotype_auteur"]),
+                "active_pool_rare_first",
+            )
+
+    return (
+        list(STICKER_PARAM_SAMPLE_NAMES["marquee_cameo"]),
+        list(STICKER_PARAM_SAMPLE_NAMES["cyanotype_auteur"]),
+        "sample_fallback",
+    )
+
+
 def build_sticker_placements(
     sticker_codes: list[str],
     *,
     reserve_serial: bool = False,
     reserve_early: bool = False,
     rng: random.Random | None = None,
+    param_overrides: dict[str, str] | None = None,
+    actor_pool: list[str] | None = None,
+    director_pool: list[str] | None = None,
 ) -> list[dict]:
     """Assign organic, well-spaced safe-zone coordinates matching CassetteTextures.js."""
     if not sticker_codes:
@@ -182,24 +284,37 @@ def build_sticker_placements(
         dy = (gen.random() * 2.0 - 1.0) * zone["jy"]
         rot = zone["rot_min"] + gen.random() * (zone["rot_max"] - zone["rot_min"])
         scale = 0.92 + gen.random() * 0.16
-        placements.append(
-            {
-                "id": code,
-                "zone": zone["id"],
-                "x": int(round(zone["cx"] + dx)),
-                "y": int(round(zone["cy"] + dy)),
-                "rot": round(rot, 3),
-                "scale": round(scale, 3),
-            }
-        )
+        entry: dict = {
+            "id": code,
+            "zone": zone["id"],
+            "x": int(round(zone["cx"] + dx)),
+            "y": int(round(zone["cy"] + dy)),
+            "rot": round(rot, 3),
+            "scale": round(scale, 3),
+        }
+        if code == "marquee_cameo":
+            override = (param_overrides or {}).get(code)
+            pool_a = actor_pool or list(STICKER_PARAM_SAMPLE_NAMES["marquee_cameo"])
+            chosen_actor = override or gen.choice(pool_a)
+            entry["name"] = chosen_actor
+            entry["actor_name"] = chosen_actor
+        elif code == "cyanotype_auteur":
+            override = (param_overrides or {}).get(code)
+            pool_d = director_pool or list(STICKER_PARAM_SAMPLE_NAMES["cyanotype_auteur"])
+            chosen_dir = override or gen.choice(pool_d)
+            entry["name"] = chosen_dir
+            entry["director_name"] = chosen_dir
+        placements.append(entry)
     return placements
 
 
 def serialize_sticker_definition(
     row: StickerDefinition,
     now: datetime | None = None,
+    *,
+    weekly_metric: str = "entrees",
 ) -> StickerDefinitionOut:
-    """Serialize a sticker row with collection, rarity tier, and live-window status."""
+    """Serialize a sticker row with collection, family, rarity, effect params, dynamic rule text & live status."""
     ref = _ensure_utc(now) or datetime.now(timezone.utc)
     meta = STICKER_METADATA_BY_CODE.get(row.code)
     collection = (
@@ -213,7 +328,16 @@ def serialize_sticker_definition(
             else "conditional"
         )
     )
-    rarity = meta.get("rarity") if meta else None
+    family = getattr(row, "family", None) or (meta.get("family") if meta else None)
+    rarity = getattr(row, "rarity", None) or (meta.get("rarity") if meta else None)
+    effect_params = getattr(row, "effect_params_json", None) or DEFAULT_STICKER_EFFECT_PARAMS.get(
+        row.code
+    )
+    rule_text = format_sticker_rule_line(
+        row.code,
+        effect_params=effect_params,
+        weekly_metric=weekly_metric,
+    )
 
     starts_at = _ensure_utc(row.starts_at)
     ends_at = _ensure_utc(row.ends_at)
@@ -228,12 +352,15 @@ def serialize_sticker_definition(
         name=row.name,
         pool_type=row.pool_type,
         collection=collection,
+        family=family,
         rarity=rarity,
         drop_rate=float(row.drop_rate),
         condition_code=row.condition_code,
         starts_at=row.starts_at,
         ends_at=row.ends_at,
         recycle_bonus=float(row.recycle_bonus),
+        effect_params=effect_params,
+        rule_text=rule_text,
         is_active=bool(row.is_active),
         is_live=is_live,
     )
@@ -279,6 +406,103 @@ def select_god_pack_sticker_indices(
     return selected
 
 
+def roll_weighted_bonus_sticker(
+    specs: Iterable[StickerSpec],
+    *,
+    excluded_codes: Iterable[str] | None = None,
+    now: datetime | None = None,
+    rng: random.Random | None = None,
+) -> str | None:
+    """Draw a single eligible permanent/seasonal bonus sticker weighted by its `drop_rate` (M§5.1 07/12).
+
+    Uses the catalog's `drop_rate` directly as relative weights with NO rarity cap (Epic, Legendary,
+    and Mythic included), skipping any code already present in `excluded_codes`.
+    """
+    gen = rng or random.SystemRandom()
+    ref = _ensure_utc(now) or datetime.now(timezone.utc)
+    excluded = set(excluded_codes or ())
+
+    eligible = [
+        spec
+        for spec in specs
+        if spec.code not in excluded
+        and spec.pool_type in (StickerPoolType.PERMANENT.value, StickerPoolType.SEASONAL.value)
+        and is_sticker_eligible_at(spec, ref)
+        and float(spec.drop_rate) > 0.0
+    ]
+    if not eligible:
+        return None
+
+    total_weight = sum(float(s.drop_rate) for s in eligible)
+    if total_weight <= 0.0:
+        return None
+
+    roll = gen.random() * total_weight
+    acc = 0.0
+    for spec in eligible:
+        acc += float(spec.drop_rate)
+        if roll < acc:
+            return spec.code
+    return eligible[-1].code
+
+
+def select_guaranteed_sticker_assignments(
+    card_count: int,
+    specs: Iterable[StickerSpec],
+    *,
+    guaranteed_count: int = 1,
+    now: datetime | None = None,
+    rng: random.Random | None = None,
+    max_per_card: int = STICKER_MAX_PER_CARD,
+) -> dict[int, list[str]]:
+    """Assign `guaranteed_count` weighted bonus stickers to uniformly drawn cards in a pack (M§5.1 07/12).
+
+    - When `guaranteed_count == 0` or `card_count <= 0`, returns `{}` (exact legacy behavior).
+    - When `guaranteed_count == 1`, picks 1 card uniformly at random among `0..card_count-1` and
+      draws 1 weighted bonus sticker from the normal drop-rate table.
+    - Never assigns duplicate sticker codes on the same case and respects `max_per_card`.
+    """
+    if card_count <= 0 or guaranteed_count <= 0 or max_per_card <= 0:
+        return {}
+
+    gen = rng or random.SystemRandom()
+    ref = _ensure_utc(now) or datetime.now(timezone.utc)
+    spec_list = list(specs)
+
+    assignments: dict[int, list[str]] = {}
+    if guaranteed_count == 1:
+        target_idx = gen.randrange(card_count)
+        code = roll_weighted_bonus_sticker(spec_list, now=ref, rng=gen)
+        if code is not None:
+            assignments[target_idx] = [code]
+        return assignments
+
+    # General case (guaranteed_count > 1): prefer distinct cards first, then any card with room
+    card_order = list(range(card_count))
+    gen.shuffle(card_order)
+    for step in range(guaranteed_count):
+        if step < card_count:
+            target_idx = card_order[step]
+        else:
+            candidates = [i for i in range(card_count) if len(assignments.get(i, [])) < max_per_card]
+            if not candidates:
+                break
+            target_idx = gen.choice(candidates)
+        existing_on_card = assignments.get(target_idx, [])
+        if len(existing_on_card) >= max_per_card:
+            continue
+        code = roll_weighted_bonus_sticker(
+            spec_list,
+            excluded_codes=existing_on_card,
+            now=ref,
+            rng=gen,
+        )
+        if code is None:
+            continue
+        assignments.setdefault(target_idx, []).append(code)
+    return assignments
+
+
 def roll_stickers_for_card(
     specs: Iterable[StickerSpec],
     *,
@@ -286,18 +510,22 @@ def roll_stickers_for_card(
     has_serial: bool = False,
     has_early_pull: bool = False,
     active_conditions: set[str] | None = None,
+    guaranteed_codes: Iterable[str] | None = None,
     allow_random: bool = True,
     now: datetime | None = None,
     rng: random.Random | None = None,
     max_stickers: int = STICKER_MAX_PER_CARD,
+    actor_pool: list[str] | None = None,
+    director_pool: list[str] | None = None,
 ) -> list[dict]:
     """
     Rolls case stickers for a single pulled cassette:
-      1. Evaluates active conditional stickers (e.g. `first_tape`, `day_one_founder`, `god_pack`).
-      2. If `allow_random` is True, independently rolls each eligible `permanent` and live `seasonal`
+      1. Evaluates active conditional stickers (e.g. `god_pack`), which keep priority on the cap.
+      2. Places any guaranteed bonus sticker(s) assigned to this card (M§5.1 07/12).
+      3. If `allow_random` is True, independently rolls each eligible `permanent` and live `seasonal`
          sticker against its own `drop_rate`.
-      3. Caps total stickers at `max_stickers` (preserving conditional stickers first).
-      4. Assigns persistent non-overlapping safe-zone placements.
+      4. Deduplicates (no duplicate code on a case) and caps total stickers at `max_stickers` (3).
+      5. Assigns persistent non-overlapping safe-zone placements (identical for guaranteed & random).
     """
     gen = rng or random.SystemRandom()
     ref = _ensure_utc(now) or datetime.now(timezone.utc)
@@ -307,6 +535,7 @@ def roll_stickers_for_card(
         conditions.add("god_pack")
 
     conditional_hits: list[str] = []
+    guaranteed_hits: list[str] = [str(c) for c in (guaranteed_codes or ()) if c]
     random_hits: list[str] = []
 
     for spec in specs:
@@ -322,10 +551,15 @@ def roll_stickers_for_card(
             if gen.random() < spec.drop_rate:
                 random_hits.append(spec.code)
 
-    # Deduplicate while keeping priority order (conditional first, then random)
+    # Deduplicate while keeping priority order (conditional -> guaranteed -> independent random)
     selected: list[str] = []
     seen: set[str] = set()
     for code in conditional_hits:
+        if code not in seen and len(selected) < max_stickers:
+            seen.add(code)
+            selected.append(code)
+
+    for code in guaranteed_hits:
         if code not in seen and len(selected) < max_stickers:
             seen.add(code)
             selected.append(code)
@@ -343,4 +577,6 @@ def roll_stickers_for_card(
         reserve_serial=has_serial,
         reserve_early=has_early_pull,
         rng=gen,
+        actor_pool=actor_pool,
+        director_pool=director_pool,
     )

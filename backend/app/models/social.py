@@ -78,26 +78,6 @@ class MysteryTradeEntry(Base, TimestampMixin):
     matched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
-class SubmissionVote(Base):
-    __tablename__ = "submission_votes"
-    __table_args__ = (
-        UniqueConstraint("submission_id", "user_id", name="uq_submission_vote_user"),
-    )
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    submission_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("short_submissions.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow, nullable=False
-    )
-
-
 class Notification(Base, TimestampMixin):
     __tablename__ = "notifications"
     __table_args__ = (Index("ix_notifications_user_read", "user_id", "is_read"),)
@@ -155,20 +135,6 @@ class CardTradeHistory(Base):
     )
 
 
-class UserLostMediaArchive(Base):
-    __tablename__ = "user_lost_media_archive"
-
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
-    )
-    video_id: Mapped[str] = mapped_column(
-        String(32), ForeignKey("shorts_catalog.video_id", ondelete="CASCADE"), primary_key=True
-    )
-    first_owned_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow, nullable=False
-    )
-
-
 class PushSubscription(Base, TimestampMixin):
     __tablename__ = "push_subscriptions"
 
@@ -204,7 +170,7 @@ class PushNotification(Base, TimestampMixin):
         index=True,
     )
     kind: Mapped[str] = mapped_column(String(32), nullable=False, default="tape_report")
-    title: Mapped[str] = mapped_column(String(140), nullable=False, default="MemeMasters")
+    title: Mapped[str] = mapped_column(String(140), nullable=False, default="filmarena")
     body: Mapped[str] = mapped_column(Text, nullable=False)
     target_url: Mapped[str] = mapped_column(
         String(255), nullable=False, default="/?source=tape_report_push"
@@ -214,3 +180,26 @@ class PushNotification(Base, TimestampMixin):
         DateTime(timezone=True), nullable=False, index=True
     )
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class DevicePushToken(Base, TimestampMixin):
+    """Native mobile push token registry (APNs / FCM via Capacitor `@capacitor/push-notifications`)."""
+
+    __tablename__ = "device_push_tokens"
+    __table_args__ = (
+        Index("ix_device_push_user_active", "user_id", "is_active"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    platform: Mapped[str] = mapped_column(String(16), nullable=False)  # ios | android
+    token: Mapped[str] = mapped_column(String(512), unique=True, nullable=False)
+    app_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )

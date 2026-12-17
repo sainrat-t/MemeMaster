@@ -1,53 +1,88 @@
 """
-Public Trainer Showcase (/@username) & Shareable PNG Image Export (SPEC_V1 §4.1).
-Generates clean trainer cards in:
-- 9:16 Story (1080x1920)
-- 16:9 OpenGraph / X / Discord (1200x630)
+Public Cinema Showcase (/@pseudo) & Shareable PNG Image Export (SPEC_V1 §4.5, EPIC-09 E9-S5).
+100% cinema model (`Film`, 18 rayon genre colors, exemplars with case finish & bonus stickers):
+  - Exposes *Programmation en cours* strictly after Tuesday 17h01 (Europe/Paris) and with
+    ZERO current-week stats/scores before Tape Report publication (same airtightness as Ciné-Club).
+  - Exposes best published scores (`LineupScore.is_published == True`), favorite cassettes, and cinema badges.
+  - Generates clean PNG cards in 9:16 Story (1080x1920) and 16:9 OG (1200x630).
 """
 
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
 from fastapi import HTTPException, status
 from PIL import Image, ImageDraw, ImageFont
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
-from app.core.game_config import get_game_config
-from app.models.catalog import ShortCatalog
+from app.core.constants import (
+    DEFAULT_GAME_CONFIGS,
+    DEFAULT_STICKER_EFFECT_PARAMS,
+    GENRE_RAYON_META,
+    OBSOLETE_SHORTS_ACHIEVEMENT_CODES,
+    STICKER_METADATA_BY_CODE,
+    ShardLedgerMotif,
+)
+from app.core.game_config import get_all_game_configs, get_game_config
+from app.models.catalog import ShortCatalog, StickerDefinition
+from app.models.film import Film
 from app.models.game import ShowcaseSlot, UserAchievement, UserCard
+from app.models.lineup import Lineup, LineupScore, WeeklyTapeReportRun
 from app.models.social import WishlistEntry
 from app.models.user import User
-from app.schemas import ShowcaseOut
+from app.schemas import (
+    ShowcaseCurrentLineupOut,
+    ShowcaseLineupRoomOut,
+    ShowcaseOut,
+    ShowcasePublishedScoreOut,
+)
 from app.services.card_presenter import serialize_short, serialize_user_card
+from app.services.case_service import load_case_finishes, load_case_tiers
+from app.services.cine_club_service import is_fog_lifted_for_week
 from app.services.inventory_service import compute_collection_stats
+from app.services.ledger_service import record_shard_movement
+from app.services.lineup_service import compute_cinema_week_schedule
 from app.services.tape_report_service import get_copies_left_map
 
 RARITY_COLORS: dict[str, tuple[int, int, int]] = {
-    "common": (148, 163, 184),
+    "common": (138, 142, 150),
     "uncommon": (36, 180, 106),
-    "rare": (47, 111, 255),
+    "rare": (61, 123, 255),
     "epic": (147, 82, 255),
     "legendary": (231, 194, 86),
     "mythic": (255, 46, 91),
     "iconic": (250, 248, 242),
 }
 
-THEME_COLORS: dict[str, tuple[int, int, int]] = {
-    "humor": (201, 143, 0),
-    "gaming": (122, 79, 224),
-    "sports": (214, 60, 60),
-    "science": (28, 143, 168),
-    "animals": (47, 168, 90),
-    "music": (201, 61, 140),
-    "irl": (208, 106, 18),
-    "culture": (79, 91, 213),
-    "cooking": (60, 199, 165),
-}
+DEFAULT_RAYON_RGB: tuple[int, int, int] = (61, 111, 216)  # DRA fallback
+
+
+def _fmt_int_fr(val: int) -> str:
+    return f"{int(val):,}".replace(",", " ")
+
+
+def _genre_rgb_and_label(genres: list[str] | None) -> tuple[tuple[int, int, int], str]:
+    if genres:
+        code = str(genres[0]).strip().upper()
+        meta = GENRE_RAYON_META.get(code)
+        if meta:
+            return meta["rgb"], str(meta["name"])
+    return DEFAULT_RAYON_RGB, "Cinéma"
+
+
+async def _load_sticker_params_map(session: AsyncSession) -> dict[str, dict]:
+    rows = (await session.execute(select(StickerDefinition))).scalars().all()
+    out = {k: dict(v) for k, v in DEFAULT_STICKER_EFFECT_PARAMS.items()}
+    for row in rows:
+        if isinstance(row.effect_params_json, dict) and row.effect_params_json:
+            out[row.code] = dict(row.effect_params_json)
+    return out
 
 
 async def update_user_showcase(
@@ -58,17 +93,17 @@ async def update_user_showcase(
     if not user.username:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Set your public @username before configuring your showcase.",
+            detail="Choisis ton @pseudo public avant de configurer ta vitrine.",
         )
     if len(card_ids) > user.showcase_max_slots:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"You have {user.showcase_max_slots} showcase slots unlocked (buy extra slots up to 8).",
+            detail=f"Tu disposes de {user.showcase_max_slots} emplacements de vitrine (extension possible jusqu'à 8).",
         )
     if len(set(card_ids)) != len(card_ids):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Showcase slots cannot contain duplicate card IDs.",
+            detail="Ta vitrine ne peut pas contenir deux fois le même exemplaire.",
         )
 
     cards_res = await session.execute(
@@ -82,7 +117,7 @@ async def update_user_showcase(
     if len(found) != len(card_ids):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="All showcase cards must belong to you and not be recycled.",
+            detail="Toutes les cassettes de ta vitrine doivent t'appartenir et ne pas être recyclées.",
         )
 
     await session.execute(delete(ShowcaseSlot).where(ShowcaseSlot.user_id == user.id))
@@ -93,16 +128,25 @@ async def update_user_showcase(
     return await get_public_showcase(session, user.username)
 
 
-async def get_public_showcase(session: AsyncSession, username: str) -> ShowcaseOut:
+async def get_public_showcase(
+    session: AsyncSession,
+    username: str,
+    *,
+    now: datetime | None = None,
+) -> ShowcaseOut:
     settings = get_settings()
-    eco = await get_game_config(session, "economy")
+    configs = await get_all_game_configs(session)
+    eco = configs.get("economy") or DEFAULT_GAME_CONFIGS["economy"]
+    sched_cfg = configs.get("schedule_and_rules") or DEFAULT_GAME_CONFIGS["schedule_and_rules"]
+    wm_cfg = configs.get("weekly_metric") or DEFAULT_GAME_CONFIGS["weekly_metric"]
+    metric_used = str(wm_cfg.get("metric") or "entrees").lower()
 
     user_res = await session.execute(
         select(User).where(func.lower(User.username) == username.strip().lower())
     )
     user = user_res.scalar_one_or_none()
     if user is None or not user.username:
-        raise HTTPException(status_code=404, detail=f"Trainer '@{username}' not found.")
+        raise HTTPException(status_code=404, detail=f"Joueur '@{username}' introuvable.")
 
     slots_res = await session.execute(
         select(ShowcaseSlot)
@@ -121,50 +165,186 @@ async def get_public_showcase(session: AsyncSession, username: str) -> ShowcaseO
         )
     ).scalars().all()
 
-    all_vids = [
-        slot.user_card.video_id
-        for slot in slots
-        if slot.user_card and not slot.user_card.is_recycled
-    ] + [s.video_id for s in wl_rows]
+    active_slot_cards = [
+        slot.user_card for slot in slots if slot.user_card and not slot.user_card.is_recycled
+    ]
+    all_vids = [c.video_id for c in active_slot_cards] + [s.video_id for s in wl_rows]
     copies_map = await get_copies_left_map(session, all_vids)
 
-    cards = [
-        serialize_user_card(
-            slot.user_card,
-            economy_cfg=eco,
-            copies_left=copies_map.get(slot.user_card.video_id, 1),
+    # Load canonical Film records for showcase cards & wishlist items
+    film_ids = [c.film_id for c in active_slot_cards if c.film_id is not None]
+    films_by_id: dict[uuid.UUID, Film] = {}
+    films_by_vid: dict[str, Film] = {}
+    film_conds = []
+    if film_ids:
+        film_conds.append(Film.id.in_(film_ids))
+    if all_vids:
+        film_conds.append(Film.video_id.in_(all_vids))
+    if film_conds:
+        f_rows = (
+            await session.execute(select(Film).where(or_(*film_conds)))
+        ).scalars().all()
+        for f in f_rows:
+            films_by_id[f.id] = f
+            films_by_vid[f.video_id] = f
+
+    case_tiers = await load_case_tiers(session)
+    case_finishes = {f.code: f for f in await load_case_finishes(session)}
+    sticker_params = await _load_sticker_params_map(session)
+
+    cards = []
+    for card in active_slot_cards:
+        film_obj = (
+            films_by_id.get(card.film_id) if card.film_id else None
+        ) or films_by_vid.get(card.video_id)
+        if film_obj is not None and card.film is None:
+            card.film = film_obj
+        cards.append(
+            serialize_user_card(
+                card,
+                economy_cfg=eco,
+                copies_left=copies_map.get(card.video_id, 1),
+                case_tiers=case_tiers,
+                case_finishes=case_finishes,
+                sticker_effect_params=sticker_params,
+                weekly_metric=metric_used,
+            )
         )
-        for slot in slots
-        if slot.user_card and not slot.user_card.is_recycled
+
+    wishlist_out = []
+    for s_row in wl_rows:
+        film_obj = films_by_vid.get(s_row.video_id)
+        wishlist_out.append(
+            serialize_short(
+                s_row,
+                copies_left=copies_map.get(s_row.video_id, 0),
+                film=film_obj,
+            )
+        )
+
+    # --- Programmation en cours (strictly gated by Tuesday 17h01 Europe/Paris fog-lift, ZERO current-week scores) ---
+    sched = compute_cinema_week_schedule(now=now, schedule_cfg=sched_cfg)
+    target_wk = sched["in_theaters_week_key"]
+    run = await session.get(WeeklyTapeReportRun, target_wk)
+    fog_lifted, fog_at = is_fog_lifted_for_week(
+        target_wk, run=run, schedule_cfg=sched_cfg, now=now
+    )
+
+    current_lineup_out: ShowcaseCurrentLineupOut
+    if not fog_lifted:
+        current_lineup_out = ShowcaseCurrentLineupOut(
+            week_key=target_wk,
+            fog_lifted=False,
+            fog_lifted_at=fog_at.isoformat(),
+            is_auto_renewed=False,
+            rooms=[],
+        )
+    else:
+        lineup = (
+            await session.execute(
+                select(Lineup)
+                .options(selectinload(Lineup.slots))
+                .where(
+                    Lineup.user_id == user.id,
+                    Lineup.week_key == target_wk,
+                    Lineup.status.in_(["locked", "scored"]),
+                )
+            )
+        ).scalar_one_or_none()
+        rooms_out: list[ShowcaseLineupRoomOut] = []
+        if lineup is not None:
+            for slot in sorted(lineup.slots, key=lambda sl: sl.room_number):
+                snap = slot.snapshot_json or {}
+                raw_stickers = snap.get("stickers") or snap.get("bonus_stickers") or []
+                sticker_names: list[str] = []
+                for st in raw_stickers:
+                    if isinstance(st, dict):
+                        code = str(st.get("code") or "")
+                        meta = STICKER_METADATA_BY_CODE.get(code, {})
+                        sticker_names.append(str(meta.get("name") or code))
+                rooms_out.append(
+                    ShowcaseLineupRoomOut(
+                        room_number=slot.room_number,
+                        title=str(snap.get("title") or "Film"),
+                        poster_path=snap.get("poster_path"),
+                        rarity=str(snap.get("current_rarity") or "common"),
+                        genres=list(snap.get("genres") or []),
+                        case_display_name=str(snap.get("case_display_name") or "Standard"),
+                        case_tier=int(snap.get("case_tier") or 0),
+                        stickers_count=len(raw_stickers),
+                        bonus_stickers=sticker_names,
+                    )
+                )
+        current_lineup_out = ShowcaseCurrentLineupOut(
+            week_key=target_wk,
+            fog_lifted=True,
+            fog_lifted_at=fog_at.isoformat(),
+            is_auto_renewed=bool(lineup.is_auto_renewed) if lineup else False,
+            rooms=rooms_out,
+        )
+
+    # --- Best PUBLISHED scores only (strict airtightness: NEVER leaks unpublished scores) ---
+    published_scores = (
+        await session.execute(
+            select(LineupScore)
+            .where(
+                LineupScore.user_id == user.id,
+                LineupScore.is_published.is_(True),
+            )
+            .order_by(LineupScore.final_score.desc())
+            .limit(5)
+        )
+    ).scalars().all()
+    best_scores_out = [
+        ShowcasePublishedScoreOut(
+            week_key=sc.week_key,
+            final_score=int(sc.final_score),
+            total_chips=int(sc.total_chips),
+            total_multi=round(float(sc.total_multi), 2),
+            percentile_rank=sc.percentile_rank,
+            combos_count=len(sc.combos_json or []),
+        )
+        for sc in published_scores
     ]
 
+    # --- Cinema badges (filter out obsolete Shorts / Archivist achievements) ---
     stats = await compute_collection_stats(session, user.id)
     ach_res = await session.execute(
         select(UserAchievement).where(UserAchievement.user_id == user.id)
     )
-    badges = [ua.achievement.title for ua in ach_res.scalars().unique().all() if ua.achievement]
+    badges: list[str] = []
+    if user.profile_title:
+        badges.append(user.profile_title)
+    for ua in ach_res.scalars().unique().all():
+        if (
+            ua.achievement
+            and ua.achievement_code not in OBSOLETE_SHORTS_ACHIEVEMENT_CODES
+            and ua.achievement.title not in badges
+        ):
+            badges.append(ua.achievement.title)
 
     base = settings.APP_BASE_URL.rstrip("/")
     return ShowcaseOut(
         username=user.username,
+        profile_title=user.profile_title,
         collection_score=stats.collection_score,
         unique_cards_owned=stats.unique_cards_owned,
         total_cards_owned=stats.total_cards_owned,
         max_slots=user.showcase_max_slots,
         badges=badges,
         cards=cards,
-        wishlist=[
-            serialize_short(s, copies_left=copies_map.get(s.video_id, 0))
-            for s in wl_rows
-        ],
+        wishlist=wishlist_out,
+        current_lineup=current_lineup_out,
+        best_scores=best_scores_out,
         equipped_avatar_cosmetic=user.equipped_avatar_cosmetic,
+        avatar=user.avatar_json,
         story_export_url=f"{base}/@{user.username}/export.png?format=story",
         og_export_url=f"{base}/@{user.username}/export.png?format=og",
     )
 
 
 async def buy_showcase_slot_atomic(session: AsyncSession, user_id: uuid.UUID) -> dict:
-    """Unlock +1 showcase slot (6 base -> max 8) for 500 Shards (Manifeste §10.3)."""
+    """Unlock +1 showcase slot (6 base -> max 8) for 500 Bobines (traced in shard_ledger)."""
     eco = await get_game_config(session, "economy")
     max_allowed = int(eco.get("showcase_max_slots", 8))
     cost = int(eco.get("showcase_slot_cost_shards", 500))
@@ -175,15 +355,24 @@ async def buy_showcase_slot_atomic(session: AsyncSession, user_id: uuid.UUID) ->
     if user.showcase_max_slots >= max_allowed:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"Showcase already at maximum capacity ({max_allowed} slots).",
+            detail=f"Ta vitrine est déjà à capacité maximale ({max_allowed} emplacements).",
         )
     if user.shards_balance < cost:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Insufficient Shards ({user.shards_balance} < {cost}).",
+            detail=f"Bobines insuffisantes ({user.shards_balance} < {cost}).",
         )
     user.shards_balance -= cost
     user.showcase_max_slots += 1
+    if cost > 0:
+        record_shard_movement(
+            session,
+            user_id=user.id,
+            delta=-cost,
+            balance_after=user.shards_balance,
+            motif=ShardLedgerMotif.COSMETIQUE.value,
+            ref_id=f"showcase_slot:{user.showcase_max_slots}",
+        )
     await session.commit()
     return {
         "showcase_max_slots": user.showcase_max_slots,
@@ -195,6 +384,7 @@ def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     for candidate in (
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
     ):
         if Path(candidate).exists():
             return ImageFont.truetype(candidate, size=size)
@@ -205,45 +395,54 @@ def render_showcase_png(
     showcase: ShowcaseOut,
     fmt: Literal["story", "og"] = "og",
 ) -> Path:
-    """Renders a clean trainer card PNG (1080x1920 Story or 1200x630 OG) and writes it to EXPORTS_DIR."""
+    """Renders a cinema showcase PNG (1080x1920 Story or 1200x630 OG) and writes it to EXPORTS_DIR."""
     settings = get_settings()
     exports_dir = Path(settings.EXPORTS_DIR)
     exports_dir.mkdir(parents=True, exist_ok=True)
 
     width, height = (1080, 1920) if fmt == "story" else (1200, 630)
-    img = Image.new("RGB", (width, height), color=(13, 15, 26))
+    img = Image.new("RGB", (width, height), color=(20, 21, 24))
     draw = ImageDraw.Draw(img)
 
-    # Subtle header band
-    draw.rectangle([(0, 0), (width, 160 if fmt == "og" else 280)], fill=(23, 27, 46))
-    draw.rectangle([(0, 156 if fmt == "og" else 274), (width, 160 if fmt == "og" else 280)], fill=(108, 92, 231))
+    header_h = 160 if fmt == "og" else 280
+    draw.rectangle([(0, 0), (width, header_h)], fill=(31, 33, 38))
+    draw.rectangle([(0, header_h - 6), (width, header_h)], fill=(255, 212, 59))
 
-    font_title = _load_font(44 if fmt == "og" else 64)
-    font_sub = _load_font(24 if fmt == "og" else 34)
+    font_title = _load_font(42 if fmt == "og" else 64)
+    font_sub = _load_font(22 if fmt == "og" else 32)
     font_card = _load_font(20 if fmt == "og" else 28)
     font_small = _load_font(16 if fmt == "og" else 22)
 
-    draw.text((48, 32 if fmt == "og" else 56), f"@{showcase.username}", fill=(255, 255, 255), font=font_title)
     draw.text(
-        (48, 96 if fmt == "og" else 148),
-        f"Score: {showcase.collection_score:,}  |  Unique Cards: {showcase.unique_cards_owned}  |  Total: {showcase.total_cards_owned}",
-        fill=(180, 190, 220),
+        (48, 28 if fmt == "og" else 54),
+        f"@{showcase.username}",
+        fill=(232, 230, 225),
+        font=font_title,
+    )
+    best_score_str = (
+        f"Record : {_fmt_int_fr(showcase.best_scores[0].final_score)} pts"
+        if showcase.best_scores
+        else "Vitrine cinéma"
+    )
+    draw.text(
+        (48, 94 if fmt == "og" else 148),
+        f"{best_score_str}  |  Films uniques : {showcase.unique_cards_owned}  |  Cassettes : {showcase.total_cards_owned}",
+        fill=(162, 159, 151),
         font=font_sub,
     )
     draw.text(
-        (width - 280 if fmt == "og" else 48, 42 if fmt == "og" else 206),
-        "MEMEMASTERS TCG",
-        fill=(250, 204, 21),
+        (width - 230 if fmt == "og" else 48, 36 if fmt == "og" else 206),
+        "filmarena",
+        fill=(255, 212, 59),
         font=font_sub,
     )
 
-    # Render showcase cards grid (2x3 in story, 3x2 in og)
     cols, rows = (2, 3) if fmt == "story" else (3, 2)
     margin_x = 48
-    top_y = 190 if fmt == "og" else 320
+    top_y = header_h + (28 if fmt == "og" else 44)
     gap = 24
     card_w = (width - margin_x * 2 - gap * (cols - 1)) // cols
-    card_h = (height - top_y - 70 - gap * (rows - 1)) // rows
+    card_h = (height - top_y - 76 - gap * (rows - 1)) // rows
 
     for idx, card in enumerate(showcase.cards[:6]):
         r = idx // cols
@@ -253,62 +452,53 @@ def render_showcase_png(
         x1 = x0 + card_w
         y1 = y0 + card_h
 
-        rarity_rgb = RARITY_COLORS.get(card.current_rarity, (148, 163, 184))
-        theme_rgb = THEME_COLORS.get(card.short.theme, (108, 92, 231))
+        rarity_rgb = RARITY_COLORS.get(card.current_rarity, (138, 142, 150))
+        genre_rgb, genre_label = _genre_rgb_and_label(card.short.genres)
 
         draw.rounded_rectangle(
             [(x0, y0), (x1, y1)],
-            radius=18,
-            fill=(26, 31, 52),
+            radius=16,
+            fill=(31, 33, 38),
             outline=rarity_rgb,
             width=4,
         )
-        # Theme color stripe
-        draw.rounded_rectangle([(x0 + 12, y0 + 12), (x1 - 12, y0 + 26)], radius=6, fill=theme_rgb)
+        # Rayon genre stripe
+        draw.rounded_rectangle(
+            [(x0 + 12, y0 + 12), (x1 - 12, y0 + 26)],
+            radius=6,
+            fill=genre_rgb,
+        )
 
-        if card.is_lost_media:
-            draw.text((x0 + 16, y0 + 40), "ERASED", fill=(214, 40, 40), font=font_card)
-        else:
-            title = card.short.clean_title[:28] + ("..." if len(card.short.clean_title) > 28 else "")
-            draw.text((x0 + 16, y0 + 40), title, fill=(255, 255, 255), font=font_card)
+        raw_title = card.short.clean_title or "Film"
+        title = raw_title[:26] + ("…" if len(raw_title) > 26 else "")
+        draw.text((x0 + 16, y0 + 40), title, fill=(232, 230, 225), font=font_card)
+
         draw.text(
             (x0 + 16, y0 + 76),
-            f"{card.current_rarity.upper()}  •  {card.short.theme.upper()}",
+            f"{card.current_rarity.upper()}  •  {genre_label.upper()}",
             fill=rarity_rgb,
             font=font_small,
         )
 
         tags: list[str] = []
-        if card.holo_variant != "none":
-            tags.append(card.holo_variant.replace("holo_", "HOLO ").upper())
-        if card.is_early_pull:
-            tags.append("EARLY PULL")
-        if card.is_lost_media:
-            tags.append("ERASED")
-        if card.serial_number is not None and card.edition_max_supply:
-            tags.append(f"#{card.serial_number}/{card.edition_max_supply}")
-
+        if card.case_impact and card.case_impact.tier > 0:
+            tags.append(f"BOÎTIER {card.case_impact.display_name.upper()}")
+        elif card.holo_variant and card.holo_variant != "none":
+            tags.append(card.holo_variant.replace("holo_", "").upper())
+        if card.sticker_impacts:
+            tags.append(f"{len(card.sticker_impacts)} STICKER{'S' if len(card.sticker_impacts) > 1 else ''}")
+        if card.short.film_status == "ARCHIVED":
+            tags.append("ARCHIVED")
         if tags:
-            draw.text((x0 + 16, y0 + 110), " | ".join(tags), fill=(250, 204, 21), font=font_small)
+            draw.text((x0 + 16, y0 + 110), " · ".join(tags), fill=(255, 212, 59), font=font_small)
 
-        if card.is_lost_media:
-            draw.text(
-                (x0 + 16, y1 - 36),
-                f"MM-DV #{card.short.mm_dv_number}  •  {card.copies_left} COPIES LEFT",
-                fill=(168, 240, 122),
-                font=font_small,
-            )
-        else:
-            draw.text(
-                (x0 + 16, y1 - 36),
-                f"@{card.short.channel_title[:24]}  •  {card.short.view_count:,} views",
-                fill=(148, 163, 184),
-                font=font_small,
-            )
+        footer_meta = card.short.director or "Cinéma en salle"
+        if card.short.release_year:
+            footer_meta = f"{footer_meta[:22]} · {card.short.release_year}"
+        draw.text((x0 + 16, y1 - 36), footer_meta, fill=(162, 159, 151), font=font_small)
 
-    # Footer badges
-    badges_str = "Badges: " + (", ".join(showcase.badges[:4]) if showcase.badges else "New Collector")
-    draw.text((48, height - 48), badges_str, fill=(148, 163, 184), font=font_small)
+    badges_str = "Badges : " + (", ".join(showcase.badges[:4]) if showcase.badges else "Nouveau programmateur")
+    draw.text((48, height - 48), badges_str, fill=(162, 159, 151), font=font_small)
 
     safe_user = "".join(ch for ch in showcase.username.lower() if ch.isalnum() or ch == "_")
     out_path = exports_dir / f"showcase_{safe_user}_{fmt}.png"

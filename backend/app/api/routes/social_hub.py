@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -11,6 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user, get_current_user_optional, require_non_guest
 from app.core.constants import AUTHORIZED_TAGS, RARITY_ORDER, ShortStatus, TradeStatus
 from app.core.game_config import get_all_game_configs
+from app.services.case_service import (
+    compute_effective_case_distribution,
+    load_case_finishes,
+    load_case_tiers,
+)
 from app.db.session import get_db
 from app.models.catalog import ShortCatalog, SpecialEdition
 from app.models.config import ThemeDefinition
@@ -47,6 +53,9 @@ ALLOWED_HUB_EMOTES = {"👋", "🔥", "📼", "🤝", "✨", "👀"}
 async def get_public_config(db: AsyncSession = Depends(get_db)) -> dict:
     configs = await get_all_game_configs(db)
     themes = (await db.execute(select(ThemeDefinition).where(ThemeDefinition.is_active.is_(True)))).scalars().all()
+    tiers = await load_case_tiers(db)
+    finishes = await load_case_finishes(db)
+    eff = dict((spec.code, round(prob, 6)) for spec, prob in compute_effective_case_distribution(tiers, finishes))
     return {
         "themes": [
             {
@@ -59,6 +68,33 @@ async def get_public_config(db: AsyncSession = Depends(get_db)) -> dict:
         ],
         "tags": list(AUTHORIZED_TAGS),
         "rarities": [r.value for r in RARITY_ORDER],
+        "weekly_metric": configs.get("weekly_metric", {}),
+        "pool_rules": configs.get("pool_rules", {}),
+        "walkout_thresholds": configs.get("walkout_thresholds", {}),
+        "case_tiers": [
+            {
+                "tier": t.tier,
+                "code": t.code,
+                "display_name": t.display_name,
+                "multi_add": t.multi_add,
+                "multi_times": t.multi_times,
+                "recycle_multiplier": t.recycle_multiplier,
+                "drop_budget": t.drop_budget,
+            }
+            for _, t in sorted(tiers.items())
+        ],
+        "case_finishes": [
+            {
+                "code": f.code,
+                "tier": f.tier,
+                "display_name": f.display_name,
+                "visual_code": f.visual_code,
+                "effective_drop_rate": eff.get(f.code, 0.0),
+                "is_active": f.is_active,
+            }
+            for f in finishes
+            if f.is_active
+        ],
         "booster_probabilities": configs.get("booster_probabilities", {}),
         "holo_probabilities": configs.get("holo_probabilities", {}),
         "pity_thresholds": configs.get("pity_thresholds", {}),
@@ -66,6 +102,8 @@ async def get_public_config(db: AsyncSession = Depends(get_db)) -> dict:
         "social_limits": configs.get("social_limits", {}),
         "feature_flags": configs.get("feature_flags", {}),
         "box_sets": configs.get("box_sets", {}),
+        "box_office_hebdo": configs.get("box_office_hebdo", {}),
+        "cine_club": configs.get("cine_club", {}),
     }
 
 
@@ -383,6 +421,31 @@ async def mark_all_notifications_read(
         n.is_read = True
     await db.commit()
     return {"marked_read": len(rows)}
+
+
+@router.post("/notifications/{notification_id}/read")
+async def mark_notification_read(
+    notification_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    notif = (
+        await db.execute(
+            select(Notification).where(
+                Notification.id == notification_id,
+                Notification.user_id == user.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if notif is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Notification introuvable.",
+        )
+    if not notif.is_read:
+        notif.is_read = True
+        await db.commit()
+    return {"id": str(notif.id), "is_read": True}
 
 
 # ---------------- Hub "Le Videoclub" (Manifeste §11 — V1 Async REST) ----------------

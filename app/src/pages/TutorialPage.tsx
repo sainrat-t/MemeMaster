@@ -1,35 +1,78 @@
+// Parcours tutoriel filmarena :
+// Prologue Boby & Personnage -> 1. Ouvrir un seul pack -> 2. Programmer un film
+// -> 3. Visiter la Vidéothèque -> 4. Présenter le Cinéma (en construction) -> Création de compte Boby
 import React, { useCallback, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/api';
 import { AccountFlow } from '../components/ui/onboarding/AccountFlow';
-import { PickPackStep } from '../components/ui/onboarding/PickPackStep';
-import { ShelveItStep } from '../components/ui/onboarding/ShelveItStep';
+import { BobyStoryOnboarding } from '../components/ui/onboarding/BobyStoryOnboarding';
+import { TutorialCinemaStep } from '../components/ui/onboarding/TutorialCinemaStep';
+import { TutorialLibraryStep } from '../components/ui/onboarding/TutorialLibraryStep';
+import { TutorialProgrammeStep } from '../components/ui/onboarding/TutorialProgrammeStep';
 import {
   clearTutorialStage,
   getTutorialStage,
   setTutorialStage,
   type TutorialStage,
 } from '../components/ui/onboarding/tutorialStage';
-import { LcdChip } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { trackEvent } from '../utils/analytics';
 
-/**
- * Tutorial v2 router (Manifeste §16):
- *  - Step 1 (Your first tape) & Step 2 (Reveal the rest): /open?from=tutorial (stage === 'pack1')
- *  - Step 3 (Pick your pack): PickPackStep -> /open?from=tutorial&type=theme:<arch>&mode=bonus (stage === 'pick_pack' | 'pack2')
- *  - Step 4 (Shelve it): ShelveItStep (10 tapes + recharge countdown + Push + Claim collector number / Later) -> HOME
- */
+const PREVIEW_STAGES: readonly TutorialStage[] = [
+  'story',
+  'character',
+  'programme',
+  'library',
+  'cinema',
+  'account',
+];
+
+function resolvePreviewStage(raw: string | null): TutorialStage {
+  if (raw && (PREVIEW_STAGES as readonly string[]).includes(raw)) {
+    return raw as TutorialStage;
+  }
+  return 'story';
+}
+
 export function TutorialPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { user, refreshAll, showToast } = useApp();
-  const [stage, setStage] = useState<TutorialStage>(getTutorialStage);
-  const [claimingAccount, setClaimingAccount] = useState(false);
+
+  const isPreview = params.get('preview') === '1';
+  const requestedStep = params.get('step');
+
+  const [stage, setStageState] = useState<TutorialStage>(() => {
+    if (isPreview) {
+      return resolvePreviewStage(requestedStep);
+    }
+    const stored = getTutorialStage();
+    // Si le joueur a déjà verrouillé son personnage et revient sur story/character, avancer directement au pack
+    if (user?.avatar?.espece && (stored === 'story' || stored === 'character')) {
+      setTutorialStage('pack');
+      return 'pack';
+    }
+    return stored;
+  });
+
+  const updateStage = useCallback(
+    (next: TutorialStage) => {
+      if (!isPreview) {
+        setTutorialStage(next);
+      }
+      setStageState(next);
+    },
+    [isPreview],
+  );
 
   const completeAndExit = useCallback(
-    async (skipped: boolean, skipStep?: number) => {
+    async (skipped: boolean, skipStep?: number, destination = '/') => {
+      if (isPreview) {
+        navigate(destination, { replace: true });
+        return;
+      }
       if (skipped) {
-        trackEvent('tuto_skip', { step: skipStep ?? 3, stop: null });
+        trackEvent('tuto_skip', { step: skipStep ?? 4, stop: null });
       }
       trackEvent('tuto_complete', { skipped });
       try {
@@ -38,53 +81,83 @@ export function TutorialPage() {
           await refreshAll();
         }
       } catch (err) {
-        showToast(err instanceof Error ? err.message : 'Could not finish the tutorial');
+        showToast(err instanceof Error ? err.message : 'Impossible de terminer le tutoriel');
       }
       clearTutorialStage();
-      navigate('/', { replace: true });
+      navigate(destination, { replace: true });
     },
-    [user, refreshAll, showToast, navigate],
+    [isPreview, user, refreshAll, showToast, navigate],
   );
 
-  const handlePickTheme = useCallback(
-    (themeCode: string) => {
-      setTutorialStage('pack2');
-      setStage('pack2');
-      navigate(`/open?from=tutorial&type=theme:${encodeURIComponent(themeCode)}&mode=bonus`, { replace: true });
-    },
-    [navigate],
-  );
+  if (user?.tutorial_completed && !isPreview) return <Navigate to="/" replace />;
 
-  if (user?.tutorial_completed) return <Navigate to="/" replace />;
-
-  if (stage === 'pack1') {
-    return <Navigate to="/open?from=tutorial&type=global&mode=bonus" replace />;
-  }
-
-  if (stage === 'pack2') {
-    // Fallback if user reloaded directly on /tutorial during pack2 -> let them pick again
-    return <PickPackStep onSelectTheme={handlePickTheme} onSkip={() => void completeAndExit(true, 3)} />;
-  }
-
-  if (stage === 'pick_pack') {
-    return <PickPackStep onSelectTheme={handlePickTheme} onSkip={() => void completeAndExit(true, 3)} />;
-  }
-
-  // stage === 'shelve' (Step 4)
-  if (claimingAccount) {
+  // Prologue Boby + choix unique du personnage animal
+  if (stage === 'story' || stage === 'character') {
     return (
-      <AccountFlow
-        stepChip={<LcdChip>STEP 4/4 · SHELVE IT</LcdChip>}
-        onDone={() => void completeAndExit(false)}
+      <BobyStoryOnboarding
+        mode={stage}
+        previewOnly={isPreview}
+        onAdvanceToCharacter={() => {
+          if (!isPreview && user?.avatar?.espece) {
+            updateStage('pack');
+          } else {
+            updateStage('character');
+          }
+        }}
+        onCompleteCharacter={() => {
+          if (isPreview) {
+            updateStage('programme');
+            return;
+          }
+          updateStage('pack');
+        }}
+        onSkip={() => void completeAndExit(true, 0, '/')}
       />
     );
   }
 
+  // Étape 1/4 : Ouverture d'un seul pack
+  if (stage === 'pack') {
+    return <Navigate to="/open?from=tutorial&type=global&mode=bonus" replace />;
+  }
+
+  // Étape 2/4 : Programmer un film dans une salle
+  if (stage === 'programme') {
+    return (
+      <TutorialProgrammeStep
+        onNext={() => updateStage('library')}
+        onSkip={() => void completeAndExit(true, 2, '/')}
+      />
+    );
+  }
+
+  // Étape 3/4 : Visiter la Vidéothèque (« la bibli »)
+  if (stage === 'library') {
+    return (
+      <TutorialLibraryStep
+        onNext={() => updateStage('cinema')}
+        onSkip={() => void completeAndExit(true, 3, '/')}
+      />
+    );
+  }
+
+  // Étape 4/4 : Présenter le Cinéma (en cours de construction)
+  if (stage === 'cinema') {
+    return (
+      <TutorialCinemaStep
+        onCreateAccount={() => updateStage('account')}
+        onFinish={() => void completeAndExit(false, undefined, '/')}
+        onSkip={() => void completeAndExit(true, 4, '/')}
+      />
+    );
+  }
+
+  // Étape finale : Création de compte guidée par Boby (pseudo -> email/mdp)
   return (
-    <ShelveItStep
-      onClaimAccount={() => setClaimingAccount(true)}
-      onLater={() => void completeAndExit(false)}
-      onSkip={() => void completeAndExit(true, 4)}
+    <AccountFlow
+      laterLabel="Plus tard"
+      doneLabel="Entrer dans mon cinéma"
+      onDone={() => void completeAndExit(false, undefined, '/')}
     />
   );
 }

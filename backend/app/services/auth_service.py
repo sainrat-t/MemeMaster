@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -18,8 +19,12 @@ from app.core.game_config import get_game_config
 from app.core.security import (
     create_access_token,
     generate_refresh_token,
+    hash_password,
     hash_token,
+    verify_password,
 )
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 from app.models.user import OAuthAccount, RefreshToken, User
 from app.services.referral_service import attach_referral_code, try_settle_referral_reward
 
@@ -328,6 +333,133 @@ async def complete_oauth_login_or_upgrade(
         )
         await session.flush()
 
+    access, refresh, expires_in = await issue_token_pair(
+        session, user, device_info=device_info
+    )
+    await session.commit()
+    await session.refresh(user)
+    return user, access, refresh, expires_in
+
+
+async def register_or_upgrade_with_email(
+    session: AsyncSession,
+    *,
+    email: str,
+    password: str,
+    username: str | None = None,
+    current_user: User | None = None,
+    referral_code: str | None = None,
+    device_info: str | None = None,
+) -> tuple[User, str, str, int]:
+    """Create a new email+password account OR promote an active guest session in-place.
+
+    Guest promotion preserves 100% of cards, Bobines, boosters, tutorial progress & referral link.
+    """
+    norm_email = str(email or "").strip().lower()
+    if not EMAIL_RE.match(norm_email) or len(norm_email) > 255:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Adresse email invalide.",
+        )
+    if len(password or "") < 8:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Le mot de passe doit contenir au moins 8 caractères.",
+        )
+
+    existing_email = (
+        await session.execute(select(User.id).where(func.lower(User.email) == norm_email))
+    ).scalar_one_or_none()
+    if existing_email is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Un compte existe déjà avec cet email. Connecte-toi.",
+        )
+
+    clean_username: str | None = None
+    if username is not None and username.strip():
+        clean_username = username.strip()
+        if not re.match(r"^[a-zA-Z0-9_]{3,24}$", clean_username):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Le pseudo doit faire 3 à 24 caractères (lettres, chiffres, _).",
+            )
+        u_exists = (
+            await session.execute(
+                select(User.id).where(
+                    func.lower(User.username) == clean_username.lower(),
+                    User.id != (current_user.id if current_user else uuid.UUID(int=0)),
+                )
+            )
+        ).scalar_one_or_none()
+        if u_exists is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Ce pseudo est déjà pris.",
+            )
+
+    pw_hash = hash_password(password)
+    now = datetime.now(timezone.utc)
+
+    if current_user is not None and current_user.is_guest and not current_user.email:
+        locked = (
+            await session.execute(select(User).where(User.id == current_user.id).with_for_update())
+        ).scalar_one()
+        locked.email = norm_email
+        locked.password_hash = pw_hash
+        locked.is_guest = False
+        locked.last_seen_at = now
+        if clean_username:
+            locked.username = clean_username
+        user = locked
+        await session.flush()
+        await try_settle_referral_reward(session, user.id)
+    else:
+        eco = await get_game_config(session, "economy")
+        user = User(
+            email=norm_email,
+            password_hash=pw_hash,
+            username=clean_username,
+            is_guest=False,
+            shards_balance=0,
+            booster_charges=0,
+            bonus_boosters=int(eco.get("tutorial_free_boosters", 5)),
+            tutorial_completed=False,
+            last_seen_at=now,
+        )
+        session.add(user)
+        await session.flush()
+        if referral_code:
+            await attach_referral_code(session, user, referral_code)
+
+    access, refresh, expires_in = await issue_token_pair(
+        session, user, device_info=device_info
+    )
+    await session.commit()
+    await session.refresh(user)
+    return user, access, refresh, expires_in
+
+
+async def login_with_email(
+    session: AsyncSession,
+    *,
+    email: str,
+    password: str,
+    device_info: str | None = None,
+) -> tuple[User, str, str, int]:
+    """Authenticate an existing player with email + password."""
+    norm_email = str(email or "").strip().lower()
+    user = (
+        await session.execute(select(User).where(func.lower(User.email) == norm_email))
+    ).scalar_one_or_none()
+
+    if user is None or not verify_password(password or "", user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email ou mot de passe incorrect.",
+        )
+
+    user.last_seen_at = datetime.now(timezone.utc)
     access, refresh, expires_in = await issue_token_pair(
         session, user, device_info=device_info
     )

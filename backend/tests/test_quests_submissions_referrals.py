@@ -195,78 +195,21 @@ async def test_daily_quest_set_bonus_concurrent_claims_grant_only_once(
 
 
 @pytest.mark.asyncio
-async def test_community_submission_rate_limit_and_admin_approval_reward(
+async def test_shorts_submissions_endpoint_is_archived(
     client: AsyncClient,
-    session_factory: async_sessionmaker[AsyncSession],
-    admin_headers: dict[str, str],
 ) -> None:
-    # OAuth user
+    """Shorts crowdsourcing & voting were archived in Lot 0 of the Fantasy Box-Office pivot."""
     auth = await client.post(
         "/api/auth/oauth/discord/callback",
         json={"mock_provider_user_id": "disc-scout-1", "mock_email": "scout@example.com"},
     )
-    user_id = auth.json()["user"]["id"]
     headers = {"Authorization": f"Bearer {auth.json()['access_token']}"}
-    initial_boosters = auth.json()["user"]["bonus_boosters"]
-    initial_shards = auth.json()["user"]["shards_balance"]
-
-    # Submit 3 valid Shorts (hits 3/day cap)
-    vids = ["SUBVID00001", "SUBVID00002", "SUBVID00003"]
-    for vid in vids:
-        resp = await client.post(
-            "/api/submissions",
-            json={"url": f"https://www.youtube.com/shorts/{vid}"},
-            headers=headers,
-        )
-        assert resp.status_code == 201
-        assert resp.json()["video_id"] == vid
-
-    # 4th submission on same day must be rate-limited (429)
-    rate_limited = await client.post(
+    resp = await client.post(
         "/api/submissions",
-        json={"url": "https://www.youtube.com/shorts/SUBVID00004"},
+        json={"url": "https://www.youtube.com/shorts/SUBVID00001"},
         headers=headers,
     )
-    assert rate_limited.status_code == 429
-
-    # Simulate pipeline ingesting SUBVID00001 as pending_review
-    async with session_factory() as db:
-        db.add(
-            ShortCatalog(
-                video_id="SUBVID00001",
-                channel_id=None,
-                channel_title="Scouted Creator",
-                raw_title="Amazing Original Short #shorts",
-                clean_title="Amazing Original Short",
-                theme="irl",
-                status=ShortStatus.PENDING_REVIEW.value,
-                current_rarity="rare",
-                view_count=3_500_000,
-                like_count=220_000,
-                comment_count=1_800,
-                engagement_rate=0.0628,
-                duration_sec=32,
-                published_at=datetime.now(timezone.utc) - timedelta(days=20),
-                ai_quality_score=8.9,
-            )
-        )
-        await db.commit()
-
-    # Admin approves SUBVID00001 -> discoverer receives +1 Booster + 100 Shards + validated_scout (+1 Booster + 100 Shards)
-    rev = await client.post(
-        "/api/admin/curation/shorts/SUBVID00001/review",
-        headers=admin_headers,
-        json={"decision": "approve"},
-    )
-    assert rev.status_code == 200
-    assert rev.json()["status"] == "active"
-
-    async with session_factory() as db:
-        scout = await db.get(User, user_id)
-        assert scout is not None
-        # +1 submission reward +1 validated_scout achievement = +2 boosters, +200 shards
-        assert scout.bonus_boosters == initial_boosters + 2
-        assert scout.shards_balance == initial_shards + 200
+    assert resp.status_code == 404
 
 
 @pytest.mark.asyncio

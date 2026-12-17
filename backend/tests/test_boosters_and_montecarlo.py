@@ -20,7 +20,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.constants import DEFAULT_GAME_CONFIGS, HOLO_ELIGIBLE_RARITIES, HoloVariant, RARITY_RANK, Rarity
+from app.core.constants import DEFAULT_GAME_CONFIGS, HoloVariant, RARITY_RANK, Rarity
 from app.models.catalog import ShortCatalog
 from app.models.game import UserCard
 from app.models.user import User
@@ -40,13 +40,14 @@ def test_monte_carlo_10000_standard_boosters_respects_manifeste_probabilities() 
     god_packs = 0
     std_boosters = 0
     std_rarities: Counter[str] = Counter()
-    rare_holos: Counter[str] = Counter()
+    all_holos: Counter[str] = Counter()
+    common_holos: Counter[str] = Counter()
 
     for _ in range(n_boosters):
         roll = engine.roll_booster()
         assert len(roll.slots) == 5
 
-        # Manifeste §6.1: rarest card is ALWAYS last (ascending order)
+        # Manifeste §7: rarest card is ALWAYS last (ascending order)
         ranks = [RARITY_RANK[s.rarity] for s in roll.slots]
         assert ranks == sorted(ranks)
 
@@ -58,17 +59,14 @@ def test_monte_carlo_10000_standard_boosters_respects_manifeste_probabilities() 
             std_boosters += 1
             for slot in roll.slots:
                 std_rarities[slot.rarity] += 1
-                if slot.rarity not in HOLO_ELIGIBLE_RARITIES:
-                    assert slot.holo_variant == HoloVariant.NONE.value
-                elif slot.rarity == Rarity.RARE.value:
-                    rare_holos[slot.holo_variant] += 1
-                if slot.holo_variant == HoloVariant.HOLO_GLITCH.value:
-                    assert slot.rarity == Rarity.ICONIC.value
+                all_holos[slot.holo_variant] += 1
+                if slot.rarity == Rarity.COMMON.value:
+                    common_holos[slot.holo_variant] += 1
 
     # 1. God Pack probability ~0.15% (~15 expected in 10k)
     assert 3 <= god_packs <= 35, f"God Packs out of expected range: {god_packs}"
 
-    # 2. Standard 7-rarity drop table (§3.3)
+    # 2. Standard 7-rarity drop table (§3.4)
     total_std_cards = std_boosters * 5
     expected_std = DEFAULT_GAME_CONFIGS["booster_probabilities"]["standard_table"]
     for rarity, target_p in expected_std.items():
@@ -77,10 +75,12 @@ def test_monte_carlo_10000_standard_boosters_respects_manifeste_probabilities() 
             f"Rarity '{rarity}': observed={observed_p:.4f}, expected={target_p:.4f}"
         )
 
-    # 3. Per-rarity finish distribution on Rare (85% Standard / 15% Foil)
-    total_rare = sum(rare_holos.values())
-    assert abs(rare_holos[HoloVariant.NONE.value] / total_rare - 0.85) < 0.02
-    assert abs(rare_holos[HoloVariant.HOLO_FOIL.value] / total_rare - 0.15) < 0.02
+    # 3. Independent case finish distribution across ALL rarities (M§4.1–§4.2: Foil 6%, Prisma 2%, Gold 0.5%)
+    assert abs(all_holos[HoloVariant.HOLO_FOIL.value] / total_std_cards - 0.06) < 0.008
+    assert abs(all_holos[HoloVariant.HOLO_PRISMATIC.value] / total_std_cards - 0.02) < 0.005
+    # Common cards are eligible for special cases (HOLO_ELIGIBLE_RARITIES removed in E2-S5)
+    total_common = sum(common_holos.values())
+    assert abs(common_holos[HoloVariant.HOLO_FOIL.value] / total_common - 0.06) < 0.01
 
 
 def test_monte_carlo_10000_god_packs_and_glitch_on_iconic() -> None:
@@ -100,14 +100,14 @@ def test_monte_carlo_10000_god_packs_and_glitch_on_iconic() -> None:
     # 45% should be 5x Epic
     assert abs(compositions[("epic",) * 5] / 10_000 - 0.45) < 0.02
 
-    # Direct Iconic Glitch check in God Pack (~5% over 5000 draws)
+    # Independent Glitch tier budget check (~0.05% over 40,000 draws -> 5..45 expected)
     glitch_draws = sum(
         1
-        for _ in range(5_000)
-        if engine.roll_holo_for_rarity(Rarity.ICONIC.value, is_god_pack=True)
+        for _ in range(40_000)
+        if engine.roll_holo_for_rarity(Rarity.COMMON.value, is_god_pack=False)
         == HoloVariant.HOLO_GLITCH.value
     )
-    assert abs(glitch_draws / 5_000 - 0.05) < 0.015
+    assert 5 <= glitch_draws <= 45
 
 
 def test_personal_pity_guarantees_manifeste_thresholds() -> None:
@@ -130,22 +130,22 @@ def test_personal_pity_guarantees_manifeste_thresholds() -> None:
     assert any(s.rarity == Rarity.ICONIC.value for s in roll_i.slots)
 
 
-def test_continuous_4h_recharge_cap_3() -> None:
+def test_continuous_3h_recharge_cap_2() -> None:
     eco = DEFAULT_GAME_CONFIGS["economy"]
-    now = datetime(2026, 11, 21, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 17, 12, 0, 0, tzinfo=timezone.utc)
 
     u = User(
         booster_charges=0,
-        last_booster_recharge_at=now - timedelta(hours=9, minutes=30),
+        last_booster_recharge_at=now - timedelta(hours=3, minutes=30),
     )
     charges, last_at, next_in = compute_recharge_state(u, eco, now=now)
-    assert charges == 2
-    assert last_at == now - timedelta(hours=1, minutes=30)
+    assert charges == 1
+    assert last_at == now - timedelta(minutes=30)
     assert next_in == int(2.5 * 3600)
 
-    u2 = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=48))
+    u2 = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=12))
     charges2, _, next_in2 = compute_recharge_state(u2, eco, now=now)
-    assert charges2 == 3
+    assert charges2 == 2
     assert next_in2 == 0
 
 

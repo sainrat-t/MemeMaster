@@ -263,4 +263,7 @@ class StickerDefinition(Base, TimestampMixin):
     starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     recycle_bonus: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    family: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    rarity: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    effect_params_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

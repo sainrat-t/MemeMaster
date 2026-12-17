@@ -9,6 +9,10 @@
  *  - Booster  = 5-Pack sorted in ASCENDING rarity order (suspense climax last)
  */
 
+import TEST_FILMS_RAW from './testFilms.json' with { type: 'json' };
+
+export const TEST_FILMS = TEST_FILMS_RAW;
+
 export const RARITIES = {
   common: {
     id: 'common',
@@ -177,425 +181,317 @@ export const HOLO_META = {
 export const CASE_LIST = Object.values(HOLO_META);
 
 /**
- * Collector, Seasonal & Permanent Stickers pasted directly on the OUTER CASE LID.
- * 100% cosmetic (shardBonus: 0 — Spools economy preserved).
- * Mirrors backend `stickers` table and `design/stickers/collection-permanente.html` (20 permanent stickers).
+ * 21 Game Stickers pasted directly on the OUTER CASE LID (Fantasy Box-Office V1).
+ * Mirrors `design/stickers/collection-jeu.html`, `design/stickers/build-stickers-jeu.mjs`,
+ * and backend `stickers` table.
+ * Exact permanent dropRate sum = 0.1000 (10.00% per card).
  */
 export const STICKER_CATALOG = {
-  // --- Permanent: Common (5 · 54% of pool) ---
-  rewind: {
-    id: 'rewind',
-    name: 'Be Kind Rewind',
-    shortLabel: '⏪ REWIND',
-    category: 'retro',
+  // --- Common (5 · 5.40% total) ---
+  ticket_stub: {
+    id: 'ticket_stub',
+    name: 'Talon de ticket',
+    shortLabel: '🎟 TALON',
+    family: 'acquis',
     poolType: 'permanent',
     fx: 'matte',
     dropRate: 0.013,
     rarity: 'common',
+    rule: '+0,1 multi sur toute ta programmation.',
+    synergies: [],
     shardBonus: 0,
   },
-  price_tag: {
-    id: 'price_tag',
-    name: 'Rental $2.99',
-    shortLabel: '🏷 $2.99',
-    category: 'retro',
-    poolType: 'permanent',
-    fx: 'fluo',
-    dropRate: 0.012,
-    rarity: 'common',
-    shardBonus: 0,
-  },
-  hifi: {
-    id: 'hifi',
-    name: 'Hi-Fi Stereo',
-    shortLabel: '◈ HI-FI HQ',
-    category: 'retro',
+  premiere_seance: {
+    id: 'premiere_seance',
+    name: 'Première séance',
+    shortLabel: '🔴 1RE SÉANCE',
+    family: 'pari',
     poolType: 'permanent',
     fx: 'vinyl',
+    dropRate: 0.0115,
+    rarity: 'common',
+    rule: '+0,2 multi si ce film joue sa semaine de sortie.',
+    synergies: [],
+    shardBonus: 0,
+  },
+  visa_cnc: {
+    id: 'visa_cnc',
+    name: 'Visa tricolore',
+    shortLabel: '🇫🇷 VISA FR',
+    family: 'surcharge',
+    poolType: 'permanent',
+    fx: 'diecut',
     dropRate: 0.0105,
     rarity: 'common',
+    rule: 'Ce film compte aussi comme français.',
+    synergies: ['ec', 'tdm'],
     shardBonus: 0,
   },
-  llama: {
-    id: 'llama',
-    name: 'Llama',
-    shortLabel: '🦙 LLAMA',
-    category: 'retro',
+  prime_time: {
+    id: 'prime_time',
+    name: 'Non-stop',
+    shortLabel: '⏱ NON-STOP',
+    family: 'pari',
     poolType: 'permanent',
-    fx: 'diecut',
-    dropRate: 0.0095,
+    fx: 'fluo',
+    animated: true,
+    dropRate: 0.01,
     rarity: 'common',
+    rule: '+0,2 multi si ce film fait en moyenne 4,5 séances ou plus par salle et par jour.',
+    synergies: [],
     shardBonus: 0,
   },
-  rec: {
-    id: 'rec',
-    name: 'REC',
-    shortLabel: '🔴 REC',
-    category: 'retro',
-    poolType: 'permanent',
-    fx: 'rec',
-    dropRate: 0.009,
-    rarity: 'common',
-    shardBonus: 0,
-  },
-  // --- Permanent: Uncommon (5 · 26% of pool) ---
-  new_release: {
-    id: 'new_release',
-    name: 'New Release',
-    shortLabel: '🚩 NEW REL.',
-    category: 'retro',
-    poolType: 'permanent',
-    fx: 'vinyl',
-    dropRate: 0.0065,
-    rarity: 'uncommon',
-    shardBonus: 0,
-  },
-  late_fee: {
-    id: 'late_fee',
-    name: 'Late Fee',
-    shortLabel: '⛔ OVERDUE',
-    category: 'retro',
+  prolongation: {
+    id: 'prolongation',
+    name: 'Prolongation',
+    shortLabel: '📆 PROLONG.',
+    family: 'pari',
     poolType: 'permanent',
     fx: 'stamp',
-    dropRate: 0.0055,
-    rarity: 'uncommon',
+    dropRate: 0.009,
+    rarity: 'common',
+    rule: "+0,3 multi si ce film a plus de séances que la semaine d'avant.",
+    synergies: [],
     shardBonus: 0,
   },
-  loading: {
-    id: 'loading',
-    name: 'Loading',
-    shortLabel: '🟩 LOADING',
-    category: 'retro',
+
+  // --- Uncommon (5 · 2.60% total) ---
+  version_us: {
+    id: 'version_us',
+    name: 'Import US',
+    shortLabel: '🇺🇸 IMPORT US',
+    family: 'surcharge',
     poolType: 'permanent',
-    fx: 'lcd',
-    dropRate: 0.005,
+    fx: 'vinyl',
+    dropRate: 0.0062,
     rarity: 'uncommon',
+    rule: 'Ce film compte aussi comme américain.',
+    synergies: ['nus', 'tdm'],
     shardBonus: 0,
   },
-  pixel_heart: {
-    id: 'pixel_heart',
-    name: 'Pixel Heart',
-    shortLabel: '❤️ +1 HEART',
-    category: 'retro',
+  sceau_critique: {
+    id: 'sceau_critique',
+    name: 'Presse unanime',
+    shortLabel: '★ PRESSE',
+    family: 'pari',
     poolType: 'permanent',
     fx: 'puffy',
-    dropRate: 0.00475,
+    dropRate: 0.0056,
     rarity: 'uncommon',
+    rule: '+0,3 multi si ce film a un Score Critique de 75 ou plus.',
+    synergies: [],
     shardBonus: 0,
   },
-  cursor: {
-    id: 'cursor',
-    name: 'Click Me',
-    shortLabel: '🖱 CLICK ME',
-    category: 'retro',
+  frisson: {
+    id: 'frisson',
+    name: 'Âmes sensibles',
+    shortLabel: '🩸 HORREUR',
+    family: 'surcharge',
     poolType: 'permanent',
     fx: 'diecut',
-    dropRate: 0.00425,
+    dropRate: 0.0052,
     rarity: 'uncommon',
+    rule: "Ce film compte aussi comme film d'horreur.",
+    synergies: ['trio', 'quinte'],
     shardBonus: 0,
   },
-  // --- Permanent: Rare (4 · 13% of pool) ---
-  staff_pick: {
-    id: 'staff_pick',
-    name: 'Staff Pick',
-    shortLabel: '★ STAFF PICK',
-    category: 'retro',
+  director_cut: {
+    id: 'director_cut',
+    name: 'Version longue',
+    shortLabel: '🎞 +45 MIN',
+    family: 'surcharge',
     poolType: 'permanent',
-    fx: 'gloss',
-    dropRate: 0.004,
-    rarity: 'rare',
+    fx: 'stamp',
+    dropRate: 0.0048,
+    rarity: 'uncommon',
+    rule: '+45 min à la durée de ce film.',
+    synergies: ['mara'],
     shardBonus: 0,
   },
-  viral_alert: {
-    id: 'viral_alert',
-    name: 'Viral Alert',
-    shortLabel: '⚠ VIRAL',
-    category: 'retro',
+  echo: {
+    id: 'echo',
+    name: 'Bouche-à-oreille',
+    shortLabel: '〰 ÉCHO 20%',
+    family: 'pari',
+    poolType: 'permanent',
+    fx: 'lcd',
+    animated: true,
+    dropRate: 0.0042,
+    rarity: 'uncommon',
+    rule: "Ajoute en jetons 20 % de ce que ce film a fait la semaine d'avant.",
+    synergies: [],
+    shardBonus: 0,
+  },
+
+  // --- Rare (4 · 1.30% total) ---
+  increvable: {
+    id: 'increvable',
+    name: "Toujours à l'affiche",
+    shortLabel: '∞ INCREVABLE',
+    family: 'pari',
     poolType: 'permanent',
     fx: 'reflective',
-    dropRate: 0.0035,
+    dropRate: 0.004,
     rarity: 'rare',
+    rule: '+0,3 multi si ce film est en semaine 3 ou 4, +0,5 à partir de la semaine 5.',
+    synergies: [],
     shardBonus: 0,
   },
-  deal_with_it: {
-    id: 'deal_with_it',
-    name: 'Deal With It',
-    shortLabel: '🕶 DEAL WITH IT',
-    category: 'retro',
+  plaisir_coupable: {
+    id: 'plaisir_coupable',
+    name: "Navet d'or",
+    shortLabel: '🥇 NAVET D’OR',
+    family: 'pari',
+    poolType: 'permanent',
+    fx: 'gloss',
+    dropRate: 0.0034,
+    rarity: 'rare',
+    rule: '+0,5 multi si ce film a un Score Critique sous 50 et entre dans le Top 20 du box-office.',
+    synergies: [],
+    shardBonus: 0,
+  },
+  outsider: {
+    id: 'outsider',
+    name: 'Outsider',
+    shortLabel: '🐴 OUTSIDER',
+    family: 'pari',
     poolType: 'permanent',
     fx: 'mirror',
     dropRate: 0.003,
     rarity: 'rare',
+    rule: '+0,5 multi si ce film, tiré Common ou Uncommon, entre dans le Top 20 du box-office.',
+    synergies: [],
     shardBonus: 0,
   },
-  err_404: {
-    id: 'err_404',
-    name: '404 Tape Not Found',
-    shortLabel: '🟦 404 ERROR',
-    category: 'retro',
+  passeport: {
+    id: 'passeport',
+    name: 'VOSTF',
+    shortLabel: '🌍 VOSTF',
+    family: 'surcharge',
     poolType: 'permanent',
     fx: 'glitch',
-    dropRate: 0.0025,
+    animated: true,
+    dropRate: 0.0026,
     rarity: 'rare',
+    rule: 'Ce film compte aussi pour un pays absent du reste de ta programmation.',
+    synergies: ['tdm'],
     shardBonus: 0,
   },
-  // --- Permanent: Epic (3 · 5.4% of pool) ---
-  hologram: {
-    id: 'hologram',
-    name: 'Genuine Hologram',
-    shortLabel: '💿 GENUINE',
-    category: 'retro',
+
+  // --- Epic (4 · 0.54% total) ---
+  immunite_cut: {
+    id: 'immunite_cut',
+    name: 'Laissez-passer',
+    shortLabel: '🪪 PASSE-DROIT',
+    family: 'acquis',
     poolType: 'permanent',
     fx: 'holo',
-    dropRate: 0.0022,
+    dropRate: 0.0017,
     rarity: 'epic',
+    rule: '+0,3 multi sur toute ta programmation. Hors du Top 20 du box-office, ce film marque quand même +50 jetons.',
+    synergies: [],
     shardBonus: 0,
   },
-  midnight_show: {
-    id: 'midnight_show',
-    name: 'Midnight Show',
-    shortLabel: '🌙 MIDNIGHT',
-    category: 'retro',
+  marquee_cameo: {
+    id: 'marquee_cameo',
+    name: 'Caméo',
+    shortLabel: '💡 CAMÉO',
+    family: 'surcharge',
     poolType: 'permanent',
     fx: 'phospho',
-    dropRate: 0.0018,
+    animated: true,
+    param: 'acteur',
+    dropRate: 0.0014,
     rarity: 'epic',
+    rule: 'Ce film compte aussi {acteur} à son casting.',
+    synergies: ['cycle'],
     shardBonus: 0,
   },
-  seen_it: {
-    id: 'seen_it',
-    name: 'Seen It',
-    shortLabel: '👁 SEEN IT',
-    category: 'retro',
+  label_art_essai: {
+    id: 'label_art_essai',
+    name: 'Art et Essai',
+    shortLabel: '🏛 ART & ESSAI',
+    family: 'surcharge',
     poolType: 'permanent',
     fx: 'lenticular',
-    dropRate: 0.0014,
+    animated: true,
+    dropRate: 0.0012,
     rarity: 'epic',
+    rule: 'Ce film compte aussi comme petite sortie (moins de 300 copies).',
+    synergies: ['indie'],
     shardBonus: 0,
   },
-  // --- Permanent: Legendary (2 · 1.5% of pool) ---
-  golden_spool: {
-    id: 'golden_spool',
-    name: 'Golden Spool',
-    shortLabel: '🪙 GOLD SPOOL',
-    category: 'retro',
+  llama: {
+    id: 'llama',
+    name: 'Lama copieur',
+    shortLabel: '🦙 LAMA COPIEUR',
+    family: 'joker',
     poolType: 'permanent',
-    fx: 'gold_foil',
-    dropRate: 0.0009,
-    rarity: 'legendary',
+    fx: 'flock',
+    dropRate: 0.0011,
+    rarity: 'epic',
+    rule: "Copie sur ce film l'effet du meilleur sticker d'un autre film de ta programmation.",
+    note: 'Meilleur : celui qui rapporte le plus ici, calculé au Tape Report. Ne copie ni un autre lama ni Carte blanche.',
+    synergies: [],
     shardBonus: 0,
   },
-  vip_member: {
-    id: 'vip_member',
-    name: 'VIP Member',
-    shortLabel: '💳 VIP 0001',
-    category: 'retro',
+
+  // --- Legendary (2 · 0.15% total) ---
+  cyanotype_auteur: {
+    id: 'cyanotype_auteur',
+    name: 'Un film de…',
+    shortLabel: '🎬 UN FILM DE…',
+    family: 'surcharge',
     poolType: 'permanent',
     fx: 'chrome_holo',
-    dropRate: 0.0006,
+    param: 'réalisateur',
+    dropRate: 0.0009,
     rarity: 'legendary',
+    rule: 'Ce film compte aussi comme réalisé par {réalisateur}.',
+    synergies: ['dreal'],
     shardBonus: 0,
   },
-  // --- Permanent: Mythic (1 · 0.1% of pool) ---
-  master_tape: {
-    id: 'master_tape',
-    name: 'Master Tape',
-    shortLabel: '✨ MASTER TAPE',
-    category: 'retro',
+  copie_zero: {
+    id: 'copie_zero',
+    name: 'Copie zéro',
+    shortLabel: '🎞 COPIE ZÉRO',
+    family: 'acquis',
+    poolType: 'permanent',
+    fx: 'gold_foil',
+    dropRate: 0.0006,
+    rarity: 'legendary',
+    rule: '×1,5 multi sur toute ta programmation.',
+    synergies: [],
+    shardBonus: 0,
+  },
+
+  // --- Mythic (1 · 0.01% total) ---
+  carte_blanche: {
+    id: 'carte_blanche',
+    name: 'Carte blanche',
+    shortLabel: '✨ CARTE BLANCHE',
+    family: 'joker',
     poolType: 'permanent',
     fx: 'holo_glitter',
     dropRate: 0.0001,
     rarity: 'mythic',
+    rule: "Compte comme n'importe quel trait pour chaque combo, et ×1,5 multi sur toute ta programmation.",
+    synergies: ['all'],
     shardBonus: 0,
   },
-  // --- Founder Collection (limited 4-month window · 9 dropped + Day One granted) ---
-  first_comment: {
-    id: 'first_comment',
-    name: 'First!',
-    shortLabel: '⚡ FIRST!',
-    category: 'founder',
-    poolType: 'seasonal',
-    fx: 'vinyl',
-    dropRate: 0.01,
-    rarity: 'common',
-    shardBonus: 0,
-  },
-  early_bird: {
-    id: 'early_bird',
-    name: 'Early Bird',
-    shortLabel: '⚡ EARLY BIRD',
-    category: 'founder',
-    poolType: 'seasonal',
-    fx: 'matte',
-    dropRate: 0.0085,
-    rarity: 'common',
-    shardBonus: 0,
-  },
-  grand_opening: {
-    id: 'grand_opening',
-    name: 'Grand Opening',
-    shortLabel: '⚡ OPENING',
-    category: 'founder',
-    poolType: 'seasonal',
-    fx: 'diecut',
-    dropRate: 0.007,
-    rarity: 'common',
-    shardBonus: 0,
-  },
-  beta_tester: {
-    id: 'beta_tester',
-    name: 'Beta Tester',
-    shortLabel: '⚡ BETA 0.1',
-    category: 'founder',
-    poolType: 'seasonal',
-    fx: 'lcd',
-    dropRate: 0.005,
-    rarity: 'uncommon',
-    shardBonus: 0,
-  },
-  first_in_line: {
-    id: 'first_in_line',
-    name: 'First in Line',
-    shortLabel: '⚡ N° 0001',
-    category: 'founder',
-    poolType: 'seasonal',
-    fx: 'stamp',
-    dropRate: 0.004,
-    rarity: 'uncommon',
-    shardBonus: 0,
-  },
-  og: {
-    id: 'og',
-    name: 'OG',
-    shortLabel: '⚡ OG VELVET',
-    category: 'founder',
-    poolType: 'seasonal',
-    fx: 'flock',
-    dropRate: 0.0035,
-    rarity: 'rare',
-    shardBonus: 0,
-  },
-  founders_seal: {
-    id: 'founders_seal',
-    name: 'Founders Seal',
-    shortLabel: '⚡ WAX SEAL',
-    category: 'founder',
-    poolType: 'seasonal',
-    fx: 'wax',
-    dropRate: 0.0014,
-    rarity: 'epic',
-    shardBonus: 0,
-  },
-  first_pressing: {
-    id: 'first_pressing',
-    name: 'First Pressing',
-    shortLabel: '⚡ 1ST PRESS',
-    category: 'founder',
-    poolType: 'seasonal',
-    fx: 'grooves',
-    dropRate: 0.0005,
-    rarity: 'legendary',
-    shardBonus: 0,
-  },
-  numero_uno: {
-    id: 'numero_uno',
-    name: 'Numero Uno',
-    shortLabel: '⚡ #1 UNO',
-    category: 'founder',
-    poolType: 'seasonal',
-    fx: 'holo_glitter',
-    dropRate: 0.0001,
-    rarity: 'mythic',
-    shardBonus: 0,
-  },
-  // --- Seasonal pool ---
-  halloween: {
-    id: 'halloween',
-    name: 'Halloween',
-    shortLabel: '🎃 HALLOWEEN',
-    category: 'seasonal',
-    poolType: 'seasonal',
-    fx: 'vinyl',
-    dropRate: 0.025,
-    rarity: 'rare',
-    shardBonus: 0,
-  },
-  winter: {
-    id: 'winter',
-    name: 'Winter Drop',
-    shortLabel: '❄ WINTER',
-    category: 'seasonal',
-    poolType: 'seasonal',
-    fx: 'gloss',
-    dropRate: 0.025,
-    rarity: 'epic',
-    shardBonus: 0,
-  },
-  summer: {
-    id: 'summer',
-    name: 'Summer Heat',
-    shortLabel: '☀ SUMMER',
-    category: 'seasonal',
-    poolType: 'seasonal',
-    fx: 'gloss',
-    dropRate: 0.025,
-    rarity: 'rare',
-    shardBonus: 0,
-  },
-  sakura: {
-    id: 'sakura',
-    name: 'Sakura Spring',
-    shortLabel: '🌸 SAKURA',
-    category: 'seasonal',
-    poolType: 'seasonal',
-    fx: 'gloss',
-    dropRate: 0.025,
-    rarity: 'epic',
-    shardBonus: 0,
-  },
-  // --- Conditional pool ---
-  first_tape: {
-    id: 'first_tape',
-    name: 'First Tape',
-    shortLabel: '📼 FIRST TAPE',
-    category: 'prestige',
-    poolType: 'conditional',
-    fx: 'matte',
-    dropRate: 0,
-    rarity: 'common',
-    shardBonus: 0,
-  },
+
+  // --- Conditional prestige stamp (God Pack only, never rolled randomly) ---
   god_pull: {
     id: 'god_pull',
     name: 'God Pack Pull',
     shortLabel: '🌈 GOD PULL',
-    category: 'prestige',
+    family: 'acquis',
     poolType: 'conditional',
     fx: 'holo',
     dropRate: 0,
     rarity: 'legendary',
-    shardBonus: 0,
-  },
-  day_one: {
-    id: 'day_one',
-    name: 'Day One',
-    shortLabel: '⚡ DAY ONE',
-    category: 'founder',
-    poolType: 'conditional',
-    fx: 'gold_foil',
-    dropRate: 0,
-    rarity: 'legendary',
-    shardBonus: 0,
-  },
-  certified: {
-    id: 'certified',
-    name: 'Certified Classic',
-    shortLabel: '🏅 CERTIFIED',
-    category: 'prestige',
-    poolType: 'conditional',
-    fx: 'gold_foil',
-    dropRate: 0,
-    rarity: 'legendary',
+    rule: 'Tiré dans un God Pack.',
+    synergies: [],
     shardBonus: 0,
   },
 };
@@ -603,25 +499,64 @@ export const STICKER_CATALOG = {
 export const STICKER_LIST = Object.values(STICKER_CATALOG);
 export const PERMANENT_STICKER_LIST = STICKER_LIST.filter((s) => s.poolType === 'permanent');
 
+export const SAMPLE_CAMEO_ACTORS = [
+  'OMAR SY',
+  'LÉA SEYDOUX',
+  'PIERRE NINEY',
+  'ADÈLE EXARCHOPOULOS',
+  'JEAN-PIERRE DARROUSSIN',
+  'VIRGINIE EFIRA',
+];
+
+export const SAMPLE_AUTEUR_DIRECTORS = [
+  'Céline Sciamma',
+  'Jacques Audiard',
+  'Justine Triet',
+  'Denis Villeneuve',
+  'Apichatpong Weerasethakul',
+  'Cédric Klapisch',
+];
+
 /**
- * Safe placement zones on the 768×1152 outer case lid.
- * Engineered to NEVER obscure the handwritten paper label (y: 225..650) or reel window (x: 145..625, y: 690..915).
+ * @param {string} stickerId
+ * @param {string | null} [paramName]
+ * @returns {string}
+ */
+export function formatStickerRule(stickerId, paramName = null) {
+  const def = STICKER_CATALOG[stickerId];
+  if (!def?.rule) return '';
+  if (stickerId === 'marquee_cameo') {
+    return def.rule.replace('{acteur}', paramName || 'un acteur');
+  }
+  if (stickerId === 'cyanotype_auteur') {
+    return def.rule.replace('{réalisateur}', paramName || 'un réalisateur');
+  }
+  return def.rule;
+}
+
+/**
+ * Safe placement zones on the 768×1152 outer case lid (Piste D).
+ * Corners and left/right edges only — `top_center` removed so stickers never cover poster titles/credits.
  */
 export const STICKER_SAFE_ZONES = [
-  { id: 'top_left',     cx: 162, cy: 118, jx: 28, jy: 18, rotMin: -0.22, rotMax: 0.14 },
-  { id: 'top_right',    cx: 606, cy: 118, jx: 28, jy: 18, rotMin: -0.14, rotMax: 0.22 },
-  { id: 'bottom_left',  cx: 170, cy: 1018, jx: 30, jy: 22, rotMin: -0.18, rotMax: 0.16 },
-  { id: 'bottom_right', cx: 598, cy: 1018, jx: 30, jy: 22, rotMin: -0.16, rotMax: 0.18 },
+  { id: 'top_left',     cx: 152, cy: 118, jx: 24, jy: 18, rotMin: -0.22, rotMax: 0.14 },
+  { id: 'top_right',    cx: 616, cy: 118, jx: 24, jy: 18, rotMin: -0.14, rotMax: 0.22 },
+  { id: 'bottom_left',  cx: 156, cy: 1018, jx: 26, jy: 22, rotMin: -0.18, rotMax: 0.16 },
+  { id: 'bottom_right', cx: 612, cy: 1018, jx: 26, jy: 22, rotMin: -0.16, rotMax: 0.18 },
   { id: 'mid_left',     cx: 96,  cy: 795, jx: 12, jy: 36, rotMin: -0.24, rotMax: 0.18 },
   { id: 'mid_right',    cx: 672, cy: 795, jx: 12, jy: 36, rotMin: -0.18, rotMax: 0.24 },
-  { id: 'top_center',   cx: 384, cy: 106, jx: 36, jy: 14, rotMin: -0.09, rotMax: 0.09 },
 ];
 
 /**
  * Assigns randomized (yet visually balanced & non-overlapping) safe-zone placements
  * to a list of sticker IDs, avoiding slots reserved by serial stamps or Early Pull badges.
+ * @param {string[]} stickerIds
+ * @param {{ reserveSerial?: boolean; reserveEarly?: boolean; cameoName?: string | null; auteurName?: string | null }} [opts]
  */
-export function buildStickerPlacements(stickerIds = [], { reserveSerial = false, reserveEarly = false } = {}) {
+export function buildStickerPlacements(
+  stickerIds = [],
+  { reserveSerial = false, reserveEarly = false, cameoName = null, auteurName = null } = {},
+) {
   const valid = stickerIds.filter((id) => Boolean(STICKER_CATALOG[id]));
   if (valid.length === 0) return [];
 
@@ -673,7 +608,7 @@ export function buildStickerPlacements(stickerIds = [], { reserveSerial = false,
     const dy = (Math.random() * 2 - 1) * zone.jy;
     const rot = zone.rotMin + Math.random() * (zone.rotMax - zone.rotMin);
     const scale = 0.92 + Math.random() * 0.16;
-    return {
+    const placement = {
       id,
       zone: zone.id,
       x: Math.round(zone.cx + dx),
@@ -681,10 +616,20 @@ export function buildStickerPlacements(stickerIds = [], { reserveSerial = false,
       rot: Number(rot.toFixed(3)),
       scale: Number(scale.toFixed(3)),
     };
+    if (id === 'marquee_cameo') {
+      placement.name =
+        cameoName ||
+        SAMPLE_CAMEO_ACTORS[Math.floor(Math.random() * SAMPLE_CAMEO_ACTORS.length)];
+    } else if (id === 'cyanotype_auteur') {
+      placement.name =
+        auteurName ||
+        SAMPLE_AUTEUR_DIRECTORS[Math.floor(Math.random() * SAMPLE_AUTEUR_DIRECTORS.length)];
+    }
+    return placement;
   });
 }
 
-/** Roll 0..3 random stickers (for booster drops or Lab quick roll) */
+/** Roll 0..3 random game stickers (for offline booster drops or Lab quick roll) */
 export function rollRandomStickers(forcedCount = null, opts = {}) {
   let count = forcedCount;
   if (count === null) {
@@ -695,282 +640,128 @@ export function rollRandomStickers(forcedCount = null, opts = {}) {
     else count = 3;
   }
   if (count <= 0) return [];
-  const pool = [...STICKER_LIST].sort(() => Math.random() - 0.5).slice(0, count);
+  const pool = [...PERMANENT_STICKER_LIST].sort(() => Math.random() - 0.5).slice(0, count);
   return buildStickerPlacements(pool.map((s) => s.id), opts);
 }
 
-export const CATALOG_TAPES = [
-  {
-    videoId: 'RhDK9qe1TWs',
-    num: '0731',
-    title: 'mj we gotta go',
-    shortTitle: 'mj we gotta go',
-    creator: '@SidequestTre',
-    duration: '0:41',
-    date: 'AUG 22 2026',
-    views: 6950037,
-    likes: 812400,
-    engagement: '11.7%',
-    theme: 'humor',
-    tag: '#pov',
-    rarity: 'rare',
-    holo: 'foil',
-    stickers: [
-      { id: 'rewind', zone: 'top_right', x: 598, y: 112, rot: 0.08, scale: 1.0 },
-    ],
-    proposedBy: '@SoraVids',
-  },
-  {
-    videoId: 'iMt8D-RkVdQ',
-    num: '0482',
-    title: 'cat meets the mirror!!',
-    shortTitle: 'cat meets mirror',
-    creator: '@whiskerlab',
-    duration: '0:24',
-    date: 'MAR 14 2025',
-    views: 14820400,
-    likes: 1640200,
-    engagement: '11.1%',
-    theme: 'animals',
-    tag: '#wholesome',
-    rarity: 'epic',
-    holo: 'none',
-    earlyFrom: 'C',
-    stickers: [
-      { id: 'staff_pick', zone: 'top_left', x: 158, y: 120, rot: -0.12, scale: 0.96 },
-    ],
-    tradedFrom: '@Alex99',
-  },
-  {
-    videoId: 'jzwCHK3aAXc',
-    num: '2204',
-    title: 'one voice, 8 harmonies',
-    shortTitle: '8 harmonies',
-    creator: '@layeredvox',
-    duration: '0:45',
-    date: 'JAN 19 2026',
-    views: 34200900,
-    likes: 4120000,
-    engagement: '12.0%',
-    theme: 'music',
-    tag: '#satisfying',
-    rarity: 'legendary',
-    holo: 'prisma',
-    serial: '042/500',
-    stickers: [
-      { id: 'winter', zone: 'top_right', x: 612, y: 122, rot: 0.11, scale: 1.0 },
-    ],
-  },
-  {
-    videoId: 'RhDK9qe1TWs',
-    num: '0001',
-    title: 'the pigeon that refused to leave',
-    shortTitle: 'rooftop pigeon',
-    creator: '@rooftoptapes',
-    duration: '0:27',
-    date: 'NOV 08 2025',
-    views: 92400500,
-    likes: 9850000,
-    engagement: '10.7%',
-    theme: 'humor',
-    tag: '#plot_twist',
-    rarity: 'mythic',
-    holo: 'gold',
-    serial: '007/100',
-    stickers: [
-      { id: 'certified', zone: 'top_left', x: 156, y: 118, rot: -0.14, scale: 1.02 },
-      { id: 'halloween', zone: 'bottom_left', x: 166, y: 1018, rot: 0.09, scale: 0.96 },
-    ],
-    proposedBy: '@Thibaut',
-    tradedFrom: '@MayaK',
-  },
-  {
-    videoId: 'RhDK9qe1TWs',
-    num: '0000',
-    title: 'the internet moment everyone knows',
-    shortTitle: 'internet monument',
-    creator: '@archivegods',
-    duration: '0:33',
-    date: 'OCT 31 2023',
-    views: 248900000,
-    likes: 31400000,
-    engagement: '12.6%',
-    theme: 'culture',
-    tag: '#nostalgia',
-    rarity: 'iconic',
-    holo: 'glitch',
-    serial: '001/100',
-    stickers: [
-      { id: 'day_one', zone: 'top_right', x: 604, y: 116, rot: 0.1, scale: 1.0 },
-      { id: 'god_pull', zone: 'bottom_left', x: 164, y: 1014, rot: -0.1, scale: 1.0 },
-    ],
-    proposedBy: '@Founder',
-  },
-  {
-    videoId: 'iMt8D-RkVdQ',
-    num: '0618',
-    title: 'kickflip 12 stairs 1st try',
-    shortTitle: 'kickflip 12 stairs',
-    creator: '@concretejam',
-    duration: '0:19',
-    date: 'AUG 23 2025',
-    views: 1120400,
-    likes: 124500,
-    engagement: '11.1%',
-    theme: 'sports',
-    tag: '#challenge',
-    rarity: 'uncommon',
-    holo: 'none',
-    stickers: [
-      { id: 'summer', zone: 'top_right', x: 604, y: 122, rot: 0.12, scale: 0.96 },
-    ],
-  },
-  {
-    videoId: 'jzwCHK3aAXc',
-    num: '1093',
-    title: 'grandma rates gas snacks',
-    shortTitle: 'grandma snacks',
-    creator: '@porchreviews',
-    duration: '0:38',
-    date: 'JUN 07 2025',
-    views: 342100,
-    likes: 41800,
-    engagement: '12.2%',
-    theme: 'humor',
-    tag: '#wholesome',
-    rarity: 'common',
-    holo: 'none',
-    stickers: [
-      { id: 'price_tag', zone: 'top_left', x: 164, y: 116, rot: -0.09, scale: 0.95 },
-    ],
-  },
-  {
-    videoId: 'RhDK9qe1TWs',
-    num: '0917',
-    title: 'liquid climbs out of glass',
-    shortTitle: 'liquid climbs glass',
-    creator: '@smallphysics',
-    duration: '0:33',
-    date: 'FEB 19 2025',
-    views: 11240000,
-    likes: 940000,
-    engagement: '8.4%',
-    theme: 'science',
-    tag: '#satisfying',
-    rarity: 'epic',
-    holo: 'prisma',
-    earlyFrom: 'C',
-    stickers: [],
-  },
-  {
-    videoId: 'iMt8D-RkVdQ',
-    num: '0512',
-    title: 'speedrun clips final boss',
-    shortTitle: 'speedrun boss',
-    creator: '@framewalk',
-    duration: '0:31',
-    date: 'NOV 02 2024',
-    views: 4610000,
-    likes: 510000,
-    engagement: '11.0%',
-    theme: 'gaming',
-    tag: '#fail',
-    rarity: 'rare',
-    holo: 'none',
-    stickers: [],
-  },
-  {
-    videoId: 'jzwCHK3aAXc',
-    num: '1405',
-    title: 'why ice floats (40 sec)',
-    shortTitle: 'why ice floats',
-    creator: '@labpocket',
-    duration: '0:40',
-    date: 'DEC 11 2024',
-    views: 289000,
-    likes: 27400,
-    engagement: '9.5%',
-    theme: 'science',
-    tag: '#tutorial',
-    rarity: 'common',
-    holo: 'none',
-    stickers: [],
-  },
-  {
-    videoId: 'RhDK9qe1TWs',
-    num: '1884',
-    title: 'chocolate dragon sculpture',
-    shortTitle: 'choco dragon',
-    creator: '@pastryforge',
-    duration: '0:54',
-    date: 'SEP 03 2025',
-    views: 41800000,
-    likes: 5300000,
-    engagement: '12.7%',
-    theme: 'irl',
-    tag: '#satisfying',
-    rarity: 'legendary',
-    holo: 'foil',
-    stickers: [
-      { id: 'hifi', zone: 'bottom_left', x: 168, y: 1020, rot: -0.08, scale: 0.96 },
-    ],
-  },
-  {
-    videoId: 'iMt8D-RkVdQ',
-    num: '0290',
-    title: 'ancient roman street sign',
-    shortTitle: 'roman sign',
-    creator: '@streetlore',
-    duration: '0:49',
-    date: 'APR 12 2025',
-    views: 890500,
-    likes: 98200,
-    engagement: '11.0%',
-    theme: 'culture',
-    tag: '#storytime',
-    rarity: 'uncommon',
-    holo: 'none',
-    stickers: [],
-  },
-  {
-    videoId: 'jzwCHK3aAXc',
-    num: '0333',
-    title: 'longest domino staircase',
-    shortTitle: 'domino stairs',
-    creator: '@tinyarchive',
-    duration: '0:52',
-    date: 'OCT 17 2024',
-    views: 9850000,
-    likes: 760000,
-    engagement: '7.7%',
-    theme: 'irl',
-    tag: '#challenge',
-    rarity: 'epic',
-    holo: 'none',
-    lost: false,
-    stickers: [],
-  },
-  {
-    videoId: 'RhDK9qe1TWs',
-    num: '0042',
-    title: 'no-hit boss fight w/ a pot',
-    shortTitle: 'no-hit boss',
-    creator: '@solohero',
-    duration: '0:36',
-    date: 'JUL 29 2025',
-    views: 84200000,
-    likes: 11200000,
-    engagement: '13.3%',
-    theme: 'gaming',
-    tag: '#challenge',
-    rarity: 'mythic',
-    holo: 'gold',
-    serial: '019/100',
-    stickers: [
-      { id: 'viral_alert', zone: 'top_right', x: 600, y: 118, rot: 0.14, scale: 0.96 },
-    ],
-  },
+const TEST_FILM_SHOWCASE_PRESETS = [
+  // 0: Spider-Man: Brand New Day (pulledBeforeRelease: permanent orange pre-release marker stays on case!)
+  { rarity: 'iconic', holo: 'glitch', serial: '001/100', copies: 840, week: 1, screenings: 18420, rank: 1, filmStatus: 'IN_THEATERS', pulledBeforeRelease: true, stickers: [{ id: 'copie_zero', zone: 'top_right', x: 604, y: 116, rot: 0.1, scale: 1.0 }, { id: 'god_pull', zone: 'bottom_left', x: 164, y: 1014, rot: -0.1, scale: 1.0 }] },
+  // 1: Dune : Deuxième Partie
+  { rarity: 'mythic', holo: 'gold', serial: '007/100', copies: 790, week: 3, screenings: 14950, rank: 2, filmStatus: 'IN_THEATERS', ownedCopies: 2, tradedFrom: '@MayaK', stickers: [{ id: 'carte_blanche', zone: 'top_left', x: 156, y: 118, rot: -0.14, scale: 1.02 }, { id: 'marquee_cameo', name: 'LÉA SEYDOUX', zone: 'bottom_left', x: 166, y: 1018, rot: 0.09, scale: 0.96 }] },
+  // 2: De la Comédie-française
+  { rarity: 'common', holo: 'none', copies: 142, week: 2, screenings: 2480, rank: 16, filmStatus: 'IN_THEATERS', ownedCopies: 3, stickers: [{ id: 'ticket_stub', zone: 'top_left', x: 164, y: 116, rot: -0.09, scale: 0.95 }] },
+  // 3: Coyote vs. ACME
+  { rarity: 'uncommon', holo: 'none', copies: 410, week: 0, screenings: 0, rank: null, filmStatus: 'UPCOMING', releaseDate: '2026-12-09', stickers: [{ id: 'premiere_seance', zone: 'top_left', x: 162, y: 118, rot: -0.1, scale: 0.96 }] },
+  // 4: Le comte de Monte-Cristo
+  { rarity: 'legendary', holo: 'gold', serial: '042/500', copies: 685, week: 4, screenings: 11240, rank: 3, filmStatus: 'IN_THEATERS', earlyFrom: 'R', tradedFrom: '@Alex99', stickers: [{ id: 'cyanotype_auteur', name: 'Céline Sciamma', zone: 'top_right', x: 612, y: 122, rot: 0.11, scale: 1.0 }] },
+  // 5: Le cinquième élément
+  { rarity: 'epic', holo: 'prisma', copies: 215, week: 8, screenings: 0, rank: null, filmStatus: 'ARCHIVED', lastShowingDate: '2026-11-24', careerBestRank: 2, careerTotalScreenings: 64200, careerWeeks: 8, stickers: [{ id: 'llama', zone: 'top_left', x: 158, y: 120, rot: -0.12, scale: 0.96 }] },
+  // 6: La Dernière Tentation du Christ
+  { rarity: 'rare', holo: 'none', copies: 68, week: 5, screenings: 840, rank: null, filmStatus: 'ARCHIVED', lastShowingDate: '2026-11-18', careerBestRank: 11, careerTotalScreenings: 12450, careerWeeks: 5, stickers: [{ id: 'label_art_essai', zone: 'bottom_left', x: 168, y: 1018, rot: -0.08, scale: 0.96 }] },
+  // 7: Disclosure Day
+  { rarity: 'epic', holo: 'foil', copies: 615, week: 2, screenings: 10680, rank: 4, filmStatus: 'IN_THEATERS', ownedCopies: 2, stickers: [{ id: 'prime_time', zone: 'top_right', x: 604, y: 118, rot: 0.1, scale: 0.96 }] },
+  // 8: Hostiles
+  { rarity: 'uncommon', holo: 'none', copies: 175, week: 3, screenings: 1960, rank: 18, filmStatus: 'IN_THEATERS', stickers: [{ id: 'version_us', zone: 'top_right', x: 600, y: 116, rot: 0.12, scale: 0.96 }] },
+  // 9: Eternal Sunshine of the Spotless Mind
+  { rarity: 'rare', holo: 'foil', copies: 128, week: 4, screenings: 3120, rank: 12, filmStatus: 'IN_THEATERS', stickers: [{ id: 'sceau_critique', zone: 'top_right', x: 600, y: 118, rot: 0.14, scale: 0.96 }] },
+  // 10: Projet dernière chance
+  { rarity: 'legendary', holo: 'prisma', serial: '019/100', copies: 590, week: 1, screenings: 12890, rank: 2, filmStatus: 'IN_THEATERS', stickers: [{ id: 'passeport', zone: 'bottom_left', x: 168, y: 1020, rot: -0.08, scale: 0.96 }] },
+  // 11: The Dark Knight : Le chevalier noir
+  { rarity: 'mythic', holo: 'gold', copies: 520, week: 6, screenings: 9420, rank: 5, filmStatus: 'IN_THEATERS', stickers: [{ id: 'increvable', zone: 'top_right', x: 598, y: 112, rot: 0.08, scale: 1.0 }] },
+  // 12: Jack Mimoun & les secrets de Val Verde
+  { rarity: 'common', holo: 'none', copies: 320, week: 2, screenings: 3840, rank: 14, filmStatus: 'IN_THEATERS', stickers: [{ id: 'visa_cnc', zone: 'top_left', x: 164, y: 118, rot: -0.1, scale: 0.96 }] },
+  // 13: Mortal Kombat II (future release with updated date on orange sticker)
+  { rarity: 'rare', holo: 'none', copies: 480, week: 0, screenings: 0, rank: null, filmStatus: 'UPCOMING', releaseDate: '2027-01-14', stickers: [{ id: 'frisson', zone: 'top_right', x: 604, y: 116, rot: 0.1, scale: 0.96 }] },
+  // 14: Batman Begins
+  { rarity: 'uncommon', holo: 'none', copies: 240, week: 3, screenings: 2890, rank: 15, filmStatus: 'IN_THEATERS', stickers: [{ id: 'director_cut', zone: 'bottom_left', x: 168, y: 1018, rot: -0.08, scale: 0.96 }] },
+  // 15: Vaiana, la légende du bout du monde
+  { rarity: 'epic', holo: 'foil', copies: 720, week: 1, screenings: 15100, rank: 1, filmStatus: 'IN_THEATERS', stickers: [{ id: 'prolongation', zone: 'top_left', x: 160, y: 118, rot: -0.12, scale: 0.96 }] },
+  // 16: Le diable s'habille en Prada 2
+  { rarity: 'rare', holo: 'foil', copies: 545, week: 2, screenings: 8740, rank: 6, filmStatus: 'IN_THEATERS', stickers: [{ id: 'echo', zone: 'top_left', x: 160, y: 118, rot: -0.1, scale: 0.96 }] },
+  // 17: The Place Beyond the Pines
+  { rarity: 'common', holo: 'none', copies: 165, week: 4, screenings: 1850, rank: 19, filmStatus: 'IN_THEATERS', stickers: [{ id: 'outsider', zone: 'top_right', x: 602, y: 118, rot: 0.12, scale: 0.96 }] },
+  // 18: The Dark Knight Rises
+  { rarity: 'epic', holo: 'prisma', copies: 510, week: 5, screenings: 7920, rank: 7, filmStatus: 'IN_THEATERS', stickers: [{ id: 'immunite_cut', zone: 'top_right', x: 604, y: 116, rot: 0.12, scale: 0.96 }] },
+  // 19: Violent Night
+  { rarity: 'uncommon', holo: 'none', copies: 295, week: 2, screenings: 3420, rank: 13, filmStatus: 'IN_THEATERS', stickers: [{ id: 'plaisir_coupable', zone: 'bottom_left', x: 168, y: 1016, rot: -0.1, scale: 0.96 }] },
 ];
+
+const GENRE_TO_LEGACY_THEME = {
+  COM: 'humor',
+  SFI: 'science',
+  ACT: 'sports',
+  AVE: 'sports',
+  ANI: 'animals',
+  FAM: 'animals',
+  MUS: 'music',
+  DOC: 'irl',
+  DRA: 'culture',
+  HIS: 'culture',
+  POL: 'culture',
+  THR: 'gaming',
+  HOR: 'gaming',
+  FAN: 'gaming',
+  WES: 'culture',
+};
+
+export const CATALOG_TAPES = TEST_FILMS.map((film, idx) => {
+  const preset = TEST_FILM_SHOWCASE_PRESETS[idx] || TEST_FILM_SHOWCASE_PRESETS[0];
+  const mins = Number(film.runtime_minutes || 105);
+  const h = Math.floor(mins / 60);
+  const m = String(mins % 60).padStart(2, '0');
+  const duration = h > 0 ? `${h}h${m}` : `${mins}m`;
+  const num = String(film.tmdb_id || 1000 + idx).slice(-4).padStart(4, '0');
+  const g0 = (film.genres && film.genres[0]) || 'DRA';
+  const isArchived = preset.filmStatus === 'ARCHIVED';
+
+  return {
+    videoId: film.youtube_trailer_id || 'AreOachjFf0',
+    tmdbId: film.tmdb_id,
+    wikidataId: film.wikidata_id,
+    num,
+    title: film.title,
+    shortTitle: film.title.length > 18 ? `${film.title.slice(0, 17)}…` : film.title,
+    creator: film.director,
+    director: film.director,
+    year: film.release_year,
+    runtimeMinutes: mins,
+    duration,
+    genres: film.genres,
+    country: (film.origin_country && film.origin_country[0]) || 'US',
+    originalLanguage: film.original_language || 'en',
+    certificationFr: film.certification_fr,
+    cast: film.cast || [],
+    posterPath: film.poster_url,
+    releaseCopies: preset.copies,
+    weekNumber: preset.week,
+    lastWeekScreenings: preset.screenings,
+    lastWeekRank: preset.rank,
+    filmStatus: preset.filmStatus,
+    pulledBeforeRelease: Boolean(preset.pulledBeforeRelease || preset.filmStatus === 'UPCOMING'),
+    releaseDate: preset.releaseDate || film.release_date,
+    newReleaseDate: preset.newReleaseDate || null,
+    lastShowingDate: preset.lastShowingDate || null,
+    careerBestRank: preset.careerBestRank || null,
+    careerTotalScreenings: preset.careerTotalScreenings || null,
+    careerWeeks: preset.careerWeeks || null,
+    erasedDate: isArchived ? '24 NOV 2026' : '',
+    date: String(film.release_date || `${film.release_year}-01-01`),
+    views: Math.max(100000, (preset.screenings || 2500) * 1200),
+    likes: Math.max(12000, (preset.screenings || 2500) * 140),
+    engagement: '11.4%',
+    theme: GENRE_TO_LEGACY_THEME[g0] || 'culture',
+    tag: `#${g0.toLowerCase()}`,
+    rarity: preset.rarity,
+    holo: preset.holo,
+    serial: preset.serial || '',
+    earlyFrom: preset.earlyFrom || '',
+    ownedCopies: preset.ownedCopies || 1,
+    tradedFrom: preset.tradedFrom || '',
+    lost: isArchived,
+    stickers: preset.stickers || [],
+  };
+});
 
 export function computeRecycleValue(tape) {
   const r = RARITIES[tape.rarity] || RARITIES.common;

@@ -19,6 +19,8 @@ from app.services.trade_service import (
     get_trade_by_code,
     get_user_trade_status,
     propose_trade_counterpart,
+    serialize_trade_with_exemplars,
+    serialize_trades_with_exemplars,
     start_mystery_trade_atomic,
 )
 
@@ -60,7 +62,7 @@ async def list_my_trades(
             .limit(50)
         )
     ).scalars().all()
-    return [TradeOut.model_validate(t) for t in rows]
+    return await serialize_trades_with_exemplars(db, list(rows))
 
 
 @router.post("", response_model=TradeOut, status_code=status.HTTP_201_CREATED)
@@ -76,7 +78,7 @@ async def create_trade(
         desired_video_id=payload.desired_video_id,
         is_featured=payload.is_featured,
     )
-    return TradeOut.model_validate(trade)
+    return await serialize_trade_with_exemplars(db, trade)
 
 
 @router.get("/{share_code}", response_model=TradeOut)
@@ -85,7 +87,7 @@ async def inspect_trade(
     db: AsyncSession = Depends(get_db),
 ) -> TradeOut:
     trade = await get_trade_by_code(db, share_code)
-    return TradeOut.model_validate(trade)
+    return await serialize_trade_with_exemplars(db, trade)
 
 
 @router.post("/{share_code}/feature", response_model=TradeOut)
@@ -95,7 +97,7 @@ async def feature_trade(
     db: AsyncSession = Depends(get_db),
 ) -> TradeOut:
     trade = await feature_trade_offer(db, share_code=share_code, acting_user=user)
-    return TradeOut.model_validate(trade)
+    return await serialize_trade_with_exemplars(db, trade)
 
 
 @router.post("/{share_code}/propose", response_model=TradeOut)
@@ -111,7 +113,7 @@ async def propose_trade(
         recipient=user,
         recipient_card_id=payload.recipient_card_id,
     )
-    return TradeOut.model_validate(trade)
+    return await serialize_trade_with_exemplars(db, trade)
 
 
 @router.post("/{share_code}/accept", response_model=TradeOut)
@@ -121,7 +123,7 @@ async def accept_trade(
     db: AsyncSession = Depends(get_db),
 ) -> TradeOut:
     trade = await accept_trade_atomic(db, share_code=share_code, acting_user=user)
-    return TradeOut.model_validate(trade)
+    return await serialize_trade_with_exemplars(db, trade)
 
 
 @router.post("/{share_code}/cancel", response_model=TradeOut)
@@ -131,4 +133,4 @@ async def cancel_trade(
     db: AsyncSession = Depends(get_db),
 ) -> TradeOut:
     trade = await cancel_trade_atomic(db, share_code=share_code, acting_user=user)
-    return TradeOut.model_validate(trade)
+    return await serialize_trade_with_exemplars(db, trade)

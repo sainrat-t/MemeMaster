@@ -1,4 +1,4 @@
-"""Referral program with anti-abuse gating (tutorial + OAuth required + monthly cap of 20)."""
+"""Programme de parrainage avec garde-fous anti-abus (tutoriel terminé + compte lié + plafond mensuel)."""
 
 from __future__ import annotations
 
@@ -10,9 +10,12 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.constants import ShardLedgerMotif
 from app.core.game_config import get_game_config
+from app.models.social import Notification
 from app.models.user import Referral, User
 from app.schemas import ReferralStatusOut
+from app.services.ledger_service import record_shard_movement
 
 
 async def attach_referral_code(
@@ -24,7 +27,7 @@ async def attach_referral_code(
     if referee.referred_by_user_id is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="A referral code has already been applied to this account.",
+            detail="Un code de parrainage a déjà été appliqué à ce compte.",
         )
 
     res = await session.execute(select(User).where(User.referral_code == code))
@@ -32,17 +35,17 @@ async def attach_referral_code(
     if referrer is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Invalid referral code.",
+            detail="Code de parrainage invalide.",
         )
     if referrer.id == referee.id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="You cannot use your own referral code.",
+            detail="Tu ne peux pas utiliser ton propre code de parrainage.",
         )
     if referrer.is_guest:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Referrer must have a linked OAuth2 account.",
+            detail="Le parrain doit disposer d'un compte lié.",
         )
 
     referee.referred_by_user_id = referrer.id
@@ -63,11 +66,11 @@ async def try_settle_referral_reward(
     referee_user_id: uuid.UUID,
 ) -> bool:
     """
-    Credits +2 bonus boosters to referrer and +1 bonus booster to referee ONLY when:
-      1. Referee has completed tutorial (tutorial_completed == True)
-      2. Referee has linked an OAuth2 account (is_guest == False)
-      3. Referrer has not exceeded monthly cap (20 rewarded referrals / month)
-    Uses ordered SELECT ... FOR UPDATE on referrer & referee rows.
+    Crédite la récompense de parrainage (lue dans `game_config.social_limits`) UNIQUEMENT lorsque :
+      1. Le filleul a terminé le tutoriel (`tutorial_completed == True`)
+      2. Le filleul a lié un compte (`is_guest == False`)
+      3. Le parrain n'a pas atteint le plafond mensuel (`monthly_referrals_limit`)
+    Tout mouvement de Bobines configuré est tracé dans `shard_ledger` avec motif `parrainage`.
     """
     ref_res = await session.execute(
         select(Referral)
@@ -78,7 +81,7 @@ async def try_settle_referral_reward(
     if referral is None:
         return False
 
-    # Lock both users in deterministic UUID order to prevent deadlocks
+    # Verrouillage ordonné des deux utilisateurs pour éviter tout deadlock
     ordered_ids = sorted([referral.referrer_user_id, referral.referee_user_id], key=str)
     users_res = await session.execute(
         select(User).where(User.id.in_(ordered_ids)).order_by(User.id).with_for_update()
@@ -108,10 +111,54 @@ async def try_settle_referral_reward(
     if rewarded_this_month >= monthly_limit:
         return False
 
-    referrer.bonus_boosters += int(social_cfg.get("referral_referrer_boosters", 2))
-    referee.bonus_boosters += int(social_cfg.get("referral_referee_boosters", 1))
+    referrer_boosters = int(social_cfg.get("referral_referrer_boosters", 2))
+    referee_boosters = int(social_cfg.get("referral_referee_boosters", 1))
+    referrer_shards = int(social_cfg.get("referral_referrer_shards", 0))
+    referee_shards = int(social_cfg.get("referral_referee_shards", 0))
+
+    referrer.bonus_boosters += referrer_boosters
+    referee.bonus_boosters += referee_boosters
+
+    if referrer_shards > 0:
+        referrer.shards_balance += referrer_shards
+        record_shard_movement(
+            session,
+            user_id=referrer.id,
+            delta=referrer_shards,
+            balance_after=referrer.shards_balance,
+            motif=ShardLedgerMotif.PARRAINAGE.value,
+            ref_id=str(referral.id),
+        )
+    if referee_shards > 0:
+        referee.shards_balance += referee_shards
+        record_shard_movement(
+            session,
+            user_id=referee.id,
+            delta=referee_shards,
+            balance_after=referee.shards_balance,
+            motif=ShardLedgerMotif.PARRAINAGE.value,
+            ref_id=str(referral.id),
+        )
+
     referral.reward_granted = True
     referral.rewarded_at = now
+
+    referee_handle = f"@{referee.username}" if referee.username else "Ton filleul"
+    parts: list[str] = []
+    if referrer_boosters > 0:
+        parts.append(f"+{referrer_boosters} pack{'s' if referrer_boosters > 1 else ''}")
+    if referrer_shards > 0:
+        parts.append(f"+{referrer_shards} Bobines")
+    reward_txt = " et ".join(parts) if parts else "récompense créditée"
+    session.add(
+        Notification(
+            user_id=referrer.id,
+            kind="system",
+            title="Parrainage validé !",
+            body=f"{referee_handle} a terminé le tutoriel et lié son compte : {reward_txt}.",
+            link_path="/me",
+        )
+    )
     return True
 
 
@@ -139,4 +186,7 @@ async def get_referral_status(session: AsyncSession, user: User) -> ReferralStat
         total_referrals=int(total_res.scalar() or 0),
         rewarded_referrals_this_month=int(month_res.scalar() or 0),
         monthly_limit=monthly_limit,
+        referrer_boosters=int(social_cfg.get("referral_referrer_boosters", 2)),
+        referee_boosters=int(social_cfg.get("referral_referee_boosters", 1)),
+        first_trade_bonus_shards=int(social_cfg.get("referral_first_trade_bonus_shards", 100)),
     )

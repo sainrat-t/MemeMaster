@@ -1,45 +1,37 @@
+// Lieu village (B3) : La loge (édition de ma vitrine publique)
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Check, Download, Lock } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
-import { HOLO_LABELS, rarityRank } from '../api/cardMapper';
+import { getStoredTokens } from '../api/client';
+import { HOLO_LABELS, normalizeRarity, rarityRank } from '../api/cardMapper';
 import type { UserCard } from '../api/types';
-import {
-  CassetteFace,
-  Key,
-  KeyLink,
-  LcdChip,
-  LockIcon,
-  ScreenHeader,
-  SectionLabel,
-  ShardIcon,
-  cardToCassette,
-  finishName,
-  labelBg,
-  rarityBg,
-  rarityCode,
-  rarityFg,
-  rarityName,
-} from '../components/ui';
 import { useApp } from '../context/AppContext';
+import { useBobines } from '../hooks/useBobines';
+import { FR } from '../i18n/fr';
+import { resolveApiUrl } from '../native/runtime';
+import { sharePngBlob } from '../native/share';
+import { resolveFilmGenres, resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
+import {
+  Bouton,
+  Carte,
+  CompteurBobines,
+  Etiquette,
+  LieuScreen,
+  LigneCarte,
+  Replique,
+  Segment,
+} from '../ui';
+import { cfgNum } from './swapUtils';
+import v from './V0Screens.module.css';
 import s from './ShowcaseEditPage.module.css';
 
 type SaveState = 'saved' | 'saving' | 'error';
-type Format = 'story' | 'post';
+type ExportFormat = 'story' | 'og';
 
 const HOLD_MS = 450;
-const SAVE_DELAY_MS = 600;
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-
-/** Camcorder date stamp: NOV 23 2026. */
-function dateStamp(d = new Date()): string {
-  return `${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2, '0')} ${d.getFullYear()}`;
-}
-
-function num(v: unknown): number | undefined {
-  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
-  return Number.isFinite(n) ? n : undefined;
-}
+const SAVE_DELAY_MS = 550;
 
 function finishMult(c: UserCard): number {
   return (HOLO_LABELS[c.holo_variant || 'none'] || HOLO_LABELS.none).mult;
@@ -49,42 +41,28 @@ function rarestFirst(a: UserCard, b: UserCard): number {
   return (
     rarityRank(b.current_rarity) - rarityRank(a.current_rarity) ||
     finishMult(b) - finishMult(a) ||
-    Number(Boolean(b.serial_number)) - Number(Boolean(a.serial_number)) ||
+    (b.sticker_impacts?.length ?? 0) - (a.sticker_impacts?.length ?? 0) ||
     new Date(b.pulled_at).getTime() - new Date(a.pulled_at).getTime()
   );
 }
 
-function tapeLabel(c: UserCard): string {
-  const parts = [c.is_lost_media ? 'Erased tape' : c.short.clean_title, rarityName(c.current_rarity)];
-  if (c.holo_variant && c.holo_variant !== 'none') parts.push(finishName(c.holo_variant));
-  if (c.serial_number) parts.push(`numbered ${c.serial_number}`);
-  return parts.join(', ');
-}
-
-function DownloadGlyph() {
-  return (
-    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 3v12M7 10l5 5 5-5M5 20h14" />
-    </svg>
-  );
-}
-
 export function ShowcaseEditPage() {
-  const { user, config, boosterStatus, refreshAll, showToast } = useApp();
+  const navigate = useNavigate();
+  const { user, config, refreshAll, showToast } = useApp();
+  const { solde } = useBobines();
   const username = user && !user.is_guest ? user.username : null;
 
   const [inventory, setInventory] = useState<UserCard[] | null>(null);
   const [shelfCards, setShelfCards] = useState<UserCard[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [maxSlots, setMaxSlots] = useState<number | undefined>(user?.showcase_max_slots);
+  const [maxSlots, setMaxSlots] = useState<number>(user?.showcase_max_slots ?? 6);
   const [full, setFull] = useState(false);
   const [moving, setMoving] = useState<number | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('saved');
-  const [fmt, setFmt] = useState<Format>('story');
+  const [fmt, setFmt] = useState<ExportFormat>('story');
   const [buying, setBuying] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [focusSlot, setFocusSlot] = useState<number | null>(null);
 
   const pending = useRef<string[] | null>(null);
   const lastTried = useRef<string[] | null>(null);
@@ -92,7 +70,6 @@ export function ShowcaseEditPage() {
   const chain = useRef<Promise<void>>(Promise.resolve());
   const holdTimer = useRef<number | undefined>(undefined);
   const heldSlot = useRef<number | null>(null);
-  const slotRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     if (user?.showcase_max_slots) setMaxSlots(user.showcase_max_slots);
@@ -107,7 +84,7 @@ export function ShowcaseEditPage() {
         if (!active) return;
         setShelfCards(sc.slots);
         setSelected(sc.slots.map((c) => c.id));
-        setMaxSlots((m) => m ?? sc.max_slots);
+        if (sc.max_slots) setMaxSlots(sc.max_slots);
       })
       .catch(() => {})
       .finally(() => active && setLoaded(true));
@@ -120,17 +97,14 @@ export function ShowcaseEditPage() {
     };
   }, [username]);
 
-  // Keep keyboard focus on a slot after it moved.
-  useEffect(() => {
-    if (focusSlot === null) return;
-    slotRefs.current[focusSlot]?.focus();
-    setFocusSlot(null);
-  }, [focusSlot, selected]);
-
   const runSave = useCallback((ids: string[]) => {
     lastTried.current = ids;
     chain.current = chain.current.then(async () => {
       try {
+        if (ids.length === 0) {
+          setSaveState('saved');
+          return;
+        }
         const res = await api.updateShowcase(ids);
         setShelfCards(res.slots);
         if (!pending.current) setSaveState('saved');
@@ -149,12 +123,13 @@ export function ShowcaseEditPage() {
     return chain.current;
   }, [runSave]);
 
-  // Save what is left when leaving the screen.
   useEffect(
     () => () => {
       window.clearTimeout(saveTimer.current);
       window.clearTimeout(holdTimer.current);
-      if (pending.current) api.updateShowcase(pending.current).catch(() => {});
+      if (pending.current && pending.current.length > 0) {
+        api.updateShowcase(pending.current).catch(() => {});
+      }
     },
     [],
   );
@@ -167,12 +142,6 @@ export function ShowcaseEditPage() {
     saveTimer.current = window.setTimeout(() => {
       void flush();
     }, SAVE_DELAY_MS);
-  };
-
-  const retry = () => {
-    if (!lastTried.current) return;
-    setSaveState('saving');
-    void runSave(lastTried.current);
   };
 
   const byId = useMemo(() => {
@@ -189,26 +158,28 @@ export function ShowcaseEditPage() {
 
   if (!username) {
     return (
-      <div className={s.screen}>
-        <ScreenHeader title="SHOWCASE" backTo="/me" backLabel="Back to profile" />
-        <div className={s.locked}>
-          <span className={s.lockBadge} aria-hidden="true">
-            <LockIcon size={22} />
-          </span>
-          <h2 className={s.lockedTitle}>SAVE YOUR TAPES TO BUILD A SHELF</h2>
-          <KeyLink to="/account" state={{ from: 'showcase' }} variant="alu" size="lg" block icon={<LockIcon />}>
-            SAVE MY TAPES
-          </KeyLink>
-        </div>
-      </div>
+      <LieuScreen
+        titre="MA VITRINE"
+        onRetour={() => navigate('/me')}
+        panneau={
+          <Carte categorie="COMPTE REQUIS">
+            <LigneCarte
+              libelle="Sauvegarde ta Vidéothèque pour créer ta vitrine"
+              sousTexte="Choisis ton @pseudo public pour partager tes cassettes favorites et ta programmation."
+              valeur={<Etiquette ton="or"><Lock size={11} aria-hidden="true" /> Compte lié</Etiquette>}
+            />
+            <Bouton variante="principal" plein to="/account">
+              LIER MON COMPTE
+            </Bouton>
+          </Carte>
+        }
+      />
     );
   }
 
-  const slotCost = num(config.economy.showcase_slot_cost_shards);
-  const maxAllowed = num(config.economy.showcase_max_slots);
-  const shards = boosterStatus?.shards_balance ?? user.shards_balance;
-  const canExpand = maxSlots !== undefined && maxAllowed !== undefined && slotCost !== undefined && maxSlots < maxAllowed;
-  const lockedTiles = canExpand ? Math.max(0, maxAllowed - maxSlots - 1) : 0;
+  const slotCost = cfgNum(config.economy, 'showcase_slot_cost_shards');
+  const maxAllowed = cfgNum(config.economy, 'showcase_max_slots') ?? 8;
+  const canExpand = slotCost !== undefined && maxSlots < maxAllowed;
 
   const toggleTape = (id: string) => {
     setMoving(null);
@@ -217,7 +188,7 @@ export function ShowcaseEditPage() {
       commit(selected.filter((x) => x !== id));
       return;
     }
-    if (maxSlots === undefined || selected.length >= maxSlots) {
+    if (selected.length >= maxSlots) {
       setFull(true);
       sound.click(0.7);
       return;
@@ -262,19 +233,6 @@ export function ShowcaseEditPage() {
     activateSlot(i);
   };
 
-  const onSlotKey = (e: React.KeyboardEvent, i: number) => {
-    const delta = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : 0;
-    if (!delta) return;
-    const j = i + delta;
-    if (j < 0 || j >= selected.length) return;
-    e.preventDefault();
-    const next = [...selected];
-    [next[i], next[j]] = [next[j], next[i]];
-    setMoving(null);
-    commit(next);
-    setFocusSlot(j);
-  };
-
   const buySlot = async () => {
     if (buying) return;
     setBuying(true);
@@ -282,9 +240,10 @@ export function ShowcaseEditPage() {
       const res = await api.buyShowcaseSlot();
       setMaxSlots(res.showcase_max_slots);
       setFull(false);
+      showToast(`Emplacement ${res.showcase_max_slots} débloqué`);
       await refreshAll();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'NOT BOUGHT');
+      showToast(err instanceof Error ? err.message : 'Achat impossible');
     } finally {
       setBuying(false);
     }
@@ -293,33 +252,24 @@ export function ShowcaseEditPage() {
   const exportImage = async () => {
     if (exporting) return;
     setExporting(true);
-    const format = fmt === 'story' ? 'story' : 'og';
-    const url = `/api/showcase/${encodeURIComponent(username)}/export.png?format=${format}`;
-    const name = `mememasters-${username}-${fmt}.png`;
+    const url = resolveApiUrl(`/api/showcase/${encodeURIComponent(username)}/export.png?format=${fmt}`);
+    const filename = `filmarena-${username}-${fmt}.png`;
     try {
       await flush();
-      const res = await fetch(url);
+      const { access } = getStoredTokens();
+      const res = await fetch(url, {
+        credentials: 'include',
+        headers: access ? { Authorization: `Bearer ${access}` } : undefined,
+      });
       if (!res.ok) throw new Error(String(res.status));
       const blob = await res.blob();
-      const file = new File([blob], name, { type: blob.type || 'image/png' });
-      let shared = false;
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file] });
-          shared = true;
-        } catch (err) {
-          shared = err instanceof DOMException && err.name === 'AbortError';
-        }
-      }
-      if (!shared) {
-        const href = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = href;
-        a.download = name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        window.setTimeout(() => URL.revokeObjectURL(href), 1500);
+      const outcome = await sharePngBlob({
+        blob,
+        filename,
+        title: `filmarena · @${username}`,
+      });
+      if (outcome === 'downloaded') {
+        showToast('Image téléchargée');
       }
     } catch {
       window.open(url, '_blank', 'noopener');
@@ -328,228 +278,208 @@ export function ShowcaseEditPage() {
     }
   };
 
-  let status: React.ReactNode = null;
-  if (moving !== null) status = <span className={s.subYellow}>SLOT {moving + 1} · TAP ITS NEW SPOT</span>;
-  else if (full) status = <span className={s.subAmber}>SHELF FULL · REMOVE ONE FIRST</span>;
-  else if (maxSlots !== undefined && loaded) status = `${selected.length}/${maxSlots} ON YOUR SHELF`;
-
-  const saveChip =
+  const statusTag =
     saveState === 'error' ? (
-      <button type="button" className={s.retry} onClick={retry}>
-        <LcdChip tone="red" dot>
-          NOT SAVED · RETRY
-        </LcdChip>
-      </button>
+      <Bouton
+        variante="danger"
+        compact
+        onClick={() => lastTried.current && void runSave(lastTried.current)}
+      >
+        RÉESSAYER
+      </Bouton>
     ) : (
-      <span role="status">
-        <LcdChip dot blink={saveState === 'saving'}>
-          {saveState === 'saving' ? 'SAVING' : 'AUTO-SAVED'}
-        </LcdChip>
-      </span>
+      <Etiquette ton={saveState === 'saving' ? 'or' : 'succes'}>
+        {saveState === 'saving' ? 'ENREGISTREMENT…' : 'ENREGISTRÉ'}
+      </Etiquette>
     );
 
-  const stamp = dateStamp();
-  const story = shelf.slice(0, 4);
-  const post = shelf.slice(0, maxSlots ?? shelf.length);
-
   return (
-    <div className={s.screen}>
-      <ScreenHeader title="SHOWCASE" sub={status} backTo="/me" backLabel="Back to profile" right={loaded ? saveChip : null} />
+    <LieuScreen
+      titre="MA VITRINE"
+      onRetour={() => navigate('/me')}
+      actionEntete={loaded ? statusTag : <CompteurBobines solde={solde} to="/shop" />}
+      scene={
+        <div className={v.sceneBloc}>
+          <div className={v.sceneEntete}>
+            <span className={v.sceneTitre}>VITRINE · @{username}</span>
+            <span className={v.sceneSousTitre}>
+              {moving !== null
+                ? `Emplacement ${moving + 1} · touche sa nouvelle place`
+                : full
+                  ? 'Vitrine pleine · retire une cassette d’abord'
+                  : `${selected.length}/${maxSlots} emplacements`}
+            </span>
+          </div>
+          <p className={s.aideTexte}>
+            Touche une cassette pour l’ajouter ou la retirer. Maintiens un emplacement pour réorganiser.
+          </p>
+        </div>
+      }
+      panneau={
+        <>
+          <Carte categorie={`EMPLACEMENTS (${selected.length}/${maxSlots})`}>
+            <ol className={s.emplacementsGrille}>
+              {Array.from({ length: maxSlots }, (_, i) => {
+                const card = shelf[i];
+                const n = i + 1;
+                const poster = card ? resolveTmdbPosterUrl(card.short.poster_path) : null;
+                return (
+                  <li
+                    key={card ? card.id : `empty-${i}`}
+                    className={[
+                      s.emplacement,
+                      card ? s.emplacementActif : '',
+                      moving === i ? s.emplacementDeplacement : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
+                    {card ? (
+                      <button
+                        type="button"
+                        className={s.emplacementBtn}
+                        aria-label={`Emplacement ${n} : ${card.short.clean_title}`}
+                        onPointerDown={() => startHold(i)}
+                        onPointerUp={cancelHold}
+                        onPointerLeave={cancelHold}
+                        onPointerCancel={cancelHold}
+                        onContextMenu={(e) => e.preventDefault()}
+                        onClick={() => onSlotClick(i)}
+                      >
+                        {poster ? (
+                          <img src={poster} alt={card.short.clean_title} className={s.emplacementImg} />
+                        ) : (
+                          <span className={s.emplacementTitre}>{card.short.clean_title}</span>
+                        )}
+                        <span className={s.emplacementNum} aria-hidden="true">{n}</span>
+                        {moving === i && <span className={s.emplacementRetirer}>BOUGER</span>}
+                      </button>
+                    ) : (
+                      <>
+                        <span aria-hidden="true" className={s.emplacementVidePlus}>+</span>
+                        <span className={s.emplacementNum} aria-hidden="true">{n}</span>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
 
-      <p id="vt-hint" className={s.hint}>
-        Tap a tape to add or remove it. Hold a slot to reorder.
-      </p>
-
-      <section aria-label="Showcase slots" className={s.slotsWell}>
-        <ol className={s.slots}>
-          {maxSlots !== undefined &&
-            Array.from({ length: maxSlots }, (_, i) => {
-              const card = shelf[i];
-              const n = i + 1;
-              return (
-                <li key={card ? card.id : `empty-${i}`} className={s.slot} aria-label={card ? undefined : `Slot ${n}, empty`}>
-                  {card ? (
+              {canExpand && slotCost !== undefined && (
+                <li className={s.emplacement}>
+                  {solde >= slotCost ? (
                     <button
-                      ref={(el) => {
-                        slotRefs.current[i] = el;
-                      }}
                       type="button"
-                      className={[s.slotBtn, moving === i ? s.slotMoving : ''].join(' ')}
-                      aria-label={`Slot ${n}: ${tapeLabel(card)}. ${moving === null ? 'Tap to remove' : moving === i ? 'Tap to cancel' : 'Tap to swap'}`}
-                      aria-describedby="vt-hint"
-                      aria-pressed={moving === i}
-                      onPointerDown={() => startHold(i)}
-                      onPointerUp={cancelHold}
-                      onPointerLeave={cancelHold}
-                      onPointerCancel={cancelHold}
-                      onContextMenu={(e) => e.preventDefault()}
-                      onClick={() => onSlotClick(i)}
-                      onKeyDown={(e) => onSlotKey(e, i)}
+                      className={s.achatTuile}
+                      disabled={buying}
+                      onClick={() => {
+                        sound.click(1.0);
+                        void buySlot();
+                      }}
                     >
-                      <CassetteFace data={cardToCassette(card)} asStatic className={s.slotFace} />
+                      <span className={s.achatLabel}>+1 PLACE</span>
+                      <span className={s.achatCout}>{slotCost} {FR.bobines}</span>
                     </button>
                   ) : (
-                    <span aria-hidden="true" className={s.slotEmpty}>
-                      +
-                    </span>
+                    <Link to="/shop" className={s.achatTuile} onClick={() => sound.click(1.0)}>
+                      <span className={s.achatLabel}>+1 PLACE</span>
+                      <span className={s.achatCout}>{slotCost}</span>
+                    </Link>
                   )}
-                  <span aria-hidden="true" className={s.slotNum}>
-                    {n}
-                  </span>
                 </li>
-              );
-            })}
-
-          {canExpand && (
-            <li className={s.slot}>
-              {shards >= slotCost ? (
-                <button
-                  type="button"
-                  className={s.buyTile}
-                  disabled={buying}
-                  aria-label={`Buy slot ${maxSlots + 1} for ${slotCost} spools`}
-                  onClick={() => {
-                    sound.click(1.0);
-                    void buySlot();
-                  }}
-                >
-                  <span className={s.buyLabel}>+1 SLOT</span>
-                  <span className={s.buyCost}>
-                    <ShardIcon size={10} />
-                    {slotCost}
-                  </span>
-                </button>
-              ) : (
-                <Link
-                  to="/shop"
-                  className={s.buyTile}
-                  aria-label={`Slot ${maxSlots + 1} costs ${slotCost} spools. Open the shop`}
-                  onClick={() => sound.click(1.0)}
-                >
-                  <span className={s.buyLabel}>+1 SLOT</span>
-                  <span className={[s.buyCost, s.buyCostShort].join(' ')}>
-                    <ShardIcon size={10} />
-                    {slotCost}
-                  </span>
-                </Link>
               )}
-            </li>
+            </ol>
+          </Carte>
+
+          <Carte categorie="PARTAGER EN IMAGE">
+            <Segment<ExportFormat>
+              ariaLabel="Format d'image"
+              valeur={fmt}
+              onChange={setFmt}
+              options={[
+                { value: 'story', label: 'STORY 9:16' },
+                { value: 'og', label: 'POST 16:9' },
+              ]}
+            />
+            <Bouton
+              variante="principal"
+              plein
+              disabled={exporting || shelf.length === 0}
+              onClick={() => void exportImage()}
+            >
+              <Download size={15} aria-hidden="true" />
+              {exporting
+                ? 'GÉNÉRATION…'
+                : fmt === 'story'
+                  ? 'PARTAGER / TÉLÉCHARGER (9:16)'
+                  : 'PARTAGER / TÉLÉCHARGER (16:9)'}
+            </Bouton>
+            <Bouton variante="secondaire" plein to={`/@${username}`}>
+              VOIR MA VITRINE PUBLIQUE
+            </Bouton>
+          </Carte>
+
+          {picker.length > 0 && (
+            <Carte categorie={`TES CASSETTES · PAR RARETÉ (${picker.length})`}>
+              <ul className={s.pickerGrille}>
+                {picker.map((c) => {
+                  const on = selected.includes(c.id);
+                  const poster = resolveTmdbPosterUrl(c.short.poster_path);
+                  const genres = resolveFilmGenres(c.short);
+                  const rar = normalizeRarity(c.current_rarity);
+                  return (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        className={[s.pickerBtn, on ? s.pickerBtnActif : ''].filter(Boolean).join(' ')}
+                        aria-pressed={on}
+                        onClick={() => {
+                          sound.click(on ? 0.9 : 1.1);
+                          toggleTape(c.id);
+                        }}
+                      >
+                        <div className={s.pickerPosterWrap}>
+                          {poster ? (
+                            <img src={poster} alt={c.short.clean_title} className={s.emplacementImg} loading="lazy" />
+                          ) : (
+                            <span className={s.emplacementTitre}>{c.short.clean_title}</span>
+                          )}
+                          {on && (
+                            <span className={s.pickerBadgeSel} aria-hidden="true">
+                              <Check size={12} />
+                            </span>
+                          )}
+                        </div>
+                        <span
+                          aria-hidden="true"
+                          style={{ height: 4, width: '100%', background: `var(--rarity-${rar}-bg)` }}
+                        />
+                        <div className={s.pickerCorps}>
+                          <span className={s.pickerTitre}>{c.short.clean_title}</span>
+                          <div className={v.pucesLigne}>
+                            {genres[0] && (
+                              <Etiquette genreCode={genres[0].code}>
+                                {genres[0].code}
+                              </Etiquette>
+                            )}
+                            {c.case_impact && c.case_impact.tier > 0 && (
+                              <Etiquette ton="or">{c.case_impact.display_name}</Etiquette>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Carte>
           )}
 
-          {Array.from({ length: lockedTiles }, (_, i) => {
-            const last = i === lockedTiles - 1;
-            return (
-              <li
-                key={`locked-${i}`}
-                className={[s.slot, s.lockedTile].join(' ')}
-                aria-label={`Slot ${(maxSlots ?? 0) + 2 + i}, opens after slot ${(maxSlots ?? 0) + 1 + i}`}
-              >
-                <LockIcon size={18} />
-                {last && <span className={s.maxLabel}>MAX {maxAllowed}</span>}
-              </li>
-            );
-          })}
-        </ol>
-      </section>
-
-      <section aria-labelledby="vt-exp" className={s.section}>
-        <SectionLabel id="vt-exp">SHARE AS AN IMAGE</SectionLabel>
-        <div role="radiogroup" aria-labelledby="vt-exp" className={s.formats}>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={fmt === 'story'}
-            className={s.format}
-            onClick={() => {
-              sound.click(1.0);
-              setFmt('story');
-            }}
-          >
-            <span aria-hidden="true" className={s.storyPreview}>
-              <span className={s.previewHandle}>@{username}</span>
-              <span className={s.storyGrid}>
-                {story.map((c) => (
-                  <span key={c.id} className={s.previewTape} style={{ background: rarityBg(c.current_rarity) }} />
-                ))}
-              </span>
-              <span className={s.stamp}>{stamp}</span>
-            </span>
-            <span className={s.formatText}>
-              <span className={s.formatName}>STORY</span>
-              <span className={s.formatRatio}>9:16</span>
-            </span>
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={fmt === 'post'}
-            className={[s.format, s.formatPost].join(' ')}
-            onClick={() => {
-              sound.click(1.0);
-              setFmt('post');
-            }}
-          >
-            <span aria-hidden="true" className={s.postPreview}>
-              <span className={s.previewHandle}>@{username} · SHELF</span>
-              <span className={s.postRow}>
-                {post.map((c) => (
-                  <span key={c.id} className={s.previewTape} style={{ background: rarityBg(c.current_rarity) }} />
-                ))}
-              </span>
-              <span className={s.stamp}>{stamp}</span>
-            </span>
-            <span className={s.formatTextRow}>
-              <span className={s.formatName}>POST</span>
-              <span className={s.formatRatio}>16:9</span>
-            </span>
-          </button>
-        </div>
-      </section>
-
-      {picker.length > 0 && (
-        <section aria-labelledby="vt-pick" className={s.section}>
-          <SectionLabel id="vt-pick">YOUR TAPES · RAREST FIRST</SectionLabel>
-          <ul className={s.picker}>
-            {picker.map((c) => {
-              const on = selected.includes(c.id);
-              return (
-                <li key={c.id} className={s.pickItem}>
-                  <button
-                    type="button"
-                    className={[s.mini, on ? s.miniOn : ''].join(' ')}
-                    style={{ background: rarityBg(c.current_rarity) }}
-                    aria-pressed={on}
-                    aria-label={tapeLabel(c)}
-                    onClick={() => {
-                      sound.click(on ? 0.9 : 1.1);
-                      toggleTape(c.id);
-                    }}
-                  >
-                    <span aria-hidden="true" className={s.miniLabel} style={{ background: labelBg(c.holo_variant) }} />
-                    <span aria-hidden="true" className={s.miniWindow} />
-                    <span aria-hidden="true" className={s.miniCode} style={{ color: rarityFg(c.current_rarity) }}>
-                      {rarityCode(c.current_rarity)}
-                    </span>
-                  </button>
-                  {on && (
-                    <span aria-hidden="true" className={s.check}>
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M5 12l4.5 4.5L19 7" />
-                      </svg>
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      <div className={s.dock}>
-        <Key variant="alu" size="lg" block icon={<DownloadGlyph />} disabled={exporting || shelf.length === 0} onClick={exportImage}>
-          {fmt === 'story' ? 'EXPORT STORY 9:16' : 'EXPORT POST 16:9'}
-        </Key>
-      </div>
-    </div>
+          <Replique
+            qui="staff"
+            texte="Ta vitrine publique affiche tes cassettes favorites, tes meilleurs scores publiés et ta programmation en cours après mardi 17h01."
+          />
+        </>
+      }
+    />
   );
 }

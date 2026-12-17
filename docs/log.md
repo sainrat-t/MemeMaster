@@ -2,6 +2,51 @@
 
 Historique chronologique des évolutions du bundle de documentation **ShortMasters** (du plus récent au plus ancien).
 
+## 2026-12-07 (lexique — « Mon Top 5 » devient « Ma programmation »)
+- **Constat de Thibaut** : même hors des effets, l'onglet TOP 5 se confond avec le vrai Top 20 du box-office. Il veut un nom tiré du métier de gérant de cinéma.
+- **Décision** : **Ma programmation** ; **Programmation en cours** (verrouillée) et **Prochaine programmation** (à composer) ; onglet **PROGRAMME** ; verbe **programmer** ; effets « sur toute ta programmation ». Écartés : À l'affiche (« affiche » = l'affiche du film), Mes séances et Mes 5 salles (données réelles), la marquise (peu connu). Manifeste (§1.1, §8, §22 et toutes les mentions), SPEC_V1, wireframes v3 et leur README, brief lexique mis à jour.
+- Brief : [`PROMPT_ANTIGRAVITY_PROGRAMMATION.md`](../design/lexique/PROMPT_ANTIGRAVITY_PROGRAMMATION.md), qui remplace celui des textes d'effet ci-dessous.
+
+## 2026-12-07 (texte — « Top 5 » retiré des textes d'effet)
+- **Constat de Thibaut au reveal** : « +0,1 multi sur tout ton Top 5 » se lit comme les 5 premiers du box-office, à côté du vrai Top 20.
+- **Décision** : dans un texte d'effet, on écrit « sur tes 5 films » (et « tes 4 autres films ») ; le classement réel devient « Top 20 du box-office ». « Mon Top 5 » reste le nom de l'onglet et des écrans. Manifeste §1.1, §7, §16 et SPEC_V1 §3.3 mis à jour.
+- Brief : [`PROMPT_ANTIGRAVITY_TEXTES_EFFET.md`](../design/lexique/PROMPT_ANTIGRAVITY_TEXTES_EFFET.md) (backend `case_service.py`, front `catalog.js`, `cinemaMeta.js`, ligne Standard du reveal).
+
+## 2026-12-07 (décision — 1 sticker garanti par pack)
+- **Constat de Thibaut en tirage** : à 10 % par cassette, 59 % des packs sortaient sans sticker (0,5 par pack, environ 7 par semaine à 2 packs par jour).
+- **Décision** : chaque pack pose 1 sticker garanti sur une cassette au hasard, tiré sur la table normale (Epic et plus compris), en plus des 10 % par cassette. Résultat : 1,5 sticker par pack, un Epic ou mieux dans 10 % des packs. Argument de Thibaut : un film perd sa force de semaine en semaine, donc aucun sticker ne reste trop puissant longtemps. Manifeste §5.1 et §6.1, SPEC_V1 §2.5, [README des stickers](../design/stickers/README.md) mis à jour.
+- Brief : [`PROMPT_ANTIGRAVITY_STICKER_GARANTI.md`](../design/stickers/PROMPT_ANTIGRAVITY_STICKER_GARANTI.md) (clé de config `guaranteed_stickers_per_pack`, simulation à relancer). La planche `collection-jeu.html` affiche encore les chances d'avant.
+
+## 2026-12-04 (décision — phase manuelle des playtests)
+- **Thibaut alimente le pool et les chiffres à la main pour les premiers playtests** ; l'automatisation vient après. Nouveau manifeste §2.5 : pool de 40 à 60 films importés par identifiant TMDB, rareté attribuée à la main, saisie du mercredi (entrées, rang, nombre de salles), **jetons sur paliers d'entrées** (hypothèse : 25 spectateurs par séance), `prime_time` et `prolongation` adaptés, Tape Report publié après validation de la saisie. Renvoi au §9.1, SPEC_V1 §7 Phase 0 mise à jour.
+- Prompt pour qu'Antigravity mette à jour les EPICS : [`PROMPT_ANTIGRAVITY_PHASE_MANUELLE.md`](../design/pivot-boxoffice/PROMPT_ANTIGRAVITY_PHASE_MANUELLE.md) (EPIC-01 coupé en phase manuelle et automatique, mesure de la semaine configurable dans EPIC-04, publication déclenchée dans EPIC-05, premier playtest avancé juste après le sprint 2).
+
+## 2026-12-04 (lexique — le club devient le Cinéma)
+- Avec la DA petit cinéma, **le club devient le Cinéma** : le cinéma de village que gère le joueur (hall, Salle 1 à 5, décor), que ses amis visitent, et le nom de l'onglet. Manifeste §1.1, SPEC_V1 (route `/club`) et brief lexique mis à jour. À trancher : où vivent Ciné-Club, Box-Office Hebdo et Hall of Fame ; « salle » dans les données réelles, qui se confond avec les 5 salles du joueur.
+
+## 2026-12-03 (décision — lexique officiel, app en français)
+- **Thibaut fixe les noms du jeu** et fait passer l'app en français. Nouveau **§1.1 Lexique** du [manifeste](./MANIFESTE_GAME_DESIGN.md), qui fait foi partout : Cassette, Coque (rareté), Boîtier (finition, multi), Jaquette, Sticker bonus et Sticker décoratif (fin des tampons), Pack (fin de booster), Vidéothèque et ses Rayons (fin du Caddy), Bobines (fin des Spools), Mon Top 5 (fin de « l'affiche » pour les 5 films), Verrouiller, Jetons × Multi, Combo, ARCHIVED, onglet CINÉMA. Nom du jeu : **filmarena** (temporaire). Gardés en anglais : raretés, Tape Report, Reveal, Walkout, God Pack, OPEN, EJECT, ARCHIVED.
+- Propositions encore 📝 : adjectifs de Mon Top 5 (« en salle » / « prochain »), exemplaire et doublon, échange, recycler, noms des onglets, quêtes et Vitrine.
+- Brief de renommage du code : [`design/lexique/PROMPT_ANTIGRAVITY_LEXIQUE.md`](../design/lexique/PROMPT_ANTIGRAVITY_LEXIQUE.md). Le manifeste et [SPEC_V1](./SPEC_V1.md) sont ensuite **réécrits en entier avec ces noms** (accords compris ; numéros de section, liens, identifiants et décisions inchangés). Au passage : SPEC §2.6 ne cite plus le sticker `REPORTÉ` supprimé ; « verrouiller » est réservé au Top 5, les cassettes d'une offre d'échange sont « bloquées » ; « top 5 possédé » devient « les 5 meilleurs films possédés » (mesures de playtest).
+
+## 2026-12-02 (soir — décision : un shell neuf pour le front)
+- **Thibaut choisit de refaire le front sans repartir de zéro** : navigation à 5 onglets, écrans et couche de données du front refaits ; moteur 3D, ouverture de booster, Caddy, son et lecteur de bande-annonce gardés et branchés tels quels. Ajouté au [prompt de pivot](../design/pivot-boxoffice/PROMPT_ANTIGRAVITY_PIVOT.md) comme **lot F** : d'abord un plan fichier par fichier (`PLAN_FRONT.md`) à montrer à Thibaut, puis le shell après le verdict sur les wireframes v2. SPEC_V1 §4.7 mise à jour.
+
+## 2026-12-02 (soir — cassette piste D reportée)
+- **Piste D retenue à la place de C** : l'affiche occupe la face avant de la cassette (coque de rareté en cadre), la mécanique passe au dos, l'écran du dos disparaît ; l'autocollant de l'étui porte la fiche du film sans affiche (accroche TMDB, tous les réalisateurs) ; la bande-annonce passe dans un **magnétoscope et une télé 4:3**, lancée par ▶ LECTURE, touches SON, INFOS, EJECT sur le magnétoscope. Reporté au manifeste (§1, règle OPEN/EJECT, §2.4) et à SPEC_V1 (§2.2, route `/tape/:cardId/play`, contrainte de l'embed). Wireframe de la fiche : ▶ LECTURE. Brief : [`PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md`](../design/cassette-affiche/PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md).
+
+## 2026-12-02 (décision — retrait des aides au choix)
+- **Thibaut supprime le fil rouge du Caddy et la comparaison « meilleure case que ta copie » au reveal**, au nom du principe « le joueur trouve ses combos lui-même » (manifeste §0.3). Le ×N des doublons reste. Manifeste §7 mis à jour ; Antigravity les avait livrés en piste C (commit `df5426d`) : leur retrait est demandé dans [`PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md`](../design/cassette-affiche/PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md), section 7.
+
+## 2026-12-02 (session UX-UI — principes d'expérience, wireframes v2)
+- **Cinq principes posés par Thibaut**, inscrits au manifeste (nouveau §0.3, règles 14 à 18 du §21) : aucun conseil sur les films à aligner ; affiche **en jeu** et affiche **en préparation** jamais confondues (§8, tableau des deux affiches, 8 jours en jeu) ; impact des cases et stickers détaillé au reveal (§7) ; score du Tape Report ultra juicy façon Balatro, dans le thème (§15, pistes : tickets, compteur à rouleaux, marquise, pellicule qui brûle) ; informations rangées en catégories constantes.
+- Retirés pour cette raison : liens avec la collection au reveal, indications de ce qui manque pour une synergie. Signalés en conflit : le fil rouge du Caddy et « meilleure case que ta copie » (brief cassette). SPEC_V1 §3.3 à §3.5 et le prompt de pivot alignés.
+- Wireframes refaits en **v2 simplifiée** (11 écrans) : [`design/app-boxoffice/`](../design/app-boxoffice/README.md).
+
+## 2026-12-02 (session UX-UI — wireframes de l'app Box-Office)
+- **Premier lot de wireframes** de la refonte : [`design/app-boxoffice/`](../design/app-boxoffice/README.md) (entrée `app-boxoffice`, port 4183). Conservés selon la consigne de Thibaut : modèle 3D, ouverture de booster, fonctionnement du Caddy.
+- Proposé : onglets **ACCUEIL · AFFICHE · CADDY · CLUB · MOI** (SWAP passe dans le Caddy) ; barre de la semaine en 4 états sur l'accueil ; écran d'affiche avec combos qui s'allument et choix d'un film trié par le multi qu'il donne ; Tape Report en 3 temps ; détail du score ; Club = Ciné-Club, Box-Office Hebdo, Hall of Fame. En attente du verdict.
+
 ## 2026-12-02 (session game design — prompt de pivot pour Antigravity)
 - **Thibaut lance le pivot dans le code maintenant**, en archivant le code Shorts pour ne rien perdre. Prompt : [`design/pivot-boxoffice/PROMPT_ANTIGRAVITY_PIVOT.md`](../design/pivot-boxoffice/PROMPT_ANTIGRAVITY_PIVOT.md). Lot 0 : commit de tout l'état actuel, tag `shorts-final` poussé sur origin, branche `pivot/box-office`, code obsolète rangé dans `archive/shorts/`, aucune table supprimée. Puis 7 lots : pool de films (avec un rapport sur les 3 questions de données bloquantes), cartes et tirage (avec les briefs cassette et stickers), affiche et Tape Report, Box-Office Hebdo, Ciné-Clubs, échanges, onboarding et quêtes.
 - **Décisions des planches reportées dans le manifeste** : affiche sur l'autocollant au dos de l'étui, couleurs de rayon par genre, visa et langue originale affichés sans effet (§1, §2.2, §2.3) ; **21 stickers** avec leurs noms affichés, familles Acquis, Paris, Surcharges et Jokers, et le **Lama copieur** (§5) ; collection Founder retirée avec `first_tape` et `day_one`, tampon `REPORTÉ` ajouté (§5.4) ; doublons ×N et fin du « vu / pas vu » (§7) ; trois points ajoutés au backlog (§20). SPEC_V1 alignée.

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { PushNotifications } from '@capacitor/push-notifications';
+import { isNativeCapacitor } from '../native/runtime';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -30,6 +32,7 @@ export interface PwaInstallState {
 }
 
 function detectStandalone(): boolean {
+  if (isNativeCapacitor()) return true;
   if (typeof window === 'undefined') return false;
   const nav = window.navigator as Navigator & { standalone?: boolean };
   return (
@@ -117,6 +120,27 @@ export function usePwaInstall(): PwaInstallState {
     };
   }, []);
 
+  // On native iOS / Android, hydrate current OS push permission status
+  useEffect(() => {
+    if (!isNativeCapacitor()) return;
+    let cancelled = false;
+    void PushNotifications.checkPermissions()
+      .then((perm) => {
+        if (cancelled) return;
+        const mapped: NotificationPermission =
+          perm.receive === 'granted'
+            ? 'granted'
+            : perm.receive === 'denied'
+              ? 'denied'
+              : 'default';
+        setNotificationPermission(mapped);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const triggerInstall = useCallback(async (): Promise<'accepted' | 'dismissed' | 'unavailable'> => {
     if (!deferredPromptSingleton) return 'unavailable';
     const promptEvt = deferredPromptSingleton;
@@ -131,16 +155,35 @@ export function usePwaInstall(): PwaInstallState {
     }
   }, []);
 
+  const native = isNativeCapacitor();
   const hasWebPushApis =
     typeof window !== 'undefined' &&
     'Notification' in window &&
     'serviceWorker' in navigator &&
     'PushManager' in window;
 
-  const pushRequiresInstall = isIos && !isStandalone;
-  const pushSupported = hasWebPushApis && !pushRequiresInstall;
+  const pushRequiresInstall = !native && isIos && !isStandalone;
+  const pushSupported = native || (hasWebPushApis && !pushRequiresInstall);
 
   const requestNotificationPermission = useCallback(async (): Promise<NotificationPermission | 'unsupported'> => {
+    if (native) {
+      try {
+        const perm = await PushNotifications.requestPermissions();
+        const mapped: NotificationPermission =
+          perm.receive === 'granted'
+            ? 'granted'
+            : perm.receive === 'denied'
+              ? 'denied'
+              : 'default';
+        setNotificationPermission(mapped);
+        if (mapped === 'granted') {
+          await PushNotifications.register().catch(() => {});
+        }
+        return mapped;
+      } catch {
+        return 'unsupported';
+      }
+    }
     if (typeof window === 'undefined' || !('Notification' in window) || pushRequiresInstall) {
       return 'unsupported';
     }
@@ -151,7 +194,7 @@ export function usePwaInstall(): PwaInstallState {
     } catch {
       return getPermission();
     }
-  }, [pushRequiresInstall]);
+  }, [native, pushRequiresInstall]);
 
   return {
     isStandalone,

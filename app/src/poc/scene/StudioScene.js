@@ -10,11 +10,22 @@
  */
 
 import * as THREE from 'three';
+import { createPhysicalMaterial, getMaterialMode } from './materialFactory.js';
+import { getCassetteStyleConfig } from './cassetteStyle.js';
 import { HOLO_META, RARITIES, RARITY_LIST, STICKER_CATALOG, THEMES } from '../catalog.js';
+import { hasPreReleaseTag, resolveFilmGenres } from '../cinemaMeta.js';
 import { BoosterCase3D } from './BoosterCase3D.js';
-import { resolvePackSkin } from '../packThemes.js';
+import { resolvePackSkin } from '../boosterSkin.js';
 import { Cassette3D, createEmptyParadeCase } from './Cassette3D.js';
 import { formatErasedDateLabel } from './CassetteTextures.js';
+import {
+  RIG_CENTER_Y,
+  RIG_TOTAL_H,
+  RIG_TOTAL_W,
+  TV_SCREEN_W,
+  VCR_FRONT_Z,
+  VcrTvRig3D,
+} from './VcrTvRig3D.js';
 
 /**
  * Soft-edged 3D volumetric stadium spotlight cone shader (zero hard polygon silhouettes).
@@ -170,6 +181,53 @@ function buildStudioEnvironment(renderer) {
   return rt.texture;
 }
 
+/**
+ * Generates a bright, warm sunlit village studio environment texture
+ * so matte toy vinyl reads soft and creamy while gold/foil/prisma still sparkle cleanly.
+ */
+function buildVillageEnvironment(renderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0xf7efe0);
+
+  const addPanel = (w, h, color, pos, lookAt = [0, 0, 0]) => {
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }),
+    );
+    mesh.position.set(...pos);
+    mesh.lookAt(...lookAt);
+    envScene.add(mesh);
+  };
+
+  addPanel(16, 10, 0xfffef8, [0, 9, 2]);
+  addPanel(8, 12, 0xe8f4ff, [-9, 3, 4]);
+  addPanel(8, 12, 0xffe9c7, [9, 2, 4]);
+  addPanel(14, 6, 0xfff6e2, [0, 4, -9]);
+  addPanel(18, 18, 0xd8be9a, [0, -8, 0]);
+
+  const rt = pmrem.fromScene(envScene, 0.04);
+  pmrem.dispose();
+  return rt.texture;
+}
+
+function createSoftShadowDiscTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 14, 128, 128, 124);
+  g.addColorStop(0.0, 'rgba(84, 55, 40, 0.24)');
+  g.addColorStop(0.55, 'rgba(84, 55, 40, 0.10)');
+  g.addColorStop(1.0, 'rgba(84, 55, 40, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export class StudioScene {
   constructor(canvas, { onTapObject = null } = {}) {
     this.canvas = canvas;
@@ -192,7 +250,19 @@ export class StudioScene {
 
     // Scene & Environment
     this.scene = new THREE.Scene();
-    this.scene.environment = buildStudioEnvironment(this.renderer);
+    this._darkEnvTex = buildStudioEnvironment(this.renderer);
+    this._villageEnvTex = null;
+    this._stageAmbience = 'dark';
+    this.scene.environment = this._darkEnvTex;
+
+    // Soft grounded shadow disc shown under the cassette in Village ambience
+    this._villageShadowDisc = null;
+    // Optional 3D Boby companion (for /lab DA comparison)
+    this._bobyEnabled = false;
+    this._bobyGroup = null;
+    this._bobyChar = null;
+    this._bobyUpdateAnim = null;
+    this._bobyLoadToken = 0;
 
     // Camera
     this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
@@ -279,6 +349,12 @@ export class StudioScene {
     this._walkoutRig = null;
     this._walkoutDisposables = [];
 
+    // 3D VCR + 4:3 CRT TV Rig (Piste D trailer playback)
+    this.vcrRig = new VcrTvRig3D();
+    this.scene.add(this.vcrRig.root);
+    this._vcrAnim = null;
+    this._vcrActive = false;
+
     // Pointer tracking
     this.isDragging = false;
     this.pointerMoved = 0;
@@ -287,6 +363,10 @@ export class StudioScene {
     this.activePointerId = null;
 
     this._bindEvents();
+    // Active automatiquement l'ambiance lumineuse village quand le mode toon/jouet est actif
+    if (getMaterialMode() === 'toon' || getCassetteStyleConfig().isToy) {
+      this.setStageAmbience('village');
+    }
     this.resize();
 
     this._clock = new THREE.Clock();
@@ -300,7 +380,7 @@ export class StudioScene {
     const el = this.canvas;
 
     el.addEventListener('pointerdown', (e) => {
-      if (this.mode === 'opening' || this.mode === 'playing_locked' || this.mode === 'recycling') return;
+      if (this.mode === 'opening' || this.mode === 'playing_locked' || this.mode === 'vcr_playback' || this.mode === 'recycling') return;
       this.isDragging = true;
       this.activePointerId = e.pointerId;
       this.lastX = e.clientX;
@@ -317,6 +397,7 @@ export class StudioScene {
       if (
         this.mode === 'opening' ||
         this.mode === 'playing_locked' ||
+        this.mode === 'vcr_playback' ||
         this.mode === 'recycling' ||
         this.mode === 'revealing' ||
         this.mode === 'walkout'
@@ -400,14 +481,160 @@ export class StudioScene {
     } else if (this.mode === 'walkout') {
       // Heroic full-bleed cinema framing for 3D FUT Walkout
       this.baseCamZ = this._computeFitCamZ(1.56, 2.08, 0.86, 1.14);
+    } else if (this.mode === 'vcr_playback') {
+      // Exact 16:9 Village Cinema Screen + Projector + Magnétoscope framing
+      const aspect = Math.max(0.35, this.camera.aspect || 1);
+      const tanHalfV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
+      const tanHalfH = tanHalfV * aspect;
+      const screenFillRatio = 296 / 359;
+      const zForScreen = (TV_SCREEN_W / (2 * screenFillRatio)) / tanHalfH + VCR_FRONT_Z;
+      const zForRigWidth = (RIG_TOTAL_W * 1.055 * 0.5) / tanHalfH + VCR_FRONT_Z;
+      const zForHeight = (RIG_TOTAL_H * 1.075 * 0.5) / tanHalfV + VCR_FRONT_Z;
+      this.baseCamZ = Math.max(zForScreen, zForRigWidth, zForHeight);
     } else if (this.mode === 'revealing') {
       // Keep the heroic close framing during 3-stage reveal AND Tutorial Pause B Case Parade
       // (parade cases orbit close around the cassette, naturally sweeping past screen edges)
       this.baseCamZ = this._computeFitCamZ(1.52, 2.04, 0.85, 1.12);
     } else {
       // 360° cassette & case inspection
-      this.baseCamZ = this._computeFitCamZ(1.44, 1.88, 0.72, 1.1);
+      if (this._bobyEnabled && this._bobyGroup?.visible) {
+        this.baseCamZ = this._computeFitCamZ(2.65, 2.02, 0.85, 1.12);
+      } else {
+        this.baseCamZ = this._computeFitCamZ(1.48, 1.94, 0.78, 1.12);
+      }
     }
+  }
+
+  /**
+   * Switches studio lighting & reflections between 'dark' (default app studio)
+   * and 'village' (warm sunlit tabletop lighting matching Boby & the 3D villagers).
+   */
+  setStageAmbience(ambience = 'dark') {
+    const next = ambience === 'village' ? 'village' : 'dark';
+    this._stageAmbience = next;
+
+    if (next === 'village') {
+      if (!this._villageEnvTex) {
+        this._villageEnvTex = buildVillageEnvironment(this.renderer);
+      }
+      this.scene.environment = this._villageEnvTex;
+      this.renderer.toneMappingExposure = 0.96;
+      this.hemiLight.color.setHex(0xfffdf6);
+      this.hemiLight.groundColor.setHex(0xd4b28a);
+      this.hemiLight.intensity = 1.05;
+      this.keyLight.color.setHex(0xfff7e6);
+      this.keyLight.intensity = 1.38;
+      this.keyLight.position.set(4.2, 6.4, 7.8);
+      this.rimLight.color.setHex(0xffe6c4);
+      this.rimLight.intensity = 0.58;
+      this.warmFill.color.setHex(0xdcf0e8);
+      this.warmFill.intensity = 0.36;
+      this.raritySpot.intensity = Math.min(this.raritySpot.intensity, 0.16);
+
+      if (!this._villageShadowDisc) {
+        const tex = createSoftShadowDiscTexture();
+        const geo = new THREE.PlaneGeometry(3.2, 1.45);
+        const mat = new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          depthWrite: false,
+        });
+        const disc = new THREE.Mesh(geo, mat);
+        disc.rotation.x = -Math.PI / 2;
+        disc.position.set(0, -1.78, 0);
+        this.scene.add(disc);
+        this._villageShadowDisc = disc;
+      }
+      this._villageShadowDisc.visible = this.mode === 'inspect';
+    } else {
+      this.scene.environment = this._darkEnvTex;
+      this.renderer.toneMappingExposure = 1.18;
+      this.hemiLight.color.setHex(0xeef4ff);
+      this.hemiLight.groundColor.setHex(0x1a1c24);
+      this.hemiLight.intensity = 0.9;
+      this.keyLight.color.setHex(0xffffff);
+      this.keyLight.intensity = 2.1;
+      this.keyLight.position.set(4.5, 6.0, 7.5);
+      this.rimLight.color.setHex(0x8bb8ff);
+      this.rimLight.intensity = 1.35;
+      this.warmFill.color.setHex(0xffdca8);
+      this.warmFill.intensity = 0.75;
+      if (this._villageShadowDisc) {
+        this._villageShadowDisc.visible = false;
+      }
+    }
+  }
+
+  /**
+   * Shows or hides 3D Boby standing next to the cassette in /lab for instant DA & scale comparison.
+   */
+  async setBobyCompanion(enabled) {
+    this._bobyEnabled = Boolean(enabled);
+    const token = ++this._bobyLoadToken;
+
+    if (!this._bobyEnabled) {
+      if (this._bobyGroup) {
+        this._bobyGroup.visible = false;
+      }
+      this._updateCameraFit();
+      return;
+    }
+
+    if (!this._bobyGroup) {
+      try {
+        const [{ createVillageois }, { updateAnimation }] = await Promise.all([
+          import('./village/Villageois3D.js'),
+          import('./village/animations.js'),
+        ]);
+        if (token !== this._bobyLoadToken || !this._bobyEnabled) return;
+
+        this._bobyUpdateAnim = updateAnimation;
+        const boby = createVillageois({
+          espece: 'boby',
+          tenue: 'groom',
+          expression: 'joyeux',
+          chapeau: 'aucun',
+          objet: 'aucun',
+        });
+        boby.group.scale.setScalar(2.25);
+
+        // Little sunlit meadow/wood coaster pedestal under Boby
+        const pedGeo = new THREE.CylinderGeometry(0.76, 0.84, 0.14, 28);
+        const pedMat = new THREE.MeshStandardMaterial({
+          color: 0x7bc952,
+          roughness: 0.88,
+          metalness: 0.0,
+        });
+        const ped = new THREE.Mesh(pedGeo, pedMat);
+        ped.position.y = -0.07;
+
+        const rimGeo = new THREE.CylinderGeometry(0.84, 0.88, 0.11, 28);
+        const rimMat = new THREE.MeshStandardMaterial({
+          color: 0xc8925a,
+          roughness: 0.85,
+          metalness: 0.0,
+        });
+        const rim = new THREE.Mesh(rimGeo, rimMat);
+        rim.position.y = -0.14;
+
+        const grp = new THREE.Group();
+        grp.add(ped, rim, boby.group);
+        grp.position.set(1.78, -1.56, -0.22);
+        grp.rotation.y = -0.34;
+        this.scene.add(grp);
+
+        this._bobyChar = boby;
+        this._bobyGroup = grp;
+      } catch (err) {
+        console.warn('[StudioScene] Unable to load Boby companion:', err);
+        return;
+      }
+    }
+
+    if (this._bobyGroup) {
+      this._bobyGroup.visible = this.mode === 'inspect';
+    }
+    this._updateCameraFit();
   }
 
   resize() {
@@ -617,7 +844,6 @@ export class StudioScene {
       this.cassette.clearReRecordWipe();
       this.cassette.clearEraserProp();
       this.cassette.clearMechanicalStampSlap();
-      this.cassette.setBackScreenSignal(null);
       if (snapToEnd) {
         if (anim.type === 'rerecord') {
           this.cassette.tape = {
@@ -679,6 +905,7 @@ export class StudioScene {
 
   _clearStage() {
     this._revealToken += 1;
+    this._cancelVcrAnim();
     this._cancelWalkoutAnim(false);
     this._cancelGodRevealAnim();
     this._cancelRecycleAnim();
@@ -970,7 +1197,7 @@ export class StudioScene {
     this.targetStageOffsetY = 0.28;
 
     this.raritySpot.color.set(rarityGlow);
-    this.raritySpot.intensity = 1.1;
+    this.raritySpot.intensity = this._stageAmbience === 'village' ? 0.22 : 1.1;
     this.resize();
   }
 
@@ -1007,7 +1234,7 @@ export class StudioScene {
 
     this.swapProgress = 1;
     this.raritySpot.color.set(rarityGlow);
-    this.raritySpot.intensity = 1.15;
+    this.raritySpot.intensity = this._stageAmbience === 'village' ? 0.22 : 1.15;
     this.resize();
   }
 
@@ -1119,63 +1346,488 @@ export class StudioScene {
     this.targetStageOffsetY = 0.28;
   }
 
+  _cancelVcrAnim() {
+    if (this._vcrAnim) {
+      const done = this._vcrAnim.resolve;
+      this._vcrAnim = null;
+      done?.();
+    }
+    this._vcrActive = false;
+    this.vcrRig?.setVisible(false);
+    this.vcrRig?.setVcrOffset(-3.6);
+    this.vcrRig?.setTvOffset(5.8);
+    this.vcrRig?.setProjectorRise(0);
+    this.vcrRig?.setCurtainOpen(0);
+    this.vcrRig?.setBeamIntensity(0);
+    this.vcrRig?.setFlapOpen(0);
+    this.vcrRig?.setVcrPower(false);
+    this.vcrRig?.setProjectorPower(false);
+    this.vcrRig?.setLcd('--:--', false);
+    this.cassette?.setVcrPose(null);
+  }
+
+  /** Updates the 3D magnétoscope counter display (`--:--`, `▶ 0:00`, `EJECT`). */
+  setVcrLcd(text, active = false, accentColor = '#ffe9a8') {
+    this.vcrRig?.setLcd(text, active, accentColor);
+  }
+
+  /** Projects the 3D 16:9 village cinema screen and magnétoscope button bay into exact CSS pixel rectangles. */
+  getVcrViewportRects() {
+    if (!this.vcrRig || !this.canvas) return null;
+    const w = this.canvas.clientWidth || this._lastW;
+    const h = this.canvas.clientHeight || this._lastH;
+    if (!w || !h) return null;
+    this.camera.updateMatrixWorld(true);
+    return this.vcrRig.getProjectedRects(this.camera, w, h);
+  }
+
   /**
-   * STEP 2 -> STEP 3 (VIDEO PLAYBACK):
-   * From ANY arbitrary 3D rotation of the bare extracted cassette, lock 3D input and
-   * smoothly flip/align its embedded 9:16 monitor back face dead-flat facing the viewer!
+   * Village Cinema Projection Sequence (0 -> 2 040 ms):
+   *  - 0 -> 380 ms    : Extract cassette from case (if inside) + Village Magnétoscope rises from bottom
+   *  - 380 -> 830 ms  : Bare cassette tilts flat (poster up) in front of slot; hinged walnut flap opens
+   *  - 830 -> 1130 ms : Cassette glides inside magnétoscope slot; flap snaps shut; counter -> ▶ 0:00
+   *  - 1130 -> 1660ms : Village Cinema Screen & terracotta proscenium descends from top (curtains closed)
+   *                     while the 3D Village Cinema Projector pops up onto the deck with a springy bounce
+   *  - 1660 -> 2040ms : Projector lamp ignites, volumetric golden beam + dust motes bloom onto the screen,
+   *                     twin film reels spin up, marquee bulbs light up & terracotta curtains part open -> video starts!
+   *  - Reduced motion : No slide/bounce; cassette inside, projector lit & curtains open immediately.
    */
-  async alignBareCassetteForPlayback({ onFlip = null } = {}) {
-    if (!this.cassette) return;
-    this.mode = 'playing_locked';
+  playVcrInsertionSequence({
+    extractFromCase = false,
+    onLidOpen = null,
+    onSlideOut = null,
+    onFlapOpen = null,
+    onInsert = null,
+    onTvBounce = null,
+    onCrtPowerOn = null,
+    onProjectorPowerOn = null,
+    onVideoStart = null,
+  } = {}) {
+    if (!this.cassette || !this.vcrRig) return Promise.resolve();
+    this._cancelRevealAnim(true);
+    this._cancelSlapAnim();
+    this._cancelVcrAnim();
+
+    this.mode = 'vcr_playback';
+    this._vcrActive = true;
     this.isDragging = false;
     this.velX = 0;
     this.velY = 0;
 
     this.rotY = normalizeAngle(this.rotY);
     this.rotX = normalizeAngle(this.rotX);
-
-    // Choose shortest path to exact back-facing (±Math.PI) so front -> flips 180°, back -> straightens cleanly
-    const targetBackY = this.rotY < 0 ? -Math.PI : Math.PI;
     this.targetRotX = 0;
-    this.targetRotY = targetBackY;
-    this.targetZoom = 1.04;
+    this.targetRotY = 0;
+    this.targetZoom = 1.0;
     this.targetStageOffsetY = 0;
+    this.cassette.setPlaybackRollImmediate(0);
+    this.cassette.setFlipTarget(0);
+    this._updateCameraFit();
 
-    this.cassette.setSpinSpeed(6.5);
-    onFlip?.();
+    const shouldExtract = Boolean(extractFromCase || this.cassette.extractProgress < 0.5);
+    const firePowerOn = onProjectorPowerOn || onCrtPowerOn;
 
-    const wait = (ms) => new Promise((r) => setTimeout(r, this.reducedMotion ? 20 : ms));
-    await wait(420);
+    this.vcrRig.setVisible(true);
+    this.vcrRig.setVcrPower(true);
+    this.vcrRig.setProjectorPower(false);
+    this.vcrRig.setProjectorRise(0);
+    this.vcrRig.setCurtainOpen(0);
+    this.vcrRig.setBeamIntensity(0);
+    this.vcrRig.setFlapOpen(0);
+    this.vcrRig.setLcd('--:--', false);
 
-    // Lock exact flat face-forward zero tilt
-    this.rotX = 0;
-    this.rotY = targetBackY;
-    this.stageRoot.rotation.set(0, targetBackY, 0);
+    if (this.reducedMotion) {
+      // Reduced motion: cassette already inside magnétoscope, projector lit & curtains open immediately
+      this.rotX = 0;
+      this.rotY = 0;
+      this.stageOffsetY = 0;
+      this.zoomScale = 1.0;
+      this.camera.position.set(0, RIG_CENTER_Y, this.baseCamZ);
+      this.camera.lookAt(0, RIG_CENTER_Y, 0);
+      this.cassette.setLidImmediate(-Math.PI * 0.7);
+      this.cassette.setExtractImmediate(1);
+      this.cassette.setCaseRetreatImmediate(1);
+      this.cassette.setVcrPose({ x: 0, y: -1.07, z: VCR_FRONT_Z - 1.1, rotX: -Math.PI * 0.49, scale: 0.92, visible: false });
+      this.vcrRig.setVcrOffset(0);
+      this.vcrRig.setTvOffset(0);
+      this.vcrRig.setProjectorRise(1);
+      this.vcrRig.setProjectorPower(true);
+      this.vcrRig.setBeamIntensity(1);
+      this.vcrRig.setCurtainOpen(1);
+      this.vcrRig.setLcd('▶ 0:00', true);
+      firePowerOn?.();
+      onVideoStart?.();
+      return Promise.resolve();
+    }
+
+    this.vcrRig.setVcrOffset(-3.6);
+    this.vcrRig.setTvOffset(5.8);
+
+    return new Promise((resolve) => {
+      this._vcrAnim = {
+        dir: 'insert',
+        elapsed: 0,
+        shouldExtract,
+        flags: {
+          lidOpened: false,
+          slidOut: false,
+          flapOpened: false,
+          inserted: false,
+          tvDropped: false,
+          crtOn: false,
+        },
+        callbacks: { onLidOpen, onSlideOut, onFlapOpen, onInsert, onTvBounce, onCrtPowerOn: firePowerOn, onVideoStart },
+        resolve,
+      };
+    });
+  }
+
+  /** Legacy alias kept for compatibility — delegates to 3D VCR insertion choreography. */
+  async alignBareCassetteForPlayback({ onFlip = null } = {}) {
+    await this.playVcrInsertionSequence({
+      extractFromCase: this.cassette ? this.cassette.extractProgress < 0.5 : false,
+      onFlapOpen: onFlip,
+    });
   }
 
   /**
-   * STEP 3 -> STEP 2 (EJECT):
-   * Mark bare cassette WATCHED (grey tab + tape wound to right reel),
-   * flip it back to its handwritten front label, and re-enable 360° bare-cassette manipulation!
+   * Village Cinema Eject Sequence:
+   *  - 0 -> 280 ms     : Projector lamp turns off, beam fades out, terracotta curtains draw shut; LCD -> EJECT
+   *  - 280 -> 680 ms   : Cinema screen rises out of frame & projector retracts into deck
+   *  - 680 -> 1000 ms  : Slot flap opens, cassette slides back out
+   *  - 1000 -> 1440 ms : Flap closes, cassette pitches back upright (poster facing viewer)
+   *  - 1440 -> 1820 ms : Magnétoscope counter -> --:--, deck descends out of frame -> 360° bare cassette inspect
    */
-  async returnFromPlaybackToBareCassette(markWatched = true, { onFlipBack = null } = {}) {
-    if (!this.cassette) return;
-    const wait = (ms) => new Promise((r) => setTimeout(r, this.reducedMotion ? 20 : ms));
-
+  playVcrEjectSequence({
+    markWatched = true,
+    onTvUp = null,
+    onEjectSlide = null,
+    onUpright = null,
+    onVcrDown = null,
+  } = {}) {
+    if (!this.cassette || !this.vcrRig) {
+      this.mode = 'inspect';
+      return Promise.resolve();
+    }
     if (markWatched) {
       this.cassette.setWatched(true);
     }
 
-    this.cassette.setSpinSpeed(0.35);
-    this.rotY = normalizeAngle(this.rotY);
-    this.targetRotX = 0.06;
-    this.targetRotY = -0.22;
-    this.targetZoom = 1.0;
-    this.targetStageOffsetY = 0.28;
-    onFlipBack?.();
+    if (this._vcrAnim) {
+      const prev = this._vcrAnim.resolve;
+      this._vcrAnim = null;
+      prev?.();
+    }
 
-    await wait(360);
-    this.mode = 'inspect';
+    this.vcrRig.setProjectorPower(false);
+    this.vcrRig.setLcd('EJECT', true, '#ffd43b');
+
+    if (this.reducedMotion || !this._vcrActive) {
+      this._cancelVcrAnim();
+      this.cassette.setPlaybackRollImmediate(0);
+      this.cassette.setExtractImmediate(1);
+      this.cassette.setCaseRetreatImmediate(1);
+      this.cassette.setSpinSpeed(0.35);
+      this.targetRotX = 0.06;
+      this.targetRotY = -0.22;
+      this.targetZoom = 1.0;
+      this.targetStageOffsetY = 0.28;
+      this.mode = 'inspect';
+      this._updateCameraFit();
+      return Promise.resolve();
+    }
+
+    return new Promise((resolve) => {
+      this._vcrAnim = {
+        dir: 'eject',
+        elapsed: 0,
+        flags: {
+          tvUp: false,
+          ejectSlide: false,
+          upright: false,
+          vcrDown: false,
+        },
+        callbacks: { onTvUp, onEjectSlide, onUpright, onVcrDown },
+        resolve,
+      };
+    });
+  }
+
+  /**
+   * STEP 3 -> STEP 2 (EJECT): returns from Village Cinema playback to bare cassette inspection.
+   */
+  async returnFromPlaybackToBareCassette(markWatched = true, { onFlipBack = null } = {}) {
+    await this.playVcrEjectSequence({
+      markWatched,
+      onUpright: onFlipBack,
+    });
+  }
+
+  _stepVcrAnim(dt) {
+    const anim = this._vcrAnim;
+    if (!anim || !this.cassette || !this.vcrRig) return;
+
+    anim.elapsed += dt;
+    const t = anim.elapsed; // seconds
+    const easeOutCubic = (x) => 1 - Math.pow(1 - THREE.MathUtils.clamp(x, 0, 1), 3);
+    const easeInOutCubic = (x) => {
+      const c = THREE.MathUtils.clamp(x, 0, 1);
+      return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+    };
+    const easeInCubic = (x) => {
+      const c = THREE.MathUtils.clamp(x, 0, 1);
+      return c * c * c;
+    };
+    // Overshoot bounce curve matching a playful village toy settle
+    const easeOutBack = (x) => {
+      const c = THREE.MathUtils.clamp(x, 0, 1);
+      const c1 = 1.75;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(c - 1, 3) + c1 * Math.pow(c - 1, 2);
+    };
+
+    const slotY = -1.07;
+    const mouthZ = VCR_FRONT_Z + 1.56;
+    const insideZ = VCR_FRONT_Z - 1.1;
+
+    if (anim.dir === 'insert') {
+      const { flags, callbacks } = anim;
+
+      // 0.00 -> 0.38s: Extract from case (if inside) + 3D Village Magnétoscope rises from bottom
+      if (t < 0.38) {
+        const u = easeOutCubic(t / 0.38);
+        this.vcrRig.setVcrOffset(THREE.MathUtils.lerp(-3.6, 0, u));
+        this.vcrRig.setTvOffset(5.8);
+        this.vcrRig.setProjectorRise(0);
+        this.vcrRig.setCurtainOpen(0);
+        this.vcrRig.setBeamIntensity(0);
+        if (anim.shouldExtract) {
+          if (!flags.lidOpened) {
+            flags.lidOpened = true;
+            this.cassette.setLidTarget(-Math.PI * 0.72);
+            callbacks.onLidOpen?.();
+          }
+          if (!flags.slidOut && t >= 0.12) {
+            flags.slidOut = true;
+            this.cassette.setExtractTarget(1);
+            this.cassette.setCaseRetreatTarget(1);
+            callbacks.onSlideOut?.();
+          }
+        }
+        return;
+      }
+
+      // Lock magnétoscope at rest once risen; ensure empty case is out of the way
+      this.vcrRig.setVcrOffset(0);
+      this.cassette.setExtractImmediate(1);
+      this.cassette.setCaseRetreatImmediate(1);
+
+      // 0.38 -> 0.83s (450ms): Bare cassette pitches flat (poster up) in front of slot; flap opens
+      if (t < 0.83) {
+        if (!flags.flapOpened) {
+          flags.flapOpened = true;
+          callbacks.onFlapOpen?.();
+        }
+        const u = easeInOutCubic((t - 0.38) / 0.45);
+        this.vcrRig.setFlapOpen(easeOutCubic((t - 0.42) / 0.22));
+        this.cassette.setVcrPose({
+          x: 0,
+          y: THREE.MathUtils.lerp(0.12, slotY, u),
+          z: THREE.MathUtils.lerp(0.05, mouthZ, u),
+          rotX: THREE.MathUtils.lerp(0, -Math.PI * 0.49, u),
+          rotY: 0,
+          rotZ: 0,
+          scale: THREE.MathUtils.lerp(1.14, 0.93, u),
+          visible: true,
+        });
+        return;
+      }
+
+      // 0.83 -> 1.13s (300ms): Cassette slides straight into magnétoscope slot; flap closes; counter -> ▶ 0:00
+      if (t < 1.13) {
+        if (!flags.inserted) {
+          flags.inserted = true;
+          callbacks.onInsert?.();
+        }
+        const u = easeInCubic((t - 0.83) / 0.3);
+        const curZ = THREE.MathUtils.lerp(mouthZ, insideZ, u);
+        this.cassette.setVcrPose({
+          x: 0,
+          y: slotY,
+          z: curZ,
+          rotX: -Math.PI * 0.49,
+          rotY: 0,
+          rotZ: 0,
+          scale: 0.93,
+          visible: curZ > VCR_FRONT_Z - 0.65,
+        });
+        // Close flap over final 90ms after cassette clears mouth
+        const flapClose = THREE.MathUtils.clamp((t - 1.02) / 0.1, 0, 1);
+        this.vcrRig.setFlapOpen(1 - flapClose);
+        if (t >= 1.05) {
+          this.vcrRig.setLcd('▶ 0:00', true);
+        }
+        return;
+      }
+
+      // Cassette hidden inside deck, flap closed, counter playing
+      this.cassette.setVcrPose({
+        x: 0,
+        y: slotY,
+        z: insideZ,
+        rotX: -Math.PI * 0.49,
+        scale: 0.93,
+        visible: false,
+      });
+      this.vcrRig.setFlapOpen(0);
+      this.vcrRig.setLcd('▶ 0:00', true);
+
+      // 1.13 -> 1.66s (530ms): Cinema screen descends from top (curtains closed) + Village Projector pops up on deck
+      if (t < 1.66) {
+        if (!flags.tvDropped) {
+          flags.tvDropped = true;
+          callbacks.onTvBounce?.();
+        }
+        const screenU = easeOutBack((t - 1.13) / 0.53);
+        this.vcrRig.setTvOffset(THREE.MathUtils.lerp(5.8, 0, screenU));
+        const projU = easeOutBack((t - 1.18) / 0.44);
+        this.vcrRig.setProjectorRise(projU);
+        this.vcrRig.setCurtainOpen(0);
+        this.vcrRig.setBeamIntensity(0);
+        return;
+      }
+
+      this.vcrRig.setTvOffset(0);
+      this.vcrRig.setProjectorRise(1);
+
+      // 1.66 -> 2.04s (380ms): Projector lamp ignites, golden volumetric beam blooms & terracotta curtains part open!
+      if (!flags.crtOn) {
+        flags.crtOn = true;
+        this.vcrRig.setProjectorPower(true);
+        callbacks.onCrtPowerOn?.();
+      }
+      const openU = THREE.MathUtils.clamp((t - 1.66) / 0.38, 0, 1);
+      this.vcrRig.setBeamIntensity(easeOutCubic(Math.min(1, openU * 1.45)));
+      this.vcrRig.setCurtainOpen(easeInOutCubic(openU));
+
+      if (t >= 2.04) {
+        this.vcrRig.setBeamIntensity(1);
+        this.vcrRig.setCurtainOpen(1);
+        const done = anim.resolve;
+        this._vcrAnim = null;
+        callbacks.onVideoStart?.();
+        done?.();
+      }
+      return;
+    }
+
+    // --- REVERSE EJECT SEQUENCE ---
+    if (anim.dir === 'eject') {
+      const { flags, callbacks } = anim;
+
+      // 0.00 -> 0.28s: Projector beam fades off, terracotta curtains draw shut
+      if (t < 0.28) {
+        const u = easeInOutCubic(t / 0.28);
+        this.vcrRig.setBeamIntensity(1 - easeOutCubic(Math.min(1, (t / 0.18))));
+        this.vcrRig.setCurtainOpen(1 - u);
+        return;
+      }
+      this.vcrRig.setBeamIntensity(0);
+      this.vcrRig.setCurtainOpen(0);
+
+      // 0.28 -> 0.68s: Cinema screen rises back up out of frame & projector retracts smoothly
+      if (t < 0.68) {
+        if (!flags.tvUp) {
+          flags.tvUp = true;
+          callbacks.onTvUp?.();
+        }
+        const u = easeInCubic((t - 0.28) / 0.40);
+        this.vcrRig.setTvOffset(THREE.MathUtils.lerp(0, 5.8, u));
+        this.vcrRig.setProjectorRise(1 - easeInCubic(Math.min(1, (t - 0.28) / 0.32)));
+        return;
+      }
+      this.vcrRig.setTvOffset(5.8);
+      this.vcrRig.setProjectorRise(0);
+
+      // 0.68 -> 1.00s (320ms): Flap opens, cassette slides back out of slot
+      if (t < 1.00) {
+        if (!flags.ejectSlide) {
+          flags.ejectSlide = true;
+          callbacks.onEjectSlide?.();
+        }
+        const u = easeOutCubic((t - 0.68) / 0.32);
+        this.vcrRig.setFlapOpen(easeOutCubic((t - 0.68) / 0.14));
+        const curZ = THREE.MathUtils.lerp(insideZ, mouthZ, u);
+        this.cassette.setVcrPose({
+          x: 0,
+          y: slotY,
+          z: curZ,
+          rotX: -Math.PI * 0.49,
+          rotY: 0,
+          rotZ: 0,
+          scale: 0.93,
+          visible: curZ > VCR_FRONT_Z - 0.65,
+        });
+        return;
+      }
+
+      // 1.00 -> 1.44s (440ms): Flap closes, cassette pitches back upright (poster facing viewer)
+      if (t < 1.44) {
+        if (!flags.upright) {
+          flags.upright = true;
+          callbacks.onUpright?.();
+        }
+        const u = easeInOutCubic((t - 1.00) / 0.44);
+        this.vcrRig.setFlapOpen(1 - THREE.MathUtils.clamp((t - 1.00) / 0.16, 0, 1));
+        this.cassette.setVcrPose({
+          x: 0,
+          y: THREE.MathUtils.lerp(slotY, 0, u),
+          z: THREE.MathUtils.lerp(mouthZ, 0, u),
+          rotX: THREE.MathUtils.lerp(-Math.PI * 0.49, 0, u),
+          rotY: 0,
+          rotZ: 0,
+          scale: THREE.MathUtils.lerp(0.93, 1.14, u),
+          visible: true,
+        });
+        return;
+      }
+
+      this.vcrRig.setFlapOpen(0);
+      this.cassette.setVcrPose(null);
+
+      // 1.44 -> 1.82s (380ms): Counter resets to --:--, pilot LED off, magnétoscope descends out of frame
+      if (t < 1.82) {
+        if (!flags.vcrDown) {
+          flags.vcrDown = true;
+          this.vcrRig.setVcrPower(false);
+          this.vcrRig.setLcd('--:--', false);
+          this.targetRotX = 0.06;
+          this.targetRotY = -0.22;
+          this.targetZoom = 1.0;
+          this.targetStageOffsetY = 0.28;
+          callbacks.onVcrDown?.();
+        }
+        const u = easeInCubic((t - 1.44) / 0.38);
+        this.vcrRig.setVcrOffset(THREE.MathUtils.lerp(0, -3.6, u));
+        return;
+      }
+
+      // Sequence complete — hand back to bare cassette 360° inspection
+      const done = anim.resolve;
+      this._vcrAnim = null;
+      this._vcrActive = false;
+      this.vcrRig.setVisible(false);
+      this.vcrRig.setVcrOffset(-3.6);
+      this.vcrRig.setProjectorRise(0);
+      this.vcrRig.setCurtainOpen(0);
+      this.vcrRig.setBeamIntensity(0);
+      this.cassette.setVcrPose(null);
+      this.cassette.setPlaybackRollImmediate(0);
+      this.cassette.setSpinSpeed(0.35);
+      this.mode = 'inspect';
+      this._updateCameraFit();
+      done?.();
+    }
   }
 
   /**
@@ -1247,7 +1899,7 @@ export class StudioScene {
     this._shardDisposables.push(arcGeo, arcGeoSmall, stripGeo);
 
     const glowCol = new THREE.Color(glowHex);
-    const hubMat = new THREE.MeshPhysicalMaterial({
+    const hubMat = createPhysicalMaterial({
       color: isGold ? 0xf5d77a : 0xf2efe6,
       emissive: glowCol,
       emissiveIntensity: 0.36,
@@ -1256,7 +1908,7 @@ export class StudioScene {
       clearcoat: 1.0,
       clearcoatRoughness: 0.08,
     });
-    const ribbonMat = new THREE.MeshPhysicalMaterial({
+    const ribbonMat = createPhysicalMaterial({
       color: 0x352218,
       emissive: glowCol,
       emissiveIntensity: 0.52,
@@ -1352,12 +2004,15 @@ export class StudioScene {
 
     this.rotY = normalizeAngle(this.rotY);
     this.rotX = normalizeAngle(this.rotX);
+    // Mechanical face (screws, window, reels) is on the back in Piste D:
+    // keep front while extracting from case, then flip to back (Math.PI - 0.14) before screws pop!
+    const needsExtract = this.cassette.extractProgress < 0.5;
+    const isShowingBack = Math.abs(Math.abs(this.rotY) - Math.PI) < 0.55;
+    const targetBackY = this.rotY < 0 ? -Math.PI + 0.14 : Math.PI - 0.14;
     this.targetRotX = 0.08;
-    this.targetRotY = -0.14;
+    this.targetRotY = needsExtract ? -0.14 : targetBackY;
     this.targetZoom = 1.05;
     this.targetStageOffsetY = 0.16;
-
-    const needsExtract = this.cassette.extractProgress < 0.5;
     const isGold = rarityRank >= 4;
     // Scale 3D spool-shard density with value/rarity for extra tactile juice
     const shardCount = THREE.MathUtils.clamp(
@@ -1366,12 +2021,16 @@ export class StudioScene {
       30,
     );
 
+    const flipDur = this.reducedMotion ? 0.05 : needsExtract ? 0.32 : isShowingBack ? 0 : 0.34;
+
     return new Promise((resolve) => {
       this._recycleAnim = {
         elapsed: 0,
         reduced: this.reducedMotion,
         needsExtract,
+        targetBackY,
         extractDur: this.reducedMotion ? 0.08 : needsExtract ? 0.42 : 0,
+        flipDur,
         strainDur: this.reducedMotion ? 0.06 : 0.38,
         ripDur: this.reducedMotion ? 0.1 : 0.62,
         harvestDur: this.reducedMotion ? 0.34 : 1.02,
@@ -1382,6 +2041,7 @@ export class StudioScene {
         flags: {
           lidOpened: false,
           slidOut: false,
+          flippedToBack: false,
           strained: false,
           ripped: false,
           shattered: false,
@@ -1399,15 +2059,16 @@ export class StudioScene {
 
     anim.elapsed += dt;
     const t = anim.elapsed;
-    const { extractDur, strainDur, ripDur, harvestDur, flags, callbacks } = anim;
+    const { extractDur, flipDur, strainDur, ripDur, harvestDur, flags, callbacks } = anim;
 
-    const tStrainStart = extractDur;
+    const tFlipStart = extractDur;
+    const tStrainStart = tFlipStart + flipDur;
     const tRipStart = tStrainStart + strainDur;
     const tShatterStart = tRipStart + ripDur;
     const tEnd = tShatterStart + harvestDur;
 
     // Phase 1: Open jewel case & extract bare cassette if still inside case
-    if (anim.needsExtract && t < tStrainStart) {
+    if (anim.needsExtract && t < tFlipStart) {
       if (!flags.lidOpened) {
         flags.lidOpened = true;
         this.cassette?.setLidTarget(-Math.PI * 0.78);
@@ -1418,6 +2079,17 @@ export class StudioScene {
         this.cassette?.setExtractTarget(1);
         this.cassette?.setCaseRetreatTarget(1);
         callbacks.onSlideOut?.();
+      }
+      return;
+    }
+
+    // Phase 1b (Piste D): Flip bare cassette 180° so mechanical back face (screws + reels) faces camera
+    if (t < tStrainStart) {
+      if (!flags.flippedToBack) {
+        flags.flippedToBack = true;
+        this.cassette?.setExtractTarget(1);
+        this.cassette?.setCaseRetreatTarget(1);
+        this.targetRotY = anim.targetBackY;
       }
       return;
     }
@@ -1596,8 +2268,9 @@ export class StudioScene {
       return Boolean(STICKER_CATALOG[id]);
     });
     const hasSerial = Boolean(tape.serial);
+    const hasPreRelease = hasPreReleaseTag(tape);
     const decorativeCount = validStickers.length;
-    const stickerCount = decorativeCount + (hasSerial ? 1 : 0);
+    const stickerCount = decorativeCount + (hasSerial ? 1 : 0) + (hasPreRelease ? 1 : 0);
     const decorativeMaxRank = validStickers.reduce((best, item) => {
       const id = typeof item === 'string' ? item : item?.id;
       const def = STICKER_CATALOG[id];
@@ -1636,9 +2309,9 @@ export class StudioScene {
       lidAngle: -Math.PI * 0.8,
     });
     const cassetteDurs = [0.56, 0.68, 0.82, 0.96, 1.14, 1.28, 1.44];
-    const caseApproachDurs = [0.28, 0.36, 0.46, 0.52, 0.62, 0.72];
-    const caseCloseDurs = [0.16, 0.18, 0.21, 0.23, 0.28, 0.30];
-    const caseImpactDurs = [0.22, 0.28, 0.34, 0.38, 0.48, 0.54];
+    const caseApproachDurs = [0.28, 0.36, 0.46, 0.54, 0.72, 0.84];
+    const caseCloseDurs = [0.16, 0.18, 0.21, 0.24, 0.34, 0.38];
+    const caseImpactDurs = [0.22, 0.28, 0.34, 0.40, 0.62, 0.72];
 
     const cassetteDur = quick ? 0.22 : cassetteDurs[cassetteRank];
     const tapeEnterDur = cassetteDur * 0.52;
@@ -2089,10 +2762,11 @@ export class StudioScene {
     // -------------------------------------------------------------------------
     if (t < tLidImpact) {
       const u = THREE.MathUtils.clamp((t - tLidStart) / Math.max(0.01, caseCloseDur), 0, 1);
-      // Gold 24K & Glitch get a brief dramatic hover beat before slamming shut!
+      // Gold 24K & Glitch get a dramatic anticipation hover beat before slamming shut!
       let slamCurve;
       if (!quick && crk >= 4) {
-        slamCurve = u < 0.22 ? (u / 0.22) * 0.06 : 0.06 + Math.pow((u - 0.22) / 0.78, 2.5) * 0.94;
+        slamCurve = u < 0.30 ? (u / 0.30) * 0.05 : 0.05 + Math.pow((u - 0.30) / 0.70, 2.7) * 0.95;
+        this.raritySpot.intensity = THREE.MathUtils.lerp(1.3 + crk * 0.35, 2.4 + crk * 0.55, u);
       } else {
         slamCurve = Math.pow(u, 2.2);
       }
@@ -2100,7 +2774,7 @@ export class StudioScene {
       const lidAngle = THREE.MathUtils.lerp(-Math.PI * 0.8, 0, slamCurve);
       this.targetRotX = 0.08;
       this.targetRotY = -0.18;
-      this.targetZoom = 1.0 + slamCurve * (crk >= 4 ? 0.045 : 0.018);
+      this.targetZoom = 1.0 + slamCurve * (crk >= 5 ? 0.085 : crk >= 4 ? 0.068 : 0.018);
 
       this.cassette.setRevealPose({
         tapePos: [0, -0.02, -0.015],
@@ -2124,19 +2798,20 @@ export class StudioScene {
 
       if (!reduced) {
         // Physical impact recoil scaled to case rarity (Standard = crisp click, Gold/Glitch = heavy vault slam!)
-        this.rotX += 0.045 + crk * 0.036;
-        this.rotY -= 0.025 + crk * 0.02;
-        this.zoomScale = Math.max(0.91, this.zoomScale - (0.016 + crk * 0.014));
+        const heavyBoost = crk >= 4 ? 1.32 : 1.0;
+        this.rotX += (0.045 + crk * 0.036) * heavyBoost;
+        this.rotY -= (0.025 + crk * 0.02) * heavyBoost;
+        this.zoomScale = Math.max(0.87, this.zoomScale - (0.016 + crk * 0.016) * heavyBoost);
       }
 
       this.raritySpot.color.set(caseInfo.glowHex);
-      this.raritySpot.intensity = 1.5 + crk * 0.68;
+      this.raritySpot.intensity = crk >= 5 ? 6.4 : crk >= 4 ? 5.4 : 1.5 + crk * 0.68;
 
       if (!reduced) {
         const isRainbowCase = holoId === 'prisma' || holoId === 'glitch';
         const haloColors =
           holoId === 'glitch'
-            ? ['#00F5D4', '#FF006E', '#FFFFFF']
+            ? ['#00F5D4', '#FF006E', '#FFFFFF', '#FFD43B']
             : holoId === 'halloween'
               ? ['#FF7B1C', '#9352FF', '#FFD43B']
               : holoId === 'winter'
@@ -2146,8 +2821,8 @@ export class StudioScene {
                   : null;
 
         this.cassette.spawnStageHalo(caseInfo.glowHex, {
-          ringCount: crk >= 5 ? 3 : crk >= 2 ? 2 : 1,
-          maxRadius: 1.85 + crk * 0.34,
+          ringCount: crk >= 5 ? 4 : crk >= 4 ? 3 : crk >= 2 ? 2 : 1,
+          maxRadius: 1.85 + crk * 0.44,
           rainbow: isRainbowCase && !haloColors,
           zOffset: 0.28,
           colors: haloColors,
@@ -2155,13 +2830,13 @@ export class StudioScene {
 
         if (crk >= 1) {
           this.cassette.spawnLidShockwave(0, this.cassette._lidCenterY, caseInfo.glowHex, {
-            ringCount: crk >= 5 ? 3 : crk >= 3 ? 2 : 1,
-            maxRadius: 0.85 + crk * 0.26,
+            ringCount: crk >= 5 ? 4 : crk >= 4 ? 3 : crk >= 3 ? 2 : 1,
+            maxRadius: 0.9 + crk * 0.34,
             rainbow: isRainbowCase,
           });
         }
 
-        const caseSparks = [16, 44, 80, 110, 152, 190];
+        const caseSparks = [16, 44, 80, 120, 210, 260];
         this._spawnParticles(caseInfo.glowHex, caseSparks[crk]);
       }
 
@@ -2169,11 +2844,12 @@ export class StudioScene {
     }
 
     const uSettle = THREE.MathUtils.clamp((t - tLidImpact) / Math.max(0.01, caseImpactDur), 0, 1);
-    const bounceScale = reduced ? 1 : 1 + Math.sin(Math.min(1, uSettle * 2.6) * Math.PI) * (0.018 + crk * 0.008);
+    const bounceScale = reduced ? 1 : 1 + Math.sin(Math.min(1, uSettle * 2.6) * Math.PI) * (0.018 + crk * 0.011);
     this.targetZoom = 1.0;
     this.targetRotX = 0.08;
     this.targetRotY = -0.22;
-    this.raritySpot.intensity = THREE.MathUtils.lerp(1.5 + crk * 0.68, 1.15 + crk * 0.14, uSettle);
+    const peakSpot = crk >= 5 ? 6.4 : crk >= 4 ? 5.4 : 1.5 + crk * 0.68;
+    this.raritySpot.intensity = THREE.MathUtils.lerp(peakSpot, 1.15 + crk * 0.16, uSettle);
 
     this.cassette.setRevealPose({
       tapePos: [0, -0.02, -0.015],
@@ -2235,10 +2911,10 @@ export class StudioScene {
     let cursor = reduced ? 0.04 : 0.16;
     const tracks = items.map((item, idx) => {
       const rank = item.rank ?? 0;
-      const approachDur = reduced ? 0.08 : 0.22 + rank * 0.02;
-      const hoverDur = reduced ? 0.02 : rank <= 0 ? 0.0 : rank === 1 ? 0.05 : rank === 2 ? 0.15 : rank === 3 ? 0.25 : rank === 4 ? 0.36 : 0.48;
-      const slamDur = reduced ? 0.08 : 0.13 + rank * 0.006;
-      const settleDur = reduced ? 0.10 : 0.18 + rank * 0.025;
+      const approachDur = reduced ? 0.08 : 0.22 + rank * 0.024;
+      const hoverDur = reduced ? 0.02 : rank <= 0 ? 0.0 : rank === 1 ? 0.05 : rank === 2 ? 0.16 : rank === 3 ? 0.34 : rank === 4 ? 0.50 : 0.66;
+      const slamDur = reduced ? 0.08 : 0.13 + rank * 0.008;
+      const settleDur = reduced ? 0.10 : 0.18 + rank * (rank >= 4 ? 0.055 : 0.028);
       const start = cursor;
       const tHover = start + approachDur;
       const tSlam = tHover + hoverDur;
@@ -2319,10 +2995,10 @@ export class StudioScene {
       }
 
       // Compute foreground showcase anchor (Rare+ centers briefly so player admires the sticker!)
-      const centerMix = rank >= 3 ? 0.78 : rank >= 2 ? 0.48 : 0.16;
+      const centerMix = rank >= 3 ? 0.85 : rank >= 2 ? 0.48 : 0.16;
       const hoverX = THREE.MathUtils.lerp(item.targetX + side * 0.25, 0, centerMix);
       const hoverY = THREE.MathUtils.lerp(item.targetY + 0.12, this.cassette._lidCenterY + 0.18, centerMix);
-      const hoverScale = rank >= 5 ? 1.42 : rank >= 4 ? 1.32 : rank >= 3 ? 1.24 : rank >= 2 ? 1.18 : 1.14;
+      const hoverScale = rank >= 5 ? 1.56 : rank >= 4 ? 1.44 : rank >= 3 ? 1.30 : rank >= 2 ? 1.18 : 1.14;
 
       if (t < tHover) {
         // Phase 1: Swoop in from off-front-side toward showcase/ready pose
@@ -2348,27 +3024,28 @@ export class StudioScene {
       } else if (t < tSlam) {
         // Phase 2: Foreground showcase hover & glint spin (Rare / Epic / Legendary / Mythic!)
         const u = THREE.MathUtils.clamp((t - tHover) / Math.max(0.01, tSlam - tHover), 0, 1);
-        const spinY = rank >= 4 ? u * Math.PI * 2 : Math.sin(u * Math.PI) * side * 0.35;
-        const bobY = Math.sin(u * Math.PI * 2) * 0.05;
-        const glowPulse = rank >= 5 ? 0.85 : rank >= 4 ? 0.65 : rank >= 3 ? 0.4 : 0.2;
+        const spinY = rank >= 5 ? u * Math.PI * 4 : rank >= 4 ? u * Math.PI * 2 : Math.sin(u * Math.PI) * side * 0.42;
+        const bobY = Math.sin(u * Math.PI * 2) * (rank >= 4 ? 0.065 : 0.05);
+        const glowPulse = rank >= 5 ? 0.98 : rank >= 4 ? 0.82 : rank >= 3 ? 0.52 : 0.22;
 
         this.cassette.updateSlapItem(idx, {
           x: hoverX,
           y: hoverY + bobY,
-          z: hoverZ + Math.sin(u * Math.PI) * 0.14,
-          rotX: Math.sin(u * Math.PI) * -0.12,
+          z: hoverZ + Math.sin(u * Math.PI) * (rank >= 4 ? 0.20 : 0.14),
+          rotX: Math.sin(u * Math.PI) * -0.14,
           rotY: spinY,
           rotZ: item.targetRotZ + side * 0.12 * (1 - u),
-          scale: hoverScale * (1 + Math.sin(u * Math.PI) * 0.08),
+          scale: hoverScale * (1 + Math.sin(u * Math.PI) * (rank >= 4 ? 0.11 : 0.08)),
           bend: 0.52,
           opacity: 1,
-          flash: glowPulse * (0.65 + 0.35 * Math.sin(u * Math.PI * 3)),
+          flash: glowPulse * (0.65 + 0.35 * Math.sin(u * Math.PI * 4)),
           visible: true,
         });
 
         if (rank >= 3) {
           this.raritySpot.color.set(item.glowHex);
-          this.raritySpot.intensity = 1.6 + rank * 0.45;
+          this.raritySpot.intensity = 1.9 + rank * 0.6;
+          this.targetZoom = rank >= 5 ? 1.11 : rank >= 4 ? 1.09 : 1.06;
         }
       } else if (t < tImpact) {
         // Phase 3: Accelerating SLAM onto the jewel-case lid with vinyl-peel snap!
@@ -2393,28 +3070,47 @@ export class StudioScene {
           tr.slapped = true;
 
           // Rarity-scaled physical recoil on the 3D jewel case!
-          const recoilX = 0.045 + rank * 0.042;
-          const recoilY = (item.targetX >= 0 ? 1 : -1) * (0.04 + rank * 0.025);
+          const rareMult = rank >= 4 ? 1.32 : rank >= 3 ? 1.15 : 1.0;
+          const recoilX = (0.045 + rank * 0.044) * rareMult;
+          const recoilY = (item.targetX >= 0 ? 1 : -1) * (0.04 + rank * 0.026) * rareMult;
           this.rotX += recoilX;
           this.rotY += recoilY;
-          this.zoomScale = Math.max(0.9, this.zoomScale - (0.015 + rank * 0.013));
+          this.zoomScale = Math.max(0.87, this.zoomScale - (0.015 + rank * 0.015) * rareMult);
+          this.targetZoom = 1.04;
 
           // Studio light impact flare
           this.raritySpot.color.set(item.glowHex);
-          this.raritySpot.intensity = 1.5 + rank * 0.72;
+          this.raritySpot.intensity = rank >= 5 ? 6.2 : rank >= 4 ? 5.2 : 1.5 + rank * 0.78;
 
-          // Lid shockwave rings (Uncommon -> Mythic triple rainbow!)
+          // Stage halo behind the case for Epic / Legendary / Mythic stickers!
+          if (rank >= 3) {
+            const haloColors =
+              rank >= 5
+                ? ['#00F5D4', '#FFD43B', '#FF006E']
+                : rank >= 4
+                  ? ['#FFD43B', '#FFF5C0', '#E8A820']
+                  : [item.glowHex, '#FFFFFF'];
+            this.cassette.spawnStageHalo(item.glowHex, {
+              ringCount: rank >= 5 ? 3 : rank >= 4 ? 2 : 1,
+              maxRadius: 1.6 + rank * 0.36,
+              rainbow: rank >= 5,
+              zOffset: 0.24,
+              colors: haloColors,
+            });
+          }
+
+          // Lid shockwave rings (Uncommon -> Mythic quadruple rainbow!)
           if (rank >= 1) {
             this.cassette.spawnLidShockwave(item.targetX, item.targetY, item.glowHex, {
-              ringCount: rank >= 5 ? 3 : rank >= 3 ? 2 : 1,
-              maxRadius: 0.48 + rank * 0.2,
+              ringCount: rank >= 5 ? 4 : rank >= 4 ? 3 : rank >= 3 ? 2 : 1,
+              maxRadius: 0.52 + rank * 0.26,
               rainbow: rank >= 5,
             });
           }
 
           // Impact sparkle burst directly from the landed sticker's world coordinates!
           const worldOrigin = this.cassette.getSlapItemWorldPosition(idx);
-          const sparkCount = [14, 28, 52, 85, 125, 165][Math.min(5, rank)];
+          const sparkCount = [14, 28, 56, 110, 175, 230][Math.min(5, rank)];
           this._spawnParticlesAt(worldOrigin, item.glowHex, sparkCount);
 
           anim.callbacks.onStickerSlap?.(item);
@@ -2587,6 +3283,7 @@ export class StudioScene {
     tape,
     erasedDate = '',
     copiesLeft = null,
+    archiveMode = false,
     fastMode = false,
     reducedMotion = false,
     onStageChange = null,
@@ -2596,15 +3293,19 @@ export class StudioScene {
     onStampSlap = null,
   } = {}) {
     const shortMode = Boolean(fastMode || reducedMotion || this.reducedMotion);
-    const resolvedDate = formatErasedDateLabel(erasedDate || tape?.erasedDate, tape?.erasedAt) || 'ERASED';
-    const finalBanner =
-      copiesLeft !== null && copiesLeft !== undefined ? `ERASED · ${copiesLeft} COPIES LEFT` : 'ERASED';
+    const resolvedDate = formatErasedDateLabel(erasedDate || tape?.erasedDate, tape?.erasedAt) || (archiveMode ? 'DERNIÈRE SÉANCE' : 'ERASED');
+    const finalBanner = archiveMode
+      ? `DERNIÈRE SÉANCE · ${resolvedDate}`
+      : copiesLeft !== null && copiesLeft !== undefined
+        ? `ERASED · ${copiesLeft} COPIES LEFT`
+        : 'ERASED';
     const rarityMeta = RARITIES[tape?.rarity] || RARITIES.rare;
 
-    // Start from pre-erased appearance (brown tape, label text if present, no ERASED stamp yet)
+    // Start from vibrant full-color pre-erased appearance (no ERASED stamp, no ARCHIVED B&W yet)
     const preTape = {
       ...(tape || {}),
       lost: false,
+      filmStatus: 'IN_THEATERS',
       erasedDate: resolvedDate,
       copiesLeft,
     };
@@ -2612,6 +3313,7 @@ export class StudioScene {
     this._clearStage();
     this.mode = 'tape_report';
     this.cassette = new Cassette3D(preTape, { skipErased: true });
+    this.cassette.setPosterMonochrome(0);
     this.stageRoot.add(this.cassette.root);
 
     this.swapProgress = 1;
@@ -2633,15 +3335,16 @@ export class StudioScene {
     return new Promise((resolve) => {
       this._tapeReportAnim = {
         type: 'erased',
+        archiveMode: Boolean(archiveMode),
         elapsed: 0,
         shortMode,
         erasedDate: resolvedDate,
         copiesLeft,
         finalBanner,
         rarityMeta,
-        tSignalEnd: shortMode ? 0.0 : 1.95,
-        tEraseEnd: shortMode ? 0.36 : 3.75,
-        tEnd: shortMode ? 0.58 : 4.75,
+        tSignalEnd: shortMode ? 0.0 : archiveMode ? 1.15 : 1.95,
+        tEraseEnd: shortMode ? 0.36 : archiveMode ? 2.45 : 3.75,
+        tEnd: shortMode ? 0.58 : archiveMode ? 3.55 : 4.75,
         flags: {
           signalStarted: false,
           flipToBackStarted: false,
@@ -2953,18 +3656,29 @@ export class StudioScene {
         flags.eraseStarted = true;
         this.cassette.setSpinSpeed(0);
         this.cassette.prepareMechanicalStampSlap('erased', { erasedDate: anim.erasedDate });
-        callbacks.onStageChange?.({ stage: 'erasing', banner: 'ERASING…' });
+        callbacks.onStageChange?.({
+          stage: 'erasing',
+          banner: anim.archiveMode ? 'ARCHIVAGE · SAVE' : 'ERASING…',
+        });
       }
       if (t < anim.tEraseEnd) {
         const u = THREE.MathUtils.clamp(t / Math.max(0.01, anim.tEraseEnd), 0, 1);
         this.cassette.setTapeDemagnetized(u);
-        this.cassette.setLabelEraseCover(u);
+        if (anim.archiveMode) {
+          this.cassette.setPosterMonochrome(u);
+        } else {
+          this.cassette.setLabelEraseCover(u);
+        }
         return;
       }
       if (!flags.stampSlapped) {
         flags.stampSlapped = true;
         this.cassette.setTapeDemagnetized(1);
-        this.cassette.setLabelEraseCover(1);
+        if (anim.archiveMode) {
+          this.cassette.setPosterMonochrome(1);
+        } else {
+          this.cassette.setLabelEraseCover(1);
+        }
         callbacks.onStampSlap?.('erased');
       }
       const uStamp = THREE.MathUtils.clamp((t - anim.tEraseEnd) / Math.max(0.01, anim.tEnd - anim.tEraseEnd), 0, 1);
@@ -2994,7 +3708,25 @@ export class StudioScene {
       if (!flags.signalStarted) {
         flags.signalStarted = true;
         this.cassette.setSpinSpeed(1.0);
-        callbacks.onStageChange?.({ stage: 'signal_lost', banner: 'SIGNAL LOST' });
+        callbacks.onStageChange?.({
+          stage: 'signal_lost',
+          banner: anim.archiveMode ? 'FIN D’EXPLOITATION' : 'SIGNAL LOST',
+        });
+      }
+
+      // Cinéma `archiveMode`: rembobinage Collector face caméra (pas de retournement « Signal Lost » confus)
+      if (anim.archiveMode) {
+        if (!flags.flipToBackStarted && t >= 0.16) {
+          flags.flipToBackStarted = true;
+          this.cassette.setSpinSpeed(-11);
+          this.targetRotX = 0.08;
+          this.targetRotY = -0.26;
+          this.targetZoom = 1.08;
+          this.targetStageOffsetY = 0.18;
+          this.raritySpot.color.set('#E4B65B');
+          this.raritySpot.intensity = 1.35;
+        }
+        return;
       }
 
       // Brief front-facing establishing beat (0.00 -> 0.24s), then eject & flip 180° to show the back screen
@@ -3015,16 +3747,7 @@ export class StudioScene {
           flags.signalSoundFired = true;
           callbacks.onSignalLost?.();
         }
-        // 0.36 -> 0.96s: CRT static snow on embedded back screen
-        // 0.96 -> 1.24s: horizontal VHS tear wipe to blue NO SIGNAL
-        // 1.24 -> 1.95s: silent blue NO SIGNAL hold
         const blueWipe = t < 0.96 ? 0 : Math.min(1, (t - 0.96) / 0.28);
-        this.cassette.setBackScreenSignal({
-          blueWipe,
-          timeSec: t,
-          showErasedMeta: false,
-          hideTitle: false,
-        });
         if (blueWipe > 0.2) {
           this.raritySpot.color.set('#2447D8');
           this.raritySpot.intensity = 1.15;
@@ -3033,49 +3756,70 @@ export class StudioScene {
       return;
     }
 
-    // Step 2 (1.95 -> 3.55s): ERASING… — flip back to front, screech stop, demagnetize tape brown->grey, 3D eraser rubs title
+    // Step 2 (1.95 -> 3.55s): ERASING / COLLECTOR VAULT
     if (t < anim.tEraseEnd) {
       if (!flags.eraseStarted) {
         flags.eraseStarted = true;
-        this.cassette.setFlipTarget(0);
-        this.cassette.setSpinSpeed(0);
-        this.cassette.enableEraserProp();
-        this.targetStageOffsetY = 0.18;
-        this.targetZoom = 1.08;
-        this.targetRotX = 0.04;
-        this.targetRotY = -0.12;
-        this.raritySpot.color.set(anim.rarityMeta.glowHex);
-        this.raritySpot.intensity = 1.05;
-        // Tiny brake shudder on screech stop
-        this.rotY += 0.055;
-        callbacks.onScreechStop?.();
-        callbacks.onStageChange?.({ stage: 'erasing', banner: 'ERASING…' });
-        // Update rear embedded screen so it displays permanent blue NO SIGNAL + ERASED without title when flipped back
-        this.cassette.setBackScreenSignal({
-          blueWipe: 1,
-          timeSec: t,
-          showErasedMeta: true,
-          hideTitle: true,
-        });
+        if (anim.archiveMode) {
+          this.cassette.setFlipTarget(0);
+          this.cassette.setSpinSpeed(-4);
+          this.targetStageOffsetY = 0.2;
+          this.targetZoom = 1.06;
+          this.targetRotX = 0.06;
+          this.targetRotY = 0.14;
+          this.raritySpot.color.set('#D89B37');
+          this.raritySpot.intensity = 1.3;
+          callbacks.onStageChange?.({
+            stage: 'erasing',
+            banner: 'PASSAGE EN ARCHIVE · NOIR & BLANC',
+          });
+        } else {
+          this.cassette.setFlipTarget(Math.PI);
+          this.cassette.setSpinSpeed(0);
+          this.cassette.enableEraserProp();
+          this.targetStageOffsetY = 0.18;
+          this.targetZoom = 1.08;
+          this.targetRotX = 0.04;
+          this.targetRotY = -0.12;
+          this.raritySpot.color.set(anim.rarityMeta.glowHex);
+          this.raritySpot.intensity = 1.05;
+          // Tiny brake shudder on screech stop
+          this.rotY += 0.055;
+          callbacks.onScreechStop?.();
+          callbacks.onStageChange?.({
+            stage: 'erasing',
+            banner: 'ERASING…',
+          });
+        }
       }
 
       const dur = anim.tEraseEnd - anim.tSignalEnd;
       const u = THREE.MathUtils.clamp((t - anim.tSignalEnd) / dur, 0, 1);
-      if (!flags.eraserSoundFired && u >= 0.18) {
+      if (!anim.archiveMode && !flags.eraserSoundFired && u >= 0.18) {
         flags.eraserSoundFired = true;
         callbacks.onEraserRub?.();
       }
       const cover = THREE.MathUtils.clamp((u - 0.16) / 0.62, 0, 1);
       this.cassette.setTapeDemagnetized(THREE.MathUtils.clamp((u - 0.08) / 0.52, 0, 1));
-      this.cassette.setLabelEraseCover(cover);
-      this.cassette.setEraserState({ cover, time: t, visible: u >= 0.14 && u < 0.8 });
+      if (anim.archiveMode) {
+        const mono = THREE.MathUtils.clamp((u - 0.04) / 0.72, 0, 1);
+        this.cassette.setPosterMonochrome(mono);
+        this.raritySpot.color.set(mono > 0.55 ? '#D6DCE8' : '#E4B65B');
+      } else {
+        this.cassette.setLabelEraseCover(cover);
+        this.cassette.setEraserState({ cover, time: t, visible: u >= 0.14 && u < 0.8 });
+      }
 
-      // Smoothly re-seat the erased bare cassette back into the closing jewel case before the stamp hits
+      // Smoothly re-seat the bare cassette back into the closing jewel case before the stamp hits
       if (u >= 0.8 && !flags.reseatStarted) {
         flags.reseatStarted = true;
         this.cassette.clearEraserProp();
         this.cassette.setTapeDemagnetized(1);
-        this.cassette.setLabelEraseCover(1);
+        if (anim.archiveMode) {
+          this.cassette.setPosterMonochrome(1);
+        } else {
+          this.cassette.setLabelEraseCover(1);
+        }
         this.cassette.setExtractTarget(0);
         this.cassette.setCaseRetreatTarget(0);
         this.cassette.setLidTarget(0);
@@ -3092,7 +3836,11 @@ export class StudioScene {
       flags.stampInit = true;
       this.cassette.clearEraserProp();
       this.cassette.setTapeDemagnetized(1);
-      this.cassette.setLabelEraseCover(1);
+      if (anim.archiveMode) {
+        this.cassette.setPosterMonochrome(1);
+      } else {
+        this.cassette.setLabelEraseCover(1);
+      }
       this.cassette.setFlipTarget(0);
       this.cassette.setExtractImmediate(0);
       this.cassette.setCaseRetreatImmediate(0);
@@ -3102,7 +3850,10 @@ export class StudioScene {
       this.targetRotY = -0.16;
       this.targetZoom = 1.04;
       this.targetStageOffsetY = 0.24;
-      callbacks.onStageChange?.({ stage: 'stamp', banner: '+ STAMP · ERASED' });
+      callbacks.onStageChange?.({
+        stage: 'stamp',
+        banner: anim.archiveMode ? '+ STICKER · DERNIÈRE SÉANCE' : '+ STAMP · ERASED',
+      });
     }
 
     const stampDur = Math.max(0.01, anim.tEnd - anim.tEraseEnd);
@@ -3185,19 +3936,30 @@ export class StudioScene {
     if (this.cassette) {
       this.cassette.clearEraserProp();
       this.cassette.clearMechanicalStampSlap();
-      this.cassette.setBackScreenSignal(null);
-      this.cassette.tape = {
-        ...this.cassette.tape,
-        lost: true,
-        title: '',
-        shortTitle: '',
-        creator: '',
-        duration: '',
-        erasedDate: anim.erasedDate,
-        copiesLeft: anim.copiesLeft,
-      };
+      this.cassette.tape = anim.archiveMode
+        ? {
+            ...this.cassette.tape,
+            lost: true,
+            filmStatus: 'ARCHIVED',
+            erasedDate: anim.erasedDate,
+            lastShowingDate: anim.erasedDate,
+          }
+        : {
+            ...this.cassette.tape,
+            lost: true,
+            title: '',
+            shortTitle: '',
+            creator: '',
+            duration: '',
+            erasedDate: anim.erasedDate,
+            copiesLeft: anim.copiesLeft,
+          };
       this.cassette.setTapeDemagnetized(1);
-      this.cassette.setLabelEraseCover(1);
+      if (anim.archiveMode) {
+        this.cassette.setPosterMonochrome(1);
+      } else {
+        this.cassette.setLabelEraseCover(1);
+      }
       this.cassette.setSpinSpeed(0);
       this.cassette.refreshCaseStickerOverlay({ skipUpgraded: false, skipErased: false });
     }
@@ -3205,8 +3967,8 @@ export class StudioScene {
     this.targetRotY = -0.22;
     this.targetZoom = 1.0;
     this.targetStageOffsetY = 0.24;
-    this.raritySpot.color.set('#D62828');
-    this.raritySpot.intensity = 0.9;
+    this.raritySpot.color.set(anim.archiveMode ? '#E4B65B' : '#D62828');
+    this.raritySpot.intensity = anim.archiveMode ? 1.1 : 0.9;
     this.mode = 'inspect';
     anim.callbacks.onStageChange?.({ stage: 'done', banner: anim.finalBanner });
     done?.({ skipped: false, cancelled: false });
@@ -3320,7 +4082,7 @@ export class StudioScene {
 
     const baseGeo = track(new THREE.CylinderGeometry(1.78, 1.98, 0.11, 48));
     const baseMat = track(
-      new THREE.MeshPhysicalMaterial({
+      createPhysicalMaterial({
         color: 0x0a0b10,
         roughness: 0.14,
         metalness: 0.82,
@@ -3396,7 +4158,7 @@ export class StudioScene {
       const monoGeo = track(new THREE.BoxGeometry(1.18, 1.92, 0.14));
       const monoEdges = track(new THREE.EdgesGeometry(monoGeo));
       const monoMat = track(
-        new THREE.MeshPhysicalMaterial({
+        createPhysicalMaterial({
           color: 0x261b05,
           emissive: 0x4d3508,
           roughness: 0.18,
@@ -3503,7 +4265,9 @@ export class StudioScene {
 
     const rMeta = RARITIES[tape?.rarity] || RARITIES.legendary;
     const rank = THREE.MathUtils.clamp(rMeta.rank ?? 4, 4, 6);
-    const theme = THEMES[tape?.theme] || THEMES.humor;
+    const genres = resolveFilmGenres({ genres: tape?.genres, theme: tape?.theme });
+    const primaryGenre = genres[0] || null;
+    const theme = THEMES[tape?.theme] || (primaryGenre ? { color: primaryGenre.bg } : THEMES.humor);
     const glowHex = rMeta.glowHex || '#FFD43B';
     const themeHex = theme.color || '#C98F00';
     const reduced = Boolean(this.reducedMotion);
@@ -4107,7 +4871,7 @@ export class StudioScene {
     }
 
     // Smooth rotational & positional damping
-    const rotK = this.mode === 'playing_locked' ? Math.min(1, dt * 14) : Math.min(1, dt * 11);
+    const rotK = this.mode === 'playing_locked' || this.mode === 'vcr_playback' ? Math.min(1, dt * 14) : Math.min(1, dt * 11);
     this.rotX += (this.targetRotX - this.rotX) * rotK;
     this.rotY += (this.targetRotY - this.rotY) * rotK;
     this.zoomScale += (this.targetZoom - this.zoomScale) * Math.min(1, dt * 9);
@@ -4115,7 +4879,7 @@ export class StudioScene {
 
     // Subtle studio levitation only when NOT locked for flat video playback or recycling
     const floatY =
-      this.mode === 'playing_locked' || this.mode === 'recycling' || this.reducedMotion
+      this.mode === 'playing_locked' || this.mode === 'vcr_playback' || this.mode === 'recycling' || this.reducedMotion
         ? 0
         : Math.sin(this._elapsed * 1.9) * (this.mode === 'booster' || this.mode === 'booster_inspect' ? 0.06 : 0.045);
 
@@ -4137,16 +4901,36 @@ export class StudioScene {
       swapOffsetX = (1 - ease) * this.swapDir * 1.45;
     }
 
-    this.stageRoot.position.set(swapOffsetX + this._godShakeX, this.stageOffsetY + floatY + this._godShakeY, 0);
+    const bobyActive = Boolean(this._bobyEnabled && this._bobyGroup && this.mode === 'inspect');
+    if (this._bobyGroup) {
+      this._bobyGroup.visible = bobyActive;
+      if (bobyActive && this._bobyChar && this._bobyUpdateAnim) {
+        this._bobyUpdateAnim(this._bobyChar, 'repos', this._elapsed);
+      }
+    }
+    if (this._villageShadowDisc) {
+      this._villageShadowDisc.visible = this._stageAmbience === 'village' && this.mode === 'inspect';
+      this._villageShadowDisc.position.x = bobyActive ? -0.68 : 0;
+    }
+
+    const bobyShiftX = bobyActive ? -0.68 : 0;
+    this.stageRoot.position.set(bobyShiftX + swapOffsetX + this._godShakeX, this.stageOffsetY + floatY + this._godShakeY, 0);
     this.stageRoot.rotation.set(this.rotX, this.rotY + idleYaw, 0);
     this.stageRoot.scale.setScalar(this.zoomScale);
 
-    // Smooth camera distance update (disabled while Walkout owns 3D camera cuts & dollies)
+    // Smooth camera distance & vertical framing update (disabled while Walkout owns 3D camera cuts & dollies)
     if (this.baseCamZ && !this._walkoutAnim) {
-      this.camera.position.z += (this.baseCamZ - this.camera.position.z) * Math.min(1, dt * 6);
+      const camK = this.mode === 'vcr_playback' ? Math.min(1, dt * 10) : Math.min(1, dt * 6);
+      this.camera.position.z += (this.baseCamZ - this.camera.position.z) * camK;
+      const targetCamY = this.mode === 'vcr_playback' ? RIG_CENTER_Y : 0.08;
+      this.camera.position.y += (targetCamY - this.camera.position.y) * camK;
+      this.camera.lookAt(0, this.camera.position.y, 0);
     }
 
-    // Step active Walkout / God Pack / recycle / 3-stage reveal / sticker slap choreographies (frame-accurate 60/120fps)
+    // Step active Walkout / God Pack / VCR / recycle / 3-stage reveal / sticker slap choreographies (frame-accurate 60/120fps)
+    if (this._vcrAnim) {
+      this._stepVcrAnim(dt);
+    }
     if (this._walkoutAnim) {
       this._stepWalkoutAnim(dt);
     }
@@ -4167,6 +4951,9 @@ export class StudioScene {
     }
 
     // Update active 3D entity
+    if (this.vcrRig && this.vcrRig.root.visible) {
+      this.vcrRig.update(dt, this._elapsed);
+    }
     if (this.booster) {
       this.booster.update(dt);
     }
@@ -4221,6 +5008,34 @@ export class StudioScene {
       this._resizeObserver = null;
     }
     this._clearStage();
+    if (this._bobyChar) {
+      this._bobyChar.dispose?.();
+      this._bobyChar = null;
+    }
+    if (this._bobyGroup) {
+      this.scene.remove(this._bobyGroup);
+      this._bobyGroup = null;
+    }
+    if (this._villageShadowDisc) {
+      this.scene.remove(this._villageShadowDisc);
+      this._villageShadowDisc.geometry.dispose();
+      this._villageShadowDisc.material.map?.dispose();
+      this._villageShadowDisc.material.dispose();
+      this._villageShadowDisc = null;
+    }
+    if (this._darkEnvTex) {
+      this._darkEnvTex.dispose();
+      this._darkEnvTex = null;
+    }
+    if (this._villageEnvTex) {
+      this._villageEnvTex.dispose();
+      this._villageEnvTex = null;
+    }
+    if (this.vcrRig) {
+      this.scene.remove(this.vcrRig.root);
+      this.vcrRig.dispose();
+      this.vcrRig = null;
+    }
     this.renderer.dispose();
   }
 }

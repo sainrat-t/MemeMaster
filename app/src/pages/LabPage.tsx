@@ -8,6 +8,7 @@ import { WalkoutOverlay } from '../components/WalkoutOverlay';
 import {
   buildStickerPlacements,
   CASE_LIST,
+  CATALOG_TAPES,
   computeRecycleValue,
   HOLO_META,
   RARITIES,
@@ -18,7 +19,18 @@ import {
   THEME_LIST,
 } from '../poc/catalog.js';
 import type { StudioScene } from '../poc/scene/StudioScene.js';
+import { hasPreReleaseTag } from '../poc/cinemaMeta.js';
+import {
+  CASSETTE_STYLES,
+  CASSETTE_STYLE_LIST,
+  getToyOutlinesEnabled,
+  setCassetteStyle,
+  setToyOutlinesEnabled,
+  type CassetteStyleId,
+} from '../poc/scene/cassetteStyle.js';
+import { getMaterialMode, setMaterialMode } from '../poc/scene/materialFactory.js';
 import { sound } from '../poc/sound.js';
+import { getActiveTheme, syncThreeThemeDefaults, toggleAppTheme, type AppTheme } from '../styles/theme';
 import '../styles/lab.css';
 
 interface LabSticker {
@@ -28,6 +40,7 @@ interface LabSticker {
   y: number;
   rot: number;
   scale: number;
+  name?: string;
 }
 
 interface LabTape {
@@ -35,8 +48,28 @@ interface LabTape {
   num: string;
   title: string;
   shortTitle: string;
+  tagline: string;
   creator: string;
+  director: string;
+  directors: string[];
+  year: number;
+  runtimeMinutes: number;
   duration: string;
+  genres: string[];
+  country: string;
+  originalLanguage: string;
+  certificationFr: string | null;
+  cast: string[];
+  posterPath: string | null;
+  releaseCopies: number;
+  weekNumber: number;
+  lastWeekScreenings: number;
+  lastWeekRank: number | null;
+  filmStatus: 'IN_THEATERS' | 'UPCOMING' | 'ARCHIVED';
+  pulledBeforeRelease?: boolean;
+  releaseDate: string;
+  newReleaseDate: string;
+  lastShowingDate: string;
   date: string;
   views: number;
   likes: number;
@@ -80,8 +113,9 @@ interface CaseItem {
 
 interface StickerItem {
   id: string;
+  name?: string;
   shortLabel: string;
-  category?: string;
+  family?: 'acquis' | 'pari' | 'surcharge' | 'joker';
   poolType?: string;
 }
 
@@ -111,23 +145,111 @@ const EARLY_FROM_OPTIONS = [
   { value: 'L', label: 'L (Legendary)' },
 ];
 
-function createInitialLabTape(): LabTape {
+const CAMEO_PRESETS = ['OMAR SY', 'LÉA SEYDOUX', 'JEAN-PIERRE DARROUSSIN'] as const;
+const AUTEUR_PRESETS = ['Céline Sciamma', 'Jacques Audiard', 'Apichatpong Weerasethakul'] as const;
+
+function createLabTapeFromCatalogIndex(idx: number): LabTape {
+  const src = CATALOG_TAPES[idx] || CATALOG_TAPES[0];
+  const directors = String(src.director || src.creator || '')
+    .split(/\s*·\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
   const tape: LabTape = {
-    videoId: 'RhDK9qe1TWs',
-    num: '0731',
-    title: 'mj we gotta go',
-    shortTitle: 'mj we gotta go',
-    creator: '@SidequestTre',
-    duration: '0:41',
-    date: 'AUG 22 2026',
+    videoId: src.videoId,
+    num: src.num,
+    title: src.title,
+    shortTitle: src.shortTitle,
+    tagline: '',
+    creator: src.director || src.creator,
+    director: src.director || src.creator,
+    directors,
+    year: src.year || 2026,
+    runtimeMinutes: src.runtimeMinutes || 110,
+    duration: src.duration || '1h50',
+    genres: Array.isArray(src.genres) ? src.genres : ['DRA'],
+    country: src.country || 'FR',
+    originalLanguage: src.originalLanguage || 'fr',
+    certificationFr: src.certificationFr ?? null,
+    cast: Array.isArray(src.cast) ? src.cast : [],
+    posterPath: src.posterPath || null,
+    releaseCopies: src.releaseCopies ?? 250,
+    weekNumber: src.weekNumber ?? 2,
+    lastWeekScreenings: src.lastWeekScreenings ?? 4500,
+    lastWeekRank: src.lastWeekRank ?? null,
+    filmStatus:
+      src.filmStatus === 'ARCHIVED'
+        ? 'ARCHIVED'
+        : src.filmStatus === 'UPCOMING' || src.filmStatus === 'POSTPONED'
+          ? 'UPCOMING'
+          : 'IN_THEATERS',
+    pulledBeforeRelease: Boolean(src.pulledBeforeRelease || src.filmStatus === 'UPCOMING' || src.filmStatus === 'POSTPONED'),
+    releaseDate: src.newReleaseDate || src.releaseDate || '2026-12-09',
+    newReleaseDate: src.newReleaseDate || '2027-01-14',
+    lastShowingDate: src.lastShowingDate || '2026-11-24',
+    date: src.date || '2026-11-18',
+    views: src.views || 5000000,
+    likes: src.likes || 500000,
+    engagement: src.engagement || '11.4%',
+    theme: src.theme || 'culture',
+    tag: src.tag || '#cinema',
+    rarity: src.rarity || 'rare',
+    holo: src.holo || 'foil',
+    isNew: false,
+    isDup: Number(src.ownedCopies || 1) >= 2,
+    watched: false,
+    recycled: false,
+    revealed: true,
+    earlyFrom: src.earlyFrom || '',
+    serial: src.serial || '',
+    lost: Boolean(src.lost || src.filmStatus === 'ARCHIVED'),
+    erasedDate: src.erasedDate || '24 nov. 2026',
+    copiesLeft: 47,
+    proposedBy: '',
+    tradedFrom: src.tradedFrom || '',
+    stickers: (src.stickers || []).map((st) => ({ ...st })) as LabSticker[],
+    stickerScaleMult: 1.55,
+    recycleValue: 60,
+  };
+  tape.recycleValue = computeRecycleValue(tape);
+  return tape;
+}
+
+function createCamembertPresetTape(): LabTape {
+  const tape: LabTape = {
+    videoId: 'KemlQpBeiJM',
+    num: '1613',
+    title: 'Camembert',
+    shortTitle: 'Camembert',
+    tagline: 'Chaque famille a ses règles du jeu.',
+    creator: 'Matthieu Rumani · Nicolas Slomka',
+    director: 'Matthieu Rumani · Nicolas Slomka',
+    directors: ['Matthieu Rumani', 'Nicolas Slomka'],
+    year: 2026,
+    runtimeMinutes: 92,
+    duration: '1h32',
+    genres: ['COM'],
+    country: 'FR',
+    originalLanguage: 'fr',
+    certificationFr: 'TP',
+    cast: ['Kristin Scott Thomas', 'Alex Lutz', 'Pascale Arbillot'],
+    posterPath: '/6SXZREznWh5vAQCcndzRuu2Q3Se.jpg',
+    releaseCopies: 412,
+    weekNumber: 3,
+    lastWeekScreenings: 5260,
+    lastWeekRank: 6,
+    filmStatus: 'IN_THEATERS',
+    releaseDate: '2026-11-18',
+    newReleaseDate: '2027-01-20',
+    lastShowingDate: '2026-11-24',
+    date: '18 NOV 2026',
     views: 6950037,
     likes: 812400,
     engagement: '11.7%',
     theme: 'humor',
-    tag: '#pov',
+    tag: '#comédie',
     rarity: 'rare',
-    holo: 'foil',
-    isNew: true,
+    holo: 'none',
+    isNew: false,
     isDup: false,
     watched: false,
     recycled: false,
@@ -135,19 +257,20 @@ function createInitialLabTape(): LabTape {
     earlyFrom: '',
     serial: '',
     lost: false,
-    erasedDate: '30 NOV 2026',
+    erasedDate: '24 nov. 2026',
     copiesLeft: 47,
-    proposedBy: '@Thibaut',
-    tradedFrom: '',
-    stickers: buildStickerPlacements(['rewind', 'llama', 'master_tape'], {
-      reserveSerial: false,
-      reserveEarly: false,
-    }) as LabSticker[],
+    proposedBy: '',
+    tradedFrom: '@Léa',
+    stickers: [],
     stickerScaleMult: 1.55,
     recycleValue: 60,
   };
   tape.recycleValue = computeRecycleValue(tape);
   return tape;
+}
+
+function createInitialLabTape(): LabTape {
+  return createLabTapeFromCatalogIndex(1);
 }
 
 function labTapeToUserCard(tape: LabTape): UserCard {
@@ -167,39 +290,59 @@ function labTapeToUserCard(tape: LabTape): UserCard {
     rarity_at_pull: tape.rarity,
     current_rarity: tape.rarity,
     is_early_pull: Boolean(tape.earlyFrom),
-    is_lost_media: tape.lost,
+    is_lost_media: tape.lost || tape.filmStatus === 'ARCHIVED',
     holo_variant: holoMap[tape.holo] || 'none',
+    stickers: tape.stickers,
     edition_id: tape.serial ? 'lab-edition' : null,
     edition_name: tape.serial ? 'Lab Test Edition' : null,
     serial_number: Number.isFinite(parsedSerial) ? parsedSerial : null,
     edition_max_supply: Number.isFinite(parsedMax) ? parsedMax : null,
     locked_by_trade_id: null,
     is_recycled: false,
-    pulled_at: '2026-08-22T12:00:00Z',
-    watched_at: tape.watched ? '2026-08-22T12:05:00Z' : null,
+    pulled_at: '2026-11-18T12:00:00Z',
+    watched_at: null,
     traded_from_username: tape.tradedFrom || null,
     recycle_value_shards: tape.recycleValue,
     short: {
       video_id: tape.videoId,
       mm_dv_number: `MM-DV #${tape.num}`,
       channel_id: null,
-      channel_title: tape.lost ? '' : tape.creator,
-      clean_title: tape.lost ? '' : tape.title,
+      channel_title: tape.director,
+      clean_title: tape.title,
       theme: tape.theme,
       tag: tape.tag || null,
-      status: tape.lost ? 'lost_media' : 'active',
+      status: tape.lost || tape.filmStatus === 'ARCHIVED' ? 'lost_media' : 'active',
       current_rarity: tape.rarity,
-      view_count: tape.lost ? 0 : tape.views,
-      like_count: tape.lost ? 0 : tape.likes,
-      comment_count: tape.lost ? 0 : 14200,
-      engagement_rate: tape.lost ? 0 : 0.117,
-      duration_sec: tape.lost ? 0 : 41,
-      published_at: tape.lost ? null : '2026-08-22T12:00:00Z',
-      erased_at: tape.lost ? tape.erasedDate : null,
+      view_count: tape.views,
+      like_count: tape.likes,
+      comment_count: 14200,
+      engagement_rate: 0.117,
+      duration_sec: tape.runtimeMinutes * 60,
+      published_at: '2026-11-18T12:00:00Z',
+      erased_at: tape.lost || tape.filmStatus === 'ARCHIVED' ? tape.lastShowingDate : null,
       copies_left: tape.copiesLeft,
-      embed_url: tape.lost ? '' : `https://www.youtube.com/embed/${tape.videoId}`,
-      thumbnail_url: tape.lost ? '' : `https://i.ytimg.com/vi/${tape.videoId}/hqdefault.jpg`,
-      proposed_by_username: tape.proposedBy || null,
+      embed_url: `https://www.youtube.com/embed/${tape.videoId}`,
+      thumbnail_url: `https://i.ytimg.com/vi/${tape.videoId}/hqdefault.jpg`,
+      poster_path: tape.posterPath,
+      tagline: tape.tagline || null,
+      origin_country: [tape.country],
+      original_language: tape.originalLanguage,
+      certification_fr: tape.certificationFr,
+      genres: tape.genres,
+      cast: tape.cast,
+      director: tape.director,
+      directors: tape.directors,
+      trailer_youtube_key: tape.videoId || null,
+      runtime_minutes: tape.runtimeMinutes,
+      release_year: tape.year,
+      release_copies: tape.releaseCopies,
+      week_number: tape.weekNumber,
+      last_week_screenings: tape.lastWeekScreenings,
+      last_week_rank: tape.lastWeekRank,
+      film_status: tape.filmStatus,
+      release_date: tape.releaseDate,
+      new_release_date: tape.newReleaseDate,
+      last_showing_date: tape.lastShowingDate,
     },
   };
 }
@@ -211,6 +354,7 @@ export function LabPage() {
   const toastTimerRef = useRef<number | undefined>(undefined);
 
   const [tape, setTape] = useState<LabTape>(() => createInitialLabTape());
+  const [selectedFilmIdx, setSelectedFilmIdx] = useState<number>(1);
   const [earlyEnabled, setEarlyEnabled] = useState(false);
   const [earlyFromValue, setEarlyFromValue] = useState('C');
   const [serialEnabled, setSerialEnabled] = useState(false);
@@ -218,6 +362,7 @@ export function LabPage() {
   const [inspectStage, setInspectStage] = useState<'in_case' | 'transitioning' | 'out_of_case'>('in_case');
   const [lidOpen, setLidOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [vcrExtractOnPlay, setVcrExtractOnPlay] = useState(false);
   const [recycling, setRecycling] = useState(false);
   const [slapping, setSlapping] = useState(false);
   const [revealing, setRevealing] = useState(false);
@@ -252,7 +397,9 @@ export function LabPage() {
   const [harvestBurst, setHarvestBurst] = useState<{ id: number; amount: number; color: string } | null>(null);
   const [stickerPop, setStickerPop] = useState<{ id: number; text: string; color: string } | null>(null);
   const [sfxEnabled, setSfxEnabled] = useState(true);
-  const [stickerFilter, setStickerFilter] = useState<'all' | 'founder' | 'permanent' | 'other'>('all');
+  const [stickerFilter, setStickerFilter] = useState<'all' | 'acquis' | 'pari' | 'surcharge' | 'joker'>('all');
+  const [cameoName, setCameoName] = useState<string>(CAMEO_PRESETS[1]);
+  const [auteurName, setAuteurName] = useState<string>(AUTEUR_PRESETS[0]);
   const [toast, setToast] = useState<string | null>(null);
   const respawnTimerRef = useRef<number | undefined>(undefined);
   const harvestTimerRef = useRef<number | undefined>(undefined);
@@ -309,16 +456,13 @@ export function LabPage() {
   );
 
   const buildSceneTape = useCallback(
-    (src: LabTape, opts?: { keepTitleForErase?: boolean }): LabTape => {
-      const hideYt = src.lost && !opts?.keepTitleForErase;
-      return {
-        ...src,
-        title: hideYt ? '' : src.title || 'untitled tape',
-        shortTitle: hideYt ? '' : (src.title || 'untitled tape').slice(0, 22),
-        creator: hideYt ? '' : src.creator || '@creator',
-        duration: hideYt ? '' : src.duration,
-      };
-    },
+    (src: LabTape): LabTape => ({
+      ...src,
+      title: src.title || 'Sans titre',
+      shortTitle: (src.title || 'Sans titre').slice(0, 22),
+      creator: src.director || src.creator || 'Claire Vasseur',
+      lost: src.lost || src.filmStatus === 'ARCHIVED',
+    }),
     [],
   );
 
@@ -337,13 +481,45 @@ export function LabPage() {
     }
   }, [buildSceneTape, tape]);
 
+  const [cassetteStyle, setCassetteStyleState] = useState<CassetteStyleId>(() => {
+    const param = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('style') : null;
+    const initial: CassetteStyleId =
+      param && param in CASSETTE_STYLES ? (param as CassetteStyleId) : 'toy_vinyl_crisp';
+    setCassetteStyle(initial);
+    return initial;
+  });
+  const [toyOutlines, setToyOutlines] = useState<boolean>(() => getToyOutlinesEnabled());
+  const [stageAmbience, setStageAmbience] = useState<'dark' | 'village'>(() =>
+    CASSETTE_STYLES[cassetteStyle]?.defaultAmbience ?? 'village',
+  );
+  const [bobyCompanion, setBobyCompanion] = useState<boolean>(false);
+
+  const cassetteStyleRef = useRef(cassetteStyle);
+  cassetteStyleRef.current = cassetteStyle;
+  const stageAmbienceRef = useRef(stageAmbience);
+  stageAmbienceRef.current = stageAmbience;
+  const bobyCompanionRef = useRef(bobyCompanion);
+  bobyCompanionRef.current = bobyCompanion;
+
+  // Keep active lab style synced (handles React StrictMode mount/cleanup/remount) and restore theme defaults on real unmount
+  useEffect(() => {
+    setCassetteStyle(cassetteStyleRef.current);
+    return () => {
+      syncThreeThemeDefaults(getActiveTheme());
+    };
+  }, []);
+
   const handleStageReady = useCallback(
     (scene: StudioScene) => {
       const mountCassette = () => {
         if (stageRef.current?.scene !== scene) return;
         const current = tapeRef.current;
         const r = RARITY_MAP[current.rarity] || RARITY_MAP.common;
+        scene.setStageAmbience?.(stageAmbienceRef.current);
         scene.showCassette(buildSceneTape(current), { direction: 0, rarityGlow: r.glowHex });
+        if (bobyCompanionRef.current) {
+          void scene.setBobyCompanion?.(true);
+        }
         sceneReadyRef.current = true;
       };
 
@@ -358,6 +534,54 @@ export function LabPage() {
     [buildSceneTape],
   );
 
+  const handleSelectCassetteStyle = useCallback(
+    (nextStyle: CassetteStyleId) => {
+      sound.click(nextStyle === 'retro' ? 0.96 : 1.12);
+      setCassetteStyle(nextStyle);
+      setCassetteStyleState(nextStyle);
+      const cfg = CASSETTE_STYLES[nextStyle];
+      setStageAmbience(cfg.defaultAmbience);
+      const scene = stageRef.current?.scene;
+      if (scene) {
+        scene.setStageAmbience?.(cfg.defaultAmbience);
+        const current = tapeRef.current;
+        const r = RARITY_MAP[current.rarity] || RARITY_MAP.common;
+        scene.updateCassetteInPlace(buildSceneTape(current), { rarityGlow: r.glowHex });
+      }
+      showToast(`STYLE 3D · ${cfg.label.toUpperCase()}`);
+    },
+    [buildSceneTape, showToast],
+  );
+
+  const handleToggleToyOutlines = useCallback(() => {
+    const next = setToyOutlinesEnabled(!toyOutlines);
+    setToyOutlines(next);
+    sound.click(next ? 1.14 : 0.94);
+    const scene = stageRef.current?.scene;
+    if (scene) {
+      const current = tapeRef.current;
+      const r = RARITY_MAP[current.rarity] || RARITY_MAP.common;
+      scene.updateCassetteInPlace(buildSceneTape(current), { rarityGlow: r.glowHex });
+    }
+    showToast(`CONTOURS BRUNS · ${next ? 'ON' : 'OFF'}`);
+  }, [buildSceneTape, showToast, toyOutlines]);
+
+  const handleToggleStageAmbience = useCallback(() => {
+    const next: 'dark' | 'village' = stageAmbience === 'village' ? 'dark' : 'village';
+    setStageAmbience(next);
+    sound.click(next === 'village' ? 1.1 : 0.95);
+    stageRef.current?.scene?.setStageAmbience?.(next);
+    showToast(`AMBIANCE · ${next === 'village' ? 'LUMIÈRE VILLAGE' : 'STUDIO SOMBRE'}`);
+  }, [showToast, stageAmbience]);
+
+  const handleToggleBobyCompanion = useCallback(() => {
+    const next = !bobyCompanion;
+    setBobyCompanion(next);
+    sound.click(next ? 1.18 : 0.96);
+    void stageRef.current?.scene?.setBobyCompanion?.(next);
+    showToast(`BOBY À CÔTÉ · ${next ? 'ON' : 'OFF'}`);
+  }, [bobyCompanion, showToast]);
+
   const handleExtractOrPlay = useCallback(async () => {
     const scene = stageRef.current?.scene;
     if (!scene || inspectStage === 'transitioning' || playing) return;
@@ -371,13 +595,19 @@ export function LabPage() {
       });
       setInspectStage('out_of_case');
     } else if (inspectStage === 'out_of_case') {
-      setInspectStage('transitioning');
-      await scene.alignBareCassetteForPlayback({
-        onFlip: () => sound.tapeFlip(),
-      });
+      if (!String(tapeRef.current.videoId || '').trim()) return;
+      setVcrExtractOnPlay(false);
       setPlaying(true);
-      setInspectStage('out_of_case');
     }
+  }, [inspectStage, playing]);
+
+  const handlePlayVcrDirect = useCallback(() => {
+    const scene = stageRef.current?.scene;
+    if (!scene || inspectStage === 'transitioning' || playing) return;
+    if (!String(tapeRef.current.videoId || '').trim()) return;
+    setLidOpen(false);
+    setVcrExtractOnPlay(inspectStage === 'in_case');
+    setPlaying(true);
   }, [inspectStage, playing]);
 
   const handlePutBackInCase = useCallback(async () => {
@@ -392,15 +622,10 @@ export function LabPage() {
     setInspectStage('in_case');
   }, [inspectStage, playing]);
 
-  const handleEjectPlayer = useCallback(async () => {
+  const handleEjectPlayer = useCallback(() => {
     setPlaying(false);
+    setInspectStage('out_of_case');
     updateTape((prev) => ({ ...prev, watched: true, isNew: false }));
-    const scene = stageRef.current?.scene;
-    if (scene) {
-      await scene.returnFromPlaybackToBareCassette(true, {
-        onFlipBack: () => sound.tapeFlip(),
-      });
-    }
   }, [updateTape]);
 
   const handleFlipBack = useCallback(() => {
@@ -468,7 +693,8 @@ export function LabPage() {
     const scene = stageRef.current?.scene;
     const current = tapeRef.current;
     if (!scene || inspectStage === 'transitioning' || playing || recycling || slapping) return;
-    if (current.stickers.length === 0 && !current.serial) {
+    const hasPreRelease = hasPreReleaseTag(buildSceneTape(current));
+    if (current.stickers.length === 0 && !current.serial && !hasPreRelease) {
       showToast('Select at least 1 sticker or enable Serial to preview SLAP FX');
       return;
     }
@@ -496,7 +722,7 @@ export function LabPage() {
 
     setInspectStage('in_case');
     setSlapping(false);
-  }, [inspectStage, playing, recycling, showToast, slapping]);
+  }, [buildSceneTape, inspectStage, playing, recycling, showToast, slapping]);
 
   const handleRevealDemo = useCallback(
     async (opts?: { startAtCase?: boolean; sourceTape?: LabTape }) => {
@@ -509,7 +735,9 @@ export function LabPage() {
 
       const r = RARITY_MAP[current.rarity] || RARITY_MAP.common;
       const serialLabel = current.serial ? `No. ${current.serial}` : null;
-      const hasStickers = current.stickers.length > 0 || Boolean(serialLabel);
+      const sceneTape = buildSceneTape(current);
+      const hasPreRelease = hasPreReleaseTag(sceneTape);
+      const hasStickers = current.stickers.length > 0 || Boolean(serialLabel) || hasPreRelease;
 
       setRevealing(true);
       setInspectStage('transitioning');
@@ -522,7 +750,7 @@ export function LabPage() {
         caseLabel: '?',
         caseColor: '#DCE6F5',
         stickersReached: false,
-        stickerCount: current.stickers.length + (serialLabel ? 1 : 0),
+        stickerCount: current.stickers.length + (serialLabel ? 1 : 0) + (hasPreRelease ? 1 : 0),
         stickerLanded: 0,
         decorativeLanded: 0,
         serialLabel,
@@ -537,7 +765,7 @@ export function LabPage() {
       };
 
       if (!startAtCase) {
-        scene.showCassette(buildSceneTape(current), {
+        scene.showCassette(sceneTape, {
           direction: 0,
           rarityGlow: r.glowHex,
           deferStickers: hasStickers,
@@ -728,7 +956,7 @@ export function LabPage() {
     setTapeReportBanner({ text: 'SIGNAL LOST', color: '#4E8EFF', hold: false });
 
     await scene.playErasedAnimation({
-      tape: buildSceneTape(current, { keepTitleForErase: true }),
+      tape: buildSceneTape(current),
       erasedDate: current.erasedDate || '30 NOV 2026',
       copiesLeft: current.copiesLeft,
       reducedMotion: labReducedMotion,
@@ -887,9 +1115,10 @@ export function LabPage() {
         lost: false,
         watched: false,
         isNew: true,
-        stickers: buildStickerPlacements(['day_one', 'god_pull', 'halloween'], {
+        stickers: buildStickerPlacements(['carte_blanche', 'llama', 'cyanotype_auteur'], {
           reserveSerial: true,
           reserveEarly: true,
+          auteurName,
         }) as LabSticker[],
         proposedBy: '@Thibaut',
         tradedFrom: '@Founder',
@@ -937,6 +1166,25 @@ export function LabPage() {
     : activeRarity.rank >= 4 || activeCase.id !== 'none';
   const playerCard = useMemo(() => labTapeToUserCard(tape), [tape]);
 
+  const [labTheme, setLabTheme] = useState<AppTheme>(() => getActiveTheme());
+  const [matMode, setMatMode] = useState<'pbr' | 'toon'>(() => getMaterialMode());
+
+  const handleToggleTheme = () => {
+    const next = toggleAppTheme();
+    setLabTheme(next);
+    setMatMode(getMaterialMode());
+    showToast(`THEME · data-theme="${next}"`);
+  };
+
+  const handleToggleToon = () => {
+    const next = setMaterialMode(matMode === 'pbr' ? 'toon' : 'pbr');
+    setMatMode(next);
+    showToast(`3D MATERIALS · ${next.toUpperCase()}`);
+    if (stageRef.current?.scene) {
+      stageRef.current.scene.showCassette(tape, { direction: 0, rarityGlow: activeRarity.glowHex });
+    }
+  };
+
   return (
     <div className={`lab-root${walkoutDemo ? ' is-walkout' : ''}`}>
       {walkoutDemo && (
@@ -958,8 +1206,6 @@ export function LabPage() {
           }}
         />
       )}
-      {playing && <CamcorderPlayer card={playerCard} onEject={handleEjectPlayer} />}
-
       <header className="lab-header">
         <div className="lab-brand-group">
           <Link to="/" className="lab-brand-link" onClick={() => sound.click(0.95)}>
@@ -976,6 +1222,12 @@ export function LabPage() {
         </div>
 
         <div className="lab-header-actions">
+          <button type="button" className="lab-action-btn" onClick={handleToggleTheme}>
+            THÈME: {labTheme.toUpperCase()}
+          </button>
+          <button type="button" className="lab-action-btn" onClick={handleToggleToon}>
+            3D: {matMode.toUpperCase()}
+          </button>
           <button type="button" className="lab-action-btn accent" onClick={handleRandomizeAll}>
             <Shuffle size={13} />
             RANDOM
@@ -1011,6 +1263,9 @@ export function LabPage() {
           >
             {sfxEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
           </button>
+          <Link to="/lab/villageois" className="lab-action-btn" onClick={() => sound.click(1.05)}>
+            VILLAGEOIS 3D
+          </Link>
           <Link to="/" className="lab-action-btn ghost" onClick={() => sound.click(0.95)}>
             &larr; APP
           </Link>
@@ -1018,7 +1273,7 @@ export function LabPage() {
       </header>
 
       <div className="lab-workspace">
-        <main className="lab-stage-wrap">
+        <main className={`lab-stage-wrap${stageAmbience === 'village' ? ' is-village' : ''}`}>
           <div className="stage-hud-bar lab-hud-bar" aria-live="polite">
             {revealStage ? (
               <div className="stage-reveal-steps">
@@ -1066,9 +1321,11 @@ export function LabPage() {
           <StudioStage3D
             ref={stageRef}
             fullStage
+            vcrPlaybackActive={playing}
+            reducedMotion={labReducedMotion}
             onReady={handleStageReady}
             onTapObject={(mode) => {
-              if (walkoutDemo || mode === 'walkout') return;
+              if (walkoutDemo || mode === 'walkout' || playing) return;
               if (tapeReportFx || mode === 'tape_report') {
                 stageRef.current?.scene?.skipActiveTapeReport();
               } else if (revealing || mode === 'revealing') {
@@ -1077,7 +1334,16 @@ export function LabPage() {
                 void handleExtractOrPlay();
               }
             }}
-          />
+          >
+            {playing && (
+              <CamcorderPlayer
+                card={playerCard}
+                scene={stageRef.current?.scene ?? null}
+                extractFromCase={vcrExtractOnPlay}
+                onEject={handleEjectPlayer}
+              />
+            )}
+          </StudioStage3D>
 
           <div className="stage-footer-bar lab-footer-bar">
             {tapeReportBanner ? (
@@ -1212,18 +1478,12 @@ export function LabPage() {
                 <button
                   type="button"
                   className="primary"
-                  disabled={inspectStage === 'transitioning' || recycling || slapping || revealing}
-                  title={
-                    inspectStage === 'out_of_case'
-                      ? 'Flip cassette to screen back and play 9:16 video'
-                      : 'Open case & take out cassette to inspect it'
-                  }
-                  onClick={() => {
-                    void handleExtractOrPlay();
-                  }}
+                  disabled={!String(tape.videoId || '').trim() || inspectStage === 'transitioning' || recycling || slapping || revealing || playing}
+                  title="Lancer la séquence magnétoscope + télé 4:3 (piste D)"
+                  onClick={handlePlayVcrDirect}
                 >
-                  {inspectStage === 'out_of_case' && <Play size={12} fill="currentColor" />}
-                  {inspectStage === 'out_of_case' ? 'PLAY VIDEO' : 'OPEN CASE'}
+                  <Play size={12} fill="currentColor" />
+                  LECTURE
                 </button>
               </div>
             )}
@@ -1231,6 +1491,136 @@ export function LabPage() {
         </main>
 
         <aside className="lab-deck" aria-label="Cassette and case configurator">
+          {/* Style 3D — Propositions Style Jouet (cohérent Boby & Villageois) */}
+          <fieldset className="lab-section lab-style-section">
+            <div className="lab-section-head">
+              <legend className="lab-legend">★ STYLE 3D · PROPOSITIONS JOUET</legend>
+              <span className="lab-style-badge">
+                {CASSETTE_STYLES[cassetteStyle].isToy ? 'DA VILLAGE' : 'DA ORIGINE'}
+              </span>
+            </div>
+            <div className="lab-style-grid" role="group" aria-label="Propositions de style 3D cassette">
+              {CASSETTE_STYLE_LIST.map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  className="lab-style-card"
+                  aria-pressed={cassetteStyle === st.id}
+                  onClick={() => handleSelectCassetteStyle(st.id)}
+                >
+                  <span className="lab-style-name">{st.shortLabel}</span>
+                </button>
+              ))}
+            </div>
+            <p className="lab-style-tagline">{CASSETTE_STYLES[cassetteStyle].tagline}</p>
+            <div className="lab-toggles-row">
+              <button
+                type="button"
+                className="lab-chip"
+                aria-pressed={toyOutlines}
+                disabled={!CASSETTE_STYLES[cassetteStyle].isToy}
+                title="Activer ou désactiver les contours bruns doux (#543728)"
+                onClick={handleToggleToyOutlines}
+              >
+                Contours bruns : {toyOutlines ? 'ON' : 'OFF'}
+              </button>
+              <button
+                type="button"
+                className="lab-chip"
+                aria-pressed={stageAmbience === 'village'}
+                title="Basculer entre éclairage Village (crème/soleil) et Studio sombre"
+                onClick={handleToggleStageAmbience}
+              >
+                Fond : {stageAmbience === 'village' ? 'Village' : 'Sombre'}
+              </button>
+              <button
+                type="button"
+                className="lab-chip"
+                aria-pressed={bobyCompanion}
+                title="Afficher Boby 3D à côté de la cassette pour comparer la DA"
+                onClick={handleToggleBobyCompanion}
+              >
+                + Boby à côté
+              </button>
+            </div>
+          </fieldset>
+
+          {/* 0. Real 20-Film Test Dataset Selector */}
+          <fieldset className="lab-section">
+            <div className="lab-section-head">
+              <legend className="lab-legend">0 · BASE TEST ({CATALOG_TAPES.length} FILMS RÉELS)</legend>
+              <div className="lab-mini-actions">
+                <button
+                  type="button"
+                  className="lab-mini-btn accent"
+                  title="Charger Camembert (film de référence piste-d.html)"
+                  onClick={() => {
+                    const cam = createCamembertPresetTape();
+                    setEarlyEnabled(false);
+                    setSerialEnabled(false);
+                    setTape(cam);
+                    sound.click(1.08);
+                  }}
+                >
+                  Camembert (D)
+                </button>
+                <button
+                  type="button"
+                  className="lab-mini-btn"
+                  title="Film précédent"
+                  onClick={() => {
+                    const nextIdx = (selectedFilmIdx - 1 + CATALOG_TAPES.length) % CATALOG_TAPES.length;
+                    setSelectedFilmIdx(nextIdx);
+                    const nextTape = createLabTapeFromCatalogIndex(nextIdx);
+                    setEarlyEnabled(Boolean(nextTape.earlyFrom));
+                    setSerialEnabled(Boolean(nextTape.serial));
+                    setTape(nextTape);
+                    sound.click(1.0);
+                  }}
+                >
+                  ◀
+                </button>
+                <button
+                  type="button"
+                  className="lab-mini-btn"
+                  title="Film suivant"
+                  onClick={() => {
+                    const nextIdx = (selectedFilmIdx + 1) % CATALOG_TAPES.length;
+                    setSelectedFilmIdx(nextIdx);
+                    const nextTape = createLabTapeFromCatalogIndex(nextIdx);
+                    setEarlyEnabled(Boolean(nextTape.earlyFrom));
+                    setSerialEnabled(Boolean(nextTape.serial));
+                    setTape(nextTape);
+                    sound.click(1.05);
+                  }}
+                >
+                  ▶
+                </button>
+              </div>
+            </div>
+            <label className="lab-field" style={{ width: '100%' }}>
+              <select
+                aria-label="Choisir un film test"
+                value={selectedFilmIdx}
+                onChange={(e) => {
+                  const idx = Number(e.target.value);
+                  setSelectedFilmIdx(idx);
+                  const nextTape = createLabTapeFromCatalogIndex(idx);
+                  setEarlyEnabled(Boolean(nextTape.earlyFrom));
+                  setSerialEnabled(Boolean(nextTape.serial));
+                  setTape(nextTape);
+                  sound.click(1.04);
+                }}
+              >
+                {CATALOG_TAPES.map((f, i) => (
+                  <option key={`${f.num}-${i}`} value={i}>
+                    {String(i + 1).padStart(2, '0')} · {f.title} ({f.year}) · {(f.genres || []).join('/')} · {f.country}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </fieldset>
+
           {/* 1. Cassette Rarity (7 levels) */}
           <fieldset className="lab-section">
             <div className="lab-section-head">
@@ -1344,13 +1734,14 @@ export function LabPage() {
                 </button>
               ))}
             </div>
-            <div className="lab-toggles-row" role="group" aria-label="Sticker collection filter">
+            <div className="lab-toggles-row" role="group" aria-label="Sticker family filter">
               {(
                 [
-                  { id: 'all', label: `ALL (${STICKER_ITEMS.length})` },
-                  { id: 'founder', label: '⚡ FOUNDER (10)' },
-                  { id: 'permanent', label: 'PERM (20)' },
-                  { id: 'other', label: 'OTHER' },
+                  { id: 'all', label: `ALL (${STICKER_ITEMS.filter((s) => s.poolType === 'permanent').length})` },
+                  { id: 'acquis', label: 'ACQUIS' },
+                  { id: 'pari', label: 'PARI' },
+                  { id: 'surcharge', label: 'SURCHARGE' },
+                  { id: 'joker', label: 'JOKER' },
                 ] as const
               ).map((tab) => (
                 <button
@@ -1369,10 +1760,9 @@ export function LabPage() {
             </div>
             <div className="lab-chip-grid">
               {STICKER_ITEMS.filter((s) => {
+                if (s.poolType !== 'permanent') return false;
                 if (stickerFilter === 'all') return true;
-                if (stickerFilter === 'founder') return s.category === 'founder';
-                if (stickerFilter === 'permanent') return s.poolType === 'permanent';
-                return s.category !== 'founder' && s.poolType !== 'permanent';
+                return s.family === stickerFilter;
               }).map((s) => (
                 <button
                   key={s.id}
@@ -1385,17 +1775,69 @@ export function LabPage() {
                 </button>
               ))}
             </div>
+            <div className="lab-toggles-row" role="group" aria-label="Caméo name length test">
+              {CAMEO_PRESETS.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className="lab-chip"
+                  aria-pressed={cameoName === n}
+                  onClick={() => {
+                    sound.click(1.02);
+                    setCameoName(n);
+                    updateTape((prev) => {
+                      const has = prev.stickers.some((st) => st.id === 'marquee_cameo');
+                      const nextStickers = has
+                        ? prev.stickers.map((st) => (st.id === 'marquee_cameo' ? { ...st, name: n } : st))
+                        : [
+                            ...prev.stickers.slice(0, 2),
+                            ...(buildStickerPlacements(['marquee_cameo'], { cameoName: n }) as LabSticker[]),
+                          ];
+                      return { ...prev, stickers: nextStickers };
+                    });
+                  }}
+                >
+                  💡 {n}
+                </button>
+              ))}
+            </div>
+            <div className="lab-toggles-row" role="group" aria-label="Un film de… name length test">
+              {AUTEUR_PRESETS.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className="lab-chip"
+                  aria-pressed={auteurName === n}
+                  onClick={() => {
+                    sound.click(1.02);
+                    setAuteurName(n);
+                    updateTape((prev) => {
+                      const has = prev.stickers.some((st) => st.id === 'cyanotype_auteur');
+                      const nextStickers = has
+                        ? prev.stickers.map((st) => (st.id === 'cyanotype_auteur' ? { ...st, name: n } : st))
+                        : [
+                            ...prev.stickers.slice(0, 2),
+                            ...(buildStickerPlacements(['cyanotype_auteur'], { auteurName: n }) as LabSticker[]),
+                          ];
+                      return { ...prev, stickers: nextStickers };
+                    });
+                  }}
+                >
+                  🎬 {n}
+                </button>
+              ))}
+            </div>
           </fieldset>
 
-          {/* 4. Collector & Mechanical States */}
+          {/* 4. Film Statuses & Mechanical Stamps */}
           <fieldset className="lab-section">
             <div className="lab-section-head">
-              <legend className="lab-legend">4 · ÉTATS &amp; TAMPONS</legend>
+              <legend className="lab-legend">4 · STATUT FILM &amp; TAMPONS</legend>
               <button
                 type="button"
                 className={`lab-mini-btn${labReducedMotion ? ' accent' : ''}`}
                 aria-pressed={labReducedMotion}
-                title="Test short reduced-motion version of RE-RECORD & ERASED"
+                title="Test short reduced-motion version of animations"
                 onClick={() => {
                   sound.click(1.06);
                   setLabReducedMotion((v) => !v);
@@ -1404,21 +1846,49 @@ export function LabPage() {
                 REDUCE MOTION: {labReducedMotion ? 'ON' : 'OFF'}
               </button>
             </div>
+            <div className="lab-toggles-row" role="group" aria-label="Film status presets">
+              {(
+                [
+                  { id: 'IN_THEATERS', label: 'EN SALLE' },
+                  { id: 'UPCOMING', label: 'À VENIR (FUTUR)' },
+                  { id: 'ARCHIVED', label: 'DERNIÈRE SÉANCE' },
+                ] as const
+              ).map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  className={`lab-chip${st.id === 'ARCHIVED' ? ' danger' : ''}`}
+                  aria-pressed={tape.filmStatus === st.id}
+                  onClick={() => {
+                    sound.click(st.id === 'ARCHIVED' ? 0.78 : 1.05);
+                    updateTape((prev) => ({
+                      ...prev,
+                      filmStatus: st.id,
+                      lost: st.id === 'ARCHIVED',
+                      // Moving to UPCOMING sticks the orange pre-release tag; once stuck it stays even when EN SALLE!
+                      pulledBeforeRelease: st.id === 'UPCOMING' ? true : prev.pulledBeforeRelease,
+                    }));
+                  }}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
             <div className="lab-toggles-row">
               <button
                 type="button"
                 className="lab-chip"
-                aria-pressed={tape.watched}
+                aria-pressed={Boolean(tape.pulledBeforeRelease || tape.filmStatus === 'UPCOMING')}
+                title="Marqueur permanent : tiré avant la date de sortie officielle (reste collé sur la case)"
                 onClick={() => {
-                  sound.click(1.05);
+                  sound.click(1.08);
                   updateTape((prev) => ({
                     ...prev,
-                    watched: !prev.watched,
-                    isNew: prev.watched,
+                    pulledBeforeRelease: !prev.pulledBeforeRelease,
                   }));
                 }}
               >
-                {tape.watched ? 'WATCHED (GRIS)' : 'NEW (ROUGE)'}
+                🏷 AVANT-SORTIE
               </button>
               <button
                 type="button"
@@ -1434,7 +1904,7 @@ export function LabPage() {
                   }));
                 }}
               >
-                EARLY PULL
+                UPGRADED
               </button>
               <button
                 type="button"
@@ -1451,17 +1921,6 @@ export function LabPage() {
                 }}
               >
                 SÉRIE No.
-              </button>
-              <button
-                type="button"
-                className="lab-chip danger"
-                aria-pressed={tape.lost}
-                onClick={() => {
-                  sound.click(0.75);
-                  updateTape((prev) => ({ ...prev, lost: !prev.lost }));
-                }}
-              >
-                LOST MEDIA
               </button>
             </div>
 
@@ -1621,14 +2080,18 @@ export function LabPage() {
               </label>
 
               <label className="lab-field">
-                <span>CRÉATEUR</span>
+                <span>RÉALISATION</span>
                 <input
                   type="text"
-                  maxLength={26}
-                  value={tape.creator}
+                  maxLength={64}
+                  value={tape.director}
                   onChange={(e) => {
                     const raw = e.target.value;
-                    updateTape((prev) => ({ ...prev, creator: raw }));
+                    const list = raw
+                      .split(/\s*[·•,]\s*/)
+                      .map((x) => x.trim())
+                      .filter(Boolean);
+                    updateTape((prev) => ({ ...prev, director: raw, creator: raw, directors: list }));
                   }}
                 />
               </label>
@@ -1636,17 +2099,84 @@ export function LabPage() {
 
             <div className="lab-inline-fields">
               <label className="lab-field">
-                <span>PROPOSÉ PAR (DOS MANUSCRIT)</span>
+                <span>ACCROCHE (TAGLINE)</span>
                 <input
                   type="text"
-                  maxLength={24}
-                  placeholder="@Pseudo (vide = aucun)"
-                  value={tape.proposedBy}
+                  maxLength={96}
+                  placeholder="Vide = ligne retirée"
+                  value={tape.tagline}
                   onChange={(e) => {
                     const raw = e.target.value;
-                    updateTape((prev) => ({ ...prev, proposedBy: raw.trim() }));
+                    updateTape((prev) => ({ ...prev, tagline: raw }));
                   }}
                 />
+              </label>
+
+              <label className="lab-field">
+                <span>STATUT FILM</span>
+                <select
+                  value={tape.filmStatus}
+                  onChange={(e) => {
+                    sound.click(1.0);
+                    const st = e.target.value as LabTape['filmStatus'];
+                    updateTape((prev) => ({
+                      ...prev,
+                      filmStatus: st,
+                      lost: st === 'ARCHIVED',
+                      pulledBeforeRelease: st === 'UPCOMING' ? true : prev.pulledBeforeRelease,
+                    }));
+                  }}
+                >
+                  <option value="IN_THEATERS">En salle</option>
+                  <option value="UPCOMING">Sortie à venir (futur)</option>
+                  <option value="ARCHIVED">Archivé (Dernière séance)</option>
+                </select>
+              </label>
+              <label className="lab-field">
+                <span>DATE SORTIE (STICKER ORANGE)</span>
+                <input
+                  type="date"
+                  value={tape.releaseDate || '2026-12-09'}
+                  onChange={(e) => {
+                    const nextDate = e.target.value;
+                    updateTape((prev) => ({
+                      ...prev,
+                      releaseDate: nextDate,
+                      newReleaseDate: '',
+                    }));
+                  }}
+                />
+              </label>
+            </div>
+
+            <div className="lab-inline-fields">
+              <label className="lab-field">
+                <span>AFFICHE</span>
+                <select
+                  value={
+                    !tape.posterPath
+                      ? 'none'
+                      : tape.posterPath === '/6SXZREznWh5vAQCcndzRuu2Q3Se.jpg'
+                        ? 'camembert'
+                        : 'current'
+                  }
+                  onChange={(e) => {
+                    sound.click(1.0);
+                    const mode = e.target.value;
+                    if (mode === 'none') {
+                      updateTape((prev) => ({ ...prev, posterPath: null }));
+                    } else if (mode === 'camembert') {
+                      updateTape((prev) => ({ ...prev, posterPath: '/6SXZREznWh5vAQCcndzRuu2Q3Se.jpg' }));
+                    } else {
+                      const src = CATALOG_TAPES[selectedFilmIdx] || CATALOG_TAPES[0];
+                      updateTape((prev) => ({ ...prev, posterPath: src.posterPath || null }));
+                    }
+                  }}
+                >
+                  <option value="current">Film sélectionné</option>
+                  <option value="camembert">Camembert (TMDB w500 FR)</option>
+                  <option value="none">Absente (repli genre + titre)</option>
+                </select>
               </label>
 
               <label className="lab-field">

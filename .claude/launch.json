@@ -25,7 +25,7 @@
         "--bind",
         "127.0.0.1",
         "--directory",
-        "web"
+        "archive/shorts/web"
       ],
       "port": 4174
     },
@@ -112,6 +112,48 @@
         "design/cassette-affiche"
       ],
       "port": 4182
+    },
+    {
+      "name": "app-boxoffice",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4183",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "design/app-boxoffice"
+      ],
+      "port": 4183
+    },
+    {
+      "name": "memo-cards-ref",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4184",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/thibautsainrat/Memo-Cards/dist"
+      ],
+      "port": 4184
+    },
+    {
+      "name": "filmarena-app",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "--prefix",
+        "app",
+        "vite",
+        "app",
+        "--port",
+        "5186",
+        "--strictPort"
+      ],
+      "port": 5186
     }
   ]
 }

@@ -10,10 +10,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user, get_current_user_optional
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas import CollectionStatsOut, RecycleCardResponse, ShortMetaOut, UserCardOut
+from app.schemas import (
+    CollectionStatsOut,
+    CraftCardRequest,
+    CraftCardResponse,
+    CraftStatusOut,
+    RecycleCardResponse,
+    ShortMetaOut,
+    UserCardOut,
+)
 from app.services.inventory_service import (
     compute_collection_stats,
+    craft_card_atomic,
     get_catalog_short_detail,
+    get_craft_status,
     get_user_card_detail,
     list_user_inventory,
     mark_card_watched_atomic,
@@ -57,6 +67,28 @@ async def get_inventory_stats(
     db: AsyncSession = Depends(get_db),
 ) -> CollectionStatsOut:
     return await compute_collection_stats(db, user.id)
+
+
+@router.get("/cards/craft/status", response_model=CraftStatusOut)
+async def read_craft_status(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CraftStatusOut:
+    return await get_craft_status(db, user=user)
+
+
+@router.post("/cards/craft", response_model=CraftCardResponse)
+async def craft_card(
+    payload: CraftCardRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CraftCardResponse:
+    return await craft_card_atomic(
+        db,
+        user_id=user.id,
+        film_id=payload.film_id,
+        video_id=payload.video_id,
+    )
 
 
 @router.post("/cards/{card_id}/recycle", response_model=RecycleCardResponse)

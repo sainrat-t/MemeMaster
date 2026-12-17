@@ -1,67 +1,56 @@
+// Lieu village : La Vitrine bois (Vidéothèque · philosophie CaddyShelf3D + HoverCassette3D conservée)
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Search, X } from 'lucide-react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { api } from '../api/api';
-import { ARCHETYPE_META, normalizeTheme, rarityRank } from '../api/cardMapper';
-import type { BoxSetSummary, CollectionStats, UserCard } from '../api/types';
-import { CaddyHoverOverlay3D, CaddySpineRow, type HoveredSpineTarget } from '../components/CaddyShelf3D';
-import { Key, LcdPanel, SectionLabel } from '../components/ui';
+import { ArrowLeftRight, Clapperboard, Hammer, Search, X } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import type { UserCard } from '../api/types';
+import {
+  CaddyHoverOverlay3D,
+  CaddySpineRow,
+  type HoveredSpineTarget,
+} from '../components/CaddyShelf3D';
+import { ProgrammerSalleSheet } from '../components/ProgrammerSalleSheet';
 import { useApp } from '../context/AppContext';
+import { useBobines } from '../hooks/useBobines';
+import { useProgrammation } from '../hooks/useProgrammation';
+import { useVideotheque, type TriVideotheque } from '../hooks/useVideotheque';
+import { CATEGORIES, FR } from '../i18n/fr';
+import { REPLIQUES } from '../i18n/repliques';
+import { resolveFilmGenres } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
-import { hasSeenPostTutoHint, markPostTutoHintSeen, POST_TUTO_HINT_COPY } from '../utils/postTutoHints';
-import s from './TapesCaddyPage.module.css';
+import { Bouton, CompteurBobines, Etiquette, Replique } from '../ui';
+import t from './TapesCaddyPage.module.css';
 
-type Filter = 'all' | 'new' | 'dup' | 'lost' | 'num';
-type SortKey = 'RAREST' | 'NEWEST' | 'A-Z' | 'CHAOS';
+const MAX_SPINES_PER_RAYON = 36;
 
-const SORTS: SortKey[] = ['RAREST', 'NEWEST', 'A-Z'];
-/** The 7th press on SORT turns it into CHAOS (easter egg, no reward). */
-const CHAOS_AT = 7;
-const MAX_SPINES_PER_BAY = 30;
+type ClassementRayons = 'statut' | 'genre';
 
-const CHIPS: Array<{ key: Filter; label: string; dot: string }> = [
-  { key: 'all', label: 'ALL', dot: 'transparent' },
-  { key: 'new', label: 'NEW', dot: 'var(--rec)' },
-  { key: 'dup', label: 'DUPLICATES', dot: 'var(--yellow)' },
-  { key: 'lost', label: 'LOST MEDIA', dot: '#8a877f' },
-  { key: 'num', label: 'NUMBERED', dot: 'var(--red-tab)' },
-];
-
-function isRewind(q: string) {
-  return q.toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim() === 'be kind rewind';
+interface RayonSection {
+  code: string;
+  titre: string;
+  genreCode?: string;
+  cassettes: UserCard[];
 }
 
-/** Stable pseudo-random rank for the CHAOS shuffle. */
-function chaosRank(id: string, seed: number) {
-  let h = seed | 0;
-  for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) | 0;
-  return h;
-}
-
-/**
- * TAPES · my caddy: one navy crate compartment per archetype, a dashed slot counting what is left.
- * Spines and the hover 3D peek come from CaddyShelf3D (Antigravity), used as a black box.
- */
 export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolean } = {}) {
   const navigate = useNavigate();
-  const location = useLocation();
-  const { user, prefs } = useApp();
-  const [cards, setCards] = useState<UserCard[]>([]);
-  const [stats, setStats] = useState<CollectionStats | null>(null);
-  const [boxSets, setBoxSets] = useState<BoxSetSummary[]>([]);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [dupHintOpen, setDupHintOpen] = useState(false);
-  const [filter, setFilter] = useState<Filter>('all');
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [sortTaps, setSortTaps] = useState(0);
-  const [chaosSeed, setChaosSeed] = useState(1);
+  const { prefs } = useApp();
+  const { solde } = useBobines();
+  const vid = useVideotheque();
+  const prog = useProgrammation();
+
+  const [classement, setClassement] = useState<ClassementRayons>('statut');
+  const [tri, setTri] = useState<TriVideotheque>('rarete');
+  const [genre, setGenre] = useState('tous');
+  const [doublonsSeulement, setDoublonsSeulement] = useState(false);
+  const [rechercheOuverte, setRechercheOuverte] = useState(false);
+  const [recherche, setRecherche] = useState('');
+
+  // Mode rapide pour programmer une cassette directement depuis la Vidéothèque
+  const [modeProgrammer, setModeProgrammer] = useState(false);
+  const [carteAProgrammer, setCarteAProgrammer] = useState<UserCard | null>(null);
+
   const [hoveredTarget, setHoveredTarget] = useState<HoveredSpineTarget | null>(null);
   const [active3DCardId, setActive3DCardId] = useState<string | null>(null);
-
-  const chaos = sortTaps >= CHAOS_AT;
-  const sortKey: SortKey = chaos ? 'CHAOS' : SORTS[sortTaps % SORTS.length];
-  const rewind = isRewind(query);
 
   const handleHoverCard = useCallback((next: HoveredSpineTarget | null) => {
     setHoveredTarget(next);
@@ -72,351 +61,317 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
     setActive3DCardId(null);
   }, []);
 
-  // Dismiss the 3D hover peek when the page scrolls or the window resizes.
   useEffect(() => {
     const clearHover = () => {
       setHoveredTarget(null);
       setActive3DCardId(null);
     };
+    const onDocPointerDown = (e: PointerEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (!el?.closest('.caddy-spine-v2') && !el?.closest('.caddy-hover-3d-pill')) {
+        clearHover();
+      }
+    };
     const mainEl = document.querySelector('.mm-main');
     mainEl?.addEventListener('scroll', clearHover, { passive: true });
     window.addEventListener('resize', clearHover, { passive: true });
+    document.addEventListener('pointerdown', onDocPointerDown, { passive: true });
     return () => {
       mainEl?.removeEventListener('scroll', clearHover);
       window.removeEventListener('resize', clearHover);
+      document.removeEventListener('pointerdown', onDocPointerDown);
     };
   }, []);
 
-  const load = useCallback(() => {
-    setStatus('loading');
-    Promise.all([
-      api.getInventory({ limit: 500 }),
-      api.getInventoryStats().catch(() => null),
-      api.getBoxSets().catch(() => [] as BoxSetSummary[]),
-    ])
-      .then(([inv, st, boxes]) => {
-        setCards(inv.filter((c) => !c.is_recycled));
-        setStats(st);
-        setBoxSets(boxes);
-        setStatus('ready');
-      })
-      .catch(() => setStatus('error'));
-  }, []);
+  const filtrees = useMemo(
+    () =>
+      vid.filtrer({
+        tri,
+        genre,
+        doublonsSeulement,
+        recherche,
+      }),
+    [vid, tri, genre, doublonsSeulement, recherche],
+  );
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  useEffect(() => {
-    if (location.hash === '#box-sets' && status === 'ready') {
-      document.getElementById('box-sets')?.scrollIntoView({ behavior: prefs.reduced_motion ? 'auto' : 'smooth' });
-    }
-  }, [location.hash, status, prefs.reduced_motion]);
-
-  const dupVideoIds = useMemo(() => {
-    const counts = new Map<string, number>();
-    cards.forEach((c) => counts.set(c.video_id, (counts.get(c.video_id) || 0) + 1));
-    return new Set(Array.from(counts.entries()).filter(([, n]) => n > 1).map(([k]) => k));
-  }, [cards]);
-
-  useEffect(() => {
-    if (!user?.tutorial_completed || dupVideoIds.size === 0) return;
-    if (hasSeenPostTutoHint(user.id, 'first_duplicate')) return;
-    markPostTutoHintSeen(user.id, 'first_duplicate');
-    setDupHintOpen(true);
-  }, [user?.id, user?.tutorial_completed, dupVideoIds.size]);
-
-  const needle = rewind ? '' : query.trim().toLowerCase().replace(/^@/, '');
-  const plain = filter === 'all' && !needle;
-
-  const visible = useMemo(() => {
-    const list = cards.filter((c) => {
-      if (filter === 'new' && c.watched_at) return false;
-      if (filter === 'dup' && !dupVideoIds.has(c.video_id)) return false;
-      if (filter === 'lost' && !c.is_lost_media) return false;
-      if (filter === 'num' && !c.serial_number) return false;
-      if (needle) {
-        const title = c.short.clean_title.toLowerCase();
-        const creator = (c.short.channel_title || '').toLowerCase().replace(/^@/, '');
-        if (!title.includes(needle) && !creator.includes(needle)) return false;
+  const rayons = useMemo<RayonSection[]>(() => {
+    if (classement === 'genre') {
+      const byGenre = new Map<string, { nom: string; code: string; cassettes: UserCard[] }>();
+      for (const c of filtrees) {
+        const primary = resolveFilmGenres({ genres: c.short.genres, theme: c.short.theme })[0];
+        const code = primary?.code || 'DRA';
+        const nom = primary?.name || 'Drame';
+        const bucket = byGenre.get(code) || { nom, code, cassettes: [] };
+        bucket.cassettes.push(c);
+        byGenre.set(code, bucket);
       }
-      return true;
-    });
-    const byDate = (a: UserCard, b: UserCard) => new Date(b.pulled_at).getTime() - new Date(a.pulled_at).getTime();
-    return list.sort((a, b) => {
-      if (sortKey === 'NEWEST') return byDate(a, b);
-      if (sortKey === 'A-Z') return a.short.clean_title.localeCompare(b.short.clean_title);
-      if (sortKey === 'CHAOS') return chaosRank(a.id, chaosSeed) - chaosRank(b.id, chaosSeed);
-      return rarityRank(b.current_rarity) - rarityRank(a.current_rarity) || byDate(a, b);
-    });
-  }, [cards, dupVideoIds, filter, needle, sortKey, chaosSeed]);
-
-  const bays = useMemo(() => {
-    const statMap = new Map<string, { owned: number; total: number }>();
-    stats?.by_theme.forEach((t) => statMap.set(normalizeTheme(t.theme), { owned: t.owned_unique, total: t.total_active }));
-
-    const list = Object.values(ARCHETYPE_META)
-      .map((arch) => {
-        const bayCards = visible.filter((c) => normalizeTheme(c.short.theme) === arch.code);
-        const st = statMap.get(arch.code);
-        const owned = st?.owned ?? new Set(cards.filter((c) => normalizeTheme(c.short.theme) === arch.code).map((c) => c.video_id)).size;
-        const total = st?.total ?? 0;
-        return { arch, bayCards, owned, total, missing: Math.max(0, total - owned) };
-      })
-      .filter((b) => plain || b.bayCards.length > 0);
-
-    // In Tutorial Step 4, surface compartments holding the player's first 10 tapes first
-    if (tutorialMode && plain) {
-      return [...list].sort((a, b) => Number(b.bayCards.length > 0) - Number(a.bayCards.length > 0));
+      return Array.from(byGenre.values())
+        .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+        .map((b) => ({
+          code: `genre-${b.code}`,
+          titre: b.nom.toUpperCase(),
+          genreCode: b.code,
+          cassettes: b.cassettes,
+        }));
     }
-    return list;
-  }, [visible, cards, stats, plain, tutorialMode]);
 
-  const clearHover = () => {
-    setHoveredTarget(null);
-    setActive3DCardId(null);
-  };
+    const upcoming: UserCard[] = [];
+    const inTheaters: UserCard[] = [];
+    const archived: UserCard[] = [];
 
-  const toggleSearch = () => {
+    for (const c of filtrees) {
+      const st = String(c.short.film_status || '').toUpperCase();
+      if (c.is_lost_media || c.short.status === 'lost_media' || st === 'ARCHIVED') {
+        archived.push(c);
+      } else if (st === 'UPCOMING' || st === 'MERCREDI_PROCHAIN') {
+        upcoming.push(c);
+      } else {
+        inTheaters.push(c);
+      }
+    }
+
+    const list: RayonSection[] = [
+      { code: 'upcoming', titre: CATEGORIES.mercrediProchain, cassettes: upcoming },
+      { code: 'in_theaters', titre: CATEGORIES.enSalle, cassettes: inTheaters },
+      { code: 'archived', titre: CATEGORIES.archived, cassettes: archived },
+    ];
+    const hasFilter = genre !== 'tous' || doublonsSeulement || Boolean(recherche.trim());
+    return hasFilter ? list.filter((r) => r.cassettes.length > 0) : list;
+  }, [classement, filtrees, genre, doublonsSeulement, recherche]);
+
+  const cycleTri = () => {
     sound.click(1.0);
-    setSearchOpen((o) => !o);
-    setQuery('');
+    setTri((prev) => (prev === 'rarete' ? 'az' : prev === 'az' ? 'recents' : 'rarete'));
   };
 
-  const cycleSort = () => {
-    sound.click(chaos ? 0.9 : 1.0);
-    if (chaos) {
-      setSortTaps(0);
-      return;
-    }
-    const next = sortTaps + 1;
-    if (next >= CHAOS_AT) setChaosSeed(Math.floor(Math.random() * 1e9) + 1);
-    setSortTaps(next);
-  };
-
-  const total = stats?.total_cards ?? cards.length;
+  const labelTri =
+    tri === 'rarete' ? FR.filtres.rarete : tri === 'az' ? FR.filtres.az : FR.filtres.recents;
 
   return (
-    <div
-      className={s.page}
-      style={
-        tutorialMode
-          ? {
-              paddingTop: 'calc(92px + env(safe-area-inset-top, 0px))',
-              paddingBottom: 'calc(285px + env(safe-area-inset-bottom, 0px))',
-            }
-          : undefined
-      }
-    >
-      <div className={s.head}>
-        {searchOpen ? (
-          <label className={s.search}>
-            <Search size={15} strokeWidth={2.4} aria-hidden="true" />
-            <input
-              className={s.searchInput}
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="TITLE OR @CREATOR"
-              aria-label="Search a title or a creator"
-              autoComplete="off"
-              spellCheck={false}
-              autoFocus
-            />
-          </label>
-        ) : (
-          <div className={s.titles}>
-            <h1 className={s.title}>MY CADDY</h1>
-            {status === 'ready' && <span className={s.count}>{total} TAPES</span>}
+    <div className={t.vitrinePage}>
+      {/* En-tête boiserie noyer léger + pastilles parchemin */}
+      <header className={t.vitrineHeader}>
+        <div className={t.vitrineTopRow}>
+          <div className={t.vitrineTitleWrap}>
+            <h1 className={t.vitrineTitle}>{FR.videotheque}</h1>
+            <span className={t.vitrineSub}>
+              {vid.cassettes.length} {vid.cassettes.length > 1 ? FR.cassettes : FR.cassette}
+            </span>
           </div>
-        )}
-        <button
-          type="button"
-          className={s.iconBtn}
-          onClick={toggleSearch}
-          aria-label={searchOpen ? 'Close search' : 'Search a title or a creator'}
-          aria-expanded={searchOpen}
-        >
-          <span className={s.iconInner}>
-            {searchOpen ? <X size={15} strokeWidth={2.4} aria-hidden="true" /> : <Search size={15} strokeWidth={2.4} aria-hidden="true" />}
-          </span>
-        </button>
-        <button type="button" className={s.sortBtn} onClick={cycleSort} aria-label={`Sort tapes, currently ${sortKey}`}>
-          <span className={[s.sortInner, chaos ? s.sortChaos : ''].join(' ')}>
-            SORT · {sortKey}
-            <ChevronDown size={10} strokeWidth={3} aria-hidden="true" />
-          </span>
-        </button>
-      </div>
+          {!tutorialMode && (
+            <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
+          )}
+        </div>
 
-      <div role="group" aria-label="Filter" className={s.chips}>
-        {CHIPS.map((c) => (
+        {/* Pastilles filtres & actions compactes sur une seule rangée scrollable */}
+        <div className={t.vitrineActionsRow}>
           <button
-            key={c.key}
             type="button"
-            className={s.chip}
-            aria-pressed={filter === c.key}
+            className={`${t.woodPill}${classement === 'statut' ? ` ${t.woodPillActif}` : ''}`}
             onClick={() => {
-              sound.click(0.95);
-              setFilter(c.key);
+              sound.click(1.0);
+              setClassement((c) => (c === 'statut' ? 'genre' : 'statut'));
             }}
           >
-            <span className={s.chipInner}>
-              <span aria-hidden="true" className={s.chipDot} style={{ background: c.dot }} />
-              {c.label}
-            </span>
+            {classement === 'statut' ? 'Statut' : 'Par genre'}
           </button>
-        ))}
-      </div>
 
-      {dupHintOpen && (
-        <button
-          type="button"
-          onClick={() => setDupHintOpen(false)}
-          style={{
-            margin: '8px 16px 0',
-            padding: '11px 14px',
-            borderRadius: 12,
-            border: 0,
-            background: 'var(--yellow)',
-            color: 'var(--bg)',
-            fontFamily: 'var(--font-body)',
-            fontSize: 14,
-            fontWeight: 700,
-            textAlign: 'center',
-            cursor: 'pointer',
-          }}
-        >
-          {POST_TUTO_HINT_COPY.first_duplicate}
-        </button>
-      )}
+          <button type="button" className={t.woodPill} onClick={cycleTri}>
+            {labelTri}
+          </button>
 
-      {rewind && (
-        <p role="status" className={s.rewind}>
-          <span>THANK YOU FOR REWINDING</span>
-          <span aria-hidden="true" className={s.rewindArrows}>
-            ◀◀
-          </span>
-        </p>
-      )}
+          <button
+            type="button"
+            className={`${t.woodPill}${rechercheOuverte ? ` ${t.woodPillActif}` : ''}`}
+            onClick={() => {
+              sound.click(1.0);
+              setRechercheOuverte((v) => !v);
+              if (rechercheOuverte) setRecherche('');
+            }}
+            aria-label={FR.filtres.recherche}
+          >
+            {rechercheOuverte ? <X size={13} aria-hidden="true" /> : <Search size={13} aria-hidden="true" />}
+            <span>Chercher</span>
+          </button>
 
-      {status === 'error' ? (
-        <LcdPanel tone="red" className={s.error} role="alert">
-          <span>NO SIGNAL</span>
-          <Key variant="dark" size="sm" onClick={load}>
-            RETRY
-          </Key>
-        </LcdPanel>
-      ) : (
-        <>
-          {!tutorialMode && boxSets.length > 0 && (
-            <section id="box-sets" className={s.boxSets} aria-labelledby="caddy-box-sets">
-              <SectionLabel id="caddy-box-sets">BOX SETS</SectionLabel>
-              <ul className={s.boxList}>
-                {boxSets.map((box) => {
-                  const segs = Math.max(1, box.counted || 12);
-                  return (
-                    <li key={box.slug}>
-                      <Link
-                        to={`/box/${box.slug}`}
-                        className={s.boxRow}
-                        onClick={() => sound.click(1.0)}
-                      >
-                        <div className={s.boxTop}>
-                          <span className={s.boxName}>{box.name}</span>
-                          <span className={s.boxBadges}>
-                            {box.pinned && <span className={s.boxPinned}>PINNED</span>}
-                            {box.completed_at && <span className={s.boxComplete}>★ COMPLETE</span>}
-                          </span>
-                        </div>
-                        <div className={s.boxBottom}>
-                          <span className={s.boxCount}>
-                            {String(box.owned).padStart(2, '0')}/{box.counted}
-                          </span>
-                          <div
-                            className={s.boxSegments}
-                            style={{ gridTemplateColumns: `repeat(${segs}, minmax(0, 1fr))` }}
-                            aria-hidden="true"
-                          >
-                            {Array.from({ length: segs }, (_, i) => (
-                              <span
-                                key={i}
-                                className={[s.boxSeg, i < box.owned ? s.boxSegOn : ''].join(' ')}
-                              />
-                            ))}
-                          </div>
-                          <ChevronRight size={13} strokeWidth={2.6} aria-hidden="true" className={s.boxChev} />
-                        </div>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
+          <select
+            aria-label={FR.filtres.genre}
+            className={t.woodSelect}
+            value={genre}
+            onChange={(e) => setGenre(e.target.value)}
+          >
+            <option value="tous">{FR.filtres.genre}</option>
+            {vid.genresDisponibles.map((g) => (
+              <option key={g.code} value={g.code}>
+                {g.nom}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            className={`${t.woodPill}${doublonsSeulement ? ` ${t.woodPillActif}` : ''}`}
+            onClick={() => {
+              sound.click(1.0);
+              setDoublonsSeulement((v) => !v);
+            }}
+          >
+            {FR.filtres.doublons}
+          </button>
+
+          {!tutorialMode && (
+            <>
+              <button
+                type="button"
+                className={`${t.woodPill}${modeProgrammer ? ` ${t.woodPillActif}` : ''}`}
+                onClick={() => {
+                  sound.click(1.04);
+                  setModeProgrammer((v) => !v);
+                }}
+              >
+                <Clapperboard size={13} aria-hidden="true" />
+                <span>{modeProgrammer ? 'Terminé' : `${FR.programmer} ${prog.nbSallesRemplies}/5`}</span>
+              </button>
+
+              <Link to="/craft" className={t.woodPill} onClick={() => sound.click(1.0)}>
+                <Hammer size={13} aria-hidden="true" />
+                <span>Craft</span>
+              </Link>
+
+              <Link to="/swap" className={t.woodPill} onClick={() => sound.click(1.0)}>
+                <ArrowLeftRight size={13} aria-hidden="true" />
+                <span>{FR.echanges}</span>
+              </Link>
+            </>
           )}
-          <div className={s.bays}>
-          {bays.map(({ arch, bayCards, owned, total: archTotal, missing }) => {
-            const countLabel = archTotal ? `${String(owned).padStart(3, '0')}/${archTotal}` : '';
-            return (
-              <section key={arch.code} className={s.bay} aria-label={`${arch.short} compartment`}>
-                <Link
-                  to={`/tapes/${arch.code}`}
-                  className={s.bayHead}
-                  aria-label={`Open the ${arch.short} compartment${countLabel ? `, ${owned} of ${archTotal}` : ''}`}
-                  onClick={() => sound.click(1.0)}
-                >
-                  <span className={s.bayTab}>{arch.short}</span>
-                  <span className={s.bayCount}>
-                    {countLabel}
-                    <ChevronRight size={11} strokeWidth={3} aria-hidden="true" />
-                  </span>
-                </Link>
+        </div>
 
-                <div
-                  className={s.tray}
-                  onScroll={() => {
-                    if (hoveredTarget?.bayCode === arch.code) clearHover();
-                  }}
-                >
-                  {bayCards.length > 0 && (
+        {rechercheOuverte && (
+          <input
+            type="search"
+            className={t.searchInput}
+            placeholder="Titre du film ou réalisateur…"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+            autoFocus
+            aria-label={FR.filtres.recherche}
+          />
+        )}
+      </header>
+
+      {/* Étagères bois de noyer — philosophie CaddyShelf3D + HoverCassette3D 100 % préservée */}
+      <div className={t.vitrineBody}>
+        {modeProgrammer ? (
+          <Replique
+            qui="boby"
+            expression="accueil"
+            texte="Touche une cassette sur un rayon pour la placer dans une salle (1 à 5) de ta prochaine programmation."
+          />
+        ) : (
+          <p
+            style={{
+              margin: '0 2px',
+              fontSize: 11.5,
+              fontWeight: 700,
+              color: 'var(--ink-dim)',
+              textAlign: 'center',
+            }}
+          >
+            Appui long et glisse sur une étagère (ou double-tap) pour sortir la cassette en 3D
+          </p>
+        )}
+
+        {vid.chargement ? (
+          <div className={t.shelfEmpty}>Chargement des rayons…</div>
+        ) : vid.cassettes.length === 0 ? (
+          <Replique
+            qui={REPLIQUES.videothequeVide.qui}
+            texte={REPLIQUES.videothequeVide.texte}
+            action={
+              <Bouton variante="principal" compact to="/open">
+                {FR.open}
+              </Bouton>
+            }
+          />
+        ) : rayons.length === 0 ? (
+          <div className={t.shelfEmpty}>Aucune cassette ne correspond à ces filtres.</div>
+        ) : (
+          rayons.map((rayon) => (
+            <section key={rayon.code} className={t.shelfCabinet} aria-label={rayon.titre}>
+              <div className={t.shelfHead}>
+                <span className={t.shelfPlaque}>{rayon.titre}</span>
+                {rayon.genreCode ? (
+                  <Etiquette genreCode={rayon.genreCode}>{rayon.cassettes.length}</Etiquette>
+                ) : (
+                  <span className={t.shelfCount}>{rayon.cassettes.length}</span>
+                )}
+              </div>
+
+              {rayon.cassettes.length === 0 ? (
+                <div className={t.shelfEmpty}>Rayon vide</div>
+              ) : (
+                <div className="caddy-bay">
+                  <div
+                    className="caddy-tray caddy-tray-hybrid"
+                    onScroll={() => {
+                      setHoveredTarget(null);
+                      setActive3DCardId(null);
+                    }}
+                  >
                     <CaddySpineRow
-                      bayCode={arch.code}
-                      cards={bayCards.slice(0, MAX_SPINES_PER_BAY)}
+                      bayCode={rayon.code}
+                      cards={rayon.cassettes.slice(0, MAX_SPINES_PER_RAYON)}
                       active3DCardId={active3DCardId}
                       hoveredBayCode={hoveredTarget?.bayCode ?? null}
                       hoveredIndex={hoveredTarget?.index ?? -1}
+                      ownedCountByVideoId={vid.exemplairesParVideo}
+                      immediateTouchSelect={modeProgrammer}
                       onHoverCard={handleHoverCard}
                       onSelectCard={(card) => {
                         sound.click(1.05);
-                        clearHover();
-                        navigate(`/tape/${card.id}`);
+                        setHoveredTarget(null);
+                        setActive3DCardId(null);
+                        if (modeProgrammer) {
+                          setCarteAProgrammer(card);
+                        } else {
+                          navigate(`/tape/${card.id}`);
+                        }
                       }}
                     />
-                  )}
-                  {plain && status === 'ready' && missing > 0 && (
-                    <Link
-                      to={`/tapes/${arch.code}`}
-                      className={s.missing}
-                      aria-label={`${missing} ${arch.short.toLowerCase()} tapes still to find`}
-                      onClick={() => sound.click(1.0)}
-                    >
-                      <span className={s.missingText} aria-hidden="true">
-                        +{missing}
-                      </span>
-                    </Link>
-                  )}
+                  </div>
+                  <div className="caddy-lip" aria-hidden="true" />
                 </div>
-                <div className={s.lip} aria-hidden="true" />
-              </section>
-            );
-          })}
-          {status === 'ready' && bays.length === 0 && <p className={s.empty}>NO TAPE ON THIS SHELF</p>}
-        </div>
-        </>
-      )}
+              )}
+            </section>
+          ))
+        )}
+      </div>
 
-      {/* Single shared WebGL 3D hover peek across all compartments */}
-      <CaddyHoverOverlay3D target={hoveredTarget} reducedMotion={prefs.reduced_motion} onSettledHidden={handleSettledHidden} />
+      <CaddyHoverOverlay3D
+        target={hoveredTarget}
+        reducedMotion={Boolean(prefs.reduced_motion)}
+        onSettledHidden={handleSettledHidden}
+        onOpenCard={(card) => {
+          sound.click(1.05);
+          setHoveredTarget(null);
+          setActive3DCardId(null);
+          if (modeProgrammer) {
+            setCarteAProgrammer(card);
+          } else {
+            navigate(`/tape/${card.id}`);
+          }
+        }}
+      />
+
+      <ProgrammerSalleSheet
+        card={carteAProgrammer}
+        ouverte={Boolean(carteAProgrammer)}
+        salles={prog.sallesProchaines}
+        enregistrement={prog.enregistrement}
+        onAssigner={prog.assignerSalle}
+        onRetirer={prog.retirerSalle}
+        onFermer={() => setCarteAProgrammer(null)}
+      />
     </div>
   );
 }

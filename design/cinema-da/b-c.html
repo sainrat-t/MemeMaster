@@ -1,0 +1,1459 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Village ou hôtel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Fredoka:wght@500;600;700&family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&family=VT323&display=swap">
+<style>
+/* Layout : même programme de salle que « Cinq cinémas ». Chaque piste est une planche pleine largeur, dans son propre monde. */
+:root{
+  --bg:#E8E9EC; --surface:#F6F6F8; --ink:#17181C; --muted:#5B5E66; --line:#CDD0D6; --accent:#B8322C;
+  --f-display:"Bricolage Grotesque","Avenir Next",system-ui,sans-serif;
+  --f-body:"DM Sans",system-ui,-apple-system,sans-serif;
+  --f-mono:"DM Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#131417;--surface:#1C1E22;--ink:#ECEDF0;--muted:#9B9EA6;--line:#30333A;--accent:#F0675F;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#131417;--surface:#1C1E22;--ink:#ECEDF0;--muted:#9B9EA6;--line:#30333A;--accent:#F0675F;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;margin:0}
+.wrap{max-width:1240px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+/* ---------- intro ---------- */
+.intro{padding-block:48px 8px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.intro h1{font-family:var(--f-display);font-weight:800;font-size:clamp(44px,8vw,96px);line-height:.92;letter-spacing:-.03em;margin:0 0 18px;text-wrap:balance}
+.lead{font-size:clamp(17px,2vw,20px);max-width:64ch;margin:0 0 28px}
+.lead b{font-weight:700}
+.pick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.pick a{display:flex;flex-direction:column;gap:4px;text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;min-width:0;transition:transform .15s ease}
+.pick a:hover{transform:translateY(-2px)}
+.pick .l{font-family:var(--f-display);font-weight:800;font-size:26px;line-height:1;color:var(--accent)}
+.pick .n{font-weight:700;font-size:15px;line-height:1.2}
+.pick .m{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.pick .strip{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:6px}
+.pick .strip i{flex:1}
+@media (max-width:900px){.pick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:600px) and (max-width:900px){.pick{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---------- la boucle commune ---------- */
+.loop{margin-top:40px}
+.sec-h{font-family:var(--f-display);font-weight:800;font-size:clamp(26px,3.4vw,38px);line-height:1;letter-spacing:-.02em;margin:0 0 14px}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;counter-reset:s}
+.steps li{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0;counter-increment:s;position:relative}
+.steps li::before{content:counter(s);font-family:var(--f-mono);font-size:12px;color:var(--accent);display:block;margin-bottom:2px}
+.steps b{display:block;font-size:16px}
+.steps span{font-size:14px;color:var(--muted);line-height:1.35;display:block}
+.loop-note{max-width:70ch;margin:14px 0 0}
+@media (max-width:900px){.steps{grid-template-columns:minmax(0,1fr)}}
+
+.group-h{font-family:var(--f-display);font-weight:800;font-size:clamp(30px,4.6vw,56px);letter-spacing:-.03em;line-height:1;margin:64px 0 0}
+.group-h small{display:block;font-family:var(--f-mono);font-weight:400;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+
+/* ---------- planche ---------- */
+.board{margin-block:28px 40px;border-radius:24px;padding-block:clamp(20px,3vw,36px);padding-inline:clamp(14px,3vw,36px);background:var(--b-bg);color:var(--b-ink);font-family:var(--b-body);scroll-margin-top:12px;color-scheme:light}
+.b-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 28px;margin-bottom:22px}
+.b-id{display:flex;align-items:flex-end;gap:16px}
+.b-letter{font-family:var(--b-display);font-size:clamp(52px,7vw,84px);line-height:.8;color:var(--b-accent)}
+.b-meta{font-family:var(--f-mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin:0 0 6px;opacity:.8}
+.b-head h2{font-family:var(--b-display);font-size:clamp(28px,4.2vw,46px);line-height:1;margin:0;font-weight:400;text-wrap:balance}
+.b-pitch{flex:1 1 300px;max-width:56ch;margin:0;font-size:17px;line-height:1.45}
+.b-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.tile{background:var(--b-tile);border-radius:var(--b-r);padding:14px;min-width:0;display:flex;flex-direction:column;gap:10px;margin:0}
+.tile>h3{margin:0;font-family:var(--f-mono);font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--b-label)}
+.tile svg,.tile canvas{display:block;width:100%;height:auto}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+.t-hero{grid-column:1 / span 2;grid-row:1;padding:0;overflow:hidden;position:relative;align-self:stretch}
+.t-av{grid-column:3;grid-row:1;align-self:stretch}
+.t-deco{grid-column:1;grid-row:2 / span 2;align-self:stretch}
+.t-pal{grid-column:2;grid-row:2;align-self:stretch}
+.t-sig{grid-column:3;grid-row:2;align-self:stretch}
+.t-fiche{grid-column:2 / span 2;grid-row:3}
+.t-fiche .fiche{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cap{margin:0;font-size:14px;line-height:1.35;opacity:.88}
+
+.pal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
+.sw{display:flex;flex-direction:column;gap:1px;font-size:13px;line-height:1.2;min-width:0}
+.sw i{display:block;height:40px;border-radius:calc(var(--b-r) * .5);background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);margin-bottom:4px}
+.sw b{font-weight:600}
+.sw code{font-family:var(--f-mono);font-size:11px;opacity:.7}
+
+.fiche{display:grid;gap:14px 24px;margin:0}
+.fiche div{min-width:0}
+.fiche dt{font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--b-label);margin-bottom:3px}
+.fiche dd{margin:0;font-size:15.5px;line-height:1.4}
+
+/* bulles de discussion posées sur la scène */
+.bub{position:absolute;max-width:46%;font-size:clamp(11px,1.25vw,15px);line-height:1.25;padding:5px 9px;white-space:nowrap}
+.bub b{margin-right:5px}
+.roominfo{position:absolute;left:2.5%;bottom:3.5%;font-size:clamp(10px,1.1vw,13px);line-height:1.3;padding:6px 10px}
+
+/* téléphone en mode déco */
+.phone{width:min(100%,262px);margin:0 auto;padding:9px;border-radius:34px;background:var(--ph-frame,#222)}
+.screen{border-radius:26px;overflow:hidden;background:var(--ph-bg);color:var(--ph-ink);display:flex;flex-direction:column}
+.ph-top{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:12px 14px 8px;font-size:13px;font-weight:700}
+.ph-bob{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;padding:2px 8px 2px 3px;border-radius:999px;background:var(--ph-chip);color:var(--ph-chip-ink)}
+.ph-bob svg{width:16px;height:16px;flex:none}
+.ph-room{position:relative}
+.ph-room canvas,.ph-room svg{display:block;width:100%;height:auto}
+.ph-hdl{position:absolute;display:flex;gap:6px;transform:translate(-50%,3px)}
+.ph-hdl span{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--ph-hdl);color:var(--ph-hdl-ink);white-space:nowrap}
+.ph-cat{padding:8px 10px 12px;background:var(--ph-cat);display:flex;flex-direction:column;gap:8px}
+.ph-tabs{display:flex;gap:4px;font-size:11px;font-weight:700;overflow:hidden}
+.ph-tabs span{padding:3px 8px;border-radius:999px;white-space:nowrap}
+.ph-tabs .on{background:var(--ph-tab-on);color:var(--ph-tab-on-ink)}
+.ph-items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ph-it{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px 5px;border-radius:10px;background:var(--ph-it);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.ph-it canvas,.ph-it svg{width:100%;max-width:44px;height:auto}
+.ph-it.lock{opacity:.55}
+
+/* signature : listes */
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+
+.read{margin-top:56px}
+.read ul{margin:0;padding-left:1.1em;max-width:74ch}
+.read li{margin-bottom:8px}
+.read h3{font-family:var(--f-mono);font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:26px 0 10px}
+footer{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-block:28px 40px}
+
+@media (max-width:900px){
+  .b-grid{grid-template-columns:minmax(0,1fr)}
+  .t-hero,.t-av,.t-deco,.t-pal,.t-sig,.t-fiche{grid-column:auto;grid-row:auto}
+  .t-fiche .fiche{grid-template-columns:minmax(0,1fr)}
+  .bub{max-width:70%}
+}
+@media (min-width:600px) and (max-width:900px){.t-fiche .fiche{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- C1 · Hôtel pixel ---------- */
+#c1{--b-bg:#D9E7EE;--b-ink:#26232B;--b-tile:#FBF8F1;--b-accent:#C9433A;--b-label:#2D568C;--b-display:"Press Start 2P",monospace;--b-body:"Pixelify Sans","DM Sans",sans-serif;--b-r:4px;
+  --ph-frame:#26232B;--ph-bg:#ECE4D3;--ph-ink:#26232B;--ph-chip:#F5C542;--ph-chip-ink:#26232B;--ph-hdl:#26232B;--ph-hdl-ink:#fff;--ph-cat:#FBF8F1;--ph-tab-on:#3C6FAE;--ph-tab-on-ink:#fff;--ph-it:#ECE4D3}
+#c1 .b-head h2{font-size:clamp(20px,3vw,32px);line-height:1.25}
+#c1 .b-letter{font-size:clamp(36px,5vw,56px)}
+#c1 .tile{border:2px solid #26232B;box-shadow:4px 4px 0 #26232B}
+#c1 .t-hero{background:#A9C9D8}
+#c1 .bub{background:#fff;color:#26232B;border:2px solid #26232B;border-radius:6px;box-shadow:2px 2px 0 rgba(38,35,43,.35);font-family:"Pixelify Sans",sans-serif}
+#c1 .roominfo{background:rgba(38,35,43,.86);color:#fff;border-radius:4px;font-family:"Pixelify Sans",sans-serif}
+#c1 .ph-it,#c1 .ph-tabs span,#c1 .ph-hdl span,#c1 .ph-bob{border-radius:3px}
+.nav-l li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px 9px;background:#ECE4D3;border:2px solid #26232B}
+.nav-l .who{font-size:13px;opacity:.75;grid-column:1}
+.nav-l .n{font-weight:600}
+.nav-l .cnt{grid-row:1 / span 2;grid-column:2;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;font-weight:600}
+.nav-l .bar{width:34px;height:10px;border:2px solid #26232B;background:#fff;position:relative}
+.nav-l .bar i{position:absolute;inset:0 auto 0 0;background:var(--f)}
+.nav-tabs{display:flex;gap:6px;font-size:13px;font-weight:600}
+.nav-tabs span{padding:3px 9px;border:2px solid #26232B}
+.nav-tabs .on{background:#3C6FAE;color:#fff}
+
+/* ---------- C2 · Pixel douillet ---------- */
+#c2{--b-bg:#FFF1D6;--b-ink:#5A3D31;--b-tile:#FFFAF0;--b-accent:#E07B5A;--b-label:#6F9A5F;--b-display:"Pixelify Sans",sans-serif;--b-body:"Pixelify Sans","DM Sans",sans-serif;--b-r:10px;
+  --ph-frame:#5A3D31;--ph-bg:#FFF1D6;--ph-ink:#5A3D31;--ph-chip:#F4A88A;--ph-chip-ink:#5A3D31;--ph-hdl:#FFFAF0;--ph-hdl-ink:#5A3D31;--ph-cat:#FFFAF0;--ph-tab-on:#A9CF94;--ph-tab-on-ink:#3E5A33;--ph-it:#FFF1D6}
+#c2 .b-head h2{font-weight:700}
+#c2 .tile{border:3px solid #5A3D31;box-shadow:0 4px 0 #5A3D31}
+#c2 .t-hero{background:#F5DFB8}
+#c2 .bub{background:#FFFDF6;color:#5A3D31;border:3px solid #5A3D31;border-radius:12px;font-family:"Pixelify Sans",sans-serif}
+#c2 .roominfo{background:#FFFDF6;color:#5A3D31;border:3px solid #5A3D31;border-radius:10px;font-family:"Pixelify Sans",sans-serif}
+#c2 .ph-hdl span{border:2px solid #5A3D31}
+#c2 .ph-it{border:2px solid #E2C08F}
+.sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center;font-size:14px}
+.sets b{display:block;font-weight:600}
+.sets small{font-size:12px;opacity:.8}
+
+/* ---------- C3 · Néon de nuit ---------- */
+#c3{--b-bg:#1B1033;--b-ink:#F4F0FF;--b-tile:#241545;--b-accent:#FF3D8B;--b-label:#31E1F7;--b-display:"VT323",monospace;--b-body:"VT323",monospace;--b-r:6px;
+  --ph-frame:#0B0618;--ph-bg:#1B1033;--ph-ink:#F4F0FF;--ph-chip:#FFD23F;--ph-chip-ink:#1B1033;--ph-hdl:#FF3D8B;--ph-hdl-ink:#fff;--ph-cat:#241545;--ph-tab-on:#31E1F7;--ph-tab-on-ink:#1B1033;--ph-it:#2F1C58}
+#c3 .b-head h2{font-size:clamp(40px,6vw,64px);text-shadow:0 0 12px rgba(255,61,139,.6)}
+#c3 .b-pitch,#c3 .fiche dd,#c3 .cap{font-size:20px;line-height:1.15}
+#c3 .tile{border:2px solid #5B2A86;box-shadow:0 0 0 1px #120A24,0 0 18px rgba(91,42,134,.55)}
+#c3 .t-hero{background:#1B1033}
+#c3 .bub{background:#120A24;color:#F4F0FF;border:2px solid #31E1F7;border-radius:4px;box-shadow:0 0 10px rgba(49,225,247,.45);font-family:"VT323",monospace;font-size:clamp(14px,1.6vw,19px)}
+#c3 .bub.m{border-color:#FF3D8B;box-shadow:0 0 10px rgba(255,61,139,.45)}
+#c3 .roominfo{background:#120A24;color:#FFD23F;border:2px solid #FFD23F;border-radius:4px;font-family:"VT323",monospace;font-size:clamp(14px,1.5vw,18px)}
+#c3 .ph-top,#c3 .ph-tabs,#c3 .ph-it,#c3 .ph-hdl span{font-family:"VT323",monospace;font-weight:400;font-size:15px}
+#c3 .ph-it{border:1px solid #5B2A86}
+.ev{border:2px dashed #FFD23F;border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.ev .k{color:#FFD23F;font-size:18px;letter-spacing:.06em}
+.ev .t{font-size:34px;line-height:.9;color:#FF3D8B;text-shadow:0 0 10px rgba(255,61,139,.6)}
+.ev .d{font-size:19px;line-height:1.1}
+.ev-cv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:center;font-size:18px}
+.ev-cv canvas{background:#120A24;border:1px solid #5B2A86;border-radius:4px}
+.c3-flick{animation:flick 6s steps(1) infinite}
+@keyframes flick{0%,100%{opacity:1}41%{opacity:.4}42%{opacity:1}44%{opacity:.5}45%{opacity:1}}
+
+/* ---------- B1 · Village dessiné ---------- */
+#b1{--b-bg:#FFF4DC;--b-ink:#6B4A3A;--b-tile:#FFFFFF;--b-accent:#D9785B;--b-label:#B0603F;--b-display:"Fredoka",system-ui,sans-serif;--b-body:"Fredoka",system-ui,sans-serif;--b-r:24px;
+  --ph-frame:#6B4A3A;--ph-bg:#FFF4DC;--ph-ink:#6B4A3A;--ph-chip:#F6B49A;--ph-chip-ink:#6B4A3A;--ph-hdl:#fff;--ph-hdl-ink:#6B4A3A;--ph-cat:#fff;--ph-tab-on:#A8C98A;--ph-tab-on-ink:#4D3428;--ph-it:#FFF4DC}
+#b1 .b-head h2{font-weight:700}
+#b1 .b-pitch,#b1 .fiche dd{font-weight:500}
+#b1 .tile{border:3px solid #6B4A3A;box-shadow:0 4px 0 #6B4A3A}
+#b1 .tile>h3{font-family:"Fredoka",sans-serif;font-weight:600;font-size:13px;letter-spacing:.04em}
+#b1 .ph-hdl span{border:2.5px solid #6B4A3A;font-family:"Fredoka",sans-serif}
+#b1 .ph-it{border:2px solid #EBD6B0}
+#b1 .ph-top,#b1 .ph-tabs,#b1 .ph-it{font-weight:600}
+.visit{background:#FFF4DC;border:3px solid #6B4A3A;border-radius:20px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-weight:500}
+.visit .who{display:flex;align-items:center;gap:10px;font-weight:600}
+.visit .who svg{width:44px;height:44px;flex:none}
+.stars{color:#E8A93C;font-size:22px;letter-spacing:2px;line-height:1}
+.stars s{color:#E7D3B4;text-decoration:none}
+.visit .row{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;background:#fff;border:2px solid #EBD6B0;border-radius:999px;font-size:14px}
+.visit q{font-style:normal;background:#fff;border:2px dashed #D9A066;border-radius:14px;padding:8px 10px;font-size:15px}
+.visit button{font:inherit;font-weight:700;align-self:flex-start;background:#A8C98A;color:#4D3428;border:3px solid #6B4A3A;border-radius:999px;padding:6px 14px;box-shadow:0 3px 0 #6B4A3A;cursor:pointer}
+
+/* ---------- B2 · Village en 3D ---------- */
+#b2{--b-bg:#EAF3EC;--b-ink:#3F4A44;--b-tile:#FFFFFF;--b-accent:#E8846B;--b-label:#5E8A72;--b-display:"Baloo 2",system-ui,sans-serif;--b-body:"Baloo 2",system-ui,sans-serif;--b-r:28px;
+  --ph-frame:#3F4A44;--ph-bg:#FFF6E9;--ph-ink:#3F4A44;--ph-chip:#F7B98B;--ph-chip-ink:#3F4A44;--ph-hdl:#fff;--ph-hdl-ink:#3F4A44;--ph-cat:#fff;--ph-tab-on:#E8846B;--ph-tab-on-ink:#fff;--ph-it:#F3F7F3}
+#b2 .b-head h2{font-weight:800;letter-spacing:-.01em}
+#b2 .b-pitch,#b2 .fiche dd{font-weight:500}
+#b2 .tile{box-shadow:0 2px 0 rgba(63,74,68,.06),0 14px 30px rgba(63,74,68,.12)}
+#b2 .tile>h3{font-family:"Baloo 2",sans-serif;font-weight:700;font-size:13px;letter-spacing:.04em}
+#b2 .ph-hdl span{box-shadow:0 4px 10px rgba(63,74,68,.25)}
+#b2 .ph-it{box-shadow:inset 0 0 0 1px rgba(63,74,68,.08)}
+#b2 .ph-top,#b2 .ph-tabs,#b2 .ph-it{font-weight:700}
+.b2-float{animation:b2f 3.2s ease-in-out infinite}
+@keyframes b2f{50%{transform:translateY(-3px)}}
+
+/* ---------- B3 · Le village pour de vrai ---------- */
+#b3{--b-bg:#E9F6DF;--b-ink:#2B3D59;--b-tile:#FAF8F2;--b-accent:#2F6C47;--b-label:#2F6C47;--b-display:"Fredoka",system-ui,sans-serif;--b-body:"Fredoka",system-ui,sans-serif;--b-r:22px;
+  --ph-frame:#2B3D59;--ph-bg:#FAF8F2;--ph-ink:#2B3D59;--ph-chip:#FEF4D6;--ph-chip-ink:#2B3D59;--ph-hdl:#2F6C47;--ph-hdl-ink:#fff;--ph-cat:#fff;--ph-tab-on:#2F6C47;--ph-tab-on-ink:#fff;--ph-it:#EAF5E2;
+  background-image:radial-gradient(#D6EDC6 2px,transparent 2.5px);background-size:22px 22px}
+#b3 .b-head h2{font-weight:700}
+#b3 .b-pitch,#b3 .fiche dd{font-weight:500}
+#b3 .tile{border:3px solid #BFB6A3;box-shadow:0 4px 0 #BFB6A3}
+#b3 .tile>h3{font-family:"Fredoka",sans-serif;font-weight:600;font-size:13px;letter-spacing:.04em}
+#b3 .t-hero{border-color:#2B3D59;box-shadow:0 4px 0 #2B3D59}
+#b3 .ph-top,#b3 .ph-tabs,#b3 .ph-it,#b3 .ph-hdl span{font-weight:600}
+#b3 .ph-it{border:2px solid #D6EDC6}
+#b3 .t-ref{grid-column:1 / -1;grid-row:4}
+.refs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.refs img{display:block;width:100%;height:auto;border-radius:12px;border:3px solid #2B3D59}
+.cop{background:#fff;border:3px solid #D6EDC6;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.cop-h{margin:0;font-weight:600;font-size:14px;color:#2F6C47}
+.cop li{display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.25}
+.cop-av{flex:none;width:34px;height:34px;border-radius:50%;background:var(--a);display:grid;place-items:center;font-weight:700;color:#2B3D59;box-shadow:inset -4px -4px 0 rgba(0,0,0,.12)}
+.cop button{font:inherit;font-weight:700;align-self:flex-start;background:#2F6C47;color:#fff;border:0;border-radius:999px;padding:8px 14px;box-shadow:0 3px 0 #214E33;cursor:pointer}
+.b3-bounce{animation:b3b 1s ease-in-out infinite}
+@keyframes b3b{50%{transform:translateY(-4px)}}
+.b3-tick{animation:b3t 1.2s steps(2) infinite}
+@keyframes b3t{50%{opacity:0}}
+@media (max-width:900px){#b3 .t-ref{grid-column:auto;grid-row:auto}.refs{grid-template-columns:minmax(0,1fr)}}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <mask id="reel-m" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><g fill="#000"><circle cx="12" cy="6.2" r="2.6"/><circle cx="17.5" cy="10.2" r="2.6"/><circle cx="15.4" cy="16.7" r="2.6"/><circle cx="8.6" cy="16.7" r="2.6"/><circle cx="6.5" cy="10.2" r="2.6"/><circle cx="12" cy="12" r="1.4"/></g></mask>
+    <symbol id="reel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="currentColor" mask="url(#reel-m)"/></symbol>
+  </defs>
+</svg>
+
+<header class="intro wrap">
+  <p class="eyebrow">filmarena · direction artistique · B et C creusées, + B3 · 03/12/2026</p>
+  <h1>Village ou hôtel</h1>
+  <p class="lead">Trois pistes vont vers l'hôtel pixel façon <b>Habbo</b>, trois creusent le village façon <b>Animal Crossing</b>. Chaque planche montre une salle, les avatars et leurs tenues, le mode déco sur téléphone et un détail propre à la piste.</p>
+  <nav class="pick" aria-label="Les six pistes">
+    <a href="#c1"><span class="l">C1</span><span class="n">Hôtel pixel</span><span class="m">Habbo, version jour</span><span class="strip"><i style="background:#ECE4D3"></i><i style="background:#B7834F"></i><i style="background:#D24B40"></i><i style="background:#3C6FAE"></i><i style="background:#F5C542"></i><i style="background:#26232B"></i></span></a>
+    <a href="#c2"><span class="l">C2</span><span class="n">Pixel douillet</span><span class="m">Habbo × Animal Crossing</span><span class="strip"><i style="background:#FFF1D6"></i><i style="background:#A9CF94"></i><i style="background:#F4A88A"></i><i style="background:#A7D8E8"></i><i style="background:#D9A066"></i><i style="background:#5A3D31"></i></span></a>
+    <a href="#c3"><span class="l">C3</span><span class="n">Néon de nuit</span><span class="m">Habbo, version vidéoclub</span><span class="strip"><i style="background:#1B1033"></i><i style="background:#FF3D8B"></i><i style="background:#31E1F7"></i><i style="background:#5B2A86"></i><i style="background:#FFD23F"></i><i style="background:#9AA0A6"></i></span></a>
+    <a href="#b1"><span class="l">B1</span><span class="n">Village dessiné</span><span class="m">Animal Crossing en 2D</span><span class="strip"><i style="background:#FFF4DC"></i><i style="background:#A8C98A"></i><i style="background:#9FD3E8"></i><i style="background:#F6B49A"></i><i style="background:#D9A066"></i><i style="background:#6B4A3A"></i></span></a>
+    <a href="#b2"><span class="l">B2</span><span class="n">Village en 3D</span><span class="m">Animal Crossing en diorama</span><span class="strip"><i style="background:#BFE3CF"></i><i style="background:#F7B98B"></i><i style="background:#C9B8E8"></i><i style="background:#FFF6E9"></i><i style="background:#E8846B"></i><i style="background:#3F4A44"></i></span></a>
+    <a href="#b3"><span class="l">B3</span><span class="n">Le village pour de vrai</span><span class="m">Animal Crossing × Focus Town</span><span class="strip"><i style="background:#7BC952"></i><i style="background:#3B854F"></i><i style="background:#F6CF74"></i><i style="background:#D86F54"></i><i style="background:#8FCBEA"></i><i style="background:#2B3D59"></i></span></a>
+  </nav>
+
+  <section class="loop" aria-labelledby="loop-h">
+    <h2 class="sec-h" id="loop-h">La boucle ne change pas</h2>
+    <ol class="steps">
+      <li><b>Programmer</b><span>Mon Top 5 remplit les 5 salles de la semaine.</span></li>
+      <li><b>Gagner</b><span>Bobines (quêtes, recyclage) et objets d'événement.</span></li>
+      <li><b>Acheter</b><span>Meubles, déco murale, tenues au catalogue.</span></li>
+      <li><b>Décorer</b><span>Le hall et chaque salle, objet par objet, sur une grille.</span></li>
+      <li><b>Recevoir</b><span>Mardi 17h01, les Top 5 des amis deviennent visibles : on visite leurs cinémas.</span></li>
+    </ol>
+    <p class="loop-note">Animal Crossing donne envie de décorer, Habbo donne envie de recevoir. Les deux reposent sur une pièce quadrillée, un catalogue et des visiteurs : la DA change le ressenti, pas la boucle.</p>
+  </section>
+</header>
+
+<main class="wrap">
+
+<h2 class="group-h"><small>Côté hôtel</small>Trois pistes vers Habbo</h2>
+
+<!-- =================================================================== C1 -->
+<section class="board" id="c1" aria-labelledby="c1-h">
+  <header class="b-head">
+    <div class="b-id"><span class="b-letter">C1</span><div><p class="b-meta">méta Habbo, version jour</p><h2 id="c1-h">Hôtel pixel</h2></div></div>
+    <p class="b-pitch">Le cinéma comme un hôtel : chaque salle est une pièce en pixel isométrique qu'on ouvre aux visiteurs. Murs clairs, parquet, fauteuils de velours, gros avatars qui parlent en bulles.</p>
+  </header>
+  <div class="b-grid">
+    <figure class="tile t-hero">
+      <canvas id="c1-hero" width="256" height="160" role="img" aria-label="Salle 3 en pixel isométrique : écran avec un kaiju au coucher du soleil, trois rangées de fauteuils rouges, allée de moquette, quatre avatars"></canvas>
+      <p class="bub" style="left:3%;top:4%"><b>Inès</b>ton écran est énorme</p>
+      <p class="bub" style="left:3%;top:15%"><b>Tom</b>je reste pour la séance de 21h</p>
+      <p class="roominfo">Salle 3 · Kaiju Paris<br>Cinéma de Lou · 4 visiteurs</p>
+    </figure>
+
+    <figure class="tile t-av">
+      <h3>Avatars</h3>
+      <canvas id="c1-av" width="72" height="34" role="img" aria-label="Trois avatars pixel de 24 pixels : gérant à nœud papillon, visiteur à casquette, visiteuse en robe"></canvas>
+      <p class="cap">Sprites de 24 px. Tenue en calques : coiffure, haut, bas, accessoire.</p>
+    </figure>
+
+    <div class="tile t-deco">
+      <h3>Mode déco</h3>
+      <div class="phone"><div class="screen">
+        <div class="ph-top"><span>Salle 2 · Déco</span><span class="ph-bob"><svg><use href="#reel"/></svg>1 240</span></div>
+        <div class="ph-room"><canvas id="c1-deco" width="128" height="104" role="img" aria-label="Petite salle en pixel, un fauteuil sélectionné sur une case jaune"></canvas><div class="ph-hdl" id="c1-hdl"><span>Tourner</span><span>Ranger</span></div></div>
+        <div class="ph-cat">
+          <div class="ph-tabs"><span class="on">Fauteuils</span><span>Murs</span><span>Western</span><span>Tenues</span></div>
+          <div class="ph-items">
+            <div class="ph-it"><canvas id="c1-i1" width="32" height="32" aria-hidden="true"></canvas>120</div>
+            <div class="ph-it"><canvas id="c1-i2" width="32" height="32" aria-hidden="true"></canvas>80</div>
+            <div class="ph-it"><canvas id="c1-i3" width="32" height="32" aria-hidden="true"></canvas>60</div>
+            <div class="ph-it lock"><canvas id="c1-i4" width="32" height="32" aria-hidden="true"></canvas>Set</div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="tile t-pal">
+      <h3>Palette</h3>
+      <div class="pal">
+        <div class="sw"><i style="--c:#ECE4D3"></i><b>Mur crème</b><code>#ECE4D3</code></div>
+        <div class="sw"><i style="--c:#B7834F"></i><b>Parquet</b><code>#B7834F</code></div>
+        <div class="sw"><i style="--c:#D24B40"></i><b>Velours</b><code>#D24B40</code></div>
+        <div class="sw"><i style="--c:#3C6FAE"></i><b>Bleu hôtel</b><code>#3C6FAE</code></div>
+        <div class="sw"><i style="--c:#F5C542"></i><b>Ticket</b><code>#F5C542</code></div>
+        <div class="sw"><i style="--c:#26232B"></i><b>Contour</b><code>#26232B</code></div>
+      </div>
+    </div>
+
+    <div class="tile t-sig">
+      <h3>Cinémas ouverts</h3>
+      <div class="nav-tabs"><span class="on">Ciné-Club</span><span>Tous</span><span>Mes favoris</span></div>
+      <ul class="list nav-l">
+        <li><span class="n">Le Rex</span><span class="who">Léa · Kaiju Paris en salle 1</span><span class="cnt"><span class="bar" style="--f:#D24B40"><i style="width:90%"></i></span>12</span></li>
+        <li><span class="n">Ciné Tom</span><span class="who">Tom · Mamie Turbo en salle 1</span><span class="cnt"><span class="bar" style="--f:#F5C542"><i style="width:55%"></i></span>7</span></li>
+        <li><span class="n">Studio 5</span><span class="who">Inès · Nuit blanche en salle 1</span><span class="cnt"><span class="bar" style="--f:#6DB35A"><i style="width:25%"></i></span>3</span></li>
+      </ul>
+      <p class="cap">L'entrée de l'hôtel : la liste des cinémas où il y a du monde. Un tap, on y est.</p>
+    </div>
+
+    <div class="tile t-fiche">
+      <h3>Fiche</h3>
+      <dl class="fiche">
+        <div><dt>Vue</dt><dd>Une pièce isométrique par écran, caméra fixe, cases visibles.</dd></div>
+        <div><dt>Avatars</dt><dd>Gros sprites de 24 px, tête large : on se reconnaît de loin, et on parle en bulles.</dd></div>
+        <div><dt>Déco</dt><dd>Chaque meuble se pose sur une case et tourne en 2 sens.</dd></div>
+        <div><dt>Production</dt><dd>Sprites dessinés à la main (2 orientations par meuble), ou 3D rendue en pixel : caméra fixe, basse définition. La 2<sup>e</sup> option garde le moteur 3D.</dd></div>
+        <div><dt>Pour</dt><dd>La plus proche d'Habbo : visiter, discuter, montrer sa salle.</dd></div>
+        <div><dt>Contre</dt><dd>Neutre, un peu « bureau » ; peu de lien avec la cassette VHS.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- =================================================================== C2 -->
+<section class="board" id="c2" aria-labelledby="c2-h">
+  <header class="b-head">
+    <div class="b-id"><span class="b-letter">C2</span><div><p class="b-meta">méta Habbo × Animal Crossing</p><h2 id="c2-h">Pixel douillet</h2></div></div>
+    <p class="b-pitch">La grille et les visites de l'hôtel, la douceur du village. Pixels ronds, crème et sauge, contours cacao, avatars de 2 têtes. Le hall a 5 portes rondes : Mon Top 5.</p>
+  </header>
+  <div class="b-grid">
+    <figure class="tile t-hero">
+      <canvas id="c2-hero" width="256" height="160" role="img" aria-label="Hall du cinéma en pixel doux : cinq portes rondes numérotées de 1 à 5, guichet en bois, tapis rond, plantes, trois avatars chibi"></canvas>
+      <p class="bub" style="left:3%;top:4%"><b>Tom</b>Mamie Turbo, c'est quelle porte ?</p>
+      <p class="bub" style="left:3%;top:16%"><b>Lou</b>la 2, à gauche du guichet</p>
+      <p class="roominfo">Hall · Cinéma de Lou</p>
+    </figure>
+
+    <figure class="tile t-av">
+      <h3>Une gérante, trois tenues</h3>
+      <canvas id="c2-av" width="66" height="32" role="img" aria-label="La même gérante chibi en tenue de base, en tenue western avec chapeau, en tenue horreur avec cape"></canvas>
+      <p class="cap">Chibis de 20 px, tête énorme. Chaque tenue est un objet du catalogue ou d'un événement.</p>
+    </figure>
+
+    <div class="tile t-deco">
+      <h3>Mode déco</h3>
+      <div class="phone"><div class="screen">
+        <div class="ph-top"><span>Salle 2 · Déco</span><span class="ph-bob"><svg><use href="#reel"/></svg>1 240</span></div>
+        <div class="ph-room"><canvas id="c2-deco" width="128" height="104" role="img" aria-label="Petite salle en pixel doux, un pouf sélectionné"></canvas><div class="ph-hdl" id="c2-hdl"><span>Tourner</span><span>Ranger</span></div></div>
+        <div class="ph-cat">
+          <div class="ph-tabs"><span class="on">Fauteuils</span><span>Murs</span><span>Horreur</span><span>Tenues</span></div>
+          <div class="ph-items">
+            <div class="ph-it"><canvas id="c2-i1" width="32" height="32" aria-hidden="true"></canvas>120</div>
+            <div class="ph-it"><canvas id="c2-i2" width="32" height="32" aria-hidden="true"></canvas>90</div>
+            <div class="ph-it"><canvas id="c2-i3" width="32" height="32" aria-hidden="true"></canvas>60</div>
+            <div class="ph-it lock"><canvas id="c2-i4" width="32" height="32" aria-hidden="true"></canvas>Set</div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="tile t-pal">
+      <h3>Palette</h3>
+      <div class="pal">
+        <div class="sw"><i style="--c:#FFF1D6"></i><b>Crème</b><code>#FFF1D6</code></div>
+        <div class="sw"><i style="--c:#A9CF94"></i><b>Sauge</b><code>#A9CF94</code></div>
+        <div class="sw"><i style="--c:#F4A88A"></i><b>Pêche</b><code>#F4A88A</code></div>
+        <div class="sw"><i style="--c:#A7D8E8"></i><b>Ciel</b><code>#A7D8E8</code></div>
+        <div class="sw"><i style="--c:#D9A066"></i><b>Bois miel</b><code>#D9A066</code></div>
+        <div class="sw"><i style="--c:#5A3D31"></i><b>Cacao</b><code>#5A3D31</code></div>
+      </div>
+    </div>
+
+    <div class="tile t-sig">
+      <h3>Sets par genre</h3>
+      <canvas id="c2-sets" width="216" height="64" role="img" aria-label="Trois petits sets de meubles : horreur avec chandelier et trône violet, science-fiction avec fauteuil œuf et lampe à lave, western avec tonneau et cactus"></canvas>
+      <div class="sets"><span><b>Horreur</b><small>3/5</small></span><span><b>SF</b><small>5/5</small></span><span><b>Western</b><small>1/5</small></span></div>
+      <p class="cap">Les meubles suivent les genres des films. Un set complet dans une salle, ça se voit en visite.</p>
+    </div>
+
+    <div class="tile t-fiche">
+      <h3>Fiche</h3>
+      <dl class="fiche">
+        <div><dt>Vue</dt><dd>Isométrique pixel, le hall et les 5 salles comme des pièces voisines.</dd></div>
+        <div><dt>Avatars</dt><dd>Chibis 2 têtes, joues roses : tout le charme passe par la tête et les tenues.</dd></div>
+        <div><dt>Déco</dt><dd>Même grille que C1, objets plus ronds, sets par genre de film.</dd></div>
+        <div><dt>Production</dt><dd>Comme C1. Le contour cacao pardonne les petits défauts de pixel.</dd></div>
+        <div><dt>Pour</dt><dd>Le pont entre tes deux envies : la grille d'Habbo, la chaleur du village.</dd></div>
+        <div><dt>Contre</dt><dd>Moins de caractère que C1 ou C3 si on ne pousse pas les objets par genre.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- =================================================================== C3 -->
+<section class="board" id="c3" aria-labelledby="c3-h">
+  <header class="b-head">
+    <div class="b-id"><span class="b-letter">C3</span><div><p class="b-meta">méta Habbo, version vidéoclub</p><h2 id="c3-h">Néon de nuit</h2></div></div>
+    <p class="b-pitch">L'ancienne piste C poussée vers l'hôtel : le cinéma ouvre la nuit, vidéoclub de 1994, néons et moquette à confettis. Le hall devient l'endroit où le Ciné-Club traîne.</p>
+  </header>
+  <div class="b-grid">
+    <figure class="tile t-hero">
+      <canvas id="c3-hero" width="240" height="150" role="img" aria-label="Hall en pixel isométrique de nuit : moquette violette à confettis, étagères de cassettes, cinq portes néon numérotées, guichet avec télé, quatre avatars"></canvas>
+      <p class="bub m" style="right:2.5%;bottom:29%"><b>Léa</b>ta porte 3 clignote</p>
+      <p class="bub" style="right:2.5%;bottom:17%"><b>Max</b>qui vient voir Kaiju ?</p>
+      <p class="roominfo c3-flick">Hall · Vidéoclub de Lou · 6 visiteurs</p>
+    </figure>
+
+    <figure class="tile t-av">
+      <h3>Avatars</h3>
+      <canvas id="c3-av" width="64" height="34" role="img" aria-label="Trois sprites de 24 pixels : gérant à nœud papillon, visiteur à casquette, visiteuse en robe"></canvas>
+      <p class="cap">Sprites de 24 px, couleurs saturées. Les tenues brillent sous les néons.</p>
+    </figure>
+
+    <div class="tile t-deco">
+      <h3>Mode déco</h3>
+      <div class="phone"><div class="screen">
+        <div class="ph-top"><span>HALL · DÉCO</span><span class="ph-bob"><svg><use href="#reel"/></svg>1 240</span></div>
+        <div class="ph-room"><canvas id="c3-deco" width="128" height="104" role="img" aria-label="Petite pièce néon, une borne d'arcade sélectionnée"></canvas><div class="ph-hdl" id="c3-hdl"><span>TOURNER</span><span>RANGER</span></div></div>
+        <div class="ph-cat">
+          <div class="ph-tabs"><span class="on">NÉONS</span><span>FAUTEUILS</span><span>SF</span><span>TENUES</span></div>
+          <div class="ph-items">
+            <div class="ph-it"><canvas id="c3-i1" width="32" height="32" aria-hidden="true"></canvas>150</div>
+            <div class="ph-it"><canvas id="c3-i2" width="32" height="32" aria-hidden="true"></canvas>120</div>
+            <div class="ph-it"><canvas id="c3-i3" width="32" height="32" aria-hidden="true"></canvas>90</div>
+            <div class="ph-it lock"><canvas id="c3-i4" width="32" height="32" aria-hidden="true"></canvas>ÉVÉN.</div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="tile t-pal">
+      <h3>Palette</h3>
+      <div class="pal">
+        <div class="sw"><i style="--c:#1B1033"></i><b>Nuit</b><code>#1B1033</code></div>
+        <div class="sw"><i style="--c:#FF3D8B"></i><b>Néon rose</b><code>#FF3D8B</code></div>
+        <div class="sw"><i style="--c:#31E1F7"></i><b>Néon cyan</b><code>#31E1F7</code></div>
+        <div class="sw"><i style="--c:#5B2A86"></i><b>Moquette</b><code>#5B2A86</code></div>
+        <div class="sw"><i style="--c:#FFD23F"></i><b>Ticket</b><code>#FFD23F</code></div>
+        <div class="sw"><i style="--c:#9AA0A6"></i><b>Cathodique</b><code>#9AA0A6</code></div>
+      </div>
+    </div>
+
+    <div class="tile t-sig">
+      <h3>Événement</h3>
+      <div class="ev">
+        <span class="k">VENDREDI → DIMANCHE</span>
+        <span class="t">NUIT KAIJU</span>
+        <span class="d">Programme un film de monstre dans une salle pendant l'événement.</span>
+      </div>
+      <div class="ev-cv">
+        <span><canvas id="c3-ev1" width="32" height="32" role="img" aria-label="Avatar en costume de kaiju vert"></canvas>Costume kaiju</span>
+        <span><canvas id="c3-ev2" width="32" height="32" role="img" aria-label="Fauteuil en écailles vertes"></canvas>Fauteuil écailles</span>
+      </div>
+      <p class="cap">Exemple d'événement qui débloque une tenue et un meuble.</p>
+    </div>
+
+    <div class="tile t-fiche">
+      <h3>Fiche</h3>
+      <dl class="fiche">
+        <div><dt>Vue</dt><dd>Isométrique pixel de nuit, lumière des néons, portes de salle qui s'allument.</dd></div>
+        <div><dt>Avatars</dt><dd>Sprites 24 px, comme l'ancienne piste C.</dd></div>
+        <div><dt>Déco</dt><dd>Néons, bornes d'arcade, étagères de cassettes : le hall est un vidéoclub.</dd></div>
+        <div><dt>Production</dt><dd>Comme C1, plus une couche de lumière (halo des néons).</dd></div>
+        <div><dt>Pour</dt><dd>Le meilleur lien avec la cassette, le magnétoscope et la Vidéothèque.</dd></div>
+        <div><dt>Contre</dt><dd>Toujours la nuit : moins chaleureux, et la déco doit rester lisible sur fond sombre.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<h2 class="group-h"><small>Côté village</small>Trois pistes vers Animal Crossing</h2>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- B1 : fauteuil vu de dos, tête vue de dos, chibi, nœud -->
+    <g id="b1-seat">
+      <rect x="-34" y="-30" width="12" height="30" rx="6" style="fill:var(--st2,#8DB878)" stroke="#6B4A3A" stroke-width="3.5"/>
+      <rect x="22" y="-30" width="12" height="30" rx="6" style="fill:var(--st2,#8DB878)" stroke="#6B4A3A" stroke-width="3.5"/>
+      <rect x="-26" y="-54" width="52" height="54" rx="18" style="fill:var(--st,#A8C98A)" stroke="#6B4A3A" stroke-width="3.5"/>
+      <path d="M-13 -40Q0 -45 13 -40" fill="none" stroke="#6B4A3A" stroke-width="2.5" stroke-linecap="round" opacity=".45"/>
+    </g>
+    <g id="b1-back">
+      <ellipse cx="-21" cy="-58" rx="6" ry="8" style="fill:var(--sk)" stroke="#6B4A3A" stroke-width="3"/>
+      <ellipse cx="21" cy="-58" rx="6" ry="8" style="fill:var(--sk)" stroke="#6B4A3A" stroke-width="3"/>
+      <circle cx="0" cy="-64" r="23" style="fill:var(--hr)" stroke="#6B4A3A" stroke-width="3"/>
+      <path d="M-9 -78Q0 -85 9 -78" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".35"/>
+    </g>
+    <g id="b1-chibi">
+      <ellipse cx="0" cy="2" rx="24" ry="6" fill="#6B4A3A" opacity=".15"/>
+      <ellipse cx="-10" cy="-5" rx="8" ry="5" fill="#6B4A3A"/><ellipse cx="10" cy="-5" rx="8" ry="5" fill="#6B4A3A"/>
+      <ellipse cx="-21" cy="-28" rx="6.5" ry="9.5" style="fill:var(--body)" stroke="#6B4A3A" stroke-width="3"/>
+      <ellipse cx="21" cy="-28" rx="6.5" ry="9.5" style="fill:var(--body)" stroke="#6B4A3A" stroke-width="3"/>
+      <path d="M-20 -6Q-22 -46 0 -48Q22 -46 20 -6Z" style="fill:var(--body)" stroke="#6B4A3A" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="0" cy="-78" r="29" style="fill:var(--skin)" stroke="#6B4A3A" stroke-width="3"/>
+      <path d="M-29 -76Q-33 -110 0 -110Q33 -110 29 -76Q22 -96 8 -95Q4 -88 -8 -92Q-22 -94 -29 -76Z" style="fill:var(--hair)"/>
+      <circle cx="-10" cy="-74" r="3.2" fill="#3B2A20"/><circle cx="10" cy="-74" r="3.2" fill="#3B2A20"/>
+      <circle cx="-9" cy="-75.5" r="1" fill="#fff"/><circle cx="11" cy="-75.5" r="1" fill="#fff"/>
+      <ellipse cx="-18" cy="-65" rx="5.5" ry="3.4" fill="#F59FB0" opacity=".85"/><ellipse cx="18" cy="-65" rx="5.5" ry="3.4" fill="#F59FB0" opacity=".85"/>
+      <path d="M-4 -62Q0 -58 4 -62" fill="none" stroke="#3B2A20" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <path id="b1-bow" d="M-10 -50L0 -45L-10 -40ZM10 -50L0 -45L10 -40Z"/>
+
+    <!-- B2 : ombrage commun, chibi 3D, pouf -->
+    <radialGradient id="b2-shade" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1E2A24" stop-opacity=".28"/></radialGradient>
+    <filter id="b2-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+    <g id="b2-chibi">
+      <ellipse cx="0" cy="1" rx="22" ry="6" fill="#3F4A44" opacity=".2" filter="url(#b2-soft)"/>
+      <rect x="-11" y="-15" width="9" height="15" rx="4.5" style="fill:var(--legs,#3F4A44)"/><rect x="2" y="-15" width="9" height="15" rx="4.5" style="fill:var(--legs,#3F4A44)"/>
+      <ellipse cx="-19" cy="-30" rx="6" ry="10" style="fill:var(--body)"/><ellipse cx="19" cy="-30" rx="6" ry="10" style="fill:var(--body)"/>
+      <ellipse cx="-19" cy="-30" rx="6" ry="10" fill="url(#b2-shade)"/><ellipse cx="19" cy="-30" rx="6" ry="10" fill="url(#b2-shade)"/>
+      <rect x="-17" y="-48" width="34" height="38" rx="15" style="fill:var(--body)"/>
+      <rect x="-17" y="-48" width="34" height="38" rx="15" fill="url(#b2-shade)"/>
+      <circle cx="0" cy="-76" r="28" style="fill:var(--skin)"/>
+      <circle cx="0" cy="-76" r="28" fill="url(#b2-shade)"/>
+      <path d="M-28 -74Q-32 -108 0 -108Q32 -108 28 -74Q20 -94 6 -93Q2 -86 -9 -90Q-22 -92 -28 -74Z" style="fill:var(--hair)"/>
+      <path d="M-28 -74Q-32 -108 0 -108Q32 -108 28 -74Q20 -94 6 -93Q2 -86 -9 -90Q-22 -92 -28 -74Z" fill="url(#b2-shade)"/>
+      <ellipse cx="-10" cy="-72" rx="2.8" ry="3.6" fill="#2E3632"/><ellipse cx="10" cy="-72" rx="2.8" ry="3.6" fill="#2E3632"/>
+      <circle cx="-9" cy="-73.5" r="1" fill="#fff"/><circle cx="11" cy="-73.5" r="1" fill="#fff"/>
+      <ellipse cx="-17" cy="-63" rx="5" ry="3" fill="#F29C9C" opacity=".6"/><ellipse cx="17" cy="-63" rx="5" ry="3" fill="#F29C9C" opacity=".6"/>
+      <path d="M-4 -61Q0 -57 4 -61" fill="none" stroke="#2E3632" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <radialGradient id="b2-pc" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#FBC0A8"/><stop offset=".6" stop-color="#E8846B"/><stop offset="1" stop-color="#C9664F"/></radialGradient>
+    <radialGradient id="b2-pl" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#E6DCF7"/><stop offset=".6" stop-color="#C9B8E8"/><stop offset="1" stop-color="#A592CC"/></radialGradient>
+    <radialGradient id="b2-leaf" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#B7E0A4"/><stop offset=".6" stop-color="#7FBF7A"/><stop offset="1" stop-color="#56995A"/></radialGradient>
+    <linearGradient id="b2-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0C49A"/><stop offset="1" stop-color="#D99E6C"/></linearGradient>
+    <g id="b2-pouf-c"><ellipse cx="0" cy="3" rx="24" ry="8" fill="#3F4A44" opacity=".22" filter="url(#b2-soft)"/><path d="M-24 -6Q-26 -28 0 -30Q26 -28 24 -6Q22 4 0 5Q-22 4 -24 -6Z" fill="url(#b2-pc)"/><ellipse cx="0" cy="-22" rx="17" ry="7" fill="#fff" opacity=".22"/></g>
+    <g id="b2-pouf-l"><ellipse cx="0" cy="3" rx="24" ry="8" fill="#3F4A44" opacity=".22" filter="url(#b2-soft)"/><path d="M-24 -6Q-26 -28 0 -30Q26 -28 24 -6Q22 4 0 5Q-22 4 -24 -6Z" fill="url(#b2-pl)"/><ellipse cx="0" cy="-22" rx="17" ry="7" fill="#fff" opacity=".25"/></g>
+    <g id="b2-plant"><ellipse cx="0" cy="3" rx="18" ry="6" fill="#3F4A44" opacity=".2" filter="url(#b2-soft)"/><path d="M-13 -18H13L10 2Q0 6 -10 2Z" fill="#F7B98B"/><path d="M-13 -18H13L10 2Q0 6 -10 2Z" fill="url(#b2-shade)"/><circle cx="-9" cy="-30" r="13" fill="url(#b2-leaf)"/><circle cx="9" cy="-32" r="12" fill="url(#b2-leaf)"/><circle cx="0" cy="-42" r="13" fill="url(#b2-leaf)"/></g>
+  </defs>
+</svg>
+
+<!-- =================================================================== B1 -->
+<section class="board" id="b1" aria-labelledby="b1-h">
+  <header class="b-head">
+    <div class="b-id"><span class="b-letter">B1</span><div><p class="b-meta">méta Animal Crossing, en 2D</p><h2 id="b1-h">Village dessiné</h2></div></div>
+    <p class="b-pitch">L'intérieur du ciné du village, dessiné, vu de face en légère plongée. Contours chocolat, fauteuils ronds, rideaux à festons. Le plaisir d'Animal Crossing : poser, tourner, tout changer avant une visite.</p>
+  </header>
+  <div class="b-grid">
+    <figure class="tile t-hero">
+      <svg viewBox="0 0 640 400" role="img" aria-label="Intérieur d'une salle dessinée : écran avec un petit kaiju, rideaux pêche, trois rangées de fauteuils sauge vus de dos avec des spectateurs, chariot à pop-corn, gérante qui annonce qu'il reste deux places">
+        <defs>
+          <pattern id="b1-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="2.4" fill="#F4E3C2"/></pattern>
+          <clipPath id="b1-fc"><path d="M70 196H570L640 250V400H0V250Z"/></clipPath>
+          <pattern id="b1-stripe" width="16" height="12" patternUnits="userSpaceOnUse"><rect width="8" height="12" fill="#D9785B"/><rect x="8" width="8" height="12" fill="#FFF4DC"/></pattern>
+        </defs>
+        <rect width="640" height="400" fill="#F8E7C6"/>
+        <path d="M0 0H70V196L0 250Z" fill="#F3DDB5"/><path d="M640 0H570V196L640 250Z" fill="#F3DDB5"/>
+        <rect x="70" width="500" height="196" fill="#FFF4DC"/>
+        <rect x="70" width="500" height="196" fill="url(#b1-dots)"/>
+        <rect x="70" y="150" width="500" height="46" fill="#F6B49A"/>
+        <path d="M70 150H570" stroke="#6B4A3A" stroke-width="3"/>
+        <path d="M70 0V196M570 0V196" stroke="#6B4A3A" stroke-width="4"/>
+        <!-- sol quadrillé -->
+        <path d="M70 196H570L640 250V400H0V250Z" fill="#E9C48F"/>
+        <g clip-path="url(#b1-fc)" stroke="#D9A066" stroke-width="2" opacity=".7" fill="none">
+          <path d="M70 196L-66 400M120 196L12 400M170 196L89 400M220 196L166 400M270 196L243 400M320 196V400M370 196L397 400M420 196L474 400M470 196L551 400M520 196L629 400M570 196L706 400"/>
+          <path d="M0 222H640M0 252H640M0 290H640M0 336H640"/>
+        </g>
+        <path d="M70 196H570" stroke="#6B4A3A" stroke-width="4"/>
+        <path d="M70 196L0 250M570 196L640 250" stroke="#6B4A3A" stroke-width="4"/>
+        <!-- appliques -->
+        <g><circle cx="122" cy="84" r="28" fill="#FFE27A" opacity=".25"/><path d="M108 90Q108 70 122 70Q136 70 136 90Z" fill="#FFE27A" stroke="#6B4A3A" stroke-width="3" stroke-linejoin="round"/><path d="M122 90V102" stroke="#6B4A3A" stroke-width="3"/></g>
+        <g><circle cx="518" cy="84" r="28" fill="#FFE27A" opacity=".25"/><path d="M504 90Q504 70 518 70Q532 70 532 90Z" fill="#FFE27A" stroke="#6B4A3A" stroke-width="3" stroke-linejoin="round"/><path d="M518 90V102" stroke="#6B4A3A" stroke-width="3"/></g>
+        <!-- écran -->
+        <rect x="186" y="26" width="268" height="122" rx="12" fill="#6B4A3A"/>
+        <rect x="196" y="36" width="248" height="102" rx="7" fill="#9FD3E8"/>
+        <circle cx="392" cy="66" r="17" fill="#FFE27A"/>
+        <g fill="#7FB3C9"><rect x="334" y="104" width="18" height="34" rx="3"/><rect x="356" y="92" width="22" height="46" rx="3"/><rect x="382" y="110" width="16" height="28" rx="3"/><rect x="402" y="98" width="20" height="40" rx="3"/><rect x="214" y="112" width="20" height="26" rx="3"/></g>
+        <path d="M244 138Q240 96 266 88Q284 66 304 80Q316 90 306 104Q322 116 324 138Z" fill="#A8C98A" stroke="#6B4A3A" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M262 92L266 78L274 88L280 72L286 84L294 72" fill="none" stroke="#7FB069" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="297" cy="88" r="4" fill="#fff" stroke="#6B4A3A" stroke-width="2"/><circle cx="298" cy="88.5" r="1.6" fill="#3B2A20"/>
+        <path d="M306 112Q316 108 318 116" fill="none" stroke="#6B4A3A" stroke-width="3" stroke-linecap="round"/>
+        <!-- rideaux -->
+        <path d="M150 16H200Q196 80 206 150Q186 156 168 150Q178 96 150 16Z" fill="#F6B49A" stroke="#6B4A3A" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M490 16H440Q444 80 434 150Q454 156 472 150Q462 96 490 16Z" fill="#F6B49A" stroke="#6B4A3A" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M168 104Q186 110 200 104M472 104Q454 110 440 104" fill="none" stroke="#D9785B" stroke-width="5" stroke-linecap="round"/>
+        <path d="M144 6H496V22q-16 16 -32 0q-16 16 -32 0q-16 16 -32 0q-16 16 -32 0q-16 16 -32 0q-16 16 -32 0q-16 16 -32 0q-16 16 -32 0q-16 16 -32 0q-16 16 -32 0q-16 16 -32 0Z" fill="url(#b1-stripe)" stroke="#6B4A3A" stroke-width="3.5" stroke-linejoin="round"/>
+        <!-- rang 1 -->
+        <g style="--sk:#FCDCC0;--hr:#D9785B"><use href="#b1-back" transform="translate(275 238) scale(.62)"/></g>
+        <g style="--sk:#C99470;--hr:#3B2A20"><use href="#b1-back" transform="translate(410 238) scale(.62)"/></g>
+        <use href="#b1-seat" transform="translate(230 238) scale(.62)"/><use href="#b1-seat" transform="translate(275 238) scale(.62)"/><use href="#b1-seat" transform="translate(320 238) scale(.62)"/><use href="#b1-seat" transform="translate(365 238) scale(.62)"/><use href="#b1-seat" transform="translate(410 238) scale(.62)"/>
+        <!-- rang 2 -->
+        <g style="--sk:#F3C9A6;--hr:#6B4A3A"><use href="#b1-back" transform="translate(320 292) scale(.8)"/></g>
+        <g style="--sk:#FCDCC0;--hr:#E8C46A"><use href="#b1-back" transform="translate(440 292) scale(.8)"/></g>
+        <use href="#b1-seat" transform="translate(200 292) scale(.8)"/><use href="#b1-seat" transform="translate(260 292) scale(.8)"/><use href="#b1-seat" transform="translate(320 292) scale(.8)"/><use href="#b1-seat" transform="translate(380 292) scale(.8)"/><use href="#b1-seat" transform="translate(440 292) scale(.8)"/>
+        <!-- rang 3 -->
+        <g style="--sk:#E8B996;--hr:#B97A55"><use href="#b1-back" transform="translate(245 358)"/></g>
+        <use href="#b1-seat" transform="translate(170 358)"/><use href="#b1-seat" transform="translate(245 358)"/><use href="#b1-seat" transform="translate(320 358)"/><use href="#b1-seat" transform="translate(395 358)"/><use href="#b1-seat" transform="translate(470 358)"/>
+        <!-- chariot à pop-corn -->
+        <g stroke="#6B4A3A" stroke-width="3.5" stroke-linejoin="round">
+          <rect x="40" y="262" width="72" height="56" rx="8" fill="#CFEFF8"/>
+          <g fill="#FFF4DC" stroke-width="2"><circle cx="56" cy="306" r="7"/><circle cx="70" cy="300" r="7"/><circle cx="85" cy="306" r="7"/><circle cx="99" cy="300" r="7"/><circle cx="63" cy="292" r="6"/><circle cx="92" cy="290" r="6"/><circle cx="77" cy="287" r="6"/></g>
+          <rect x="32" y="248" width="88" height="18" rx="8" fill="url(#b1-stripe)"/>
+          <rect x="34" y="318" width="84" height="54" rx="10" fill="#D9785B"/>
+          <circle cx="50" cy="378" r="9" fill="#FFF4DC"/><circle cx="102" cy="378" r="9" fill="#FFF4DC"/>
+        </g>
+        <text x="76" y="352" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="15" fill="#FFF4DC">POP</text>
+        <!-- plante + gérante -->
+        <rect x="598" y="330" width="36" height="42" rx="8" fill="#D9A066" stroke="#6B4A3A" stroke-width="3.5"/>
+        <g stroke="#6B4A3A" stroke-width="3.5"><circle cx="606" cy="312" r="18" fill="#7FB069"/><circle cx="628" cy="304" r="16" fill="#8DBB75"/><circle cx="616" cy="290" r="15" fill="#7FB069"/></g>
+        <g transform="translate(556 398) scale(.88)">
+          <use href="#b1-chibi" style="--body:#A8C98A;--skin:#FCDCC0;--hair:#6B4A3A"/>
+          <use href="#b1-bow" fill="#D9785B" stroke="#6B4A3A" stroke-width="2" stroke-linejoin="round"/>
+        </g>
+        <path d="M540 252L548 272L560 252" fill="#fff" stroke="#6B4A3A" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="450" y="214" width="170" height="40" rx="20" fill="#fff" stroke="#6B4A3A" stroke-width="3"/>
+        <path d="M542 254H558" stroke="#fff" stroke-width="3.5"/>
+        <rect x="462" y="202" width="46" height="22" rx="11" fill="#F6B49A" stroke="#6B4A3A" stroke-width="2.5"/>
+        <text x="485" y="218" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="13" fill="#6B4A3A">Lou</text>
+        <text x="535" y="240" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="600" font-size="16" fill="#6B4A3A">Il reste 2 places !</text>
+      </svg>
+    </figure>
+
+    <figure class="tile t-av">
+      <h3>Une gérante, trois tenues</h3>
+      <svg viewBox="0 0 320 236" role="img" aria-label="La même gérante chibi en tenue de base avec nœud, en tenue western avec chapeau et foulard, en tenue horreur avec cape et col haut">
+        <g transform="translate(56 196) scale(1.3)">
+          <use href="#b1-chibi" style="--body:#A8C98A;--skin:#FCDCC0;--hair:#6B4A3A"/>
+          <use href="#b1-bow" fill="#D9785B" stroke="#6B4A3A" stroke-width="2" stroke-linejoin="round"/>
+        </g>
+        <g transform="translate(160 196) scale(1.3)">
+          <use href="#b1-chibi" style="--body:#D9A066;--skin:#FCDCC0;--hair:#6B4A3A"/>
+          <path d="M-9 -48L0 -36L9 -48Z" fill="#D9785B" stroke="#6B4A3A" stroke-width="2.5" stroke-linejoin="round"/>
+          <ellipse cx="0" cy="-102" rx="42" ry="9" fill="#B97A55" stroke="#6B4A3A" stroke-width="3"/>
+          <path d="M-22 -104Q-22 -132 0 -130Q22 -132 22 -104Z" fill="#B97A55" stroke="#6B4A3A" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M-21 -110H21" stroke="#6B4A3A" stroke-width="4"/>
+        </g>
+        <g transform="translate(264 196) scale(1.3)">
+          <path d="M-14 -46L-34 -2Q0 6 34 -2L14 -46Z" fill="#6E5A9E" stroke="#6B4A3A" stroke-width="3" stroke-linejoin="round"/>
+          <use href="#b1-chibi" style="--body:#4E3B6B;--skin:#FCDCC0;--hair:#6B4A3A"/>
+          <path d="M-20 -46L-30 -66L-6 -50ZM20 -46L30 -66L6 -50Z" fill="#D9785B" stroke="#6B4A3A" stroke-width="2.5" stroke-linejoin="round"/>
+        </g>
+        <g font-family="Fredoka,sans-serif" font-weight="600" font-size="15" fill="#B0603F" text-anchor="middle"><text x="56" y="226">Base</text><text x="160" y="226">Western</text><text x="264" y="226">Horreur</text></g>
+      </svg>
+      <p class="cap">Chibis 2 têtes. Les tenues suivent les genres des films : on s'habille comme sa salle.</p>
+    </figure>
+
+    <div class="tile t-deco">
+      <h3>Mode déco</h3>
+      <div class="phone"><div class="screen">
+        <div class="ph-top"><span>Salle 2 · Déco</span><span class="ph-bob"><svg><use href="#reel"/></svg>1 240</span></div>
+        <div class="ph-room">
+          <svg viewBox="0 0 240 190" role="img" aria-label="Salle vue d'en haut sur une grille, un fauteuil sélectionné entouré de pointillés">
+            <rect width="240" height="46" fill="#FFF4DC"/><rect width="240" height="46" fill="url(#b1-dots)"/>
+            <rect x="72" y="8" width="96" height="30" rx="5" fill="#9FD3E8" stroke="#6B4A3A" stroke-width="2.5"/>
+            <rect y="46" width="240" height="144" fill="#E9C48F"/>
+            <g stroke="#D9A066" stroke-width="2" opacity=".8"><path d="M40 46V190M80 46V190M120 46V190M160 46V190M200 46V190M0 82H240M0 118H240M0 154H240"/></g>
+            <path d="M0 46H240" stroke="#6B4A3A" stroke-width="3"/>
+            <rect x="101" y="120" width="38" height="32" rx="8" fill="#F6B49A" opacity=".45" stroke="#D9785B" stroke-width="2.5" stroke-dasharray="5 4"/>
+            <use href="#b1-seat" transform="translate(60 112) scale(.45)"/><use href="#b1-seat" transform="translate(100 112) scale(.45)"/><use href="#b1-seat" transform="translate(140 112) scale(.45)"/><use href="#b1-seat" transform="translate(180 112) scale(.45)"/>
+            <use href="#b1-seat" transform="translate(80 148) scale(.45)"/>
+            <ellipse cx="120" cy="148" rx="14" ry="4" fill="#6B4A3A" opacity=".2"/>
+            <use href="#b1-seat" transform="translate(120 142) scale(.45)" style="--st:#F6B49A;--st2:#E99C80"/>
+            <use href="#b1-seat" transform="translate(160 148) scale(.45)"/>
+            <g stroke="#6B4A3A" stroke-width="2.5"><rect x="208" y="166" width="20" height="18" rx="4" fill="#D9A066"/><circle cx="212" cy="160" r="9" fill="#7FB069"/><circle cx="224" cy="156" r="8" fill="#8DBB75"/></g>
+            <g stroke="#6B4A3A" stroke-width="2.5"><rect x="14" y="150" width="26" height="30" rx="5" fill="#D9785B"/><rect x="16" y="134" width="22" height="18" rx="4" fill="#CFEFF8"/></g>
+          </svg>
+          <div class="ph-hdl" style="left:50%;top:76%"><span>Tourner</span><span>Ranger</span></div>
+        </div>
+        <div class="ph-cat">
+          <div class="ph-tabs"><span class="on">Fauteuils</span><span>Murs</span><span>Western</span><span>Tenues</span></div>
+          <div class="ph-items">
+            <div class="ph-it"><svg viewBox="0 0 44 44" aria-hidden="true"><use href="#b1-seat" transform="translate(22 40) scale(.6)" style="--st:#F6B49A;--st2:#E99C80"/></svg>120</div>
+            <div class="ph-it"><svg viewBox="0 0 44 44" aria-hidden="true"><g stroke="#6B4A3A" stroke-width="2.5" stroke-linejoin="round"><path d="M22 18V38" /><path d="M14 18Q14 6 22 6Q30 6 30 18Z" fill="#FFE27A"/><ellipse cx="22" cy="39" rx="8" ry="3" fill="#D9A066"/></g></svg>80</div>
+            <div class="ph-it"><svg viewBox="0 0 44 44" aria-hidden="true"><g stroke="#6B4A3A" stroke-width="2.5"><rect x="14" y="26" width="16" height="14" rx="4" fill="#D9A066"/><circle cx="17" cy="20" r="8" fill="#7FB069"/><circle cx="27" cy="18" r="7" fill="#8DBB75"/><circle cx="22" cy="11" r="7" fill="#7FB069"/></g></svg>60</div>
+            <div class="ph-it lock"><svg viewBox="0 0 44 44" aria-hidden="true"><g stroke="#6B4A3A" stroke-width="2.5"><path d="M12 10Q8 24 12 38H32Q36 24 32 10Z" fill="#B97A55"/><path d="M10 17H34M10 31H34"/></g></svg>Set</div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="tile t-pal">
+      <h3>Palette</h3>
+      <div class="pal">
+        <div class="sw"><i style="--c:#FFF4DC"></i><b>Crème pop-corn</b><code>#FFF4DC</code></div>
+        <div class="sw"><i style="--c:#A8C98A"></i><b>Sauge</b><code>#A8C98A</code></div>
+        <div class="sw"><i style="--c:#9FD3E8"></i><b>Ciel</b><code>#9FD3E8</code></div>
+        <div class="sw"><i style="--c:#F6B49A"></i><b>Pêche</b><code>#F6B49A</code></div>
+        <div class="sw"><i style="--c:#E9C48F"></i><b>Parquet</b><code>#E9C48F</code></div>
+        <div class="sw"><i style="--c:#6B4A3A"></i><b>Chocolat</b><code>#6B4A3A</code></div>
+      </div>
+    </div>
+
+    <div class="tile t-sig">
+      <h3>Visite</h3>
+      <div class="visit">
+        <div class="who"><svg viewBox="-34 -112 68 70" aria-hidden="true"><g style="--body:#9FD3E8;--skin:#F3C9A6;--hair:#D9785B"><use href="#b1-chibi"/></g></svg><span>Léa est passée dans ton ciné</span></div>
+        <div class="row"><span>Note de déco</span><span class="stars" aria-label="4 étoiles sur 5">★★★★<s>★</s></span></div>
+        <div class="row"><span>Set Western, salle 2</span><b>complet</b></div>
+        <q>La salle 2 en saloon, j'adore !</q>
+        <button type="button">Visiter son ciné</button>
+      </div>
+    </div>
+
+    <div class="tile t-fiche">
+      <h3>Fiche</h3>
+      <dl class="fiche">
+        <div><dt>Vue</dt><dd>Chaque salle vue de face, en légère plongée. On passe d'une salle à l'autre par le hall.</dd></div>
+        <div><dt>Avatars</dt><dd>Chibis 2 têtes dessinés, contours chocolat, tenues par genre de film.</dd></div>
+        <div><dt>Déco</dt><dd>Grille au sol : poser, tourner, ranger. Une note de déco laissée par les visiteurs.</dd></div>
+        <div><dt>Production</dt><dd>Illustrations 2D : un dessin par objet et par sens. Léger sur téléphone.</dd></div>
+        <div><dt>Pour</dt><dd>L'envie de décorer d'Animal Crossing, lisible en petit.</dd></div>
+        <div><dt>Contre</dt><dd>Très proche d'Animal Crossing. Chaque meuble à dessiner sous plusieurs angles.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- =================================================================== B2 -->
+<section class="board" id="b2" aria-labelledby="b2-h">
+  <header class="b-head">
+    <div class="b-id"><span class="b-letter">B2</span><div><p class="b-meta">méta Animal Crossing, en 3D</p><h2 id="b2-h">Village en 3D</h2></div></div>
+    <p class="b-pitch">Le même village en vraie 3D : chaque salle est un diorama posé sur un socle, vu en plongée, lumière douce et flou de maquette. On tourne autour avec le doigt.</p>
+  </header>
+  <div class="b-grid">
+    <figure class="tile t-hero" style="background:#DDEFE3">
+      <svg viewBox="0 0 640 400" role="img" aria-label="Salle en diorama 3D sur un socle menthe : murs lilas, fenêtre et rayon de lumière, écran, tapis abricot, poufs ronds, plante, deux avatars chibi en 3D, flou de maquette en haut et en bas">
+        <defs>
+          <radialGradient id="b2-bg" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#FFF6E9"/><stop offset="1" stop-color="#CFE7D8"/></radialGradient>
+          <linearGradient id="b2-wl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9B8E8"/><stop offset="1" stop-color="#DCD0F2"/></linearGradient>
+          <linearGradient id="b2-wr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E9E1F7"/><stop offset="1" stop-color="#D3C6EE"/></linearGradient>
+          <linearGradient id="b2-fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6D3AE"/><stop offset="1" stop-color="#EBB98A"/></linearGradient>
+          <linearGradient id="b2-scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBD3A4"/><stop offset="1" stop-color="#F29C83"/></linearGradient>
+          <linearGradient id="b2-beam" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          <linearGradient id="b2-band-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".3" stop-color="#fff"/><stop offset=".74" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+          <mask id="b2-band" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="400"><rect width="640" height="400" fill="url(#b2-band-g)"/></mask>
+          <filter id="b2-tilt" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="2.6"/></filter>
+          <filter id="b2-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+          <g id="b2-scene">
+            <!-- socle -->
+            <ellipse cx="320" cy="392" rx="260" ry="20" fill="#3F4A44" opacity=".14" filter="url(#b2-glow)"/>
+            <path d="M80 260L320 380V398L80 278Z" fill="#AFD8C1"/>
+            <path d="M320 380L560 260V278L320 398Z" fill="#94C7AB"/>
+            <!-- murs -->
+            <path d="M80 260L320 140V20L80 140Z" fill="url(#b2-wl)"/>
+            <path d="M320 140L560 260V140L320 20Z" fill="url(#b2-wr)"/>
+            <path d="M80 140L320 20L560 140" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" opacity=".7"/>
+            <!-- fenêtre + rayon -->
+            <path d="M164 176L236 140V86L164 122Z" fill="#CFEFF8"/>
+            <path d="M200 158V104M164 149L236 113" stroke="#fff" stroke-width="4"/>
+            <path d="M164 176L236 140V86L164 122Z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+            <!-- sol -->
+            <path d="M80 260L320 140L560 260L320 380Z" fill="url(#b2-fl)"/>
+            <g stroke="#E2A877" stroke-width="1.5" opacity=".6"><path d="M128 284L368 164M176 308L416 188M224 332L464 212M272 356L512 236"/></g>
+            <path d="M164 176L236 140L380 212L300 252Z" fill="url(#b2-beam)" opacity=".7"/>
+            <!-- écran -->
+            <path d="M362 132L518 210V134L362 56Z" fill="#3F4A44"/>
+            <path d="M370 130L510 200V140L370 70Z" fill="url(#b2-scr)"/>
+            <ellipse cx="460" cy="150" rx="16" ry="14" fill="#FFF6E9" opacity=".9"/>
+            <path d="M370 130L420 150L440 140L476 168L510 178V200Z" fill="#E8846B" opacity=".75"/>
+            <!-- tapis -->
+            <ellipse cx="320" cy="270" rx="128" ry="62" fill="#F7B98B"/>
+            <ellipse cx="320" cy="270" rx="104" ry="50" fill="none" stroke="#FFF6E9" stroke-width="5" opacity=".8"/>
+            <!-- pop-corn -->
+            <g transform="translate(138 262)">
+              <ellipse cx="0" cy="4" rx="22" ry="7" fill="#3F4A44" opacity=".22" filter="url(#b2-soft)"/>
+              <rect x="-18" y="-30" width="36" height="32" rx="10" fill="#E8846B"/><rect x="-18" y="-30" width="36" height="32" rx="10" fill="url(#b2-shade)"/>
+              <rect x="-15" y="-56" width="30" height="28" rx="8" fill="#E7F6FA" opacity=".9"/>
+              <g fill="#FFF6E9"><circle cx="-7" cy="-36" r="5"/><circle cx="3" cy="-38" r="5"/><circle cx="9" cy="-34" r="4"/><circle cx="-2" cy="-44" r="4"/></g>
+              <rect x="-20" y="-64" width="40" height="10" rx="5" fill="#E8846B"/>
+            </g>
+            <!-- poufs, du fond vers l'avant -->
+            <use href="#b2-pouf-c" x="330" y="236"/>
+            <use href="#b2-pouf-l" x="280" y="260"/>
+            <use href="#b2-pouf-c" x="380" y="262"/>
+            <use href="#b2-pouf-l" x="330" y="288"/>
+            <use href="#b2-pouf-c" x="230" y="286"/>
+            <use href="#b2-plant" x="488" y="294"/>
+            <g transform="translate(256 248) scale(.62)" style="--body:#BFE3CF;--skin:#F3C9A6;--hair:#3F4A44;--legs:#6F8F7A"><use href="#b2-chibi"/></g>
+            <g transform="translate(424 334) scale(.78)" style="--body:#E8846B;--skin:#FCDCC0;--hair:#7A5440;--legs:#3F4A44"><use href="#b2-chibi"/><path d="M-12 -52L0 -46L-12 -40ZM12 -52L0 -46L12 -40Z" fill="#C9B8E8"/></g>
+          </g>
+        </defs>
+        <rect width="640" height="400" fill="url(#b2-bg)"/>
+        <use href="#b2-scene" filter="url(#b2-tilt)"/>
+        <use href="#b2-scene" mask="url(#b2-band)"/>
+        <g class="b2-float"><ellipse cx="256" cy="178" rx="18" ry="16" fill="#fff"/><path d="M250 190L256 200L262 190Z" fill="#fff"/><path d="M256 186Q246 178 248 172Q251 167 256 172Q261 167 264 172Q266 178 256 186Z" fill="#E8846B"/></g>
+      </svg>
+    </figure>
+
+    <figure class="tile t-av">
+      <h3>Avatars</h3>
+      <svg viewBox="0 0 320 222" role="img" aria-label="Trois chibis en 3D douce : gérante en corail avec nœud lilas, visiteur menthe avec casquette, visiteuse lilas avec bonnet">
+        <g transform="translate(62 206) scale(1.3)" style="--body:#E8846B;--skin:#FCDCC0;--hair:#7A5440"><use href="#b2-chibi"/><path d="M-12 -52L0 -46L-12 -40ZM12 -52L0 -46L12 -40Z" fill="#C9B8E8"/></g>
+        <g transform="translate(160 206) scale(1.3)" style="--body:#BFE3CF;--skin:#C99470;--hair:#3F4A44;--legs:#6F8F7A"><use href="#b2-chibi"/><path d="M-28 -90Q-26 -112 0 -112Q26 -112 28 -90Z" fill="#7FB89A"/><path d="M-2 -92Q22 -98 40 -89Q24 -84 -2 -88Z" fill="#7FB89A"/><path d="M-28 -90Q-26 -112 0 -112Q26 -112 28 -90Z" fill="url(#b2-shade)"/></g>
+        <g transform="translate(258 206) scale(1.3)" style="--body:#C9B8E8;--skin:#F3C9A6;--hair:#E8A05A;--legs:#5E5476"><use href="#b2-chibi"/><path d="M-29 -84Q-30 -114 0 -114Q30 -114 29 -84Z" fill="#F7B98B"/><path d="M-29 -84Q-30 -114 0 -114Q30 -114 29 -84Z" fill="url(#b2-shade)"/><circle cx="0" cy="-116" r="7" fill="#FFF6E9"/></g>
+      </svg>
+      <p class="cap">Chibis 3D, une seule base de corps. Tenues en pièces 3D qu'on échange.</p>
+    </figure>
+
+    <div class="tile t-deco">
+      <h3>Mode déco</h3>
+      <div class="phone"><div class="screen">
+        <div class="ph-top"><span>Salle 2 · Déco</span><span class="ph-bob"><svg><use href="#reel"/></svg>1 240</span></div>
+        <div class="ph-room">
+          <svg viewBox="0 0 240 190" role="img" aria-label="Petit diorama 3D, un pouf soulevé avec un halo corail">
+            <rect width="240" height="190" fill="#EAF3EC"/>
+            <path d="M20 112L120 162V172L20 122Z" fill="#AFD8C1"/><path d="M120 162L220 112V122L120 172Z" fill="#94C7AB"/>
+            <path d="M20 112L120 62V12L20 62Z" fill="#C9B8E8"/><path d="M120 62L220 112V62L120 12Z" fill="#E1D8F4"/>
+            <path d="M20 112L120 62L220 112L120 162Z" fill="url(#b2-fl)"/>
+            <g stroke="#E2A877" stroke-width="1" opacity=".7"><path d="M45 124.5L145 74.5M70 137L170 87M95 149.5L195 99.5M45 99.5L145 149.5M70 87L170 137M95 74.5L195 124.5"/></g>
+            <path d="M150 64L206 92V64L150 36Z" fill="#F29C83"/>
+            <ellipse cx="120" cy="120" rx="20" ry="9" fill="none" stroke="#E8846B" stroke-width="2.5" stroke-dasharray="5 4"/>
+            <use href="#b2-pouf-l" transform="translate(84 106) scale(.55)"/>
+            <use href="#b2-pouf-c" transform="translate(120 110) scale(.55)"/>
+            <use href="#b2-pouf-c" transform="translate(150 124) scale(.55)"/>
+            <use href="#b2-plant" transform="translate(186 112) scale(.6)"/>
+          </svg>
+          <div class="ph-hdl" style="left:50%;top:66%"><span>Tourner</span><span>Ranger</span></div>
+        </div>
+        <div class="ph-cat">
+          <div class="ph-tabs"><span class="on">Poufs</span><span>Murs</span><span>SF</span><span>Tenues</span></div>
+          <div class="ph-items">
+            <div class="ph-it"><svg viewBox="0 0 44 44" aria-hidden="true"><use href="#b2-pouf-c" transform="translate(22 36) scale(.7)"/></svg>120</div>
+            <div class="ph-it"><svg viewBox="0 0 44 44" aria-hidden="true"><use href="#b2-pouf-l" transform="translate(22 36) scale(.7)"/></svg>120</div>
+            <div class="ph-it"><svg viewBox="0 0 44 44" aria-hidden="true"><use href="#b2-plant" transform="translate(22 40) scale(.62)"/></svg>60</div>
+            <div class="ph-it lock"><svg viewBox="0 0 44 44" aria-hidden="true"><ellipse cx="22" cy="38" rx="12" ry="4" fill="#3F4A44" opacity=".2"/><ellipse cx="22" cy="20" rx="11" ry="14" fill="#FFF6E9"/><ellipse cx="22" cy="20" rx="11" ry="14" fill="url(#b2-shade)"/><ellipse cx="23" cy="22" rx="7" ry="9" fill="#BFE3CF"/><path d="M22 34V38" stroke="#3F4A44" stroke-width="2.5"/></svg>Set</div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="tile t-pal">
+      <h3>Palette</h3>
+      <div class="pal">
+        <div class="sw"><i style="--c:#BFE3CF"></i><b>Menthe</b><code>#BFE3CF</code></div>
+        <div class="sw"><i style="--c:#F7B98B"></i><b>Abricot</b><code>#F7B98B</code></div>
+        <div class="sw"><i style="--c:#C9B8E8"></i><b>Lilas</b><code>#C9B8E8</code></div>
+        <div class="sw"><i style="--c:#FFF6E9"></i><b>Lait</b><code>#FFF6E9</code></div>
+        <div class="sw"><i style="--c:#E8846B"></i><b>Corail</b><code>#E8846B</code></div>
+        <div class="sw"><i style="--c:#3F4A44"></i><b>Ardoise</b><code>#3F4A44</code></div>
+      </div>
+    </div>
+
+    <figure class="tile t-sig">
+      <h3>La Vidéothèque dans le hall</h3>
+      <svg viewBox="0 0 320 180" role="img" aria-label="Étagère en bois clair avec deux rangées de cassettes VHS colorées, une cassette sortie qui flotte au-dessus">
+        <defs><linearGradient id="b2-vhs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3F4A44"/><stop offset="1" stop-color="#2A322E"/></linearGradient></defs>
+        <ellipse cx="160" cy="170" rx="130" ry="9" fill="#3F4A44" opacity=".15" filter="url(#b2-soft)"/>
+        <rect x="40" y="38" width="240" height="130" rx="14" fill="url(#b2-wood)"/>
+        <rect x="52" y="50" width="216" height="50" rx="6" fill="#C98A58"/><rect x="52" y="108" width="216" height="50" rx="6" fill="#C98A58"/>
+        <g id="b2-row">
+          <rect x="58" y="56" width="16" height="44" rx="3" fill="url(#b2-vhs)"/><rect x="60" y="64" width="12" height="20" rx="2" fill="#E8846B"/>
+          <rect x="77" y="56" width="16" height="44" rx="3" fill="url(#b2-vhs)"/><rect x="79" y="64" width="12" height="20" rx="2" fill="#BFE3CF"/>
+          <rect x="96" y="56" width="16" height="44" rx="3" fill="url(#b2-vhs)"/><rect x="98" y="64" width="12" height="20" rx="2" fill="#C9B8E8"/>
+          <rect x="134" y="56" width="16" height="44" rx="3" fill="url(#b2-vhs)"/><rect x="136" y="64" width="12" height="20" rx="2" fill="#F7B98B"/>
+          <rect x="153" y="56" width="16" height="44" rx="3" fill="url(#b2-vhs)"/><rect x="155" y="64" width="12" height="20" rx="2" fill="#FFF6E9"/>
+          <rect x="172" y="56" width="16" height="44" rx="3" fill="url(#b2-vhs)"/><rect x="174" y="64" width="12" height="20" rx="2" fill="#E8846B"/>
+          <rect x="191" y="56" width="16" height="44" rx="3" fill="url(#b2-vhs)"/><rect x="193" y="64" width="12" height="20" rx="2" fill="#BFE3CF"/>
+          <rect x="226" y="62" width="16" height="38" rx="3" fill="url(#b2-vhs)" transform="rotate(14 234 100)"/><rect x="228" y="68" width="12" height="18" rx="2" fill="#C9B8E8" transform="rotate(14 234 100)"/>
+        </g>
+        <use href="#b2-row" y="58"/>
+        <g class="b2-float">
+          <ellipse cx="117" cy="44" rx="22" ry="7" fill="#E8846B" opacity=".25" filter="url(#b2-glow)"/>
+          <g transform="rotate(-12 117 28)"><rect x="96" y="12" width="42" height="26" rx="4" fill="#3F4A44"/><rect x="101" y="16" width="32" height="10" rx="2" fill="#E8846B"/><circle cx="108" cy="31" r="3.5" fill="#FFF6E9"/><circle cx="126" cy="31" r="3.5" fill="#FFF6E9"/></g>
+        </g>
+      </svg>
+      <p class="cap">Les cassettes 3D de ta Vidéothèque, rangées dans le hall. Un visiteur en sort une pour la regarder de près.</p>
+    </figure>
+
+    <div class="tile t-fiche">
+      <h3>Fiche</h3>
+      <dl class="fiche">
+        <div><dt>Vue</dt><dd>Diorama 3D en plongée, on tourne autour. Flou de maquette en haut et en bas.</dd></div>
+        <div><dt>Avatars</dt><dd>Chibis 3D, une base de corps ; tenues en pièces qu'on échange.</dd></div>
+        <div><dt>Déco</dt><dd>Grille au sol en 3D : un meuble modélisé une fois tourne dans tous les sens.</dd></div>
+        <div><dt>Production</dt><dd>Garde le moteur 3D de la cassette. Modèles simples aux formes rondes, peu de textures.</dd></div>
+        <div><dt>Pour</dt><dd>Les cassettes 3D existantes entrent dans le décor sans conversion.</dd></div>
+        <div><dt>Contre</dt><dd>La plus lourde sur téléphone ; un modèle 3D par meuble coûte plus qu'un sprite.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- B3 : villageois toon (corps poire, tête énorme, ombre franche en bas à droite) -->
+    <clipPath id="b3-hc"><circle cx="0" cy="-86" r="34"/></clipPath>
+    <clipPath id="b3-bc"><path d="M-22 -10Q-26 -52 0 -54Q26 -52 22 -10Q18 0 0 0Q-18 0 -22 -10Z"/></clipPath>
+    <g id="b3-vil">
+      <ellipse cx="0" cy="2" rx="26" ry="6" fill="#2B3D59" opacity=".16"/>
+      <rect x="-13" y="-12" width="10" height="14" rx="5" style="fill:var(--fur2)"/><rect x="3" y="-12" width="10" height="14" rx="5" style="fill:var(--fur2)"/>
+      <ellipse cx="-24" cy="-34" rx="7" ry="11" transform="rotate(18 -24 -34)" style="fill:var(--top)"/>
+      <ellipse cx="24" cy="-34" rx="7" ry="11" transform="rotate(-18 24 -34)" style="fill:var(--top2)"/>
+      <path d="M-22 -10Q-26 -52 0 -54Q26 -52 22 -10Q18 0 0 0Q-18 0 -22 -10Z" style="fill:var(--top)"/>
+      <g clip-path="url(#b3-bc)"><ellipse cx="22" cy="-22" rx="14" ry="40" style="fill:var(--top2)"/></g>
+      <circle cx="0" cy="-86" r="34" style="fill:var(--fur2)"/>
+      <g clip-path="url(#b3-hc)"><circle cx="-5" cy="-91" r="33" style="fill:var(--fur)"/></g>
+      <ellipse cx="-13" cy="-106" rx="9" ry="5" fill="#fff" opacity=".35"/>
+      <ellipse cx="0" cy="-71" rx="17" ry="11" style="fill:var(--muz)"/>
+      <ellipse cx="0" cy="-77" rx="4" ry="3" fill="#7A4C3A"/>
+      <path d="M-5 -70Q-2.5 -66 0 -70Q2.5 -66 5 -70" fill="none" stroke="#7A4C3A" stroke-width="1.8" stroke-linecap="round"/>
+      <ellipse cx="-12" cy="-88" rx="3.6" ry="5" fill="#2B2320"/><ellipse cx="12" cy="-88" rx="3.6" ry="5" fill="#2B2320"/>
+      <circle cx="-11" cy="-90" r="1.3" fill="#fff"/><circle cx="13" cy="-90" r="1.3" fill="#fff"/>
+      <ellipse cx="-23" cy="-75" rx="6" ry="3.5" fill="#F48276" opacity=".5"/><ellipse cx="23" cy="-75" rx="6" ry="3.5" fill="#F48276" opacity=".5"/>
+    </g>
+    <g id="b3-ears-lapin">
+      <ellipse cx="-13" cy="-130" rx="8" ry="25" transform="rotate(-8 -13 -130)" style="fill:var(--fur)"/><ellipse cx="13" cy="-130" rx="8" ry="25" transform="rotate(8 13 -130)" style="fill:var(--fur2)"/>
+      <ellipse cx="-13" cy="-130" rx="4" ry="17" transform="rotate(-8 -13 -130)" fill="#F4A6A0"/><ellipse cx="13" cy="-130" rx="4" ry="17" transform="rotate(8 13 -130)" fill="#E8948D"/>
+    </g>
+    <g id="b3-ears-chat"><path d="M-31 -100L-25 -130L-7 -116Z" style="fill:var(--fur)"/><path d="M31 -100L25 -130L7 -116Z" style="fill:var(--fur2)"/><path d="M-25 -106L-23 -122L-13 -115Z" fill="#F4A6A0"/><path d="M25 -106L23 -122L13 -115Z" fill="#E8948D"/></g>
+    <g id="b3-ears-ours"><circle cx="-25" cy="-112" r="11" style="fill:var(--fur)"/><circle cx="25" cy="-112" r="11" style="fill:var(--fur2)"/><circle cx="-25" cy="-112" r="5.5" style="fill:var(--muz)"/><circle cx="25" cy="-112" r="5.5" style="fill:var(--muz)"/></g>
+  </defs>
+</svg>
+
+<!-- =================================================================== B3 -->
+<section class="board" id="b3" aria-labelledby="b3-h">
+  <header class="b-head">
+    <div class="b-id"><span class="b-letter">B3</span><div><p class="b-meta">méta Animal Crossing × Focus Town</p><h2 id="b3-h">Le village pour de vrai</h2></div></div>
+    <p class="b-pitch">On assume Animal Crossing : un villageois animal en 3D toon, un ciné sur la place du village, de l'herbe à triangles et une boîte de dialogue à étiquette. De Focus Town, on garde l'idée d'être là ensemble : les amis traînent dans ton hall.</p>
+  </header>
+  <div class="b-grid">
+    <figure class="tile t-hero">
+      <svg viewBox="0 0 640 400" role="img" aria-label="Place du village en 3D toon : cinéma crème au toit terracotta avec cinq affiches et une marquise CINÉ, sapins, montagnes, une lapine ouvreuse, un chat et un ourson avec du pop-corn, boîte de dialogue de Lou">
+        <defs>
+          <linearGradient id="b3-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FCBEA"/><stop offset="1" stop-color="#E3F4FB"/></linearGradient>
+          <pattern id="b3-grass" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="#7BC952"/><path d="M11 4L19 16H3Z" fill="#68B643"/><path d="M33 26L41 38H25Z" fill="#68B643"/><path d="M33 6L39 15H27Z" fill="#8AD662"/><path d="M11 28L17 37H5Z" fill="#8AD662"/></pattern>
+          <g id="b3-fir"><rect x="-5" y="-14" width="10" height="16" rx="2" fill="#7D5336"/><path d="M0 -92L28 -46H-28Z" fill="#3B854F"/><path d="M0 -92L28 -46H0Z" fill="#2E6E40"/><path d="M0 -70L34 -16H-34Z" fill="#3B854F"/><path d="M0 -70L34 -16H0Z" fill="#2E6E40"/></g>
+          <g id="b3-cloud"><circle cx="0" cy="0" r="20" fill="#fff"/><circle cx="-22" cy="6" r="14" fill="#fff"/><circle cx="22" cy="5" r="16" fill="#fff"/><circle cx="8" cy="-12" r="14" fill="#fff"/><rect x="-36" y="8" width="74" height="12" rx="6" fill="#DCEAF2"/></g>
+        </defs>
+        <rect width="640" height="400" fill="url(#b3-sky)"/>
+        <use href="#b3-cloud" x="96" y="62"/><use href="#b3-cloud" x="548" y="48"/>
+        <!-- montagnes -->
+        <path d="M40 236L170 96L300 236Z" fill="#A9C2D3"/><path d="M170 96L300 236H170Z" fill="#93AEC2"/><path d="M170 96L198 126L184 132L170 122L156 134L144 124Z" fill="#fff"/>
+        <path d="M360 236L486 108L612 236Z" fill="#A9C2D3"/><path d="M486 108L612 236H486Z" fill="#93AEC2"/><path d="M486 108L512 136L498 140L486 132L472 142L462 132Z" fill="#fff"/>
+        <path d="M0 250Q150 196 320 230T640 222V280H0Z" fill="#68B643"/>
+        <rect y="250" width="640" height="150" fill="url(#b3-grass)"/>
+        <!-- chemin -->
+        <path d="M290 302H350L392 400H248Z" fill="#E9D3A6"/><path d="M350 302L392 400H372L338 302Z" fill="#D9BF8B"/>
+        <!-- sapins du fond -->
+        <use href="#b3-fir" x="78" y="268" transform="translate(0 0)"/><use href="#b3-fir" transform="translate(132 286) scale(.8)"/>
+        <use href="#b3-fir" transform="translate(560 270)"/><use href="#b3-fir" transform="translate(608 292) scale(.75)"/>
+        <!-- cinéma : façade claire, flanc dans l'ombre -->
+        <path d="M440 122L496 100V280L440 302Z" fill="#EAD9B5"/>
+        <rect x="200" y="122" width="240" height="180" fill="#FFF5D8"/>
+        <rect x="200" y="268" width="240" height="34" fill="#F1E2BF"/>
+        <path d="M440 268L496 248V280L440 302Z" fill="#DCC79E"/>
+        <!-- toit -->
+        <path d="M186 124Q186 92 216 86H440L496 66V100L440 124Z" fill="#E8866C"/>
+        <path d="M440 86L496 66V100L440 124Z" fill="#B85A43"/>
+        <rect x="186" y="110" width="254" height="20" rx="8" fill="#D86F54"/>
+        <!-- 5 affiches = 5 salles -->
+        <g>
+          <rect x="214" y="142" width="34" height="48" rx="4" fill="#4675A8"/><rect x="260" y="142" width="34" height="48" rx="4" fill="#D86F54"/><rect x="306" y="142" width="34" height="48" rx="4" fill="#E8A825"/><rect x="352" y="142" width="34" height="48" rx="4" fill="#3B854F"/><rect x="398" y="142" width="34" height="48" rx="4" fill="#9B7BC4"/>
+          <g fill="#fff" opacity=".9"><circle cx="231" cy="160" r="7"/><path d="M270 176L277 156L284 176Z"/><circle cx="323" cy="162" r="8"/><path d="M362 176Q369 150 376 176Z"/><circle cx="415" cy="158" r="5"/></g>
+          <g fill="#2B3D59" opacity=".35"><rect x="214" y="182" width="34" height="8"/><rect x="260" y="182" width="34" height="8"/><rect x="306" y="182" width="34" height="8"/><rect x="352" y="182" width="34" height="8"/><rect x="398" y="182" width="34" height="8"/></g>
+          <g font-family="Fredoka,sans-serif" font-weight="700" font-size="11" fill="#fff" text-anchor="middle"><text x="231" y="189">1</text><text x="277" y="189">2</text><text x="323" y="189">3</text><text x="369" y="189">4</text><text x="415" y="189">5</text></g>
+        </g>
+        <!-- marquise -->
+        <path d="M262 206H378L392 222H248Z" fill="#2B3D59"/><path d="M378 206L392 222H386L374 206Z" fill="#1D2B42"/>
+        <rect x="270" y="194" width="100" height="16" rx="5" fill="#2B3D59"/>
+        <text x="320" y="207" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="13" letter-spacing="3" fill="#E8A825">CINÉ</text>
+        <g fill="#FEF4D6"><circle cx="256" cy="220" r="2.6"/><circle cx="272" cy="220" r="2.6"/><circle cx="288" cy="220" r="2.6"/><circle cx="304" cy="220" r="2.6"/><circle cx="320" cy="220" r="2.6"/><circle cx="336" cy="220" r="2.6"/><circle cx="352" cy="220" r="2.6"/><circle cx="368" cy="220" r="2.6"/><circle cx="384" cy="220" r="2.6"/></g>
+        <!-- porte + fenêtres rondes -->
+        <path d="M296 302V248Q296 228 320 228Q344 228 344 248V302Z" fill="#7D5336"/><path d="M320 228Q344 228 344 248V302H330V236Z" fill="#6A4529"/>
+        <circle cx="336" cy="268" r="3" fill="#E8A825"/>
+        <circle cx="240" cy="246" r="16" fill="#BFE3F5"/><path d="M240 230A16 16 0 0 1 256 246H240Z" fill="#E3F4FB"/>
+        <circle cx="400" cy="246" r="16" fill="#BFE3F5"/><path d="M400 230A16 16 0 0 1 416 246H400Z" fill="#E3F4FB"/>
+        <!-- buissons -->
+        <g><circle cx="212" cy="300" r="16" fill="#5FA845"/><circle cx="218" cy="304" r="12" fill="#4E933A"/><circle cx="428" cy="300" r="16" fill="#5FA845"/><circle cx="434" cy="304" r="12" fill="#4E933A"/></g>
+        <!-- villageois -->
+        <g transform="translate(232 330) scale(.9)" style="--fur:#F6CF74;--fur2:#E5B249;--muz:#FFF5D8;--top:#D86F54;--top2:#A84932">
+          <use href="#b3-ears-lapin"/><use href="#b3-vil"/>
+          <rect x="-12" y="-128" width="24" height="10" rx="4" fill="#D86F54"/><rect x="-12" y="-121" width="24" height="3" fill="#E8A825"/>
+          <path d="M-9 -54L0 -49L-9 -44ZM9 -54L0 -49L9 -44Z" fill="#E8A825"/>
+        </g>
+        <g transform="translate(430 334) scale(.82)" style="--fur:#B9BFC9;--fur2:#9AA2AF;--muz:#FFFFFF;--top:#4675A8;--top2:#2F5683">
+          <use href="#b3-ears-chat"/><use href="#b3-vil"/>
+        </g>
+        <g transform="translate(528 340) scale(.8)" style="--fur:#B7825A;--fur2:#97653F;--muz:#E9CFA8;--top:#E8A825;--top2:#C98A12">
+          <use href="#b3-ears-ours"/><use href="#b3-vil"/>
+          <path d="M18 -46H42L38 -16H22Z" fill="#fff"/><path d="M26 -46V-16M34 -46V-16" stroke="#D86F54" stroke-width="3"/>
+          <g fill="#FEF4D6"><circle cx="22" cy="-48" r="5"/><circle cx="30" cy="-51" r="5.5"/><circle cx="38" cy="-48" r="5"/></g>
+        </g>
+        <!-- fleurs -->
+        <g fill="#fff"><circle cx="160" cy="352" r="3"/><circle cx="486" cy="314" r="3"/><circle cx="596" cy="356" r="3"/><circle cx="62" cy="330" r="3"/></g>
+        <g fill="#E8A825"><circle cx="160" cy="352" r="1.2"/><circle cx="486" cy="314" r="1.2"/><circle cx="596" cy="356" r="1.2"/><circle cx="62" cy="330" r="1.2"/></g>
+        <!-- boîte de dialogue -->
+        <rect x="28" y="340" width="584" height="50" rx="22" fill="#FFFBEF" stroke="#5A4636" stroke-width="3.5"/>
+        <rect x="48" y="326" width="68" height="26" rx="13" fill="#2F6C47"/>
+        <text x="82" y="344" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="15" fill="#fff">Lou</text>
+        <text x="52" y="372" font-family="Fredoka,sans-serif" font-weight="600" font-size="17" fill="#3A2E26">Ce soir, salle 3 : Kaiju Paris. Il reste des places !</text>
+        <path class="b3-tick" d="M586 366L598 366L592 374Z" fill="#E8A825"/>
+      </svg>
+    </figure>
+
+    <figure class="tile t-av">
+      <h3>Choisis ton animal</h3>
+      <svg viewBox="0 0 320 240" role="img" aria-label="Trois villageois en 3D toon : lapine ouvreuse au calot rouge, chat en combinaison spatiale, ourson en tenue western avec chapeau">
+        <g transform="translate(58 204) scale(1.05)" style="--fur:#F6CF74;--fur2:#E5B249;--muz:#FFF5D8;--top:#D86F54;--top2:#A84932">
+          <use href="#b3-ears-lapin"/><use href="#b3-vil"/>
+          <rect x="-12" y="-128" width="24" height="10" rx="4" fill="#D86F54"/><rect x="-12" y="-121" width="24" height="3" fill="#E8A825"/>
+          <path d="M-9 -54L0 -49L-9 -44ZM9 -54L0 -49L9 -44Z" fill="#E8A825"/>
+        </g>
+        <g transform="translate(160 204) scale(1.05)" style="--fur:#B9BFC9;--fur2:#9AA2AF;--muz:#FFFFFF;--top:#DDE6EE;--top2:#B5C3D1">
+          <use href="#b3-ears-chat"/><use href="#b3-vil"/>
+          <path d="M-30 -96Q0 -132 30 -96" fill="none" stroke="#4675A8" stroke-width="4"/><path d="M0 -114V-130" stroke="#4675A8" stroke-width="3"/><circle cx="0" cy="-133" r="5" fill="#E8A825"/>
+          <rect x="-8" y="-40" width="16" height="10" rx="3" fill="#4675A8"/>
+        </g>
+        <g transform="translate(262 204) scale(1.05)" style="--fur:#B7825A;--fur2:#97653F;--muz:#E9CFA8;--top:#C8925A;--top2:#A06D3C">
+          <use href="#b3-ears-ours"/><use href="#b3-vil"/>
+          <ellipse cx="0" cy="-112" rx="44" ry="9" fill="#7D5336"/><path d="M-22 -114Q-22 -140 0 -138Q22 -140 22 -114Z" fill="#7D5336"/><path d="M0 -138Q22 -140 22 -114H0Z" fill="#6A4529"/><rect x="-22" y="-121" width="44" height="5" fill="#D86F54"/>
+          <path d="M-10 -50L0 -38L10 -50Z" fill="#D86F54"/>
+        </g>
+        <g font-family="Fredoka,sans-serif" font-weight="600" font-size="15" fill="#2F6C47" text-anchor="middle"><text x="58" y="232">Lapine</text><text x="160" y="232">Chat</text><text x="262" y="232">Ourson</text></g>
+      </svg>
+      <p class="cap">Ton avatar est un villageois : on choisit l'espèce, puis les tenues (ici ouvreuse, SF, western), comme Jeannot dans Memo-Cards.</p>
+    </figure>
+
+    <div class="tile t-deco">
+      <h3>Mode déco</h3>
+      <div class="phone"><div class="screen">
+        <div class="ph-top"><span>Salle 3 · Déco</span><span class="ph-bob"><svg><use href="#reel"/></svg>1 240</span></div>
+        <div class="ph-room">
+          <svg viewBox="0 0 240 190" role="img" aria-label="Salle en 3D toon vue de trois-quarts, un fauteuil choisi avec une flèche jaune qui rebondit au-dessus">
+            <rect width="240" height="190" fill="#E3F4FB"/>
+            <path d="M20 112L120 62V12L20 62Z" fill="#FFF5D8"/><path d="M120 62L220 112V62L120 12Z" fill="#F1E2BF"/>
+            <path d="M20 112L120 62L220 112L120 162Z" fill="#D9A066"/>
+            <g stroke="#C48A52" stroke-width="1.2"><path d="M45 124.5L145 74.5M70 137L170 87M95 149.5L195 99.5M45 99.5L145 149.5M70 87L170 137M95 74.5L195 124.5"/></g>
+            <path d="M20 112L120 162V170L20 120Z" fill="#B97A55"/><path d="M120 162L220 112V120L120 170Z" fill="#97653F"/>
+            <path d="M136 58L204 92V58L136 24Z" fill="#2B3D59"/><path d="M142 58L198 86V62L142 34Z" fill="#8FCBEA"/>
+            <path d="M40 76L76 58V30L40 48Z" fill="#D86F54"/><path d="M46 70L70 58V38L46 50Z" fill="#E8A825"/>
+            <g id="b3-chair"><path d="M-14 -4L0 3L14 -4V-12L0 -5L-14 -12Z" fill="#A84932"/><path d="M-14 -12L0 -19L14 -12L0 -5Z" fill="#D86F54"/><path d="M-14 -12V-30Q-14 -34 -10 -32L0 -27V-5L-14 -12Z" fill="#C4583F"/><path d="M0 -27L10 -32Q14 -34 14 -30V-12L0 -5Z" fill="#A84932"/></g>
+            <use href="#b3-chair" x="88" y="104"/><use href="#b3-chair" x="114" y="117"/>
+            <ellipse cx="128" cy="96" rx="20" ry="10" fill="#FEF4D6" opacity=".7"/>
+            <use href="#b3-chair" x="128" y="96"/>
+            <use href="#b3-chair" x="152" y="83"/>
+            <g class="b3-bounce"><path d="M121 52H135L128 62Z" fill="#E8A825"/></g>
+            <g><circle cx="196" cy="120" r="11" fill="#5FA845"/><circle cx="200" cy="124" r="8" fill="#4E933A"/><path d="M190 130H202L200 142H192Z" fill="#E8866C"/></g>
+          </svg>
+          <div class="ph-hdl" style="left:53%;top:62%"><span>Tourner</span><span>Ranger</span></div>
+        </div>
+        <div class="ph-cat">
+          <div class="ph-tabs"><span class="on">Fauteuils</span><span>Murs</span><span>Western</span><span>Tenues</span></div>
+          <div class="ph-items">
+            <div class="ph-it"><svg viewBox="0 0 44 44" aria-hidden="true"><use href="#b3-chair" transform="translate(22 38) scale(1.1)"/></svg>120</div>
+            <div class="ph-it"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 6L36 30H8Z" fill="#3B854F"/><path d="M22 6L36 30H22Z" fill="#2E6E40"/><rect x="19" y="30" width="6" height="8" fill="#7D5336"/></svg>60</div>
+            <div class="ph-it"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="10" y="8" width="24" height="30" rx="3" fill="#4675A8"/><circle cx="22" cy="20" r="6" fill="#fff"/></svg>90</div>
+            <div class="ph-it lock"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M12 10Q8 24 12 38H32Q36 24 32 10Z" fill="#B97A55"/><path d="M22 10Q26 24 22 38H32Q36 24 32 10Z" fill="#97653F"/><path d="M10 17H34M10 31H34" stroke="#6A4529" stroke-width="2"/></svg>Set</div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="tile t-pal">
+      <h3>Palette</h3>
+      <div class="pal">
+        <div class="sw"><i style="--c:#7BC952"></i><b>Herbe</b><code>#7BC952</code></div>
+        <div class="sw"><i style="--c:#3B854F"></i><b>Sapin</b><code>#3B854F</code></div>
+        <div class="sw"><i style="--c:#F6CF74"></i><b>Fourrure miel</b><code>#F6CF74</code></div>
+        <div class="sw"><i style="--c:#D86F54"></i><b>Terracotta</b><code>#D86F54</code></div>
+        <div class="sw"><i style="--c:#8FCBEA"></i><b>Ciel</b><code>#8FCBEA</code></div>
+        <div class="sw"><i style="--c:#2B3D59"></i><b>Ardoise</b><code>#2B3D59</code></div>
+      </div>
+      <p class="cap">Reprise de la palette de Memo-Cards.</p>
+    </div>
+
+    <div class="tile t-sig">
+      <h3>Ensemble, comme Focus Town</h3>
+      <div class="cop">
+        <p class="cop-h">Dans ton ciné en ce moment</p>
+        <ul class="list">
+          <li><span class="cop-av" style="--a:#B9BFC9">C</span><span><b>Léa</b> regarde la bande-annonce, salle 3</span></li>
+          <li><span class="cop-av" style="--a:#B7825A">O</span><span><b>Tom</b> attend au guichet</span></li>
+          <li><span class="cop-av" style="--a:#F6CF74">L</span><span><b>Inès</b> fait le tour de tes salles</span></li>
+        </ul>
+        <button type="button">Rejoindre Léa en salle 3</button>
+      </div>
+      <p class="cap">Focus Town réunit des amis dans un même café. Ici, le Ciné-Club se retrouve dans ton cinéma.</p>
+    </div>
+
+    <div class="tile t-fiche">
+      <h3>Fiche</h3>
+      <dl class="fiche">
+        <div><dt>Vue</dt><dd>La place du village en 3D toon, caméra basse face au cinéma. Les salles en 3D, de trois-quarts.</dd></div>
+        <div><dt>Avatars</dt><dd>Villageois animaux (lapin, chat, ourson…), tête énorme, tenues par genre de film.</dd></div>
+        <div><dt>Déco</dt><dd>Grille au sol, objets 3D qui tournent dans les 4 sens, flèche qui rebondit sur l'objet choisi.</dd></div>
+        <div><dt>Production</dt><dd>Ombrage toon déjà fait par Gemini dans Memo-Cards, en Three.js comme notre moteur. La recette se reprend.</dd></div>
+        <div><dt>Pour</dt><dd>Tout ce qui donne envie dans Animal Crossing : un personnage attachant, un lieu à décorer, des amis qui passent.</dd></div>
+        <div><dt>Contre</dt><dd>La plus proche d'Animal Crossing : il faut un trait à nous (le cinéma, la VHS, nos personnages) pour ne pas faire copie. Lourde sur téléphone, comme B2.</dd></div>
+      </dl>
+    </div>
+
+    <figure class="tile t-ref">
+      <h3>Déjà fait par Gemini dans Memo-Cards</h3>
+      <div class="refs">
+        <img src="ref/memo-tyrolien.png" width="576" height="234" alt="Memo-Cards : Jeannot le lapin en tenue tyrolienne devant des montagnes et des sapins, boîte de dialogue à étiquette verte">
+        <img src="ref/memo-breton.png" width="576" height="234" alt="Memo-Cards : Jeannot en ciré jaune et marinière sur un ponton, phare au fond">
+        <img src="ref/memo-bearnais.png" width="576" height="234" alt="Memo-Cards : Jeannot en béret et moustache dans les collines, moutons">
+      </div>
+      <p class="cap">Captures de l'app Memo-Cards : villageois lapin en 3D, ombrage toon à 4 paliers, herbe à triangles, tenues changées en direct, boîte de dialogue à étiquette. B3 part de ce rendu.</p>
+    </figure>
+  </div>
+</section>
+
+<section class="read" aria-labelledby="read-h">
+  <h2 class="sec-h" id="read-h">Ma lecture</h2>
+  <ul>
+    <li><b>B3</b> est la seule qui part d'un rendu déjà fait et qui tourne : Jeannot dans Memo-Cards. C'est aussi la plus proche d'Animal Crossing, donc celle où le cinéma et la VHS doivent le plus se voir.</li>
+    <li><b>C2 Pixel douillet</b> est le pont entre tes deux envies : la grille, les bulles et les visites de l'hôtel, la chaleur du village.</li>
+    <li><b>C1</b> est la plus proche d'Habbo. <b>C3</b> garde le lien le plus fort avec la cassette et le vidéoclub.</li>
+    <li><b>B2</b> et <b>B3</b> gardent le moteur 3D tel quel. Les pistes C peuvent aussi le garder si la 3D est rendue en pixel (caméra fixe, basse définition) : chaque meuble modélisé une fois tourne dans tous les sens.</li>
+    <li>Un mélange possible : le hall de C3 (vidéoclub de nuit) et des salles en C2 (pixel douillet), l'un ouvrant sur l'autre.</li>
+  </ul>
+  <h3>À trancher après le choix de piste</h3>
+  <ul>
+    <li>La part des Bobines qui va aux meubles plutôt qu'aux packs.</li>
+    <li>Qui peut visiter : le Ciné-Club seulement, ou tout le monde.</li>
+    <li>Ce que la visite rapporte, à celui qui reçoit et à celui qui visite.</li>
+  </ul>
+</section>
+</main>
+
+<footer class="wrap">design/cinema-da/b-c.html · 03/12/2026 · suite de « Cinq cinémas »</footer>
+
+<script>
+(function(){
+  /* Moteur pixel commun : formes dessinées en basse définition, ramenées à la palette de la planche, contour 1 px par objet. */
+  function rgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+  var FONT={'1':['010','110','010','010','111'],'2':['110','001','010','100','111'],'3':['110','001','010','001','110'],'4':['101','101','111','001','001'],'5':['111','100','110','001','110']};
+  function Pix(id,pal){
+    var cv=document.getElementById(id);if(!cv||!cv.getContext)return null;
+    var W=cv.width,H=cv.height,main=cv.getContext('2d');
+    var PL=[];for(var key in pal)PL.push(rgb(pal[key]));
+    var tc=document.createElement('canvas');tc.width=W;tc.height=H;var tmp=tc.getContext('2d');
+    var cur=main,bb=null;
+    function col(c){return pal[c]||c;}
+    function quant(ctx,x0,y0,x1,y1,outline){
+      x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));x1=Math.min(W,Math.ceil(x1));y1=Math.min(H,Math.ceil(y1));
+      var w=x1-x0,h=y1-y0;if(w<=0||h<=0)return;
+      var d=ctx.getImageData(x0,y0,w,h),a=d.data,i,j;
+      for(i=0;i<a.length;i+=4){
+        if(a[i+3]<128){a[i+3]=0;continue;}
+        var best=0,bd=1e9;
+        for(j=0;j<PL.length;j++){var p=PL[j],dr=a[i]-p[0],dg=a[i+1]-p[1],db=a[i+2]-p[2],dd=dr*dr+dg*dg+db*db;if(dd<bd){bd=dd;best=j;}}
+        a[i]=PL[best][0];a[i+1]=PL[best][1];a[i+2]=PL[best][2];a[i+3]=255;
+      }
+      if(outline){
+        var o=rgb(outline),m=new Uint8Array(w*h);for(i=0;i<w*h;i++)m[i]=a[i*4+3]?1:0;
+        for(var y=0;y<h;y++)for(var x=0;x<w;x++){var id=y*w+x;if(m[id])continue;
+          if((x>0&&m[id-1])||(x<w-1&&m[id+1])||(y>0&&m[id-w])||(y<h-1&&m[id+w])){var q=id*4;a[q]=o[0];a[q+1]=o[1];a[q+2]=o[2];a[q+3]=255;}}
+      }
+      ctx.putImageData(d,x0,y0);
+    }
+    function tr(x,y){if(bb){if(x<bb[0])bb[0]=x;if(y<bb[1])bb[1]=y;if(x>bb[2])bb[2]=x;if(y>bb[3])bb[3]=y;}}
+    var g={W:W,H:H,
+      poly:function(pts,c){cur.fillStyle=col(c);cur.beginPath();for(var i=0;i<pts.length;i++){var p=pts[i];if(i)cur.lineTo(p[0],p[1]);else cur.moveTo(p[0],p[1]);tr(p[0],p[1]);}cur.closePath();cur.fill();},
+      rect:function(x,y,w,h,c){cur.fillStyle=col(c);cur.fillRect(x,y,w,h);tr(x,y);tr(x+w,y+h);},
+      ell:function(x,y,rx,ry,c){cur.fillStyle=col(c);cur.beginPath();cur.ellipse(x,y,rx,ry,0,0,Math.PI*2);cur.fill();tr(x-rx,y-ry);tr(x+rx,y+ry);},
+      fill:function(c){main.fillStyle=col(c);main.fillRect(0,0,W,H);},
+      base:function(fn){cur=main;bb=null;fn(g);quant(main,0,0,W,H,null);},
+      obj:function(fn,outline){cur=tmp;tmp.clearRect(0,0,W,H);bb=[1e9,1e9,-1e9,-1e9];fn(g);var b=bb;bb=null;cur=main;if(b[2]<b[0])return;quant(tmp,b[0]-2,b[1]-2,b[2]+3,b[3]+3,outline===null?null:col(outline||'k'));main.drawImage(tc,0,0);},
+      px:function(x,y,c){main.fillStyle=col(c);main.fillRect(Math.round(x),Math.round(y),1,1);},
+      sprite:function(rows,X,Y,map){X=Math.round(X);Y=Math.round(Y);for(var r=0;r<rows.length;r++)for(var c=0;c<rows[r].length;c++){var ch=rows[r][c];if(ch!=='.'&&map[ch]){main.fillStyle=col(map[ch]);main.fillRect(X+c,Y+r,1,1);}}},
+      text:function(s,X,Y,c,sc){sc=sc||1;main.fillStyle=col(c);X=Math.round(X);Y=Math.round(Y);for(var n=0;n<s.length;n++){var gl=FONT[s[n]];if(!gl)continue;for(var r=0;r<5;r++)for(var cc=0;cc<3;cc++)if(gl[r][cc]==='1')main.fillRect(X+(n*4+cc)*sc,Y+r*sc,sc,sc);}}
+    };
+    return g;
+  }
+  function Iso(ox,oy,s){var f=function(i,j,h){return [ox+(i-j)*s,oy+(i+j)*s/2-(h||0)];};f.s=s;return f;}
+  function box(g,P,i,j,w,d,z0,z1,c){
+    g.poly([P(i,j+d,z0),P(i+w,j+d,z0),P(i+w,j+d,z1),P(i,j+d,z1)],c[1]);
+    g.poly([P(i+w,j,z0),P(i+w,j+d,z0),P(i+w,j+d,z1),P(i+w,j,z1)],c[2]);
+    g.poly([P(i,j,z1),P(i+w,j,z1),P(i+w,j+d,z1),P(i,j+d,z1)],c[0]);
+  }
+  function wallL(g,P,j0,j1,z0,z1,c){g.poly([P(0,j0,z0),P(0,j1,z0),P(0,j1,z1),P(0,j0,z1)],c);}
+  function wallR(g,P,i0,i1,z0,z1,c){g.poly([P(i0,0,z0),P(i1,0,z0),P(i1,0,z1),P(i0,0,z1)],c);}
+  function tile(g,P,i,j,w,d,c){g.poly([P(i,j),P(i+w,j),P(i+w,j+d),P(i,j+d)],c);}
+  function circR(g,P,ic,zc,r,c){var pts=[];for(var a=0;a<20;a++){var t=a/20*Math.PI*2;pts.push(P(ic+r*Math.cos(t),0,zc+r*P.s*Math.sin(t)));}g.poly(pts,c);}
+  function circL(g,P,jc,zc,r,c){var pts=[];for(var a=0;a<20;a++){var t=a/20*Math.PI*2;pts.push(P(0,jc+r*Math.cos(t),zc+r*P.s*Math.sin(t)));}g.poly(pts,c);}
+  function archR(g,P,i0,w,zTop,c){var r=w/2,ic=i0+r,pts=[P(i0,0,0),P(i0+w,0,0)];for(var a=0;a<=12;a++){var t=a/12*Math.PI;pts.push(P(ic+r*Math.cos(t),0,zTop+r*P.s*Math.sin(t)));}g.poly(pts,c);}
+  function room(g,P,n,m,H,o){
+    o=o||{};
+    for(var i=0;i<n;i++)for(var j=0;j<m;j++)tile(g,P,i,j,1,1,o.floor?o.floor(i,j):((i+j)%2?'f1':'f2'));
+    g.poly([P(0,m),P(n,m),P(n,m,-4),P(0,m,-4)],'f3');
+    g.poly([P(n,0),P(n,m),P(n,m,-4),P(n,0,-4)],'d3');
+    g.poly([P(0,0),P(0,m),P(0,m,H),P(0,0,H)],'wl');
+    g.poly([P(0,0),P(n,0),P(n,0,H),P(0,0,H)],'wr');
+    if(o.stripes){for(var s=0;s<m;s++)wallL(g,P,s+.5,s+1,0,H,'wl2');}
+    wallL(g,P,0,m,0,3,'wd');wallR(g,P,0,n,0,3,'wd');
+    var t=.3;
+    g.poly([P(0,0,H),P(0,m,H),P(-t,m,H),P(-t,-t,H)],'wc');
+    g.poly([P(0,0,H),P(n,0,H),P(n,-t,H),P(-t,-t,H)],'wc');
+    g.poly([P(0,m,0),P(-t,m,0),P(-t,m,H),P(0,m,H)],'wd');
+    g.poly([P(n,0,0),P(n,-t,0),P(n,-t,H),P(n,0,H)],'wd');
+  }
+  function ring(g,P,i,j,w,d,c,inner){tile(g,P,i,j,w,d,c);tile(g,P,i+.12,j+.12,w-.24,d-.24,inner);}
+
+  /* ---------- mobilier (clés de palette communes à toutes les planches pixel) ---------- */
+  function seat(g,P,i,j,c,bh,w){c=c||['r1','r2','r3'];bh=bh||15;w=w||.8;g.obj(function(g){
+    box(g,P,i-.1,j,.1,.75,0,9,c);
+    box(g,P,i,j,w,.6,0,6,c);
+    box(g,P,i,j+.58,w,.2,0,bh,c);
+    box(g,P,i+w,j,.1,.75,0,9,c);
+  });}
+  function pouf(g,P,i,j,c){c=c||['r1','r2','r3'];g.obj(function(g){var b=P(i,j,0),s=P.s;g.ell(b[0],b[1]-3,s*.8,s*.45,c[2]);g.rect(b[0]-s*.8,b[1]-9,s*1.6,6,c[1]);g.ell(b[0],b[1]-9,s*.8,s*.42,c[0]);});}
+  function plant(g,P,i,j,big){g.obj(function(g){box(g,P,i,j,.45,.45,0,7,['d1','d2','d3']);var c=P(i+.22,j+.22,big?20:15);g.ell(c[0],c[1]+2,6.5,5.5,'g2');g.ell(c[0]-3,c[1]-1,4.5,4.5,'g1');g.ell(c[0]+3,c[1]-2.5,4,4,'g1');g.ell(c[0],c[1]-6,3.6,3.6,'g1');});}
+  function pop(g,P,i,j){g.obj(function(g){box(g,P,i,j,.8,.7,0,9,['r1','r2','r3']);box(g,P,i+.08,j+.08,.64,.54,9,21,['y1','w','c1']);box(g,P,i,j,.8,.7,21,24,['r1','r2','r3']);});
+    var c=P(i+.4,j+.62,14);[[-3,1],[0,-1],[2,2],[-1,3],[3,-1],[1,0],[-4,-2]].forEach(function(o){g.px(c[0]+o[0],c[1]+o[1],'y1');});}
+  function lamp(g,P,i,j){g.obj(function(g){var b=P(i,j,0),t=P(i,j,22);g.ell(b[0],b[1],4,2,'m2');g.rect(b[0]-1,t[1],2,b[1]-t[1],'m2');g.poly([[t[0]-3,t[1]-8],[t[0]+3,t[1]-8],[t[0]+6,t[1]],[t[0]-6,t[1]]],'y1');});}
+  function cyl(g,P,i,j,r,z0,z1,cs,ct){var a=P(i,j,z0),b=P(i,j,z1),rx=1.414*r*P.s,ry=rx/2;g.ell(a[0],a[1],rx,ry,cs);g.rect(a[0]-rx,b[1],2*rx,a[1]-b[1],cs);g.ell(b[0],b[1],rx,ry,ct);}
+  function barrel(g,P,i,j){g.obj(function(g){cyl(g,P,i,j,.3,0,14,'d2','d1');var rx=1.414*.3*P.s,a=P(i,j,4),b=P(i,j,10);g.rect(a[0]-rx,a[1],2*rx,1.2,'d3');g.rect(b[0]-rx,b[1],2*rx,1.2,'d3');});}
+  function cactus(g,P,i,j){g.obj(function(g){box(g,P,i-.2,j-.2,.4,.4,0,5,['d1','d2','d3']);var b=P(i,j,5),t=P(i,j,24);g.rect(b[0]-2,t[1],5,b[1]-t[1],'g1');g.ell(t[0]+.5,t[1],2.5,2,'g1');g.rect(b[0]-6,t[1]+9,4,2,'g1');g.rect(b[0]-6,t[1]+4,2,6,'g1');g.rect(b[0]+3,t[1]+11,4,2,'g1');g.rect(b[0]+5,t[1]+6,2,6,'g1');});}
+  function egg(g,P,i,j){g.obj(function(g){var b=P(i,j,0),c=P(i,j,15);g.ell(b[0],b[1],5,2.5,'m2');g.rect(b[0]-1,c[1],2,b[1]-c[1],'m2');g.ell(c[0],c[1]-3,8,10,'w');g.ell(c[0]+1.5,c[1]-2,5.5,7,'c1');g.ell(c[0]+1.5,c[1]+2,5,3,'r1');});}
+  function lava(g,P,i,j){g.obj(function(g){var b=P(i,j,0);g.poly([[b[0]-4,b[1]],[b[0]+4,b[1]],[b[0]+2,b[1]-5],[b[0]-2,b[1]-5]],'m2');g.poly([[b[0]-2,b[1]-5],[b[0]+2,b[1]-5],[b[0]+3.5,b[1]-15],[b[0]-3.5,b[1]-15]],'p1');g.ell(b[0],b[1]-11,1.6,2,'y1');g.ell(b[0]-.5,b[1]-7,1.4,1.5,'y1');g.poly([[b[0]-3.5,b[1]-15],[b[0]+3.5,b[1]-15],[b[0]+1.5,b[1]-19],[b[0]-1.5,b[1]-19]],'m2');});}
+  function candle(g,P,i,j){var b=P(i,j,0);g.obj(function(g){g.ell(b[0],b[1],4,2,'m2');g.rect(b[0]-1,b[1]-16,2,16,'m2');g.rect(b[0]-6,b[1]-12,12,2,'m2');g.rect(b[0]-6,b[1]-16,2,4,'m2');g.rect(b[0]+4,b[1]-16,2,4,'m2');g.rect(b[0]-6,b[1]-19,2,3,'w');g.rect(b[0]+4,b[1]-19,2,3,'w');g.rect(b[0]-1,b[1]-21,2,5,'w');});
+    [[-6,-21],[4,-21],[-1,-23]].forEach(function(o){g.px(b[0]+o[0],b[1]+o[1],'o1');g.px(b[0]+o[0]+1,b[1]+o[1],'y1');});}
+  function arcade(g,P,i,j){g.obj(function(g){box(g,P,i,j,.7,.6,0,28,['v2','v1','v2']);box(g,P,i,j,.7,.6,28,31,['r1','r1','r2']);
+    g.poly([P(i+.1,j+.6,15),P(i+.6,j+.6,15),P(i+.6,j+.6,24),P(i+.1,j+.6,24)],'a1');
+    g.poly([P(i+.1,j+.6,10),P(i+.6,j+.6,10),P(i+.6,j+.6,12),P(i+.1,j+.6,12)],'y1');});}
+  function counter(g,P,i,j,w,d){g.obj(function(g){box(g,P,i,j,w,d,0,12,['d1','d2','d3']);box(g,P,i-.05,j-.05,w+.1,d+.1,12,14,['wc','m2','m2']);});}
+  function placeHdl(id,pt,W,H){var e=document.getElementById(id);if(!e)return;e.style.left=(pt[0]/W*100).toFixed(1)+'%';e.style.top=(pt[1]/H*100).toFixed(1)+'%';}
+  function sortDraw(list){list.sort(function(a,b){return a[0]-b[0];});list.forEach(function(it){it[1]();});}
+
+  /* ---------- sprites d'avatars ---------- */
+  var GER=["....kkkk....","..kkhhhhkk..",".khhhhhhhhk.",".khhhhhhhhk.",".khsssssshk.",".kssssssssk.",".kssksskssk.",".kssssssssk.","..kssmmssk..","...kssssk...","..kwwyywwk..",".kccwyywcck.","kcccwwwwccck","kcccwwwwccck","kcccwwwwccck","kscccwwcccsk",".kcccccccck.",".kppppppppk.",".kpppkkpppk.",".kppk..kppk.",".kppk..kppk.",".kppk..kppk.",".kbbk..kbbk.","kbbbk..kbbbk"];
+  var VIS=["...kkkkkk...","..kddddddk..",".kddddddddk.",".kkkkkkkkkkk",".khsssssshk.",".kssssssssk.",".kssksskssk.",".kssssssssk.","..kssmmssk..","...kssssk...","..kccwwcck..",".kcccwwccck.","kcccccccccck","kcccccccccck","kccckkkkccck","ksccccccccsk",".kcccccccck.",".kppppppppk.",".kpppkkpppk.",".kppk..kppk.",".kppk..kppk.",".kppk..kppk.",".kbbk..kbbk.","kbbbk..kbbbk"];
+  var DRS=["...kkkkkk...","..khhhhhhk..",".khhhhhhhhk.",".khhhhhhhhk.","khhsssssshhk","khsssssssshk","khsskssksshk","khsssssssshk","khsssmmssshk","khhksssskhhk","khkdccccdkhk",".kdccccccdk.","kdccccccccdk","ksccccccccsk",".kcccccccck.",".kcccccccck.","kcccccccccck","kcccccccccck","kkkkkkkkkkkk","..ks....sk..","..ks....sk..","..ks....sk..","..kb....bk..",".kbb....bbk."];
+  var CH=["...kkkkkk...",".kkhhhhhhkk.","khhhhhhhhhhk","khhhhhhhhhhk","khhsssssshhk","khsssssssshk","kssksssskssk","kssksssskssk","kspssssssspk",".kssssmssssk","..kkssssskk.","..kttttttk..",".kttttttttk.","ksttttttttsk","ksttttttttsk",".kttttttttk.",".kbbbbbbbbk.","..kbbkkbbk..","..kffk.kffk.","..kkkk.kkkk."];
+  var HAT=["....kkkkkk....","...kddddddk...","...kddddddk...",".kkkkkkkkkkkk.","kddddddddddddk",".kkkkkkkkkkkk."];
+  var CAPE=["..kkk......kkk..","..krk......krk..","...kvvvvvvvvk...","..kvvvvvvvvvvk..","..kvvvvvvvvvvk..",".kvvvvvvvvvvvvk.",".kvvvvvvvvvvvvk.","kvvvvvvvvvvvvvvk","kvvvvvvvvvvvvvvk","kkkkkkkkkkkkkkkk"];
+  var BOW=["rr.rr","rrkrr","rr.rr"];
+  var CAP=["..kkkkkkkk..",".krrrrrrrrk.","krrrrrrrrrrkkk",".kkkkkkkkkkkkk"];
+  var KJ=["..k.k.k.....",".kgkgkgk....","............"];
+  function chibi(g,X,Y,o){
+    if(o.cape)g.sprite(CAPE,X-2,Y+10,{k:'k',v:o.cape,r:'r1'});
+    g.sprite(CH,X,Y,{k:'k',h:o.h,s:'s1',p:'p1',m:'r3',t:o.t,b:o.b,f:'d3'});
+    if(o.hat)g.sprite(HAT,X-1,Y-3,{k:'k',d:o.hat});
+    if(o.cap)g.sprite(CAP,X,Y-1,{k:'k',r:o.cap});
+    if(o.bow)g.sprite(BOW,X+7,Y-1,{k:'k',r:o.bow});
+  }
+
+  /* ---------- palettes ---------- */
+  var PC1={bg:'#A9C9D8',k:'#26232B',w:'#FFFFFF',wl:'#ECE4D3',wl2:'#E3D9C4',wr:'#D7CBB2',wc:'#F8F4EA',wd:'#B9AB8E',f1:'#B7834F',f2:'#A97646',f3:'#7E552F',r1:'#D24B40',r2:'#B23A33',r3:'#8E2C29',a1:'#3C6FAE',a2:'#2D568C',a3:'#20406B',c1:'#9ED3E6',c2:'#6FB2CB',y1:'#F5C542',y2:'#D19E22',g1:'#6DB35A',g2:'#3F7F3C',d1:'#C99A62',d2:'#A47443',d3:'#7C552F',s1:'#F2C29B',s2:'#D69C74',h1:'#5A3A2A',h2:'#E3AE4A',m1:'#A7A3AE',m2:'#6E6A76',p1:'#F08FA8',v1:'#6B4C9A',v2:'#4E3575',o1:'#E8743B'};
+  var PC2={bg:'#F5DFB8',k:'#5A3D31',w:'#FFFDF6',wl:'#FFF1D6',wl2:'#FBE4BE',wr:'#F3DDB4',wc:'#FFF9EC',wd:'#E2C08F',f1:'#E3B27A',f2:'#D9A56C',f3:'#B9834F',r1:'#F4A88A',r2:'#E58D6E',r3:'#C97457',a1:'#A9CF94',a2:'#8DB97A',a3:'#6F9A5F',c1:'#A7D8E8',c2:'#84C1D6',y1:'#FFE27A',y2:'#EBC555',g1:'#8CC47A',g2:'#5E9A57',d1:'#D9A066',d2:'#BF844F',d3:'#9A653A',s1:'#FCDCC0',s2:'#EBB997',h1:'#6B4A3A',h2:'#E3925F',m1:'#E8DCC8',m2:'#B59E80',p1:'#F59FB0',v1:'#B79AD6',v2:'#8E70B2',o1:'#F08A5D'};
+  var PC3={bg:'#1B1033',k:'#120A24',w:'#F4F0FF',wl:'#2A1650',wl2:'#301A5A',wr:'#341C60',wc:'#4A2170',wd:'#20103E',f1:'#5B2A86',f2:'#4A2170',f3:'#2A1650',r1:'#FF3D8B',r2:'#C22A6A',r3:'#8E1E50',a1:'#31E1F7',a2:'#1C8FA3',a3:'#126070',c1:'#31E1F7',c2:'#1C8FA3',y1:'#FFD23F',y2:'#C99A12',g1:'#5FD38D',g2:'#2E8B57',d1:'#8A5A3C',d2:'#6B4430',d3:'#4C3022',s1:'#F2C29B',s2:'#C98E66',h1:'#5A3A2A',h2:'#FF8A3D',m1:'#9AA0A6',m2:'#5E626B',p1:'#FF6BB0',v1:'#7B3FB0',v2:'#5B2A86',o1:'#FF8A3D'};
+
+  /* ================= C1 · Hôtel pixel ================= */
+  function c1hero(){
+    var g=Pix('c1-hero',PC1);if(!g)return;var P=Iso(128,60,12),H=52,N=8;
+    g.base(function(g){
+      g.fill('bg');
+      room(g,P,N,N,H);
+      tile(g,P,6.4,0,1.3,8,'r3');tile(g,P,6.55,0,1.0,8,'r2');
+      wallR(g,P,.9,5.9,15,48,'k');wallR(g,P,1.1,5.7,17,46,'y1');wallR(g,P,1.1,5.7,17,30,'o1');
+      circR(g,P,2.2,38,.45,'w');
+      [[1.15,1.7,25],[1.8,2.3,31],[2.4,3.0,27],[5.0,5.65,29],[4.6,4.95,23]].forEach(function(b){wallR(g,P,b[0],b[1],17,b[2],'a3');});
+      g.poly([[3.3,17],[3.35,29],[3.6,35],[3.95,39.5],[4.45,41.5],[4.85,40],[4.75,37],[4.45,35.5],[4.85,33.5],[4.55,31.5],[4.6,17]].map(function(p){return P(p[0],0,p[1]);}),'g2');
+      g.poly([[3.35,29],[3.1,26],[3.05,22],[3.3,24]].map(function(p){return P(p[0],0,p[1]);}),'g2');
+      wallL(g,P,1.0,2.4,20,42,'k');wallL(g,P,1.12,2.28,22,40,'a1');wallL(g,P,1.4,2.0,28,34,'y1');
+      wallL(g,P,3.0,4.4,20,42,'k');wallL(g,P,3.12,4.28,22,40,'r1');wallL(g,P,3.35,4.05,24,30,'w');
+      wallL(g,P,6.2,7.5,0,34,'k');wallL(g,P,6.32,7.38,0,32,'d2');wallL(g,P,6.5,7.2,37,41,'g1');
+      wallL(g,P,2.62,2.82,34,38,'y1');wallL(g,P,5.15,5.35,34,38,'y1');
+    });
+    g.px(P(4.55,0,38.5)[0],P(4.55,0,38.5)[1],'y1');
+    var L=[];
+    L.push([.5,function(){plant(g,P,.2,.2,true);}]);
+    L.push([7.6,function(){plant(g,P,7.3,.25);}]);
+    L.push([4.6+1.2,function(){pop(g,P,.25,4.6);}]);
+    [2.2,3.7,5.2].forEach(function(j){for(var k=0;k<5;k++){(function(i){L.push([i+j,function(){seat(g,P,i,j);}]);})(1.5+k);}});
+    L.push([3.5+3.7+.05,function(){var p=P(3.9,4.36,15);g.sprite(DRS.slice(0,11),p[0]-6,p[1]-10,{k:'k',h:'h2',s:'s1',m:'r2',d:'p1',c:'r1',b:'k'});}]);
+    L.push([1.5+5.2+.05,function(){var p=P(1.9,5.86,15);g.sprite(VIS.slice(0,10),p[0]-6,p[1]-9,{k:'k',d:'g1',h:'h1',s:'s2',m:'r2',w:'w',c:'a1',p:'a2',b:'k'});}]);
+    L.push([11.2,function(){var p=P(7.0,4.2);g.sprite(VIS,p[0]-6,p[1]-24,{k:'k',d:'a1',h:'h1',s:'s2',m:'r2',w:'w',c:'y1',p:'a3',b:'k'});}]);
+    L.push([13.7,function(){var p=P(7.1,6.6);g.sprite(GER,p[0]-6,p[1]-24,{k:'k',h:'h1',s:'s1',m:'r2',w:'w',y:'r1',c:'a1',p:'a3',b:'k'});}]);
+    sortDraw(L);
+  }
+  function c1av(){var g=Pix('c1-av',PC1);if(!g)return;g.fill('wc');g.base(function(g){g.rect(0,27,72,7,'f1');g.rect(0,27,72,1,'f3');});
+    g.sprite(GER,6,4,{k:'k',h:'h1',s:'s1',m:'r2',w:'w',y:'r1',c:'a1',p:'a3',b:'k'});
+    g.sprite(VIS,30,4,{k:'k',d:'a1',h:'h1',s:'s2',m:'r2',w:'w',c:'y1',p:'a3',b:'k'});
+    g.sprite(DRS,54,4,{k:'k',h:'h2',s:'s1',m:'r2',d:'p1',c:'r1',b:'k'});}
+  function c1deco(){var g=Pix('c1-deco',PC1);if(!g)return;var P=Iso(64,48,10),H=34,N=5;
+    g.base(function(g){g.fill('bg');room(g,P,N,N,H);wallR(g,P,.7,3.6,12,30,'k');wallR(g,P,.85,3.45,13.5,28.5,'y1');wallR(g,P,.85,3.45,13.5,19,'o1');
+      wallL(g,P,1.2,2.4,12,28,'k');wallL(g,P,1.3,2.3,13.5,26.5,'a1');
+      ring(g,P,1.75,2.2,1.2,1.1,'y1','f2');});
+    lamp(g,P,4.5,.35);seat(g,P,1.4,.8);seat(g,P,2.5,.8);plant(g,P,.2,3.9);seat(g,P,1.95,2.3);
+    placeHdl('c1-hdl',P(2.35,3.3),128,104);}
+  function icon(id,pal,P,fn){var g=Pix(id,pal);if(!g)return;fn(g,P);}
+
+  /* ================= C2 · Pixel douillet ================= */
+  function c2hero(){
+    var g=Pix('c2-hero',PC2);if(!g)return;var P=Iso(128,60,12),H=52,N=8;
+    var doors=['a1','c1','r1','y1','p1'];
+    g.base(function(g){
+      g.fill('bg');
+      room(g,P,N,N,H,{stripes:true,floor:function(i){return i%2?'f1':'f2';}});
+      var c=P(4.3,4.5);g.ell(c[0],c[1],36,18,'a3');g.ell(c[0],c[1],33,16.5,'a1');g.ell(c[0],c[1],24,12,'a2');g.ell(c[0],c[1],15,7.5,'a1');
+      for(var k=0;k<5;k++){var i0=.45+k*1.5;archR(g,P,i0-.08,1.16,22,'k');archR(g,P,i0,1.0,22,doors[k]);circR(g,P,i0+.5,22,.22,'w');wallR(g,P,i0+.2,i0+.8,33,40,'k');wallR(g,P,i0+.26,i0+.74,34,39,'w');}
+      wallL(g,P,.95,3.05,12,35,'d3');wallL(g,P,1.1,2.9,14,33,'c1');
+      for(var s=0;s<8;s++)wallL(g,P,.95+s*.2625,1.2125+s*.2625,35,40,s%2?'w':'r1');
+      wallL(g,P,4.0,5.1,16,37,'k');wallL(g,P,4.1,5.0,17.5,35.5,'y1');wallL(g,P,4.3,4.8,22,30,'r1');
+      circL(g,P,6.4,36,.5,'k');circL(g,P,6.4,36,.4,'w');wallL(g,P,6.38,6.44,36,41,'k');wallL(g,P,6.4,6.7,35.5,36.5,'k');
+    });
+    for(var k=0;k<5;k++){var p=P(.45+k*1.5+.5,0,37);g.text(String(k+1),p[0]-1,p[1]-2,'k');}
+    var L=[];
+    L.push([1.2,function(){counter(g,P,.15,.9,.85,2.3);}]);
+    L.push([4.3,function(){pop(g,P,.2,3.7);}]);
+    L.push([7.3,function(){plant(g,P,.2,6.9,true);}]);
+    L.push([7.95,function(){plant(g,P,7.6,.18);}]);
+    L.push([9.6,function(){seat(g,P,3.0,6.5,['r1','r2','r3'],13,2.3);}]);
+    L.push([13.8,function(){lamp(g,P,6.9,6.9);}]);
+    L.push([3.4,function(){var p=P(1.45,1.9);chibi(g,p[0]-6,p[1]-20,{h:'h1',t:'a1',b:'d2',bow:'r1'});}]);
+    L.push([5.3,function(){var p=P(3.95,1.35);chibi(g,p[0]-6,p[1]-20,{h:'d3',t:'c1',b:'a3',cap:'r1'});}]);
+    L.push([9.9,function(){var p=P(5.3,4.6);chibi(g,p[0]-6,p[1]-20,{h:'h2',t:'p1',b:'v2'});}]);
+    sortDraw(L);
+  }
+  function c2av(){var g=Pix('c2-av',PC2);if(!g)return;g.fill('w');g.base(function(g){g.rect(0,26,66,6,'f1');g.rect(0,26,66,1,'f3');});
+    chibi(g,5,7,{h:'h1',t:'a1',b:'d2',bow:'r1'});
+    chibi(g,27,7,{h:'h1',t:'d1',b:'a3',hat:'d2'});
+    chibi(g,49,7,{h:'h1',t:'v1',b:'v2',cape:'v2'});}
+  function c2deco(){var g=Pix('c2-deco',PC2);if(!g)return;var P=Iso(64,48,10),H=34,N=5;
+    g.base(function(g){g.fill('bg');room(g,P,N,N,H,{stripes:true,floor:function(i){return i%2?'f1':'f2';}});
+      wallR(g,P,.7,3.6,12,30,'k');wallR(g,P,.85,3.45,13.5,28.5,'c1');wallR(g,P,.85,3.45,13.5,18,'a2');
+      var c=P(2.6,2.6);g.ell(c[0],c[1],22,11,'a1');g.ell(c[0],c[1],15,7.5,'a2');
+      ring(g,P,2.05,2.5,1.0,1.0,'y1','f2');});
+    lamp(g,P,4.5,.35);pouf(g,P,1.3,1.1,['c1','c2','c2']);pouf(g,P,2.9,1.2,['a1','a2','a3']);plant(g,P,.2,3.9,true);pouf(g,P,2.55,3.0,['r1','r2','r3']);
+    placeHdl('c2-hdl',P(2.55,3.0,-3),128,104);}
+  function c2sets(){var g=Pix('c2-sets',PC2);if(!g)return;g.fill('w');
+    var Ps=[Iso(36,32,10),Iso(108,32,10),Iso(180,32,10)];
+    g.base(function(g){Ps.forEach(function(P){tile(g,P,0,0,2.2,2.2,'f1');g.poly([P(0,2.2),P(2.2,2.2),P(2.2,2.2,-3),P(0,2.2,-3)],'f3');g.poly([P(2.2,0),P(2.2,2.2),P(2.2,2.2,-3),P(2.2,0,-3)],'d3');});});
+    candle(g,Ps[0],.6,.5);seat(g,Ps[0],1.0,1.0,['v1','v2','v2'],22);
+    lava(g,Ps[1],.6,.6);egg(g,Ps[1],1.45,1.3);
+    cactus(g,Ps[2],.6,.55);barrel(g,Ps[2],1.45,1.35);}
+
+  /* ================= C3 · Néon de nuit (moteur commun pour le mode déco et l'événement) ================= */
+  function c3deco(){var g=Pix('c3-deco',PC3);if(!g)return;var P=Iso(64,48,10),H=34,N=5;
+    g.base(function(g){g.fill('bg');room(g,P,N,N,H);
+      wallL(g,P,.4,4.6,26,27.2,'r1');wallR(g,P,.4,4.6,26,27.2,'a1');
+      ring(g,P,1.95,2.25,1.0,1.0,'y1','f1');});
+    var seed=7;function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646;}
+    for(var k=0;k<40;k++){var p=P(.2+rnd()*4.6,.2+rnd()*4.6);g.px(p[0],p[1],['r1','a1','y1'][k%3]);}
+    g.obj(function(g){box(g,P,.05,.5,.35,1.8,0,22,['d1','d2','d3']);});
+    for(var r=0;r<3;r++)for(var s=0;s<5;s++){var q=P(.4,.75+s*.32,4+r*7);g.px(q[0],q[1],['r1','a1','y1','p1','g1'][(s+r)%5]);g.px(q[0],q[1]-1,['r1','a1','y1','p1','g1'][(s+r)%5]);g.px(q[0],q[1]-2,['r1','a1','y1','p1','g1'][(s+r)%5]);}
+    lava(g,P,4.5,.4);seat(g,P,2.4,.7);seat(g,P,3.4,.7);arcade(g,P,2.1,2.4);
+    placeHdl('c3-hdl',P(2.45,3.0),128,104);}
+  function c3extra(){
+    icon('c3-i1',PC3,null,function(g){g.obj(function(g){g.rect(7,9,18,3,'r1');g.rect(7,9,3,14,'r1');g.rect(7,20,18,3,'r1');g.rect(14,14,11,3,'a1');});});
+    icon('c3-i2',PC3,Iso(16,20,8),function(g,P){seat(g,P,-.4,-.35);});
+    icon('c3-i3',PC3,Iso(16,27,8),function(g,P){lava(g,P,0,0);});
+    icon('c3-i4',PC3,Iso(16,29,7),function(g,P){arcade(g,P,-.35,-.3);});
+    var e1=Pix('c3-ev1',PC3);if(e1){chibi(e1,10,8,{h:'g1',t:'g1',b:'g2'});e1.sprite(KJ,10,5,{k:'k',g:'g1'});e1.rect(21,22,5,2,'g1');e1.rect(25,20,2,3,'g1');}
+    icon('c3-ev2',PC3,Iso(16,23,7),function(g,P){seat(g,P,-.4,-.35,['g1','g2','g2'],17);g.px(13,12,'y1');g.px(17,13,'y1');g.px(15,16,'y1');});
+  }
+
+  try{
+    c1hero();c1av();c1deco();
+    icon('c1-i1',PC1,Iso(16,20,8),function(g,P){seat(g,P,-.4,-.35);});
+    icon('c1-i2',PC1,Iso(16,29,8),function(g,P){lamp(g,P,0,0);});
+    icon('c1-i3',PC1,Iso(16,24,8),function(g,P){plant(g,P,-.22,-.22,true);});
+    icon('c1-i4',PC1,Iso(16,26,8),function(g,P){barrel(g,P,0,0);});
+    c2hero();c2av();c2deco();c2sets();
+    icon('c2-i1',PC2,Iso(16,24,9),function(g,P){pouf(g,P,0,0,['r1','r2','r3']);});
+    icon('c2-i2',PC2,Iso(16,29,8),function(g,P){lamp(g,P,0,0);});
+    icon('c2-i3',PC2,Iso(16,24,8),function(g,P){plant(g,P,-.22,-.22,true);});
+    icon('c2-i4',PC2,Iso(16,28,8),function(g,P){candle(g,P,0,0);});
+    c3deco();c3extra();
+  }catch(e){if(window.console)console.error(e);}
+})();
+
+(function(){
+  /* C3 : la scène de nuit de « Cinq cinémas », reprise telle quelle avec un 4e visiteur. */
+  var C={k:'#120A24',n:'#1B1033',L:'#2A1650',R:'#341C60',v:'#5B2A86',V:'#4A2170',m:'#FF3D8B',M:'#C22A6A',P:'#6E1E5C',c:'#31E1F7',C:'#1C8FA3',y:'#FFD23F',Y:'#C99A12',g:'#9AA0A6',G:'#5E626B',w:'#F4F0FF',o:'#FF8A3D',r:'#E03A3A',q:'#A82626',W:'#8A5A3C',s:'#F2C29B',S:'#C98E66',h:'#5A3A2A',p:'#31315E',b:'#2B4C8C',e:'#2E8B57',E:'#5FD38D',z:'#FF6B6B'};
+  function hex(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+  var PAL=Object.keys(C).map(function(k){return hex(C[k]);});
+  function quantize(x,w,h){var d=x.getImageData(0,0,w,h),a=d.data;for(var i=0;i<a.length;i+=4){var best=0,bd=1e9;for(var j=0;j<PAL.length;j++){var p=PAL[j],dr=a[i]-p[0],dg=a[i+1]-p[1],db=a[i+2]-p[2],dd=dr*dr+dg*dg+db*db;if(dd<bd){bd=dd;best=j;}}var q=PAL[best];a[i]=q[0];a[i+1]=q[1];a[i+2]=q[2];a[i+3]=255;}x.putImageData(d,0,0);}
+  function poly(x,pts,col){x.fillStyle=col;x.beginPath();x.moveTo(pts[0][0],pts[0][1]);for(var i=1;i<pts.length;i++)x.lineTo(pts[i][0],pts[i][1]);x.closePath();x.fill();}
+  function px(x,X,Y,col){x.fillStyle=col;x.fillRect(X,Y,1,1);}
+  var seed=11;function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646;}
+  var F={V:['101','101','101','101','010'],I:['111','010','010','010','111'],D:['110','101','101','101','110'],E:['111','100','110','100','111'],O:['010','101','101','101','010'],C:['011','100','100','100','011'],L:['100','100','100','100','111'],U:['101','101','101','101','111'],B:['110','101','110','101','110'],N:['101','111','111','111','101'],'1':['010','110','010','010','111'],'2':['110','001','010','100','111'],'3':['110','001','010','001','110'],'4':['101','101','111','001','001'],'5':['111','100','110','001','110']};
+  function text(x,str,X,Y,col,s){s=s||1;x.fillStyle=col;for(var n=0;n<str.length;n++){var g=F[str[n]];if(g){for(var r=0;r<5;r++)for(var c=0;c<3;c++)if(g[r][c]==='1')x.fillRect(X+(n*4+c)*s,Y+r*s,s,s);}}}
+  function sprite(x,rows,X,Y,map){for(var r=0;r<rows.length;r++)for(var c=0;c<rows[r].length;c++){var ch=rows[r][c];if(ch!=='.'&&map[ch]){x.fillStyle=map[ch];x.fillRect(X+c,Y+r,1,1);}}}
+  var GER=["....kkkk....","..kkhhhhkk..",".khhhhhhhhk.",".khhhhhhhhk.",".khsssssshk.",".kssssssssk.",".kssksskssk.",".kssssssssk.","..kssmmssk..","...kssssk...","..kwwyywwk..",".kccwyywcck.","kcccwwwwccck","kcccwwwwccck","kcccwwwwccck","kscccwwcccsk",".kcccccccck.",".kppppppppk.",".kpppkkpppk.",".kppk..kppk.",".kppk..kppk.",".kppk..kppk.",".kbbk..kbbk.","kbbbk..kbbbk"];
+  var VIS=["...kkkkkk...","..kddddddk..",".kddddddddk.",".kkkkkkkkkkk",".khsssssshk.",".kssssssssk.",".kssksskssk.",".kssssssssk.","..kssmmssk..","...kssssk...","..kccwwcck..",".kcccwwccck.","kcccccccccck","kcccccccccck","kccckkkkccck","ksccccccccsk",".kcccccccck.",".kppppppppk.",".kpppkkpppk.",".kppk..kppk.",".kppk..kppk.",".kppk..kppk.",".kbbk..kbbk.","kbbbk..kbbbk"];
+  var DRS=["...kkkkkk...","..khhhhhhk..",".khhhhhhhhk.",".khhhhhhhhk.","khhsssssshhk","khsssssssshk","khsskssksshk","khsssssssshk","khsssmmssshk","khhksssskhhk","khkdccccdkhk",".kdccccccdk.","kdccccccccdk","ksccccccccsk",".kcccccccck.",".kcccccccck.","kcccccccccck","kcccccccccck","kkkkkkkkkkkk","..ks....sk..","..ks....sk..","..ks....sk..","..kb....bk..",".kbb....bbk."];
+  var M1={k:C.k,h:C.h,s:C.s,m:C.r,w:C.w,y:C.y,c:C.m,p:C.p,b:C.k};
+  var M2={k:C.k,d:C.c,h:C.h,s:C.S,m:C.r,w:C.w,c:C.y,p:C.b,b:C.k};
+  var M3={k:C.k,h:C.o,s:C.s,m:C.r,d:C.m,c:C.c,b:C.k};
+  var M4={k:C.k,d:C.y,h:C.h,s:C.s,m:C.r,w:C.w,c:C.m,p:C.p,b:C.k};
+  function hero(){
+    var cv=document.getElementById('c3-hero');if(!cv)return;var x=cv.getContext('2d');
+    x.fillStyle=C.n;x.fillRect(0,0,240,150);
+    function P(i,j,h){return [120+(i-j)*10,40+(i+j)*5-(h||0)];}
+    for(var i=0;i<9;i++)for(var j=0;j<9;j++)poly(x,[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)],(i+j)%2?C.v:C.V);
+    poly(x,[P(0,0),P(0,9),P(0,9,40),P(0,0,40)],C.L);
+    poly(x,[P(0,0),P(9,0),P(9,0,40),P(0,0,40)],C.R);
+    quantize(x,240,150);
+    var X,b,k;
+    for(k=0;k<90;k++){var ci=0.3+rnd()*8.4,cj=0.3+rnd()*8.4,pt=P(ci,cj),col=[C.m,C.c,C.y][Math.floor(rnd()*3)];x.fillStyle=col;x.fillRect(Math.round(pt[0]),Math.round(pt[1]),rnd()<.5?2:1,1);}
+    for(X=30;X<=120;X++){px(x,X,Math.floor((120-X)/2),C.m);px(x,X,Math.round(40+(120-X)/2)-1,C.M);}
+    for(X=120;X<=210;X++){px(x,X,Math.floor((X-120)/2),C.c);px(x,X,Math.round(40+(X-120)/2)-1,C.C);}
+    for(var yy=1;yy<40;yy++)px(x,120,yy,C.V);
+    [9,19,29].forEach(function(h){for(X=34;X<=116;X++){b=40+(120-X)/2;px(x,X,Math.round(b-h),C.W);}for(X=35;X<=113;X+=3){if(rnd()<.86){b=40+(120-X)/2;x.fillStyle=[C.m,C.c,C.y,C.w,C.o,C.g][Math.floor(rnd()*6)];x.fillRect(X,Math.round(b-h)-7,2,7);}}});
+    var doors=[[126,136,C.m,'1'],[143,153,C.c,'2'],[160,170,C.y,'3'],[177,187,C.m,'4'],[194,204,C.c,'5']];
+    doors.forEach(function(d){for(X=d[0];X<=d[1];X++){b=Math.round(40+(X-120)/2);x.fillStyle=(X===d[0]||X===d[1])?d[2]:C.k;x.fillRect(X,b-22,1,22);px(x,X,b-23,d[2]);}var xc=Math.round((d[0]+d[1])/2);var bc=Math.round(40+(xc-120)/2);text(x,d[3],xc-1,bc-31,d[2]);});
+    for(k=0;k<26;k++){var sx=Math.floor(130+rnd()*108),sy=Math.floor(rnd()*40);if(sy<(sx-120)/2-3)px(x,sx,sy,rnd()<.5?C.w:C.c);}
+    for(k=0;k<14;k++){var tx=Math.floor(rnd()*110),ty=Math.floor(24+rnd()*28);if(ty<(120-tx)/2-3&&!(tx<80&&ty<20))px(x,tx,ty,rnd()<.5?C.w:C.m);}
+    [[-1,0],[1,0],[0,-1],[0,1]].forEach(function(o){text(x,'CINE',5+o[0],5+o[1],C.P,2);});
+    text(x,'CINE',5,5,C.m,2);
+    text(x,'VIDEO CLUB',6,18,C.c,1);
+    var g0=P(3.2,4.8);sprite(x,GER,Math.round(g0[0])-6,Math.round(g0[1])-24,M1);
+    poly(x,[P(2,5.5,9),P(4.5,5.5,9),P(4.5,7,9),P(2,7,9)],C.y);
+    poly(x,[P(2,7),P(4.5,7),P(4.5,7,9),P(2,7,9)],C.m);
+    poly(x,[P(4.5,5.5),P(4.5,7),P(4.5,7,9),P(4.5,5.5,9)],C.M);
+    poly(x,[P(2.4,5.8,18),P(3.4,5.8,18),P(3.4,6.6,18),P(2.4,6.6,18)],C.g);
+    poly(x,[P(2.4,6.6,9),P(3.4,6.6,9),P(3.4,6.6,18),P(2.4,6.6,18)],C.g);
+    poly(x,[P(3.4,5.8,9),P(3.4,6.6,9),P(3.4,6.6,18),P(3.4,5.8,18)],C.G);
+    poly(x,[P(2.55,6.6,11),P(3.25,6.6,11),P(3.25,6.6,16.5),P(2.55,6.6,16.5)],C.c);
+    poly(x,[P(7.2,7.8),P(8.2,7.8),P(8.2,7.8,10),P(7.2,7.8,10)],C.r);
+    poly(x,[P(8.2,6.8),P(8.2,7.8),P(8.2,7.8,10),P(8.2,6.8,10)],C.q);
+    poly(x,[P(7.2,7.8,10),P(8.2,7.8,10),P(8.2,7.8,19),P(7.2,7.8,19)],C.y);
+    poly(x,[P(8.2,6.8,10),P(8.2,7.8,10),P(8.2,7.8,19),P(8.2,6.8,19)],C.Y);
+    poly(x,[P(7.2,6.8,19),P(8.2,6.8,19),P(8.2,7.8,19),P(7.2,7.8,19)],C.r);
+    quantize(x,240,150);
+    var pc=P(7.7,7.8,14);px(x,Math.round(pc[0])-3,Math.round(pc[1]),C.w);px(x,Math.round(pc[0]),Math.round(pc[1])-2,C.w);px(x,Math.round(pc[0])+2,Math.round(pc[1])+1,C.w);
+    var v2=P(6,3);sprite(x,VIS,Math.round(v2[0])-6,Math.round(v2[1])-24,M2);
+    var v4=P(6.6,5.4);sprite(x,VIS,Math.round(v4[0])-6,Math.round(v4[1])-24,M4);
+    var v3=P(5.2,7.6);sprite(x,DRS,Math.round(v3[0])-6,Math.round(v3[1])-24,M3);
+  }
+  try{
+    hero();
+    var cv=document.getElementById('c3-av');if(cv){var x=cv.getContext('2d');x.fillStyle=C.n;x.fillRect(0,0,64,34);x.fillStyle=C.v;x.fillRect(0,28,64,6);sprite(x,GER,4,4,M1);sprite(x,VIS,26,4,M2);sprite(x,DRS,48,4,M3);}
+  }catch(e){if(window.console)console.error(e);}
+})();
+</script>
+</body>
+</html>

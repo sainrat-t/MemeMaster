@@ -122,7 +122,7 @@ export function CompartmentPage() {
       <ScreenHeader
         title={arch.name.toUpperCase()}
         backTo="/tapes"
-        backLabel="Back to my caddy"
+        backLabel="Retour à ma vidéothèque"
         right={
           <span className={s.tab} aria-hidden="true">
             {arch.short}
@@ -167,8 +167,8 @@ export function CompartmentPage() {
           className={s.pack}
           aria-label={
             canBuy
-              ? `Buy a ${arch.short.toLowerCase()} pack for ${themeCost} Spools`
-              : `${arch.short.toLowerCase()} pack${themeCost > 0 ? `, ${themeCost} Spools, not enough Spools` : ''}, open the shop`
+              ? `Acheter un pack ${arch.short.toLowerCase()} pour ${themeCost} Bobines`
+              : `Pack ${arch.short.toLowerCase()}${themeCost > 0 ? `, ${themeCost} Bobines, solde insuffisant` : ''}, ouvrir la boutique`
           }
           onClick={() => sound.click(1.05)}
         >
@@ -261,7 +261,7 @@ export function CompartmentPage() {
                 <button
                   type="button"
                   className={[s.ghost, pokes > 0 ? (pokes % 2 ? s.ghostWobble : s.ghostWobbleAlt) : ''].join(' ')}
-                  aria-label="A tape you don't have yet"
+                  aria-label="Une cassette que tu ne possèdes pas encore"
                   onClick={() => {
                     sound.click(0.85);
                     setPokes((n) => n + 1);

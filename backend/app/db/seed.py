@@ -2,21 +2,29 @@
 
 import argparse
 import asyncio
+import json
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import (
     AUTHORIZED_TAGS,
     ChannelStatus,
+    DEFAULT_CASE_FINISHES,
+    DEFAULT_CASE_TIERS,
     DEFAULT_COSMETICS,
     DEFAULT_GAME_CONFIGS,
+    DEFAULT_STICKER_EFFECT_PARAMS,
     DEFAULT_STICKERS,
     DEFAULT_THEMES,
+    FilmStatus,
+    OBSOLETE_SHORTS_ACHIEVEMENT_CODES,
     QuestActionType,
     QuestFrequency,
     RARITY_ORDER,
+    STICKER_METADATA_BY_CODE,
     ShortStatus,
     compute_rarity_for_views,
 )
@@ -29,14 +37,28 @@ from app.models.catalog import (
     StickerDefinition,
 )
 from app.models.config import GameConfig, ThemeDefinition
-from app.models.game import Achievement, Quest
+from app.models.film import CaseFinish, CaseTier, Film, FilmCareerStat, FilmWeeklyStat
+from app.models.game import Achievement, Quest, UserAchievement
 from app.models.social import CosmeticItem
 
+# Quêtes actives (nettoyage Shorts Sprint 5 — en attendant le catalogue final M§17)
+# Routine quotidienne : 3 × 50 Bobines + bonus routine 50 + connexion 50 = 250 Bobines (= 1 pack)
 DEFAULT_QUESTS: list[dict] = [
     {
+        "code": "daily_open_1_booster",
+        "title": "Premier pack du jour",
+        "description": "Ouvre 1 pack aujourd'hui",
+        "frequency": QuestFrequency.DAILY.value,
+        "action_type": QuestActionType.OPEN_BOOSTER.value,
+        "action_param": None,
+        "target": 1,
+        "reward_shards": 50,
+        "reward_boosters": 0,
+    },
+    {
         "code": "daily_open_2_boosters",
-        "title": "Pack Ripper",
-        "description": "Open 2 boosters today",
+        "title": "Ouverture du jour",
+        "description": "Ouvre 2 packs aujourd'hui",
         "frequency": QuestFrequency.DAILY.value,
         "action_type": QuestActionType.OPEN_BOOSTER.value,
         "action_param": None,
@@ -45,20 +67,9 @@ DEFAULT_QUESTS: list[dict] = [
         "reward_boosters": 0,
     },
     {
-        "code": "daily_pull_gaming",
-        "title": "Gamer Pull",
-        "description": "Pull 1 Gaming card today",
-        "frequency": QuestFrequency.DAILY.value,
-        "action_type": QuestActionType.PULL_THEME.value,
-        "action_param": "gaming",
-        "target": 1,
-        "reward_shards": 50,
-        "reward_boosters": 0,
-    },
-    {
         "code": "daily_recycle_2_cards",
-        "title": "Shard Alchemist",
-        "description": "Recycle 2 cards today",
+        "title": "Recyclage express",
+        "description": "Recycle 2 cassettes aujourd'hui",
         "frequency": QuestFrequency.DAILY.value,
         "action_type": QuestActionType.RECYCLE_CARD.value,
         "action_param": None,
@@ -68,8 +79,8 @@ DEFAULT_QUESTS: list[dict] = [
     },
     {
         "code": "weekly_open_10_boosters",
-        "title": "Weekly Collector",
-        "description": "Open 10 boosters this week",
+        "title": "Collectionneur de la semaine",
+        "description": "Ouvre 10 packs cette semaine",
         "frequency": QuestFrequency.WEEKLY.value,
         "action_type": QuestActionType.OPEN_BOOSTER.value,
         "action_param": None,
@@ -79,8 +90,8 @@ DEFAULT_QUESTS: list[dict] = [
     },
     {
         "code": "weekly_complete_trade",
-        "title": "Fair Exchange",
-        "description": "Complete 1 player-to-player trade this week",
+        "title": "Échange équitable",
+        "description": "Finalise 1 échange 1v1 cette semaine",
         "frequency": QuestFrequency.WEEKLY.value,
         "action_type": QuestActionType.COMPLETE_TRADE.value,
         "action_param": None,
@@ -88,116 +99,85 @@ DEFAULT_QUESTS: list[dict] = [
         "reward_shards": 120,
         "reward_boosters": 1,
     },
-    {
-        "code": "weekly_submit_short",
-        "title": "Talent Scout",
-        "description": "Submit 1 YouTube Short for curation this week",
-        "frequency": QuestFrequency.WEEKLY.value,
-        "action_type": QuestActionType.SUBMIT_SHORT.value,
-        "action_param": None,
-        "target": 1,
-        "reward_shards": 100,
-        "reward_boosters": 0,
-    },
 ]
 
+# Succès cinéma conservés (retrait complet Shorts / Archivist / Lost Media)
 DEFAULT_ACHIEVEMENTS: list[dict] = [
     {
         "code": "first_booster",
-        "title": "First Rip",
-        "description": "Open your very first MemeMasters booster",
+        "title": "Premier pack",
+        "description": "Ouvre ton tout premier pack sur filmarena",
         "reward_shards": 50,
         "reward_boosters": 0,
     },
     {
         "code": "first_god_pack",
-        "title": "Touched by the Algorithm",
-        "description": "Open a mythical God Pack (unlocks Éclat aura)",
+        "title": "God Pack !",
+        "description": "Ouvre un mythique God Pack",
         "reward_shards": 500,
         "reward_boosters": 2,
     },
     {
         "code": "first_legendary",
-        "title": "Internet Legend",
-        "description": "Pull your first Legendary card",
+        "title": "Tête d'affiche",
+        "description": "Tire ta première cassette Legendary",
         "reward_shards": 200,
         "reward_boosters": 1,
     },
     {
         "code": "first_mythic",
-        "title": "Cross-Platform Phenomenon",
-        "description": "Pull your first Mythic card",
+        "title": "Phénomène en salle",
+        "description": "Tire ta première cassette Mythic",
         "reward_shards": 300,
         "reward_boosters": 1,
     },
     {
         "code": "first_iconic",
-        "title": "Internet Monument",
-        "description": "Pull your first Iconic card (unlocks Icône aura)",
+        "title": "Monument du cinéma",
+        "description": "Tire ta première cassette Iconic",
         "reward_shards": 500,
         "reward_boosters": 2,
     },
     {
         "code": "first_holo",
-        "title": "Shiny Hunter",
-        "description": "Pull your first Holographic case finish",
+        "title": "Boîtier collector",
+        "description": "Tire ton premier boîtier spécial (Foil ou supérieur)",
         "reward_shards": 100,
         "reward_boosters": 0,
     },
     {
         "code": "first_early_pull",
-        "title": "Before It Was Viral",
-        "description": "Own a card that evolved above its pull rarity (Early Pull)",
+        "title": "Avant-première",
+        "description": "Possède une cassette montée au-dessus de sa rareté de tirage",
         "reward_shards": 150,
         "reward_boosters": 1,
     },
     {
         "code": "first_trade",
-        "title": "Deal Maker",
-        "description": "Complete your first 1v1 trade",
+        "title": "Échangeur",
+        "description": "Finalise ton premier échange 1v1",
         "reward_shards": 100,
         "reward_boosters": 1,
-    },
-    {
-        "code": "validated_scout",
-        "title": "Discoverer",
-        "description": "Have a submitted Short approved into the official catalog",
-        "reward_shards": 100,
-        "reward_boosters": 1,
-    },
-    # Manifeste §19.3: Archivist badge tiers (1, 10, 25 distinct Lost Media owned; 0 Spools for now)
-    {
-        "code": "archivist_1",
-        "title": "Archivist I",
-        "description": "Own 1 erased tape (Lost Media)",
-        "reward_shards": 0,
-        "reward_boosters": 0,
-    },
-    {
-        "code": "archivist_10",
-        "title": "Archivist II",
-        "description": "Own 10 distinct erased tapes (Lost Media)",
-        "reward_shards": 0,
-        "reward_boosters": 0,
-    },
-    {
-        "code": "archivist_25",
-        "title": "Archivist III",
-        "description": "Own 25 distinct erased tapes (Lost Media)",
-        "reward_shards": 0,
-        "reward_boosters": 0,
     },
 ]
 
 CONFIG_DESCRIPTIONS: dict[str, str] = {
-    "booster_probabilities": "Manifeste §3.3-3.4 standard 7-rarity & God Pack compositions",
-    "pity_thresholds": "Manifeste §3.5 personal pity guarantees (30/80/200/500)",
-    "holo_probabilities": "Manifeste §4.2 per-rarity case finish rates including Glitch",
-    "rarity_thresholds": "View thresholds mapping Shorts to Common -> Iconic",
-    "economy": "Manifeste §10 Shards sources, sinks, recycling, fragments, showcase slots",
+    "weekly_metric": "Phase 1 (entrees, M§2.5) vs Phase 2 (seances, M§9.1) scoring tiers and Top 20 bonus",
+    "combos": "Manifeste §9.3 — 10 Top 5 combos across 4 families (1 max/family, 2 surcharges max/combo)",
+    "schedule_and_rules": "Lock schedule (Tue 17h00), Tape Report publish mode, momentDuJour (17h/22h), rarity upgrades & dead-slot rules",
+    "config_meta": "Auto-incremented config version metadata for scoring & playtest auditability",
+    "pool_rules": "Pool size target (40-60), wave quotas (M§3.2), auto-archive & runtime thresholds",
+    "booster_probabilities": "Manifeste §3.4 & §6 standard 7-rarity, God Pack, novelty slot, headliner weights & pool edge cases",
+    "pity_thresholds": "Manifeste §3.4 personal pity guarantees (30/80/200/500)",
+    "walkout_thresholds": "Manifeste §7 Walkout trigger (cassette shell rarity only, Legendary+)",
+    "holo_probabilities": "Manifeste §4.1-4.2 independent case finish drop rates across all rarities",
+    "rarity_thresholds": "Legacy view thresholds (kept for compatibility)",
+    "economy": "Manifeste §6.1 & §13 Bobines cadence (3h/cap 2), pack pricing, recycling, craft",
     "social_limits": "Anti-abuse caps and rewards for trades, votes, submissions, and referrals",
     "feature_flags": "Configurable game switches (first watch reward, etc.)",
     "box_sets": "Box Sets test switches (pinned_slot_enabled) and milestone Spool rewards",
+    "box_office_hebdo": "Manifeste §11.2 — Weekly Box-Office percentiles (1/5/15/50 %), auto-renewed exclusion, zero snowball",
+    "cine_club": "Manifeste §11.3 — Ciné-Clubs (4–20 members, 8-week season, top 6/8 cumulative, duels 3/1/0, 1 % draw, Le Projectionniste)",
 }
 
 
@@ -220,51 +200,141 @@ async def seed_core_config(session: AsyncSession) -> None:
                     description=CONFIG_DESCRIPTIONS.get(key, ""),
                 )
             )
+        elif key == "walkout_thresholds" and isinstance(existing.value_json, dict):
+            # Manifeste §7 (07/12/2026): prune deprecated case/sticker walkout thresholds
+            if any(k in existing.value_json for k in ("min_case_tier", "min_bonus_stickers", "min_bonus_sticker_rarity")):
+                existing.value_json = {"min_rarity": str(existing.value_json.get("min_rarity") or "legendary")}
+                existing.description = CONFIG_DESCRIPTIONS.get(key, existing.description)
+        elif key == "booster_probabilities" and isinstance(existing.value_json, dict):
+            # Backfill newly added pack config keys (e.g. guaranteed_stickers_per_pack) without overwriting overrides
+            if "guaranteed_stickers_per_pack" not in existing.value_json:
+                merged = dict(existing.value_json)
+                merged["guaranteed_stickers_per_pack"] = value["guaranteed_stickers_per_pack"]
+                existing.value_json = merged
+        elif key == "economy" and isinstance(existing.value_json, dict):
+            merged = dict(existing.value_json)
+            changed = False
+            for sub_key in (
+                "archived_recycle_multiplier",
+                "craft_daily_limit",
+                "craft_cost_multiplier",
+                "craft_allowed_rarities",
+                "craft_allowed_film_statuses",
+            ):
+                if sub_key not in merged and sub_key in value:
+                    merged[sub_key] = value[sub_key]
+                    changed = True
+            if changed:
+                existing.value_json = merged
+        elif key == "social_limits" and isinstance(existing.value_json, dict):
+            merged = dict(existing.value_json)
+            changed = False
+            for sub_key in ("referral_referrer_shards", "referral_referee_shards"):
+                if sub_key not in merged and sub_key in value:
+                    merged[sub_key] = value[sub_key]
+                    changed = True
+            if changed:
+                existing.value_json = merged
 
     for cos in DEFAULT_COSMETICS:
         existing = await session.get(CosmeticItem, cos["code"])
         if existing is None:
             session.add(CosmeticItem(**cos))
 
+    for tier_data in DEFAULT_CASE_TIERS:
+        existing_tier = await session.get(CaseTier, tier_data["tier"])
+        if existing_tier is None:
+            session.add(CaseTier(**tier_data))
+
+    await session.flush()
+
+    for finish_data in DEFAULT_CASE_FINISHES:
+        existing_finish = await session.get(CaseFinish, finish_data["code"])
+        if existing_finish is None:
+            session.add(CaseFinish(**finish_data))
+
+    active_sticker_codes = {s["code"] for s in DEFAULT_STICKERS}
     for sticker_data in DEFAULT_STICKERS:
+        meta = STICKER_METADATA_BY_CODE.get(sticker_data["code"], {})
+        effect_params = DEFAULT_STICKER_EFFECT_PARAMS.get(sticker_data["code"], {})
         existing = await session.get(StickerDefinition, sticker_data["code"])
         if existing is None:
-            session.add(StickerDefinition(**sticker_data))
-        elif (
-            existing.pool_type == "permanent"
-            and abs(float(existing.drop_rate) - 0.015) < 1e-9
-            and sticker_data["drop_rate"] != 0.015
-        ):
-            # Upgrade legacy uniform 1.5% placeholder rows to official 20-sticker weighted rates
-            existing.drop_rate = sticker_data["drop_rate"]
+            session.add(
+                StickerDefinition(
+                    **sticker_data,
+                    family=meta.get("family"),
+                    rarity=meta.get("rarity"),
+                    effect_params_json=effect_params,
+                )
+            )
+        else:
             existing.name = sticker_data["name"]
-        elif (
-            existing.code == "day_one"
-            and existing.starts_at is None
-            and not existing.is_active
-            and sticker_data.get("is_active")
-        ):
-            # Activate legacy placeholder day_one row on the Founder launch window
+            existing.pool_type = sticker_data["pool_type"]
+            existing.drop_rate = sticker_data["drop_rate"]
+            existing.condition_code = sticker_data["condition_code"]
             existing.starts_at = sticker_data["starts_at"]
             existing.ends_at = sticker_data["ends_at"]
-            existing.is_active = True
-        elif (
-            existing.code == "god_pull"
-            and abs(float(existing.drop_rate)) < 1e-9
-            and float(sticker_data["drop_rate"]) > 0.0
-        ):
-            # Upgrade legacy god_pull row (0.0) to extra-case drop rate (15%) inside God Packs
-            existing.drop_rate = sticker_data["drop_rate"]
+            existing.recycle_bonus = sticker_data["recycle_bonus"]
+            existing.is_active = sticker_data["is_active"]
+            if existing.family is None:
+                existing.family = meta.get("family")
+            if existing.rarity is None:
+                existing.rarity = meta.get("rarity")
+            if existing.effect_params_json is None:
+                existing.effect_params_json = effect_params
 
+    # Deactivate any legacy Shorts / Founder sticker rows instead of deleting them (brief §6)
+    all_stickers = (await session.execute(select(StickerDefinition))).scalars().all()
+    for row in all_stickers:
+        if row.code not in active_sticker_codes and row.is_active:
+            row.is_active = False
+
+    active_quest_codes = {q["code"] for q in DEFAULT_QUESTS}
     for quest_data in DEFAULT_QUESTS:
         result = await session.execute(select(Quest).where(Quest.code == quest_data["code"]))
-        if result.scalar_one_or_none() is None:
-            session.add(Quest(**quest_data))
+        existing_q = result.scalar_one_or_none()
+        if existing_q is None:
+            session.add(Quest(**quest_data, is_active=True))
+        else:
+            existing_q.title = quest_data["title"]
+            existing_q.description = quest_data["description"]
+            existing_q.frequency = quest_data["frequency"]
+            existing_q.action_type = quest_data["action_type"]
+            existing_q.action_param = quest_data["action_param"]
+            existing_q.target = quest_data["target"]
+            existing_q.reward_shards = quest_data["reward_shards"]
+            existing_q.reward_boosters = quest_data["reward_boosters"]
+            existing_q.is_active = True
+
+    # Deactivate obsolete Shorts / archetype quests instead of deleting history rows
+    all_quests = (await session.execute(select(Quest))).scalars().all()
+    for q_row in all_quests:
+        if q_row.code not in active_quest_codes and q_row.is_active:
+            q_row.is_active = False
 
     for ach_data in DEFAULT_ACHIEVEMENTS:
         existing = await session.get(Achievement, ach_data["code"])
         if existing is None:
             session.add(Achievement(**ach_data))
+        else:
+            existing.title = ach_data["title"]
+            existing.description = ach_data["description"]
+            existing.reward_shards = ach_data["reward_shards"]
+            existing.reward_boosters = ach_data["reward_boosters"]
+
+    # Remove unreferenced obsolete Shorts/Lost Media achievements cleanly
+    for obs_code in OBSOLETE_SHORTS_ACHIEVEMENT_CODES:
+        obs_ach = await session.get(Achievement, obs_code)
+        if obs_ach is not None:
+            has_ref = (
+                await session.execute(
+                    select(UserAchievement.user_id)
+                    .where(UserAchievement.achievement_code == obs_code)
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+            if has_ref is None:
+                await session.delete(obs_ach)
 
     await session.commit()
 
@@ -387,12 +457,188 @@ async def seed_demo_catalog(session: AsyncSession, per_theme_per_rarity: int = 4
     return created
 
 
-async def main(with_demo: bool = False) -> None:
+TEST_FILMS_PATH = Path(__file__).resolve().parent / "test_films.json"
+
+_FILM_GENRE_TO_THEME: dict[str, str] = {
+    "COM": "humor",
+    "SFI": "science",
+    "ACT": "sports",
+    "AVE": "sports",
+    "ANI": "animals",
+    "FAM": "animals",
+    "MUS": "music",
+    "DOC": "irl",
+    "DRA": "culture",
+    "HIS": "culture",
+    "POL": "culture",
+    "THR": "gaming",
+    "HOR": "gaming",
+    "FAN": "gaming",
+    "WES": "culture",
+}
+
+# Balanced rarity/gameplay presets across all 20 verified test films:
+# 5 Common, 4 Uncommon, 3 Rare, 3 Epic, 2 Legendary, 2 Mythic, 1 Iconic = 20 active films.
+_FILM_POOL_PRESETS: list[dict] = [
+    {"rarity": "iconic",    "copies": 840, "week": 1, "screenings": 18420, "rank": 1,    "film_status": "IN_THEATERS"},
+    {"rarity": "mythic",    "copies": 790, "week": 3, "screenings": 14950, "rank": 2,    "film_status": "IN_THEATERS"},
+    {"rarity": "common",    "copies": 142, "week": 2, "screenings": 2480,  "rank": 16,   "film_status": "IN_THEATERS"},
+    {"rarity": "uncommon",  "copies": 410, "week": 0, "screenings": 0,     "rank": None, "film_status": "UPCOMING",  "release_date": "2026-12-09"},
+    {"rarity": "legendary", "copies": 685, "week": 4, "screenings": 11240, "rank": 3,    "film_status": "IN_THEATERS"},
+    {"rarity": "epic",      "copies": 215, "week": 5, "screenings": 6420,  "rank": 7,    "film_status": "IN_THEATERS"},
+    {"rarity": "uncommon",  "copies": 96,  "week": 3, "screenings": 1450,  "rank": 19,   "film_status": "IN_THEATERS"},
+    {"rarity": "epic",      "copies": 615, "week": 2, "screenings": 10680, "rank": 4,    "film_status": "IN_THEATERS"},
+    {"rarity": "common",    "copies": 175, "week": 3, "screenings": 1960,  "rank": 18,   "film_status": "IN_THEATERS"},
+    {"rarity": "rare",      "copies": 128, "week": 4, "screenings": 3120,  "rank": 12,   "film_status": "IN_THEATERS"},
+    {"rarity": "legendary", "copies": 590, "week": 1, "screenings": 12890, "rank": 2,    "film_status": "IN_THEATERS"},
+    {"rarity": "mythic",    "copies": 520, "week": 6, "screenings": 9420,  "rank": 5,    "film_status": "IN_THEATERS"},
+    {"rarity": "common",    "copies": 320, "week": 2, "screenings": 3840,  "rank": 14,   "film_status": "IN_THEATERS"},
+    {"rarity": "rare",      "copies": 480, "week": 0, "screenings": 0,     "rank": None, "film_status": "UPCOMING",  "release_date": "2027-01-14"},
+    {"rarity": "uncommon",  "copies": 240, "week": 3, "screenings": 2890,  "rank": 15,   "film_status": "IN_THEATERS"},
+    {"rarity": "epic",      "copies": 720, "week": 1, "screenings": 15100, "rank": 1,    "film_status": "IN_THEATERS"},
+    {"rarity": "rare",      "copies": 545, "week": 2, "screenings": 8740,  "rank": 6,    "film_status": "IN_THEATERS"},
+    {"rarity": "common",    "copies": 165, "week": 4, "screenings": 1850,  "rank": 20,   "film_status": "IN_THEATERS"},
+    {"rarity": "common",    "copies": 510, "week": 5, "screenings": 7920,  "rank": 8,    "film_status": "IN_THEATERS"},
+    {"rarity": "uncommon",  "copies": 295, "week": 2, "screenings": 3420,  "rank": 13,   "film_status": "IN_THEATERS"},
+]
+
+_RARITY_DEMO_VIEWS: dict[str, int] = {
+    "common": 220_000,
+    "uncommon": 1_200_000,
+    "rare": 4_800_000,
+    "epic": 14_500_000,
+    "legendary": 45_000_000,
+    "mythic": 115_000_000,
+    "iconic": 265_000_000,
+}
+
+
+async def seed_test_films_pool(session: AsyncSession, *, wipe_shorts: bool = True) -> int:
+    """Wipe all legacy Shorts from the pool and seed ONLY the 20 verified real test films."""
+    if not TEST_FILMS_PATH.exists():
+        raise FileNotFoundError(f"Missing film dataset: {TEST_FILMS_PATH}")
+
+    films: list[dict] = json.loads(TEST_FILMS_PATH.read_text(encoding="utf-8"))
+
+    if wipe_shorts:
+        # Remove all Short-referencing user/catalog tables cleanly (dev/test DB reset approved)
+        for tbl in (
+            "trade_history",
+            "trade_offers",
+            "showcase_slots",
+            "card_change_events",
+            "box_set_user_progress",
+            "box_set_tracks",
+            "box_sets",
+            "special_edition_shorts",
+            "special_editions",
+            "hall_of_fame_events",
+            "user_cards",
+            "booster_openings",
+            "short_submissions",
+            "submission_votes",
+            "user_lost_media_archive",
+            "shorts_catalog",
+            "curated_channels",
+            "curation_batches",
+        ):
+            exists = (
+                await session.execute(
+                    text("SELECT to_regclass(:tname)"), {"tname": f"public.{tbl}"}
+                )
+            ).scalar()
+            if exists is not None:
+                await session.execute(text(f'TRUNCATE TABLE "{tbl}" RESTART IDENTITY CASCADE'))
+        await session.flush()
+
+    now = datetime.now(timezone.utc)
+    inserted = 0
+    for idx, film in enumerate(films):
+        preset = _FILM_POOL_PRESETS[idx % len(_FILM_POOL_PRESETS)]
+        rarity = preset["rarity"]
+        genres = film.get("genres") or ["DRA"]
+        g0 = genres[0] if genres else "DRA"
+        theme_code = _FILM_GENRE_TO_THEME.get(g0, "culture")
+        tmdb_id = film.get("tmdb_id")
+        video_id = f"film_{tmdb_id or film['id']}"
+        runtime_min = int(film.get("runtime_minutes") or 105)
+        director = (film.get("director") or "").strip() or "Inconnu"
+        directors = [d.strip() for d in director.split("·") if d.strip()]
+        release_date_str = preset.get("release_date") or film.get("release_date") or f"{film.get('release_year', 2026)}-01-01"
+        try:
+            pub_dt = datetime.fromisoformat(f"{release_date_str[:10]}T12:00:00+00:00")
+        except ValueError:
+            pub_dt = now - timedelta(days=14)
+
+        views = _RARITY_DEMO_VIEWS.get(rarity, 250_000) + idx * 10_000
+        likes = int(views * 0.08)
+
+        film_payload = {
+            "tmdb_id": tmdb_id,
+            "wikidata_id": film.get("wikidata_id"),
+            "youtube_trailer_id": film.get("youtube_trailer_id"),
+            "trailer_youtube_key": film.get("youtube_trailer_id"),
+            "poster_path": film.get("poster_url"),
+            "poster_url": film.get("poster_url"),
+            "origin_country": film.get("origin_country") or ["FR"],
+            "original_language": film.get("original_language") or "fr",
+            "certification_fr": film.get("certification_fr"),
+            "genres": genres,
+            "cast": film.get("cast") or [],
+            "director": director,
+            "directors": directors,
+            "runtime_minutes": runtime_min,
+            "release_year": film.get("release_year") or 2026,
+            "release_copies": preset["copies"],
+            "week_number": preset["week"],
+            "last_week_screenings": preset["screenings"],
+            "last_week_rank": preset["rank"],
+            "film_status": preset["film_status"],
+            "release_date": release_date_str,
+            "new_release_date": preset.get("new_release_date"),
+            "last_showing_date": None,
+        }
+
+        existing = await session.get(ShortCatalog, video_id)
+        if existing is None:
+            session.add(
+                ShortCatalog(
+                    video_id=video_id,
+                    channel_id=None,
+                    channel_title=director,
+                    raw_title=film["title"],
+                    clean_title=film["title"],
+                    theme=theme_code,
+                    tag=f"#{g0.lower()}",
+                    status=ShortStatus.ACTIVE.value,
+                    current_rarity=rarity,
+                    view_count=views,
+                    like_count=likes,
+                    comment_count=max(200, int(views * 0.002)),
+                    engagement_rate=0.08,
+                    duration_sec=runtime_min * 60,
+                    published_at=pub_dt,
+                    catalog_number=idx + 1,
+                    ai_quality_score=9.2,
+                    ai_verdict_json={"is_valid_original": True, "film": film_payload},
+                )
+            )
+            inserted += 1
+
+    await session.commit()
+    return inserted
+
+
+async def main(with_demo: bool = False, films_only: bool = False) -> None:
     from app.services.box_set_service import seed_box_set_from_json
 
     async with AsyncSessionLocal() as session:
         await seed_core_config(session)
         print("[seed] Core config, themes, cosmetics, quests, and achievements ensured.")
+        if films_only:
+            count = await seed_test_films_pool(session, wipe_shorts=True)
+            print(f"[seed] Wiped all legacy Shorts and seeded {count} real films into the active pool.")
+            return
         if with_demo:
             count = await seed_demo_catalog(session)
             print(f"[seed] Demo Shorts catalog ensured ({count} newly added).")
@@ -408,5 +654,10 @@ async def main(with_demo: bool = False) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Seed MemeMasters database")
     parser.add_argument("--demo", action="store_true", help="Also seed local demo Shorts catalog")
+    parser.add_argument(
+        "--films-only",
+        action="store_true",
+        help="Wipe all legacy Shorts and keep ONLY the 20 verified real films in the pool",
+    )
     args = parser.parse_args()
-    asyncio.run(main(with_demo=args.demo))
+    asyncio.run(main(with_demo=args.demo, films_only=args.films_only))

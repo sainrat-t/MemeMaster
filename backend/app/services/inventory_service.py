@@ -11,20 +11,27 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import (
+    DEFAULT_STICKER_EFFECT_PARAMS,
+    FilmStatus,
     HoloVariant,
     QuestActionType,
     RARITY_RANK,
+    ShardLedgerMotif,
     ShortStatus,
 )
 from app.core.game_config import get_all_game_configs, get_game_config
-from app.models.catalog import ShortCatalog
+from app.models.catalog import ShortCatalog, StickerDefinition
 from app.models.config import ThemeDefinition
+from app.models.film import Film
 from app.models.game import ShowcaseSlot, UserCard
+from app.models.lineup import Lineup, LineupSlot
 from app.models.social import CardTradeHistory
 from app.models.user import User
 from app.schemas import (
     CardTradeHistoryOut,
     CollectionStatsOut,
+    CraftCardResponse,
+    CraftStatusOut,
     CreatorCompletionOut,
     RecycleCardResponse,
     ShortMetaOut,
@@ -36,12 +43,39 @@ from app.services.box_set_service import (
     get_user_card_box_tracks_map,
     recompute_user_box_progress,
 )
-from app.services.card_presenter import compute_recycle_shards, serialize_short, serialize_user_card
-from app.services.quest_service import record_quest_progress, unlock_achievement
-from app.services.tape_report_service import (
-    get_copies_left_map,
-    record_lost_media_ownership_and_badges,
+from app.services.card_presenter import (
+    _resolve_case_finish_and_tier,
+    compute_recycle_shards,
+    serialize_short,
+    serialize_user_card,
 )
+from app.services.case_service import load_case_finishes, load_case_tiers
+from app.services.ledger_service import record_shard_movement
+from app.services.quest_service import record_quest_progress, unlock_achievement
+from app.services.tape_report_service import get_copies_left_map
+
+
+async def _load_sticker_params_map(session: AsyncSession) -> dict[str, dict]:
+    rows = (await session.execute(select(StickerDefinition))).scalars().all()
+    out = {k: dict(v) for k, v in DEFAULT_STICKER_EFFECT_PARAMS.items()}
+    for row in rows:
+        if isinstance(row.effect_params_json, dict) and row.effect_params_json:
+            out[row.code] = dict(row.effect_params_json)
+    return out
+
+
+async def _is_card_frozen_in_locked_lineup(session: AsyncSession, card: UserCard) -> bool:
+    if getattr(card, "locked_in_top5_week", None) is not None:
+        return True
+    exists = (
+        await session.execute(
+            select(LineupSlot.id)
+            .join(Lineup, Lineup.id == LineupSlot.lineup_id)
+            .where(LineupSlot.user_card_id == card.id, Lineup.status == "locked")
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    return exists is not None
 
 
 async def list_user_inventory(
@@ -57,7 +91,13 @@ async def list_user_inventory(
     limit: int = 100,
     offset: int = 0,
 ) -> list[UserCardOut]:
-    eco = await get_game_config(session, "economy")
+    configs = await get_all_game_configs(session)
+    eco = configs["economy"]
+    weekly_metric = str(configs.get("weekly_metric", {}).get("metric", "entrees"))
+    walkout_cfg = configs.get("walkout_thresholds")
+    case_tiers = await load_case_tiers(session)
+    case_finishes = {f.code: f for f in await load_case_finishes(session)}
+    sticker_params = await _load_sticker_params_map(session)
     stmt = (
         select(UserCard)
         .join(ShortCatalog, ShortCatalog.video_id == UserCard.video_id)
@@ -107,6 +147,11 @@ async def list_user_inventory(
             proposed_by_username=proposed_by,
             copies_left=copies_left_map.get(card.video_id, 1),
             box_tracks=box_tracks_map.get(card.video_id, []),
+            weekly_metric=weekly_metric,
+            case_tiers=case_tiers,
+            case_finishes=case_finishes,
+            sticker_effect_params=sticker_params,
+            walkout_cfg=walkout_cfg,
         )
         if early_pull_only and not item.is_early_pull:
             continue
@@ -193,12 +238,6 @@ async def compute_collection_stats(
         user = await session.get(User, user_id)
         if user is not None:
             if await unlock_achievement(session, user, "first_early_pull"):
-                dirty = True
-    if owned_lost_media_vids:
-        for l_vid in owned_lost_media_vids:
-            if await record_lost_media_ownership_and_badges(
-                session, user_ids=[user_id], video_id=l_vid
-            ):
                 dirty = True
     if dirty:
         await session.commit()
@@ -308,26 +347,66 @@ async def recycle_card_atomic(
             status_code=status.HTTP_409_CONFLICT,
             detail="Card is currently locked in an active trade.",
         )
+    if await _is_card_frozen_in_locked_lineup(session, card):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cette cassette est gelée dans une programmation verrouillée jusqu'à la publication du Tape Report.",
+        )
 
     short = await session.get(ShortCatalog, card.video_id)
     assert short is not None
+
+    # Resolve linked Film to detect ARCHIVED status cleanly (M§14: no x2.5 bonus on ARCHIVED films)
+    film_obj = None
+    if getattr(card, "film_id", None) is not None:
+        film_obj = await session.get(Film, card.film_id)
+    if film_obj is None:
+        film_obj = (
+            await session.execute(select(Film).where(Film.video_id == card.video_id))
+        ).scalar_one_or_none()
+
+    verdict_film = (
+        short.ai_verdict_json.get("film")
+        if isinstance(getattr(short, "ai_verdict_json", None), dict)
+        and isinstance(short.ai_verdict_json.get("film"), dict)
+        else None
+    )
+    is_archived_film = bool(
+        (film_obj is not None and film_obj.status == FilmStatus.ARCHIVED.value)
+        or (verdict_film is not None and str(verdict_film.get("film_status") or "").upper() == FilmStatus.ARCHIVED.value)
+    )
+    is_lost_media = (short.status == ShortStatus.LOST_MEDIA.value) and not is_archived_film
+
+    case_tiers = await load_case_tiers(session)
+    case_finishes = {f.code: f for f in await load_case_finishes(session)}
+    _finish_spec, tier_spec = _resolve_case_finish_and_tier(card, case_tiers, case_finishes)
 
     user_res = await session.execute(
         select(User).where(User.id == user_id).with_for_update()
     )
     user = user_res.scalar_one()
 
-    is_lost_media = short.status == ShortStatus.LOST_MEDIA.value
+    current_rarity = film_obj.current_rarity if film_obj is not None else short.current_rarity
     shards_awarded = compute_recycle_shards(
-        current_rarity=short.current_rarity,
+        current_rarity=current_rarity,
         holo_variant=card.holo_variant,
         is_lost_media=is_lost_media,
+        is_archived_film=is_archived_film,
         economy_cfg=eco,
+        case_tier_recycle_mult=tier_spec.recycle_multiplier,
     )
 
     card.is_recycled = True
     card.recycled_at = now
     user.shards_balance += shards_awarded
+    record_shard_movement(
+        session,
+        user_id=user.id,
+        delta=shards_awarded,
+        balance_after=user.shards_balance,
+        motif=ShardLedgerMotif.RECYCLAGE.value,
+        ref_id=str(card.id),
+    )
 
     await session.execute(
         delete(ShowcaseSlot).where(ShowcaseSlot.user_card_id == card.id)
@@ -375,7 +454,13 @@ async def get_user_card_detail(
     user_id: uuid.UUID,
     card_id: uuid.UUID,
 ) -> UserCardOut:
-    eco = await get_game_config(session, "economy")
+    configs = await get_all_game_configs(session)
+    eco = configs["economy"]
+    weekly_metric = str(configs.get("weekly_metric", {}).get("metric", "entrees"))
+    walkout_cfg = configs.get("walkout_thresholds")
+    case_tiers = await load_case_tiers(session)
+    case_finishes = {f.code: f for f in await load_case_finishes(session)}
+    sticker_params = await _load_sticker_params_map(session)
     res = await session.execute(
         select(UserCard).where(UserCard.id == card_id, UserCard.user_id == user_id)
     )
@@ -417,6 +502,10 @@ async def get_user_card_detail(
         trade_history=history,
         copies_left=copies_left_map.get(card.video_id, 0 if card.is_recycled else 1),
         box_tracks=box_tracks_map.get(card.video_id, []),
+        weekly_metric=weekly_metric,
+        case_tiers=case_tiers,
+        case_finishes=case_finishes,
+        walkout_cfg=walkout_cfg,
     )
 
 
@@ -552,4 +641,237 @@ async def get_catalog_short_detail(
         proposed_by_username=proposed_by,
         copies_left=copies_left_map.get(short.video_id, 0),
         box_tracks=box_tracks,
+    )
+
+
+async def get_craft_status(
+    session: AsyncSession,
+    *,
+    user: User,
+    now: datetime | None = None,
+) -> CraftStatusOut:
+    """Return daily craft eligibility, costs (20x recycle), and IN_THEATERS craftable films (M§13.4)."""
+    ref_now = now or datetime.now(timezone.utc)
+    today = ref_now.date()
+    configs = await get_all_game_configs(session)
+    eco = configs["economy"]
+
+    daily_limit = int(eco.get("craft_daily_limit", 1))
+    cost_mult = int(eco.get("craft_cost_multiplier", 20))
+    allowed_rarities = [
+        str(r).lower() for r in (eco.get("craft_allowed_rarities") or ["rare", "epic", "legendary"])
+    ]
+    recycle_map = eco.get("recycle_shards") or {}
+    costs_by_rarity = {
+        r: int(round(float(recycle_map.get(r, 25)) * cost_mult))
+        for r in allowed_rarities
+    }
+
+    can_craft_today = daily_limit > 0 and (user.last_craft_date != today)
+
+    films = (
+        await session.execute(
+            select(Film)
+            .where(
+                Film.status == FilmStatus.IN_THEATERS.value,
+                Film.current_rarity.in_(allowed_rarities),
+            )
+            .order_by(Film.title.asc())
+        )
+    ).scalars().all()
+
+    owned_vids = set(
+        (
+            await session.execute(
+                select(UserCard.video_id).where(
+                    UserCard.user_id == user.id,
+                    UserCard.is_recycled.is_(False),
+                )
+            )
+        ).scalars().all()
+    )
+
+    films_out = [
+        {
+            "film_id": str(f.id),
+            "video_id": f.video_id,
+            "title": f.title,
+            "poster_path": f.poster_path,
+            "current_rarity": f.current_rarity,
+            "cost_shards": costs_by_rarity.get(f.current_rarity, 500),
+            "origin_country": f.origin_country,
+            "genres": list(f.genres_json or []),
+            "week_number": f.week_number,
+            "owned": f.video_id in owned_vids,
+        }
+        for f in films
+    ]
+
+    return CraftStatusOut(
+        can_craft_today=can_craft_today,
+        daily_limit=daily_limit,
+        cost_multiplier=cost_mult,
+        allowed_rarities=allowed_rarities,
+        costs_by_rarity=costs_by_rarity,
+        shards_balance=int(user.shards_balance),
+        films=films_out,
+    )
+
+
+async def craft_card_atomic(
+    session: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    film_id: uuid.UUID | None = None,
+    video_id: str | None = None,
+    now: datetime | None = None,
+) -> CraftCardResponse:
+    """Atomic cassette crafting (M§13.4 & EPIC-08 E8-S3).
+
+    Strict rules enforced:
+      - Films strictly `IN_THEATERS` (`EN SALLE` uniquement — rejects UPCOMING, POSTPONED, ARCHIVED).
+      - Allowed rarities from `game_config["economy"]["craft_allowed_rarities"]` (Rare, Epic, Legendary).
+      - Cost = `craft_cost_multiplier` (20) × standard recycle value (500 / 1 000 / 2 500 Bobines).
+      - Daily cap: 1 craft/day (`user.last_craft_date` under `SELECT ... FOR UPDATE`).
+      - Boîtier Standard (`none`), 0 bonus stickers, NO Early Pull / orange pre-release sticker.
+      - Never modifies personal pity counters.
+      - Movement recorded in `shard_ledger` with motif `craft`.
+    """
+    if film_id is None and not (video_id and video_id.strip()):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Indique le film à fabriquer (film_id ou video_id).",
+        )
+
+    ref_now = now or datetime.now(timezone.utc)
+    today = ref_now.date()
+    configs = await get_all_game_configs(session)
+    eco = configs["economy"]
+    weekly_metric = str(configs.get("weekly_metric", {}).get("metric", "entrees"))
+    walkout_cfg = configs.get("walkout_thresholds")
+    daily_limit = int(eco.get("craft_daily_limit", 1))
+    cost_mult = int(eco.get("craft_cost_multiplier", 20))
+    allowed_rarities = [
+        str(r).lower() for r in (eco.get("craft_allowed_rarities") or ["rare", "epic", "legendary"])
+    ]
+    allowed_statuses = [
+        str(st).upper() for st in (eco.get("craft_allowed_film_statuses") or [FilmStatus.IN_THEATERS.value])
+    ]
+
+    # Resolve target Film
+    film: Film | None = None
+    if film_id is not None:
+        film = await session.get(Film, film_id)
+    elif video_id:
+        film = (
+            await session.execute(select(Film).where(Film.video_id == video_id.strip()))
+        ).scalar_one_or_none()
+
+    if film is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Film introuvable dans le catalogue cinéma.",
+        )
+
+    film_status_upper = str(film.status or "").upper()
+    if film_status_upper not in allowed_statuses:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Seuls les films EN SALLE peuvent être fabriqués "
+                f"(statut actuel : {film_status_upper})."
+            ),
+        )
+
+    rarity = str(film.current_rarity or "").lower()
+    if rarity not in allowed_rarities:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Rareté '{rarity}' non éligible au craft "
+                f"(autorisées : {', '.join(allowed_rarities)})."
+            ),
+        )
+
+    recycle_base = float((eco.get("recycle_shards") or {}).get(rarity, 25))
+    cost_shards = int(round(recycle_base * cost_mult))
+
+    # Lock User row to prevent concurrent double-craft on the same day
+    user = (
+        await session.execute(select(User).where(User.id == user_id).with_for_update())
+    ).scalar_one()
+
+    if daily_limit <= 0 or user.last_craft_date == today:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Tu as déjà utilisé ton craft quotidien (1 craft par jour maximum).",
+        )
+
+    if user.shards_balance < cost_shards:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Solde de Bobines insuffisant ({user.shards_balance} < {cost_shards}).",
+        )
+
+    # Ensure ShortCatalog mirror exists
+    short = await session.get(ShortCatalog, film.video_id)
+    if short is None:
+        from app.services.film_pool_service import sync_film_to_short_catalog
+
+        short = await sync_film_to_short_catalog(session, film)
+
+    # Deduct Bobines, mark daily craft used, create plain Standard exemplar (0 stickers, no Early Pull, untouched pity)
+    user.shards_balance -= cost_shards
+    user.last_craft_date = today
+
+    card = UserCard(
+        user_id=user.id,
+        video_id=film.video_id,
+        film_id=film.id,
+        rarity_at_pull=rarity,
+        holo_variant=HoloVariant.NONE.value,
+        case_finish_code=HoloVariant.NONE.value,
+        stickers_json=[],
+        sticker_params_json={},
+        decorative_stickers_json=[],
+        pulled_before_release=False,
+        acquisition_source="craft",
+        pulled_at=ref_now,
+    )
+    session.add(card)
+    await session.flush()
+
+    record_shard_movement(
+        session,
+        user_id=user.id,
+        delta=-cost_shards,
+        balance_after=user.shards_balance,
+        motif=ShardLedgerMotif.CRAFT.value,
+        ref_id=str(card.id),
+    )
+
+    await session.commit()
+    await session.refresh(card)
+
+    case_tiers = await load_case_tiers(session)
+    case_finishes = {f.code: f for f in await load_case_finishes(session)}
+    sticker_params = await _load_sticker_params_map(session)
+    copies_map = await get_copies_left_map(session, [card.video_id])
+
+    card_out = serialize_user_card(
+        card,
+        short=short,
+        economy_cfg=eco,
+        copies_left=copies_map.get(card.video_id, 1),
+        weekly_metric=weekly_metric,
+        case_tiers=case_tiers,
+        case_finishes=case_finishes,
+        sticker_effect_params=sticker_params,
+        walkout_cfg=walkout_cfg,
+    )
+
+    return CraftCardResponse(
+        card=card_out,
+        cost_shards=cost_shards,
+        new_shards_balance=int(user.shards_balance),
     )

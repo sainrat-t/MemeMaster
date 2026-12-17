@@ -1,288 +1,313 @@
-import React, { useCallback, useEffect, useState } from 'react';
+// Lieu village (B3) : Le tableau (routine quotidienne, quêtes et succès)
+import React, { useState } from 'react';
 import { RotateCw } from 'lucide-react';
-import { api } from '../api/api';
-import type { AchievementItem, DailyQuestBonus, QuestItem } from '../api/types';
-import { Key, LcdChip, ScreenHeader, SegTabs, ShardIcon, formatCountdown } from '../components/ui';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { useBobines } from '../hooks/useBobines';
+import { useQuetes } from '../hooks/useQuetes';
+import { useSemaine } from '../hooks/useSemaine';
+import { FR } from '../i18n/fr';
 import { sound } from '../poc/sound.js';
-import { HeaderShardsLink, MiniCaddy, num, packLabel, questReward, spokenDuration, useNow, usePackAccess } from './homeKit';
+import {
+  Bouton,
+  Carte,
+  CompteurBobines,
+  Etiquette,
+  LieuScreen,
+  LigneCarte,
+  Replique,
+  Segment,
+} from '../ui';
+import { useNow } from './swapUtils';
+import v from './V0Screens.module.css';
 import s from './QuestsPage.module.css';
 
-type Tab = 'daily' | 'weekly' | 'achievements';
+type OngletQuete = 'daily' | 'weekly' | 'achievements';
 
-const SEGMENTS = 10;
-const TAB_NAMES: Record<Tab, string> = { daily: 'Daily quests', weekly: 'Weekly quests', achievements: 'Achievements' };
+const NB_SEGMENTS = 10;
 
-/** Seconds until the next quest period. Mirrors the server: daily = UTC day, weekly = ISO week (Monday 00:00 UTC). */
-function resetIn(tab: 'daily' | 'weekly', now: number): number {
-  const d = new Date(now);
-  const next = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
-  if (tab === 'daily') return (next - now) / 1000;
-  const daysToMonday = (8 - d.getUTCDay()) % 7 || 7;
-  return (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + daysToMonday) - now) / 1000;
+function secondesAvantReset(onglet: 'daily' | 'weekly', nowMs: number): number {
+  const d = new Date(nowMs);
+  if (onglet === 'daily') {
+    const demain = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+    return Math.max(0, Math.floor((demain - nowMs) / 1000));
+  }
+  const joursJusquaLundi = (8 - d.getUTCDay()) % 7 || 7;
+  const lundiProchain = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + joursJusquaLundi);
+  return Math.max(0, Math.floor((lundiProchain - nowMs) / 1000));
 }
 
-function formatWeekly(sec: number): string {
-  const d = Math.floor(sec / 86400);
+function formaterDuree(sec: number): string {
+  const j = Math.floor(sec / 86400);
   const h = Math.floor((sec % 86400) / 3600);
-  return d > 0 ? `${d}D ${h}H` : formatCountdown(sec);
+  const m = Math.floor((sec % 3600) / 60);
+  if (j > 0) return `${j} j ${h} h`;
+  if (h > 0) return `${h} h ${String(m).padStart(2, '0')}`;
+  return `${m} min`;
 }
 
-function Segments({ value, total }: { value: number; total: number }) {
-  const on = total > 0 ? Math.round((Math.min(value, total) / total) * SEGMENTS) : 0;
+function BarreProgression({ valeur, total }: { valeur: number; total: number }) {
+  const actifs = total > 0 ? Math.round((Math.min(valeur, total) / total) * NB_SEGMENTS) : 0;
   return (
-    <span role="img" aria-label={`${value} of ${total} done`} className={s.segs}>
-      {Array.from({ length: SEGMENTS }, (_, i) => (
-        <span key={i} className={i < on ? s.segOn : s.segOff} />
+    <span role="img" aria-label={`${valeur} sur ${total}`} className={s.routineBarre}>
+      {Array.from({ length: NB_SEGMENTS }, (_, i) => (
+        <span key={i} className={i < actifs ? s.segOn : s.segOff} />
       ))}
     </span>
   );
 }
 
-function RewardChip({ shards, extra }: { shards: number; extra: string }) {
-  if (!shards && !extra) return null;
+function RecompensePuce({ bobines, packs }: { bobines: number; packs: number }) {
   return (
-    <span className={s.reward}>
-      {shards > 0 && (
-        <>
-          <ShardIcon size={10} color="#FFD43B" />+{shards}
-        </>
-      )}
-      {extra && <span>{extra}</span>}
+    <span className={v.pucesLigne}>
+      {bobines > 0 && <Etiquette ton="or">+{bobines} {FR.bobines}</Etiquette>}
+      {packs > 0 && <Etiquette ton="accent">+{packs} {packs > 1 ? FR.packs : FR.pack}</Etiquette>}
     </span>
   );
 }
 
 export function QuestsPage() {
+  const navigate = useNavigate();
   const { boosterStatus, config, refreshAll, showToast } = useApp();
-  const now = useNow(1000);
-  const pack = usePackAccess();
-  const [tab, setTab] = useState<Tab>('daily');
-  const [quests, setQuests] = useState<QuestItem[] | null>(null);
-  const [dailyBonus, setDailyBonus] = useState<DailyQuestBonus | null>(null);
-  const [achievements, setAchievements] = useState<AchievementItem[] | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [rewind, setRewind] = useState(false);
+  const { solde } = useBobines();
+  const semaine = useSemaine();
+  const quetesHook = useQuetes(true);
+  const now = useNow(15_000);
+  const [onglet, setOnglet] = useState<OngletQuete>('daily');
 
-  const loadQuests = useCallback(
-    () =>
-      api.getQuests().then((res) => {
-        setQuests(res.quests);
-        setDailyBonus(res.daily_bonus);
-      }),
-    [],
-  );
-
-  useEffect(() => {
-    loadQuests().catch(() => {
-      setQuests([]);
-      setDailyBonus(null);
-    });
-    api
-      .getAchievements()
-      .then(setAchievements)
-      .catch(() => setAchievements([]));
-  }, [loadQuests]);
-
-  const rerollCost = num(config.economy.quest_reroll_cost_shards);
+  const eco = (config.economy || {}) as Record<string, unknown>;
+  const coutRelance = Number(eco.quest_reroll_cost_shards ?? 20);
+  const bonusConnexion = Number(eco.login_streak_daily_shards ?? 50);
   const fragments = boosterStatus?.booster_fragments ?? 0;
-  const fragNeeded = boosterStatus?.fragments_per_booster ?? num(config.economy.fragments_per_booster);
-  const pk = packLabel(config);
+  const fragmentsRequis = boosterStatus?.fragments_per_booster ?? Number(eco.fragments_per_booster ?? 5);
+  const connexionReclamee = Boolean(boosterStatus?.login_streak?.claimed_today);
 
-  const handleClaim = async (code: string) => {
-    setBusy(code);
-    try {
-      const res = await api.claimQuest(code);
-      const bonusPart = res.bonus_shards
-        ? ` · +${res.bonus_shards} ALL ${dailyBonus?.target ?? 3} DAILIES`
-        : '';
-      const packPart = res.reward_boosters ? ` · +${res.reward_boosters} PACK` : '';
-      showToast(`+${res.reward_shards} SPOOLS${bonusPart}${packPart}`);
-      await Promise.all([refreshAll(), loadQuests()]);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Claim failed');
-    } finally {
-      setBusy(null);
-    }
-  };
+  const liste = onglet === 'daily' ? quetesHook.quetesJour : onglet === 'weekly' ? quetesHook.quetesHebdo : [];
+  const succes = quetesHook.succes ?? [];
+  const succesDebloques = succes.filter((a) => a.unlocked).length;
 
-  const handleReroll = async (code: string) => {
-    setBusy(`reroll-${code}`);
-    sound.click(0.95);
+  const routineCibleBobines =
+    quetesHook.quetesJour.reduce((acc, q) => acc + q.reward_shards, 0) +
+    (quetesHook.dailyBonus?.reward_shards ?? 50) +
+    bonusConnexion;
+
+  const handleReclamer = async (code: string) => {
+    sound.click(1.05);
     try {
-      const res = await api.rerollQuest(code);
-      setQuests(res.quests);
-      if (res.daily_bonus) setDailyBonus(res.daily_bonus);
+      const res = await quetesHook.reclamer(code);
+      const bonusTxt = res.bonus_shards ? ` + ${res.bonus_shards} bonus routine` : '';
+      const packTxt = res.reward_boosters ? ` · +${res.reward_boosters} pack` : '';
+      showToast(`+${res.reward_shards} ${FR.bobines}${bonusTxt}${packTxt}`);
       await refreshAll();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Reroll failed');
-    } finally {
-      setBusy(null);
+      showToast(err instanceof Error ? err.message : 'Impossible de réclamer cette quête');
     }
   };
 
-  const list = tab === 'achievements' ? null : (quests ?? []).filter((q) => q.frequency === tab);
-  let sub: string | undefined;
-  if (tab === 'achievements') {
-    if (achievements) sub = `TAPE LOG · ${achievements.filter((a) => a.unlocked).length}/${achievements.length} DONE`;
-  } else if (quests && list) {
-    sub = `TAPE LOG · ${list.filter((q) => q.completed && !q.claimed_at).length}/${list.length} READY`;
-  }
+  const handleRelancer = async (code: string) => {
+    sound.click(0.95);
+    try {
+      await quetesHook.relancer(code);
+      showToast(`Quête relancée (-${coutRelance} ${FR.bobines})`);
+      await refreshAll();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Impossible de relancer cette quête');
+    }
+  };
 
-  const resetSec = tab === 'achievements' ? 0 : resetIn(tab, now);
-  const resetText =
-    tab === 'achievements'
-      ? 'NO RESET'
-      : rewind
-        ? 'BE KIND, REWIND'
-        : `RESETS ${tab === 'daily' ? formatCountdown(resetSec) : formatWeekly(resetSec)}`;
+  const resetLibelle =
+    onglet === 'achievements'
+      ? 'Permanents'
+      : `Renouvellement dans ${formaterDuree(secondesAvantReset(onglet, now))}`;
 
   return (
-    <>
-      <ScreenHeader title="QUESTS" sub={sub} right={<HeaderShardsLink shards={pack.shards} />} />
-
-      <div className={s.page}>
-        <SegTabs<Tab>
-          label="Quest type"
-          value={tab}
-          onChange={(v) => {
-            setTab(v);
-            setRewind(false);
-          }}
-          options={[
-            { value: 'daily', label: 'DAILY' },
-            { value: 'weekly', label: 'WEEKLY' },
-            { value: 'achievements', label: 'ACHIEVEMENTS' },
-          ]}
-          className={s.tabs}
-        />
-
-        <div className={s.resetRow}>
-          <button
-            type="button"
-            className={s.reset}
-            aria-label={tab === 'achievements' ? 'Achievements never reset' : `${tab === 'daily' ? 'Daily' : 'Weekly'} quests reset in ${spokenDuration(resetSec)}`}
-            onClick={() => {
-              sound.click(0.9);
-              setRewind((r) => !r);
+    <LieuScreen
+      titre="QUÊTES & SUCCÈS"
+      onRetour={() => navigate('/')}
+      actionEntete={<CompteurBobines solde={solde} to="/shop" />}
+      scene={
+        <div className={v.sceneBloc} data-moment={semaine.moment}>
+          <div className={v.sceneEntete}>
+            <span className={v.sceneTitre}>ROUTINE QUOTIDIENNE</span>
+            <span className={v.sceneSousTitre}>
+              {quetesHook.terminees}/{quetesHook.totalJour} quêtes · {routineCibleBobines} {FR.bobines} (= 1 pack)
+            </span>
+          </div>
+          <Segment<OngletQuete>
+            ariaLabel="Catégorie de quêtes"
+            valeur={onglet}
+            onChange={(val) => {
+              setOnglet(val);
             }}
-          >
-            <span className={s.resetLcd}>{resetText}</span>
-          </button>
+            options={[
+              { value: 'daily', label: 'JOUR' },
+              { value: 'weekly', label: 'SEMAINE' },
+              { value: 'achievements', label: `SUCCÈS (${succesDebloques}/${succes.length})` },
+            ]}
+          />
         </div>
+      }
+      panneau={
+        <>
+          <div className={s.resetLigne}>
+            <span>
+              {onglet === 'daily'
+                ? 'Routine du jour'
+                : onglet === 'weekly'
+                  ? 'Objectifs hebdomadaires'
+                  : 'Badges cinéma'}
+            </span>
+            <Etiquette ton="neutre">{resetLibelle}</Etiquette>
+          </div>
 
-        <div role="tabpanel" aria-label={TAB_NAMES[tab]}>
-          {list && (
-            <ul className={s.cards}>
-              {list.map((q) => {
-                const claimed = Boolean(q.claimed_at);
-                const claimable = q.completed && !claimed;
-                const rerollable = tab === 'daily' && !q.completed && !claimed && rerollCost !== null;
-                return (
-                  <li key={q.quest_code} className={[s.card, claimable ? s.cardReady : ''].join(' ')}>
-                    <div className={s.cardTop}>
-                      <span className={s.title}>{q.title}</span>
-                      <RewardChip {...questReward(q)} />
-                    </div>
-                    <div className={s.cardBottom}>
-                      <Segments value={q.progress} total={q.target} />
-                      <span className={s.count}>
-                        {q.progress}/{q.target}
-                      </span>
-                      {claimable && (
-                        <Key variant="alu" size="sm" className={s.claim} disabled={busy === q.quest_code} onClick={() => handleClaim(q.quest_code)}>
-                          CLAIM
-                        </Key>
-                      )}
-                      {claimed && <LcdChip tone="dim">CLAIMED</LcdChip>}
-                      {rerollable && (
-                        <button
-                          type="button"
-                          className={s.reroll}
-                          disabled={busy === `reroll-${q.quest_code}` || pack.shards < (rerollCost ?? 0)}
-                          aria-label={`Reroll this quest for ${rerollCost} spools`}
-                          onClick={() => handleReroll(q.quest_code)}
-                        >
-                          <RotateCw size={14} strokeWidth={2.4} aria-hidden="true" />
-                          <span className={s.rerollCost}>{rerollCost}</span>
-                        </button>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-              {tab === 'daily' && dailyBonus && dailyBonus.target > 0 && (
-                <li key="daily-set-bonus" className={s.card}>
-                  <div className={s.cardTop}>
-                    <span className={s.title}>Claim all {dailyBonus.target} dailies</span>
-                    <RewardChip shards={dailyBonus.reward_shards} extra="" />
-                  </div>
-                  <div className={s.cardBottom}>
-                    <Segments value={dailyBonus.claimed} total={dailyBonus.target} />
-                    <span className={s.count}>
-                      {dailyBonus.claimed}/{dailyBonus.target}
-                    </span>
-                    {dailyBonus.granted && <LcdChip tone="dim">CLAIMED</LcdChip>}
-                  </div>
-                </li>
-              )}
-            </ul>
-          )}
+          {onglet !== 'achievements' ? (
+            <Carte categorie={onglet === 'daily' ? 'QUÊTES DU JOUR' : 'QUÊTES DE LA SEMAINE'}>
+              {quetesHook.chargement && liste.length === 0 ? (
+                <LigneCarte dim libelle="Chargement des quêtes…" />
+              ) : liste.length === 0 ? (
+                <LigneCarte dim libelle="Aucune quête active pour cette période." />
+              ) : (
+                <ul className={s.listeQuetes}>
+                  {liste.map((q) => {
+                    const reclamee = Boolean(q.claimed_at);
+                    const prete = q.completed && !reclamee;
+                    const relancable = onglet === 'daily' && !q.completed && !reclamee && coutRelance > 0;
+                    return (
+                      <li
+                        key={q.quest_code}
+                        className={[s.queteLigne, prete ? s.quetePrete : ''].filter(Boolean).join(' ')}
+                      >
+                        <div className={s.queteEntete}>
+                          <div>
+                            <div className={s.queteTitre}>{q.title}</div>
+                            <div className={s.queteDesc}>{q.description}</div>
+                          </div>
+                          <RecompensePuce bobines={q.reward_shards} packs={q.reward_boosters} />
+                        </div>
+                        <div className={s.quetePied}>
+                          <div className={s.queteBarreWrap}>
+                            <BarreProgression valeur={q.progress} total={q.target} />
+                          </div>
+                          <span className={s.queteCompte}>
+                            {q.progress}/{q.target}
+                          </span>
+                          {prete && (
+                            <Bouton
+                              variante="principal"
+                              compact
+                              disabled={quetesHook.actionEnCours === q.quest_code}
+                              onClick={() => void handleReclamer(q.quest_code)}
+                            >
+                              RÉCLAMER
+                            </Bouton>
+                          )}
+                          {reclamee && <Etiquette ton="succes">RÉCLAMÉE</Etiquette>}
+                          {relancable && (
+                            <Bouton
+                              variante="fantome"
+                              compact
+                              disabled={quetesHook.actionEnCours === `reroll-${q.quest_code}` || solde < coutRelance}
+                              ariaLabel={`Relancer cette quête pour ${coutRelance} Bobines`}
+                              onClick={() => void handleRelancer(q.quest_code)}
+                            >
+                              <RotateCw size={13} aria-hidden="true" />
+                              {coutRelance}
+                            </Bouton>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
 
-          {tab === 'achievements' && achievements && (
-            <ul className={s.cards}>
-              {achievements.map((a) => (
-                <li key={a.code} className={s.card}>
-                  <div className={s.cardTop}>
-                    <span className={s.title}>{a.title}</span>
-                    <RewardChip {...questReward({ ...a, reward_fragments: 0 })} />
-                  </div>
-                  {a.unlocked && (
-                    <div className={s.cardBottom}>
-                      <Segments value={1} total={1} />
-                      <LcdChip tone="dim">UNLOCKED</LcdChip>
-                    </div>
+                  {onglet === 'daily' && quetesHook.dailyBonus && quetesHook.dailyBonus.target > 0 && (
+                    <li key="daily-bonus" className={s.queteLigne}>
+                      <div className={s.queteEntete}>
+                        <div>
+                          <div className={s.queteTitre}>
+                            Bonus routine ({quetesHook.dailyBonus.target} quêtes du jour)
+                          </div>
+                          <div className={s.queteDesc}>
+                            Réclame tes {quetesHook.dailyBonus.target} quêtes du jour · + connexion quotidienne ({bonusConnexion}{' '}
+                            {FR.bobines} {connexionReclamee ? 'reçues' : 'à la connexion'})
+                          </div>
+                        </div>
+                        <RecompensePuce bobines={quetesHook.dailyBonus.reward_shards} packs={0} />
+                      </div>
+                      <div className={s.quetePied}>
+                        <div className={s.queteBarreWrap}>
+                          <BarreProgression
+                            valeur={quetesHook.dailyBonus.claimed}
+                            total={quetesHook.dailyBonus.target}
+                          />
+                        </div>
+                        <span className={s.queteCompte}>
+                          {quetesHook.dailyBonus.claimed}/{quetesHook.dailyBonus.target}
+                        </span>
+                        {quetesHook.dailyBonus.granted && <Etiquette ton="succes">REÇU</Etiquette>}
+                      </div>
+                    </li>
                   )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {tab !== 'achievements' && (
-          <section aria-labelledby="quests-frag" className={s.frags}>
-            <div className={s.fragsMain}>
-              <div className={s.fragsHead}>
-                <h2 id="quests-frag" className={s.fragsTitle}>
-                  BOOSTER FRAGMENTS
-                </h2>
-                <span className={s.fragsCount}>
-                  {fragments}
-                  {fragNeeded !== null ? `/${fragNeeded}` : ''}
-                </span>
-              </div>
-              {fragNeeded !== null && (
-                <>
-                  <div
-                    role="img"
-                    aria-label={`${fragments} of ${fragNeeded} fragments collected`}
-                    className={s.fragSlots}
-                    style={{ gridTemplateColumns: `repeat(${fragNeeded}, minmax(0, 1fr))` }}
-                  >
-                    {Array.from({ length: fragNeeded }, (_, i) => (
-                      <span key={i} className={i < fragments ? s.fragOn : s.fragOff} />
-                    ))}
-                  </div>
-                  <span className={s.fragsSub}>
-                    {fragNeeded} fragments = 1 free {pk.toLowerCase()}.
-                  </span>
-                </>
+                </ul>
               )}
-            </div>
-            <MiniCaddy dim />
-          </section>
-        )}
-      </div>
-    </>
+            </Carte>
+          ) : (
+            <Carte categorie="SUCCÈS CINÉMA">
+              {succes.length === 0 ? (
+                <LigneCarte dim libelle="Aucun succès disponible." />
+              ) : (
+                <ul className={s.listeQuetes}>
+                  {succes.map((a) => (
+                    <li
+                      key={a.code}
+                      className={[s.queteLigne, a.unlocked ? s.quetePrete : ''].filter(Boolean).join(' ')}
+                    >
+                      <div className={s.queteEntete}>
+                        <div>
+                          <div className={s.queteTitre}>{a.title}</div>
+                          <div className={s.queteDesc}>{a.description}</div>
+                        </div>
+                        <RecompensePuce bobines={a.reward_shards} packs={a.reward_boosters} />
+                      </div>
+                      <div className={s.quetePied}>
+                        <Etiquette ton={a.unlocked ? 'succes' : 'neutre'}>
+                          {a.unlocked ? 'DÉBLOQUÉ' : 'VERROUILLÉ'}
+                        </Etiquette>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Carte>
+          )}
+
+          {onglet !== 'achievements' && (
+            <Carte categorie="FRAGMENTS DE PACK">
+              <LigneCarte
+                libelle={`${fragments} / ${fragmentsRequis} fragments`}
+                sousTexte={`${fragmentsRequis} fragments gagnés aux échanges = 1 pack gratuit.`}
+              />
+              <div
+                role="img"
+                aria-label={`${fragments} fragments sur ${fragmentsRequis}`}
+                className={s.fragGrille}
+                style={{ gridTemplateColumns: `repeat(${Math.max(1, fragmentsRequis)}, minmax(0, 1fr))` }}
+              >
+                {Array.from({ length: Math.max(1, fragmentsRequis) }, (_, i) => (
+                  <span
+                    key={i}
+                    className={[s.fragSlot, i < fragments ? s.fragSlotPlein : ''].filter(Boolean).join(' ')}
+                  />
+                ))}
+              </div>
+            </Carte>
+          )}
+
+          <Replique
+            qui="staff"
+            texte="Ta routine quotidienne te rapporte 250 Bobines : de quoi ouvrir un pack complet en boutique chaque jour."
+          />
+        </>
+      }
+    />
   );
 }

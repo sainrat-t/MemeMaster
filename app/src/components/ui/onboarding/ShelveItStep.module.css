@@ -12,9 +12,9 @@
   max-width: 430px;
   margin: 0 auto;
   padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)) 16px;
-  background: linear-gradient(180deg, rgba(20, 21, 24, 0.94) 0%, #141518 28%);
+  background: var(--bg-page);
   border-top: 1px solid var(--line);
-  box-shadow: 0 -16px 36px rgba(0, 0, 0, 0.65);
+  box-shadow: var(--shadow-2);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -31,25 +31,25 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  font-size: 19px;
+  font-size: 18px;
 }
 
 .chargeNext {
-  color: var(--yellow);
-  font-size: 18px;
+  color: var(--gold);
+  font-size: 17px;
 }
 
 .chargeBar {
   height: 5px;
   border-radius: 3px;
-  background: #10190f;
+  background: var(--surface-deep);
   overflow: hidden;
 }
 
 .chargeFill {
   display: block;
   height: 100%;
-  background: var(--lcd-green);
+  background: var(--accent);
 }
 
 .pushRow {
@@ -58,9 +58,9 @@
   justify-content: space-between;
   gap: 10px;
   padding: 9px 11px;
-  border-radius: 8px;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 
 .pushText {
@@ -71,28 +71,28 @@
 }
 
 .pushTitle {
-  font-family: var(--font-display);
-  font-size: 8.5px;
+  font-family: var(--font-title);
+  font-size: 9px;
   letter-spacing: 0.1em;
-  color: var(--text);
+  color: var(--ink);
 }
 
 .pushSub {
   font-size: 12.5px;
-  color: var(--dim);
+  color: var(--ink-dim);
   line-height: 1.25;
 }
 
 .pushDone {
-  font-family: var(--font-lcd);
+  font-family: var(--font-mono);
   font-size: 17px;
-  color: var(--lcd-green);
+  color: var(--accent);
 }
 
 .ctaGroup {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .laterBtn {
@@ -100,17 +100,17 @@
   min-height: 44px;
   border: 0;
   background: transparent;
-  color: var(--text);
+  color: var(--ink);
   font-family: var(--font-body);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 700;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 
 .laterBtn:focus-visible {
-  outline: 2px solid var(--yellow);
+  outline: 2px solid var(--gold);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: var(--radius-s);
 }

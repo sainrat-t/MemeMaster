@@ -1,334 +1,220 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { ChevronRight, ShoppingBag } from 'lucide-react';
+// Lieu village : Accueil · La Place 3D (diorama plein écran + HUD parchemin minimal)
+import React, { useCallback, useId, useState } from 'react';
+import { Bell, Clapperboard, Lock, Sparkles, Ticket } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api } from '../api/api';
-import type { ActiveEventData, BoxSetSummary, HallOfFameEntry, QuestItem } from '../api/types';
-import { StudioStage3D } from '../components/StudioStage3D';
-import { EjectIcon, Key, KeyLink, SectionLabel, ShardIcon, rarityBg } from '../components/ui';
+import { CinemaFacadeStage, type FacadeFilmSlot } from '../components/CinemaFacadeStage';
 import { useApp } from '../context/AppContext';
+import { useBobines } from '../hooks/useBobines';
+import { usePacks } from '../hooks/usePacks';
+import { useProgrammation } from '../hooks/useProgrammation';
+import { useSemaine } from '../hooks/useSemaine';
+import { FR } from '../i18n/fr';
+import { REPLIQUES } from '../i18n/repliques';
+import type { BobyReaction } from '../poc/scene/village/bobyReactions';
 import { sound } from '../poc/sound.js';
-import {
-  LiveTag,
-  formatLongCountdown,
-  num,
-  packLabel,
-  questReward,
-  spokenDuration,
-  timeAgo,
-  useNow,
-  usePackAccess,
-} from './homeKit';
-import s from './HomePage.module.css';
-
-const PULL_TEXT: Record<HallOfFameEntry['pull_type'], { pre: string; tag: string }> = {
-  iconic: { pre: 'pulled an', tag: 'ICONIC' },
-  mythic: { pre: 'pulled a', tag: 'MYTHIC' },
-  god_pack: { pre: 'pulled a', tag: 'GOD PACK' },
-  serial_1: { pre: 'pulled', tag: 'SERIAL #1' },
-};
+import { CompteurBobines } from '../ui';
+import d from './DioramaScreens.module.css';
 
 export function HomePage() {
   const navigate = useNavigate();
-  const { user, boosterStatus, config, prefs, refreshAll, showToast } = useApp();
-  const now = useNow(1000);
-  const pack = usePackAccess();
-  const pk = packLabel(config);
+  const { user, prefs, unreadCount } = useApp();
+  const { solde } = useBobines();
+  const semaine = useSemaine();
+  const prog = useProgrammation();
+  const packs = usePacks();
 
-  const [quests, setQuests] = useState<QuestItem[] | null>(null);
-  const [event, setEvent] = useState<ActiveEventData | null>(null);
-  const [latestPull, setLatestPull] = useState<HallOfFameEntry | null>(null);
-  const [boxSets, setBoxSets] = useState<BoxSetSummary[]>([]);
-  const [streakBusy, setStreakBusy] = useState(false);
-  const [claiming, setClaiming] = useState<string | null>(null);
+  const [bobyVisible, setBobyVisible] = useState(true);
+  const [bobyReactionLine, setBobyReactionLine] = useState<string | null>(null);
+  const openRingGradId = useId();
+  const ringProgress = Math.max(0, Math.min(1, packs.progression));
+  const ringOffset = 100 - ringProgress * 100;
 
-  const loadQuests = useCallback(
-    () => api.getQuests().then((res) => setQuests(res.quests.filter((i) => i.frequency === 'daily').slice(0, 3))),
-    [],
+  const aProgrammationEnCours = Boolean(
+    prog.programmationEnCours && prog.sallesEnCours.some((item) => Boolean(item.slot)),
+  );
+  const nbSallesEnCours = prog.sallesEnCours.filter((item) => Boolean(item.slot)).length;
+
+  // Sur la marquise : affiche la programmation en cours si verrouillée, sinon les affiches en cours de préparation
+  const sourceMarquise = aProgrammationEnCours ? prog.sallesEnCours : prog.sallesProchaines;
+  const facadeFilms: FacadeFilmSlot[] = sourceMarquise.map((item) => ({
+    salle: item.salle,
+    title: item.slot?.title ?? null,
+    posterPath: item.slot?.poster_path ?? null,
+  }));
+
+  const repliqueMoment =
+    semaine.moment === 'nuit'
+      ? REPLIQUES.accueilNuit
+      : semaine.moment === 'soir'
+        ? REPLIQUES.accueilSoir
+        : REPLIQUES.accueilJour;
+
+  const handleSelectRoom = useCallback(
+    (salle: number) => {
+      sound.click(1.04);
+      if (aProgrammationEnCours) {
+        navigate('/programme/en-cours');
+      } else {
+        navigate(`/programme/choisir/${salle}`);
+      }
+    },
+    [aProgrammationEnCours, navigate],
   );
 
-  const userId = user?.id;
-  useEffect(() => {
-    if (!userId) return;
-    loadQuests().catch(() => setQuests([]));
-    api.getActiveEvent().then(setEvent).catch(() => {});
-    api.getHallOfFame().then((list) => setLatestPull(list[0] || null)).catch(() => {});
-    api.getBoxSets().then(setBoxSets).catch(() => setBoxSets([]));
-  }, [userId, loadQuests]);
-
-  // Recharge countdown, refreshed from the server when it reaches zero.
-  const nextIn = pack.nextIn(now);
-  const rechargeDue = pack.rechargeKnown && nextIn !== null && nextIn <= 0;
-  useEffect(() => {
-    if (rechargeDue) refreshAll();
-  }, [rechargeDue, refreshAll]);
-
-  // Live event banner
-  const evStart = event ? new Date(event.starts_at).getTime() : 0;
-  const evEnd = event ? new Date(event.ends_at).getTime() : 0;
-  const eventLive = Boolean(event) && evStart <= now && now < evEnd;
-  const eventLeft = (evEnd - now) / 1000;
-
-  // Login streak (7-day cycle, rewards from the economy config)
-  const streak = boosterStatus?.login_streak;
-  const dailyShards = num(config.economy.login_streak_daily_shards);
-  const day7Bonus = num(config.economy.login_streak_day7_bonus_shards) ?? 0;
-  const rewardFor = (d: number) => (dailyShards === null ? null : dailyShards + (d === 7 ? day7Bonus : 0));
-  const today = streak
-    ? streak.claimed_today
-      ? ((Math.max(1, streak.current_streak) - 1) % 7) + 1
-      : (streak.current_streak % 7) + 1
-    : 0;
-  const todayReward = streak ? (streak.claimed_today ? rewardFor(today) : streak.next_reward_shards) : null;
-
-  const handleClaimStreak = async () => {
-    setStreakBusy(true);
-    try {
-      const res = await api.claimDailyLogin();
-      await refreshAll();
-      if (!res.already_claimed) showToast(`+${res.reward_shards} SPOOLS`);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Claim failed');
-    } finally {
-      setStreakBusy(false);
+  const handleTapBoby = useCallback((reaction?: BobyReaction) => {
+    sound.click(1.08);
+    if (reaction?.line) {
+      setBobyReactionLine(reaction.line);
     }
-  };
-
-  const handleClaimQuest = async (code: string) => {
-    setClaiming(code);
-    sound.click(1.1);
-    try {
-      const res = await api.claimQuest(code);
-      const bonusPart = res.bonus_shards ? ` · +${res.bonus_shards} ALL 3 DAILIES` : '';
-      const packPart = res.reward_boosters ? ` · +${res.reward_boosters} PACK` : '';
-      showToast(`+${res.reward_shards} SPOOLS${bonusPart}${packPart}`);
-      await Promise.all([refreshAll(), loadQuests()]);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Claim failed');
-    } finally {
-      setClaiming(null);
-    }
-  };
-
-  const free = pack.totalFree > 0;
-  const ejectDisabled = !free && !pack.canPayGlobal;
-  const pinnedBox = boxSets.find((b) => b.pinned) || null;
-  const pinnedMissing = pinnedBox ? Math.max(0, pinnedBox.counted - pinnedBox.owned) : 0;
-  const pinnedCompleted = Boolean(pinnedBox?.completed_at);
+    setBobyVisible(true);
+  }, []);
 
   return (
-    <div className={s.page}>
-      {event && eventLive && (
-        <Link
-          to={`/event/${event.slug}`}
-          className={s.event}
-          aria-label={`Event: ${event.name}, ${event.minted_count} of ${event.max_supply} numbered, ends in ${spokenDuration(eventLeft)}`}
-          onClick={() => sound.click(1.0)}
-        >
-          <LiveTag>EVENT</LiveTag>
-          <span className={s.eventText}>
-            <span className={s.eventName}>{event.name}</span>
-            <span className={s.eventCount}>
-              {event.minted_count}/{event.max_supply} NUMBERED
-            </span>
-          </span>
-          <span className={s.eventTimer}>{formatLongCountdown(eventLeft)}</span>
-          <ChevronRight size={14} strokeWidth={2.6} aria-hidden="true" className={s.chev} />
-        </Link>
-      )}
-
-      <section aria-label={`Your ${pk.toLowerCase()} caddy`} className={s.stage}>
-        <StudioStage3D
-          height={240}
+    <div className={d.dioramaViewport} data-moment={semaine.moment}>
+      {/* Scène 3D plein écran : La Place du Cinéma */}
+      <div className={d.dioramaCanvasLayer}>
+        <CinemaFacadeStage
+          programmationEnCours={facadeFilms}
+          momentDuJour={semaine.moment}
+          avatar={user?.avatar ?? null}
           reducedMotion={prefs.reduced_motion}
-          onReady={(scene) => scene.showBooster({ style: 'navy', isGodPack: false })}
-          onTapObject={() => navigate('/open')}
+          fullscreen
+          onSelectRoom={handleSelectRoom}
+          onTapBoby={handleTapBoby}
         />
-      </section>
-
-      {boxSets.length > 0 && (
-        <Link
-          to={pinnedBox && !pinnedCompleted ? `/box/${pinnedBox.slug}` : '/tapes#box-sets'}
-          className={s.boxBar}
-          onClick={() => sound.click(1.0)}
-        >
-          {pinnedBox ? (
-            pinnedCompleted ? (
-              <span className={s.boxBarText}>
-                <span className={s.boxBarName}>{pinnedBox.name}</span>{' '}
-                <span className={s.boxBarGold}>★ COMPLETE · PIN ANOTHER</span>
-              </span>
-            ) : (
-              <span className={s.boxBarText}>
-                <span className={s.boxBarName}>{pinnedBox.name}</span>{' '}
-                <span className={s.boxBarCount}>
-                  {String(pinnedBox.owned).padStart(2, '0')}/{pinnedBox.counted}
-                </span>{' '}
-                <span className={s.boxBarSub}>· {pinnedMissing} TO FIND</span>
-              </span>
-            )
-          ) : (
-            <span className={s.boxBarText}>
-              <span className={s.boxBarPrompt}>PIN A BOX SET</span>
-            </span>
-          )}
-          <ChevronRight size={13} strokeWidth={2.6} aria-hidden="true" className={s.chev} />
-        </Link>
-      )}
-
-      <div className={s.ready}>
-        <span className={s.readyLeft}>
-          <span className={s.readyBig}>
-            READY {pack.charges}
-            {pack.maxCharges !== null ? `/${pack.maxCharges}` : ''}
-          </span>
-          {pack.maxCharges !== null && (
-            <span aria-hidden="true" className={s.pips}>
-              {Array.from({ length: pack.maxCharges }, (_, i) => (
-                <span key={i} className={i < pack.charges ? s.pipOn : s.pip} />
-              ))}
-            </span>
-          )}
-          {pack.bonus > 0 && <span className={s.bonus}>+{pack.bonus}</span>}
-        </span>
-        {pack.full ? (
-          <span className={s.readySub}>FULL</span>
-        ) : nextIn !== null ? (
-          <span className={s.readySub}>NEXT {formatLongCountdown(nextIn)}</span>
-        ) : null}
       </div>
 
-      <div className={s.keys}>
-        <Key
-          variant="alu"
-          size="lg"
-          className={s.eject}
-          icon={<EjectIcon />}
-          disabled={ejectDisabled}
-          aria-label={!free && pack.globalCost !== null ? `Open a ${pk.toLowerCase()} for ${pack.globalCost} spools` : undefined}
-          onClick={() => navigate(free ? '/open' : '/open?type=global&mode=shards')}
-        >
-          OPEN A {pk}
-          {!free && pack.globalCost !== null && (
-            <span className={s.ejectCost}>
-              <ShardIcon size={11} />
-              {pack.globalCost}
+      {/* HUD supérieur flottant : verrouillage + Bobines + notifications */}
+      <div className={d.hudTop}>
+        <div className={d.hudGroup}>
+          <Link
+            to="/programme"
+            className={d.hudPill}
+            onClick={() => sound.click(1.02)}
+            aria-label={`Prochaine programmation : ${prog.nbSallesRemplies} sur 5 salles`}
+          >
+            <Clapperboard size={14} aria-hidden="true" />
+            <span>
+              {semaine.libelleVerrouillageCourt} · {prog.nbSallesRemplies}/5
             </span>
-          )}
-        </Key>
-        <KeyLink variant="navy" size="lg" to="/shop" className={s.shopKey} icon={<ShoppingBag size={18} strokeWidth={2} aria-hidden="true" />}>
-          SHOP
-        </KeyLink>
-      </div>
+          </Link>
 
-      {streak && (
-        <section aria-labelledby="home-streak" className={s.streak}>
-          <div className={s.panelHead}>
-            <SectionLabel id="home-streak">LOGIN STREAK</SectionLabel>
-            <span className={s.streakNow}>
-              DAY {today}
-              {todayReward !== null ? ` · +${todayReward} TODAY` : ''}
-            </span>
-          </div>
-          <ol className={s.days}>
-            {[1, 2, 3, 4, 5, 6, 7].map((d) => {
-              const done = d < today || (d === today && streak.claimed_today);
-              const isToday = d === today;
-              const reward = isToday ? todayReward : rewardFor(d);
-              const cls = [s.day, done ? s.dayDone : '', d === 7 && !done ? s.dayLast : '', isToday ? s.dayToday : ''].join(' ');
-              const body = (
-                <>
-                  <span className={s.dayN}>D{d}</span>
-                  <span className={s.dayR}>{done ? 'OK' : reward !== null ? `+${reward}` : ''}</span>
-                </>
-              );
-              if (isToday && !streak.claimed_today) {
-                return (
-                  <li key={d} className={s.dayItem}>
-                    <button
-                      type="button"
-                      className={cls}
-                      disabled={streakBusy}
-                      aria-label={`Claim day ${d}${reward !== null ? `, +${reward} spools` : ''}`}
-                      onClick={() => {
-                        sound.click(1.1);
-                        handleClaimStreak();
-                      }}
-                    >
-                      {body}
-                    </button>
-                  </li>
-                );
-              }
-              return (
-                <li
-                  key={d}
-                  className={[s.dayItem, cls].join(' ')}
-                  aria-label={`Day ${d}${done ? ', collected' : reward !== null ? `, +${reward} spools` : ''}`}
+          {(aProgrammationEnCours || prog.dernierReport) && (
+            <div className={d.hudRow}>
+              {aProgrammationEnCours && (
+                <Link
+                  to="/programme/en-cours"
+                  className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}`}
+                  onClick={() => sound.click(1.0)}
                 >
-                  {body}
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      )}
+                  <Lock size={11} aria-hidden="true" />
+                  <span>En cours · {nbSallesEnCours}/5</span>
+                </Link>
+              )}
 
-      <section aria-labelledby="home-log" className={s.log}>
-        <div className={s.panelHead}>
-          <SectionLabel id="home-log">TAPE LOG · TODAY</SectionLabel>
-          <Link to="/quests" className={s.seeAll} onClick={() => sound.click(1.0)}>
-            SEE ALL
-            <ChevronRight size={11} strokeWidth={3} aria-hidden="true" />
+              {prog.dernierReport && (
+                <Link
+                  to="/tape-report"
+                  className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}`}
+                  onClick={() => sound.click(1.02)}
+                >
+                  <Sparkles size={11} aria-hidden="true" />
+                  <span>Tape Report</span>
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className={d.hudRight}>
+          <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
+          <Link
+            to="/notifications"
+            className={d.hudIconBtn}
+            aria-label={FR.a11y.notifications(unreadCount)}
+            onClick={() => sound.click(0.96)}
+          >
+            <Bell size={16} aria-hidden="true" />
+            {unreadCount > 0 && (
+              <span className={d.hudBadgeDot}>{unreadCount > 9 ? '9+' : unreadCount}</span>
+            )}
           </Link>
         </div>
-        {quests && quests.length > 0 && (
-          <ul className={s.quests}>
-            {quests.map((q) => {
-              const claimed = Boolean(q.claimed_at);
-              const claimable = q.completed && !claimed;
-              const r = questReward(q);
-              const rewardText = [r.shards ? `+${r.shards}` : '', r.extra].filter(Boolean).join(' ');
-              return (
-                <li key={q.quest_code} className={s.quest}>
-                  <span className={[s.questLabel, claimed ? s.questDone : ''].join(' ')}>{q.title}</span>
-                  {claimable ? (
-                    <button
-                      type="button"
-                      className={s.claim}
-                      disabled={claiming === q.quest_code}
-                      aria-label={`Claim ${q.title}${rewardText ? `, ${rewardText}` : ''}`}
-                      onClick={() => handleClaimQuest(q.quest_code)}
-                    >
-                      CLAIM <span className={s.claimReward}>{rewardText}</span>
-                    </button>
-                  ) : claimed ? (
-                    <span className={s.progressDone}>OK</span>
-                  ) : (
-                    <>
-                      <span className={s.progress}>
-                        {q.progress}/{q.target}
-                      </span>
-                      <span className={s.reward}>{rewardText}</span>
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      </div>
 
-      {latestPull && (
-        <Link to="/club/hall-of-fame" className={s.feed} onClick={() => sound.click(1.0)}>
-          <span aria-hidden="true" className={s.feedTape} style={{ background: rarityBg(latestPull.rarity) }} />
-          <span className={s.feedText}>
-            <strong>@{latestPull.username}</strong> {PULL_TEXT[latestPull.pull_type]?.pre ?? 'pulled'}{' '}
-            <span className={s.feedTag}>{PULL_TEXT[latestPull.pull_type]?.tag ?? latestPull.card_title}</span>
-          </span>
-          <span className={s.feedWhen}>{timeAgo(latestPull.pulled_at, now)}</span>
-          <ChevronRight size={12} strokeWidth={2.6} aria-hidden="true" className={s.chev} />
-        </Link>
-      )}
+      {/* HUD inférieur flottant : mot de Boby discret + bouton OPEN */}
+      <div className={d.hudBottom}>
+        <div className={d.hudBottomRow}>
+          {bobyVisible ? (
+            <button
+              type="button"
+              className={d.bobyWhisper}
+              onClick={() => {
+                sound.click(0.95);
+                setBobyVisible(false);
+              }}
+              aria-label="Masquer le mot de Boby"
+            >
+              <span className={d.bobyWhisperText}>
+                <span className={d.bobyWhisperName}>Boby</span>
+                {bobyReactionLine || repliqueMoment.texte}
+              </span>
+            </button>
+          ) : (
+            <span />
+          )}
+
+          <Link
+            to="/open"
+            className={`${d.openFab} ${packs.estPlein ? d.openFabFull : ''} ${packs.disponibles === 0 ? d.openFabEmpty : ''}`}
+            onClick={() => sound.click(1.08)}
+            aria-label={packs.labelBouton}
+          >
+            {/* Jauge de recharge temps réel : 1 tour complet du contour = 1 nouveau pack gratuit */}
+            <svg
+              className={d.openFabRing}
+              viewBox="0 0 82 82"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <defs>
+                <linearGradient id={openRingGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="var(--brass-light)" />
+                  <stop offset="52%" stopColor="var(--brass)" />
+                  <stop offset="100%" stopColor="var(--accent-2)" />
+                </linearGradient>
+              </defs>
+              <path
+                className={d.openFabRingTrack}
+                d="M 41 2.5 H 60 A 19.5 19.5 0 0 1 79.5 22 V 60 A 19.5 19.5 0 0 1 60 79.5 H 22 A 19.5 19.5 0 0 1 2.5 60 V 22 A 19.5 19.5 0 0 1 22 2.5 Z"
+              />
+              <path
+                className={d.openFabRingFill}
+                d="M 41 2.5 H 60 A 19.5 19.5 0 0 1 79.5 22 V 60 A 19.5 19.5 0 0 1 60 79.5 H 22 A 19.5 19.5 0 0 1 2.5 60 V 22 A 19.5 19.5 0 0 1 22 2.5 Z"
+                pathLength={100}
+                stroke={`url(#${openRingGradId})`}
+                strokeDasharray="100"
+                strokeDashoffset={ringOffset}
+                style={{ opacity: ringProgress > 0.002 ? 1 : 0 }}
+              />
+            </svg>
+            <span
+              className={`${d.openFabCount} ${packs.disponibles === 0 ? d.openFabCountEmpty : ''}`}
+            >
+              {packs.bonus > 0
+                ? `${packs.charges}/${packs.maxCharges}+${packs.bonus}`
+                : `${packs.charges}/${packs.maxCharges}`}
+            </span>
+            <span className={d.openFabIcon} aria-hidden="true">
+              <Ticket size={17} />
+            </span>
+            <span className={d.openFabLabel}>OPEN</span>
+            <span className={`${d.openFabTimer} ${packs.estPlein ? d.openFabTimerReady : ''}`}>
+              {packs.countdownCourt}
+            </span>
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

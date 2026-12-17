@@ -1,47 +1,42 @@
+// Lieu village (B3) : La vitrine (Créer une offre d'échange)
 import React, { useEffect, useMemo, useState } from 'react';
-import { TriangleAlert } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/api';
-import { normalizeRarity, resolveMmDvNumber } from '../api/cardMapper';
+import { normalizeRarity } from '../api/cardMapper';
 import type { ShortMeta, UserCard } from '../api/types';
+import { ExemplarImpactCard, isCardFrozenInProgrammation } from '../components/ExemplarImpactCard';
 import { GuestLockWall } from '../components/GuestLockWall';
-import { Key, LcdChip, Panel, ScreenHeader, SectionLabel, SectionRow, ShardIcon, Toggle } from '../components/ui';
+import { rarityName } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { trackEvent } from '../utils/analytics';
-import { getLastCopyBoxWarnings } from '../utils/boxSetGuard';
-import { PickTape, cfgNum, groupTapes, plural, rarityWord, withArticle } from './swapShared';
-import st from './SwapNewPage.module.css';
-
-type Want = 'any' | 'wish';
-
-function LinkIcon() {
-  return (
-    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
-      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
-    </svg>
-  );
-}
+import { FR } from '../i18n/fr';
+import { sound } from '../poc/sound.js';
+import { Bouton, Carte, Etiquette, LieuScreen, LigneCarte, Replique, Segment } from '../ui';
+import { cfgNum } from './swapUtils';
+import s from './V0Screens.module.css';
 
 export function SwapNewPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { user, config, boosterStatus, refreshAll, showToast } = useApp();
+  const { user, config, refreshAll } = useApp();
   const isMember = Boolean(user && !user.is_guest);
 
   const [inventory, setInventory] = useState<UserCard[] | null>(null);
-  const [wishlist, setWishlist] = useState<ShortMeta[] | null>(null);
+  const [wishlist, setWishlist] = useState<ShortMeta[]>([]);
   const [selectedId, setSelectedId] = useState<string>(params.get('cardId') || '');
-  const [want, setWant] = useState<Want>(params.get('want') ? 'wish' : 'any');
+  const [demandeMode, setDemandeMode] = useState<'libre' | 'souhait'>(
+    params.get('want') ? 'souhait' : 'libre',
+  );
   const [wishId, setWishId] = useState<string>(params.get('want') || '');
-  const [featured, setFeatured] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [recherche, setRecherche] = useState('');
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isMember) return;
     api
       .getInventory({ limit: 300 })
-      .then(setInventory)
+      .then((cards) => setInventory(cards.filter((c) => !c.is_recycled && !c.locked_by_trade_id)))
       .catch(() => setInventory([]));
     api
       .getWishlist()
@@ -49,254 +44,194 @@ export function SwapNewPage() {
       .catch(() => setWishlist([]));
   }, [isMember]);
 
-  const groups = useMemo(
-    () => (inventory ? groupTapes(inventory.filter((c) => !c.locked_by_trade_id), inventory) : []),
-    [inventory],
-  );
+  const exemplaires = useMemo(() => {
+    const q = recherche.trim().toLowerCase();
+    return (inventory || []).filter(
+      (c) => !q || c.short.clean_title.toLowerCase().includes(q),
+    );
+  }, [inventory, recherche]);
 
-  // Preselect: the tape from ?cardId=, else one matching the rarity of ?want=, else the first (a duplicate when there is one).
-  const wantParam = params.get('want');
+  const selected = useMemo(
+    () => (inventory || []).find((c) => c.id === selectedId) || null,
+    [inventory, selectedId],
+  );
+  const selectedFrozen = Boolean(selected && isCardFrozenInProgrammation(selected));
+
+  const wishMatches = useMemo(() => {
+    if (!selected) return [];
+    const req = normalizeRarity(selected.current_rarity);
+    return wishlist.filter((w) => normalizeRarity(w.current_rarity) === req);
+  }, [selected, wishlist]);
+
   useEffect(() => {
-    if (groups.length === 0) return;
-    if (selectedId && groups.some((g) => g.card.id === selectedId)) return;
-    if (wantParam && !wishlist) return;
-    const wanted = wishlist?.find((w) => w.video_id === wantParam);
-    const match = wanted
-      ? groups.find((g) => normalizeRarity(g.card.current_rarity) === normalizeRarity(wanted.current_rarity))
-      : undefined;
-    setSelectedId((match || groups[0]).card.id);
-  }, [groups, wishlist, selectedId, wantParam]);
-
-  const selectedGroup = groups.find((g) => g.card.id === selectedId) || null;
-  const selected = selectedGroup?.card || null;
-  const boxWarnings = useMemo(
-    () => getLastCopyBoxWarnings(selected, selectedGroup?.copies ?? 1),
-    [selected, selectedGroup?.copies],
-  );
-  const rarity = selected ? normalizeRarity(selected.current_rarity) : null;
-  const R = rarity ? rarityWord(rarity) : null;
-  const wishMatches = useMemo(
-    () => (rarity && wishlist ? wishlist.filter((w) => normalizeRarity(w.current_rarity) === rarity) : []),
-    [wishlist, rarity],
-  );
-
-  // Keep the wish choice valid when the tape (and so the rarity) changes.
-  useEffect(() => {
-    if (!rarity || !wishlist) return;
+    if (!selected) return;
     if (wishMatches.length === 0) {
-      setWant('any');
+      setDemandeMode('libre');
       setWishId('');
-      return;
+    } else if (demandeMode === 'souhait' && !wishMatches.some((w) => w.video_id === wishId)) {
+      setWishId(wishMatches[0].video_id);
     }
-    if (!wishMatches.some((w) => w.video_id === wishId)) setWishId(wishMatches.length === 1 ? wishMatches[0].video_id : '');
-  }, [rarity, wishlist, wishMatches, wishId]);
+  }, [selected, wishMatches, demandeMode, wishId]);
 
   if (!user || user.is_guest) {
-    const cap = cfgNum(config.social_limits, 'daily_trades_limit');
+    const cap = cfgNum(config.social_limits, 'daily_trades_limit') ?? 5;
     return (
       <GuestLockWall
-        title="SAVE YOUR TAPES TO SWAP"
-        description={cap ? `1-for-1 with any player. Up to ${cap} a day.` : '1-for-1 with any player.'}
+        title="LIE TON COMPTE POUR ÉCHANGER"
+        description={`Échanges 1 contre 1 à rareté égale. Jusqu’à ${cap} échanges par jour.`}
       />
     );
   }
 
-  const openHours = cfgNum(config.social_limits, 'trade_expiry_hours');
-  const featureCost = cfgNum(config.economy, 'trade_feature_cost_shards');
-  const balance = boosterStatus?.shards_balance ?? user.shards_balance;
-  const canAffordFeature = featureCost != null && balance >= featureCost;
-  const hasDuplicates = groups.some((g) => g.copies > 1);
-  const ready = Boolean(selected) && (want === 'any' || Boolean(wishId)) && !busy;
-
-  const handlePickCard = (nextId: string) => {
-    if (nextId !== selectedId && boxWarnings.length > 0 && selected) {
-      for (const bw of boxWarnings) {
-        const props = {
-          choice: 'cancelled',
-          context: 'trade',
-          slug: bw.slug,
-          position: bw.position,
-          video_id: selected.video_id,
-        };
-        trackEvent('box_last_copy_warning', props);
-        api.trackBoxEvent('box_last_copy_warning', bw.slug, props);
-      }
-    }
-    setSelectedId(nextId);
-  };
-
-  const handleCreate = async () => {
-    if (!selected) return;
-    if (boxWarnings.length > 0) {
-      for (const bw of boxWarnings) {
-        const props = {
-          choice: 'confirmed',
-          context: 'trade',
-          slug: bw.slug,
-          position: bw.position,
-          video_id: selected.video_id,
-        };
-        trackEvent('box_last_copy_warning', props);
-        api.trackBoxEvent('box_last_copy_warning', bw.slug, props);
-      }
-    }
-    setBusy(true);
+  const creerOffre = async () => {
+    if (!selected || selectedFrozen) return;
+    setEnCours(true);
+    setErreur(null);
     try {
-      const trade = await api.createTrade(selected.id, want === 'wish' ? wishId : null, featured && canAffordFeature);
+      const trade = await api.createTrade(
+        selected.id,
+        demandeMode === 'souhait' && wishId ? wishId : null,
+        false,
+      );
+      sound.click(1.08);
       await refreshAll();
       navigate(`/swap/${trade.share_code}`, { replace: true });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not create the offer');
-      setBusy(false);
+      setErreur(err instanceof Error ? err.message : 'Impossible de créer cette offre.');
+    } finally {
+      setEnCours(false);
     }
   };
 
   return (
-    <div className={st.page}>
-      <ScreenHeader
-        title="NEW OFFER"
-        backTo="/swap"
-        backLabel="Back to swaps"
-        sub={openHours ? `SAME RARITY · OPEN ${openHours} H` : 'SAME RARITY'}
-      />
-
-      <section aria-labelledby="swap-new-pick" className={st.section}>
-        <SectionRow>
-          <SectionLabel id="swap-new-pick">1 · PICK YOUR TAPE</SectionLabel>
-          {hasDuplicates && <span className={st.lcdNote}>DUPLICATES FIRST</span>}
-        </SectionRow>
-        {inventory && groups.length === 0 && (
-          <LcdChip tone="dim" className={st.empty}>
-            0 FREE TAPES
-          </LcdChip>
-        )}
-        {groups.length > 0 && (
-          <ul aria-label="Your tapes" className={st.grid}>
-            {groups.map((g) => (
-              <li key={g.key}>
-                <PickTape
-                  card={g.card}
-                  copies={g.copies}
-                  spinWhenSelected
-                  selected={g.card.id === selectedId}
-                  onPick={() => handlePickCard(g.card.id)}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {R && (
-        <section aria-labelledby="swap-new-want" className={st.section}>
-          <SectionLabel id="swap-new-want">2 · WHAT DO YOU WANT BACK?</SectionLabel>
-          <div role="radiogroup" aria-labelledby="swap-new-want" className={st.wants}>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={want === 'any'}
-              className={st.want}
-              onClick={() => setWant('any')}
-            >
-              <span aria-hidden="true" className={st.radio} />
-              <span className={st.wantText}>
-                <span className={st.wantLabel}>Any {R} they choose</span>
-                <span className={st.wantSub}>Fastest. Could be one you already have.</span>
-              </span>
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={want === 'wish'}
-              aria-disabled={wishMatches.length === 0}
-              className={st.want}
-              onClick={() => wishMatches.length > 0 && setWant('wish')}
-            >
-              <span aria-hidden="true" className={st.radio} />
-              <span className={st.wantText}>
-                <span className={st.wantLabel}>
-                  {withArticle(R).replace(/^a/, 'A')} from my wishlist
-                </span>
-                {wishMatches.length === 0 && <span className={st.wantSub}>None on your wishlist</span>}
-                {wishMatches.length === 1 && (
-                  <span className={st.wantSub}>
-                    {wishMatches[0].status === 'lost_media'
-                      ? `ERASED · MM-DV #${resolveMmDvNumber(wishMatches[0].mm_dv_number, wishMatches[0].video_id)}`
-                      : wishMatches[0].clean_title}
-                  </span>
-                )}
-              </span>
-            </button>
+    <LieuScreen
+      scene={
+        <div className={s.bandeauSceneVideotheque}>
+          <div>
+            <span className={s.sceneTitre}>NOUVELLE OFFRE D'ÉCHANGE</span>
+            <div className={s.sceneSousTitre}>
+              Choisis l’exemplaire exact (boîtier + stickers) que tu proposes
+            </div>
           </div>
+          <Bouton variante="fantome" compact to="/swap">
+            {FR.retour}
+          </Bouton>
+        </div>
+      }
+      panneau={
+        <>
+          {erreur && <div className={s.alerteCarte}>{erreur}</div>}
 
-          {want === 'wish' && wishMatches.length > 1 && (
-            <div role="radiogroup" aria-label={`${plural(R)} on your wishlist`} className={st.wishList}>
-              {wishMatches.map((w) => (
-                <button
-                  key={w.video_id}
-                  type="button"
-                  role="radio"
-                  aria-checked={wishId === w.video_id}
-                  className={st.wish}
-                  onClick={() => setWishId(w.video_id)}
+          {selected && (
+            <ExemplarImpactCard card={selected} categorie="EXEMPLAIRE PROPOSÉ" />
+          )}
+
+          {selected && wishMatches.length > 0 && (
+            <Carte categorie="EN RETOUR">
+              <Segment
+                ariaLabel="Film souhaité en retour"
+                valeur={demandeMode}
+                options={[
+                  { value: 'libre', label: `N'importe quelle ${rarityName(selected.current_rarity)}` },
+                  { value: 'souhait', label: 'Depuis mes souhaits' },
+                ]}
+                onChange={setDemandeMode}
+              />
+              {demandeMode === 'souhait' && (
+                <select
+                  className={s.filtreSelect}
+                  value={wishId}
+                  onChange={(e) => setWishId(e.target.value)}
+                  aria-label="Film souhaité"
                 >
-                  {w.status === 'lost_media'
-                    ? `ERASED · MM-DV #${resolveMmDvNumber(w.mm_dv_number, w.video_id)}${w.copies_left != null ? ` (${w.copies_left} LEFT)` : ''}`
-                    : w.clean_title}
-                </button>
-              ))}
+                  {wishMatches.map((w) => (
+                    <option key={w.video_id} value={w.video_id}>
+                      {w.clean_title}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Carte>
+          )}
+
+          <Bouton
+            variante="principal"
+            plein
+            disabled={!selected || selectedFrozen || enCours}
+            onClick={creerOffre}
+          >
+            {enCours ? 'Création du lien…' : 'Créer le lien d’échange'}
+          </Bouton>
+
+          <input
+            type="search"
+            className={s.rechercheChamp}
+            placeholder="Filtrer mes exemplaires…"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+            aria-label="Filtrer mes exemplaires"
+          />
+
+          {inventory === null ? (
+            <div className={s.centreVide}>Chargement de ta Vidéothèque…</div>
+          ) : exemplaires.length === 0 ? (
+            <Replique qui="staff" texte="Aucun exemplaire disponible pour un échange." />
+          ) : (
+            <div className={s.listeChoix}>
+              {exemplaires.map((c) => {
+                const gelee = isCardFrozenInProgrammation(c);
+                const actif = c.id === selectedId;
+                const nbStickers = (c.sticker_impacts || []).filter((st) => !st.is_decorative).length;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    disabled={gelee}
+                    className={`${s.carteChoix}${actif ? ` ${s.carteChoixActuel}` : ''}${
+                      gelee ? ` ${s.carteChoixDesactivee}` : ''
+                    }`}
+                    onClick={() => {
+                      sound.click(1.0);
+                      setSelectedId(c.id);
+                    }}
+                  >
+                    <div className={s.carteChoixPosterWrap}>
+                      {c.short.poster_path ? (
+                        <img src={c.short.poster_path} alt={c.short.clean_title} className={s.carteChoixPoster} />
+                      ) : (
+                        <span className={s.sceneSousTitre}>VHS</span>
+                      )}
+                    </div>
+                    <div className={s.carteChoixCorps}>
+                      <div className={s.carteChoixEntete}>
+                        <span className={s.carteChoixTitre}>{c.short.clean_title}</span>
+                        <Etiquette rarete={c.current_rarity}>{rarityName(c.current_rarity)}</Etiquette>
+                      </div>
+                      <div className={s.pucesLigne}>
+                        <Etiquette ton={c.case_tier && c.case_tier > 0 ? 'or' : 'neutre'}>
+                          Boîtier {c.case_impact?.display_name || 'Standard'}
+                        </Etiquette>
+                        {nbStickers > 0 && (
+                          <Etiquette ton="accent">{nbStickers} sticker(s)</Etiquette>
+                        )}
+                        {gelee && (
+                          <Etiquette ton="danger">
+                            <Lock size={10} aria-hidden="true" /> Gelée en programmation
+                          </Etiquette>
+                        )}
+                      </div>
+                      <LigneCarte
+                        dim
+                        libelle={c.case_impact?.rule_text || '+0 multi'}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
-        </section>
-      )}
-
-      {R && featureCost != null && (
-        <Panel className={st.feature}>
-          <span className={st.featureText}>
-            <span id="swap-new-feature" className={st.featureLabel}>
-              FEATURE THIS OFFER
-            </span>
-            <span className={st.featureSub}>Shown first to other players.</span>
-          </span>
-          <LcdChip tone={canAffordFeature ? 'green' : 'red'} aria-hidden="true">
-            <ShardIcon size={10} />
-            {featureCost}
-          </LcdChip>
-          <Toggle
-            label={`Feature this offer for ${featureCost} Spools`}
-            checked={featured && canAffordFeature}
-            disabled={!canAffordFeature}
-            onChange={setFeatured}
-          />
-        </Panel>
-      )}
-
-      {boxWarnings.length > 0 && (
-        <div role="note" className={st.boxWarn}>
-          <TriangleAlert size={16} strokeWidth={2.2} className={st.boxWarnIcon} aria-hidden="true" />
-          <div className={st.boxWarnLines}>
-            {boxWarnings.map((bw) => (
-              <span key={`${bw.slug}-${bw.position}`}>{bw.line}</span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {R && <p className={st.note}>Your tape stays locked until someone takes it or the offer ends.</p>}
-
-      <div className={st.footer}>
-        <Key
-          variant="alu"
-          size="lg"
-          block
-          icon={<LinkIcon />}
-          disabled={!ready}
-          aria-busy={busy}
-          onClick={() => void handleCreate()}
-        >
-          {busy ? 'LOCKING TAPE…' : 'CREATE THE SWAP LINK'}
-        </Key>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 }

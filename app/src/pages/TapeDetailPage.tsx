@@ -1,18 +1,16 @@
+// Lieu village (B3) : Le magnétoscope
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, ChevronRight, LayoutGrid, RefreshCw, Share2, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, Clapperboard, RefreshCw, Share2, Trash2, TriangleAlert } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/api';
 import {
-  ARCHETYPE_META,
-  formatDuration,
-  formatErasedDate,
   normalizeRarity,
-  normalizeTheme,
   resolveMmDvNumber,
   userCardToPocTape,
 } from '../api/cardMapper';
 import type { UserCard } from '../api/types';
 import { CamcorderPlayer } from '../components/CamcorderPlayer';
+import { ProgrammerSalleSheet } from '../components/ProgrammerSalleSheet';
 import { StudioStage3D, type StudioStage3DHandle } from '../components/StudioStage3D';
 import {
   finishName,
@@ -32,10 +30,24 @@ import {
   TextLink,
 } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
+import { getPublicWebOrigin } from '../native/runtime';
+import { useProgrammation } from '../hooks/useProgrammation';
+import { CATEGORIES, FR } from '../i18n/fr';
+import { formatStickerRule, RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
+import {
+  formatCountryNameFr,
+  formatDirectorsFull,
+  formatFilmRuntime,
+  formatFrenchInt,
+  formatFrenchStampDate,
+  getCaseRevealRuleText,
+  hasPreReleaseTag,
+  resolveFilmGenres,
+} from '../poc/cinemaMeta.js';
 import { createSingleStickerTexture } from '../poc/scene/CassetteTextures.js';
 import type { StudioScene } from '../poc/scene/StudioScene.js';
 import { sound } from '../poc/sound.js';
+import { Carte, Etiquette, LigneCarte } from '../ui';
 import { trackEvent } from '../utils/analytics';
 import { getLastCopyBoxWarnings } from '../utils/boxSetGuard';
 import { hasSeenPostTutoHint, markPostTutoHintSeen, POST_TUTO_HINT_COPY } from '../utils/postTutoHints';
@@ -94,17 +106,18 @@ function rankFor(rarity: string) {
 }
 
 function tapeA11y(card: UserCard, copies: number) {
-  const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media');
-  const parts = [isLost ? 'Erased tape' : card.short.clean_title, `${rarityName(card.current_rarity)} tape`];
-  if (hasFinish(card)) parts.push(`${finishName(card.holo_variant)} finish`);
-  if (copies > 1) parts.push(`${copies} copies`);
-  if (card.is_early_pull) parts.push(`upgraded from ${rarityName(card.rarity_at_pull)}`);
-  if (isLost) {
-    const left = card.copies_left ?? card.short.copies_left;
-    if (left != null) parts.push(`${left} copies left`);
-  }
+  const isArchived = Boolean(
+    card.is_lost_media ||
+      card.short.status === 'lost_media' ||
+      String(card.short.film_status || '').toUpperCase() === 'ARCHIVED',
+  );
+  const parts = [card.short.clean_title, `cassette ${rarityName(card.current_rarity)}`];
+  if (hasFinish(card)) parts.push(`boîtier ${finishName(card.holo_variant)}`);
+  if (copies > 1) parts.push(`${copies} exemplaires`);
+  if (card.is_early_pull) parts.push(`montée depuis ${rarityName(card.rarity_at_pull)}`);
+  if (isArchived) parts.push('ARCHIVED');
   const stickers = caseStickers(card);
-  if (stickers.length) parts.push(`${joinList(stickers.map((m) => m.name))} sticker${stickers.length > 1 ? 's' : ''}`);
+  if (stickers.length) parts.push(`${joinList(stickers.map((m) => m.name))}`);
   return parts.join(', ');
 }
 
@@ -112,13 +125,16 @@ export function TapeDetailPage() {
   const { cardId = '' } = useParams();
   const navigate = useNavigate();
   const { user, prefs, refreshAll, showToast } = useApp();
+  const prog = useProgrammation();
   const stageRef = useRef<StudioStage3DHandle>(null);
+  const [programmerOpen, setProgrammerOpen] = useState(false);
 
   const [card, setCard] = useState<CardDetail | null>(null);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'missing'>('loading');
   const [copies, setCopies] = useState<UserCard[]>([]);
   const [stage, setStage] = useState<StageState>('in_case');
   const [playing, setPlaying] = useState(false);
+  const [vcrExtractOnPlay, setVcrExtractOnPlay] = useState(false);
   const [recycleOpen, setRecycleOpen] = useState(false);
   const [recycling, setRecycling] = useState(false);
   const [recycleResult, setRecycleResult] = useState<{
@@ -185,7 +201,10 @@ export function TapeDetailPage() {
       if (shownRef.current?.scene === scene && shownRef.current.cardId === c.id) return;
       shownRef.current = { scene, cardId: c.id };
       const pocTape = userCardToPocTape(c);
-      const hasStickers = Array.isArray(pocTape.stickers) && pocTape.stickers.length > 0;
+      const hasStickers =
+        (Array.isArray(pocTape.stickers) && pocTape.stickers.length > 0) ||
+        Boolean(pocTape.serial) ||
+        hasPreReleaseTag(pocTape);
       scene.showCassette(pocTape, {
         direction: 0,
         rarityGlow: glowFor(c.current_rarity),
@@ -217,7 +236,7 @@ export function TapeDetailPage() {
         .markCardWatched(c.id)
         .then((r) => {
           if (r.shards_awarded > 0) {
-            showToast(`+${r.shards_awarded} Spools · first watch`);
+            showToast(`+${r.shards_awarded} Bobines · premier visionnage`);
             refreshAll();
           }
         })
@@ -225,10 +244,10 @@ export function TapeDetailPage() {
     [refreshAll, showToast],
   );
 
-  /** Stage tap skips an active 3-stage reveal, or keeps the POC two steps: open the case, then play. */
+  /** Stage tap skips an active 3-stage reveal, opens the case, or starts the 3D VCR + TV trailer sequence. */
   const handleStageTap = async (mode?: string) => {
     const scene = stageRef.current?.scene;
-    if (!scene || stage === 'transitioning') return;
+    if (!scene || !card || stage === 'transitioning' || playing) return;
     if (mode === 'revealing' || scene.mode === 'revealing') {
       scene.skipActiveReveal();
       return;
@@ -239,38 +258,33 @@ export function TapeDetailPage() {
       setStage('out_of_case');
       return;
     }
-    setStage('transitioning');
-    await scene.alignBareCassetteForPlayback({ onFlip: () => sound.tapeFlip() });
-    setStage('out_of_case');
+    const trailerKey = String(card.short.trailer_youtube_key || card.video_id || '').trim();
+    if (!trailerKey) return;
+    setVcrExtractOnPlay(false);
     setPlaying(true);
   };
 
-  /** PLAY ON CAMCORDER chains both steps. */
-  const handlePlay = async () => {
+  /** ▶ LECTURE mounts the hidden YouTube player at t=0 and drives the 3D VCR + 4:3 CRT TV sequence. */
+  const handlePlay = () => {
     const scene = stageRef.current?.scene;
     if (!card) return;
+    const trailerKey = String(card.short.trailer_youtube_key || card.video_id || '').trim();
+    if (!trailerKey) return;
     if (!scene) {
       navigate(`/tape/${card.id}/play`);
       return;
     }
-    if (stage === 'transitioning') return;
+    if (stage === 'transitioning' || playing) return;
     if (scene.mode === 'revealing') {
       scene.skipActiveReveal();
     }
-    const wasInCase = stage === 'in_case';
-    setStage('transitioning');
-    if (wasInCase) {
-      await scene.extractCassetteFromCase({ onLidOpen: () => sound.lidOpen(), onSlideOut: () => sound.tapeSlide(true) });
-    }
-    await scene.alignBareCassetteForPlayback({ onFlip: () => sound.tapeFlip() });
-    setStage('out_of_case');
+    setVcrExtractOnPlay(stage === 'in_case');
     setPlaying(true);
   };
 
-  const handleEjectPlayer = async () => {
+  const handleEjectPlayer = () => {
     setPlaying(false);
-    const scene = stageRef.current?.scene;
-    if (scene) await scene.returnFromPlaybackToBareCassette(true, { onFlipBack: () => sound.tapeFlip() });
+    setStage('out_of_case');
   };
 
   const handleFlip = () => {
@@ -352,12 +366,12 @@ export function TapeDetailPage() {
   const handleShareTape = async () => {
     if (!card) return;
     sound.click(1.0);
-    const url = `${window.location.origin}/library/${encodeURIComponent(card.video_id)}`;
+    const url = `${getPublicWebOrigin()}/library/${encodeURIComponent(card.video_id)}`;
     const outcome = await shareOrCopy({
       url,
-      title: card.is_lost_media ? `ERASED · MM-DV #${resolveMmDvNumber(card.short.mm_dv_number, card.video_id)}` : card.short.clean_title,
+      title: `${card.short.clean_title} · ${rarityName(card.current_rarity)}`,
     });
-    if (outcome === 'copied') showToast('LINK COPIED');
+    if (outcome === 'copied') showToast('LIEN COPIÉ');
   };
 
   const flipKey = (
@@ -367,7 +381,7 @@ export function TapeDetailPage() {
         className={s.flipBtn}
         onClick={() => void handleShareTape()}
         disabled={!card || stage === 'transitioning' || playing || recycling}
-        aria-label="Share tape link"
+        aria-label="Partager le lien de cette cassette"
       >
         <span className={s.flipInner}>
           <Share2 size={14} strokeWidth={2.4} aria-hidden="true" />
@@ -376,7 +390,7 @@ export function TapeDetailPage() {
       <button type="button" className={s.flipBtn} onClick={handleFlip} disabled={!card || stage === 'transitioning' || playing || recycling}>
         <span className={s.flipInner}>
           <RefreshCw size={14} strokeWidth={2.4} aria-hidden="true" />
-          FLIP
+          {FR.flip}
         </span>
       </button>
     </div>
@@ -385,10 +399,10 @@ export function TapeDetailPage() {
   if (loadState !== 'ready' || !card) {
     return (
       <div className={s.page}>
-        <ScreenHeader title="TAPE" />
+        <ScreenHeader title="CASSETTE" />
         {loadState === 'missing' ? (
           <LcdPanel tone="dim" className={s.missing} role="alert">
-            TAPE NOT FOUND
+            CASSETTE INTROUVABLE
           </LcdPanel>
         ) : (
           <div className={s.stage} aria-busy="true">
@@ -400,64 +414,100 @@ export function TapeDetailPage() {
   }
 
   const copyCount = Math.max(1, copies.length);
-  const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media');
-  const erasedDate = isLost ? formatErasedDate(card.erased_at || card.short.erased_at) : '';
-  const copiesLeft = card.copies_left ?? card.short.copies_left ?? null;
-  const mmDv = `MM-DV #${resolveMmDvNumber(card.short.mm_dv_number, card.video_id)}`;
-  const arch = ARCHETYPE_META[normalizeTheme(card.short.theme)] || ARCHETYPE_META.humor;
-  const creator = !isLost && card.short.channel_title ? `@${card.short.channel_title.replace(/^@/, '')}` : '';
-  const year = !isLost && card.short.published_at ? new Date(card.short.published_at).getFullYear() : NaN;
-  const meta = isLost
-    ? [mmDv, erasedDate ? `ERASED ${erasedDate}` : 'ERASED'].filter(Boolean).join(' · ')
-    : [creator, card.short.duration_sec ? formatDuration(card.short.duration_sec) : '', Number.isFinite(year) ? String(year) : '']
-        .filter(Boolean)
-        .join(' · ');
-  const recyclable = copies.filter((c) => !c.locked_by_trade_id);
-  const locked = Boolean(card.locked_by_trade_id);
+  const filmStatus = String(card.short.film_status || '').toUpperCase();
+  const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media' || filmStatus === 'ARCHIVED');
+  const archivedDate = isLost
+    ? formatFrenchStampDate(card.short.last_showing_date || card.erased_at || card.short.erased_at)
+    : '';
+  const filmGenres = resolveFilmGenres({ genres: card.short.genres, theme: card.short.theme });
+  const countryRaw = Array.isArray(card.short.origin_country)
+    ? card.short.origin_country[0]
+    : card.short.origin_country;
+  const countryFr = countryRaw ? formatCountryNameFr(countryRaw) : '';
+  const directorsFull = formatDirectorsFull({
+    directors: card.short.directors,
+    director: card.short.director || card.short.channel_title,
+  });
+  const runtimeFr = formatFilmRuntime(card.short.runtime_minutes ?? null);
+  const caseDisplayName = card.case_impact?.display_name || finishName(card.holo_variant);
+  const caseRule = card.case_impact?.rule_text || getCaseRevealRuleText(card.holo_variant);
+  const bonusStickers =
+    card.sticker_impacts && card.sticker_impacts.length > 0
+      ? card.sticker_impacts.filter((st) => !st.is_decorative)
+      : (card.stickers || [])
+          .filter((st) => st.id !== 'god_pull')
+          .map((st) => {
+            const def = STICKERS[st.id];
+            const param = st.actor_name || st.director_name || st.name || null;
+            return {
+              code: st.id,
+              name: def?.name || st.id,
+              rule_text: st.rule_text || formatStickerRule(st.id, param),
+            };
+          });
+  const lockedInProgramme = Boolean(card.locked_in_top5_week || card.is_locked_for_trade_or_recycle);
+  const recyclable = copies.filter((c) => !c.locked_by_trade_id && !c.is_locked_for_trade_or_recycle);
+  const locked = Boolean(card.locked_by_trade_id || lockedInProgramme);
   const tradedFrom = card.traded_from_username?.replace(/^@/, '');
+  const hasTrailer = Boolean(String(card.short.trailer_youtube_key || card.video_id || '').trim());
+  const estAlignable = !isLost && filmStatus !== 'POSTPONED' && filmStatus !== 'SORTIE_REPORTEE';
+  const salleProgrammee = prog.sallesProchaines.find((r) => r.cardId === card.id) ?? null;
 
   return (
     <div className={s.page}>
-      {playing && <CamcorderPlayer card={card} onEject={handleEjectPlayer} onFirstWatch={() => markWatched(card)} />}
-
-      <ScreenHeader title="TAPE" right={flipKey} />
+      <ScreenHeader title={card.short.clean_title} right={flipKey} />
 
       <section className={s.stage} aria-label={tapeA11y(card, copyCount)}>
         <StudioStage3D
           ref={stageRef}
           height={STAGE_HEIGHT}
+          vcrPlaybackActive={playing}
           reducedMotion={prefs.reduced_motion}
           onReady={(scene) => {
             mountCardOnScene(scene, card);
           }}
           onTapObject={handleStageTap}
         >
-          {copyCount > 1 && (
+          {playing && (
+            <CamcorderPlayer
+              card={card}
+              scene={stageRef.current?.scene ?? null}
+              extractFromCase={vcrExtractOnPlay}
+              onEject={handleEjectPlayer}
+              onFirstWatch={() => markWatched(card)}
+            />
+          )}
+          {!playing && copyCount > 1 && (
             <span className={s.dupBadge} aria-hidden="true">
               ×{copyCount}
             </span>
           )}
-          {harvestBurst && (
+          {!playing && harvestBurst && (
             <div
               key={harvestBurst.id}
               className="stage-harvest-pop"
               style={{ '--harvest-color': harvestBurst.color } as React.CSSProperties}
               aria-live="polite"
             >
-              +{harvestBurst.amount} SPOOLS
+              +{harvestBurst.amount} {FR.bobines.toUpperCase()}
             </div>
           )}
         </StudioStage3D>
       </section>
 
       <div className={s.info}>
-        <h2
-          className={s.tapeTitle}
-          style={isLost ? { color: '#e5484d', fontFamily: 'var(--font-display)', fontSize: 15, letterSpacing: '0.18em' } : undefined}
-        >
-          {isLost ? 'ERASED' : card.short.clean_title}
-        </h2>
-        {meta && <span className={s.meta}>{meta}</span>}
+        <h2 className={s.tapeTitle}>{card.short.clean_title}</h2>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginTop: 4 }}>
+          <Etiquette rarete={card.current_rarity}>{rarityName(card.current_rarity)}</Etiquette>
+          {filmGenres.map((g) => (
+            <Etiquette key={g.code} genreCode={g.code}>
+              {g.name}
+            </Etiquette>
+          ))}
+          {isLost && <Etiquette ton="danger">ARCHIVED</Etiquette>}
+          {card.serial_number ? <Etiquette ton="or">{serialText(card)}</Etiquette> : null}
+          {lockedInProgramme && <Etiquette ton="accent">Verrouillée</Etiquette>}
+        </div>
       </div>
 
       {dupHintOpen && (
@@ -469,8 +519,8 @@ export function TapeDetailPage() {
             padding: '11px 14px',
             borderRadius: 12,
             border: 0,
-            background: 'var(--yellow)',
-            color: 'var(--bg)',
+            background: 'var(--gold)',
+            color: 'var(--on-gold)',
             fontFamily: 'var(--font-body)',
             fontSize: 14,
             fontWeight: 700,
@@ -482,78 +532,151 @@ export function TapeDetailPage() {
         </button>
       )}
 
-      <ul className={s.chips} aria-label="Tape details">
-        <li className={s.chip} style={{ background: rarityBg(card.current_rarity), color: rarityFg(card.current_rarity) }}>
-          {rarityName(card.current_rarity)}
-        </li>
-        {hasFinish(card) && (
-          <li
-            className={s.chip}
-            style={{ background: labelBg(card.holo_variant), color: card.holo_variant === 'holo_glitch' ? '#ffffff' : 'var(--bg)' }}
-          >
-            {finishName(card.holo_variant)}
-          </li>
-        )}
-        <li className={[s.chip, s.chipArchetype].join(' ')}>{arch.short}</li>
-        {card.short.tag && <li className={[s.chip, s.chipLcd].join(' ')}>{card.short.tag}</li>}
-        {card.serial_number ? <li className={[s.chip, s.chipLcd].join(' ')}>{serialText(card)}</li> : null}
-        {isLost && <li className={[s.chip, s.chipLost].join(' ')}>ERASED</li>}
-        {isLost && copiesLeft !== null && (
-          <li className={[s.chip, s.chipLcd].join(' ')}>{copiesLeft} COPIES LEFT</li>
-        )}
-      </ul>
+      {/* Trois catégories fixes M§0.3 #5 : IMPACT · FILM · RÉSULTATS */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '0 14px 12px' }}>
+        <Carte categorie={CATEGORIES.impact}>
+          <LigneCarte
+            libelle={`Boîtier ${caseDisplayName}`}
+            valeur={caseRule || '+0 multi'}
+          />
+          {bonusStickers.length > 0 ? (
+            bonusStickers.map((st) => (
+              <LigneCarte key={st.code} libelle={st.name} sousTexte={st.rule_text} />
+            ))
+          ) : (
+            <LigneCarte dim libelle="Aucun sticker bonus sur ce boîtier." />
+          )}
+          {card.pulled_before_release && (
+            <LigneCarte
+              dim
+              libelle="Étiquette avant-sortie"
+              valeur="Tirée avant la sortie officielle"
+            />
+          )}
+          {(card.decorative_stickers || []).map((dec, idx) => (
+            <LigneCarte
+              key={`${String(dec.code || 'deco')}-${idx}`}
+              dim
+              libelle="Sticker décoratif"
+              valeur={String(dec.label || dec.code || 'Décoratif')}
+            />
+          ))}
+          {card.is_early_pull &&
+            !(card.decorative_stickers || []).some((d) => d.code === 'upgraded') && (
+              <LigneCarte
+                dim
+                libelle="Sticker décoratif"
+                valeur={`UPGRADED — was ${rarityName(card.rarity_at_pull)}`}
+              />
+            )}
+          {isLost &&
+            archivedDate &&
+            !(card.decorative_stickers || []).some((d) => d.code === 'derniere_seance') && (
+              <LigneCarte dim libelle="Sticker décoratif" valeur={`DERNIÈRE SÉANCE ${archivedDate}`} />
+            )}
+        </Carte>
+
+        <Carte categorie={CATEGORIES.film}>
+          <LigneCarte
+            libelle={[countryFr || countryRaw, filmGenres.map((g) => g.name).join(', '), runtimeFr]
+              .filter(Boolean)
+              .join(' · ')}
+            valeur={card.short.week_number ? `S${card.short.week_number}` : undefined}
+          />
+          {directorsFull && <LigneCarte dim libelle={`Réal. ${directorsFull}`} />}
+          {card.short.cast && card.short.cast.length > 0 && (
+            <LigneCarte dim libelle={`Avec ${card.short.cast.slice(0, 3).join(', ')}`} />
+          )}
+          {card.short.release_copies != null && (
+            <LigneCarte dim libelle="Combinaison S1" valeur={`${card.short.release_copies} salles`} />
+          )}
+          {tradedFrom && (
+            <LigneCarte
+              dim
+              libelle="Échangé avec"
+              valeur={<Link to={`/@${tradedFrom}`}>@{tradedFrom}</Link>}
+            />
+          )}
+        </Carte>
+
+        <Carte categorie={CATEGORIES.resultats}>
+          {isLost ? (
+            <>
+              <LigneCarte
+                libelle="Meilleur rang"
+                valeur={card.short.career_best_rank ? `#${card.short.career_best_rank}` : '—'}
+              />
+              <LigneCarte
+                libelle="Carrière en salle"
+                valeur={
+                  card.short.career_total_entrees != null
+                    ? `${formatFrenchInt(card.short.career_total_entrees)} entrées`
+                    : card.short.career_total_screenings != null
+                      ? `${formatFrenchInt(card.short.career_total_screenings)} séances`
+                      : '—'
+                }
+              />
+              {card.short.career_weeks != null && (
+                <LigneCarte dim libelle="Semaines en salle" valeur={`${card.short.career_weeks} sem.`} />
+              )}
+            </>
+          ) : (
+            <>
+              <LigneCarte
+                libelle="Dernière semaine publiée"
+                valeur={
+                  card.short.last_week_entrees != null
+                    ? `${formatFrenchInt(card.short.last_week_entrees)} entrées`
+                    : card.short.last_week_screenings != null
+                      ? `${formatFrenchInt(card.short.last_week_screenings)} séances`
+                      : 'En attente du Tape Report'
+                }
+              />
+              {card.short.last_week_rank != null && (
+                <LigneCarte dim libelle="Top 20 du box-office" valeur={`#${card.short.last_week_rank}`} />
+              )}
+              {card.short.critic_score != null && (
+                <LigneCarte dim libelle="Score Critique" valeur={`${card.short.critic_score}/100`} />
+              )}
+            </>
+          )}
+        </Carte>
+      </div>
 
       <CaseStickers card={card} />
 
-      {(card.is_early_pull || card.owner_rank || tradedFrom || isLost) && (
-        <Panel className={s.facts}>
-          <dl>
-            {isLost && copiesLeft !== null && (
-              <div className={s.fact}>
-                <dt>STOCK</dt>
-                <dd>{copiesLeft} COPIES LEFT</dd>
-              </div>
-            )}
-            {isLost && erasedDate && (
-              <div className={s.fact}>
-                <dt>ERASED</dt>
-                <dd>{erasedDate}</dd>
-              </div>
-            )}
-            {card.is_early_pull && (
-              <div className={s.fact}>
-                <dt>EARLY PULL</dt>
-                <dd>was {rarityName(card.rarity_at_pull)} when you pulled it</dd>
-              </div>
-            )}
-            {card.owner_rank ? (
-              <div className={s.fact}>
-                <dt>OWNERS</dt>
-                <dd>
-                  you're the <span className={s.rank}>{ordinal(card.owner_rank)}</span>
-                </dd>
-              </div>
-            ) : null}
-            {tradedFrom && (
-              <div className={s.fact}>
-                <dt>HISTORY</dt>
-                <dd>
-                  swapped with <Link to={`/@${tradedFrom}`}>@{tradedFrom}</Link>
-                </dd>
-              </div>
-            )}
-          </dl>
-        </Panel>
-      )}
-
       <div className={s.actions}>
-        <Key variant="alu" size="lg" block onClick={handlePlay} disabled={stage === 'transitioning' || playing} icon={<PlayGlyph />}>
-          PLAY ON CAMCORDER
+        {estAlignable && (
+          <Key
+            variant="alu"
+            size="lg"
+            block
+            disabled={prog.enregistrement || stage === 'transitioning' || playing}
+            onClick={() => {
+              sound.click(1.04);
+              setProgrammerOpen(true);
+            }}
+            icon={<Clapperboard size={16} strokeWidth={2.4} aria-hidden="true" />}
+          >
+            {salleProgrammee
+              ? `PROGRAMMÉE · ${FR.salle(salleProgrammee.salle).toUpperCase()}`
+              : 'PROGRAMMER · PROCHAINE SEMAINE'}
+          </Key>
+        )}
+        <Key
+          variant={estAlignable ? 'navy' : 'alu'}
+          size="lg"
+          block
+          onClick={handlePlay}
+          disabled={!hasTrailer || stage === 'transitioning' || playing}
+          icon={<PlayGlyph />}
+        >
+          LECTURE
         </Key>
         <div className={s.actionRow}>
           {locked ? (
             <KeyLink variant="navy" className={s.smallKey} to="/swap" icon={<ArrowLeftRight size={14} strokeWidth={2.4} aria-hidden="true" />}>
-              IN SWAP
+              {lockedInProgramme ? 'VERROUILLÉE' : 'EN ÉCHANGE'}
             </KeyLink>
           ) : (
             <KeyLink
@@ -562,17 +685,9 @@ export function TapeDetailPage() {
               to={`/swap/new?cardId=${card.id}`}
               icon={<ArrowLeftRight size={14} strokeWidth={2.4} aria-hidden="true" />}
             >
-              SWAP
+              ÉCHANGER
             </KeyLink>
           )}
-          <KeyLink
-            variant="navy"
-            className={s.smallKey}
-            to={user?.is_guest ? '/account' : '/me/showcase'}
-            icon={<LayoutGrid size={14} strokeWidth={2.4} aria-hidden="true" />}
-          >
-            SHOWCASE
-          </KeyLink>
           <Key
             variant="dark"
             className={s.smallKey}
@@ -583,10 +698,20 @@ export function TapeDetailPage() {
             }}
             icon={<Trash2 size={14} strokeWidth={2.4} aria-hidden="true" />}
           >
-            {recycling ? 'RECYCLING…' : 'RECYCLE'}
+            {recycling ? 'RECYCLAGE…' : 'RECYCLER'}
           </Key>
         </div>
       </div>
+
+      <ProgrammerSalleSheet
+        card={card}
+        ouverte={programmerOpen}
+        salles={prog.sallesProchaines}
+        enregistrement={prog.enregistrement}
+        onAssigner={prog.assignerSalle}
+        onRetirer={prog.retirerSalle}
+        onFermer={() => setProgrammerOpen(false)}
+      />
 
       <RecycleSheet
         open={recycleOpen}
@@ -703,7 +828,7 @@ const FAREWELL_SKIP = new Set(['THE', 'A', 'AN', 'MY', 'WHEN', 'HOW', 'WHY', 'PO
 /** "SO LONG, GOAT." uses the first meaningful word of the title. */
 function farewellWord(title: string) {
   const words = title.toUpperCase().split(/[^A-Z0-9']+/).filter(Boolean);
-  return words.find((w) => w.length > 1 && !FAREWELL_SKIP.has(w)) || words[0] || 'TAPE';
+  return words.find((w) => w.length > 1 && !FAREWELL_SKIP.has(w)) || words[0] || 'CASSETTE';
 }
 
 function copyLabel(c: UserCard) {
@@ -747,7 +872,13 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
 
   /** One option per distinct copy (finish, sticker, number); the viewed copy represents its kind. */
   const options = useMemo(() => {
-    const pool = (copies.length ? copies : [card]).filter((c) => !c.locked_by_trade_id && !c.is_recycled);
+    const pool = (copies.length ? copies : [card]).filter(
+      (c) =>
+        !c.locked_by_trade_id &&
+        !c.is_recycled &&
+        !c.locked_in_top5_week &&
+        !c.is_locked_for_trade_or_recycle,
+    );
     const byKind = new Map<string, UserCard>();
     pool.forEach((c) => {
       const stickerKey = caseStickers(c)
@@ -780,33 +911,32 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
   // Breakdown derived from the API values of the copies themselves (no client-side multipliers).
   const showCalc = Boolean(plainOpt) && !isLost && (plainOpt?.recycle_value_shards ?? 0) > 0 && !selected.is_early_pull && !selected.serial_number;
   const lostMeta: string[] = [];
-  if (hasFinish(selected)) lostMeta.push(`the ${finishName(selected.holo_variant)} finish`);
-  if (selected.is_early_pull) lostMeta.push('the UPGRADED stamp');
-  if (selected.serial_number) lostMeta.push(`number ${String(selected.serial_number).padStart(3, '0')}`);
+  if (hasFinish(selected)) lostMeta.push(`le boîtier ${finishName(selected.holo_variant)}`);
+  if (selected.is_early_pull) lostMeta.push('le sticker UPGRADED');
+  if (selected.serial_number) lostMeta.push(`le numéro ${String(selected.serial_number).padStart(3, '0')}`);
 
   const lostStickers = caseStickers(selected);
   const hasFirstTape = lostStickers.some((m) => m.id === 'first_tape');
   const hasDayOne = lostStickers.some((m) => m.id === 'day_one');
   const hasOtherStickers = lostStickers.some((m) => m.id !== 'first_tape' && m.id !== 'day_one');
 
-  // Manifeste §4.6, §19.3, §10.5 rule 5 & Box Sets §3.5:
-  // Last-copy box guard + Lost Media stock warning + explicit sticker/meta loss warnings
+  // Manifeste §4.6, §14 & §13.2: avertissements de perte du boîtier et des stickers (barème normal sur ARCHIVED)
   const boxWarnings = getLastCopyBoxWarnings(selected, total);
   const warningLines: string[] = [];
   for (const bw of boxWarnings) {
     warningLines.push(bw.line);
   }
-  if (isLost && copiesLeft !== null && copiesAfter !== null) {
-    warningLines.push(`${copiesLeft} copies left. ${copiesAfter} after this one.`);
+  if (isLost) {
+    warningLines.push('Film ARCHIVED : recyclage au barème normal × palier de boîtier (ce film ne se drope plus).');
   }
-  if (hasFirstTape) warningLines.push('This First Tape sticker will be lost for good.');
-  if (hasDayOne) warningLines.push('This Day One sticker will be lost for good.');
+  if (hasFirstTape) warningLines.push('Ce sticker décoratif sera définitivement perdu.');
+  if (hasDayOne) warningLines.push('Ce sticker décoratif sera définitivement perdu.');
   if (hasOtherStickers || (!hasFirstTape && !hasDayOne && lostStickers.length > 0)) {
-    warningLines.push('Its stickers will be lost.');
+    warningLines.push('Les stickers bonus collés sur cet exemplaire seront définitivement perdus.');
   }
   if (lostMeta.length > 0) {
     const metaText = joinList(lostMeta);
-    warningLines.push(`${metaText.charAt(0).toUpperCase() + metaText.slice(1)} ${lostMeta.length > 1 ? 'are' : 'is'} lost for good.`);
+    warningLines.push(`${metaText.charAt(0).toUpperCase() + metaText.slice(1)} sera définitivement perdu.`);
   }
   const kept = isPlain(selected) ? options.find((o) => !isPlain(o)) : undefined;
 
@@ -836,7 +966,7 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
       {result ? (
         <>
           <h2 id={titleId} className={s.sheetTitle}>
-            RECYCLED
+            RECYCLÉE
           </h2>
           <LcdPanel className={s.done} role="status">
             <span className={[s.spark, s.sparkA].join(' ')} aria-hidden="true">
@@ -847,51 +977,42 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
             </span>
             <span className={s.doneGain}>+{result.gain}</span>
             <span className={s.doneLine}>
-              SPOOLS · {result.before} → {result.after}
+              BOBINES · {result.before} → {result.after}
             </span>
             <span className={s.doneBye}>
-              {isLost
-                ? result.copiesLeftAfter != null
-                  ? `${result.copiesLeftAfter} COPIES LEFT.`
-                  : 'ARCHIVED COPY RECYCLED.'
-                : `SO LONG, ${farewellWord(card.short.clean_title)}.`}
+              {isLost ? 'EXEMPLAIRE ARCHIVED RECYCLÉ.' : `AU REVOIR, ${farewellWord(card.short.clean_title)}.`}
             </span>
           </LcdPanel>
           <KeyLink variant="alu" size="lg" block to="/tapes" replace>
-            BACK TO MY CADDY
+            RETOUR À MA VIDÉOTHÈQUE
           </KeyLink>
           <TextLink to="/shop" className={s.shopLink}>
-            Spend Spools in the shop
+            Utiliser mes Bobines en boutique
           </TextLink>
         </>
       ) : (
         <>
           <h2 id={titleId} className={s.sheetTitle}>
-            RECYCLE THIS TAPE?
+            RECYCLER CETTE CASSETTE ?
           </h2>
 
           <div className={s.who}>
             <span className={s.mini} style={{ background: rarityBg(card.current_rarity) }} aria-hidden="true">
-              <span className={s.miniLabel} style={{ background: isLost ? '#f2eee2' : labelBg(selected.holo_variant) }} />
+              <span className={s.miniLabel} style={{ background: labelBg(selected.holo_variant) }} />
               <span className={s.miniWindow} />
             </span>
             <span className={s.whoText}>
-              <span
-                className={s.whoTitle}
-                style={isLost ? { color: '#e5484d', fontFamily: 'var(--font-display)', fontSize: 11, letterSpacing: '0.14em' } : undefined}
-              >
-                {isLost ? 'ERASED' : card.short.clean_title}
-              </span>
+              <span className={s.whoTitle}>{card.short.clean_title}</span>
               <span className={s.whoMeta}>
                 {rarityName(card.current_rarity).toUpperCase()}
-                {isLost ? ' · ERASED' : ''}
-                {total > 1 ? ` · YOU HAVE ${total}` : ''}
+                {isLost ? ' · ARCHIVED' : ''}
+                {total > 1 ? ` · TU EN POSSÈDES ${total}` : ''}
               </span>
             </span>
           </div>
 
           {options.length > 1 && (
-            <div role="radiogroup" aria-label="Copy to recycle" className={s.copies}>
+            <div role="radiogroup" aria-label="Exemplaire à recycler" className={s.copies}>
               {options.map((o) => (
                 <button
                   key={o.id}
@@ -921,17 +1042,17 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
             {showCalc && plainOpt && (
               <>
                 <div className={s.calcLine}>
-                  <span>{rarityName(card.current_rarity).toUpperCase()} BASE</span>
+                  <span>BASE {rarityName(card.current_rarity).toUpperCase()}</span>
                   <span>{plainOpt.recycle_value_shards}</span>
                 </div>
                 <div className={s.calcLine}>
-                  <span>{hasFinish(selected) ? `${finishName(selected.holo_variant).toUpperCase()} FINISH` : 'STANDARD'}</span>
+                  <span>{hasFinish(selected) ? `BOÎTIER ${finishName(selected.holo_variant).toUpperCase()}` : 'STANDARD'}</span>
                   <span>{formatMult(gain / plainOpt.recycle_value_shards)}</span>
                 </div>
               </>
             )}
             <div className={s.calcTotal}>
-              <span>YOU GET</span>
+              <span>TU REÇOIS</span>
               <span className={s.calcGain}>
                 <ShardIcon size={20} />+{gain}
               </span>
@@ -942,25 +1063,24 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
             <p role="note" className={s.warn}>
               <TriangleAlert size={18} strokeWidth={2.2} className={s.warnIcon} aria-hidden="true" />
               <span>
-                <b>{warningLines.join(' ')}</b>
-                {plainOpt && plainOpt.id !== selected.id ? ` Pick ${copyLabel(plainOpt)} to keep it.` : ''}
+                <b>Le boîtier et les stickers bonus seront perdus au recyclage.</b>
               </span>
             </p>
           )}
           {kept && (
             <p role="note" className={s.keep}>
-              You keep the {keptName(kept)} copy.
+              Tu gardes ton exemplaire {keptName(kept)}.
             </p>
           )}
 
           <Link to={`/swap/new?cardId=${selected.id}`} className={s.swapInstead} onClick={() => sound.click(1.0)}>
-            <span>Swap it instead</span>
+            <span>Proposer un échange à la place</span>
             <ChevronRight size={14} strokeWidth={2.6} aria-hidden="true" />
           </Link>
 
           <div className={s.sheetKeys}>
             <Key variant="navy" className={s.sheetKey} onClick={handleDismiss}>
-              KEEP IT
+              GARDER
             </Key>
             <Key
               variant="alu"
@@ -971,7 +1091,7 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
                 void onConfirm(selected);
               }}
             >
-              RECYCLE{' '}
+              RECYCLER{' '}
               <span className={s.gainInline}>
                 <ShardIcon size={10} />+{gain}
               </span>

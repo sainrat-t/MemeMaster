@@ -5,7 +5,10 @@ import type { UserPreferences } from '../api/types';
 import { Key, KeyLink, LockIcon, ScreenHeader, SectionLabel, Sheet, TextButton, Toggle } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { usePwaInstall } from '../hooks/usePwaInstall';
+import { shareOrCopyUrl } from '../native/share';
 import { sound } from '../poc/sound.js';
+import { getActiveTheme, toggleAppTheme } from '../styles/theme';
+import { APP_NAME } from '../i18n/fr';
 import s from './SettingsPage.module.css';
 
 type BooleanPrefKey = {
@@ -59,6 +62,7 @@ export function SettingsPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [themeVillage, setThemeVillage] = useState(() => getActiveTheme() === 'village');
   const codeTitleId = useId();
   const deleteTitleId = useId();
 
@@ -95,7 +99,7 @@ export function SettingsPage() {
   let notifHint: string | null = null;
   if (value('notifications_enabled')) {
     if (pwa.notificationPermission === 'denied') notifHint = 'Blocked in your browser settings.';
-    else if (pwa.pushRequiresInstall) notifHint = 'Add MemeMasters to your Home Screen first.';
+    else if (pwa.pushRequiresInstall) notifHint = `Ajoute ${APP_NAME} à ton écran d’accueil d’abord.`;
   }
 
   const quickUnlocked = prefs.fast_mode;
@@ -113,14 +117,13 @@ export function SettingsPage() {
   const invite = async () => {
     if (!referrals) return;
     sound.click(1.0);
-    if (navigator.share) {
-      await navigator.share({ title: 'MemeMasters', url: referrals.share_url }).catch(() => {});
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(referrals.share_url);
+    const outcome = await shareOrCopyUrl({
+      title: APP_NAME,
+      url: referrals.share_url,
+    });
+    if (outcome === 'copied') {
       showToast('LINK COPIED');
-    } catch {
+    } else if (outcome === 'failed') {
       showToast(referrals.share_url);
     }
   };
@@ -163,9 +166,32 @@ export function SettingsPage() {
 
   return (
     <div className={s.screen}>
-      <ScreenHeader title="SETTINGS" backTo="/me" backLabel="Back to profile" />
+      <ScreenHeader title="RÉGLAGES" backTo="/me" backLabel="Retour au profil" />
 
       <div className={s.body}>
+        <section aria-labelledby="rg-theme" className={s.group}>
+          <SectionLabel id="rg-theme">THÈME</SectionLabel>
+          <ul className={s.rows}>
+            <li className={s.row}>
+              <span className={s.rowText}>
+                <span className={s.rowLabel}>Thème Village (DA B3)</span>
+                <span className={s.rowHint}>Palette village, Fredoka / Nunito et cassettes toon (désactiver pour le mode VHS rétro)</span>
+              </span>
+              <span className={s.switchSlot}>
+                <Toggle
+                  label="Thème Village"
+                  checked={themeVillage}
+                  onChange={() => {
+                    const next = toggleAppTheme();
+                    setThemeVillage(next === 'village');
+                    showToast(next === 'village' ? 'Thème Village actif' : 'Thème VHS rétro actif');
+                  }}
+                />
+              </span>
+            </li>
+          </ul>
+        </section>
+
         <section aria-labelledby="rg-sound" className={s.group}>
           <SectionLabel id="rg-sound">SOUND</SectionLabel>
           <ul className={s.rows}>
@@ -241,7 +267,7 @@ export function SettingsPage() {
                   </span>
                 </span>
                 <KeyLink to="/account" state={{ from: 'settings' }} variant="navy" size="md">
-                  SAVE MY TAPES
+                  SAUVEGARDER MA VIDÉOTHÈQUE
                 </KeyLink>
               </>
             ) : (
@@ -263,9 +289,11 @@ export function SettingsPage() {
           {referrals && (
             <button type="button" className={s.invite} onClick={() => void invite()}>
               <span className={s.rowText}>
-                <span className={s.inviteTitle}>Invite friends</span>
+                <span className={s.inviteTitle}>Parrainer des amis ({referrals.rewarded_referrals}/{referrals.monthly_limit} ce mois)</span>
                 <span className={s.inviteHint}>
-                  {bonusCapped ? 'Monthly invite bonus reached.' : 'When a friend makes their first swap, you get a bonus too.'}
+                  {bonusCapped
+                    ? 'Plafond mensuel de parrainage atteint.'
+                    : 'Crédité dès que ton ami termine le tutoriel et lie son compte (+ bonus au 1er échange).'}
                 </span>
               </span>
               <span className={s.code}>{referrals.referral_code}</span>
@@ -281,7 +309,7 @@ export function SettingsPage() {
                 setCodeOpen(true);
               }}
             >
-              Enter a friend&apos;s code
+              Saisir le code d&apos;un ami
             </TextButton>
           )}
         </section>
@@ -291,6 +319,23 @@ export function SettingsPage() {
             CURATION DECK
           </KeyLink>
         )}
+
+        <section aria-labelledby="rg-credits" className={s.group}>
+          <SectionLabel id="rg-credits">CRÉDITS &amp; DONNÉES</SectionLabel>
+          <ul className={s.rows}>
+            <li className={s.row}>
+              <span className={s.rowText}>
+                <span className={s.rowLabel}>Métadonnées &amp; affiches cinéma</span>
+                <span className={s.rowHint}>
+                  Ce produit utilise l&apos;API TMDB mais n&apos;est ni approuvé ni certifié par TMDB.
+                </span>
+              </span>
+              <span className={s.code} aria-label="The Movie Database">
+                TMDB
+              </span>
+            </li>
+          </ul>
+        </section>
 
         <div className={s.footer}>
           <button
@@ -321,7 +366,7 @@ export function SettingsPage() {
       <Sheet open={codeOpen} onClose={() => setCodeOpen(false)} labelledBy={codeTitleId}>
         <form className={s.sheetForm} onSubmit={applyCode}>
           <h2 id={codeTitleId} className={s.sheetTitle}>
-            FRIEND&apos;S CODE
+            CODE DE PARRAINAGE
           </h2>
           <input
             className={s.codeInput}
@@ -344,7 +389,7 @@ export function SettingsPage() {
             </p>
           )}
           <Key type="submit" variant="alu" size="lg" block disabled={!code.trim() || codeBusy}>
-            APPLY
+            VALIDER
           </Key>
         </form>
       </Sheet>
@@ -353,7 +398,7 @@ export function SettingsPage() {
         <h2 id={deleteTitleId} className={s.sheetTitle}>
           DELETE MY DATA?
         </h2>
-        <p className={s.sheetText}>Your tapes, Spools and swaps are erased for good.</p>
+        <p className={s.sheetText}>Tes cassettes, Bobines et échanges seront définitivement supprimés.</p>
         <div className={s.sheetActions}>
           <Key variant="dark" size="lg" block autoFocus onClick={() => setDeleteOpen(false)}>
             CANCEL

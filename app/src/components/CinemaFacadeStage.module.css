@@ -1,0 +1,134 @@
+/* ==========================================================================
+   filmarena — La Place 2.5D (décor pré-rendu 9:16 + 5 affiches + villageois 3D)
+   ZERO couleur hexadécimale : 100 % jetons de ../styles/tokens.css.
+   ========================================================================== */
+
+.facadeWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-l);
+  overflow: hidden;
+  border: var(--card-border-width) solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  background: linear-gradient(180deg, var(--scene-sky-top) 0%, var(--scene-sky-bottom) 100%);
+}
+
+.facadeWrapFull {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--wood-dark);
+}
+
+/* Conteneur 9:16 verrouillé en cover : garde les 5 cadres d'affiches et les pieds 3D
+   strictement synchronisés au pixel près sur tous les écrans */
+.stageLock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+}
+
+.backdropImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.villagersCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 2;
+  touch-action: manipulation;
+}
+
+/* 5 cadres d'affiches réelles calés au sous-pixel dans la marquise */
+.marqueePosterBtn {
+  position: absolute;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 110ms ease, filter 140ms ease;
+}
+
+.marqueePosterBtn:active {
+  transform: scale(0.96);
+}
+
+.marqueePosterImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.28);
+}
+
+.marqueePosterGlass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 245, 220, 0.25), inset 0 2px 6px rgba(0, 0, 0, 0.22);
+}
+
+.marqueePosterEmpty {
+  width: 84%;
+  height: 86%;
+  border-radius: 3px;
+  border: 1.5px dashed var(--wood-trim);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  color: var(--wood-light);
+  font-family: var(--font-title);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.marqueePosterPlus {
+  font-size: 16px;
+}
+
+.marqueePosterNum {
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+
+.facadeBadge {
+  position: absolute;
+  left: 10px;
+  top: 8px;
+  z-index: 4;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--parchment-glass);
+  border: 1.5px solid var(--parchment-border);
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: none;
+}

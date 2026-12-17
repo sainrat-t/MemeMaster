@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
+from app.core.game_config import get_game_config
 from app.db.session import get_db
 from app.models.catalog import StickerDefinition
 from app.models.game import BoosterOpening
@@ -81,6 +82,8 @@ async def booster_history(
 async def list_sticker_drop_table(
     db: AsyncSession = Depends(get_db),
 ) -> list[StickerDefinitionOut]:
+    weekly_cfg = await get_game_config(db, "weekly_metric")
+    metric = str(weekly_cfg.get("metric", "entrees"))
     rows = (
         await db.execute(
             select(StickerDefinition).order_by(
@@ -88,7 +91,7 @@ async def list_sticker_drop_table(
             )
         )
     ).scalars().all()
-    return [serialize_sticker_definition(r) for r in rows]
+    return [serialize_sticker_definition(r, weekly_metric=metric) for r in rows]
 
 
 @router.get("/tutorial-themes")

@@ -1,3 +1,11 @@
+import {
+  hapticHeavy,
+  hapticLight,
+  hapticMedium,
+  hapticSuccess,
+  hapticWarning,
+} from '../native/haptics';
+
 /**
  * Procedural Web Audio API Foley Synthesizer
  * Tactile 90s camcorder hardware clicks, plastic jewel-case snaps, reel spin,
@@ -9,19 +17,38 @@ class SoundEngine {
     this.ctx = null;
     this.enabled = true;
     this._walkoutBus = null;
+    this._backgrounded = false;
   }
 
   _ensure() {
-    if (!this.enabled) return null;
+    if (!this.enabled || this._backgrounded) return null;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
-    if (this.ctx.state === 'suspended') {
+    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  /** Suspend WebAudio cleanly when iOS/Android moves the app to background. */
+  suspendForBackground() {
+    this._backgrounded = true;
+    this.stopWalkoutAudio();
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  /** Resume WebAudio after returning to foreground or recovering from an iOS call interruption. */
+  resumeFromBackground() {
+    this._backgrounded = false;
+    if (!this.enabled || !this.ctx) return;
+    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+      this.ctx.resume().catch(() => {});
+    }
   }
 
   setEnabled(val) {
@@ -30,6 +57,7 @@ class SoundEngine {
 
   /** Short plastic micro-switch click */
   click(pitch = 1.0) {
+    hapticLight();
     const ctx = this._ensure();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -47,6 +75,7 @@ class SoundEngine {
 
   /** Crisp polycarbonate latch release */
   latchPop() {
+    hapticMedium();
     const ctx = this._ensure();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -86,6 +115,7 @@ class SoundEngine {
 
   /** Staggered cassette pop-out chime during booster unboxing */
   tapePop(index = 0, rarityRank = 0) {
+    hapticLight();
     const ctx = this._ensure();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -109,6 +139,11 @@ class SoundEngine {
 
   /** Celebratory chord when booster opens (scaled by best rarity) */
   revealChord(rarityRank = 2, isGodPack = false) {
+    if (isGodPack || rarityRank >= 4) {
+      hapticHeavy();
+    } else {
+      hapticMedium();
+    }
     const ctx = this._ensure();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -312,6 +347,82 @@ class SoundEngine {
     osc.stop(now + 0.2);
   }
 
+  /** Cozy village cinema projector switch click + warm lamp bloom + brief 24fps reel flutter */
+  projectorPowerOn() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // 1. Tactile brass toggle click
+    const clickOsc = ctx.createOscillator();
+    const clickGain = ctx.createGain();
+    clickOsc.type = 'triangle';
+    clickOsc.frequency.setValueAtTime(620, now);
+    clickOsc.frequency.exponentialRampToValueAtTime(170, now + 0.032);
+    clickGain.gain.setValueAtTime(0.11, now);
+    clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+    clickOsc.connect(clickGain).connect(ctx.destination);
+    clickOsc.start(now);
+    clickOsc.stop(now + 0.04);
+
+    // 2. Warm glowing cinema lamp ignition swell
+    const lampOsc = ctx.createOscillator();
+    const lampGain = ctx.createGain();
+    lampOsc.type = 'sine';
+    lampOsc.frequency.setValueAtTime(185, now + 0.02);
+    lampOsc.frequency.exponentialRampToValueAtTime(370, now + 0.24);
+    lampGain.gain.setValueAtTime(0.001, now + 0.02);
+    lampGain.gain.linearRampToValueAtTime(0.065, now + 0.10);
+    lampGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+    lampOsc.connect(lampGain).connect(ctx.destination);
+    lampOsc.start(now + 0.02);
+    lampOsc.stop(now + 0.36);
+
+    // 3. Soft 24fps film reel clicks ramping up (6 light ticks)
+    for (let i = 0; i < 6; i++) {
+      const t = now + 0.045 + i * 0.046;
+      const tick = ctx.createOscillator();
+      const tGain = ctx.createGain();
+      tick.type = 'triangle';
+      tick.frequency.setValueAtTime(420 + i * 28, t);
+      tick.frequency.exponentialRampToValueAtTime(190, t + 0.018);
+      tGain.gain.setValueAtTime(0.024, t);
+      tGain.gain.exponentialRampToValueAtTime(0.001, t + 0.022);
+      tick.connect(tGain).connect(ctx.destination);
+      tick.start(t);
+      tick.stop(t + 0.025);
+    }
+  }
+
+  /** Cozy village cinema projector switch-off click + gentle reel spin-down */
+  projectorPowerOff() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const clickOsc = ctx.createOscillator();
+    const clickGain = ctx.createGain();
+    clickOsc.type = 'triangle';
+    clickOsc.frequency.setValueAtTime(460, now);
+    clickOsc.frequency.exponentialRampToValueAtTime(120, now + 0.04);
+    clickGain.gain.setValueAtTime(0.095, now);
+    clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    clickOsc.connect(clickGain).connect(ctx.destination);
+    clickOsc.start(now);
+    clickOsc.stop(now + 0.05);
+
+    const spinOsc = ctx.createOscillator();
+    const spinGain = ctx.createGain();
+    spinOsc.type = 'sine';
+    spinOsc.frequency.setValueAtTime(320, now + 0.02);
+    spinOsc.frequency.exponentialRampToValueAtTime(92, now + 0.22);
+    spinGain.gain.setValueAtTime(0.055, now + 0.02);
+    spinGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    spinOsc.connect(spinGain).connect(ctx.destination);
+    spinOsc.start(now + 0.02);
+    spinOsc.stop(now + 0.25);
+  }
+
   /** Shards reward arpeggio */
   shardsGain() {
     const ctx = this._ensure();
@@ -374,6 +485,7 @@ class SoundEngine {
 
   /** Visceral plastic shell crack + magnetic tape ribbon ripping & unspooling out */
   reelTear() {
+    hapticMedium();
     const ctx = this._ensure();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -420,6 +532,7 @@ class SoundEngine {
 
   /** Crisp magnetic tape snap + crystalline spool-shard fracture */
   tapeSnap(rarityRank = 1) {
+    hapticMedium();
     const ctx = this._ensure();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -521,6 +634,11 @@ class SoundEngine {
    *  5 Mythic    -> sub-bass impact + prismatic 5-note sparkle fanfare
    */
   stickerSlap(rarityRank = 0) {
+    if (rarityRank >= 4) {
+      hapticHeavy();
+    } else {
+      hapticMedium();
+    }
     const ctx = this._ensure();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -561,25 +679,39 @@ class SoundEngine {
       [],                                            // Common: pure tactile slap
       [659.25],                                      // Uncommon: clean ping
       [587.33, 880],                                 // Rare: bright fifth
-      [523.25, 659.25, 987.77],                      // Epic: shimmering triad
-      [523.25, 659.25, 783.99, 1046.5],              // Legendary: 24K gold fanfare
-      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568],// Mythic: prismatic showstopper
+      [523.25, 659.25, 987.77, 1318.5],              // Epic: shimmering violet 4-note bloom
+      [523.25, 659.25, 783.99, 1046.5, 1567.98],     // Legendary: 24K gold fanfare + octave sparkle
+      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568, 2093], // Mythic: prismatic showstopper
     ];
     const notes = chords[Math.min(chords.length - 1, Math.max(0, rarityRank))];
     notes.forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = rarityRank >= 4 ? 'triangle' : 'sine';
-      const start = now + 0.018 + i * (rarityRank >= 4 ? 0.042 : 0.032);
-      const decay = 0.24 + rarityRank * 0.075;
+      const start = now + 0.018 + i * (rarityRank >= 4 ? 0.04 : 0.032);
+      const decay = 0.26 + rarityRank * 0.09;
       osc.frequency.setValueAtTime(freq, start);
       gain.gain.setValueAtTime(0.001, start);
-      gain.gain.linearRampToValueAtTime(0.08 + rarityRank * 0.006, start + 0.015);
+      gain.gain.linearRampToValueAtTime(0.085 + rarityRank * 0.008, start + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0008, start + decay);
       osc.connect(gain).connect(ctx.destination);
       osc.start(start);
       osc.stop(start + decay + 0.02);
     });
+
+    // 4. Extra sub-bass stamp boom on Legendary / Mythic stickers
+    if (rarityRank >= 4) {
+      const sub = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(rarityRank >= 5 ? 92 : 82, now);
+      sub.frequency.exponentialRampToValueAtTime(34, now + 0.28);
+      subGain.gain.setValueAtTime(rarityRank >= 5 ? 0.26 : 0.2, now);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      sub.connect(subGain).connect(ctx.destination);
+      sub.start(now);
+      sub.stop(now + 0.34);
+    }
   }
 
   /**
@@ -787,19 +919,48 @@ class SoundEngine {
       filter.frequency.setValueAtTime(holoId === 'glitch' ? 3200 : 2400, now);
 
       const start = now + 0.016 + i * (holoId === 'glitch' ? 0.034 : 0.044);
-      const decay = 0.24 + rk * 0.09;
+      const decay = 0.26 + rk * 0.105;
       osc.frequency.setValueAtTime(freq, start);
       if (holoId === 'glitch') {
         osc.frequency.exponentialRampToValueAtTime(freq * 1.04, start + 0.06);
       }
       gain.gain.setValueAtTime(0.001, start);
-      gain.gain.linearRampToValueAtTime(holoId === 'glitch' ? 0.062 : 0.078, start + 0.015);
+      gain.gain.linearRampToValueAtTime(holoId === 'glitch' ? 0.07 : rk >= 4 ? 0.088 : 0.078, start + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0008, start + decay);
 
       osc.connect(filter).connect(gain).connect(ctx.destination);
       osc.start(start);
       osc.stop(start + decay + 0.025);
     });
+
+    // 4. Vault sub-bass boom + high-octave crystalline tail on Gold 24K & Glitch finishes
+    if (rk >= 4) {
+      const sub = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(rk >= 5 ? 96 : 86, now);
+      sub.frequency.exponentialRampToValueAtTime(32, now + 0.34);
+      subGain.gain.setValueAtTime(rk >= 5 ? 0.28 : 0.22, now);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      sub.connect(subGain).connect(ctx.destination);
+      sub.start(now);
+      sub.stop(now + 0.4);
+
+      const sparkleFreqs = rk >= 5 ? [2093, 2637.02, 3135.96] : [1760, 2217.46, 2637.02];
+      sparkleFreqs.forEach((sf, idx) => {
+        const sOsc = ctx.createOscillator();
+        const sGain = ctx.createGain();
+        sOsc.type = 'sine';
+        const st = now + 0.14 + idx * 0.045;
+        sOsc.frequency.setValueAtTime(sf, st);
+        sGain.gain.setValueAtTime(0.001, st);
+        sGain.gain.linearRampToValueAtTime(0.048, st + 0.012);
+        sGain.gain.exponentialRampToValueAtTime(0.0008, st + 0.42);
+        sOsc.connect(sGain).connect(ctx.destination);
+        sOsc.start(st);
+        sOsc.stop(st + 0.45);
+      });
+    }
   }
 
   _getWalkoutBus() {
@@ -838,6 +999,7 @@ class SoundEngine {
 
   /** Beat 0: Sudden analog tape-stop pitch plunge + room blackout sub-thump */
   walkoutBlackout(rarityRank = 4, isGodPack = false) {
+    hapticHeavy();
     this.stopWalkoutAudio();
     const out = this._getWalkoutBus();
     if (!out) return;
@@ -893,6 +1055,7 @@ class SoundEngine {
    *  step 3 -> Creator & High-RPM Reel Lock
    */
   walkoutClueHit(step = 1, rarityRank = 4, isGodPack = false) {
+    hapticMedium();
     const out = this._getWalkoutBus();
     if (!out) return;
     const { ctx, bus } = out;
@@ -1030,6 +1193,7 @@ class SoundEngine {
    *  - Synthesized arena crowd roar for Iconic (Manifeste §6.2: "son de foule") & God Pack!
    */
   walkoutClimax(rarityRank = 4, isGodPack = false) {
+    hapticSuccess();
     const out = this._getWalkoutBus();
     if (!out) return;
     const { ctx, bus } = out;
@@ -1207,6 +1371,11 @@ class SoundEngine {
 
   /** Heavy rubber/archival stamp impact on the jewel case ('upgraded' | 'erased') */
   stampSlap(kind = 'upgraded') {
+    if (kind === 'erased') {
+      hapticWarning();
+    } else {
+      hapticHeavy();
+    }
     const ctx = this._ensure();
     if (!ctx) return;
     const now = ctx.currentTime;

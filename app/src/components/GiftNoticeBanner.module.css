@@ -1,0 +1,144 @@
+/* ==========================================================================
+   filmarena — Bandeau cadeau admin flottant dans la navigation joueur
+   ZERO couleur hexadécimale : 100 % jetons de ../styles/tokens.css.
+   ========================================================================== */
+
+.wrap {
+  position: fixed;
+  left: 50%;
+  top: max(12px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 88;
+  width: min(410px, calc(100vw - 20px));
+  pointer-events: none;
+  animation: giftSlideIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 12px;
+  border-radius: var(--radius-m);
+  background: var(--bobines-bg);
+  border: 2px solid var(--brass);
+  box-shadow: var(--shadow-2), 0 0 18px var(--marquee-glow);
+  color: var(--ink);
+}
+
+.iconTile {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-s);
+  background: var(--velvet-mid);
+  border: 2px solid var(--brass);
+  color: var(--brass-light);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-shadow: 0 2px 0 var(--velvet-deep);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.title {
+  font-family: var(--font-title);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--velvet-mid);
+  line-height: 1.15;
+}
+
+.moreTag {
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--brass);
+  color: var(--on-gold);
+  font-family: var(--font-title);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.3;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.openBtn {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: var(--btn-primary-bg);
+  box-shadow: var(--btn-primary-shadow);
+  color: var(--btn-primary-ink);
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: transform 90ms ease;
+}
+
+.openBtn:active {
+  transform: translateY(1.5px);
+}
+
+.closeBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--parchment-border);
+  background: var(--surface);
+  color: var(--ink-dim);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+@keyframes giftSlideIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrap {
+    animation: none;
+  }
+}

@@ -25,7 +25,6 @@ from app.schemas import (
     DevSimulateRefreshRequest,
     PublishCurationBatchRequest,
     ReviewShortRequest,
-    ReviewSubmissionAdminRequest,
     RunCatalogRefreshRequest,
     ShortMetaOut,
     SpecialEditionOut,
@@ -36,6 +35,7 @@ from app.schemas import (
     UpdateStickerRequest,
 )
 from app.services.sticker_service import serialize_sticker_definition
+from app.services.playtest_metrics_service import bump_config_version
 from app.services.catalog_refresh_service import (
     get_catalog_refresh_status,
     run_catalog_refresh,
@@ -54,11 +54,9 @@ from app.services.admin_service import (
     list_curation_batches,
     list_curation_channels,
     list_curation_shorts,
-    list_curation_submissions,
     list_special_editions_admin,
     publish_curation_batch,
     review_short_admin,
-    review_submission_admin,
     update_channel_status_admin,
     update_curation_batch,
     update_game_config_admin,
@@ -298,37 +296,6 @@ async def admin_update_channel_status(
     )
 
 
-@router.get("/curation/submissions")
-async def admin_list_submissions(
-    submission_status: str | None = Query(default=None, alias="status"),
-    limit: int = Query(default=100, ge=1, le=200),
-    db: AsyncSession = Depends(get_db),
-) -> list[dict]:
-    return await list_curation_submissions(
-        db,
-        submission_status=submission_status,
-        limit=limit,
-    )
-
-
-@router.post("/curation/submissions/{submission_id}/review")
-async def admin_review_submission(
-    submission_id: uuid.UUID,
-    payload: ReviewSubmissionAdminRequest,
-    db: AsyncSession = Depends(get_db),
-) -> dict:
-    return await review_submission_admin(
-        db,
-        submission_id=submission_id,
-        decision=payload.decision,
-        clean_title=payload.clean_title,
-        channel_title=payload.channel_title,
-        theme=payload.theme,
-        tag=payload.tag,
-        rejection_reason=payload.rejection_reason,
-    )
-
-
 @router.post(
     "/special-editions",
     response_model=SpecialEditionOut,
@@ -357,14 +324,23 @@ async def admin_get_config(db: AsyncSession = Depends(get_db)) -> dict[str, dict
 async def admin_update_config(
     key: str,
     payload: UpdateGameConfigRequest,
+    admin: User | None = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    return await update_game_config_admin(
+    configs_before = await get_all_game_configs(db)
+    old_val = configs_before.get(key)
+    res = await update_game_config_admin(
         db,
         key=key,
         value_json=payload.value_json,
         description=payload.description,
     )
+    actor = admin.username if admin and admin.username else "admin_token"
+    new_ver = await bump_config_version(
+        db, actor=actor, updated_key=key, old_value=old_val, new_value=payload.value_json
+    )
+    await db.commit()
+    return {**res, "config_version": new_ver}
 
 
 @router.get("/stickers", response_model=list[StickerDefinitionOut])
@@ -385,14 +361,24 @@ async def admin_list_stickers(
 async def admin_update_sticker(
     code: str,
     payload: UpdateStickerRequest,
+    admin: User | None = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> StickerDefinitionOut:
     sticker = await db.get(StickerDefinition, code)
     if sticker is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sticker not found")
     updates = payload.model_dump(exclude_unset=True)
+    old_snap = {k: getattr(sticker, k) for k in updates}
     for field_name, val in updates.items():
         setattr(sticker, field_name, val)
+    actor = admin.username if admin and admin.username else "admin_token"
+    await bump_config_version(
+        db,
+        actor=actor,
+        updated_key=f"sticker:{code}",
+        old_value={k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in old_snap.items()},
+        new_value=payload.model_dump(exclude_unset=True, mode="json"),
+    )
     await db.commit()
     await db.refresh(sticker)
     return serialize_sticker_definition(sticker)

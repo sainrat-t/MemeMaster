@@ -75,7 +75,11 @@ Les 20 codes du §5.3 sont gardés tels quels, plus `llama` repris de la collect
 
 **Taux** : parts par rareté du manifeste (5,4 / 2,6 / 1,3 / 0,54 / 0,15 / 0,01 %, soit 10 % par carte). Dans une rareté, le sticker le plus fort ou le plus combinable est le plus rare : `prolongation` (+0,3) sous les +0,2, `echo` sous les surcharges Uncommon, `llama` le plus rare des Epic (0,11 %, juste au-dessus du Legendary le plus fréquent à 0,09 %), puis `label_art_essai` (le cheval de Troie). Les Epic sont passés de 0,22 / 0,18 / 0,14 à 0,17 / 0,14 / 0,12 pour lui faire de la place. La planche donne aussi « 1 booster sur N » et, avec le sélecteur de rythme (2 ou 3 boosters par jour), la chance d'en recevoir au moins un dans la semaine.
 
-Ce que donnent ces taux à 3 boosters par jour : environ 10 stickers par semaine, 52 % de chances d'un Epic ou mieux dans la semaine, un ×1,5 (Copie zéro ou Carte blanche) toutes les 14 semaines environ, une Carte blanche tous les 22 mois environ.
+**Sticker garanti** ✅ 07/12 (M§5.1) : chaque pack pose en plus 1 sticker sur une de ses cassettes, tiré au hasard. Dans ce tirage, chaque sticker pèse son taux par carte ci-dessus, divisé par 10 % : `ticket_stub` 13 %, `llama` 1,1 %, `carte_blanche` 0,1 %… Pas de nouvelle table, Epic et plus compris.
+
+Ce que donnent ces taux avec le sticker garanti, à 3 packs par jour (avant le 07/12 entre parenthèses) : environ 31 stickers par semaine (10), 90 % de chances d'un Epic ou mieux dans la semaine (52 %), un ×1,5 (Copie zéro ou Carte blanche) tous les 32 jours environ (14 semaines), une Carte blanche tous les 7 mois environ (22 mois). À 2 packs par jour : 21 stickers par semaine, un Epic ou mieux tous les 5 jours, un ×1,5 tous les 48 jours.
+
+La colonne « 1 booster sur N » et la chance par semaine de la planche [`collection-jeu.html`](collection-jeu.html) comptent encore sans le sticker garanti : à recalculer au prochain passage sur la planche.
 
 ### Le lama, deuxième Joker : Lama copieur
 

@@ -1,22 +1,19 @@
-import React, { useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import React, { useId, useMemo, useState } from 'react';
+import { AlertCircle, ArrowLeft, ChevronRight, Eye, EyeOff, Lock, Mail, Sparkles } from 'lucide-react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/api';
-import { Key, TextLink } from '../components/ui';
 import { AccountFlow } from '../components/ui/onboarding/AccountFlow';
-import s from '../components/ui/onboarding/onboarding.module.css';
+import s from '../components/ui/onboarding/AccountFlow.module.css';
 import { useApp } from '../context/AppContext';
-import a from './AccountPage.module.css';
+import { getBobyPortraitUrl } from '../poc/scene/village/portraitRenderer.js';
+import { sound } from '../poc/sound.js';
+import { Bouton } from '../ui';
 
-const DEV = Boolean((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV);
-
-type Provider = 'google' | 'discord';
-
-/** /account (save your tapes) and /account?mode=signin (pc-retour). */
+/** /account (création de compte guidée par Boby) et /account?mode=signin (connexion). */
 export function AccountPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { user } = useApp();
-  // Only players who arrive already saved are sent away; the flow itself ends on its LOCKED screen.
   const [arrivedSaved] = useState(() => Boolean(user && !user.is_guest && user.username));
 
   if (params.get('mode') === 'signin') return <SignInView />;
@@ -30,73 +27,190 @@ export function AccountPage() {
   return <AccountFlow onDone={leave} />;
 }
 
-function OAuthMark({ letter }: { letter: string }) {
-  return (
-    <span aria-hidden="true" className={s.oauthMark}>
-      {letter}
-    </span>
-  );
-}
-
-/** pc-retour: returning player signs in with the account their tapes are saved to. */
+/** Connexion moderne pour un exploitant de retour, guidée par Boby. */
 function SignInView() {
   const navigate = useNavigate();
   const { refreshAll, showToast } = useApp();
-  const [busy, setBusy] = useState(false);
-  const [devEmail, setDevEmail] = useState('collector@mememasters.dev');
+  const emailId = useId();
+  const pwdId = useId();
 
-  const signIn = async (provider: Provider) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const bobyPortrait = useMemo(
+    () => getBobyPortraitUrl(error ? 'calcul' : 'accueil'),
+    [error],
+  );
+
+  const handleSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    if (!email.trim() || !password) {
+      setError('Saisis ton email et ton mot de passe.');
+      return;
+    }
     setBusy(true);
+    setError(null);
+    sound.click(1.06);
     try {
-      // Local dev uses the backend mock OAuth; the production redirect flow is wired by Lead Tech.
-      const email = devEmail.trim() || `${provider}_player@mememasters.dev`;
-      const uid = `dev-${provider}-${email.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
-      const res = await api.completeOAuthMock(provider, uid, email);
+      const res = await api.loginWithEmail(email.trim(), password);
       await refreshAll();
       navigate(res.user.username ? '/' : '/account', { replace: true });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Sign-in failed');
+      const msg = err instanceof Error ? err.message : 'Connexion impossible';
+      setError(msg);
+      showToast(msg);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className={s.screen}>
-      <div className={s.topRow}>
-        <Key variant="dark" size="sm" onClick={() => navigate('/welcome')} aria-label="Back">
-          ◀
-        </Key>
+    <div className={s.viewport}>
+      <div className={s.heroStrip}>
+        <img
+          src="/scenes/tuto-boby-1-cinema.jpg"
+          alt="Boby devant le cinéma"
+          className={s.heroImg}
+          draggable={false}
+        />
+        <div className={s.heroScrim} aria-hidden="true" />
+        <div className={s.topBar}>
+          <div className={s.topBarLeft}>
+            <button
+              type="button"
+              className={s.iconBackBtn}
+              onClick={() => {
+                sound.click(0.95);
+                navigate('/welcome');
+              }}
+              aria-label="Retour à l’accueil"
+            >
+              <ArrowLeft size={18} aria-hidden="true" />
+            </button>
+            <span className={s.stepBadge}>CONNEXION</span>
+          </div>
+        </div>
       </div>
 
-      <div className={a.reels} aria-hidden="true">
-        <span className={a.reel} />
-        <span className={a.reel} />
-      </div>
+      <main className={s.main}>
+        <aside className={s.bobyCoach} aria-live="polite">
+          <div className={s.bobyAvatarWrap}>
+            {bobyPortrait ? (
+              <img src={bobyPortrait} alt="Boby" className={s.bobyAvatarImg} />
+            ) : (
+              <span className={s.bobyAvatarFallback}>B</span>
+            )}
+          </div>
+          <div className={s.bobySpeech}>
+            <span className={s.bobyTag}>
+              <Sparkles size={11} aria-hidden="true" />
+              BOBY · BON RETOUR
+            </span>
+            <p className={s.bobyText}>
+              {error
+                ? 'Hmm, je ne reconnais pas ces identifiants. Vérifie ton email et ton mot de passe !'
+                : 'Content de te revoir ! Entre tes identifiants pour rouvrir ton cinéma et retrouver tes cassettes.'}
+            </p>
+          </div>
+        </aside>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <h1 className={[s.h1, s.left].join(' ')}>WELCOME BACK</h1>
-        <p className={[s.body, s.left].join(' ')}>Sign in with the account your tapes are saved to.</p>
-      </div>
+        <form className={s.stepCard} onSubmit={(e) => void handleSignIn(e)} noValidate>
+          <div className={s.stepHeader}>
+            <h1 className={s.stepTitle}>Bon retour au cinéma</h1>
+            <p className={s.stepSub}>Connecte-toi pour retrouver ta vidéothèque et tes salles.</p>
+          </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {DEV && (
-          <label className={s.devField}>
-            Dev OAuth email
-            <input type="email" value={devEmail} onChange={(e) => setDevEmail(e.target.value)} />
-          </label>
-        )}
-        <Key variant="light" plain block disabled={busy} onClick={() => signIn('google')} icon={<OAuthMark letter="G" />}>
-          Continue with Google
-        </Key>
-        <Key variant="navy" plain block disabled={busy} onClick={() => signIn('discord')} icon={<OAuthMark letter="D" />}>
-          Continue with Discord
-        </Key>
-      </div>
+          <div className={s.fieldBlock}>
+            <label htmlFor={emailId} className={s.fieldLabel}>
+              Adresse email
+            </label>
+            <div className={s.inputShell}>
+              <Mail size={18} className={s.inputIcon} aria-hidden="true" />
+              <input
+                id={emailId}
+                type="email"
+                name="email"
+                autoComplete="email"
+                inputMode="email"
+                enterKeyHint="next"
+                required
+                placeholder="prenom@exemple.fr"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (error) setError(null);
+                }}
+                className={s.textInput}
+                disabled={busy}
+              />
+            </div>
+          </div>
 
-      <div className={s.bottom} style={{ alignItems: 'center' }}>
-        <TextLink to="/welcome">New here? Open your first pack</TextLink>
-      </div>
+          <div className={s.fieldBlock}>
+            <label htmlFor={pwdId} className={s.fieldLabel}>
+              Mot de passe
+            </label>
+            <div className={s.inputShell}>
+              <Lock size={18} className={s.inputIcon} aria-hidden="true" />
+              <input
+                id={pwdId}
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                autoComplete="current-password"
+                enterKeyHint="done"
+                required
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (error) setError(null);
+                }}
+                className={s.textInput}
+                disabled={busy}
+              />
+              <button
+                type="button"
+                className={s.togglePwdBtn}
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <p className={s.errorBanner} role="alert">
+              <AlertCircle size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }} />
+              <span>{error}</span>
+            </p>
+          )}
+
+          <div className={s.actionsStack}>
+            <Bouton
+              type="submit"
+              variante="principal"
+              plein
+              disabled={busy || !email.trim() || !password}
+            >
+              {busy ? 'Connexion…' : 'Se connecter'}
+              {!busy && <ChevronRight size={17} aria-hidden="true" />}
+            </Bouton>
+          </div>
+        </form>
+
+        <p className={s.footerSwitch}>
+          Nouveau ici ?{' '}
+          <Link to="/welcome" className={s.footerSwitchLink}>
+            Rejoins Boby et ouvre ton premier pack
+          </Link>
+        </p>
+      </main>
     </div>
   );
 }

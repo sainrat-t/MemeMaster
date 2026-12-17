@@ -26,11 +26,34 @@ class UserPreferencesOut(BaseModel):
     timezone: str | None = None
 
 
+class AvatarConfigIn(BaseModel):
+    espece: str | None = Field(default=None, max_length=32)
+    fourrure: int | None = Field(default=None)
+    tenue: str = Field(default="ouvreur", max_length=32)
+    chapeau: str | None = Field(default=None, max_length=32)
+    tete: str | None = Field(default=None, max_length=32)
+    accessoire: str | None = Field(default=None, max_length=32)
+    objet: str | None = Field(default=None, max_length=32)
+
+
+class AvatarConfigOut(BaseModel):
+    espece: str
+    fourrure: int = 0
+    tenue: str = "ouvreur"
+    chapeau: str | None = None
+    accessoire: str | None = None
+
+
+class AvatarResponse(BaseModel):
+    avatar: AvatarConfigOut | None = None
+
+
 class UserProfileOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
     username: str | None
+    email: str | None = None
     is_guest: bool
     shards_balance: int
     booster_charges: int
@@ -44,6 +67,8 @@ class UserProfileOut(BaseModel):
     showcase_max_slots: int = 6
     equipped_avatar_cosmetic: str | None = None
     equipped_case_cosmetic: str | None = None
+    avatar: AvatarConfigOut | None = None
+    profile_title: str | None = None
     timezone: str | None = None
     last_tape_report_seen_at: datetime | None = None
     preferences: UserPreferencesOut | None = None
@@ -77,6 +102,20 @@ class OAuthCallbackRequest(BaseModel):
     redirect_uri: str | None = None
     mock_provider_user_id: str | None = None
     mock_email: str | None = None
+    device_info: str | None = None
+
+
+class EmailRegisterRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=8, max_length=128)
+    username: str | None = Field(default=None, min_length=3, max_length=24, pattern=r"^[a-zA-Z0-9_]+$")
+    referral_code: str | None = None
+    device_info: str | None = None
+
+
+class EmailLoginRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=1, max_length=128)
     device_info: str | None = None
 
 
@@ -142,6 +181,36 @@ class ShortMetaOut(BaseModel):
     thumbnail_url: str
     proposed_by_username: str | None = None
     box_tracks: list[ShortBoxTrackOut] = []
+    # Fantasy Box-Office cinema metadata
+    tmdb_id: int | None = None
+    youtube_trailer_id: str | None = None
+    trailer_youtube_key: str | None = None
+    poster_path: str | None = None
+    tagline: str | None = None
+    origin_country: list[str] | str | None = None
+    original_language: str | None = None
+    certification_fr: str | None = None
+    genres: list[str] | None = None
+    cast: list[str] | None = None
+    director: str | None = None
+    directors: list[str] | None = None
+    runtime_minutes: int | None = None
+    release_year: int | None = None
+    release_copies: int | None = None
+    week_number: int | None = None
+    last_week_entrees: int | None = None
+    last_week_screenings: int | None = None
+    last_week_salles: int | None = None
+    last_week_rank: int | None = None
+    critic_score: int | None = None
+    film_status: str | None = None
+    release_date: str | None = None
+    new_release_date: str | None = None
+    last_showing_date: str | None = None
+    career_best_rank: int | None = None
+    career_total_entrees: int | None = None
+    career_total_screenings: int | None = None
+    career_weeks: int | None = None
 
 
 class CardTradeHistoryOut(BaseModel):
@@ -157,6 +226,38 @@ class CaseStickerOut(BaseModel):
     y: int
     rot: float
     scale: float
+    name: str | None = None
+    param_value: str | None = None
+    actor_name: str | None = None
+    director_name: str | None = None
+    family: str | None = None
+    rarity: str | None = None
+    rule_text: str | None = None
+    current_data_line: str | None = None
+    is_decorative: bool = False
+
+
+class CaseImpactOut(BaseModel):
+    finish_code: str
+    tier: int
+    display_name: str
+    visual_code: str
+    multi_add: float = 0.0
+    multi_times: float = 1.0
+    recycle_multiplier: float = 1.0
+    rule_text: str | None = None
+
+
+class StickerImpactOut(BaseModel):
+    code: str
+    name: str
+    family: str | None = None
+    rarity: str | None = None
+    rule_text: str
+    current_data_line: str | None = None
+    actor_name: str | None = None
+    director_name: str | None = None
+    is_decorative: bool = False
 
 
 class StickerDefinitionOut(BaseModel):
@@ -166,12 +267,15 @@ class StickerDefinitionOut(BaseModel):
     name: str
     pool_type: str
     collection: str = "permanent"
+    family: str | None = None
     rarity: str | None = None
     drop_rate: float
     condition_code: str | None = None
     starts_at: datetime | None = None
     ends_at: datetime | None = None
     recycle_bonus: float = 0.0
+    effect_params: dict | None = None
+    rule_text: str | None = None
     is_active: bool = True
     is_live: bool = False
 
@@ -184,6 +288,7 @@ class UpdateStickerRequest(BaseModel):
     starts_at: datetime | None = None
     ends_at: datetime | None = None
     recycle_bonus: float | None = Field(default=None, ge=0.0, le=5.0)
+    effect_params_json: dict | None = None
     is_active: bool | None = None
 
 
@@ -210,6 +315,20 @@ class UserCardOut(BaseModel):
     copies_left: int = 0
     erased_at: datetime | None = None
     recycle_value_shards: int
+    owned_copies: int | None = None
+    # filmarena exemplar & Impact fields (E2-S5, E2-S6, E3-S5, E3-S6)
+    film_id: uuid.UUID | None = None
+    case_finish_code: str | None = None
+    case_tier: int = 0
+    case_impact: CaseImpactOut | None = None
+    sticker_impacts: list[StickerImpactOut] = []
+    decorative_stickers: list[dict] = []
+    pulled_before_release: bool = False
+    locked_in_top5_week: str | None = None
+    is_locked_for_trade_or_recycle: bool = False
+    weekly_metric: str = "entrees"
+    walkout_triggered: bool = False
+    walkout_reason: str | None = None
     short: ShortMetaOut
     trade_history: list[CardTradeHistoryOut] = []
     box_track: BoxTrackPullOut | None = None
@@ -266,6 +385,27 @@ class RecycleCardResponse(BaseModel):
     copies_left_after: int = 0
 
 
+class CraftCardRequest(BaseModel):
+    film_id: uuid.UUID | None = None
+    video_id: str | None = None
+
+
+class CraftCardResponse(BaseModel):
+    card: UserCardOut
+    cost_shards: int
+    new_shards_balance: int
+
+
+class CraftStatusOut(BaseModel):
+    can_craft_today: bool
+    daily_limit: int = 1
+    cost_multiplier: int = 20
+    allowed_rarities: list[str]
+    costs_by_rarity: dict[str, int]
+    shards_balance: int
+    films: list[dict] = []
+
+
 class ThemeCompletionOut(BaseModel):
     theme: str
     display_name: str
@@ -315,10 +455,14 @@ class TradeOut(BaseModel):
     id: uuid.UUID
     share_code: str
     initiator_user_id: uuid.UUID
+    initiator_username: str | None = None
     initiator_card_id: uuid.UUID
+    initiator_card: UserCardOut | None = None
     desired_video_id: str | None
     recipient_user_id: uuid.UUID | None
+    recipient_username: str | None = None
     recipient_card_id: uuid.UUID | None
+    recipient_card: UserCardOut | None = None
     required_rarity: str
     status: str
     is_featured: bool = False
@@ -409,6 +553,9 @@ class ReferralStatusOut(BaseModel):
     total_referrals: int
     rewarded_referrals_this_month: int
     monthly_limit: int
+    referrer_boosters: int = 2
+    referee_boosters: int = 1
+    first_trade_bonus_shards: int = 100
 
 
 # --- Showcase ---
@@ -416,8 +563,38 @@ class UpdateShowcaseRequest(BaseModel):
     card_ids: list[uuid.UUID] = Field(min_length=1, max_length=8)
 
 
+class ShowcaseLineupRoomOut(BaseModel):
+    room_number: int
+    title: str
+    poster_path: str | None = None
+    rarity: str = "common"
+    genres: list[str] = []
+    case_display_name: str = "Standard"
+    case_tier: int = 0
+    stickers_count: int = 0
+    bonus_stickers: list[str] = []
+
+
+class ShowcaseCurrentLineupOut(BaseModel):
+    week_key: str
+    fog_lifted: bool
+    fog_lifted_at: str | None = None
+    is_auto_renewed: bool = False
+    rooms: list[ShowcaseLineupRoomOut] = []
+
+
+class ShowcasePublishedScoreOut(BaseModel):
+    week_key: str
+    final_score: int
+    total_chips: int
+    total_multi: float
+    percentile_rank: int | None = None
+    combos_count: int = 0
+
+
 class ShowcaseOut(BaseModel):
     username: str
+    profile_title: str | None = None
     collection_score: int
     unique_cards_owned: int
     total_cards_owned: int
@@ -425,7 +602,10 @@ class ShowcaseOut(BaseModel):
     badges: list[str]
     cards: list[UserCardOut]
     wishlist: list[ShortMetaOut] = []
+    current_lineup: ShowcaseCurrentLineupOut | None = None
+    best_scores: list[ShowcasePublishedScoreOut] = []
     equipped_avatar_cosmetic: str | None = None
+    avatar: AvatarConfigOut | None = None
     story_export_url: str
     og_export_url: str
 
@@ -614,6 +794,7 @@ class TapeReportItemOut(BaseModel):
 
 class TapeReportOut(BaseModel):
     has_pending: bool = False
+    pending_week_key: str | None = None
     latest_refresh_at: datetime | None = None
     total_items: int = 0
     upgrades_count: int = 0

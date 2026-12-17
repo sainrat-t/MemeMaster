@@ -1,36 +1,28 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { StudioStage3D } from '../components/StudioStage3D';
-import { EjectIcon, Key, LcdChip, Panel, SectionLabel, TextLink } from '../components/ui';
-import { clearTutorialStage } from '../components/ui/onboarding/tutorialStage';
-import s from '../components/ui/onboarding/onboarding.module.css';
+// Accueil nouveau joueur (/welcome) — La Place illustrée avec Boby qui cherche un co-fondateur
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { clearTutorialStage, setTutorialStage } from '../components/ui/onboarding/tutorialStage';
 import { useApp } from '../context/AppContext';
+import { useStageLock } from '../hooks/useStageLock';
+import { APP_NAME } from '../i18n/fr';
+import { getBobyPortraitUrl } from '../poc/scene/village/portraitRenderer.js';
+import { sound } from '../poc/sound.js';
+import { Bouton, Etiquette } from '../ui';
 import { trackEvent } from '../utils/analytics';
-import { RARITY_ORDER } from '../api/cardMapper';
-import { rarityName } from '../components/ui/rarity';
 import w from './WelcomePage.module.css';
 
-/** The first four rarities are shown, the rest stay classified until pulled. */
-const VISIBLE_RARITIES = 4;
-
-function useClock(enabled: boolean) {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    if (!enabled) return;
-    const t = window.setInterval(() => setNow(new Date()), 15000);
-    return () => window.clearInterval(t);
-  }, [enabled]);
-  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-}
-
-/** pc-lancement: sealed caddy, one action. OPEN creates the guest account and starts step 1. */
 export function WelcomePage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { startGuestSession, showToast, prefs } = useApp();
+  const { startGuestSession, showToast } = useApp();
   const [busy, setBusy] = useState(false);
-  const [clockSet, setClockSet] = useState(false);
-  const clock = useClock(clockSet);
+
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const stageDims = useStageLock(wrapRef);
+
+  const refCode = params.get('ref')?.trim() || undefined;
+  const bobyPortrait = useMemo(() => getBobyPortraitUrl('accueil'), []);
 
   useEffect(() => {
     trackEvent('tuto_step_view', { step: 0, name: 'welcome' });
@@ -39,85 +31,72 @@ export function WelcomePage() {
   const start = async () => {
     if (busy) return;
     setBusy(true);
+    sound.click(1.06);
     try {
       clearTutorialStage();
-      await startGuestSession(params.get('ref') || undefined);
+      setTutorialStage('story');
+      await startGuestSession(refCode);
       navigate('/tutorial', { replace: true });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not start');
+      showToast(err instanceof Error ? err.message : 'Impossible de démarrer la session');
       setBusy(false);
     }
   };
 
   return (
-    <div className={s.screen}>
-      <div className={s.topRow}>
-        <div className={s.brand}>
-          <h1 className={s.brandTitle}>MEMEMASTERS</h1>
-          <span className={s.rec}>
-            <span aria-hidden="true" className={s.recDot} />
-            REC
-          </span>
-        </div>
-        <button
-          type="button"
-          className={s.clockBtn}
-          aria-label={clockSet ? 'Clock set' : 'Clock not set. Tap to set it.'}
-          onClick={() => setClockSet(true)}
+    <div className={w.viewport}>
+      <div ref={wrapRef} className={w.backdropLayer}>
+        <div
+          className={w.stageLock}
+          style={
+            stageDims
+              ? { width: `${stageDims.width}px`, height: `${stageDims.height}px` }
+              : { width: '100%', height: '100%' }
+          }
         >
-          <LcdChip>
-            <span className={clockSet ? '' : s.clockBlink}>{clockSet ? clock : '12:00'}</span>
-          </LcdChip>
-        </button>
-      </div>
-
-      <div className={s.stage}>
-        <StudioStage3D
-          height={250}
-          reducedMotion={prefs.reduced_motion}
-          onReady={(scene) => scene.showBooster({ style: 'navy', isGodPack: false })}
-          onTapObject={start}
-        />
-      </div>
-
-      <div className={s.intro}>
-        <h2 className={s.h1}>YOUR FIRST CADDY</h2>
-        <p className={s.body}>5 sealed tapes, each a real Short. Nobody knows which ones. Not even us.</p>
-      </div>
-
-      <Panel>
-        <SectionLabel id="mm-rarities" style={{ marginBottom: 10 }}>
-          {RARITY_ORDER.length} RARITIES
-        </SectionLabel>
-        <div className={s.rarities} role="list" aria-labelledby="mm-rarities">
-          {RARITY_ORDER.map((r, i) =>
-            i < VISIBLE_RARITIES ? (
-              <span
-                key={r}
-                role="listitem"
-                aria-label={rarityName(r)}
-                className={s.rarityChip}
-                style={{ background: `var(--rarity-${r}-bg)`, color: r === 'legendary' || r === 'iconic' ? 'var(--bg)' : '#fff' }}
-              >
-                {r === 'uncommon' ? 'U' : r.charAt(0).toUpperCase()}
-              </span>
-            ) : (
-              <span key={r} role="listitem" aria-label="Classified rarity" className={[s.rarityChip, s.rarityHidden].join(' ')}>
-                ?
-              </span>
-            ),
-          )}
+          <img
+            src="/scenes/tuto-boby-1-cinema.jpg"
+            alt="Boby devant son cinéma fraîchement retapé"
+            className={w.backdropImg}
+            draggable={false}
+          />
         </div>
-      </Panel>
+      </div>
 
-      <div className={s.bottom}>
-        <Key variant="alu" size="lg" block disabled={busy} onClick={start} icon={<EjectIcon />}>
-          {busy ? 'LOADING…' : 'OPEN MY FIRST PACK'}
-        </Key>
-        <TextLink to="/account?mode=signin" className={w.center}>
-          I already have an account
-        </TextLink>
-        <p className={s.legal}>By playing you accept the Terms and Privacy Policy.</p>
+      <div className={w.topBar}>
+        <h1 className={w.brandPill}>{APP_NAME}</h1>
+        <Etiquette ton={refCode ? 'or' : 'accent'}>
+          {refCode ? `INVITATION · ${refCode}` : 'RÉOUVERTURE'}
+        </Etiquette>
+      </div>
+
+      <div className={w.bottomDock}>
+        <div className={w.card}>
+          <span className={w.bobyBadge}>
+            {bobyPortrait && <img src={bobyPortrait} alt="Boby" className={w.bobyAvatar} />}
+            <span>BOBY · CHERCHE CO-FONDATEUR</span>
+          </span>
+
+          <h2 className={w.titre}>Prêt à devenir un magnat du cinéma ?</h2>
+          <p className={w.sousTitre}>
+            Je viens de retaper ce cinéma de fond en comble, mais j&apos;ai besoin d&apos;un{' '}
+            <strong>co-fondateur</strong> pour piloter la programmation de nos 5 salles face au vrai
+            box-office !
+          </p>
+
+          <div className={w.actions}>
+            <Bouton variante="principal" plein disabled={busy} onClick={() => void start()}>
+              {busy ? 'OUVERTURE DES PORTES…' : 'REJOINDRE BOBY'}
+              {!busy && <ChevronRight size={16} aria-hidden="true" />}
+            </Bouton>
+            <Link to="/account?mode=signin" className={w.lienCompte}>
+              J&apos;ai déjà un compte
+            </Link>
+            <p className={w.legal}>
+              Jeu 100 % gratuit. En jouant, tu acceptes les conditions d&apos;utilisation.
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

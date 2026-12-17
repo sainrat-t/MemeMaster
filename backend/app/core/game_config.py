@@ -15,7 +15,9 @@ async def get_game_config(session: AsyncSession, key: str) -> dict:
 
 async def get_all_game_configs(session: AsyncSession) -> dict[str, dict]:
     result = await session.execute(select(GameConfig))
-    configs = {k: dict(v) for k, v in DEFAULT_GAME_CONFIGS.items()}
+    configs = {
+        k: dict(v) if isinstance(v, dict) else v for k, v in DEFAULT_GAME_CONFIGS.items()
+    }
     for row in result.scalars().all():
         configs[row.key] = row.value_json
     return configs

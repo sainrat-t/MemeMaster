@@ -43,7 +43,7 @@ export function cardToCassette(card: UserCard, extra?: Partial<CassetteData>): C
 }
 
 function a11yLabel(c: CassetteData): string {
-  const parts = [c.lostMedia ? 'Erased tape' : c.title, rarityName(c.rarity)];
+  const parts = [c.lostMedia ? 'Cassette ARCHIVED' : c.title, rarityName(c.rarity)];
   if (c.holo && c.holo !== 'none') parts.push(finishName(c.holo));
   if (c.copies && c.copies > 1) parts.push(`${c.copies} copies`);
   if (c.isNew && !c.lostMedia) parts.push('new');

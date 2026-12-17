@@ -53,7 +53,6 @@ from app.services.tape_report_service import (
     get_copies_left_map,
     get_pending_tape_report,
     prepare_youtube_data_purge_for_lost_media,
-    record_lost_media_ownership_and_badges,
     resolve_user_zoneinfo,
 )
 
@@ -521,12 +520,6 @@ async def run_catalog_refresh(
 
             owners_map = cards_by_video_user.get(vid, {})
             if owners_map:
-                await record_lost_media_ownership_and_badges(
-                    session,
-                    user_ids=owners_map.keys(),
-                    video_id=vid,
-                    now=now,
-                )
                 for uid, u_cards in owners_map.items():
                     primary_card = sorted(
                         u_cards,

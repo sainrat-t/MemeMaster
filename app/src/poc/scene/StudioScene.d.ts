@@ -79,6 +79,7 @@ export class StudioScene {
           rank: number;
           glowHex: string;
           isSerial?: boolean;
+          isPreRelease?: boolean;
           serial?: string | null;
         }) => void)
       | null;
@@ -90,12 +91,15 @@ export class StudioScene {
           rank: number;
           glowHex: string;
           isSerial?: boolean;
+          isPreRelease?: boolean;
           serial?: string | null;
         }) => void)
       | null;
   }): Promise<void>;
   skipActiveReveal(): boolean;
   updateCassetteInPlace(tape: unknown, opts?: { rarityGlow?: string }): void;
+  setStageAmbience(ambience?: 'dark' | 'village'): void;
+  setBobyCompanion(enabled: boolean): Promise<void>;
   resetCassettePose(): void;
   flipCassetteBack(): void;
   toggleLidPeek(): boolean;
@@ -106,6 +110,29 @@ export class StudioScene {
   putCassetteInCase(opts?: {
     onSlideIn?: (() => void) | null;
     onLidClose?: (() => void) | null;
+  }): Promise<void>;
+  setVcrLcd(text: string, active?: boolean, accentColor?: string): void;
+  getVcrViewportRects(): {
+    screen: { left: number; top: number; width: number; height: number };
+    keys: { left: number; top: number; width: number; height: number };
+  } | null;
+  playVcrInsertionSequence(opts?: {
+    extractFromCase?: boolean;
+    onLidOpen?: (() => void) | null;
+    onSlideOut?: (() => void) | null;
+    onFlapOpen?: (() => void) | null;
+    onInsert?: (() => void) | null;
+    onTvBounce?: (() => void) | null;
+    onCrtPowerOn?: (() => void) | null;
+    onProjectorPowerOn?: (() => void) | null;
+    onVideoStart?: (() => void) | null;
+  }): Promise<void>;
+  playVcrEjectSequence(opts?: {
+    markWatched?: boolean;
+    onTvUp?: (() => void) | null;
+    onEjectSlide?: (() => void) | null;
+    onUpright?: (() => void) | null;
+    onVcrDown?: (() => void) | null;
   }): Promise<void>;
   alignBareCassetteForPlayback(opts?: {
     onFlip?: (() => void) | null;
@@ -134,6 +161,7 @@ export class StudioScene {
           rank: number;
           glowHex: string;
           isSerial?: boolean;
+          isPreRelease?: boolean;
           serial?: string | null;
         }) => void)
       | null;
@@ -145,6 +173,7 @@ export class StudioScene {
           rank: number;
           glowHex: string;
           isSerial?: boolean;
+          isPreRelease?: boolean;
           serial?: string | null;
         }) => void)
       | null;
@@ -190,6 +219,7 @@ export class StudioScene {
     tape: unknown;
     erasedDate?: string;
     copiesLeft?: number | null;
+    archiveMode?: boolean;
     fastMode?: boolean;
     reducedMotion?: boolean;
     onStageChange?:
@@ -205,4 +235,5 @@ export class StudioScene {
   }): Promise<{ skipped: boolean; cancelled: boolean }>;
   skipActiveTapeReport(): boolean;
   dispose(): void;
+  resize(): void;
 }

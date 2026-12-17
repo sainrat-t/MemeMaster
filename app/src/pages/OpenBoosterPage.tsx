@@ -1,5 +1,6 @@
+// Lieu village (B3) : Le guichet
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Play, Share2 } from 'lucide-react';
+import { Info, Play, Share2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/api';
 import { HOLO_LABELS, normalizeRarity, RARITY_LABELS, rarityRank, userCardToPocTape } from '../api/cardMapper';
@@ -12,20 +13,35 @@ import {
   type OpenBoosterOverlayContext,
 } from '../components/OpenBoosterOverlaySlot';
 import { StudioStage3D, type StudioStage3DHandle } from '../components/StudioStage3D';
+import { TicketBoothStage } from '../components/TicketBoothStage';
 import { WalkoutOverlay } from '../components/WalkoutOverlay';
 import {
-  clearTutorialStage,
   getTutorialStage,
   hasGuidedRevealCompleted,
-  hasPlayedFirstTape,
   markGuidedRevealCompleted,
+  resetPackGuidedFlags,
   setTutorialStage,
 } from '../components/ui/onboarding/tutorialStage';
 import { useApp } from '../context/AppContext';
-import { HOLO_META, RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
-import { resolvePackSkin } from '../poc/packThemes.js';
+import { usePacks } from '../hooks/usePacks';
+import { formatStickerRule, HOLO_META, RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
+import {
+  formatCountryNameFr,
+  formatDirectorsShort,
+  formatFilmRuntime,
+  getCaseRevealRuleText,
+  hasPreReleaseTag,
+  resolveFilmGenres,
+  STICKER_FAMILIES,
+  type StickerFamilyMeta,
+} from '../poc/cinemaMeta.js';
+type StickerFamilyId = StickerFamilyMeta['id'];
+import { resolvePackSkin } from '../poc/boosterSkin.js';
+import { getBobyPortraitUrl } from '../poc/scene/village/portraitRenderer.js';
 import { sound } from '../poc/sound.js';
+import { Feuille } from '../ui';
 import { trackEvent } from '../utils/analytics';
+import dec from './OpenBoosterDecorum.module.css';
 
 interface RevealStageState {
   step: 'cassette' | 'case' | 'stickers';
@@ -53,6 +69,20 @@ function formatSerialLabel(card: Pick<UserCard, 'serial_number' | 'edition_max_s
 }
 
 /**
+ * Manifeste §7 (07/12/2026) Walkout trigger: strictly cassette shell rarity (Legendary+).
+ * Rare cases & rare stickers rely on their dedicated Stage 2 / Stage 3 3D animations instead of Walkout.
+ */
+function shouldTriggerWalkout(
+  card: UserCard,
+  thresholds?: {
+    min_rarity?: string;
+  },
+): boolean {
+  const minRar = normalizeRarity(thresholds?.min_rarity || 'legendary');
+  return rarityRank(card.current_rarity) >= rarityRank(minRar);
+}
+
+/**
  * Exact POC 3D Unboxing & Ascending Reveal Experience (web/src/main.js):
  *  - Full-height 3D StudioScene (Booster Caddy -> Unboxing Cascade -> 360° 3D Cassette Inspection)
  *  - 5-Tape Tray with MASKED mystery slots ("?") — zero rarity spoiler!
@@ -68,6 +98,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { boosterStatus, config, prefs, refreshAll, showToast } = useApp();
+  const packs = usePacks();
   const stageRef = useRef<StudioStage3DHandle>(null);
 
   const fromTutorial = params.get('from') === 'tutorial';
@@ -95,7 +126,16 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const [recycledIds, setRecycledIds] = useState<Set<string>>(new Set());
   const [recycling, setRecycling] = useState(false);
   const [harvestBurst, setHarvestBurst] = useState<{ id: number; amount: number; color: string } | null>(null);
-  const [revealPop, setRevealPop] = useState<{ id: number; text: string; color: string } | null>(null);
+  const [revealPop, setRevealPop] = useState<{
+    id: number;
+    text: string;
+    color: string;
+    dupCount?: number;
+    subLine?: string;
+    family?: StickerFamilyId | null;
+    ruleText?: string;
+    condLine?: string;
+  } | null>(null);
   const [revealStage, setRevealStage] = useState<RevealStageState | null>(null);
   const [revealing, setRevealing] = useState(false);
   const [guidedStop, setGuidedStop] = useState<GuidedStopId | null>(null);
@@ -108,6 +148,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const revealSeqRef = useRef(0);
   const pendingRevealCardRef = useRef<UserCard | null>(null);
   const [walkoutCard, setWalkoutCard] = useState<UserCard | null>(null);
+  const [detailsSheetOpen, setDetailsSheetOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [completeReward, setCompleteReward] = useState<BoxReward | null>(null);
   const [pendingAfterComplete, setPendingAfterComplete] = useState<'exit' | 'next_pack' | null>(null);
@@ -149,14 +190,36 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     }
   }, [boosterType, screen, themeCount]);
 
-  const flashRevealPop = useCallback((text: string, color: string) => {
-    window.clearTimeout(revealPopTimerRef.current);
-    setRevealPop({
-      id: Date.now() + Math.random(),
-      text,
-      color,
-    });
-  }, []);
+  const flashRevealPop = useCallback(
+    (
+      text: string,
+      color: string,
+      extra?: {
+        dupCount?: number;
+        subLine?: string;
+        family?: StickerFamilyId | null;
+        ruleText?: string;
+        condLine?: string;
+      },
+      delayMs = 0,
+    ) => {
+      window.clearTimeout(revealPopTimerRef.current);
+      const show = () => {
+        setRevealPop({
+          id: Date.now() + Math.random(),
+          text,
+          color,
+          ...extra,
+        });
+      };
+      if (delayMs > 0) {
+        revealPopTimerRef.current = window.setTimeout(show, delayMs);
+      } else {
+        show();
+      }
+    },
+    [],
+  );
 
   const runThreeStageReveal = useCallback(
     async (card: UserCard, useGuided = false, opts?: { startAtCase?: boolean }) => {
@@ -169,9 +232,10 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       const rMeta = (RARITIES as Record<string, { name: string; glowHex: string; rank: number }>)[norm] || RARITIES.common;
       const serialLabel = formatSerialLabel(card);
       const decorativeCount = Array.isArray(card.stickers) ? card.stickers.length : 0;
-      const hasStickers = decorativeCount > 0 || Boolean(serialLabel);
       const tape = userCardToPocTape(card, { isNew: !watchedIds.has(card.id) });
       tape.watched = watchedIds.has(card.id);
+      const hasPreRelease = hasPreReleaseTag(tape);
+      const hasStickers = decorativeCount > 0 || Boolean(serialLabel) || hasPreRelease;
 
       setRevealing(true);
       setGuidedActive(useGuided);
@@ -187,7 +251,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         caseColor: '#DCE6F5',
         caseRank: 0,
         stickersReached: false,
-        stickerCount: decorativeCount + (serialLabel ? 1 : 0),
+        stickerCount: decorativeCount + (serialLabel ? 1 : 0) + (hasPreRelease ? 1 : 0),
         stickerLanded: 0,
         decorativeLanded: 0,
         serialLabel,
@@ -229,7 +293,12 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             if (revealSeqRef.current !== seq) return;
             sound.cassetteReveal(info.rank);
             const star = info.rank >= 4;
-            flashRevealPop(`${star ? '★ ' : ''}CASSETTE · ${info.name}${star ? ' ★' : ''}`, info.glowHex);
+            const dupCount = Number(card.owned_copies ?? 1);
+            flashRevealPop(
+              `${star ? '★ ' : ''}CASSETTE · ${info.name}${star ? ' ★' : ''}`,
+              info.glowHex,
+              { dupCount: dupCount >= 2 ? dupCount : undefined },
+            );
           },
           onCaseApproach: (info) => {
             if (revealSeqRef.current !== seq) return;
@@ -251,7 +320,14 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             if (revealSeqRef.current !== seq) return;
             sound.caseClose(info.rank, info.holo);
             const star = info.rank >= 4;
-            flashRevealPop(`${star ? '★ ' : ''}CASE · ${info.caseLabel}${star ? ' ★' : ''}`, info.glowHex);
+            const subLine =
+              card.case_impact?.rule_text || getCaseRevealRuleText(card.holo_variant) || undefined;
+            const caseDisplay = card.case_impact?.display_name || info.caseLabel;
+            flashRevealPop(
+              `${star ? '★ ' : ''}BOÎTIER · ${caseDisplay.toUpperCase()}${star ? ' ★' : ''}`,
+              info.glowHex,
+              { subLine },
+            );
           },
           onStickerStage: ({ count }) => {
             if (revealSeqRef.current !== seq) return;
@@ -275,10 +351,49 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             sound.stickerSlap(st.rank);
             if (st.isSerial) {
               flashRevealPop(`★ LIMITED · ${st.name} ★`, st.glowHex);
+            } else if (st.isPreRelease) {
+              const revealDelay = prefs.reduced_motion || prefs.fast_mode ? 0 : 350;
+              flashRevealPop(
+                '+ AVANT SORTIE',
+                st.glowHex,
+                { subLine: 'Tirée avant sortie officielle' },
+                revealDelay,
+              );
             } else {
+              const def = (STICKER_CATALOG as Record<string, { family?: StickerFamilyId; name?: string }>)[st.id];
+              const serverImpact = (card.sticker_impacts || []).find((s) => s.code === st.id);
+              const rawSticker = (card.stickers || []).find((s) => s.id === st.id);
+              const fam = ((serverImpact?.family || def?.family) ?? null) as StickerFamilyId | null;
+              const paramName =
+                serverImpact?.actor_name ??
+                serverImpact?.director_name ??
+                (st as { paramName?: string | null }).paramName ??
+                rawSticker?.actor_name ??
+                rawSticker?.director_name ??
+                rawSticker?.name ??
+                null;
+              const ruleText =
+                serverImpact?.rule_text || rawSticker?.rule_text || formatStickerRule(st.id, paramName);
+              const famLabel = fam ? STICKER_FAMILIES[fam]?.name : null;
+              const currentData = serverImpact?.current_data_line || rawSticker?.current_data_line || null;
+              const condLine = currentData
+                ? `${famLabel ? `${famLabel} · ` : ''}${currentData}`
+                : famLabel
+                  ? `${famLabel} · ${card.short.clean_title}`
+                  : undefined;
               const prefix = st.rank >= 4 ? '★ ' : '+ ';
               const suffix = st.rank >= 4 ? ' ★' : '';
-              flashRevealPop(`${prefix}STICKER · ${st.name.toUpperCase()}${suffix}`, st.glowHex);
+              const revealDelay = prefs.reduced_motion || prefs.fast_mode ? 0 : 600;
+              flashRevealPop(
+                `${prefix}${st.name.toUpperCase()}${suffix}`,
+                st.glowHex,
+                {
+                  family: fam,
+                  ruleText: ruleText || undefined,
+                  condLine,
+                },
+                revealDelay,
+              );
             }
             setRevealStage((prev) =>
               prev
@@ -351,7 +466,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
 
     const halfReward = rewards.find((r) => r.milestone === 'half');
     if (halfReward) {
-      showToast(`+${halfReward.shards} SPOOLS · ${halfReward.name} ${halfReward.owned}/${halfReward.counted}`);
+      showToast(`+${halfReward.shards} Bobines · ${halfReward.name} ${halfReward.owned}/${halfReward.counted}`);
     }
   }, [opening, allRevealed, walkoutCard, revealing, showToast]);
 
@@ -373,81 +488,128 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     [watchedIds],
   );
 
-  const startOpen = useCallback(async () => {
-    if (screen === 'opening' || screen === 'god_showcase' || screen === 'playing') return;
-    revealSeqRef.current += 1;
-    pendingRevealCardRef.current = null;
-    pendingGodTapesRef.current = null;
-    setGodIntroDone(false);
-    setGodCloseUp(false);
-    setRevealing(false);
-    setRevealStage(null);
-    setRevealPop(null);
-    setErrorMsg(null);
-    setScreen('opening');
-    setInspectStage('in_case');
+  const shardsBalance = boosterStatus?.shards_balance ?? 0;
+  const packCostShards =
+    boosterType === 'global'
+      ? (boosterStatus?.global_booster_cost_shards ?? 250)
+      : (boosterStatus?.theme_booster_cost_shards ?? 320);
+  const canAffordShards = shardsBalance >= packCostShards;
 
-    try {
-      const res = await api.openBooster(boosterType, paymentMode);
-      if (fromTutorial && res.tutorial_pack_number === 1) {
-        clearTutorialStage();
-      }
-      // Manifeste §6.1: rarest tape ALWAYS last (index 4)
-      const sorted = [...res.cards].sort((a, b) => rarityRank(a.current_rarity) - rarityRank(b.current_rarity));
-      setOpening(res);
-      setPackCards(sorted);
-      setRevealed([false, false, false, false, false]);
-      setSelectedIdx(-1);
-      setWatchedIds(new Set());
-      setRecycledIds(new Set());
+  const canOpenCurrentMode = useMemo(() => {
+    if (fromTutorial) return true;
+    if (boosterType !== 'global') {
+      return paymentMode === 'bonus' ? packs.bonus > 0 : canAffordShards;
+    }
+    if (paymentMode === 'shards') return canAffordShards;
+    if (paymentMode === 'fragments') return packs.fragments >= packs.fragmentsRequis;
+    if (paymentMode === 'bonus') return packs.bonus > 0;
+    if (paymentMode === 'recharge') return packs.charges > 0;
+    // Mode guichet standard ('auto') : ouvre uniquement si au moins 1 pack gratuit/bonus est dispo
+    return packs.disponibles > 0;
+  }, [
+    fromTutorial,
+    boosterType,
+    paymentMode,
+    packs.bonus,
+    packs.charges,
+    packs.disponibles,
+    packs.fragments,
+    packs.fragmentsRequis,
+    canAffordShards,
+  ]);
 
-      const pocTapes = sorted.map((c) => userCardToPocTape(c));
-
-      // God Pack: the pack is already committed server-side (no going back!),
-      // so play the dramatic gold transmutation & 360° showcase and let the player
-      // inspect the closed 24K caddy in detail before popping the lid.
-      if (res.is_god_pack) {
-        pendingGodTapesRef.current = pocTapes;
-        setScreen('god_showcase');
-        void refreshAll();
-        if (stageRef.current?.scene) {
-          await stageRef.current.scene.playGodPackReveal({
-            boosterType,
-            themeCount,
-            onCharge: () => sound.godPackCharge(),
-            onTransform: () => sound.godPackTransmute(),
-          });
-        }
-        setGodIntroDone(true);
-        return;
-      }
-
-      if (stageRef.current?.scene) {
-        stageRef.current.scene.showBooster({ boosterType, isGodPack: false, themeCount });
-        await new Promise((r) => setTimeout(r, 120));
-        await stageRef.current.scene.playBoosterUnboxing(pocTapes, {
-          isGodPack: false,
-          onLatch: () => sound.latchPop(),
-          onReveal: () => sound.revealChord(1, false),
-          onTapePop: (i: number) => sound.tapePop(i, 0),
-        });
-      }
-
-      // Keep ALL 5 tapes masked ("?") on the open caddy until the user clicks to reveal #1!
-      if (stageRef.current?.scene) {
-        stageRef.current.scene.mode = 'booster';
-      }
-      setRevealed([false, false, false, false, false]);
-      setSelectedIdx(-1);
-      setScreen('recap');
+  const startOpen = useCallback(
+    async (overrideMode?: 'shards') => {
+      if (screen === 'opening' || screen === 'god_showcase' || screen === 'playing') return;
+      const effectiveMode = overrideMode ?? paymentMode;
+      const allowed = overrideMode === 'shards' ? canAffordShards : canOpenCurrentMode;
+      if (!allowed) return;
+      revealSeqRef.current += 1;
+      pendingRevealCardRef.current = null;
+      pendingGodTapesRef.current = null;
+      setGodIntroDone(false);
+      setGodCloseUp(false);
+      setRevealing(false);
+      setRevealStage(null);
+      setRevealPop(null);
+      setErrorMsg(null);
+      setDetailsSheetOpen(false);
+      setScreen('opening');
       setInspectStage('in_case');
 
-      await refreshAll();
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to open booster');
-      setScreen('ready');
-    }
-  }, [boosterType, fromTutorial, paymentMode, refreshAll, screen, themeCount]);
+      try {
+        const res = await api.openBooster(boosterType, effectiveMode);
+        if (fromTutorial && res.tutorial_pack_number === 1) {
+          resetPackGuidedFlags();
+          setTutorialStage('pack');
+        }
+        // Manifeste §6.1: rarest tape ALWAYS last (index 4)
+        const sorted = [...res.cards].sort((a, b) => rarityRank(a.current_rarity) - rarityRank(b.current_rarity));
+        setOpening(res);
+        setPackCards(sorted);
+        setRevealed([false, false, false, false, false]);
+        setSelectedIdx(-1);
+        setWatchedIds(new Set());
+        setRecycledIds(new Set());
+
+        const pocTapes = sorted.map((c) => userCardToPocTape(c));
+
+        // God Pack: the pack is already committed server-side (no going back!),
+        // so play the dramatic gold transmutation & 360° showcase and let the player
+        // inspect the closed 24K caddy in detail before popping the lid.
+        if (res.is_god_pack) {
+          pendingGodTapesRef.current = pocTapes;
+          setScreen('god_showcase');
+          void refreshAll();
+          if (stageRef.current?.scene) {
+            await stageRef.current.scene.playGodPackReveal({
+              boosterType,
+              themeCount,
+              onCharge: () => sound.godPackCharge(),
+              onTransform: () => sound.godPackTransmute(),
+            });
+          }
+          setGodIntroDone(true);
+          return;
+        }
+
+        if (stageRef.current?.scene) {
+          stageRef.current.scene.showBooster({ boosterType, isGodPack: false, themeCount });
+          await new Promise((r) => setTimeout(r, 120));
+          await stageRef.current.scene.playBoosterUnboxing(pocTapes, {
+            isGodPack: false,
+            onLatch: () => sound.latchPop(),
+            onReveal: () => sound.revealChord(1, false),
+            onTapePop: (i: number) => sound.tapePop(i, 0),
+          });
+        }
+
+        // Keep ALL 5 tapes masked ("?") on the open caddy until the user clicks to reveal #1!
+        if (stageRef.current?.scene) {
+          stageRef.current.scene.mode = 'booster';
+        }
+        setRevealed([false, false, false, false, false]);
+        setSelectedIdx(-1);
+        setScreen('recap');
+        setInspectStage('in_case');
+
+        await refreshAll();
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : 'Impossible d’ouvrir le pack');
+        setScreen('ready');
+      }
+    },
+    [
+      boosterType,
+      canAffordShards,
+      canOpenCurrentMode,
+      fromTutorial,
+      paymentMode,
+      refreshAll,
+      screen,
+      themeCount,
+    ],
+  );
 
   const confirmOpenGodPack = useCallback(async () => {
     if (screen !== 'god_showcase' || !godIntroDone || !opening) return;
@@ -474,17 +636,8 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     setInspectStage('in_case');
   }, [godIntroDone, opening, packCards, screen]);
 
-  const awaitingFirstTapePlay =
-    fromTutorial &&
-    getTutorialStage() === 'pack1' &&
-    revealed[0] &&
-    !hasPlayedFirstTape() &&
-    watchedIds.size === 0;
-
   const selectTape = (idx: number) => {
     if (screen !== 'recap' || (inspectStage === 'transitioning' && !revealing)) return;
-    // During Tutorial Step 1, keep the player on Tape 1 until OPEN CASE -> PLAY SHORT -> EJECT is done
-    if (awaitingFirstTapePlay && idx !== 0) return;
     const card = packCards[idx];
     if (!card) return;
 
@@ -501,6 +654,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     const dir = idx >= selectedIdx ? 1 : -1;
     revealSeqRef.current += 1;
     pendingRevealCardRef.current = null;
+    setDetailsSheetOpen(false);
     setSelectedIdx(idx);
 
     if (wasUnrevealed) {
@@ -510,15 +664,15 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         fromTutorial &&
         idx === 0 &&
         !hasGuidedRevealCompleted() &&
-        getTutorialStage() === 'pack1' &&
-        (opening?.tutorial_pack_number === 1 || (card.stickers || []).some((st) => st.id === 'first_tape'));
+        getTutorialStage() === 'pack' &&
+        opening?.tutorial_pack_number === 1;
 
-      if (rk >= 4 && !shouldRunGuided) {
+      if (shouldTriggerWalkout(card, config.walkout_thresholds) && !shouldRunGuided) {
         const norm = normalizeRarity(card.current_rarity);
         const nonSkippableFirstIconic = norm === 'iconic' && Boolean(opening?.is_first_iconic);
         if (prefs.fast_mode && !nonSkippableFirstIconic) {
           const rName = RARITY_LABELS[norm]?.name.toUpperCase() || '';
-          showToast(`★ ${rName} PULL! ★`);
+          showToast(`★ WALKOUT · ${rName} ★`);
           void runThreeStageReveal(card, false);
         } else {
           pendingRevealCardRef.current = card;
@@ -550,7 +704,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     const climax = packCards[lastIdx];
     const rk = rarityRank(climax.current_rarity);
     if (wasClimaxUnrevealed) {
-      if (rk >= 4) {
+      if (shouldTriggerWalkout(climax, config.walkout_thresholds)) {
         const norm = normalizeRarity(climax.current_rarity);
         const nonSkippableFirstIconic = norm === 'iconic' && Boolean(opening?.is_first_iconic);
         if (prefs.fast_mode && !nonSkippableFirstIconic) {
@@ -581,7 +735,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     if (!scene) return;
 
     if (inspectStage === 'in_case') {
-      if (fromTutorial && getTutorialStage() === 'pack1' && selectedIdx === 0) {
+      if (fromTutorial && getTutorialStage() === 'pack' && selectedIdx === 0) {
         trackEvent('tuto_play_step', { action: 'open_case' });
       }
       setInspectStage('transitioning');
@@ -591,17 +745,14 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       });
       setInspectStage('out_of_case');
     } else if (inspectStage === 'out_of_case') {
-      if (fromTutorial && getTutorialStage() === 'pack1' && selectedIdx === 0) {
+      const trailerKey = String(activeCard.short.trailer_youtube_key || activeCard.video_id || '').trim();
+      if (!trailerKey) return;
+      if (fromTutorial && getTutorialStage() === 'pack' && selectedIdx === 0) {
         trackEvent('tuto_play_step', { action: 'play' });
       }
       setCamSoundBlocked(false);
       setCamEjectReady(false);
-      setInspectStage('transitioning');
-      await scene.alignBareCassetteForPlayback({
-        onFlip: () => sound.tapeFlip(),
-      });
       setScreen('playing');
-      setInspectStage('out_of_case');
     }
   };
 
@@ -622,21 +773,17 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     }
   };
 
-  const handleEjectPlayer = async () => {
+  const handleEjectPlayer = () => {
     const card = activeCard;
-    if (fromTutorial && getTutorialStage() === 'pack1' && selectedIdx === 0) {
+    if (fromTutorial && getTutorialStage() === 'pack' && selectedIdx === 0) {
       trackEvent('tuto_play_step', { action: 'eject' });
     }
     setCamSoundBlocked(false);
     setCamEjectReady(false);
     setScreen('recap');
+    setInspectStage('out_of_case');
     if (card) {
       setWatchedIds((prev) => new Set(prev).add(card.id));
-    }
-    if (stageRef.current?.scene) {
-      await stageRef.current.scene.returnFromPlaybackToBareCassette(true, {
-        onFlipBack: () => sound.tapeFlip(),
-      });
     }
   };
 
@@ -674,10 +821,10 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       }
 
       setRecycledIds((prev) => new Set(prev).add(cardToRecycle.id));
-      showToast(`Recycled! +${res.shards_awarded} Spools`);
+      showToast(`Recyclée ! +${res.shards_awarded} Bobines`);
       await refreshAll();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Recycle failed');
+      showToast(err instanceof Error ? err.message : 'Échec du recyclage');
     } finally {
       setInspectStage('in_case');
       setRecycling(false);
@@ -687,14 +834,12 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const handleSharePull = async () => {
     const best = packCards[packCards.length - 1];
     if (!best) return;
-    const text = `I just pulled "${best.short.clean_title}" (${normalizeRarity(best.current_rarity).toUpperCase()}) in MemeMasters!${
-      best.owner_rank ? ` I'm player #${best.owner_rank} to own it.` : ''
-    }`;
+    const text = `Je viens de tirer « ${best.short.clean_title} » (${normalizeRarity(best.current_rarity).toUpperCase()}) dans filmarena !`;
     if (navigator.share) {
-      await navigator.share({ title: 'MemeMasters Pull', text }).catch(() => {});
+      await navigator.share({ title: 'Tirage filmarena', text }).catch(() => {});
     } else {
       await navigator.clipboard?.writeText(text).catch(() => {});
-      showToast('Pull summary copied!');
+      showToast('Résumé du tirage copié !');
     }
   };
 
@@ -705,7 +850,9 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       return;
     }
     if (screen === 'ready') {
-      startOpen();
+      if (canOpenCurrentMode) {
+        void startOpen();
+      }
     } else if (screen === 'recap') {
       if (revealing || mode === 'revealing') {
         stageRef.current?.scene?.skipActiveReveal();
@@ -729,8 +876,9 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       (HOLO_META as Record<string, { label: string; glowHex: string }>)[holoPocId] || HOLO_META.none;
     const serialLabel = formatSerialLabel(activeCard);
     const stickers = Array.isArray(activeCard.stickers) ? activeCard.stickers : [];
+    const hasPreRelease = Boolean(activeCard.pulled_before_release);
     let bestStickerRank = -1;
-    let bestStickerColor = '#9EA4B0';
+    let bestStickerColor = hasPreRelease ? '#FF8C1A' : '#9EA4B0';
     for (const st of stickers) {
       const id = typeof st === 'string' ? st : st?.id;
       const def = (STICKER_CATALOG as Record<string, { rarity?: string }>)[id];
@@ -746,7 +894,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       caseLabel: cMeta.label,
       caseColor: cMeta.glowHex,
       serialLabel,
-      stickerCount: stickers.length,
+      stickerCount: stickers.length + (hasPreRelease ? 1 : 0),
       stickerColor: serialLabel ? '#FFD43B' : bestStickerColor,
       boxTrack: activeCard.box_track ?? null,
     };
@@ -757,47 +905,46 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const stageBadgeText = (() => {
     if (screen === 'ready') {
       return packSkin.code === 'global'
-        ? '5-PACK BOOSTER · DRAG 360°'
+        ? 'PACK · 5 CASSETTES · TOURNER 360°'
         : `${packSkin.text.title} ${packSkin.text.corner}`;
     }
     if (screen === 'god_showcase') {
-      return godIntroDone ? '★ GOD PACK · INSPECT 360° ★' : '★ GOD PACK DETECTED ★';
+      return godIntroDone ? '★ GOD PACK · INSPECTER 360° ★' : '★ GOD PACK DÉTECTÉ ★';
     }
-    if (screen === 'opening') return opening?.is_god_pack ? '★ GOD PACK UNBOXING ★' : 'OPENING 5 MYSTERY TAPES…';
+    if (screen === 'opening') return opening?.is_god_pack ? '★ OUVERTURE GOD PACK ★' : 'OUVERTURE DU PACK…';
     if (screen === 'recap' && !activeCard) {
-      return opening?.is_god_pack ? '★ GOD PACK · 5 MYSTERY TAPES ★' : '5 MYSTERY TAPES · TAP TO REVEAL';
+      return opening?.is_god_pack ? '★ GOD PACK · 5 CASSETTES MYSTÈRES ★' : '5 CASSETTES MYSTÈRES · TOUCHER POUR RÉVÉLER';
     }
     if (screen === 'recap' && activeCard) {
       const rName = RARITY_LABELS[normalizeRarity(activeCard.current_rarity)]?.name.toUpperCase() || '';
-      const rankStr = activeCard.owner_rank ? ` · #${activeCard.owner_rank}` : '';
       if (revealStage && !revealStage.caseRevealed) {
-        return `${rName} CASSETTE${rankStr}`;
+        return `CASSETTE · ${rName}`;
       }
-      const hName = HOLO_LABELS[activeCard.holo_variant]?.name.toUpperCase() || 'STANDARD';
-      return `${rName} · ${hName}${rankStr}`;
+      const hName = (activeCard.case_impact?.display_name || HOLO_LABELS[activeCard.holo_variant]?.name || 'Standard').toUpperCase();
+      return `${rName} · BOÎTIER ${hName}`;
     }
     return '';
   })();
 
   const stageHintText = (() => {
-    if (screen === 'ready') return 'Drag to rotate 3D caddy · Tap it or press OPEN';
+    if (screen === 'ready') return 'Glisser pour tourner le pack 3D · Toucher ou appuyer sur OPEN';
     if (screen === 'god_showcase') {
       return godIntroDone
-        ? 'Drag 360° & zoom to admire the Gold caddy · Press OPEN GOD PACK when ready'
-        : '24K Gold Pack locked in · 5 tapes Epic or better inside…';
+        ? 'Tourner à 360° pour admirer le God Pack · Appuyer sur OPEN GOD PACK'
+        : 'God Pack 24K verrouillé · 5 cassettes Epic+ à l’intérieur…';
     }
     if (screen === 'recap' && !activeCard) {
-      return 'Tap a "?" slot or press REVEAL CASE 1/5';
+      return 'Toucher un emplacement « ? » ou appuyer sur RÉVÉLER 1/5';
     }
     if (screen === 'recap' && revealStage) {
-      if (revealStage.step === 'cassette') return '1/3 · Revealing cassette… (tap to skip)';
-      if (revealStage.step === 'case') return '2/3 · Sealing collector case… (tap to skip)';
-      return '3/3 · Applying case stickers… (tap to skip)';
+      if (revealStage.step === 'cassette') return '1/3 · Révélation de la cassette… (toucher pour passer)';
+      if (revealStage.step === 'case') return '2/3 · Fermeture du boîtier… (toucher pour passer)';
+      return '3/3 · Pose des stickers bonus… (toucher pour passer)';
     }
     if (screen === 'recap') {
       return inspectStage === 'out_of_case'
-        ? 'Step 2/2: Bare tape (back = screen) · Tap to PLAY'
-        : 'Drag 360° (flip back = J-card) · Tap to OPEN CASE';
+        ? 'Cassette sortie · Toucher pour lancer ▶ LECTURE'
+        : 'Glisser 360° (dos = jaquette) · Toucher pour ouvrir le boîtier';
     }
     return '';
   })();
@@ -823,10 +970,8 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     }
     if (fromTutorial) {
       const stage = getTutorialStage();
-      if (stage === 'pack1' && allRevealed) {
-        setTutorialStage('pick_pack');
-      } else if (stage === 'pack2' && allRevealed) {
-        setTutorialStage('shelve');
+      if (stage === 'pack' && allRevealed) {
+        setTutorialStage('programme');
       }
       navigate('/tutorial', { replace: true });
       return;
@@ -835,6 +980,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   }, [allRevealed, fromTutorial, getPendingCompleteReward, navigate, opening, screen]);
 
   const handleOpenNextPack = useCallback(() => {
+    if (!canOpenCurrentMode) return;
     if (screen === 'recap') {
       const pendingComplete = getPendingCompleteReward();
       if (pendingComplete && opening) {
@@ -845,7 +991,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       }
     }
     void startOpen();
-  }, [getPendingCompleteReward, opening, screen, startOpen]);
+  }, [canOpenCurrentMode, getPendingCompleteReward, opening, screen, startOpen]);
 
   const overlayCtx: OpenBoosterOverlayContext = {
     fromTutorial,
@@ -873,11 +1019,105 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     exit,
   };
 
+  const bobyGuichetUrl = useMemo(() => getBobyPortraitUrl('accueil'), []);
+  const decorumClass =
+    screen === 'ready' ? dec.guichetScreen : screen === 'playing' ? '' : dec.salleVelours;
+
+  const isBoothReady = screen === 'ready' && !fromTutorial;
+  const walkoutActive = Boolean(walkoutCard && opening);
+
+  const activeDetails = useMemo(() => {
+    if (!activeCard) return null;
+    const caseLabel =
+      activeCard.case_impact?.display_name ||
+      HOLO_LABELS[activeCard.holo_variant]?.name ||
+      'Standard';
+    const caseRule =
+      activeCard.case_impact?.rule_text ||
+      getCaseRevealRuleText(activeCard.holo_variant) ||
+      null;
+    const bonusImpacts =
+      activeCard.sticker_impacts && activeCard.sticker_impacts.length > 0
+        ? activeCard.sticker_impacts.filter((s) => !s.is_decorative)
+        : (activeCard.stickers || [])
+            .filter((st) => st.id !== 'god_pull')
+            .map((st) => {
+              const def = (STICKER_CATALOG as Record<string, { name?: string; family?: string; rarity?: string }>)[st.id];
+              const paramName = st.actor_name || st.director_name || st.name || null;
+              return {
+                code: st.id,
+                name: def?.name || st.id,
+                family: st.family || def?.family || null,
+                rarity: st.rarity || def?.rarity || null,
+                rule_text: st.rule_text || formatStickerRule(st.id, paramName),
+                current_data_line: st.current_data_line || null,
+              };
+            });
+    const filmGenres = resolveFilmGenres({
+      genres: activeCard.short.genres,
+      theme: activeCard.short.theme,
+    })
+      .map((g) => g.name)
+      .join(' · ');
+    const filmCountryCode = Array.isArray(activeCard.short.origin_country)
+      ? activeCard.short.origin_country[0]
+      : activeCard.short.origin_country;
+    const filmCountry = filmCountryCode ? formatCountryNameFr(filmCountryCode) : '';
+    const filmDirs = formatDirectorsShort({
+      directors: activeCard.short.directors,
+      director: activeCard.short.director || activeCard.short.channel_title,
+    });
+    const filmRuntime = formatFilmRuntime(activeCard.short.runtime_minutes ?? null);
+    const dupCount = Number(activeCard.owned_copies ?? 1);
+    return {
+      caseLabel,
+      caseRule,
+      bonusImpacts,
+      filmGenres,
+      filmCountry,
+      filmDirs,
+      filmRuntime,
+      dupCount,
+    };
+  }, [activeCard]);
+
   return (
     <div
-      className={`poc-open-screen${walkoutCard && opening ? ' is-walkout' : ''}`}
-      style={fromTutorial ? { paddingTop: 'calc(94px + env(safe-area-inset-top, 0px))' } : undefined}
+      className={`poc-open-screen ${decorumClass}${walkoutActive ? ' is-walkout' : ''}`}
+      style={{
+        position: 'relative',
+        ...(fromTutorial ? { paddingTop: 'calc(94px + env(safe-area-inset-top, 0px))' } : {}),
+      }}
     >
+      {isBoothReady && (
+        <TicketBoothStage
+          boosterType={boosterType}
+          reducedMotion={prefs.reduced_motion}
+          hasPack={canOpenCurrentMode}
+          onTapPack={canOpenCurrentMode ? () => void startOpen() : undefined}
+          popcornGauge={{
+            progression: packs.progression,
+            charges: packs.charges,
+            maxCharges: packs.maxCharges,
+            estPlein: packs.estPlein,
+            countdownCourt: packs.countdownCourt,
+            ariaLabel: packs.estPlein
+              ? `Boîte de pop-corn pleine : ${packs.charges}/${packs.maxCharges} packs gratuits prêts`
+              : `Boîte de pop-corn à ${Math.round(packs.progression * 100)} % : prochain pack gratuit dans ${packs.countdownLibelle}`,
+            onTap: () => {
+              if (packs.estPlein) {
+                showToast(
+                  `Pop-corn plein (${packs.charges}/${packs.maxCharges}) · Ouvre un pack pour relancer la recharge (${packs.intervalHeures} h).`,
+                );
+              } else {
+                showToast(
+                  `Prochain pack gratuit dans ${packs.countdownLibelle} (1 pack toutes les ${packs.intervalHeures} h, max ${packs.maxCharges}).`,
+                );
+              }
+            },
+          }}
+        />
+      )}
       {walkoutCard && opening && (
         <WalkoutOverlay
           card={walkoutCard}
@@ -901,83 +1141,68 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         />
       )}
 
-      {screen === 'playing' && activeCard && (
-        <CamcorderPlayer
-          card={activeCard}
-          onEject={handleEjectPlayer}
-          onSoundBlockedChange={setCamSoundBlocked}
-          onEjectPromptReady={() => setCamEjectReady(true)}
-          onFirstWatch={() =>
-            api
-              .markCardWatched(activeCard.id)
-              .then((r) => {
-                if (r.shards_awarded > 0) {
-                  showToast(`First watch! +${r.shards_awarded} Spools`);
-                  refreshAll();
-                }
-              })
-              .catch(() => {})
-          }
-        />
-      )}
-
       {/* Compact POC Sub-Header (hidden in tutorial since StepBar occupies the top bar) */}
       {!fromTutorial && (
-      <div className="back-row" style={{ flex: 'none' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-          <h2 className="section-title" style={{ fontSize: 11.5 }}>
-            {screen === 'ready'
-              ? packSkin.code === 'global'
-                ? '5-PACK BOOSTER'
-                : `${packSkin.text.title} ${packSkin.text.corner}`
-              : screen === 'god_showcase'
-                ? '★ GOD PACK · 5 TAPES EPIC+'
-                : screen === 'opening'
-                  ? opening?.is_god_pack
-                    ? 'GOD PACK UNBOXING…'
-                    : 'UNBOXING…'
-                  : !allRevealed
-                    ? opening?.is_god_pack
-                      ? 'GOD PACK REVEAL'
-                      : 'UNBOXING 5-PACK'
-                    : opening?.is_god_pack
-                      ? 'GOD PACK OPENED!'
-                      : 'BOOSTER OPENED'}
-          </h2>
-          {screen === 'recap' && allRevealed && (
-            <span style={{ fontFamily: 'var(--font-lcd)', fontSize: 16, color: 'var(--lcd-green)' }}>
-              {`5 CASES · ${activeCard?.is_first_pull ? '★ FIRST PULL · ' : ''}${activeCard?.owner_rank ? `YOU ARE #${activeCard.owner_rank}` : 'ALL REVEALED'}`}
-            </span>
+      <div className="back-row" style={{ flex: 'none', position: 'relative', zIndex: 5 }}>
+        <div className={dec.guichetHeaderTitle}>
+          {screen === 'ready' && bobyGuichetUrl && (
+            <img src={bobyGuichetUrl} alt="Boby au guichet" className={dec.bobyMini} />
           )}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
+            <h2 className={dec.guichetTitleText}>
+              {screen === 'ready'
+                ? packSkin.code === 'global'
+                  ? 'AU GUICHET · PACK 5 CASSETTES'
+                  : `${packSkin.text.title} ${packSkin.text.corner}`
+                : screen === 'god_showcase'
+                  ? '★ GOD PACK · 5 CASSETTES EPIC+'
+                  : screen === 'opening'
+                    ? opening?.is_god_pack
+                      ? 'OUVERTURE GOD PACK…'
+                      : 'OUVERTURE…'
+                    : !allRevealed
+                      ? opening?.is_god_pack
+                        ? 'GOD PACK · REVEAL'
+                        : 'REVEAL DU PACK'
+                      : opening?.is_god_pack
+                        ? 'GOD PACK OUVERT !'
+                        : 'PACK OUVERT'}
+            </h2>
+            {screen === 'recap' && allRevealed && (
+              <span style={{ fontFamily: 'var(--font-title)', fontSize: 11.5, color: 'var(--brass-light)' }}>
+                5 cassettes révélées
+              </span>
+            )}
+          </div>
         </div>
 
         <div style={{ display: 'flex', gap: 6 }}>
           {screen === 'recap' && !allRevealed && (
-            <button type="button" className="back-btn" onClick={revealAllRemaining}>
-              REVEAL ALL
+            <button type="button" className={dec.guichetBackBtn} onClick={revealAllRemaining}>
+              TOUT RÉVÉLER
             </button>
           )}
           {screen === 'recap' && allRevealed && (
-            <button type="button" className="back-btn" onClick={handleSharePull} aria-label="Share pull">
+            <button type="button" className={dec.guichetBackBtn} onClick={handleSharePull} aria-label="Partager le tirage">
               <Share2 size={13} />
             </button>
           )}
           {screen !== 'opening' && screen !== 'god_showcase' && (
             <button
               type="button"
-              className="back-btn"
+              className={dec.guichetBackBtn}
               data-tuto-target="done"
               onClick={exit}
             >
-              {screen === 'recap' ? 'DONE' : 'EXIT'}
+              {screen === 'recap' ? 'TERMINER' : 'QUITTER'}
             </button>
           )}
         </div>
       </div>
       )}
 
-      {/* Top Stage HUD Rail (hidden during guided pauses so the guided overlay owns the HUD cleanly) */}
-      {!guidedStop && (
+      {/* Top Stage HUD Rail (hidden during guided pauses & walkout so the walkout owns the HUD cleanly) */}
+      {!guidedStop && !isBoothReady && !walkoutActive && (
       <div className="stage-hud-bar" aria-live="polite">
         {revealStage ? (
           <div className="stage-reveal-steps">
@@ -993,7 +1218,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
               }`}
               style={{ '--pill-color': revealStage.caseColor } as React.CSSProperties}
             >
-              2 · {revealStage.caseRevealed ? revealStage.caseLabel : 'CASE ?'}
+              2 · {revealStage.caseRevealed ? revealStage.caseLabel : 'BOÎTIER ?'}
             </span>
             <span
               className={`stage-reveal-pill ${
@@ -1014,7 +1239,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                     : `★ ${revealStage.serialLabel}`
                   : revealStage.stickerCount > 0
                     ? `${revealStage.stickerLanded}/${revealStage.stickerCount} STICKER${revealStage.stickerCount > 1 ? 'S' : ''}`
-                    : 'NO STICKER'}
+                    : 'AUCUN STICKER'}
             </span>
           </div>
         ) : screen === 'recap' && activeCardPills ? (
@@ -1042,7 +1267,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                   : `★ ${activeCardPills.serialLabel}`
                 : activeCardPills.stickerCount > 0
                   ? `${activeCardPills.stickerCount} STICKER${activeCardPills.stickerCount > 1 ? 'S' : ''}`
-                  : 'NO STICKER'}
+                  : 'AUCUN STICKER'}
             </span>
             {activeCardPills.boxTrack && (
               <span
@@ -1067,17 +1292,53 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       </div>
       )}
 
-      {/* FULL-HEIGHT 3D WEBGL STAGE (100% unobstructed during unboxing, 3-stage reveal & inspection!) */}
-      <StudioStage3D
-        ref={stageRef}
-        fullStage
-        reducedMotion={prefs.reduced_motion}
-        onReady={(scene) => scene.showBooster({ boosterType, isGodPack: false, themeCount })}
-        onTapObject={handleStageTap}
-      />
+      {/* FULL-HEIGHT 3D WEBGL STAGE (Boby au guichet plein écran sur ready -> cascade 3D StudioStage3D dès OPEN !) */}
+      <div
+        style={{
+          position: walkoutActive || screen === 'playing' ? 'static' : 'relative',
+          flex: 1,
+          minHeight: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          opacity: isBoothReady && !walkoutActive ? 0 : 1,
+          pointerEvents: isBoothReady && !walkoutActive ? 'none' : 'auto',
+          ...(walkoutActive || screen === 'playing' ? {} : { zIndex: 2 }),
+        }}
+      >
+        <StudioStage3D
+          ref={stageRef}
+          fullStage
+          vcrPlaybackActive={screen === 'playing'}
+          reducedMotion={prefs.reduced_motion}
+          onReady={(scene) => scene.showBooster({ boosterType, isGodPack: false, themeCount })}
+          onTapObject={handleStageTap}
+        >
+          {screen === 'playing' && activeCard && (
+            <CamcorderPlayer
+              card={activeCard}
+              scene={stageRef.current?.scene ?? null}
+              extractFromCase={false}
+              onEject={handleEjectPlayer}
+              onSoundBlockedChange={setCamSoundBlocked}
+              onEjectPromptReady={() => setCamEjectReady(true)}
+              onFirstWatch={() =>
+                api
+                  .markCardWatched(activeCard.id)
+                  .then((r) => {
+                    if (r.shards_awarded > 0) {
+                      showToast(`Premier visionnage · +${r.shards_awarded} Bobines`);
+                      refreshAll();
+                    }
+                  })
+                  .catch(() => {})
+              }
+            />
+          )}
+        </StudioStage3D>
+      </div>
 
-      {/* Bottom Stage Footer Rail (hidden during guided pauses A-E) */}
-      {!guidedStop && (
+      {/* Bottom Stage Footer Rail (hidden during guided pauses A-E, booth ready, and walkout) */}
+      {!guidedStop && !isBoothReady && !walkoutActive && (
       <div className="stage-footer-bar">
         {harvestBurst ? (
           <div
@@ -1086,22 +1347,43 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             style={{ '--harvest-color': harvestBurst.color } as React.CSSProperties}
             aria-live="polite"
           >
-            +{harvestBurst.amount} SPOOLS
+            +{harvestBurst.amount} BOBINES
           </div>
         ) : revealStage ? (
           <div className="stage-reveal-footer" aria-live="polite">
             {revealPop ? (
               <div
                 key={revealPop.id}
-                className="stage-callout-pill"
+                className={`stage-callout-pill${revealPop.ruleText || revealPop.subLine ? ' is-rich' : ''}`}
                 style={{ '--harvest-color': revealPop.color } as React.CSSProperties}
               >
-                {revealPop.text}
+                <div className="stage-callout-head">
+                  {revealPop.family && STICKER_FAMILIES[revealPop.family] && (
+                    <span
+                      className="stage-callout-fam-icon"
+                      aria-hidden="true"
+                      dangerouslySetInnerHTML={{ __html: STICKER_FAMILIES[revealPop.family].iconSvg }}
+                    />
+                  )}
+                  <span className="stage-callout-title">{revealPop.text}</span>
+                  {revealPop.dupCount != null && revealPop.dupCount >= 2 && (
+                    <span className="stage-callout-dup">×{revealPop.dupCount}</span>
+                  )}
+                </div>
+                {revealPop.subLine && (
+                  <div className="stage-callout-sub">{revealPop.subLine}</div>
+                )}
+                {revealPop.ruleText && (
+                  <div className="stage-callout-rule">{revealPop.ruleText}</div>
+                )}
+                {revealPop.condLine && (
+                  <div className="stage-callout-cond">{revealPop.condLine}</div>
+                )}
               </div>
             ) : (
               <span className="stage-footer-hint">{stageHintText}</span>
             )}
-            <span className="stage-skip-hint">Tap 3D view to skip</span>
+            <span className="stage-skip-hint">Toucher la 3D pour passer</span>
           </div>
         ) : screen === 'god_showcase' && godIntroDone ? (
           <div className="stage-footer-controls">
@@ -1139,7 +1421,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         ) : screen === 'recap' && activeCard ? (
           <div className="stage-footer-controls">
             <button type="button" disabled={inspectStage === 'transitioning'} onClick={handlePutBackOrFlip}>
-              {inspectStage === 'out_of_case' ? 'IN CASE' : 'FLIP BACK'}
+              {inspectStage === 'out_of_case' ? 'DANS BOÎTIER' : 'JAQUETTE'}
             </button>
             {inspectStage === 'in_case' && (
               <button
@@ -1149,7 +1431,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                   stageRef.current?.scene?.toggleLidPeek();
                 }}
               >
-                LID
+                COUVERCLE
               </button>
             )}
             <button
@@ -1160,7 +1442,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
               onClick={handleExtractOrPlay}
             >
               <Play size={11} />
-              {inspectStage === 'out_of_case' ? 'PLAY SHORT' : 'OPEN CASE'}
+              {inspectStage === 'out_of_case' ? '▶ LECTURE' : 'OUVRIR BOÎTIER'}
             </button>
           </div>
         ) : (
@@ -1177,10 +1459,67 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
 
       {/* Bottom Deck: READY */}
       {screen === 'ready' && (
-        <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4 }}>
-          <button type="button" className="hw-btn" data-tuto-target="eject-pack" onClick={startOpen}>
-            OPEN A 5-PACK
+        <div className={dec.readyDeck}>
+          {!fromTutorial && (
+            <div
+              className={dec.packStockBar}
+              aria-label={`Packs gratuits ${packs.charges} sur ${packs.maxCharges} maximum${packs.bonus > 0 ? `, plus ${packs.bonus} bonus` : ''}`}
+            >
+              <span className={dec.packStockGroup}>
+                <span className={dec.packStockPips} aria-hidden="true">
+                  {Array.from({ length: Math.max(1, packs.maxCharges) }).map((_, i) => (
+                    <span
+                      key={i}
+                      className={`${dec.packStockPip} ${i < packs.charges ? dec.packStockPipReady : ''}`}
+                    />
+                  ))}
+                </span>
+                <span className={dec.packStockText}>
+                  Gratuits <strong>{packs.charges}/{packs.maxCharges}</strong>
+                </span>
+                <span className={`${dec.packStockMeta} ${packs.estPlein ? dec.packStockMetaFull : ''}`}>
+                  {packs.estPlein ? 'MAX' : packs.countdownCourt}
+                </span>
+              </span>
+
+              {packs.bonus > 0 && (
+                <span className={dec.packBonusChip}>+{packs.bonus} bonus</span>
+              )}
+            </div>
+          )}
+
+          <button
+            type="button"
+            className={`${dec.openGoldBtn} ${!canOpenCurrentMode ? dec.openGoldBtnDisabled : ''}`}
+            style={{ maxWidth: 250 }}
+            disabled={!canOpenCurrentMode}
+            data-tuto-target="eject-pack"
+            onClick={() => void startOpen()}
+          >
+            {canOpenCurrentMode
+              ? paymentMode === 'shards'
+                ? `OPEN · ${packCostShards} BOBINES`
+                : !fromTutorial && packs.disponibles > 0
+                  ? `OPEN · ${packs.disponibles}`
+                  : 'OPEN'
+              : paymentMode === 'shards'
+                ? `BOBINES INSUFFISANTES (${shardsBalance}/${packCostShards})`
+                : `AUCUN PACK · ${packs.countdownCourt}`}
           </button>
+
+          {!fromTutorial &&
+            !canOpenCurrentMode &&
+            paymentMode === 'auto' &&
+            boosterType === 'global' &&
+            canAffordShards && (
+              <button
+                type="button"
+                className={dec.buyShardsBtn}
+                onClick={() => void startOpen('shards')}
+              >
+                OUVRIR AVEC {packCostShards} BOBINES
+              </button>
+            )}
         </div>
       )}
 
@@ -1193,7 +1532,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             disabled={!godIntroDone}
             onClick={confirmOpenGodPack}
           >
-            {godIntroDone ? '★ OPEN GOD PACK ★' : '★ GOD PACK DETECTED… ★'}
+            {godIntroDone ? '★ OPEN GOD PACK ★' : '★ GOD PACK DÉTECTÉ… ★'}
           </button>
         </div>
       )}
@@ -1201,13 +1540,12 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       {/* Bottom Deck: EXACT POC 5-TAPE STRIP WITH MASKED MYSTERY SLOTS ("?") */}
       {screen === 'recap' && !guidedStop && (
         <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div className="poc-tape-strip" role="listbox" aria-label="5 pulled mini-cassettes">
+          <div className="poc-tape-strip" role="listbox" aria-label="5 cassettes tirées">
             {packCards.map((card, idx) => {
               const isRev = revealed[idx];
               const isSel = idx === selectedIdx;
               const isNextUp = idx === nextUnrevealed;
               const isRec = recycledIds.has(card.id);
-              const isWat = watchedIds.has(card.id);
 
               if (!isRev) {
                 return (
@@ -1225,7 +1563,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                     <span className="poc-mini-shell">
                       <span className="poc-mini-q">?</span>
                     </span>
-                    <span className="poc-mini-tag">{isNextUp ? 'NEXT' : `#${idx + 1}`}</span>
+                    <span className="poc-mini-tag">{isNextUp ? 'SUIV.' : `#${idx + 1}`}</span>
                   </button>
                 );
               }
@@ -1234,6 +1572,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
               const rMeta = (RARITIES as Record<string, { shellCss: string; code: string }>)[norm] || RARITIES.common;
               const hInfo = HOLO_LABELS[card.holo_variant] || HOLO_LABELS.none;
               const hideCaseSwatch = isSel && Boolean(revealStage && !revealStage.caseRevealed);
+              const ownedCopies = Number(card.owned_copies ?? 1);
 
               return (
                 <button
@@ -1242,11 +1581,16 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                   role="option"
                   aria-selected={isSel}
                   aria-pressed={isSel}
-                  aria-label={`Tape ${idx + 1}: ${card.short.clean_title}, ${norm}`}
+                  aria-label={`Cassette ${idx + 1}: ${card.short.clean_title}, ${norm}${ownedCopies >= 2 ? `, ×${ownedCopies}` : ''}`}
                   data-tuto-target={`tape-slot-${idx}`}
                   className={`poc-mini-tape${isRec ? ' recycled' : ''}`}
                   onClick={() => selectTape(idx)}
                 >
+                  {ownedCopies >= 2 && !isRec && (
+                    <span className="poc-mini-dup" aria-label={`${ownedCopies} exemplaires`}>
+                      ×{ownedCopies}
+                    </span>
+                  )}
                   <span
                     className="poc-mini-shell"
                     style={
@@ -1258,76 +1602,273 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                   >
                     <span className="poc-mini-label">{card.short.clean_title}</span>
                     <span className="poc-mini-win" />
-                    {isWat && !isRec && (
-                      <span className="poc-mini-seen" aria-label="Watched">✓</span>
-                    )}
-                    <span className={`poc-mini-tab${isWat ? ' watched' : ''}`} />
+                    <span className="poc-mini-tab" />
                   </span>
-                  <span className={`poc-mini-tag${isWat ? ' watched' : ' new'}`}>
-                    {isRec ? 'SOLD' : rMeta.code}
+                  <span className="poc-mini-tag">
+                    {isRec ? 'REC.' : rMeta.code}
                   </span>
                 </button>
               );
             })}
           </div>
 
-          {/* Primary Bottom Action: REVEAL NEXT CASE (hidden while coaching Tape 1 playback) OR CONTINUE / NEXT PACK */}
-          {awaitingFirstTapePlay ? null : !allRevealed ? (
+          {/* Bandeau compact 1 ligne (laisser un maximum d'espace vertical à la cassette 3D) */}
+          {activeCard && activeDetails && !revealing && !recycledIds.has(activeCard.id) && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                padding: '6px 10px',
+                borderRadius: 'var(--radius-s)',
+                background: 'var(--parchment-glass)',
+                border: '1px solid var(--parchment-border)',
+                color: 'var(--ink)',
+                fontSize: 12,
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  minWidth: 0,
+                  flex: 1,
+                }}
+              >
+                <span
+                  style={{
+                    fontWeight: 800,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {activeCard.short.clean_title}
+                </span>
+                {activeDetails.dupCount >= 2 && (
+                  <span className="stage-callout-dup" style={{ fontSize: 10.5, flex: 'none' }}>
+                    ×{activeDetails.dupCount}
+                  </span>
+                )}
+                {activeDetails.caseRule && (
+                  <span
+                    style={{
+                      flex: 'none',
+                      padding: '1px 6px',
+                      borderRadius: 'var(--radius-pill)',
+                      background: 'var(--bobines-bg)',
+                      border: '1px solid var(--bobines-border)',
+                      color: 'var(--bobines-ink)',
+                      fontSize: 10,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {activeDetails.caseLabel}
+                  </span>
+                )}
+                {activeDetails.bonusImpacts.length > 0 && (
+                  <span
+                    style={{
+                      flex: 'none',
+                      padding: '1px 6px',
+                      borderRadius: 'var(--radius-pill)',
+                      background: 'var(--accent-bg)',
+                      border: '1px solid var(--accent-border)',
+                      color: 'var(--accent)',
+                      fontSize: 10,
+                      fontWeight: 700,
+                    }}
+                  >
+                    +{activeDetails.bonusImpacts.length} st.
+                  </span>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>
+                <button
+                  type="button"
+                  className={dec.guichetBackBtn}
+                  onClick={() => {
+                    sound.click(1.0);
+                    setDetailsSheetOpen(true);
+                  }}
+                  aria-label="Voir les détails impact et film"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: 32, padding: '0 9px' }}
+                >
+                  <Info size={13} aria-hidden="true" />
+                  <span>INFOS</span>
+                </button>
+                {allRevealed && !fromTutorial && (
+                  <button
+                    type="button"
+                    className={dec.guichetBackBtn}
+                    data-tuto-target="recycle-active"
+                    disabled={recycling || inspectStage === 'transitioning'}
+                    onClick={handleRecycleActive}
+                    style={{ minHeight: 32, padding: '0 9px' }}
+                  >
+                    {recycling ? '…' : `RECYCLER +${activeCard.recycle_value_shards}`}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Primary Bottom Action: RÉVÉLER CASSETTE X/5 OR PROGRAMMER UN FILM / PACK SUIVANT */}
+          {!allRevealed ? (
             <button
               type="button"
               className="hw-btn"
               data-tuto-target="reveal-next"
               onClick={() => selectTape(nextUnrevealed)}
             >
-              REVEAL CASE {nextUnrevealed + 1}/5
+              RÉVÉLER CASSETTE {nextUnrevealed + 1}/5
             </button>
           ) : fromTutorial ? (
             <button type="button" className="hw-btn" data-tuto-target="done" onClick={exit}>
-              {getTutorialStage() === 'pack2' ? 'SHELVE MY TAPES' : 'PICK YOUR NEXT PACK'}
+              PROGRAMMER UN FILM →
+            </button>
+          ) : canOpenCurrentMode ? (
+            <button type="button" className="hw-btn" onClick={handleOpenNextPack}>
+              {remainingFree > 0 ? `PACK SUIVANT · ${remainingFree}` : 'PACK SUIVANT'}
             </button>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {activeCard && !recycledIds.has(activeCard.id) && (
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                    padding: '6px 10px',
-                    borderRadius: 8,
-                    background: 'var(--panel)',
-                    border: '1px solid var(--line)',
-                    fontSize: 12,
-                  }}
-                >
-                  <span className="dim-text" style={{ fontSize: 12 }}>
-                    {(activeCard.stickers || []).some((st) => st.id === 'first_tape')
-                      ? 'This First Tape sticker will be lost for good.'
-                      : (activeCard.stickers || []).some((st) => st.id === 'day_one')
-                        ? 'This Day One sticker will be lost for good.'
-                        : (activeCard.stickers || []).length > 0
-                          ? 'Its stickers will be lost.'
-                          : 'Keep to swap, or recycle selected tape'}
-                  </span>
-                  <button
-                    type="button"
-                    className="back-btn"
-                    data-tuto-target="recycle-active"
-                    disabled={recycling || inspectStage === 'transitioning'}
-                    onClick={handleRecycleActive}
-                  >
-                    {recycling ? 'RECYCLING…' : `RECYCLE +${activeCard.recycle_value_shards}`}
-                  </button>
-                </div>
-              )}
-              <button type="button" className="hw-btn" onClick={handleOpenNextPack}>
-                {remainingFree > 0 ? `OPEN NEXT PACK · ${remainingFree}` : 'OPEN NEXT PACK'}
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <button
+                type="button"
+                className={`${dec.openGoldBtn} ${dec.openGoldBtnDisabled}`}
+                style={{ minHeight: 44, fontSize: 12.5, letterSpacing: '0.05em', flex: 1 }}
+                disabled
+              >
+                AUCUN PACK · {packs.countdownCourt}
+              </button>
+              <button
+                type="button"
+                className={dec.guichetBackBtn}
+                style={{ minHeight: 44, padding: '0 14px', flex: 'none' }}
+                onClick={exit}
+              >
+                RETOUR
               </button>
             </div>
           )}
         </div>
       )}
+
+      {/* Tiroir Détails IMPACT & FILM (ouvert à la demande via bouton INFOS) */}
+      <Feuille
+        ouverte={Boolean(detailsSheetOpen && activeCard && activeDetails)}
+        titre={activeCard?.short.clean_title || 'DÉTAILS'}
+        onFermer={() => setDetailsSheetOpen(false)}
+      >
+        {activeCard && activeDetails && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div
+              style={{
+                padding: '10px 12px',
+                borderRadius: 'var(--radius-s)',
+                background: 'var(--surface)',
+                border: '1px solid var(--card-border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 5,
+                fontSize: 13,
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: 'var(--font-title)',
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  color: 'var(--accent)',
+                }}
+              >
+                IMPACT
+              </span>
+              {activeDetails.caseRule && (
+                <div style={{ color: 'var(--ink)', lineHeight: 1.35 }}>
+                  <strong>Boîtier {activeDetails.caseLabel}</strong> · {activeDetails.caseRule}
+                </div>
+              )}
+              {activeDetails.bonusImpacts.length > 0 ? (
+                activeDetails.bonusImpacts.map((st) => {
+                  const famName = st.family
+                    ? STICKER_FAMILIES[st.family as StickerFamilyId]?.name || st.family
+                    : null;
+                  return (
+                    <div key={st.code} style={{ color: 'var(--ink)', lineHeight: 1.35 }}>
+                      <strong>{st.name}</strong>
+                      {famName ? ` (${famName})` : ''} : {st.rule_text}
+                      {st.current_data_line && (
+                        <div style={{ fontSize: 11.5, color: 'var(--ink-dim)' }}>
+                          {st.current_data_line}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              ) : (
+                <div style={{ fontSize: 12.5, color: 'var(--ink-dim)' }}>Aucun sticker bonus.</div>
+              )}
+            </div>
+
+            <div
+              style={{
+                padding: '10px 12px',
+                borderRadius: 'var(--radius-s)',
+                background: 'var(--surface)',
+                border: '1px solid var(--card-border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 4,
+                fontSize: 13,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <span
+                  style={{
+                    fontFamily: 'var(--font-title)',
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    letterSpacing: '0.08em',
+                    color: 'var(--ink-dim)',
+                  }}
+                >
+                  FILM
+                </span>
+                {activeDetails.dupCount >= 2 && (
+                  <span className="stage-callout-dup" style={{ fontSize: 11 }}>
+                    ×{activeDetails.dupCount} exemplaires
+                  </span>
+                )}
+              </div>
+              <div style={{ fontWeight: 800, color: 'var(--ink)', lineHeight: 1.25 }}>
+                {activeCard.short.clean_title}
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--ink-dim)', lineHeight: 1.35 }}>
+                {[activeDetails.filmDirs, activeDetails.filmGenres, activeDetails.filmCountry, activeDetails.filmRuntime]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </div>
+              {activeCard.pulled_before_release && (
+                <div style={{ fontSize: 12, color: 'var(--warning)', fontWeight: 700 }}>
+                  Tirée avant sortie officielle
+                </div>
+              )}
+              <div style={{ fontSize: 12, color: 'var(--ink-dim)', marginTop: 2 }}>
+                {activeDetails.dupCount >= 2
+                  ? `Tu possèdes ${activeDetails.dupCount} exemplaires (×${activeDetails.dupCount}).`
+                  : (activeCard.stickers || []).length > 0
+                    ? 'Le boîtier et les stickers bonus sont perdus au recyclage.'
+                    : 'Exemplaire rangé dans ta Vidéothèque.'}
+              </div>
+            </div>
+          </div>
+        )}
+      </Feuille>
 
       <BoxSetCompleteSheet
         reward={completeReward}

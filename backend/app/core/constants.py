@@ -56,12 +56,108 @@ RARITY_ORDER: tuple[Rarity, ...] = (
 
 RARITY_RANK: dict[str, int] = {r.value: i for i, r in enumerate(RARITY_ORDER)}
 
-HOLO_ELIGIBLE_RARITIES: set[str] = {
-    Rarity.RARE.value,
-    Rarity.EPIC.value,
-    Rarity.LEGENDARY.value,
-    Rarity.MYTHIC.value,
-    Rarity.ICONIC.value,
+
+class FilmStatus(StrEnum):
+    UPCOMING = "UPCOMING"        # EN SALLE MERCREDI PROCHAIN
+    IN_THEATERS = "IN_THEATERS"  # EN SALLE
+    POSTPONED = "POSTPONED"      # SORTIE REPORTÉE
+    ARCHIVED = "ARCHIVED"        # ARCHIVED
+
+
+DROPPABLE_FILM_STATUSES: tuple[str, ...] = (
+    FilmStatus.UPCOMING.value,
+    FilmStatus.IN_THEATERS.value,
+)
+
+
+class ShardLedgerMotif(StrEnum):
+    PACK = "pack"
+    RECYCLAGE = "recyclage"
+    ECHANGE = "echange"
+    QUETE = "quete"
+    CRAFT = "craft"
+    COSMETIQUE = "cosmetique"
+    PARRAINAGE = "parrainage"
+    AUTRE = "autre"
+
+
+# Obsolete Shorts / Lost Media achievements retired in Sprint 5 (M§17)
+OBSOLETE_SHORTS_ACHIEVEMENT_CODES: frozenset[str] = frozenset(
+    {
+        "validated_scout",
+        "archivist_1",
+        "archivist_10",
+        "archivist_25",
+    }
+)
+
+
+# 18 Cinema Rayon genre colors & French labels (mirrors app/src/poc/cinemaMeta.js & tokens.css)
+GENRE_RAYON_META: dict[str, dict] = {
+    "ACT": {"name": "Action", "rgb": (228, 87, 46), "ink_rgb": (255, 255, 255)},
+    "AVE": {"name": "Aventure", "rgb": (208, 140, 58), "ink_rgb": (20, 21, 24)},
+    "ANI": {"name": "Animation", "rgb": (255, 159, 28), "ink_rgb": (20, 21, 24)},
+    "COM": {"name": "Comédie", "rgb": (244, 196, 48), "ink_rgb": (20, 21, 24)},
+    "CRI": {"name": "Crime", "rgb": (74, 78, 87), "ink_rgb": (255, 255, 255)},
+    "DOC": {"name": "Documentaire", "rgb": (179, 168, 142), "ink_rgb": (20, 21, 24)},
+    "DRA": {"name": "Drame", "rgb": (61, 111, 216), "ink_rgb": (255, 255, 255)},
+    "FAM": {"name": "Familial", "rgb": (140, 203, 79), "ink_rgb": (20, 21, 24)},
+    "FAN": {"name": "Fantastique", "rgb": (46, 156, 108), "ink_rgb": (255, 255, 255)},
+    "GUE": {"name": "Guerre", "rgb": (107, 122, 58), "ink_rgb": (255, 255, 255)},
+    "HIS": {"name": "Histoire", "rgb": (140, 90, 60), "ink_rgb": (255, 255, 255)},
+    "HOR": {"name": "Horreur", "rgb": (179, 18, 46), "ink_rgb": (255, 255, 255)},
+    "MUS": {"name": "Musique", "rgb": (217, 79, 156), "ink_rgb": (255, 255, 255)},
+    "MYS": {"name": "Mystère", "rgb": (75, 91, 166), "ink_rgb": (255, 255, 255)},
+    "ROM": {"name": "Romance", "rgb": (244, 154, 193), "ink_rgb": (20, 21, 24)},
+    "SF": {"name": "Science-fiction", "rgb": (23, 168, 196), "ink_rgb": (20, 21, 24)},
+    "THR": {"name": "Thriller", "rgb": (122, 46, 142), "ink_rgb": (255, 255, 255)},
+    "WES": {"name": "Western", "rgb": (139, 74, 43), "ink_rgb": (255, 255, 255)},
+}
+
+
+# 18 TMDB genre IDs -> 3-letter rayon codes (matches app/src/poc/cinemaMeta.js)
+TMDB_GENRE_ID_TO_CODE: dict[int, str] = {
+    28: "ACT",
+    12: "AVE",
+    16: "ANI",
+    35: "COM",
+    80: "CRI",
+    99: "DOC",
+    18: "DRA",
+    10751: "FAM",
+    14: "FAN",
+    10752: "GUE",
+    36: "HIS",
+    27: "HOR",
+    10402: "MUS",
+    9648: "MYS",
+    10749: "ROM",
+    878: "SF",
+    53: "THR",
+    37: "WES",
+}
+
+GENRE_CODE_TO_THEME: dict[str, str] = {
+    "COM": "humor",
+    "SF": "science",
+    "SFI": "science",
+    "ACT": "sports",
+    "AVE": "sports",
+    "ANI": "animals",
+    "FAM": "animals",
+    "MUS": "music",
+    "DOC": "irl",
+    "DRA": "culture",
+    "HIS": "culture",
+    "CRI": "culture",
+    "POL": "culture",
+    "THR": "gaming",
+    "HOR": "gaming",
+    "FAN": "gaming",
+    "MYS": "gaming",
+    "GUE": "culture",
+    "ROM": "culture",
+    "WES": "culture",
 }
 
 
@@ -73,6 +169,107 @@ class HoloVariant(StrEnum):
     HOLO_GLITCH = "holo_glitch"
 
 
+# Manifeste §4.2 — Decoupled case tiers (strictly 0..4, no tier > 4 allowed)
+CASE_MAX_TIER = 4
+
+DEFAULT_CASE_TIERS: list[dict] = [
+    {
+        "tier": 0,
+        "code": "standard",
+        "display_name": "Standard",
+        "multi_add": 0.0,
+        "multi_times": 1.0,
+        "recycle_multiplier": 1.0,
+        "drop_budget": 0.9145,
+    },
+    {
+        "tier": 1,
+        "code": "foil",
+        "display_name": "Foil",
+        "multi_add": 0.1,
+        "multi_times": 1.0,
+        "recycle_multiplier": 1.5,
+        "drop_budget": 0.06,
+    },
+    {
+        "tier": 2,
+        "code": "prismatic",
+        "display_name": "Prismatique",
+        "multi_add": 0.2,
+        "multi_times": 1.0,
+        "recycle_multiplier": 2.5,
+        "drop_budget": 0.02,
+    },
+    {
+        "tier": 3,
+        "code": "gold",
+        "display_name": "Gold",
+        "multi_add": 0.4,
+        "multi_times": 1.0,
+        "recycle_multiplier": 5.0,
+        "drop_budget": 0.005,
+    },
+    {
+        "tier": 4,
+        "code": "glitch",
+        "display_name": "Glitch",
+        "multi_add": 0.0,
+        "multi_times": 1.5,
+        "recycle_multiplier": 10.0,
+        "drop_budget": 0.0005,
+    },
+]
+
+# Manifeste §4.3 — Core visual finishes attached to CaseTier 0..4
+DEFAULT_CASE_FINISHES: list[dict] = [
+    {
+        "code": HoloVariant.NONE.value,
+        "tier": 0,
+        "display_name": "Standard",
+        "visual_code": "none",
+        "drop_rate": 0.9145,
+        "is_active": True,
+        "is_default_for_tier": True,
+    },
+    {
+        "code": HoloVariant.HOLO_FOIL.value,
+        "tier": 1,
+        "display_name": "Foil",
+        "visual_code": "foil",
+        "drop_rate": 0.06,
+        "is_active": True,
+        "is_default_for_tier": True,
+    },
+    {
+        "code": HoloVariant.HOLO_PRISMATIC.value,
+        "tier": 2,
+        "display_name": "Prismatique",
+        "visual_code": "prisma",
+        "drop_rate": 0.02,
+        "is_active": True,
+        "is_default_for_tier": True,
+    },
+    {
+        "code": HoloVariant.HOLO_GOLD.value,
+        "tier": 3,
+        "display_name": "Gold",
+        "visual_code": "gold",
+        "drop_rate": 0.005,
+        "is_active": True,
+        "is_default_for_tier": True,
+    },
+    {
+        "code": HoloVariant.HOLO_GLITCH.value,
+        "tier": 4,
+        "display_name": "Glitch",
+        "visual_code": "glitch",
+        "drop_rate": 0.0005,
+        "is_active": True,
+        "is_default_for_tier": True,
+    },
+]
+
+
 class StickerPoolType(StrEnum):
     PERMANENT = "permanent"
     SEASONAL = "seasonal"
@@ -81,25 +278,46 @@ class StickerPoolType(StrEnum):
 
 STICKER_MAX_PER_CARD = 3
 
-# Exact safe zones on the 768x1152 outer jewel-case lid (mirrors app/src/poc/catalog.js)
+# Exact safe zones on the 768x1152 outer jewel-case lid (mirrors app/src/poc/catalog.js — Piste D)
 STICKER_SAFE_ZONES: tuple[dict, ...] = (
-    {"id": "top_left", "cx": 162, "cy": 118, "jx": 28, "jy": 18, "rot_min": -0.22, "rot_max": 0.14},
-    {"id": "top_right", "cx": 606, "cy": 118, "jx": 28, "jy": 18, "rot_min": -0.14, "rot_max": 0.22},
-    {"id": "bottom_left", "cx": 170, "cy": 1018, "jx": 30, "jy": 22, "rot_min": -0.18, "rot_max": 0.16},
-    {"id": "bottom_right", "cx": 598, "cy": 1018, "jx": 30, "jy": 22, "rot_min": -0.16, "rot_max": 0.18},
+    {"id": "top_left", "cx": 152, "cy": 118, "jx": 24, "jy": 18, "rot_min": -0.22, "rot_max": 0.14},
+    {"id": "top_right", "cx": 616, "cy": 118, "jx": 24, "jy": 18, "rot_min": -0.14, "rot_max": 0.22},
+    {"id": "bottom_left", "cx": 156, "cy": 1018, "jx": 26, "jy": 22, "rot_min": -0.18, "rot_max": 0.16},
+    {"id": "bottom_right", "cx": 612, "cy": 1018, "jx": 26, "jy": 22, "rot_min": -0.16, "rot_max": 0.18},
     {"id": "mid_left", "cx": 96, "cy": 795, "jx": 12, "jy": 36, "rot_min": -0.24, "rot_max": 0.18},
     {"id": "mid_right", "cx": 672, "cy": 795, "jx": 12, "jy": 36, "rot_min": -0.18, "rot_max": 0.24},
-    {"id": "top_center", "cx": 384, "cy": 106, "jx": 36, "jy": 14, "rot_min": -0.09, "rot_max": 0.09},
 )
 
-# Default sticker catalog seeded into `stickers` table (100% cosmetic: recycle_bonus = 0.0)
-# Permanent collection (20 stickers from design/stickers/collection-permanente.html) scaled to
-# Option A density: sum(drop_rate) = 0.10 (~9.55% >=1 sticker/cassette, ~1 sticker every 2 boosters).
+# Sample parameter pools for variable-text stickers (`marquee_cameo`, `cyanotype_auteur`)
+# Replaced by live Top-20 / active-film cast & director pool in Lot 1/Lot 3.
+STICKER_PARAM_SAMPLE_NAMES: dict[str, tuple[str, ...]] = {
+    "marquee_cameo": (
+        "OMAR SY",
+        "LÉA SEYDOUX",
+        "PIERRE NINEY",
+        "ADÈLE EXARCHOPOULOS",
+        "JEAN-PIERRE DARROUSSIN",
+        "VIRGINIE EFIRA",
+    ),
+    "cyanotype_auteur": (
+        "Céline Sciamma",
+        "Jacques Audiard",
+        "Justine Triet",
+        "Denis Villeneuve",
+        "Apichatpong Weerasethakul",
+        "Cédric Klapisch",
+    ),
+}
+
+# Default sticker catalog seeded into `stickers` table (Fantasy Box-Office V1 — 21 game stickers).
+# Mirrors `design/stickers/collection-jeu.html` & `app/src/poc/catalog.js`:
+#   - 21 permanent gameplay stickers, exact sum(drop_rate) = 0.1000 (10.00% per card)
+#   - 1 conditional God Pack stamp (`god_pull`)
 DEFAULT_STICKERS: list[dict] = [
-    # --- Permanent pool: Common (5 stickers · 54% of pool -> 5.4% sum) ---
+    # --- Permanent pool: Common (5 stickers · 5.40% total) ---
     {
-        "code": "rewind",
-        "name": "Be Kind Rewind",
+        "code": "ticket_stub",
+        "name": "Talon de ticket",
         "pool_type": StickerPoolType.PERMANENT.value,
         "drop_rate": 0.013,
         "condition_code": None,
@@ -109,10 +327,10 @@ DEFAULT_STICKERS: list[dict] = [
         "is_active": True,
     },
     {
-        "code": "price_tag",
-        "name": "Rental $2.99",
+        "code": "premiere_seance",
+        "name": "Première séance",
         "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.012,
+        "drop_rate": 0.0115,
         "condition_code": None,
         "starts_at": None,
         "ends_at": None,
@@ -120,8 +338,8 @@ DEFAULT_STICKERS: list[dict] = [
         "is_active": True,
     },
     {
-        "code": "hifi",
-        "name": "Hi-Fi Stereo",
+        "code": "visa_cnc",
+        "name": "Visa tricolore",
         "pool_type": StickerPoolType.PERMANENT.value,
         "drop_rate": 0.0105,
         "condition_code": None,
@@ -131,10 +349,10 @@ DEFAULT_STICKERS: list[dict] = [
         "is_active": True,
     },
     {
-        "code": "llama",
-        "name": "Llama",
+        "code": "prime_time",
+        "name": "Non-stop",
         "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.0095,
+        "drop_rate": 0.01,
         "condition_code": None,
         "starts_at": None,
         "ends_at": None,
@@ -142,8 +360,8 @@ DEFAULT_STICKERS: list[dict] = [
         "is_active": True,
     },
     {
-        "code": "rec",
-        "name": "REC",
+        "code": "prolongation",
+        "name": "Prolongation",
         "pool_type": StickerPoolType.PERMANENT.value,
         "drop_rate": 0.009,
         "condition_code": None,
@@ -152,12 +370,12 @@ DEFAULT_STICKERS: list[dict] = [
         "recycle_bonus": 0.0,
         "is_active": True,
     },
-    # --- Permanent pool: Uncommon (5 stickers · 26% of pool -> 2.6% sum) ---
+    # --- Permanent pool: Uncommon (5 stickers · 2.60% total) ---
     {
-        "code": "new_release",
-        "name": "New Release",
+        "code": "version_us",
+        "name": "Import US",
         "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.0065,
+        "drop_rate": 0.0062,
         "condition_code": None,
         "starts_at": None,
         "ends_at": None,
@@ -165,10 +383,10 @@ DEFAULT_STICKERS: list[dict] = [
         "is_active": True,
     },
     {
-        "code": "late_fee",
-        "name": "Late Fee",
+        "code": "sceau_critique",
+        "name": "Presse unanime",
         "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.0055,
+        "drop_rate": 0.0056,
         "condition_code": None,
         "starts_at": None,
         "ends_at": None,
@@ -176,10 +394,10 @@ DEFAULT_STICKERS: list[dict] = [
         "is_active": True,
     },
     {
-        "code": "loading",
-        "name": "Loading",
+        "code": "frisson",
+        "name": "Âmes sensibles",
         "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.005,
+        "drop_rate": 0.0052,
         "condition_code": None,
         "starts_at": None,
         "ends_at": None,
@@ -187,10 +405,10 @@ DEFAULT_STICKERS: list[dict] = [
         "is_active": True,
     },
     {
-        "code": "pixel_heart",
-        "name": "Pixel Heart",
+        "code": "director_cut",
+        "name": "Version longue",
         "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.00475,
+        "drop_rate": 0.0048,
         "condition_code": None,
         "starts_at": None,
         "ends_at": None,
@@ -198,20 +416,20 @@ DEFAULT_STICKERS: list[dict] = [
         "is_active": True,
     },
     {
-        "code": "cursor",
-        "name": "Click Me",
+        "code": "echo",
+        "name": "Bouche-à-oreille",
         "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.00425,
+        "drop_rate": 0.0042,
         "condition_code": None,
         "starts_at": None,
         "ends_at": None,
         "recycle_bonus": 0.0,
         "is_active": True,
     },
-    # --- Permanent pool: Rare (4 stickers · 13% of pool -> 1.3% sum) ---
+    # --- Permanent pool: Rare (4 stickers · 1.30% total) ---
     {
-        "code": "staff_pick",
-        "name": "Staff Pick",
+        "code": "increvable",
+        "name": "Toujours à l'affiche",
         "pool_type": StickerPoolType.PERMANENT.value,
         "drop_rate": 0.004,
         "condition_code": None,
@@ -221,10 +439,10 @@ DEFAULT_STICKERS: list[dict] = [
         "is_active": True,
     },
     {
-        "code": "viral_alert",
-        "name": "Viral Alert",
+        "code": "plaisir_coupable",
+        "name": "Navet d'or",
         "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.0035,
+        "drop_rate": 0.0034,
         "condition_code": None,
         "starts_at": None,
         "ends_at": None,
@@ -232,8 +450,8 @@ DEFAULT_STICKERS: list[dict] = [
         "is_active": True,
     },
     {
-        "code": "deal_with_it",
-        "name": "Deal With It",
+        "code": "outsider",
+        "name": "Outsider",
         "pool_type": StickerPoolType.PERMANENT.value,
         "drop_rate": 0.003,
         "condition_code": None,
@@ -243,33 +461,22 @@ DEFAULT_STICKERS: list[dict] = [
         "is_active": True,
     },
     {
-        "code": "err_404",
-        "name": "404 Tape Not Found",
+        "code": "passeport",
+        "name": "VOSTF",
         "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.0025,
+        "drop_rate": 0.0026,
         "condition_code": None,
         "starts_at": None,
         "ends_at": None,
         "recycle_bonus": 0.0,
         "is_active": True,
     },
-    # --- Permanent pool: Epic (3 stickers · 5.4% of pool -> 0.54% sum) ---
+    # --- Permanent pool: Epic (4 stickers · 0.54% total) ---
     {
-        "code": "hologram",
-        "name": "Genuine Hologram",
+        "code": "immunite_cut",
+        "name": "Laissez-passer",
         "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.0022,
-        "condition_code": None,
-        "starts_at": None,
-        "ends_at": None,
-        "recycle_bonus": 0.0,
-        "is_active": True,
-    },
-    {
-        "code": "midnight_show",
-        "name": "Midnight Show",
-        "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.0018,
+        "drop_rate": 0.0017,
         "condition_code": None,
         "starts_at": None,
         "ends_at": None,
@@ -277,8 +484,8 @@ DEFAULT_STICKERS: list[dict] = [
         "is_active": True,
     },
     {
-        "code": "seen_it",
-        "name": "Seen It",
+        "code": "marquee_cameo",
+        "name": "Caméo",
         "pool_type": StickerPoolType.PERMANENT.value,
         "drop_rate": 0.0014,
         "condition_code": None,
@@ -287,10 +494,32 @@ DEFAULT_STICKERS: list[dict] = [
         "recycle_bonus": 0.0,
         "is_active": True,
     },
-    # --- Permanent pool: Legendary (2 stickers · 1.5% of pool -> 0.15% sum) ---
     {
-        "code": "golden_spool",
-        "name": "Golden Spool",
+        "code": "label_art_essai",
+        "name": "Art et Essai",
+        "pool_type": StickerPoolType.PERMANENT.value,
+        "drop_rate": 0.0012,
+        "condition_code": None,
+        "starts_at": None,
+        "ends_at": None,
+        "recycle_bonus": 0.0,
+        "is_active": True,
+    },
+    {
+        "code": "llama",
+        "name": "Lama copieur",
+        "pool_type": StickerPoolType.PERMANENT.value,
+        "drop_rate": 0.0011,
+        "condition_code": None,
+        "starts_at": None,
+        "ends_at": None,
+        "recycle_bonus": 0.0,
+        "is_active": True,
+    },
+    # --- Permanent pool: Legendary (2 stickers · 0.15% total) ---
+    {
+        "code": "cyanotype_auteur",
+        "name": "Un film de…",
         "pool_type": StickerPoolType.PERMANENT.value,
         "drop_rate": 0.0009,
         "condition_code": None,
@@ -300,8 +529,8 @@ DEFAULT_STICKERS: list[dict] = [
         "is_active": True,
     },
     {
-        "code": "vip_member",
-        "name": "VIP Member",
+        "code": "copie_zero",
+        "name": "Copie zéro",
         "pool_type": StickerPoolType.PERMANENT.value,
         "drop_rate": 0.0006,
         "condition_code": None,
@@ -310,10 +539,10 @@ DEFAULT_STICKERS: list[dict] = [
         "recycle_bonus": 0.0,
         "is_active": True,
     },
-    # --- Permanent pool: Mythic (1 sticker · 0.1% of pool -> 0.01% sum) ---
+    # --- Permanent pool: Mythic (1 sticker · 0.01% total) ---
     {
-        "code": "master_tape",
-        "name": "Master Tape",
+        "code": "carte_blanche",
+        "name": "Carte blanche",
         "pool_type": StickerPoolType.PERMANENT.value,
         "drop_rate": 0.0001,
         "condition_code": None,
@@ -322,163 +551,7 @@ DEFAULT_STICKERS: list[dict] = [
         "recycle_bonus": 0.0,
         "is_active": True,
     },
-    # --- Founder Collection (limited 4-month window / 122 days: 9 seasonal stickers · 4.00% total) ---
-    {
-        "code": "first_comment",
-        "name": "First!",
-        "pool_type": StickerPoolType.SEASONAL.value,
-        "drop_rate": 0.01,
-        "condition_code": None,
-        "starts_at": FOUNDER_WINDOW_START,
-        "ends_at": FOUNDER_WINDOW_END,
-        "recycle_bonus": 0.0,
-        "is_active": True,
-    },
-    {
-        "code": "early_bird",
-        "name": "Early Bird",
-        "pool_type": StickerPoolType.SEASONAL.value,
-        "drop_rate": 0.0085,
-        "condition_code": None,
-        "starts_at": FOUNDER_WINDOW_START,
-        "ends_at": FOUNDER_WINDOW_END,
-        "recycle_bonus": 0.0,
-        "is_active": True,
-    },
-    {
-        "code": "grand_opening",
-        "name": "Grand Opening",
-        "pool_type": StickerPoolType.SEASONAL.value,
-        "drop_rate": 0.007,
-        "condition_code": None,
-        "starts_at": FOUNDER_WINDOW_START,
-        "ends_at": FOUNDER_WINDOW_END,
-        "recycle_bonus": 0.0,
-        "is_active": True,
-    },
-    {
-        "code": "beta_tester",
-        "name": "Beta Tester",
-        "pool_type": StickerPoolType.SEASONAL.value,
-        "drop_rate": 0.005,
-        "condition_code": None,
-        "starts_at": FOUNDER_WINDOW_START,
-        "ends_at": FOUNDER_WINDOW_END,
-        "recycle_bonus": 0.0,
-        "is_active": True,
-    },
-    {
-        "code": "first_in_line",
-        "name": "First in Line",
-        "pool_type": StickerPoolType.SEASONAL.value,
-        "drop_rate": 0.004,
-        "condition_code": None,
-        "starts_at": FOUNDER_WINDOW_START,
-        "ends_at": FOUNDER_WINDOW_END,
-        "recycle_bonus": 0.0,
-        "is_active": True,
-    },
-    {
-        "code": "og",
-        "name": "OG",
-        "pool_type": StickerPoolType.SEASONAL.value,
-        "drop_rate": 0.0035,
-        "condition_code": None,
-        "starts_at": FOUNDER_WINDOW_START,
-        "ends_at": FOUNDER_WINDOW_END,
-        "recycle_bonus": 0.0,
-        "is_active": True,
-    },
-    {
-        "code": "founders_seal",
-        "name": "Founders Seal",
-        "pool_type": StickerPoolType.SEASONAL.value,
-        "drop_rate": 0.0014,
-        "condition_code": None,
-        "starts_at": FOUNDER_WINDOW_START,
-        "ends_at": FOUNDER_WINDOW_END,
-        "recycle_bonus": 0.0,
-        "is_active": True,
-    },
-    {
-        "code": "first_pressing",
-        "name": "First Pressing",
-        "pool_type": StickerPoolType.SEASONAL.value,
-        "drop_rate": 0.0005,
-        "condition_code": None,
-        "starts_at": FOUNDER_WINDOW_START,
-        "ends_at": FOUNDER_WINDOW_END,
-        "recycle_bonus": 0.0,
-        "is_active": True,
-    },
-    {
-        "code": "numero_uno",
-        "name": "Numero Uno",
-        "pool_type": StickerPoolType.SEASONAL.value,
-        "drop_rate": 0.0001,
-        "condition_code": None,
-        "starts_at": FOUNDER_WINDOW_START,
-        "ends_at": FOUNDER_WINDOW_END,
-        "recycle_bonus": 0.0,
-        "is_active": True,
-    },
-    # --- Seasonal pool (inactive by default until scheduled with starts_at / ends_at) ---
-    {
-        "code": "halloween",
-        "name": "Halloween",
-        "pool_type": StickerPoolType.SEASONAL.value,
-        "drop_rate": 0.025,
-        "condition_code": None,
-        "starts_at": None,
-        "ends_at": None,
-        "recycle_bonus": 0.0,
-        "is_active": False,
-    },
-    {
-        "code": "winter",
-        "name": "Winter Drop",
-        "pool_type": StickerPoolType.SEASONAL.value,
-        "drop_rate": 0.025,
-        "condition_code": None,
-        "starts_at": None,
-        "ends_at": None,
-        "recycle_bonus": 0.0,
-        "is_active": False,
-    },
-    {
-        "code": "summer",
-        "name": "Summer Heat",
-        "pool_type": StickerPoolType.SEASONAL.value,
-        "drop_rate": 0.025,
-        "condition_code": None,
-        "starts_at": None,
-        "ends_at": None,
-        "recycle_bonus": 0.0,
-        "is_active": False,
-    },
-    {
-        "code": "sakura",
-        "name": "Sakura Spring",
-        "pool_type": StickerPoolType.SEASONAL.value,
-        "drop_rate": 0.025,
-        "condition_code": None,
-        "starts_at": None,
-        "ends_at": None,
-        "recycle_bonus": 0.0,
-        "is_active": False,
-    },
-    # --- Conditional pool (awarded automatically when condition_code matches) ---
-    {
-        "code": "first_tape",
-        "name": "First Tape",
-        "pool_type": StickerPoolType.CONDITIONAL.value,
-        "drop_rate": 0.0,
-        "condition_code": "first_tape",
-        "starts_at": None,
-        "ends_at": None,
-        "recycle_bonus": 0.0,
-        "is_active": True,
-    },
+    # --- Conditional pool (God Pack prestige stamp) ---
     {
         "code": "god_pull",
         "name": "God Pack Pull",
@@ -490,74 +563,90 @@ DEFAULT_STICKERS: list[dict] = [
         "recycle_bonus": 0.0,
         "is_active": True,
     },
-    {
-        "code": "day_one",
-        "name": "Day One",
-        "pool_type": StickerPoolType.CONDITIONAL.value,
-        "drop_rate": 0.0,
-        "condition_code": "day_one_founder",
-        "starts_at": FOUNDER_WINDOW_START,
-        "ends_at": FOUNDER_WINDOW_END,
-        "recycle_bonus": 0.0,
-        "is_active": True,
-    },
-    {
-        "code": "certified",
-        "name": "Certified Classic",
-        "pool_type": StickerPoolType.CONDITIONAL.value,
-        "drop_rate": 0.0,
-        "condition_code": "certified_classic",
-        "starts_at": None,
-        "ends_at": None,
-        "recycle_bonus": 0.0,
-        "is_active": False,
-    },
 ]
 
-# Rarity tier & collection metadata for each sticker (MANIFESTE §4.6 & design/stickers/)
-# Exposed via GET /api/boosters/stickers for the tutorial Pause 3 frieze and admin/catalog UI.
+# Rarity tier, family & collection metadata for each sticker (MANIFESTE §5 & design/stickers/)
+# Exposed via GET /api/boosters/stickers for the catalog UI and admin tooling.
 STICKER_METADATA_BY_CODE: dict[str, dict[str, str | None]] = {
-    # Permanent (20)
-    "rewind": {"collection": "permanent", "rarity": Rarity.COMMON.value},
-    "price_tag": {"collection": "permanent", "rarity": Rarity.COMMON.value},
-    "hifi": {"collection": "permanent", "rarity": Rarity.COMMON.value},
-    "llama": {"collection": "permanent", "rarity": Rarity.COMMON.value},
-    "rec": {"collection": "permanent", "rarity": Rarity.COMMON.value},
-    "new_release": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value},
-    "late_fee": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value},
-    "loading": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value},
-    "pixel_heart": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value},
-    "cursor": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value},
-    "staff_pick": {"collection": "permanent", "rarity": Rarity.RARE.value},
-    "viral_alert": {"collection": "permanent", "rarity": Rarity.RARE.value},
-    "deal_with_it": {"collection": "permanent", "rarity": Rarity.RARE.value},
-    "err_404": {"collection": "permanent", "rarity": Rarity.RARE.value},
-    "hologram": {"collection": "permanent", "rarity": Rarity.EPIC.value},
-    "midnight_show": {"collection": "permanent", "rarity": Rarity.EPIC.value},
-    "seen_it": {"collection": "permanent", "rarity": Rarity.EPIC.value},
-    "golden_spool": {"collection": "permanent", "rarity": Rarity.LEGENDARY.value},
-    "vip_member": {"collection": "permanent", "rarity": Rarity.LEGENDARY.value},
-    "master_tape": {"collection": "permanent", "rarity": Rarity.MYTHIC.value},
-    # Founder (9 seasonal + Day One conditional)
-    "first_comment": {"collection": "founder", "rarity": Rarity.COMMON.value},
-    "early_bird": {"collection": "founder", "rarity": Rarity.COMMON.value},
-    "grand_opening": {"collection": "founder", "rarity": Rarity.COMMON.value},
-    "beta_tester": {"collection": "founder", "rarity": Rarity.UNCOMMON.value},
-    "first_in_line": {"collection": "founder", "rarity": Rarity.UNCOMMON.value},
-    "og": {"collection": "founder", "rarity": Rarity.RARE.value},
-    "founders_seal": {"collection": "founder", "rarity": Rarity.EPIC.value},
-    "first_pressing": {"collection": "founder", "rarity": Rarity.LEGENDARY.value},
-    "numero_uno": {"collection": "founder", "rarity": Rarity.MYTHIC.value},
-    # Holiday seasonal (flat 2.5% rate)
-    "halloween": {"collection": "seasonal", "rarity": None},
-    "winter": {"collection": "seasonal", "rarity": None},
-    "summer": {"collection": "seasonal", "rarity": None},
-    "sakura": {"collection": "seasonal", "rarity": None},
+    # Common (5)
+    "ticket_stub": {"collection": "permanent", "rarity": Rarity.COMMON.value, "family": "acquis"},
+    "premiere_seance": {"collection": "permanent", "rarity": Rarity.COMMON.value, "family": "pari"},
+    "visa_cnc": {"collection": "permanent", "rarity": Rarity.COMMON.value, "family": "surcharge"},
+    "prime_time": {"collection": "permanent", "rarity": Rarity.COMMON.value, "family": "pari"},
+    "prolongation": {"collection": "permanent", "rarity": Rarity.COMMON.value, "family": "pari"},
+    # Uncommon (5)
+    "version_us": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value, "family": "surcharge"},
+    "sceau_critique": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value, "family": "pari"},
+    "frisson": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value, "family": "surcharge"},
+    "director_cut": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value, "family": "surcharge"},
+    "echo": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value, "family": "pari"},
+    # Rare (4)
+    "increvable": {"collection": "permanent", "rarity": Rarity.RARE.value, "family": "pari"},
+    "plaisir_coupable": {"collection": "permanent", "rarity": Rarity.RARE.value, "family": "pari"},
+    "outsider": {"collection": "permanent", "rarity": Rarity.RARE.value, "family": "pari"},
+    "passeport": {"collection": "permanent", "rarity": Rarity.RARE.value, "family": "surcharge"},
+    # Epic (4)
+    "immunite_cut": {"collection": "permanent", "rarity": Rarity.EPIC.value, "family": "acquis"},
+    "marquee_cameo": {"collection": "permanent", "rarity": Rarity.EPIC.value, "family": "surcharge", "param": "acteur"},
+    "label_art_essai": {"collection": "permanent", "rarity": Rarity.EPIC.value, "family": "surcharge"},
+    "llama": {"collection": "permanent", "rarity": Rarity.EPIC.value, "family": "joker"},
+    # Legendary (2)
+    "cyanotype_auteur": {"collection": "permanent", "rarity": Rarity.LEGENDARY.value, "family": "surcharge", "param": "réalisateur"},
+    "copie_zero": {"collection": "permanent", "rarity": Rarity.LEGENDARY.value, "family": "acquis"},
+    # Mythic (1)
+    "carte_blanche": {"collection": "permanent", "rarity": Rarity.MYTHIC.value, "family": "joker"},
     # Conditional
-    "first_tape": {"collection": "conditional", "rarity": Rarity.COMMON.value},
-    "day_one": {"collection": "founder", "rarity": Rarity.LEGENDARY.value},
-    "god_pull": {"collection": "conditional", "rarity": Rarity.LEGENDARY.value},
-    "certified": {"collection": "conditional", "rarity": Rarity.LEGENDARY.value},
+    "god_pull": {"collection": "conditional", "rarity": Rarity.LEGENDARY.value, "family": "acquis"},
+}
+
+# Configurable gameplay parameters for all 21 bonus stickers (M§2.5 & M§5.3).
+# Rules text shown in the app is generated dynamically from these params and `weekly_metric`.
+DEFAULT_STICKER_EFFECT_PARAMS: dict[str, dict] = {
+    "ticket_stub": {"kind": "multi_add", "multi_add": 0.1},
+    "premiere_seance": {"kind": "pari_week", "multi_add": 0.2, "target_week": 1},
+    "visa_cnc": {"kind": "surcharge_country", "country": "FR"},
+    "prime_time": {
+        "kind": "pari_density",
+        "multi_add": 0.2,
+        "entrees_per_salle_min": 800,
+        "seances_per_salle_day_min": 4.5,
+    },
+    "prolongation": {
+        "kind": "pari_growth",
+        "multi_add": 0.3,
+        "metric_modes": ["entrees", "seances"],
+    },
+    "version_us": {"kind": "surcharge_country", "country": "US"},
+    "sceau_critique": {"kind": "pari_critic", "multi_add": 0.3, "min_critic_score": 75},
+    "frisson": {"kind": "surcharge_genre", "genre": "HOR"},
+    "director_cut": {"kind": "surcharge_runtime", "add_minutes": 45},
+    "echo": {"kind": "pari_echo", "prev_week_chips_pct": 20},
+    "increvable": {
+        "kind": "pari_longevity",
+        "week_3_4_multi_add": 0.3,
+        "week_5_plus_multi_add": 0.5,
+    },
+    "plaisir_coupable": {
+        "kind": "pari_guilty_pleasure",
+        "multi_add": 0.5,
+        "max_critic_score": 50,
+        "top_rank_max": 20,
+    },
+    "outsider": {
+        "kind": "pari_outsider",
+        "multi_add": 0.5,
+        "eligible_pull_rarities": ["common", "uncommon"],
+        "top_rank_max": 20,
+    },
+    "passeport": {"kind": "surcharge_unique_country"},
+    "immunite_cut": {"kind": "acquis_floor", "multi_add": 0.3, "min_top20_chips": 50},
+    "marquee_cameo": {"kind": "surcharge_actor", "param_key": "actor_name"},
+    "label_art_essai": {"kind": "surcharge_indie", "max_release_copies": 300},
+    "llama": {"kind": "joker_copy"},
+    "cyanotype_auteur": {"kind": "surcharge_director", "param_key": "director_name"},
+    "copie_zero": {"kind": "multi_times", "multi_times": 1.5},
+    "carte_blanche": {"kind": "joker_wildcard", "multi_times": 1.5},
+    "god_pull": {"kind": "decorative"},
 }
 
 
@@ -761,11 +850,198 @@ DEFAULT_THEMES: list[dict[str, str]] = [
     },
 ]
 
-# Default game configuration aligned on MANIFESTE_GAME_DESIGN.md (§3, §4, §5, §7, §8, §10)
+# Default game configuration aligned on MANIFESTE_GAME_DESIGN.md (§2.5, §3, §4, §5, §6, §7, §9, §13)
 DEFAULT_GAME_CONFIGS: dict[str, dict] = {
+    "weekly_metric": {
+        "metric": "entrees",  # Phase 1: "entrees" (M§2.5) | Phase 2: "seances" (M§9.1)
+        "entrees_tiers": [
+            {"min": 600_000, "chips": 400},
+            {"min": 400_000, "chips": 350},
+            {"min": 275_000, "chips": 300},
+            {"min": 190_000, "chips": 250},
+            {"min": 125_000, "chips": 200},
+            {"min": 80_000, "chips": 160},
+            {"min": 50_000, "chips": 120},
+            {"min": 30_000, "chips": 90},
+            {"min": 0, "chips": 60},
+        ],
+        "seances_tiers": [
+            {"min": 24_000, "chips": 400},
+            {"min": 16_000, "chips": 350},
+            {"min": 11_000, "chips": 300},
+            {"min": 7_500, "chips": 250},
+            {"min": 5_000, "chips": 200},
+            {"min": 3_200, "chips": 160},
+            {"min": 2_000, "chips": 120},
+            {"min": 1_200, "chips": 90},
+            {"min": 0, "chips": 60},
+        ],
+        "top20_bonus": {"1": 200, "2-3": 150, "4-10": 100, "11-20": 50},
+    },
+    # Manifeste §9.3 — 10 Top 5 combos across 4 families (1 max/family, 2 surcharges max/combo)
+    "combos": {
+        "max_surcharges_per_combo": 2,
+        "max_combos_per_family": 1,
+        "indie_max_release_copies": 300,
+        "marathon_min_minutes": 660,
+        "increvables_min_week": 4,
+        "increvables_min_films": 3,
+        "items": {
+            "exception_culturelle": {
+                "family": "origine",
+                "display_name": "Exception Culturelle",
+                "condition": "5 films FR",
+                "multi_add": 1.0,
+            },
+            "tour_du_monde": {
+                "family": "origine",
+                "display_name": "Tour du Monde",
+                "condition": "5 pays différents",
+                "multi_add": 0.8,
+            },
+            "nuit_us": {
+                "family": "origine",
+                "display_name": "Nuit US",
+                "condition": "5 films US",
+                "multi_add": 0.3,
+            },
+            "quinte_de_genre": {
+                "family": "programme",
+                "display_name": "Quinte de genre",
+                "condition": "5 films partageant un même genre",
+                "multi_add": 1.0,
+            },
+            "circuit_inde": {
+                "family": "programme",
+                "display_name": "Circuit Indé",
+                "condition": "5 films sortis sur moins de 300 copies",
+                "multi_add": 0.6,
+            },
+            "trio_de_genre": {
+                "family": "programme",
+                "display_name": "Trio de genre",
+                "condition": "3 films partageant un même genre",
+                "multi_add": 0.3,
+            },
+            "marathon": {
+                "family": "programme",
+                "display_name": "Marathon",
+                "condition": "Durée cumulée ≥ 11 h (660 min)",
+                "multi_add": 0.3,
+            },
+            "les_increvables": {
+                "family": "calendrier",
+                "display_name": "Les Increvables",
+                "condition": "Au moins 3 films en semaine 4 ou plus",
+                "multi_add": 0.5,
+            },
+            "cycle_acteur_2": {
+                "family": "lien",
+                "display_name": "Cycle Acteur (×2)",
+                "condition": "Même acteur parmi les 3 premiers rôles de 2 films",
+                "multi_add": 0.6,
+            },
+            "cycle_acteur_3": {
+                "family": "lien",
+                "display_name": "Cycle Acteur (×3)",
+                "condition": "Même acteur parmi les 3 premiers rôles de 3 films ou plus",
+                "multi_add": 1.0,
+            },
+            "double_real": {
+                "family": "lien",
+                "display_name": "Double Réal",
+                "condition": "Même réalisateur sur 2 films ou plus",
+                "multi_add": 0.6,
+            },
+        },
+    },
+    # Manifeste §3.3, §8, §10, §15 & Brief B3 règle 7 — Lock, Tape Report, Upgrades & momentDuJour
+    "schedule_and_rules": {
+        "timezone": "Europe/Paris",
+        "lock_day_of_week": "tuesday",
+        "lock_hour": 17,
+        "lock_minute": 0,
+        "fog_lift_minute": 1,
+        "tape_report_publish_mode": "manual",  # "manual" (Phase 1) | "auto" (Phase 2)
+        "tape_report_precompute_hour": 10,
+        "tape_report_precompute_minute": 0,
+        "tape_report_target_day": "wednesday",
+        "tape_report_target_hour": 15,
+        "tape_report_target_minute": 0,
+        "top20_rank_source": "manual",  # "manual" (Phase 1) | "seances" (Phase 2 Plan B)
+        "moment_du_jour": {
+            "jour_end_hour": 17,
+            "soir_end_hour": 22,
+        },
+        "rarity_upgrade_thresholds": {
+            "top_20_min_rarity": "rare",
+            "top_10_min_rarity": "epic",
+            "top_3_min_rarity": "legendary",
+            "apply_upgraded_sticker": True,
+            "never_downgrade_on_recalc": True,
+        },
+        "postponed_or_archived_slot_rule": "dead_slot",
+    },
+    "config_meta": {
+        "version": 1,
+        "label": "v1",
+        "last_updated_by": "seed",
+        "last_updated_key": None,
+    },
+    "pool_rules": {
+        "target_min_films": 40,
+        "target_max_films": 60,
+        "auto_archive_min_seances": 80,
+        "s1_zero_seances_guard": True,
+        "min_runtime_minutes": 60,
+        "novelty_injection_timing": "tuesday_1701",
+        "non_film_filter": {
+            "min_runtime_minutes": 60,
+            "require_theatrical_type_3": True,
+            "prior_fr_release_days": 90,
+            "max_world_age_days": 1460,
+            "exclude_tv_movies": True,
+            "release_window_days_before": 0,
+        },
+        "hype_signal": {
+            "formula_version": "v1_yt_fr_top4_plus_tmdb_pop",
+            "tmdb_popularity_weight": 15_000,
+            "yt_min_duration_sec": 25,
+            "yt_top_n_videos": 4,
+            "legendary_floor": 500_000,
+            "mythic_threshold": 6_000_000,
+            "iconic_threshold": 10_000_000,
+            "top_n_eligible_absolute": 2,
+        },
+        "wave_quotas": {
+            "1": "legendary",
+            "2": "epic",
+            "3-4": "rare",
+            "5-8": "uncommon",
+            "default": "common",
+        },
+    },
     "booster_probabilities": {
         "cards_per_booster": 5,
         "god_pack_chance": 0.0015,
+        "novelty_slot_enabled": True,
+        "novelty_slot_count": 1,
+        # Manifeste §5.1 & §6.1 (07/12): 1 guaranteed bonus sticker per pack (0 = legacy independent-only behavior)
+        "guaranteed_stickers_per_pack": 1,
+        "headliner_weights": {
+            "upcoming": 3.0,
+            "s1": 3.0,
+            "s2_s3": 2.0,
+            "other": 1.0,
+        },
+        # Arbitrated 06/12/2026 (E3-S1) for reduced 40-60 film pool
+        "pool_edge_cases": {
+            "god_pack_under_5_epic_plus": "step_down",
+            "anti_dup_exhausted_rarity": "step_down",
+            "novelty_slot_empty": "fallback_in_theaters",
+            "pity_absent_rarity": "keep_armed",
+            "parametric_sticker_no_top20": "fallback_active_pool_rare_first",
+        },
         "standard_table": {
             "common": 0.5200,
             "uncommon": 0.2800,
@@ -786,41 +1062,25 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
             {"weight": 0.002, "slots": ["legendary", "legendary", "legendary", "mythic", "iconic"]},
         ],
     },
-    # Manifeste §3.5 personal pity thresholds
+    # Manifeste §3.4 personal pity thresholds
     "pity_thresholds": {
         "epic": 30,
         "legendary": 80,
         "mythic": 200,
         "iconic": 500,
     },
-    # Manifeste §4.2 finish drop rates per rarity
+    # Manifeste §7 (07/12/2026): Walkout triggers strictly on cassette shell rarity (Legendary+)
+    "walkout_thresholds": {
+        "min_rarity": "legendary",
+    },
+    # Manifeste §4.1–§4.2 — Independent case finish drop rates (same distribution on ALL rarities!)
     "holo_probabilities": {
-        "standard_by_rarity": {
-            "common": {"none": 1.0},
-            "uncommon": {"none": 1.0},
-            "rare": {"none": 0.85, "holo_foil": 0.15},
-            "epic": {"none": 0.70, "holo_foil": 0.20, "holo_prismatic": 0.10},
-            "legendary": {"none": 0.55, "holo_foil": 0.25, "holo_prismatic": 0.15, "holo_gold": 0.05},
-            "mythic": {"none": 0.40, "holo_foil": 0.30, "holo_prismatic": 0.20, "holo_gold": 0.10},
-            "iconic": {
-                "none": 0.25,
-                "holo_foil": 0.30,
-                "holo_prismatic": 0.25,
-                "holo_gold": 0.18,
-                "holo_glitch": 0.02,
-            },
-        },
-        "god_pack_by_rarity": {
-            "epic": {"none": 0.50, "holo_foil": 0.30, "holo_prismatic": 0.15, "holo_gold": 0.05},
-            "legendary": {"none": 0.35, "holo_foil": 0.30, "holo_prismatic": 0.22, "holo_gold": 0.13},
-            "mythic": {"none": 0.20, "holo_foil": 0.30, "holo_prismatic": 0.28, "holo_gold": 0.22},
-            "iconic": {
-                "none": 0.10,
-                "holo_foil": 0.25,
-                "holo_prismatic": 0.30,
-                "holo_gold": 0.30,
-                "holo_glitch": 0.05,
-            },
+        "independent_distribution": {
+            "none": 0.9145,
+            "holo_foil": 0.06,
+            "holo_prismatic": 0.02,
+            "holo_gold": 0.005,
+            "holo_glitch": 0.0005,
         },
     },
     "rarity_thresholds": {
@@ -833,8 +1093,9 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "iconic": 200_000_000,
     },
     "economy": {
-        "booster_recharge_hours": 4,
-        "booster_max_charges": 3,
+        # Manifeste §6.1: 1 free pack every 3h, stock cap 2; unlimited Shards purchase
+        "booster_recharge_hours": 3,
+        "booster_max_charges": 2,
         "tutorial_free_boosters": 5,
         "global_booster_cost_shards": 250,
         "theme_booster_cost_shards": 320,
@@ -852,7 +1113,12 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "first_watch_shards": 5,
         "first_watch_daily_cap_shards": 20,
         "lost_media_multiplier": 2.5,
-        # Manifeste §10.5: recycling a full pack returns ~51% of its price (always < 100%)
+        "archived_recycle_multiplier": 1.0,
+        "craft_daily_limit": 1,
+        "craft_cost_multiplier": 20,
+        "craft_allowed_rarities": ["rare", "epic", "legendary"],
+        "craft_allowed_film_statuses": ["IN_THEATERS"],
+        # Manifeste §13.2–§13.3: recycling a full pack returns ~40% of its price (always < 100%)
         "recycle_shards": {
             "common": 5,
             "uncommon": 10,
@@ -896,6 +1162,8 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "submission_vote_window_days": 7,
         "referral_referrer_boosters": 2,
         "referral_referee_boosters": 1,
+        "referral_referrer_shards": 0,
+        "referral_referee_shards": 0,
         "referral_first_trade_bonus_shards": 100,
     },
     "feature_flags": {
@@ -906,6 +1174,28 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "pinned_slot_enabled": True,
         "half_milestone_shards": 50,
         "complete_milestone_shards": 300,
+    },
+    # Manifeste §11.2 — Box-Office Hebdo (percentiles, zero snowball rewards)
+    "box_office_hebdo": {
+        "percentile_tiers": [1, 5, 15, 50],
+        "exclude_auto_renewed": True,
+        "cosmetic_only_rewards": True,
+    },
+    # Manifeste §11.3 — Ciné-Clubs (4–20 membres, saison 8 sem., top 6/8 + duels 3/1/0 + Le Projectionniste)
+    "cine_club": {
+        "display_mode": "cumulative",  # Arbitrage Thibaut 07/12: ligues entre amis au cumul 6/8 (modèle dualisable DB)
+        "season_weeks": 8,
+        "best_weeks_count": 6,
+        "min_members": 4,
+        "max_members": 20,
+        "duel_draw_margin_pct": 1.0,
+        "duel_points_win": 3,
+        "duel_points_draw": 1,
+        "duel_points_loss": 0,
+        "ghost_name": "Le Projectionniste",
+        "champion_sticker_code": "champion_cine_club",
+        "champion_sticker_label": "Champion du Ciné-Club",
+        "champion_profile_title": "Champion du Ciné-Club",
     },
 }
 

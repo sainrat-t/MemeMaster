@@ -8,7 +8,8 @@ Chantier du 1er décembre 2026, revu le 2 décembre après les remarques de Thib
 python3 -m http.server 4182 --bind 127.0.0.1 --directory design/cassette-affiche
 ```
 
-- **Statut** : **piste C · Autocollant retenue le 2 décembre** (l'affiche imprimée sur l'autocollant au dos de l'étui, vue en grand dans la fiche). Brief d'intégration écrit : [`PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md`](PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md).
+- **Statut** : **piste D · Façade retenue le 2 décembre au soir**, à la place de C retenue le matin (et déjà intégrée par Antigravity, commit `df5426d`). Brief réécrit comme un delta sur C : [`PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md`](PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md).
+- **Piste D · Façade** : planche [`piste-d.html`](piste-d.html), sur un vrai film (Camembert, TMDB 1613021). Voir la section « Piste D » plus bas. La planche `index.html` reste la référence pour la tranche, les doublons et les statuts.
 - **Affiches** : factices, dessinées en SVG dans la page, pour 10 films inventés (titres, réalisateurs et acteurs fictifs). Les liens entre films sont voulus, pour tester la lecture des combos. Un champ en haut de la planche permet de coller une vraie URL `image.tmdb.org/t/p/…` et de la voir sur la cassette : l'image est chargée en direct, rien n'est stocké dans le dépôt. Les droits sur les affiches restent à faire vérifier (manifeste §19).
 
 ## Point de départ : la cassette d'aujourd'hui
@@ -78,7 +79,7 @@ Aucune pièce n'est ajoutée au recto.
 | Traits | Plaque pays, puis `S3·186` (semaine · copies). Devient la date de sortie (`9/12`), `REP.` ou `FIN` selon le statut | Exception Culturelle, Tour du Monde, Nuit US, Les Increvables, Circuit Indé |
 | Pied | Rareté (inchangé) | |
 | Fond | Finition (inchangé) | |
-| **Fil rouge** | Un fil rouge dépasse de la tranche si le film partage un acteur (3 premiers rôles) ou un réalisateur avec un autre film **jouable** du Caddy. Au survol, les tranches liées se soulèvent et une ligne sous le Caddy nomme le lien | Cycle Acteur, Double Réal |
+| ~~**Fil rouge**~~ **retiré le 02/12** (manifeste §0.3 : aucune aide au choix) | Un fil rouge dépasse de la tranche si le film partage un acteur (3 premiers rôles) ou un réalisateur avec un autre film **jouable** du Caddy. Au survol, les tranches liées se soulèvent et une ligne sous le Caddy nomme le lien | Cycle Acteur, Double Réal |
 
 La tranche ne montre ni **les acteurs** (trois noms ne tiennent pas sur 50 px : ils sont au dos, et le fil rouge signale les liens) ni **la durée** (Marathon est une somme : c'est l'écran de composition de l'affiche qui l'additionne). Le n° MM-DV disparaît de la tranche.
 
@@ -126,9 +127,24 @@ Les statuts du film passent par un objet posé sur la cassette (étiquette, tamp
 Aujourd'hui, `OpenBoosterPage` ne signale pas un doublon : on le découvre dans le Caddy, par le filtre DUPLICATES. Proposé : le même **×N jaune** partout, sans étape de reveal en plus.
 
 1. **Étape cassette** : la bulle existante (`flashRevealPop`, `CASSETTE · RARE`) prend un ×2 jaune.
-2. **Étape case** : si la nouvelle copie a une meilleure case que la meilleure des tiennes, la bulle de la case le dit (`★ CASE · GOLD ★` / `TA COPIE : FOIL`). Sinon, la bulle reste celle d'aujourd'hui.
+2. **Étape case** (comparaison **retirée le 02/12**, manifeste §0.3 ; la bulle montre la case et son impact) : si la nouvelle copie a une meilleure case que la meilleure des tiennes, la bulle de la case le dit (`★ CASE · GOLD ★` / `TA COPIE : FOIL`). Sinon, la bulle reste celle d'aujourd'hui.
 3. **Récap des 5 mini-cassettes** : ×2 sur la mini-cassette. Le coche « vu » (`poc-mini-seen`) et la languette rouge (`poc-mini-tab`) disparaissent. La ligne de recyclage dit combien tu en as (« Tu en as 2 : garde-la pour l'échange, ou recycle-la. »). La valeur `RECYCLE +40` de la planche est fictive.
 4. **Caddy** : chaque copie garde sa tranche, avec ×2 au-dessus. Le filtre DUPLICATES reste.
+
+## Piste D · L'affiche en façade (retenue le 02/12 au soir)
+
+Demandée par Thibaut après la décision C, puis retenue à sa place. Planche : [`piste-d.html`](piste-d.html).
+
+- **Cassette, face avant** : l'affiche TMDB (`poster_path`, `w500`, affiche FR d'abord) en 186 × 279 u, au format 2:3 exact, donc sans recadrage. La coque de rareté fait un cadre de 8 u autour ; un pied de 13 u donne les pastilles de genre, la plaque pays et le nom de rareté. Sans affiche : aplat de la couleur du genre et titre au feutre.
+- **Cassette, dos** : la mécanique de l'ancienne face avant (rainures, vis, fenêtre, bobines, languette) et l'étiquette au feutre (bandeau de genres, titre, réalisation, durée, visa). L'écran du dos disparaît.
+- **Étui, dos (autocollant)** : toute la fiche, sans affiche. Bandeau genres + pays, titre, accroche (`tagline`), réalisation (tous les `Director`), trois têtes d'affiche, pays et VO, genre, sortie et copies, semaine, écran LCD de la semaine passée, « Échangé avec ». En bas, une bande technique façon dos de VHS : visa, durée, VO, rareté.
+- **Bande-annonce** : ▶ LECTURE, la cassette sort de l'étui, un magnétoscope monte du bas, la cassette s'y couche et rentre, une télé cathodique descend, ligne de mise sous tension, TRACKING 2,4 s, lecture. Environ 1,8 s du tap à l'image. Le lecteur YouTube est chargé en caché dès le tap et lancé à la mise sous tension. EJECT fait le chemin inverse.
+- **Mesures** : écran de la télé 300 × 225 px (4:3) sur un téléphone de 375 px. L'iframe occupe tout l'écran (au-dessus du minimum YouTube de 200 × 200) ; le 16:9 s'y affiche en 300 × 169 avec des bandes noires. Une télé 16:9 à 311 px de large n'aurait que 175 px de haut.
+- **Touches** : SON, INFOS, EJECT sur la façade du magnétoscope, sous l'écran. INFOS ouvre le tiroir de la fiche.
+- **Ce que ça coûte** : les combos se lisent moins bien au reveal (le bandeau de genres quitte la façade) ; les stickers de jeu et tampons se posent sur l'affiche, donc sur les bords seulement ; le travail 3D est plus lourd (deux faces de cassette, un magnétoscope, une télé, une séquence).
+- **Ce qui ne change pas** : doublons ×N, visa, tranche, retrait du vu / pas vu.
+
+Questions propres à D (planche §5) : C ou D ; caméscope ou magnétoscope (`PLAY ON CAMCORDER` devient ▶ LECTURE, EJECT passe sur le magnétoscope) ; affiche FR d'abord ; contenu du dos de la cassette nue.
 
 ## 5. Questions ouvertes
 
@@ -141,9 +157,9 @@ Aujourd'hui, `OpenBoosterPage` ne signale pas un doublon : on le découvre dans 
 
 ## À reporter dans le manifeste
 
-Pour la session principale, qui tient `docs/MANIFESTE_GAME_DESIGN.md` et `docs/SPEC_V1.md`. Tout dépend du choix de piste.
+Pour la session principale, qui tient `docs/MANIFESTE_GAME_DESIGN.md` et `docs/SPEC_V1.md`. Piste D retenue le 02/12 au soir.
 
-- **§1, ligne « La cassette »** : remplacer « jaquette = affiche du film » par « l'affiche est imprimée sur l'autocollant au dos de l'étui ; l'écran au dos de la cassette passe la bande-annonce quand la cassette se couche ». Retenu le 02/12.
+- **§1, ligne « La cassette »** : remplacer « jaquette = affiche du film » par « l'affiche du film occupe la face avant de la cassette, dans le cadre de sa coque de rareté ; la mécanique (étiquette, fenêtre, bobines) est au dos ; l'autocollant au dos de l'étui porte la fiche du film ; la bande-annonce passe dans un magnétoscope et une télé ». Retenu le 02/12 au soir (piste D).
 - **§2.3, traits affichés** : ajouter le **visa** (TMDB `release_dates` FR : TP, -12, -16, -18, ou rien) et la **langue originale** (TMDB `original_language`). Affichés, sans effet de jeu tant qu'aucun combo ne les lit.
 - **§2.4 ou §3.2, données TMDB non utilisées** : budget, recettes et récompenses ne sont ni affichés ni comptés (budgets souvent absents pour les films français, recettes mondiales et tardives, récompenses absentes de l'API).
 - **§1 ou §2.3, couleurs de rayon** : chaque genre TMDB a une couleur de rayon et un code de 3 lettres, utilisés sur le label, la J-card et la tranche. Le bandeau d'archétype disparaît.
@@ -153,7 +169,7 @@ Pour la session principale, qui tient `docs/MANIFESTE_GAME_DESIGN.md` et `docs/S
 - **§10 ou nouvelle ligne Caddy** : compartiments par statut (si la question 3 est acceptée).
 - **Vu / pas vu** : supprimé. Plus de pastille rouge sur la tranche, languette et bobines neutres, plus de coche « vu » au récap d'ouverture. La bande-annonce vue ou non n'est plus suivie à l'écran.
 - **Doublons** : un compteur ×N (copies du même film dans le Caddy) se lit à l'ouverture (bulle du reveal, récap), sur la tranche et dans la fiche. À l'ouverture, la bulle de la case dit si la nouvelle copie a une meilleure case que les tiennes.
-- **Pour SPEC_V1** : lecteur de bande-annonce à 1,43:1 (327 × 228 px sur un écran de 375 px), aucun bouton ni panneau posé sur le lecteur ; J-card sans case, stickers ni valeur de recyclage ; « Proposé par » supprimé, « Échangé avec » conservé.
+- **Pour SPEC_V1** : bande-annonce dans une télé 4:3 (écran 300 × 225 px sur un téléphone de 375 px, le 16:9 en bandes noires), touches SON, INFOS, EJECT sur le magnétoscope, rien sur le lecteur sauf le voile TRACKING ; touche de la fiche ▶ LECTURE ; autocollant sans affiche, sans case, stickers ni valeur de recyclage, avec l'accroche TMDB ; « Proposé par » supprimé, « Échangé avec » conservé.
 
 ## Données attendues de l'API (aperçu du brief)
 

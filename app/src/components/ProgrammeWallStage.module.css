@@ -1,0 +1,386 @@
+/* ==========================================================================
+   filmarena — Programme · Mur 2.5D & Les 5 Portes (0 couleur hexadécimale)
+   ========================================================================== */
+
+.wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--wood-dark);
+}
+
+.stageLock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.posterSlot {
+  position: absolute;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  overflow: visible;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 140ms ease, opacity 160ms ease, filter 160ms ease;
+}
+
+.posterComboFocus {
+  transform: scale(1.06);
+  z-index: 5;
+  filter: drop-shadow(0 0 10px var(--gold));
+}
+
+.posterComboMuted {
+  opacity: 0.52;
+}
+
+.posterInCombo .posterInner {
+  box-shadow: 0 0 0 2px var(--brass-light), 0 0 12px var(--scene-glow);
+}
+
+.posterSlot:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.posterSlot:disabled {
+  cursor: default;
+}
+
+.posterInner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.posterImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.posterGlass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 245, 220, 0.25), inset 0 3px 8px rgba(0, 0, 0, 0.24);
+}
+
+/* ---------- Finitions de vitre & cadre (Boîtier · M§10 / §12) ---------- */
+.posterSlot[data-case="gold"] .posterInner {
+  box-shadow:
+    0 0 0 2.5px var(--gold),
+    0 0 14px var(--marquee-glow),
+    inset 0 0 10px var(--scene-glow);
+}
+
+.posterSlot[data-case="gold"] .posterGlass {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--gold) 24%, transparent) 0%,
+    transparent 45%,
+    color-mix(in srgb, var(--brass-light) 26%, transparent) 100%
+  );
+  box-shadow: inset 0 0 0 1.5px var(--brass-light);
+}
+
+.posterSlot[data-case="foil"] .posterInner {
+  box-shadow: 0 0 0 2px var(--line-soft), 0 0 8px rgba(255, 255, 255, 0.35);
+}
+
+.posterSlot[data-case="foil"] .posterGlass {
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.26) 0%,
+    transparent 42%,
+    rgba(255, 255, 255, 0.14) 72%,
+    transparent 100%
+  );
+}
+
+.posterSlot[data-case="prisme"] .posterInner {
+  box-shadow:
+    0 0 0 2.5px var(--rarity-epic),
+    0 0 12px color-mix(in srgb, var(--rarity-epic) 55%, transparent);
+}
+
+.posterSlot[data-case="prisme"] .posterGlass {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--rarity-epic) 20%, transparent) 0%,
+    color-mix(in srgb, var(--rarity-rare) 14%, transparent) 52%,
+    color-mix(in srgb, var(--gold) 18%, transparent) 100%
+  );
+}
+
+.posterSlot[data-case="diamant"] .posterInner {
+  box-shadow:
+    0 0 0 2.5px var(--rarity-rare),
+    0 0 15px color-mix(in srgb, var(--rarity-rare) 65%, transparent);
+}
+
+.posterSlot[data-case="diamant"] .posterGlass {
+  background: linear-gradient(
+    130deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    color-mix(in srgb, var(--rarity-rare) 22%, transparent) 48%,
+    rgba(255, 255, 255, 0.22) 100%
+  );
+}
+
+.posterSlot[data-case="noir"] .posterInner {
+  box-shadow: 0 0 0 2.5px var(--wood-shadow), 0 0 0 3.5px var(--brass-deep);
+}
+
+.caseRibbon {
+  position: absolute;
+  top: -7px;
+  left: -4px;
+  z-index: 6;
+  padding: 1px 5px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-title);
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  pointer-events: none;
+  border: 1px solid var(--wood-dark);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.caseRibbon[data-case="gold"] {
+  background: var(--gold-btn-bg);
+  color: var(--gold-btn-ink);
+  border-color: var(--brass-shadow);
+}
+
+.caseRibbon[data-case="prisme"] {
+  background: var(--rarity-epic);
+  color: var(--rarity-epic-fg);
+}
+
+.caseRibbon[data-case="diamant"] {
+  background: var(--rarity-rare);
+  color: var(--rarity-rare-fg);
+}
+
+.caseRibbon[data-case="noir"] {
+  background: var(--wood-dark);
+  color: var(--brass-light);
+  border-color: var(--brass);
+}
+
+.stickerCluster {
+  position: absolute;
+  top: -7px;
+  right: -4px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.stickerPip {
+  width: 15px;
+  height: 11px;
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: var(--surface);
+  border: 1px solid var(--wood-dark);
+  color: var(--accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stickerPip[data-family="pari"] {
+  color: var(--warning);
+}
+
+.stickerPip[data-family="surcharge"] {
+  color: var(--velvet-mid);
+}
+
+.stickerPip[data-family="joker"] {
+  color: var(--rarity-epic);
+}
+
+.stickerPip svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.upgradeAlertBadge {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  z-index: 7;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--danger);
+  border: 2px solid var(--surface);
+  color: var(--on-danger);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.38);
+  pointer-events: none;
+}
+
+/* ---------- Liens SVG entre affiches en combo ---------- */
+.comboLinksSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.comboPathGroup {
+  --combo-stroke: var(--gold);
+  opacity: 0.92;
+  transition: opacity 160ms ease;
+}
+
+.comboPathGroup[data-tone="prog"] {
+  --combo-stroke: var(--accent);
+}
+
+.comboPathGroup[data-tone="origine"] {
+  --combo-stroke: var(--brass-light);
+}
+
+.comboPathGroup[data-tone="cal"] {
+  --combo-stroke: var(--warning);
+}
+
+.comboPathGroup[data-dimmed="true"] {
+  opacity: 0.2;
+}
+
+.comboLinkGlow {
+  fill: none;
+  stroke: var(--combo-stroke);
+  stroke-width: 6;
+  stroke-linecap: round;
+  opacity: 0.28;
+}
+
+.comboLinkLine {
+  fill: none;
+  stroke: var(--combo-stroke);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+  stroke-linecap: round;
+}
+
+.comboPathGroup[data-active="true"] .comboLinkLine {
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+}
+
+.comboNode {
+  fill: var(--combo-stroke);
+  stroke: var(--wood-dark);
+  stroke-width: 0.35;
+}
+
+.posterEmpty {
+  width: 84%;
+  height: 86%;
+  border-radius: 5px;
+  border: 2px dashed var(--wood-trim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--wood-light);
+  font-family: var(--font-title);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.posterEmptyDoor {
+  font-size: 14px;
+  border-width: 1.5px;
+}
+
+.roomMedallion {
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-btn-bg);
+  border: 2px solid var(--wood-dark);
+  color: var(--gold-btn-ink);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.doorMedallion {
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-btn-bg);
+  border: 1.5px solid var(--wood-dark);
+  color: var(--gold-btn-ink);
+  font-family: var(--font-title);
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}

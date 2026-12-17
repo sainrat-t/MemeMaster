@@ -7,15 +7,11 @@ import { useApp } from '../context/AppContext';
 import { STICKER_CATALOG } from '../poc/catalog.js';
 import { createSingleStickerTexture } from '../poc/scene/CassetteTextures.js';
 import { trackEvent } from '../utils/analytics';
-import { hasSeenPostTutoHint, markPostTutoHintSeen, POST_TUTO_HINT_COPY } from '../utils/postTutoHints';
 import { Coach, KeyLink, LcdChip, LockIcon, Sheet, StepBar, TextButton } from './ui';
 import { rarityName } from './ui/rarity';
 import {
   clearTutorialStage,
   getTutorialStage,
-  hasPlayedFirstTape,
-  markPlayedFirstTape,
-  type TutorialStage,
 } from './ui/onboarding/tutorialStage';
 import s from './OpenBoosterOverlaySlot.module.css';
 
@@ -78,27 +74,22 @@ export interface OpenBoosterOverlayContext {
  */
 export function OpenBoosterOverlaySlot(props: OpenBoosterOverlayContext): React.ReactElement | null {
   if (props.fromTutorial) return <TutorialOverlay {...props} />;
-  return (
-    <>
-      <DayOnePostTutoBubble {...props} />
-      <GuestReminder {...props} />
-    </>
-  );
+  return <GuestReminder {...props} />;
 }
 
 const t = (target: string) => `[data-tuto-target="${target}"]`;
 
 /* ==========================================================================
-   Sticker Frieze data & thumbnail cache for Pause E
+   Sticker Frieze data & thumbnail cache for Pause E (0 hex colors)
    ========================================================================== */
 
 const TIER_COLORS: Record<string, string> = {
-  common: '#9EA4B0',
-  uncommon: '#3FE08C',
-  rare: '#4E8EFF',
-  epic: '#B27AFF',
-  legendary: '#FFD43B',
-  mythic: '#FF4D79',
+  common: 'var(--rarity-common)',
+  uncommon: 'var(--rarity-uncommon)',
+  rare: 'var(--rarity-rare)',
+  epic: 'var(--rarity-epic)',
+  legendary: 'var(--rarity-legendary)',
+  mythic: 'var(--rarity-mythic)',
 };
 
 const TIER_CODES: Record<string, string> = {
@@ -142,28 +133,27 @@ function buildFriezeGroups(apiStickers: StickerDropItem[]): FriezeGroup[] {
   const source: StickerDropItem[] =
     apiStickers.length > 0
       ? apiStickers
-      : Object.values(STICKER_CATALOG as Record<string, { id: string; name: string; poolType: string; category: string; rarity: string; dropRate: number }>).map(
+      : Object.values(STICKER_CATALOG as Record<string, { id: string; name: string; poolType: string; category?: string; rarity: string; dropRate: number }>).map(
           (item) => ({
             code: item.id,
             name: item.name,
             pool_type: item.poolType,
-            collection: item.category === 'founder' ? 'founder' : item.poolType === 'permanent' ? 'permanent' : item.poolType === 'seasonal' ? 'seasonal' : 'conditional',
+            collection: item.poolType === 'permanent' ? 'permanent' : item.poolType === 'seasonal' ? 'seasonal' : 'conditional',
             rarity: item.rarity as StickerDropItem['rarity'],
             drop_rate: item.dropRate,
             condition_code: null,
             starts_at: null,
             ends_at: null,
             recycle_bonus: 0,
-            is_active: item.poolType === 'permanent' || item.category === 'founder',
-            is_live: item.poolType === 'permanent' || item.category === 'founder',
+            is_active: item.poolType === 'permanent',
+            is_live: item.poolType === 'permanent',
           }),
         );
 
-  const live = source.filter((item) => item.is_live && item.pool_type !== 'conditional');
+  const live = source.filter((item) => item.is_live && item.pool_type !== 'conditional' && item.collection !== 'founder');
   const order: Array<[string, string]> = [
-    ['permanent', 'PERMANENT'],
-    ['founder', 'FOUNDER'],
-    ['seasonal', 'SEASONAL'],
+    ['permanent', 'STICKERS BONUS'],
+    ['seasonal', 'SAISONNIERS'],
   ];
 
   const rankOf = (r: string | null) =>
@@ -210,46 +200,46 @@ function buildFriezeGroups(apiStickers: StickerDropItem[]): FriezeGroup[] {
    ========================================================================== */
 
 const GUIDED_SHELL_BAND: Array<{ code: string; bg?: string; fg?: string; current?: boolean }> = [
-  { code: 'C', bg: 'linear-gradient(90deg, #6F737B 0%, #8A8E96 45%, #6F737B 100%)', fg: '#F2EEE2', current: true },
-  { code: 'U', bg: 'linear-gradient(90deg, #1A8F52 0%, #24B46A 45%, #1A8F52 100%)', fg: '#F2EEE2' },
-  { code: 'R', bg: 'linear-gradient(90deg, #2C5BC9 0%, #3D7BFF 45%, #2C5BC9 100%)', fg: '#F2EEE2' },
-  { code: 'E', bg: 'linear-gradient(90deg, #6E3FCB 0%, #9B5CFF 45%, #6E3FCB 100%)', fg: '#F2EEE2' },
+  { code: 'C', bg: 'var(--rarity-common-bg)', fg: 'var(--rarity-common-fg)', current: true },
+  { code: 'U', bg: 'var(--rarity-uncommon-bg)', fg: 'var(--rarity-uncommon-fg)' },
+  { code: 'R', bg: 'var(--rarity-rare-bg)', fg: 'var(--rarity-rare-fg)' },
+  { code: 'E', bg: 'var(--rarity-epic-bg)', fg: 'var(--rarity-epic-fg)' },
   { code: '?' },
   { code: '?' },
   { code: '?' },
 ];
 
 const GUIDED_FINISHES = [
-  { name: 'STANDARD', min: 'ALL TAPES', active: true },
-  { name: 'FOIL', min: 'RARE+', active: false },
-  { name: 'PRISMA', min: 'EPIC+', active: false },
-  { name: 'GOLD', min: 'LEGENDARY+', active: false },
+  { name: 'STANDARD', min: 'TOUTES', active: true },
+  { name: 'FOIL', min: '+0,1 MULTI', active: false },
+  { name: 'PRISMA', min: '+0,2 MULTI', active: false },
+  { name: 'GOLD', min: '+0,4 MULTI', active: false },
 ];
 
 const STOP_COPY: Record<GuidedStopId, { bubble: string; banner: string; pills: ['active' | 'done' | 'todo', 'active' | 'done' | 'todo', 'active' | 'done' | 'todo'] }> = {
   A: {
-    bubble: 'Shell color = rarity. Seven levels. This one: Common.',
+    bubble: 'Couleur de la coque = rareté. Sept niveaux. Celle-ci : Common.',
     banner: 'CASSETTE · COMMON',
     pills: ['active', 'todo', 'todo'],
   },
   B: {
-    bubble: 'The case is the finish. Some are rare.',
-    banner: 'CASE · ?',
+    bubble: 'Le boîtier donne du multi sur toute ta programmation.',
+    banner: 'BOÎTIER · ?',
     pills: ['done', 'active', 'todo'],
   },
   C: {
-    bubble: 'Standard. Shiny cases start at Rare.',
-    banner: 'CASE · STANDARD',
+    bubble: 'Standard. Foil, Prismatique, Gold et Glitch multiplient ton score.',
+    banner: 'BOÎTIER · STANDARD',
     pills: ['done', 'active', 'todo'],
   },
   D: {
-    bubble: 'Stickers come last. This one marks your first tape.',
-    banner: '+ STICKER · FIRST TAPE',
+    bubble: 'Les stickers bonus arrivent en dernier sur le boîtier.',
+    banner: '+ STICKER BONUS',
     pills: ['done', 'done', 'active'],
   },
   E: {
-    bubble: 'Up to 3 per case. Sets and rarities vary.',
-    banner: '+ STICKER · FIRST TAPE',
+    bubble: 'Jusqu’à 3 stickers bonus par boîtier, chacun avec son effet de jeu.',
+    banner: '+ STICKER BONUS',
     pills: ['done', 'done', 'active'],
   },
 };
@@ -266,7 +256,7 @@ function GuidedPauseOverlay({
   onAdvance: () => void;
 }) {
   const meta = STOP_COPY[stop];
-  const pillLabels = ['1 · RARITY', '2 · CASE', '3 · STICKERS'];
+  const pillLabels = ['1 · RARETÉ', '2 · BOÎTIER', '3 · STICKERS'];
 
   const renderFriezeSets = (suffix: string) =>
     friezeGroups.map((g) => (
@@ -275,7 +265,7 @@ function GuidedPauseOverlay({
         <div className={s.friezeItems}>
           {g.items.map((item) => {
             const art = item.revealArt ? getFriezeStickerArt(item.code) : '';
-            const color = item.rarity ? TIER_COLORS[item.rarity] || '#9EA4B0' : '#6B6E76';
+            const color = item.rarity ? TIER_COLORS[item.rarity] || 'var(--rarity-common)' : 'var(--ink-dim)';
             const tierLabel = item.rarity
               ? TIER_CODES[item.rarity] || 'C'
               : `${(item.dropRate * 100).toFixed(1).replace(/\.0$/, '')}%`;
@@ -306,7 +296,7 @@ function GuidedPauseOverlay({
       className={s.guidedLayer}
       role="button"
       tabIndex={0}
-      aria-label={`${meta.bubble} Tap to continue.`}
+      aria-label={`${meta.bubble} Touche pour continuer.`}
       onClick={onAdvance}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -347,8 +337,8 @@ function GuidedPauseOverlay({
         </div>
 
         {stop === 'A' && (
-          <div className={s.rarityBox} aria-label="Seven rarity levels, Common highlighted">
-            <span className={s.rarityLabel}>7 RARITIES</span>
+          <div className={s.rarityBox} aria-label="Sept niveaux de rareté, Common sélectionnée">
+            <span className={s.rarityLabel}>7 RARETÉS</span>
             <div className={s.rarityRow}>
               {GUIDED_SHELL_BAND.map((item, i) => (
                 <span
@@ -368,7 +358,7 @@ function GuidedPauseOverlay({
         )}
 
         {stop === 'C' && (
-          <div className={s.finishRow} aria-label="Case finishes and minimum rarity">
+          <div className={s.finishRow} aria-label="Boîtiers et impact multi">
             {GUIDED_FINISHES.map((fin) => (
               <div
                 key={fin.name}
@@ -382,18 +372,18 @@ function GuidedPauseOverlay({
         )}
 
         {stop === 'D' && (
-          <div className={s.slotsWidget} aria-label="Stickers 1 of 3">
+          <div className={s.slotsWidget} aria-label="Stickers bonus 1 sur 3">
             <div className={s.slotsRow} aria-hidden="true">
               <span className={s.slotFilled} />
               <span className={s.slotEmpty} />
               <span className={s.slotEmpty} />
             </div>
-            <span className={s.slotsChip}>STICKERS 1/3</span>
+            <span className={s.slotsChip}>STICKERS BONUS 1/3</span>
           </div>
         )}
 
         <span className={s.guidedBanner}>{meta.banner}</span>
-        <span className={s.tapPrompt}>TAP TO CONTINUE</span>
+        <span className={s.tapPrompt}>TOUCHE POUR CONTINUER</span>
       </div>
     </div>
   );
@@ -406,17 +396,14 @@ function GuidedPauseOverlay({
 function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
   const navigate = useNavigate();
   const { user, prefs, refreshAll, showToast } = useApp();
-  const [stage] = useState<TutorialStage>(getTutorialStage);
-  const [playedFirst, setPlayedFirst] = useState<boolean>(hasPlayedFirstTape);
   const [apiStickers, setApiStickers] = useState<StickerDropItem[]>([]);
   const [tape5FoilCallout, setTape5FoilCallout] = useState(false);
 
-  const stepTrackedRef = useRef<Set<number>>(new Set());
+  const stepTrackedRef = useRef(false);
   const tape5TimerRef = useRef<number | undefined>(undefined);
 
   // Preload sticker drop table for Pause E frieze
   useEffect(() => {
-    if (stage !== 'pack1') return;
     let active = true;
     api
       .getStickerDropTable()
@@ -427,47 +414,31 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
     return () => {
       active = false;
     };
-  }, [stage]);
+  }, []);
 
   const friezeGroups = useMemo(() => buildFriezeGroups(apiStickers), [apiStickers]);
 
-  // Reset playedFirst if a fresh scripted Pack #1 was just opened (e.g. after account reset)
-  useEffect(() => {
-    if (ctx.opening?.tutorial_pack_number === 1 && ctx.watchedIds.size === 0 && playedFirst) {
-      setPlayedFirst(false);
-    }
-  }, [ctx.opening?.opening_id, ctx.opening?.tutorial_pack_number, ctx.watchedIds.size, playedFirst]);
-
-  // Mark Tape 1 played as soon as the player ejects from the Camcorder on Pack 1
-  useEffect(() => {
-    if (stage === 'pack1' && !playedFirst && ctx.watchedIds.size > 0 && ctx.screen === 'recap') {
-      markPlayedFirstTape();
-      setPlayedFirst(true);
-    }
-  }, [stage, playedFirst, ctx.watchedIds, ctx.screen]);
-
-  // Track Step 1 & Step 2 views once each
-  const currentStep = stage === 'pack2' ? 3 : playedFirst ? 2 : 1;
-  const currentTitle =
-    currentStep === 1 ? 'YOUR FIRST TAPE' : currentStep === 2 ? 'REVEAL THE REST' : 'PICK YOUR PACK';
+  const currentStep = 1;
+  const currentTitle = ctx.allRevealed
+    ? 'PACK OUVERT'
+    : ctx.revealedCount > 0
+      ? 'RÉVÈLE TES CASSETTES'
+      : 'OUVRE TON PACK';
 
   useEffect(() => {
-    if (stepTrackedRef.current.has(currentStep)) return;
-    stepTrackedRef.current.add(currentStep);
-    const name =
-      currentStep === 1 ? 'your_first_tape' : currentStep === 2 ? 'reveal_the_rest' : 'pick_your_pack';
-    trackEvent('tuto_step_view', { step: currentStep, name });
-  }, [currentStep]);
+    if (stepTrackedRef.current) return;
+    stepTrackedRef.current = true;
+    trackEvent('tuto_step_view', { step: 1, name: 'open_first_pack' });
+  }, []);
 
-  // Tape 5 (Rare Foil) promise callout: "Told you: Foil." during case close, without pausing
+  // Tape 5 (Rare Foil) callout during case close, without pausing
   useEffect(() => {
-    if (stage !== 'pack1' || !playedFirst) return;
     if (ctx.selectedIdx === 4 && ctx.revealStep === 'case') {
       setTape5FoilCallout(true);
       window.clearTimeout(tape5TimerRef.current);
       tape5TimerRef.current = window.setTimeout(() => setTape5FoilCallout(false), 4200);
     }
-  }, [stage, playedFirst, ctx.selectedIdx, ctx.revealStep]);
+  }, [ctx.selectedIdx, ctx.revealStep]);
 
   useEffect(() => {
     return () => window.clearTimeout(tape5TimerRef.current);
@@ -486,7 +457,7 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
         await refreshAll();
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not skip the tutorial');
+      showToast(err instanceof Error ? err.message : 'Impossible de passer le tutoriel');
     }
     clearTutorialStage();
     navigate('/', { replace: true });
@@ -498,7 +469,7 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
   if (ctx.guidedStop) {
     return (
       <>
-        <StepBar step={1} title="YOUR FIRST TAPE" onSkip={skip} />
+        <StepBar step={1} total={4} title="OUVRE TON PACK" onSkip={skip} />
         <GuidedPauseOverlay
           stop={ctx.guidedStop}
           staticFrieze={Boolean(prefs.reduced_motion || prefs.fast_mode)}
@@ -509,94 +480,42 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
     );
   }
 
-  // Compute Step 1 / Step 2 / Step 3 coach spotlight
+  // Compute Step 1/4 coach spotlight
   let coachTarget: string | null = null;
   let coachText: string | null = null;
 
-  if (stage === 'pack1') {
+  const stage = getTutorialStage();
+  if (stage === 'pack') {
     if (ctx.screen === 'ready') {
       coachTarget = t('eject-pack');
-      coachText = 'Hit the latch. The rarest tape always comes out last.';
-    } else if (ctx.screen === 'playing' && !playedFirst) {
-      if (ctx.camSoundBlocked) {
-        coachTarget = t('cam-sound');
-        coachText = 'Tap for sound.';
-      } else if (ctx.camEjectReady) {
-        coachTarget = t('cam-eject');
-        coachText = "Eject when you're done. Four tapes left.";
-      }
+      coachText = 'Ouvre ton premier pack ! La plus rare sort toujours en dernier.';
     } else if (ctx.screen === 'recap' && !ctx.revealing) {
-      if (!playedFirst) {
-        if (ctx.revealedCount === 0) {
-          coachTarget = t('reveal-next');
-          coachText = 'Reveal your first tape.';
-        } else if (ctx.activeCard && ctx.inspectStage === 'in_case') {
-          coachTarget = t('open-case-or-play');
-          coachText = 'Open the case.';
-        } else if (ctx.activeCard && ctx.inspectStage === 'out_of_case') {
-          coachTarget = t('open-case-or-play');
-          coachText = "Press play. It's a real Short.";
-        }
+      if (ctx.revealedCount === 0) {
+        coachTarget = t('reveal-next');
+        coachText = 'Révèle ta première cassette.';
       } else if (ctx.revealedCount === 1 && !ctx.allRevealed) {
         coachTarget = t('reveal-next');
-        coachText = 'Four to go. The rarest is last.';
+        coachText = 'Encore quatre cassettes ! La plus rare arrive en dernier.';
+      } else if (ctx.allRevealed) {
+        coachTarget = t('done');
+        coachText = 'Super tirage ! Maintenant, programmons un de tes films.';
       }
-    }
-  } else if (stage === 'pack2') {
-    if (ctx.screen === 'ready') {
-      coachTarget = t('eject-pack');
-      coachText = 'Open your pack. One Epic is inside.';
     }
   }
 
   return (
     <>
-      <StepBar step={currentStep} title={currentTitle} onSkip={skip} />
+      <StepBar step={currentStep} total={4} title={currentTitle} onSkip={skip} />
       {coachText && <Coach target={coachTarget} text={coachText} />}
       {tape5FoilCallout && (
         <div className={s.floatingBubbleWrap} aria-live="polite">
           <div className={s.floatingBubbleStatic} role="note">
-            <span className={s.foilCaseTag}>CASE · FOIL</span>
-            <span>Told you: a Foil case!</span>
+            <span className={s.foilCaseTag}>BOÎTIER · FOIL</span>
+            <span>Boîtier Foil · +0,1 multi sur toute ta programmation.</span>
           </div>
         </div>
       )}
     </>
-  );
-}
-
-/* ==========================================================================
-   Post-Tutorial One-Time Bubble: Day One (Founder first pack outside tuto)
-   ========================================================================== */
-
-function DayOnePostTutoBubble(ctx: OpenBoosterOverlayContext) {
-  const { user } = useApp();
-  const [visible, setVisible] = useState(false);
-
-  const hasDayOne = useMemo(() => {
-    if (!ctx.activeCard || ctx.revealing || ctx.walkoutActive || ctx.screen !== 'recap') return false;
-    return (ctx.activeCard.stickers || []).some((st) => st.id === 'day_one');
-  }, [ctx.activeCard, ctx.revealing, ctx.walkoutActive, ctx.screen]);
-
-  useEffect(() => {
-    if (!user?.tutorial_completed || !hasDayOne) return;
-    if (hasSeenPostTutoHint(user.id, 'day_one')) return;
-    markPostTutoHintSeen(user.id, 'day_one');
-    setVisible(true);
-  }, [user?.id, user?.tutorial_completed, hasDayOne]);
-
-  if (!visible || ctx.walkoutActive) return null;
-
-  return (
-    <div className={s.floatingBubbleWrap} aria-live="polite">
-      <button
-        type="button"
-        className={s.floatingBubbleBtn}
-        onClick={() => setVisible(false)}
-      >
-        {POST_TUTO_HINT_COPY.day_one}
-      </button>
-    </div>
   );
 }
 
@@ -636,18 +555,18 @@ function GuestReminder(ctx: OpenBoosterOverlayContext) {
   return (
     <Sheet open={open && !ctx.walkoutActive} onClose={() => setOpen(false)} labelledBy="mm-keeper">
       <LcdChip tone="amber" dot className={s.chip}>
-        GUEST CADDY · NOT SAVED
+        VIDÉOTHÈQUE INVITÉ · NON SAUVEGARDÉE
       </LcdChip>
       <h2 id="mm-keeper" className={s.title}>
-        THIS ONE'S A KEEPER
+        CELLE-CI MÉRITE D’ÊTRE GARDÉE
       </h2>
       <p className={s.body}>
-        Your {rarityName(ctx.bestCard.current_rarity)} only lives on this phone. Lose the phone, lose the tape.
+        Ta {rarityName(ctx.bestCard.current_rarity)} n’existe que sur cet appareil. Lie un compte pour ne pas la perdre.
       </p>
       <KeyLink to="/account" variant="alu" size="lg" block icon={<LockIcon />}>
-        SAVE MY TAPES
+        SAUVEGARDER MA VIDÉOTHÈQUE
       </KeyLink>
-      <TextButton onClick={() => setOpen(false)}>Not now</TextButton>
+      <TextButton onClick={() => setOpen(false)}>Plus tard</TextButton>
     </Sheet>
   );
 }

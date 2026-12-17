@@ -1,0 +1,725 @@
+/* ==========================================================================
+   Parcours moderne de création de compte & connexion guidé par Boby
+   100 % jetons sémantiques de tokens.css (0 couleur hexadécimale)
+   ========================================================================== */
+
+.viewport {
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--bg-page-top) 0%, var(--bg-page) 100%);
+  color: var(--ink);
+  overflow-x: hidden;
+}
+
+/* Bandeau diorama doux en haut d'écran */
+.heroStrip {
+  position: relative;
+  height: clamp(132px, 21dvh, 186px);
+  width: 100%;
+  overflow: hidden;
+  background: var(--wood-dark);
+  flex-shrink: 0;
+}
+
+.heroImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 26%;
+  display: block;
+  opacity: 0.9;
+  transform: scale(1.03);
+}
+
+.heroScrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    var(--hud-dark-glass) 0%,
+    transparent 42%,
+    var(--bg-page-top) 100%
+  );
+  pointer-events: none;
+}
+
+.topBar {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 14px;
+  right: 14px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.topBarLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.iconBackBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid var(--hud-dark-border);
+  background: var(--hud-dark-glass);
+  color: var(--surface-2);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.iconBackBtn:active {
+  transform: scale(0.95);
+}
+
+.stepBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--parchment-glass);
+  border: 1.5px solid var(--parchment-border);
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: var(--shadow-soft);
+}
+
+.skipLink {
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--hud-dark-border);
+  background: var(--hud-dark-glass);
+  color: var(--surface-2);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* Contenu centré mobile-first */
+.main {
+  position: relative;
+  z-index: 3;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 460px;
+  margin: -34px auto 0;
+  padding: 0 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Barre de progression moderne en 2 segments */
+.progressWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.progressSeg {
+  flex: 1;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--line-soft);
+  overflow: hidden;
+  position: relative;
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.progressFillActive {
+  width: 100%;
+}
+
+/* Bulle interactive de Boby */
+.bobyCoach {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-l);
+  background: var(--dlg-bg);
+  border: 2px solid var(--dlg-border);
+  box-shadow: var(--dlg-shadow);
+}
+
+.bobyAvatarWrap {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--dlg-avatar-bg);
+  border: 2.5px solid var(--dlg-avatar-border);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-soft);
+}
+
+.bobyAvatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bobyAvatarFallback {
+  font-family: var(--font-title);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.bobySpeech {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.bobyTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--dlg-tag-bg);
+  color: var(--dlg-tag-ink);
+  font-family: var(--font-title);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bobyText {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.42;
+  color: var(--dlg-ink);
+}
+
+/* Carte principale de l'étape */
+.stepCard {
+  background: var(--surface-2);
+  border: 2px solid var(--card-border);
+  border-radius: var(--radius-l);
+  box-shadow: var(--parchment-shadow);
+  padding: 18px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: stepEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes stepEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepCard {
+    animation: none;
+  }
+  .progressFill {
+    transition: none;
+  }
+}
+
+.stepHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stepTitle {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 22px;
+  line-height: 1.16;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.stepSub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-dim);
+}
+
+/* Champ Pseudo moderne */
+.fieldBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.fieldLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fieldLabel {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+
+.charCounter {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.inputShell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 12px 0 14px;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.inputShell:focus-within {
+  border-color: var(--accent);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+
+.inputShellValid {
+  border-color: var(--success);
+}
+
+.inputShellError {
+  border-color: var(--danger);
+}
+
+.inputPrefix {
+  font-family: var(--font-title);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--accent);
+  user-select: none;
+}
+
+.inputIcon {
+  color: var(--ink-dim);
+  flex-shrink: 0;
+}
+
+.textInput {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  font-family: inherit;
+  padding: 12px 0;
+}
+
+.textInput::placeholder {
+  color: var(--ink-dim);
+  opacity: 0.65;
+  font-weight: 500;
+}
+
+.pseudoInput {
+  font-family: var(--font-title);
+  font-size: 18px;
+  letter-spacing: 0.01em;
+}
+
+.togglePwdBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--ink-dim);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.togglePwdBtn:hover {
+  background: var(--surface-deep);
+  color: var(--ink);
+}
+
+/* Ligne de statut live + bouton dé */
+.statusRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 28px;
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-deep);
+  color: var(--ink-dim);
+}
+
+.statusPillOk {
+  background: var(--accent-bg);
+  color: var(--success);
+}
+
+.statusPillErr {
+  background: var(--surface-deep);
+  color: var(--danger);
+}
+
+.diceBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--card-border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--line);
+  transition: transform 0.12s ease;
+}
+
+.diceBtn:active {
+  transform: translateY(1px);
+}
+
+/* Suggestions quand le pseudo est pris */
+.suggestionsBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.suggestionsLabel {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.suggestionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.suggestionChip {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-family: var(--font-title);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Récapitulatif du pseudo sur l'étape 2 */
+.chosenHandleBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-m);
+  background: var(--bobines-bg);
+  border: 1.5px solid var(--bobines-border);
+}
+
+.chosenHandleLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.chosenHandleBadge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.chosenHandleName {
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.changeHandleBtn {
+  border: 0;
+  background: transparent;
+  color: var(--velvet-mid);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 6px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  flex-shrink: 0;
+}
+
+/* Barre de force du mot de passe */
+.pwdHints {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.strengthBar {
+  display: flex;
+  gap: 5px;
+}
+
+.strengthSeg {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--line-soft);
+  transition: background 0.2s ease;
+}
+
+.strengthWeak {
+  background: var(--danger);
+}
+
+.strengthMid {
+  background: var(--warning);
+}
+
+.strengthStrong {
+  background: var(--success);
+}
+
+.pwdRuleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-dim);
+}
+
+.pwdRuleOk {
+  color: var(--success);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Avantages débloqués */
+.perksRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.perkPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.perkIcon {
+  color: var(--accent);
+}
+
+.errorBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-s);
+  background: var(--surface-deep);
+  border: 1.5px solid var(--danger);
+  color: var(--danger);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.actionsStack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.secondaryLinkBtn {
+  border: 0;
+  background: transparent;
+  color: var(--ink-dim);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Carte finale "Pass Co-Fondateur" */
+.founderPass {
+  position: relative;
+  padding: 18px 16px;
+  border-radius: var(--radius-l);
+  background: linear-gradient(155deg, var(--wood-dark) 0%, var(--velvet-deep) 100%);
+  border: 2.5px solid var(--brass);
+  color: var(--surface-2);
+  box-shadow: var(--parchment-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.passEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--hud-dark-glass);
+  border: 1px solid var(--hud-dark-border);
+  color: var(--brass-light);
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.passHandle {
+  font-family: var(--font-title);
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--brass-light);
+  letter-spacing: 0.01em;
+  word-break: break-word;
+}
+
+.passMeta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--surface);
+  opacity: 0.9;
+}
+
+.passBadges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.passBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--hud-dark-glass);
+  border: 1px solid var(--brass-deep);
+  color: var(--surface-2);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.footerSwitch {
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-dim);
+  padding-top: 4px;
+}
+
+.footerSwitchLink {
+  color: var(--velvet-mid);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
