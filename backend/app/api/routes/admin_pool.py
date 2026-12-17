@@ -1070,7 +1070,7 @@ async def admin_grant_bonus_boosters(
             entity_type="gift",
             entity_id=payload.scope,
             field_name="bonus_boosters",
-            new_value={
+            new_value_json={
                 "scope": payload.scope,
                 "amount": payload.amount,
                 "recipients_count": len(users),
@@ -1112,7 +1112,7 @@ async def admin_list_gift_history(
     ).scalars().all()
     out: list[dict] = []
     for row in rows:
-        meta = row.new_value if isinstance(row.new_value, dict) else {}
+        meta = row.new_value_json if isinstance(row.new_value_json, dict) else {}
         out.append(
             {
                 "id": str(row.id),
