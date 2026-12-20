@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/api';
 import type { CraftCardResult, CraftStatus } from '../api/types';
+import { markVideothequeDirty } from '../state/playerDataStore';
 
 /**
  * Hook métier de fabrication de cassette (Craft M§13.4 · règle 6 B3).
@@ -35,6 +36,7 @@ export function useCraft() {
     setErreur(null);
     try {
       const res = await api.craftCard({ film_id: filmId });
+      markVideothequeDirty();
       setDernierResultat(res);
       await actualiser();
       return res;

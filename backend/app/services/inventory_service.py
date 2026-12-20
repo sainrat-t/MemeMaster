@@ -28,6 +28,7 @@ from app.models.lineup import Lineup, LineupSlot
 from app.models.social import CardTradeHistory
 from app.models.user import User
 from app.schemas import (
+    BulkRecycleCardsResponse,
     CardTradeHistoryOut,
     CollectionStatsOut,
     CraftCardResponse,
@@ -82,6 +83,7 @@ async def list_user_inventory(
     session: AsyncSession,
     user_id: uuid.UUID,
     *,
+    video_id: str | None = None,
     theme: str | None = None,
     rarity: str | None = None,
     holo_variant: str | None = None,
@@ -102,8 +104,10 @@ async def list_user_inventory(
         select(UserCard)
         .join(ShortCatalog, ShortCatalog.video_id == UserCard.video_id)
         .where(UserCard.user_id == user_id, UserCard.is_recycled.is_(False))
-        .order_by(UserCard.pulled_at.desc())
+        .order_by(UserCard.pulled_at.desc(), UserCard.id.desc())
     )
+    if video_id:
+        stmt = stmt.where(UserCard.video_id == video_id)
     if theme:
         stmt = stmt.where(ShortCatalog.theme == theme)
     if rarity:
@@ -113,7 +117,13 @@ async def list_user_inventory(
     if lost_media_only:
         stmt = stmt.where(ShortCatalog.status == ShortStatus.LOST_MEDIA.value)
 
+    needs_python_filter = early_pull_only or duplicates_only
+    if not needs_python_filter:
+        stmt = stmt.offset(offset).limit(limit)
+
     rows = (await session.execute(stmt)).scalars().unique().all()
+    if not rows:
+        return []
     copies_left_map = await get_copies_left_map(session, (c.video_id for c in rows))
     box_tracks_map = await get_user_card_box_tracks_map(
         session, user_id=user_id, video_ids=(c.video_id for c in rows)
@@ -133,7 +143,7 @@ async def list_user_inventory(
         ).scalars().all()
         discoverer_map = {u.id: u.username for u in u_rows}
 
-    video_counts = Counter(c.video_id for c in rows)
+    video_counts = Counter(c.video_id for c in rows) if duplicates_only else None
     serialized: list[UserCardOut] = []
     for card in rows:
         proposed_by = (
@@ -155,11 +165,13 @@ async def list_user_inventory(
         )
         if early_pull_only and not item.is_early_pull:
             continue
-        if duplicates_only and video_counts[card.video_id] < 2:
+        if duplicates_only and video_counts is not None and video_counts[card.video_id] < 2:
             continue
         serialized.append(item)
 
-    return serialized[offset : offset + limit]
+    if needs_python_filter:
+        return serialized[offset : offset + limit]
+    return serialized
 
 
 async def compute_collection_stats(
@@ -445,6 +457,201 @@ async def recycle_card_atomic(
         holo_variant=card.holo_variant,
         new_shards_balance=user.shards_balance,
         copies_left_after=copies_left_after,
+    )
+
+
+async def recycle_cards_bulk_atomic(
+    session: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    card_ids: list[uuid.UUID],
+) -> BulkRecycleCardsResponse:
+    """
+    Atomic PostgreSQL transaction (`SELECT ... FOR UPDATE` on all target UserCards in deterministic
+    ID order and on User). Prevents double-recycling, rejects any card locked by active trades or
+    frozen in a locked lineup, awards exact per-exemplar Bobines, records shard_ledger entries,
+    updates quests/box progress, and returns updated global copies_left per video_id.
+    """
+    unique_ids = list(dict.fromkeys(card_ids))
+    if not unique_ids:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Sélectionne au moins une cassette à recycler.",
+        )
+
+    now = datetime.now(timezone.utc)
+    eco = await get_game_config(session, "economy")
+
+    cards_res = await session.execute(
+        select(UserCard)
+        .where(UserCard.id.in_(unique_ids))
+        .order_by(UserCard.id.asc())
+        .with_for_update(of=UserCard)
+    )
+    cards = cards_res.scalars().unique().all()
+    cards_by_id = {c.id: c for c in cards}
+
+    if len(cards_by_id) != len(unique_ids) or any(c.user_id != user_id for c in cards):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Une ou plusieurs cassettes sont introuvables dans ton inventaire.",
+        )
+
+    ordered_cards = [cards_by_id[cid] for cid in unique_ids]
+
+    for card in ordered_cards:
+        if card.is_recycled:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Une ou plusieurs cassettes ont déjà été recyclées.",
+            )
+        if card.locked_by_trade_id is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Une ou plusieurs cassettes sont verrouillées dans un échange en cours.",
+            )
+        if getattr(card, "locked_in_top5_week", None) is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Une ou plusieurs cassettes sont gelées dans une programmation verrouillée jusqu'à la publication du Tape Report.",
+            )
+
+    frozen_in_lineup = (
+        await session.execute(
+            select(LineupSlot.user_card_id)
+            .join(Lineup, Lineup.id == LineupSlot.lineup_id)
+            .where(
+                LineupSlot.user_card_id.in_(unique_ids),
+                Lineup.status == "locked",
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if frozen_in_lineup is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Une ou plusieurs cassettes sont gelées dans une programmation verrouillée jusqu'à la publication du Tape Report.",
+        )
+
+    video_ids = list({c.video_id for c in ordered_cards})
+    shorts_rows = (
+        await session.execute(
+            select(ShortCatalog).where(ShortCatalog.video_id.in_(video_ids))
+        )
+    ).scalars().all()
+    shorts_by_vid = {s.video_id: s for s in shorts_rows}
+
+    film_ids = list({c.film_id for c in ordered_cards if getattr(c, "film_id", None) is not None})
+    films_by_id: dict[uuid.UUID, Film] = {}
+    if film_ids:
+        for f in (await session.execute(select(Film).where(Film.id.in_(film_ids)))).scalars().all():
+            films_by_id[f.id] = f
+
+    films_by_vid: dict[str, Film] = {}
+    for f in (await session.execute(select(Film).where(Film.video_id.in_(video_ids)))).scalars().all():
+        films_by_vid[f.video_id] = f
+
+    case_tiers = await load_case_tiers(session)
+    case_finishes = {f.code: f for f in await load_case_finishes(session)}
+
+    user_res = await session.execute(
+        select(User).where(User.id == user_id).with_for_update()
+    )
+    user = user_res.scalar_one()
+
+    total_shards = 0
+    was_lost_media_count = 0
+
+    for card in ordered_cards:
+        short = shorts_by_vid.get(card.video_id)
+        assert short is not None
+
+        film_obj = (
+            films_by_id.get(card.film_id) if getattr(card, "film_id", None) is not None else None
+        ) or films_by_vid.get(card.video_id)
+
+        verdict_film = (
+            short.ai_verdict_json.get("film")
+            if isinstance(getattr(short, "ai_verdict_json", None), dict)
+            and isinstance(short.ai_verdict_json.get("film"), dict)
+            else None
+        )
+        is_archived_film = bool(
+            (film_obj is not None and film_obj.status == FilmStatus.ARCHIVED.value)
+            or (
+                verdict_film is not None
+                and str(verdict_film.get("film_status") or "").upper() == FilmStatus.ARCHIVED.value
+            )
+        )
+        is_lost_media = (short.status == ShortStatus.LOST_MEDIA.value) and not is_archived_film
+        if is_lost_media:
+            was_lost_media_count += 1
+
+        _finish_spec, tier_spec = _resolve_case_finish_and_tier(card, case_tiers, case_finishes)
+        current_rarity = film_obj.current_rarity if film_obj is not None else short.current_rarity
+        shards_awarded = compute_recycle_shards(
+            current_rarity=current_rarity,
+            holo_variant=card.holo_variant,
+            is_lost_media=is_lost_media,
+            is_archived_film=is_archived_film,
+            economy_cfg=eco,
+            case_tier_recycle_mult=tier_spec.recycle_multiplier,
+        )
+
+        card.is_recycled = True
+        card.recycled_at = now
+        user.shards_balance += shards_awarded
+        total_shards += shards_awarded
+
+        record_shard_movement(
+            session,
+            user_id=user.id,
+            delta=shards_awarded,
+            balance_after=user.shards_balance,
+            motif=ShardLedgerMotif.RECYCLAGE.value,
+            ref_id=str(card.id),
+        )
+
+    await session.execute(
+        delete(ShowcaseSlot).where(ShowcaseSlot.user_card_id.in_(unique_ids))
+    )
+
+    await record_quest_progress(
+        session, user.id, QuestActionType.RECYCLE_CARD.value, amount=len(ordered_cards), now=now
+    )
+
+    await session.flush()
+    await recompute_user_box_progress(
+        session,
+        user=user,
+        trigger_source="recycle",
+        allow_rewards=False,
+        now=now,
+    )
+
+    copies_rows = (
+        await session.execute(
+            select(UserCard.video_id, func.count(UserCard.id))
+            .where(
+                UserCard.video_id.in_(video_ids),
+                UserCard.is_recycled.is_(False),
+            )
+            .group_by(UserCard.video_id)
+        )
+    ).all()
+    copies_left_by_video = {vid: 0 for vid in video_ids}
+    for vid, cnt in copies_rows:
+        copies_left_by_video[vid] = int(cnt or 0)
+
+    await session.commit()
+
+    return BulkRecycleCardsResponse(
+        recycled_card_ids=[c.id for c in ordered_cards],
+        recycled_count=len(ordered_cards),
+        total_shards_awarded=total_shards,
+        new_shards_balance=user.shards_balance,
+        copies_left_by_video=copies_left_by_video,
+        was_lost_media_count=was_lost_media_count,
     )
 
 

@@ -385,6 +385,19 @@ class RecycleCardResponse(BaseModel):
     copies_left_after: int = 0
 
 
+class BulkRecycleCardsRequest(BaseModel):
+    card_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
+
+
+class BulkRecycleCardsResponse(BaseModel):
+    recycled_card_ids: list[uuid.UUID]
+    recycled_count: int
+    total_shards_awarded: int
+    new_shards_balance: int
+    copies_left_by_video: dict[str, int] = Field(default_factory=dict)
+    was_lost_media_count: int = 0
+
+
 class CraftCardRequest(BaseModel):
     film_id: uuid.UUID | None = None
     video_id: str | None = None

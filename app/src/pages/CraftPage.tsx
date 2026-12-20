@@ -66,7 +66,7 @@ export function CraftPage() {
               Films EN SALLE uniquement · Boîtier Standard · 0 sticker
             </div>
           </div>
-          <CompteurBobines solde={solde} />
+          <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
         </div>
       }
       panneau={

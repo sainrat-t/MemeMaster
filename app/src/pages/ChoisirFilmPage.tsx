@@ -25,8 +25,6 @@ import d from './DioramaScreens.module.css';
 import t from './TapesCaddyPage.module.css';
 import s from './V0Screens.module.css';
 
-const MAX_SPINES_PER_RAYON = 36;
-
 type ClassementRayons = 'statut' | 'genre';
 
 interface RayonSection {
@@ -162,7 +160,7 @@ export function ChoisirFilmPage() {
 
   const handleConfirmerChoix = async (card: UserCard) => {
     sound.click(1.06);
-    const ok = await prog.assignerSalle(salle, card.id);
+    const ok = await prog.assignerSalle(salle, card.id, undefined, card);
     if (ok) {
       setCarteSelectionnee(null);
       navigate('/programme');
@@ -384,7 +382,7 @@ export function ChoisirFilmPage() {
                   >
                     <CaddySpineRow
                       bayCode={rayon.code}
-                      cards={rayon.cassettes.slice(0, MAX_SPINES_PER_RAYON)}
+                      cards={rayon.cassettes}
                       active3DCardId={active3DCardId}
                       hoveredBayCode={hoveredTarget?.bayCode ?? null}
                       hoveredIndex={hoveredTarget?.index ?? -1}

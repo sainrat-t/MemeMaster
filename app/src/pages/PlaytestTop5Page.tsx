@@ -59,7 +59,7 @@ export function PlaytestTop5Page() {
     try {
       const [lineupState, inv, combos] = await Promise.all([
         playtestApi.getCurrentLineups(),
-        api.getInventory({ limit: 500 }),
+        api.getAllInventory(),
         playtestApi.getComboRulebook(),
       ]);
       setState(lineupState);

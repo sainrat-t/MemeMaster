@@ -1,8 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '../api/api';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { rarityRank } from '../api/cardMapper';
-import type { CollectionStats, UserCard } from '../api/types';
+import type { UserCard } from '../api/types';
+import { useApp } from '../context/AppContext';
 import { resolveFilmGenres } from '../poc/cinemaMeta.js';
+import {
+  fetchVideotheque,
+  getVideothequeSnapshot,
+  subscribeVideotheque,
+} from '../state/playerDataStore';
 
 export type TriVideotheque = 'rarete' | 'az' | 'recents';
 
@@ -36,39 +41,24 @@ export function resolvePaysFilm(card: UserCard): string {
  * jamais trié par potentiel de score ni par combo (M§0.3 #1).
  */
 export function useVideotheque() {
-  const [cassettes, setCassettes] = useState<UserCard[]>([]);
-  const [stats, setStats] = useState<CollectionStats | null>(null);
-  const [chargement, setChargement] = useState(true);
-  const [erreur, setErreur] = useState<string | null>(null);
-
-  const actualiser = useCallback(async () => {
-    setChargement(true);
-    setErreur(null);
-    try {
-      const [inv, st] = await Promise.all([
-        api.getInventory({ limit: 500 }),
-        api.getInventoryStats().catch(() => null),
-      ]);
-      setCassettes(inv.filter((c) => !c.is_recycled));
-      setStats(st);
-    } catch (err) {
-      setErreur(err instanceof Error ? err.message : 'Impossible de charger ta vidéothèque.');
-    } finally {
-      setChargement(false);
-    }
-  }, []);
+  const { user } = useApp();
+  const snap = useSyncExternalStore(subscribeVideotheque, getVideothequeSnapshot);
 
   useEffect(() => {
-    void actualiser();
-  }, [actualiser]);
+    void fetchVideotheque(user?.id ?? null);
+  }, [user?.id]);
+
+  const actualiser = useCallback(async () => {
+    await fetchVideotheque(user?.id ?? null, { force: true });
+  }, [user?.id]);
 
   const exemplairesParVideo = useMemo(() => {
     const map = new Map<string, number>();
-    for (const c of cassettes) {
+    for (const c of snap.cassettes) {
       map.set(c.video_id, (map.get(c.video_id) || 0) + 1);
     }
     return map;
-  }, [cassettes]);
+  }, [snap.cassettes]);
 
   const doublonsVideoIds = useMemo(() => {
     return new Set(
@@ -80,7 +70,7 @@ export function useVideotheque() {
 
   const genresDisponibles = useMemo(() => {
     const map = new Map<string, string>();
-    for (const c of cassettes) {
+    for (const c of snap.cassettes) {
       for (const g of resolveFilmGenres({ genres: c.short.genres, theme: c.short.theme })) {
         map.set(g.code, g.name);
       }
@@ -88,22 +78,22 @@ export function useVideotheque() {
     return Array.from(map.entries())
       .map(([code, nom]) => ({ code, nom }))
       .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
-  }, [cassettes]);
+  }, [snap.cassettes]);
 
   const paysDisponibles = useMemo(() => {
     const set = new Set<string>();
-    for (const c of cassettes) {
+    for (const c of snap.cassettes) {
       set.add(resolvePaysFilm(c));
     }
     return Array.from(set).sort();
-  }, [cassettes]);
+  }, [snap.cassettes]);
 
   const filtrer = useCallback(
     (filtres: FiltresVideotheque = {}): UserCard[] => {
       const needle = (filtres.recherche || '').trim().toLowerCase();
       const tri = filtres.tri || 'rarete';
 
-      const list = cassettes.filter((c) => {
+      const list = snap.cassettes.filter((c) => {
         const st = resolveStatutFilm(c);
         if (filtres.alignablesSeulement && (st === 'ARCHIVED' || st === 'POSTPONED')) return false;
         if (filtres.statut && filtres.statut !== 'tous' && st !== filtres.statut) return false;
@@ -130,27 +120,27 @@ export function useVideotheque() {
         return rarityRank(b.current_rarity) - rarityRank(a.current_rarity) || byDate(a, b);
       });
     },
-    [cassettes, doublonsVideoIds],
+    [snap.cassettes, doublonsVideoIds],
   );
 
   const parStatut = useMemo(() => {
     const upcoming: UserCard[] = [];
     const inTheaters: UserCard[] = [];
     const archived: UserCard[] = [];
-    for (const c of cassettes) {
+    for (const c of snap.cassettes) {
       const st = resolveStatutFilm(c);
       if (st === 'UPCOMING') upcoming.push(c);
       else if (st === 'ARCHIVED') archived.push(c);
       else inTheaters.push(c);
     }
     return { upcoming, inTheaters, archived };
-  }, [cassettes]);
+  }, [snap.cassettes]);
 
   return {
-    cassettes,
-    stats,
-    chargement,
-    erreur,
+    cassettes: snap.cassettes,
+    stats: snap.stats,
+    chargement: snap.chargement,
+    erreur: snap.erreur,
     exemplairesParVideo,
     doublonsVideoIds,
     genresDisponibles,

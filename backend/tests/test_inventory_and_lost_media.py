@@ -229,3 +229,42 @@ async def test_early_pull_tag_and_collection_stats(
     assert stats.json()["early_pull_count"] == 1
     # Legendary base (600) + Early Pull bonus (100) = 700
     assert stats.json()["collection_score"] == 700
+
+
+@pytest.mark.asyncio
+async def test_inventory_pagination_deterministic_with_identical_pulled_at(
+    client: AsyncClient,
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    from datetime import UTC, datetime
+
+    g = await client.post("/api/auth/guest")
+    user_id = g.json()["user"]["id"]
+    headers = {"Authorization": f"Bearer {g.json()['access_token']}"}
+    same_ts = datetime(2026, 12, 19, 12, 0, 0, tzinfo=UTC)
+
+    async with session_factory() as db:
+        short = (await db.execute(select(ShortCatalog))).scalars().first()
+        assert short is not None
+        cards = [
+            UserCard(
+                user_id=user_id,
+                video_id=short.video_id,
+                rarity_at_pull=Rarity.COMMON.value,
+                holo_variant=HoloVariant.NONE.value,
+                pulled_at=same_ts,
+            )
+            for _ in range(12)
+        ]
+        db.add_all(cards)
+        await db.commit()
+        expected_ids = {str(c.id) for c in cards}
+
+    collected: list[str] = []
+    for offset in (0, 5, 10, 15):
+        r = await client.get(f"/api/inventory?limit=5&offset={offset}", headers=headers)
+        assert r.status_code == 200
+        collected.extend(item["id"] for item in r.json())
+
+    assert len(collected) == 12
+    assert set(collected) == expected_ids

@@ -343,41 +343,8 @@ async def seed_core_config(session: AsyncSession) -> None:
             if has_ref is None:
                 await session.delete(obs_ach)
 
-    # Seed an initial active 4-week Monthly Event if none exists
-    existing_active_event = (
-        await session.execute(
-            select(MonthlyEvent.id).where(MonthlyEvent.is_active.is_(True)).limit(1)
-        )
-    ).scalar_one_or_none()
-    if existing_active_event is None:
-        today = datetime.now(timezone.utc).date()
-        days_since_wed = (today.weekday() - 2) % 7
-        current_wed = today - timedelta(days=days_since_wed)
-        week_keys = []
-        for idx in range(4):
-            w_wed = current_wed + timedelta(days=7 * idx)
-            iy, iw, _ = w_wed.isocalendar()
-            week_keys.append(f"{iy}-W{iw:02d}")
-        session.add(
-            MonthlyEvent(
-                slug="festival-dhiver",
-                title="Festival d'Hiver & de Noël",
-                theme_code="christmas",
-                subtitle="4 semaines de grandes sorties de fin d'année",
-                description=(
-                    "Rejoins le classement spécial du Festival d'Hiver ! Pendant 4 semaines, "
-                    "chaque Tape Report publié cumule tes points dans ce classement dédié — "
-                    "tandis que le Box-Office Hebdo reste remis à zéro chaque mercredi."
-                ),
-                accent_color="#C94B38",
-                start_week_key=week_keys[0],
-                end_week_key=week_keys[-1],
-                week_keys_json=week_keys,
-                reward_title="Étoile du Festival d'Hiver",
-                reward_cosmetic_code="case_gold_vault",
-                is_active=True,
-            )
-        )
+    # Note: Monthly seasonal events (MonthlyEvent) are intentionally NOT auto-seeded in prod;
+    # Thibaut creates and activates them manually from /admin/pool post-playtest.
 
     await session.commit()
 

@@ -11,6 +11,8 @@ from app.api.deps import get_current_user, get_current_user_optional
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas import (
+    BulkRecycleCardsRequest,
+    BulkRecycleCardsResponse,
     CollectionStatsOut,
     CraftCardRequest,
     CraftCardResponse,
@@ -28,6 +30,7 @@ from app.services.inventory_service import (
     list_user_inventory,
     mark_card_watched_atomic,
     recycle_card_atomic,
+    recycle_cards_bulk_atomic,
     search_active_catalog,
 )
 
@@ -36,6 +39,7 @@ router = APIRouter(prefix="/api", tags=["inventory"])
 
 @router.get("/inventory", response_model=list[UserCardOut])
 async def get_inventory(
+    video_id: str | None = None,
     theme: str | None = None,
     rarity: str | None = None,
     holo_variant: str | None = None,
@@ -50,6 +54,7 @@ async def get_inventory(
     return await list_user_inventory(
         db,
         user.id,
+        video_id=video_id,
         theme=theme,
         rarity=rarity,
         holo_variant=holo_variant,
@@ -88,6 +93,17 @@ async def craft_card(
         user_id=user.id,
         film_id=payload.film_id,
         video_id=payload.video_id,
+    )
+
+
+@router.post("/cards/recycle/bulk", response_model=BulkRecycleCardsResponse)
+async def recycle_cards_bulk(
+    payload: BulkRecycleCardsRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> BulkRecycleCardsResponse:
+    return await recycle_cards_bulk_atomic(
+        db, user_id=user.id, card_ids=payload.card_ids
     )
 
 

@@ -23,7 +23,7 @@ export interface ProgrammerSalleSheetProps {
   ouverte: boolean;
   salles: SalleFixe[];
   enregistrement: boolean;
-  onAssigner: (salle: RoomNumber, cardId: string, libererSalle?: RoomNumber) => Promise<boolean>;
+  onAssigner: (salle: RoomNumber, cardId: string, libererSalle?: RoomNumber, cardHint?: UserCard) => Promise<boolean>;
   onRetirer: (salle: RoomNumber) => Promise<boolean>;
   onFermer: () => void;
 }
@@ -93,7 +93,7 @@ export function ProgrammerSalleSheet({
   const handleChoisirSalle = async (salle: RoomNumber) => {
     sound.click(1.06);
     const liberer = salleMemeFilm && salleMemeFilm.salle !== salle ? salleMemeFilm.salle : undefined;
-    const ok = await onAssigner(salle, card.id, liberer);
+    const ok = await onAssigner(salle, card.id, liberer, card);
     if (ok) onFermer();
   };
 

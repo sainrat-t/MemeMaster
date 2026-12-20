@@ -64,7 +64,7 @@ export function SwapPage() {
       api.getTrades(),
       api.getTradeStatus(),
       api.getWishlist(),
-      api.getInventory({ limit: 300 }),
+      api.getAllInventory(),
     ]);
     if (tr.status === 'fulfilled') setTrades(tr.value);
     else setErreur('Impossible de charger tes échanges.');

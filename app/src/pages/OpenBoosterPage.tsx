@@ -24,6 +24,11 @@ import {
 } from '../components/ui/onboarding/tutorialStage';
 import { useApp } from '../context/AppContext';
 import { usePacks } from '../hooks/usePacks';
+import {
+  confirmOptimisticRecycleCards,
+  optimisticRecycleCards,
+  prependCardsToVideothequeCache,
+} from '../state/playerDataStore';
 import { formatStickerRule, HOLO_META, RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
 import {
   formatCountryNameFr,
@@ -97,7 +102,15 @@ export interface OpenBoosterPageProps {
 export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { boosterStatus, config, prefs, refreshAll, showToast } = useApp();
+  const {
+    boosterStatus,
+    config,
+    prefs,
+    refreshAll,
+    showToast,
+    adjustShardsOptimistic,
+    setShardsBalanceDirect,
+  } = useApp();
   const packs = usePacks();
   const stageRef = useRef<StudioStage3DHandle>(null);
 
@@ -539,6 +552,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
 
       try {
         const res = await api.openBooster(boosterType, effectiveMode);
+        prependCardsToVideothequeCache(res.cards);
         if (fromTutorial && res.tutorial_pack_number === 1) {
           resetPackGuidedFlags();
           setTutorialStage('pack');
@@ -790,10 +804,21 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const handleRecycleActive = async () => {
     if (!activeCard || recycledIds.has(activeCard.id) || recycling || inspectStage === 'transitioning') return;
     const cardToRecycle = activeCard;
+    const optimisticGain = cardToRecycle.recycle_value_shards;
     setRecycling(true);
     setInspectStage('transitioning');
+
+    // Optimistic 0ms updates
+    setRecycledIds((prev) => new Set(prev).add(cardToRecycle.id));
+    const rollbackCache = optimisticRecycleCards([cardToRecycle]);
+    adjustShardsOptimistic(optimisticGain);
+
+    const apiPromise = api
+      .recycleCard(cardToRecycle.id)
+      .then((res) => ({ ok: true as const, res }))
+      .catch((error) => ({ ok: false as const, error }));
+
     try {
-      const res = await api.recycleCard(cardToRecycle.id);
       const norm = normalizeRarity(cardToRecycle.current_rarity);
       const rMeta =
         (RARITIES as Record<string, { glowHex: string; rank: number }>)[norm] || RARITIES.common;
@@ -803,7 +828,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         await scene.playRecycleAnimation({
           rarityGlow: rMeta.glowHex,
           rarityRank: rMeta.rank,
-          shardsAwarded: res.shards_awarded,
+          shardsAwarded: optimisticGain,
           onLidOpen: () => sound.lidOpen(),
           onSlideOut: () => sound.tapeSlide(true),
           onStrain: () => sound.recycleStrain(),
@@ -812,7 +837,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
           onHarvest: () => {
             sound.shardHarvest(rMeta.rank);
             window.clearTimeout(harvestTimerRef.current);
-            setHarvestBurst({ id: Date.now(), amount: res.shards_awarded, color: rMeta.glowHex });
+            setHarvestBurst({ id: Date.now(), amount: optimisticGain, color: rMeta.glowHex });
             harvestTimerRef.current = window.setTimeout(() => setHarvestBurst(null), 1300);
           },
         });
@@ -820,11 +845,33 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         sound.shardsGain();
       }
 
-      setRecycledIds((prev) => new Set(prev).add(cardToRecycle.id));
-      showToast(`Recyclée ! +${res.shards_awarded} Bobines`);
-      await refreshAll();
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Échec du recyclage');
+      const outcome = await apiPromise;
+      if (!outcome.ok) {
+        rollbackCache();
+        adjustShardsOptimistic(-optimisticGain);
+        setRecycledIds((prev) => {
+          const next = new Set(prev);
+          next.delete(cardToRecycle.id);
+          return next;
+        });
+        if (scene) {
+          scene.showCassette(userCardToPocTape(cardToRecycle), {
+            direction: 0,
+            rarityGlow: rMeta.glowHex,
+          });
+        }
+        showToast(
+          outcome.error instanceof Error && outcome.error.message
+            ? outcome.error.message
+            : 'Échec du recyclage — ta cassette a été conservée.',
+        );
+        return;
+      }
+
+      confirmOptimisticRecycleCards([cardToRecycle.id]);
+      setShardsBalanceDirect(outcome.res.new_shards_balance);
+      showToast(`Recyclée ! +${outcome.res.shards_awarded} Bobines`);
+      void refreshAll();
     } finally {
       setInspectStage('in_case');
       setRecycling(false);

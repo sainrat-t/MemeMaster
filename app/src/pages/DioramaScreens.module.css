@@ -147,6 +147,10 @@
   pointer-events: none;
 }
 
+.hudRight > * {
+  pointer-events: auto;
+}
+
 .hudPill {
   pointer-events: auto;
   display: inline-flex;

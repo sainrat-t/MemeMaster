@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '../api/api';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import type {
-  ComboRulebookOut,
-  CurrentLineupsState,
   DraftLineupOut,
   InTheatersLineupOut,
   LineupRoom,
 } from '../api/playtestApi';
-import type { RoomDecor, RoomNumber } from '../api/types';
+import type { RoomDecor, RoomNumber, UserCard } from '../api/types';
 import { useApp } from '../context/AppContext';
+import {
+  fetchProgrammation,
+  getProgrammationSnapshot,
+  mutateDraftRoomsOptimistic,
+  subscribeProgrammation,
+} from '../state/playerDataStore';
 
 export interface SalleFixe {
   salle: RoomNumber;
@@ -42,42 +45,25 @@ function normalizeRooms(rooms: LineupRoom[] | undefined): SalleFixe[] {
  * N'expose aucune suggestion d'alignement (M§0.3 #1).
  */
 export function useProgrammation() {
-  const { showToast } = useApp();
-  const [state, setState] = useState<CurrentLineupsState | null>(null);
-  const [reglesCombos, setReglesCombos] = useState<ComboRulebookOut | null>(null);
-  const [chargement, setChargement] = useState(true);
-  const [enregistrement, setEnregistrement] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
-
-  const actualiser = useCallback(async () => {
-    setChargement(true);
-    setErreur(null);
-    try {
-      const [current, combos] = await Promise.all([
-        api.getCurrentLineups(),
-        api.getComboRulebook(),
-      ]);
-      setState(current);
-      setReglesCombos(combos);
-    } catch (err) {
-      setErreur(err instanceof Error ? err.message : 'Impossible de charger ta programmation.');
-    } finally {
-      setChargement(false);
-    }
-  }, []);
+  const { user, showToast } = useApp();
+  const snap = useSyncExternalStore(subscribeProgrammation, getProgrammationSnapshot);
 
   useEffect(() => {
-    void actualiser();
-  }, [actualiser]);
+    void fetchProgrammation(user?.id ?? null);
+  }, [user?.id]);
+
+  const actualiser = useCallback(async () => {
+    await fetchProgrammation(user?.id ?? null, { force: true });
+  }, [user?.id]);
 
   const sallesEnCours = useMemo(
-    () => normalizeRooms(state?.in_theaters?.rooms),
-    [state?.in_theaters?.rooms],
+    () => normalizeRooms(snap.state?.in_theaters?.rooms),
+    [snap.state?.in_theaters?.rooms],
   );
 
   const sallesProchaines = useMemo(
-    () => normalizeRooms(state?.next_draft?.rooms),
-    [state?.next_draft?.rooms],
+    () => normalizeRooms(snap.state?.next_draft?.rooms),
+    [snap.state?.next_draft?.rooms],
   );
 
   const videoIdsProgrammes = useMemo(() => {
@@ -88,45 +74,23 @@ export function useProgrammation() {
     return set;
   }, [sallesProchaines]);
 
-  const enregistrerSalles = useCallback(
-    async (nextSlots: Array<{ room_number: RoomNumber; user_card_id: string | null }>) => {
-      if (!state) return false;
-      setEnregistrement(true);
-      setErreur(null);
-      try {
-        const updatedDraft = await api.putDraftLineup({
-          week_key: state.next_draft.week_key,
-          slots: nextSlots,
-        });
-        setState((prev) => (prev ? { ...prev, next_draft: updatedDraft } : prev));
-        showToast('Prochaine programmation enregistrée');
-        return true;
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Erreur lors de la sauvegarde.';
-        setErreur(msg);
-        showToast(msg);
-        return false;
-      } finally {
-        setEnregistrement(false);
-      }
-    },
-    [state, showToast],
-  );
-
   const assignerSalle = useCallback(
-    async (salle: RoomNumber, cardId: string | null, libererSalle?: RoomNumber) => {
-      const nextSlots = sallesProchaines.map((r) => ({
-        room_number: r.salle,
-        user_card_id:
-          r.salle === salle
-            ? cardId
-            : libererSalle && r.salle === libererSalle
-              ? null
-              : r.cardId,
-      }));
-      return enregistrerSalles(nextSlots);
+    async (
+      salle: RoomNumber,
+      cardId: string | null,
+      libererSalle?: RoomNumber,
+      cardHint?: UserCard,
+    ): Promise<boolean> => {
+      const ok = mutateDraftRoomsOptimistic({
+        salle,
+        cardId,
+        libererSalle,
+        cardHint,
+        onToast: showToast,
+      });
+      return Promise.resolve(ok);
     },
-    [sallesProchaines, enregistrerSalles],
+    [showToast],
   );
 
   const retirerSalle = useCallback(
@@ -134,17 +98,18 @@ export function useProgrammation() {
     [assignerSalle],
   );
 
-  const programmationEnCours: InTheatersLineupOut | null = state?.in_theaters ?? null;
-  const prochaineProgrammation: DraftLineupOut | null = state?.next_draft ?? null;
+  const programmationEnCours: InTheatersLineupOut | null = snap.state?.in_theaters ?? null;
+  const prochaineProgrammation: DraftLineupOut | null = snap.state?.next_draft ?? null;
   const nbSallesRemplies = sallesProchaines.filter((s) => Boolean(s.slot)).length;
-  const currentWeekKey = state?.current_week_key ?? null;
-  const semaineVerrouillee = Boolean(state?.is_current_week_locked && state?.in_theaters);
-  const comboProgress = state?.next_draft?.preview?.combo_progress ?? [];
+  const currentWeekKey = snap.state?.current_week_key ?? null;
+  const semaineVerrouillee = Boolean(snap.state?.is_current_week_locked && snap.state?.in_theaters);
+  const comboProgress = snap.state?.next_draft?.preview?.combo_progress ?? [];
 
   return {
-    chargement,
-    enregistrement,
-    erreur,
+    chargement: snap.chargement,
+    enregistrement: false,
+    synchronisation: snap.synchronisation,
+    erreur: snap.erreur,
     programmationEnCours,
     prochaineProgrammation,
     semaineVerrouillee,
@@ -154,8 +119,8 @@ export function useProgrammation() {
     sallesProchaines,
     nbSallesRemplies,
     videoIdsProgrammes,
-    reglesCombos,
-    dernierReport: state?.latest_published_report ?? null,
+    reglesCombos: snap.reglesCombos,
+    dernierReport: snap.state?.latest_published_report ?? null,
     actualiser,
     assignerSalle,
     retirerSalle,

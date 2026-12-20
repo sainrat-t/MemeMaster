@@ -10,6 +10,7 @@ import { useApp } from '../context/AppContext';
 import { getPublicWebOrigin, isNativeCapacitor } from '../native/runtime';
 import { shareOrCopyUrl } from '../native/share';
 import { FR } from '../i18n/fr';
+import { markVideothequeDirty } from '../state/playerDataStore';
 import { sound } from '../poc/sound.js';
 import { Bouton, Carte, Etiquette, LieuScreen, LigneCarte, Replique, Toast } from '../ui';
 import { formatHms, secondsLeft, useNow } from './swapUtils';
@@ -81,6 +82,7 @@ export function SwapLinkPage() {
     setErreur(null);
     try {
       const next = await api.acceptTrade(trade.share_code);
+      markVideothequeDirty();
       sound.click(1.1);
       setTrade(next);
       await refreshAll();
@@ -98,6 +100,7 @@ export function SwapLinkPage() {
     setErreur(null);
     try {
       const next = await api.cancelTrade(trade.share_code);
+      markVideothequeDirty();
       sound.click(1.0);
       setTrade(next);
       await refreshAll();

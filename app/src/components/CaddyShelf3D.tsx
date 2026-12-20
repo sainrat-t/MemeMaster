@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import {
   HOLO_LABELS,
@@ -24,6 +24,31 @@ export interface HoveredSpineTarget {
 
 const OVERLAY_W = 268;
 const OVERLAY_H = 264;
+
+// Horizontal windowing geometry matching `.caddy-spine-v2` (50px) and `.caddy-tray-hybrid` (gap 7px, padding-left 10px)
+const SPINE_WIDTH = 50;
+const SPINE_GAP = 7;
+const SPINE_STRIDE = SPINE_WIDTH + SPINE_GAP;
+const SPINE_TRAY_PAD_LEFT = 10;
+const VIRTUALIZE_THRESHOLD = 48;
+const OVERSCAN_SPINES = 12;
+
+function computeVisibleWindow(
+  scrollLeft: number,
+  clientWidth: number,
+  total: number,
+): { start: number; end: number } {
+  if (total <= VIRTUALIZE_THRESHOLD) {
+    return { start: 0, end: total };
+  }
+  const effectiveWidth = clientWidth > 0 ? clientWidth : 440;
+  const contentLeft = Math.max(0, scrollLeft - SPINE_TRAY_PAD_LEFT);
+  const firstVisible = Math.floor(contentLeft / SPINE_STRIDE);
+  const visibleCount = Math.ceil(effectiveWidth / SPINE_STRIDE) + 1;
+  const start = Math.max(0, firstVisible - OVERSCAN_SPINES);
+  const end = Math.min(total, firstVisible + visibleCount + OVERSCAN_SPINES);
+  return { start, end };
+}
 
 function computeOverlayCoords(target: HoveredSpineTarget) {
   const spineCx = target.rect.left + target.rect.width / 2;
@@ -74,6 +99,55 @@ export function CaddySpineRow({
   onSelectCard,
 }: CaddySpineRowProps) {
   const isThisBayHovered = hoveredBayCode === bayCode && hoveredIndex >= 0;
+
+  const total = cards.length;
+  const shouldVirtualize = total > VIRTUALIZE_THRESHOLD;
+  const anchorRef = useRef<HTMLSpanElement | null>(null);
+  const [windowRange, setWindowRange] = useState<{ start: number; end: number }>(() =>
+    computeVisibleWindow(0, 440, total),
+  );
+
+  useLayoutEffect(() => {
+    if (!shouldVirtualize) {
+      setWindowRange((prev) => (prev.start === 0 && prev.end === total ? prev : { start: 0, end: total }));
+      return;
+    }
+
+    const tray = anchorRef.current?.parentElement ?? null;
+    if (!tray) {
+      setWindowRange(computeVisibleWindow(0, 440, total));
+      return;
+    }
+
+    let rafId = 0;
+    const syncWindow = () => {
+      rafId = 0;
+      const next = computeVisibleWindow(tray.scrollLeft, tray.clientWidth, total);
+      setWindowRange((prev) =>
+        prev.start === next.start && prev.end === next.end ? prev : next,
+      );
+    };
+
+    syncWindow();
+
+    const scheduleSync = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(syncWindow);
+    };
+
+    tray.addEventListener('scroll', scheduleSync, { passive: true });
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(scheduleSync);
+      ro.observe(tray);
+    }
+
+    return () => {
+      tray.removeEventListener('scroll', scheduleSync);
+      ro?.disconnect();
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+    };
+  }, [shouldVirtualize, total]);
 
   const cardsRef = useRef(cards);
   cardsRef.current = cards;
@@ -156,9 +230,36 @@ export function CaddySpineRow({
     };
   }, [bayCode, popSpineElement]);
 
+  let startIdx = 0;
+  let endIdx = total;
+  if (shouldVirtualize) {
+    endIdx = Math.min(total, Math.max(windowRange.end, 1));
+    startIdx =
+      windowRange.start >= total
+        ? Math.max(0, endIdx - (OVERSCAN_SPINES * 2 + 8))
+        : Math.max(0, Math.min(windowRange.start, endIdx - 1));
+    if (isThisBayHovered && hoveredIndex >= 0 && hoveredIndex < total) {
+      if (hoveredIndex < startIdx) startIdx = hoveredIndex;
+      if (hoveredIndex >= endIdx) endIdx = hoveredIndex + 1;
+    }
+  }
+
+  const leftSpacerPx = startIdx > 0 ? startIdx * SPINE_STRIDE - SPINE_GAP : 0;
+  const tailCount = total - endIdx;
+  const rightSpacerPx = tailCount > 0 ? tailCount * SPINE_STRIDE - SPINE_GAP : 0;
+  const visibleCards = shouldVirtualize ? cards.slice(startIdx, endIdx) : cards;
+
   return (
     <>
-      {cards.map((card, idx) => {
+      <span ref={anchorRef} style={{ display: 'none' }} aria-hidden="true" />
+      {leftSpacerPx > 0 && (
+        <span
+          aria-hidden="true"
+          style={{ flex: 'none', width: leftSpacerPx, height: 1, pointerEvents: 'none' }}
+        />
+      )}
+      {visibleCards.map((card, localIdx) => {
+        const idx = startIdx + localIdx;
         const rarity = normalizeRarity(card.current_rarity);
         const rInfo = RARITY_LABELS[rarity] || RARITY_LABELS.common;
         const hInfo = HOLO_LABELS[card.holo_variant] || HOLO_LABELS.none;
@@ -325,6 +426,12 @@ export function CaddySpineRow({
           </button>
         );
       })}
+      {rightSpacerPx > 0 && (
+        <span
+          aria-hidden="true"
+          style={{ flex: 'none', width: rightSpacerPx, height: 1, pointerEvents: 'none' }}
+        />
+      )}
     </>
   );
 }

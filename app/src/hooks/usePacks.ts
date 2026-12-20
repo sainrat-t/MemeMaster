@@ -43,7 +43,7 @@ export function usePacks() {
   const maxCharges =
     boosterStatus?.max_charges ?? Number(config.economy?.booster_max_charges ?? 2);
   const intervalHeures =
-    boosterStatus?.recharge_interval_hours ?? Number(config.economy?.booster_recharge_hours ?? 3);
+    boosterStatus?.recharge_interval_hours ?? Number(config.economy?.booster_recharge_hours ?? 4);
   const baseNextSec = boosterStatus?.next_recharge_in_seconds ?? 0;
   const estPlein = charges >= maxCharges;
   const enRecharge = Boolean(boosterStatus && !estPlein && baseNextSec > 0);

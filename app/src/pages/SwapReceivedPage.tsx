@@ -10,6 +10,7 @@ import { GuestLockWall } from '../components/GuestLockWall';
 import { rarityName } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { FR } from '../i18n/fr';
+import { markVideothequeDirty } from '../state/playerDataStore';
 import { sound } from '../poc/sound.js';
 import { Bouton, Carte, Etiquette, LieuScreen, LigneCarte, Replique, Toast } from '../ui';
 import { cfgNum, formatHms, secondsLeft, useNow } from './swapUtils';
@@ -46,7 +47,7 @@ export function SwapReceivedPage() {
   useEffect(() => {
     if (!isMember) return;
     api
-      .getInventory({ limit: 300 })
+      .getAllInventory()
       .then((cards) => setInventory(cards.filter((c) => !c.is_recycled && !c.locked_by_trade_id)))
       .catch(() => setInventory([]));
   }, [isMember]);
@@ -79,6 +80,7 @@ export function SwapReceivedPage() {
     setErreur(null);
     try {
       const next = await api.proposeTrade(trade.share_code, selectedCard.id);
+      markVideothequeDirty();
       sound.click(1.08);
       setTrade(next);
       await refreshAll();

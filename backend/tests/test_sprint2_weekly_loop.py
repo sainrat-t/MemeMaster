@@ -458,3 +458,83 @@ async def test_sprint2_full_weekly_loop_lock_publish_upgrades_recalc_and_metrics
     w50_m = next(w for w in dash["weekly_metrics"] if w["week_key"] == week_key)
     assert w50_m["total_lineups"] == 2
     assert w50_m["small_film_top5_pct"] is not None
+
+
+@pytest.mark.asyncio
+async def test_put_draft_lineup_sequential_updates_return_fresh_slots(
+    client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """Regression test: sequential PUT /api/lineup/draft calls must immediately return fresh slots
+    (never stale slots cached in SQLAlchemy's session when `expire_on_commit=False`)."""
+    headers, uid = await _create_user_and_auth(client, "charlie")
+    user_uuid = uuid.UUID(uid)
+
+    film_a = await _seed_film(db_session, tmdb_id=91001, title="Film A", country="FR", genres=["DRA"])
+    film_b = await _seed_film(db_session, tmdb_id=91002, title="Film B", country="US", genres=["COM"])
+    card_a = await _give_card(db_session, user_id=user_uuid, film=film_a)
+    card_b = await _give_card(db_session, user_id=user_uuid, film=film_b)
+    await db_session.commit()
+
+    week_key = "2026-W50"
+
+    def _room_map(payload: dict) -> dict[int, str | None]:
+        return {
+            r["room_number"]: (r["slot"]["user_card_id"] if r["slot"] else None)
+            for r in payload["rooms"]
+        }
+
+    # 1. Room 1 = A
+    r1 = await client.put(
+        "/api/lineup/draft",
+        headers=headers,
+        json={"week_key": week_key, "slots": [{"room_number": 1, "user_card_id": str(card_a.id)}]},
+    )
+    assert r1.status_code == 200, r1.text
+    assert _room_map(r1.json()) == {1: str(card_a.id), 2: None, 3: None, 4: None, 5: None}
+
+    # 2. Room 1 = A, Room 2 = B
+    r2 = await client.put(
+        "/api/lineup/draft",
+        headers=headers,
+        json={
+            "week_key": week_key,
+            "slots": [
+                {"room_number": 1, "user_card_id": str(card_a.id)},
+                {"room_number": 2, "user_card_id": str(card_b.id)},
+            ],
+        },
+    )
+    assert r2.status_code == 200, r2.text
+    assert _room_map(r2.json()) == {1: str(card_a.id), 2: str(card_b.id), 3: None, 4: None, 5: None}
+
+    # 3. Move B from Room 2 to Room 4 (Room 1 = A, Room 4 = B)
+    r3 = await client.put(
+        "/api/lineup/draft",
+        headers=headers,
+        json={
+            "week_key": week_key,
+            "slots": [
+                {"room_number": 1, "user_card_id": str(card_a.id)},
+                {"room_number": 2, "user_card_id": None},
+                {"room_number": 4, "user_card_id": str(card_b.id)},
+            ],
+        },
+    )
+    assert r3.status_code == 200, r3.text
+    assert _room_map(r3.json()) == {1: str(card_a.id), 2: None, 3: None, 4: str(card_b.id), 5: None}
+
+    # 4. Clear Room 1 (only Room 4 = B)
+    r4 = await client.put(
+        "/api/lineup/draft",
+        headers=headers,
+        json={
+            "week_key": week_key,
+            "slots": [
+                {"room_number": 1, "user_card_id": None},
+                {"room_number": 4, "user_card_id": str(card_b.id)},
+            ],
+        },
+    )
+    assert r4.status_code == 200, r4.text
+    assert _room_map(r4.json()) == {1: None, 2: None, 3: None, 4: str(card_b.id), 5: None}

@@ -78,6 +78,7 @@ export function TutorialProgrammeStep({ onNext, onSkip }: TutorialProgrammeStepP
       targetRoom,
       card.id,
       existingRoom && existingRoom !== targetRoom ? existingRoom : undefined,
+      card,
     );
     if (ok) {
       sound.revealChord(2, false);

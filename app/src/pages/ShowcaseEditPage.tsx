@@ -89,7 +89,7 @@ export function ShowcaseEditPage() {
       .catch(() => {})
       .finally(() => active && setLoaded(true));
     api
-      .getInventory({ limit: 300 })
+      .getAllInventory()
       .then((cards) => active && setInventory(cards))
       .catch(() => active && setInventory([]));
     return () => {

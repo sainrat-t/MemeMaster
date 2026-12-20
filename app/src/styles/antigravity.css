@@ -1052,19 +1052,18 @@
 }
 
 .cs2-title {
+  display: block;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   font-family: var(--font-marker);
   font-size: 10.5px;
   line-height: 1.05;
+  text-align: center;
   color: #1d3ba8;
   max-height: 76px;
-  max-width: 28px;
+  /* Cap à 2 colonnes verticales sans display: -webkit-box (casse writing-mode sur WebKit/iOS) */
+  max-width: calc(2 * 1.05em);
   overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
   letter-spacing: 0.01em;
 }
 

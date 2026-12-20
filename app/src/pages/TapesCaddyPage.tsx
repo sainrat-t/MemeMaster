@@ -20,8 +20,6 @@ import { sound } from '../poc/sound.js';
 import { Bouton, CompteurBobines, Etiquette, Replique } from '../ui';
 import t from './TapesCaddyPage.module.css';
 
-const MAX_SPINES_PER_RAYON = 36;
-
 type ClassementRayons = 'statut' | 'genre';
 
 interface RayonSection {
@@ -320,7 +318,7 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
                   >
                     <CaddySpineRow
                       bayCode={rayon.code}
-                      cards={rayon.cassettes.slice(0, MAX_SPINES_PER_RAYON)}
+                      cards={rayon.cassettes}
                       active3DCardId={active3DCardId}
                       hoveredBayCode={hoveredTarget?.bayCode ?? null}
                       hoveredIndex={hoveredTarget?.index ?? -1}

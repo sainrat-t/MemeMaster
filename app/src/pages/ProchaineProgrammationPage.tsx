@@ -8,6 +8,7 @@ import { GameStickerBadge } from '../components/GameStickerBadge';
 import { ProgrammeWallStage } from '../components/ProgrammeWallStage';
 import { ProgrammationEnCoursPage } from './ProgrammationEnCoursPage';
 import { useApp } from '../context/AppContext';
+import { useBobines } from '../hooks/useBobines';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
 import { resolveStatutFilm, useVideotheque } from '../hooks/useVideotheque';
@@ -28,6 +29,7 @@ import { sound } from '../poc/sound.js';
 import {
   Bouton,
   Carte,
+  CompteurBobines,
   CompteurScore,
   Etiquette,
   Feuille,
@@ -82,6 +84,7 @@ export function ProchaineProgrammationPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { prefs } = useApp();
+  const { solde } = useBobines();
   const semaine = useSemaine();
   const prog = useProgrammation();
   const vid = useVideotheque();
@@ -337,6 +340,7 @@ export function ProchaineProgrammationPage() {
         </div>
 
         <div className={d.hudRight}>
+          <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
           <button
             type="button"
             className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}${multiPop ? ` ${d.multiPop}` : ''}`}
@@ -773,7 +777,7 @@ export function ProchaineProgrammationPage() {
                       disabled={prog.enregistrement}
                       onClick={async () => {
                         sound.click(1.08);
-                        const ok = await prog.assignerSalle(detailSalle, betterCopy.id);
+                        const ok = await prog.assignerSalle(detailSalle, betterCopy.id, undefined, betterCopy);
                         if (ok) setDetailSalle(null);
                       }}
                     >

@@ -12,6 +12,7 @@ import type {
 } from '../api/types';
 import { sound } from '../poc/sound.js';
 import { clearTutorialStage } from '../components/ui/onboarding/tutorialStage';
+import { markVideothequeDirty, resetPlayerDataStores } from '../state/playerDataStore';
 
 interface AppContextValue {
   user: UserProfile | null;
@@ -34,6 +35,8 @@ interface AppContextValue {
   clearActiveTapeReport: () => void;
   startGuestSession: (referralCode?: string) => Promise<UserProfile>;
   setUserDirect: (u: UserProfile | null) => void;
+  adjustShardsOptimistic: (delta: number) => void;
+  setShardsBalanceDirect: (balance: number) => void;
   updatePrefs: (patch: Partial<UserPreferences>) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -95,6 +98,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return DEFAULT_PREFS;
     }
   });
+  const prefsRef = useRef<UserPreferences>(prefs);
+  const prefsRevRef = useRef(0);
+
+  useEffect(() => {
+    prefsRef.current = prefs;
+  }, [prefs]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -155,12 +164,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshAll = useCallback(async () => {
+    markVideothequeDirty();
     try {
       const [cfg, me] = await Promise.all([api.getConfig(), api.getMe()]);
       setConfig(cfg);
       setUser(me);
       if (me.preferences) {
-        setPrefs((p) => ({ ...p, ...me.preferences }));
+        setPrefs((p) => {
+          const next = { ...p, ...me.preferences };
+          prefsRef.current = next;
+          return next;
+        });
       }
       syncUserTimezone(me);
       const [status, notifs, report] = await Promise.all([
@@ -264,6 +278,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const startGuestSession = useCallback(
     async (referralCode?: string) => {
+      resetPlayerDataStores();
       const res = await api.startGuest(referralCode);
       setUser(res.user);
       syncUserTimezone(res.user);
@@ -275,12 +290,62 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updatePrefs = useCallback(async (patch: Partial<UserPreferences>) => {
-    const next = await api.updatePreferences(patch);
-    setPrefs(next);
-    localStorage.setItem('mm_prefs', JSON.stringify(next));
+    const prev = prefsRef.current;
+    const optimistic = { ...prev, ...patch };
+    const rev = ++prefsRevRef.current;
+
+    prefsRef.current = optimistic;
+    setPrefs(optimistic);
+    try {
+      localStorage.setItem('mm_prefs', JSON.stringify(optimistic));
+    } catch {}
+
+    try {
+      const next = await api.updatePreferences(patch);
+      if (rev === prefsRevRef.current) {
+        prefsRef.current = next;
+        setPrefs(next);
+        try {
+          localStorage.setItem('mm_prefs', JSON.stringify(next));
+        } catch {}
+      }
+    } catch (err) {
+      if (rev === prefsRevRef.current) {
+        const cur = prefsRef.current;
+        const reverted: UserPreferences = { ...cur };
+        for (const k of Object.keys(patch) as Array<keyof UserPreferences>) {
+          if (reverted[k] === optimistic[k]) {
+            (reverted as Record<keyof UserPreferences, unknown>)[k] = prev[k];
+          }
+        }
+        prefsRef.current = reverted;
+        setPrefs(reverted);
+        try {
+          localStorage.setItem('mm_prefs', JSON.stringify(reverted));
+        } catch {}
+      }
+      throw err;
+    }
+  }, []);
+
+  const adjustShardsOptimistic = useCallback((delta: number) => {
+    if (!delta) return;
+    setUser((prev) =>
+      prev ? { ...prev, shards_balance: Math.max(0, prev.shards_balance + delta) } : prev,
+    );
+    setBoosterStatusRaw((prev) =>
+      prev ? { ...prev, shards_balance: Math.max(0, prev.shards_balance + delta) } : prev,
+    );
+  }, []);
+
+  const setShardsBalanceDirect = useCallback((balance: number) => {
+    const safe = Math.max(0, balance);
+    setUser((prev) => (prev ? { ...prev, shards_balance: safe } : prev));
+    setBoosterStatusRaw((prev) => (prev ? { ...prev, shards_balance: safe } : prev));
   }, []);
 
   const logout = useCallback(async () => {
+    resetPlayerDataStores();
     await api.logout();
     clearTutorialStage();
     setUser(null);
@@ -315,6 +380,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         clearActiveTapeReport,
         startGuestSession,
         setUserDirect: setUser,
+        adjustShardsOptimistic,
+        setShardsBalanceDirect,
         updatePrefs,
         logout,
       }}

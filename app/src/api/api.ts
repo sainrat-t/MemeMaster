@@ -388,6 +388,7 @@ export const api = {
 
   // ---------------- Inventory & Cards ----------------
   async getInventory(params?: {
+    video_id?: string;
     theme?: string;
     rarity?: string;
     holo_variant?: string;
@@ -395,24 +396,66 @@ export const api = {
     lost_media_only?: boolean;
     duplicates_only?: boolean;
     limit?: number;
+    offset?: number;
   }): Promise<UserCard[]> {
     const qs = new URLSearchParams();
+    if (params?.video_id) qs.set('video_id', params.video_id);
     if (params?.theme) qs.set('theme', params.theme);
     if (params?.rarity) qs.set('rarity', params.rarity);
     if (params?.holo_variant) qs.set('holo_variant', params.holo_variant);
     if (params?.early_pull_only) qs.set('early_pull_only', 'true');
     if (params?.lost_media_only) qs.set('lost_media_only', 'true');
     if (params?.duplicates_only) qs.set('duplicates_only', 'true');
-    qs.set('limit', String(params?.limit ?? 300));
+    const limit = params?.limit ?? 300;
+    const offset = params?.offset ?? 0;
+    qs.set('limit', String(limit));
+    if (offset > 0) qs.set('offset', String(offset));
     try {
       return await apiRequest<UserCard[]>(`/api/inventory?${qs.toString()}`);
     } catch (err) {
       if (isOfflineOrMissing(err)) {
         markSimulated('inventory');
-        return getDemoInventory();
+        return getDemoInventory().slice(offset, offset + limit);
       }
       throw err;
     }
+  },
+
+  async getAllInventory(params?: {
+    video_id?: string;
+    theme?: string;
+    rarity?: string;
+    holo_variant?: string;
+    early_pull_only?: boolean;
+    lost_media_only?: boolean;
+    duplicates_only?: boolean;
+    pageSize?: number;
+  }): Promise<UserCard[]> {
+    const pageSize = Math.min(500, Math.max(1, params?.pageSize ?? 500));
+    const maxPages = 40; // Safety ceiling: up to 20,000 cards
+    const all: UserCard[] = [];
+    const seenIds = new Set<string>();
+    for (let page = 0; page < maxPages; page += 1) {
+      const batch = await api.getInventory({
+        video_id: params?.video_id,
+        theme: params?.theme,
+        rarity: params?.rarity,
+        holo_variant: params?.holo_variant,
+        early_pull_only: params?.early_pull_only,
+        lost_media_only: params?.lost_media_only,
+        duplicates_only: params?.duplicates_only,
+        limit: pageSize,
+        offset: page * pageSize,
+      });
+      for (const card of batch) {
+        if (!seenIds.has(card.id)) {
+          seenIds.add(card.id);
+          all.push(card);
+        }
+      }
+      if (batch.length < pageSize) break;
+    }
+    return all;
   },
 
   async getInventoryStats(): Promise<CollectionStats> {
@@ -452,7 +495,7 @@ export const api = {
       return await apiRequest(`/api/cards/${encodeURIComponent(cardId)}`);
     } catch (err) {
       if (isOfflineOrMissing(err)) {
-        const inv = await api.getInventory({ limit: 500 });
+        const inv = await api.getAllInventory();
         const found = inv.find((c) => c.id === cardId);
         if (found) return found;
         throw new ApiError(404, 'Cassette introuvable');
@@ -483,12 +526,74 @@ export const api = {
     try {
       return await apiRequest(`/api/cards/${encodeURIComponent(cardId)}/recycle`, { method: 'POST' });
     } catch (err) {
-      if (isOfflineOrMissing(err)) {
+      const isNetworkOffline = !(err instanceof ApiError) || err.status === 0;
+      if (isNetworkOffline) {
         markSimulated('demo-recycle');
         return {
           recycled_card_id: cardId,
           shards_awarded: 25,
           new_shards_balance: 1265,
+        };
+      }
+      throw err;
+    }
+  },
+
+  async recycleCardsBulk(cardIds: string[]): Promise<{
+    recycled_card_ids: string[];
+    recycled_count: number;
+    total_shards_awarded: number;
+    new_shards_balance: number;
+    copies_left_by_video: Record<string, number>;
+    was_lost_media_count?: number;
+  }> {
+    try {
+      return await apiRequest('/api/cards/recycle/bulk', {
+        method: 'POST',
+        body: JSON.stringify({ card_ids: cardIds }),
+      });
+    } catch (err) {
+      // Rolling-deploy safety: if server doesn't expose /recycle/bulk yet (404/405),
+      // execute real single-card recycles instead of silently faking demo success.
+      if (isMissingEndpoint(err)) {
+        const recycledIds: string[] = [];
+        let totalShards = 0;
+        let lastBalance = 0;
+        let lostCount = 0;
+        for (const id of cardIds) {
+          const single = await apiRequest<{
+            card_id?: string;
+            recycled_card_id?: string;
+            shards_awarded: number;
+            new_shards_balance: number;
+            was_lost_media?: boolean;
+          }>(`/api/cards/${encodeURIComponent(id)}/recycle`, { method: 'POST' });
+          recycledIds.push(single.recycled_card_id || single.card_id || id);
+          totalShards += single.shards_awarded;
+          lastBalance = single.new_shards_balance;
+          if (single.was_lost_media) lostCount += 1;
+        }
+        return {
+          recycled_card_ids: recycledIds,
+          recycled_count: recycledIds.length,
+          total_shards_awarded: totalShards,
+          new_shards_balance: lastBalance,
+          copies_left_by_video: {},
+          was_lost_media_count: lostCount,
+        };
+      }
+      const isNetworkOffline = !(err instanceof ApiError) || err.status === 0;
+      if (isNetworkOffline) {
+        markSimulated('demo-recycle-bulk');
+        const count = cardIds.length;
+        const awarded = count * 25;
+        return {
+          recycled_card_ids: cardIds,
+          recycled_count: count,
+          total_shards_awarded: awarded,
+          new_shards_balance: 1240 + awarded,
+          copies_left_by_video: {},
+          was_lost_media_count: 0,
         };
       }
       throw err;
@@ -1100,7 +1205,8 @@ export const api = {
     try {
       return await apiRequest<CurrentLineupsState>('/api/lineup/current');
     } catch (err) {
-      if (isOfflineOrMissing(err)) {
+      const { access, refresh } = getStoredTokens();
+      if (!access && !refresh && isOfflineOrMissing(err)) {
         markSimulated('lineup-current');
         return getDemoCurrentLineups();
       }
@@ -1118,7 +1224,8 @@ export const api = {
         body: JSON.stringify(payload),
       });
     } catch (err) {
-      if (isOfflineOrMissing(err)) {
+      const { access, refresh } = getStoredTokens();
+      if (!access && !refresh && isMissingEndpoint(err)) {
         markSimulated('lineup-draft');
         return updateDemoDraftLineup(payload.slots);
       }

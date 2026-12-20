@@ -35,7 +35,7 @@ export function SwapNewPage() {
   useEffect(() => {
     if (!isMember) return;
     api
-      .getInventory({ limit: 300 })
+      .getAllInventory()
       .then((cards) => setInventory(cards.filter((c) => !c.is_recycled && !c.locked_by_trade_id)))
       .catch(() => setInventory([]));
     api

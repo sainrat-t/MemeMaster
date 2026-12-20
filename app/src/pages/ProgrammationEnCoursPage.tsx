@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { GameStickerBadge } from '../components/GameStickerBadge';
 import { ProgrammeWallStage } from '../components/ProgrammeWallStage';
 import { useApp } from '../context/AppContext';
+import { useBobines } from '../hooks/useBobines';
 import { useCineClub } from '../hooks/useCineClub';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
@@ -12,7 +13,7 @@ import { CATEGORIES, FR } from '../i18n/fr';
 import { formatStickerRule, STICKER_CATALOG } from '../poc/catalog.js';
 import { getCaseRevealRuleText, STICKER_FAMILIES, type StickerFamilyMeta } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
-import { Carte, CompteurScore, Etiquette, Feuille, LigneCarte } from '../ui';
+import { Carte, CompteurBobines, CompteurScore, Etiquette, Feuille, LigneCarte } from '../ui';
 import d from './DioramaScreens.module.css';
 
 function computeWeekProgress(lockedAt?: string | null, weekStartDate?: string | null, targetAt?: string | null) {
@@ -38,6 +39,7 @@ function computeWeekProgress(lockedAt?: string | null, weekStartDate?: string | 
 export function ProgrammationEnCoursPage() {
   const navigate = useNavigate();
   const { prefs } = useApp();
+  const { solde } = useBobines();
   const semaine = useSemaine();
   const prog = useProgrammation();
   const club = useCineClub();
@@ -113,6 +115,7 @@ export function ProgrammationEnCoursPage() {
         </div>
 
         <div className={d.hudRight}>
+          <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
           <button
             type="button"
             className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}`}

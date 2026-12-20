@@ -1,6 +1,6 @@
 // Lieu village (B3) : Le magnétoscope
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, ChevronRight, Clapperboard, RefreshCw, Share2, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowLeftRight, Check, ChevronRight, Clapperboard, Minus, Plus, RefreshCw, Share2, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/api';
 import {
@@ -8,6 +8,10 @@ import {
   resolveMmDvNumber,
   userCardToPocTape,
 } from '../api/cardMapper';
+import {
+  confirmOptimisticRecycleCards,
+  optimisticRecycleCards,
+} from '../state/playerDataStore';
 import type { UserCard } from '../api/types';
 import { CamcorderPlayer } from '../components/CamcorderPlayer';
 import { ProgrammerSalleSheet } from '../components/ProgrammerSalleSheet';
@@ -59,7 +63,7 @@ type StageState = 'in_case' | 'transitioning' | 'out_of_case';
 const STAGE_HEIGHT = 'clamp(360px, 48dvh, 460px)';
 
 function hasFinish(c: UserCard) {
-  return Boolean(c.holo_variant) && c.holo_variant !== 'none';
+  return (Boolean(c.holo_variant) && c.holo_variant !== 'none') || (c.case_tier ?? 0) > 0;
 }
 
 interface StickerMeta {
@@ -76,13 +80,77 @@ function caseStickers(c: UserCard): StickerMeta[] {
   return (c.stickers || []).map((st) => STICKERS[st.id]).filter((m): m is StickerMeta => Boolean(m));
 }
 
-/** "A", "A and B", "A, B and C". */
+interface CopyStickerDescriptor {
+  id: string;
+  name: string;
+  param: string;
+}
+
+/** Normalized bonus/case stickers with optional parameter (actor/director) for accurate combo grouping. */
+function copyStickerDescriptors(c: UserCard): CopyStickerDescriptor[] {
+  if (c.stickers && c.stickers.length > 0) {
+    return c.stickers.map((st) => {
+      const def = STICKERS[st.id];
+      const param = String(st.actor_name || st.director_name || st.param_value || '').trim();
+      return {
+        id: st.id,
+        name: def?.name || st.name || st.id,
+        param,
+      };
+    });
+  }
+  if (c.sticker_impacts && c.sticker_impacts.length > 0) {
+    return c.sticker_impacts
+      .filter((st) => !st.is_decorative)
+      .map((st) => {
+        const param = String(st.actor_name || st.director_name || '').trim();
+        return {
+          id: st.code,
+          name: st.name || STICKERS[st.code]?.name || st.code,
+          param,
+        };
+      });
+  }
+  return [];
+}
+
+/** Exemplar-specific decorative stickers (excludes uniform archived stamp 'derniere_seance'). */
+function exemplarDecorativeStickers(c: UserCard): Array<{ code: string; label: string }> {
+  return (c.decorative_stickers || [])
+    .map((d) => ({
+      code: String(d.code || '').trim(),
+      label: String(d.label || d.code || '').trim(),
+    }))
+    .filter((d) => Boolean(d.code) && d.code !== 'derniere_seance');
+}
+
+/** "A", "A et B", "A, B et C". */
 function joinList(items: string[]) {
-  return items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items[0] || '';
+  return items.length > 1 ? `${items.slice(0, -1).join(', ')} et ${items[items.length - 1]}` : items[0] || '';
 }
 
 function isPlain(c: UserCard) {
-  return !hasFinish(c) && !c.is_early_pull && !c.serial_number && caseStickers(c).length === 0;
+  return (
+    !hasFinish(c) &&
+    !c.is_early_pull &&
+    !c.serial_number &&
+    !c.pulled_before_release &&
+    copyStickerDescriptors(c).length === 0 &&
+    exemplarDecorativeStickers(c).length === 0
+  );
+}
+
+function copyComboKey(c: UserCard): string {
+  const stickerKey = copyStickerDescriptors(c)
+    .map((st) => `${st.id}:${st.param.toLowerCase()}`)
+    .sort()
+    .join(',');
+  const decoKey = exemplarDecorativeStickers(c)
+    .map((d) => d.code)
+    .sort()
+    .join(',');
+  const finishKey = c.case_finish_code || c.holo_variant || 'none';
+  return `${finishKey}|${c.is_early_pull ? 1 : 0}|${c.pulled_before_release ? 1 : 0}|${c.serial_number ?? ''}|${stickerKey}|${decoKey}`;
 }
 
 function serialText(c: UserCard) {
@@ -124,9 +192,10 @@ function tapeA11y(card: UserCard, copies: number) {
 export function TapeDetailPage() {
   const { cardId = '' } = useParams();
   const navigate = useNavigate();
-  const { user, prefs, refreshAll, showToast } = useApp();
+  const { user, prefs, refreshAll, showToast, adjustShardsOptimistic, setShardsBalanceDirect } = useApp();
   const prog = useProgrammation();
   const stageRef = useRef<StudioStage3DHandle>(null);
+  const stageSectionRef = useRef<HTMLElement | null>(null);
   const [programmerOpen, setProgrammerOpen] = useState(false);
 
   const [card, setCard] = useState<CardDetail | null>(null);
@@ -138,13 +207,19 @@ export function TapeDetailPage() {
   const [recycleOpen, setRecycleOpen] = useState(false);
   const [recycling, setRecycling] = useState(false);
   const [recycleResult, setRecycleResult] = useState<{
-    id: string;
+    recycledIds: string[];
+    count: number;
     gain: number;
     before: number;
     after: number;
     copiesLeftAfter?: number;
   } | null>(null);
-  const [harvestBurst, setHarvestBurst] = useState<{ id: number; amount: number; color: string } | null>(null);
+  const [harvestBurst, setHarvestBurst] = useState<{
+    id: number;
+    amount: number;
+    count: number;
+    color: string;
+  } | null>(null);
   const [dupHintOpen, setDupHintOpen] = useState(false);
   const harvestTimerRef = useRef<number | undefined>(undefined);
   const shownRef = useRef<{ scene: StudioScene; cardId: string } | null>(null);
@@ -177,7 +252,7 @@ export function TapeDetailPage() {
 
   const loadCopies = useCallback((c: UserCard) => {
     api
-      .getInventory({ theme: c.short.theme, limit: 500 })
+      .getAllInventory({ video_id: c.video_id })
       .then((inv) => {
         const same = inv.filter((x) => x.video_id === c.video_id && !x.is_recycled);
         setCopies(same.some((x) => x.id === c.id) ? same : [c, ...same]);
@@ -297,45 +372,113 @@ export function TapeDetailPage() {
   };
 
   /**
-   * Confirms recycle via API, closes sheet so the 3D stage is unobstructed,
-   * plays the full 3D reel-rip & spool-harvest animation, then re-opens the receipt sheet.
+   * Brings viewport scroll & focus back onto the 3D stage before the recycle animation plays,
+   * overriding native <dialog>.close() focus restoration to the bottom RECYCLER button.
    */
-  const handleConfirmRecycle = async (selectedCopy: UserCard) => {
-    if (!card || recycling) return;
+  const focusStageForRecycleAnimation = useCallback(async () => {
+    await new Promise<void>((resolve) =>
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve())),
+    );
+    stageSectionRef.current?.focus({ preventScroll: true });
+    const mainEl = document.querySelector<HTMLElement>('.mm-main');
+    const scrolledDistance = (mainEl?.scrollTop ?? 0) + window.scrollY;
+    const behavior: ScrollBehavior = prefs.reduced_motion ? 'auto' : 'smooth';
+    if (mainEl && mainEl.scrollTop > 0) {
+      mainEl.scrollTo({ top: 0, behavior });
+    }
+    if (window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior });
+    }
+    stageSectionRef.current?.scrollIntoView({ behavior, block: 'start' });
+    if (scrolledDistance > 24 && !prefs.reduced_motion) {
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 260));
+    }
+  }, [prefs.reduced_motion]);
+
+  /**
+   * Optimistic single or bulk recycle:
+   * - At 0ms: closes sheet, removes cards from Vidéothèque cache & local copies, credits Bobines optimistically,
+   *   and runs the API call in parallel with focusing the 3D stage and playing ONE 3D recycle animation.
+   * - On success: confirms optimistic cache & reconciles exact server Bobines balance, then shows receipt.
+   * - On error: rolls back Vidéothèque cache, Bobines balance, local copies, and respawns the cassette on stage.
+   */
+  const handleConfirmRecycle = async (selectedCopies: UserCard[]) => {
+    if (!card || recycling || selectedCopies.length === 0) return;
     setRecycling(true);
     setStage('transitioning');
     sound.click(0.85);
-    try {
-      const res = await api.recycleCard(selectedCopy.id);
-      const resultData = {
-        id: selectedCopy.id,
-        gain: res.shards_awarded,
-        before: res.new_shards_balance - res.shards_awarded,
-        after: res.new_shards_balance,
-        copiesLeftAfter: res.copies_left_after,
-      };
-      if (selectedCopy.is_lost_media || res.was_lost_media) {
-        trackEvent('lost_media_recycled', {
-          video_id: selectedCopy.video_id,
-          rarity: selectedCopy.current_rarity,
-          copies_left_after: res.copies_left_after ?? null,
-        });
+
+    const prevCopies = copies;
+    const selectedIds = selectedCopies.map((c) => c.id);
+    const selectedSet = new Set(selectedIds);
+    const remainingCopies = prevCopies.filter((c) => !selectedSet.has(c.id));
+    const optimisticGain = selectedCopies.reduce((sum, c) => sum + c.recycle_value_shards, 0);
+
+    // 1. Apply optimistic UI + store mutations immediately (0ms)
+    setRecycleOpen(false);
+    setCopies(remainingCopies);
+    const rollbackCache = optimisticRecycleCards(selectedCopies);
+    adjustShardsOptimistic(optimisticGain);
+
+    // 2. Fire API mutation in parallel with 3D focus + animation (no unhandled rejection)
+    type RecycleApiOutcome =
+      | {
+          ok: true;
+          gain: number;
+          newBalance: number;
+          copiesLeftAfter?: number;
+          wasLostMedia: boolean;
+        }
+      | { ok: false; error: unknown };
+
+    const apiPromise: Promise<RecycleApiOutcome> = (async () => {
+      try {
+        if (selectedCopies.length === 1) {
+          const only = selectedCopies[0];
+          const res = await api.recycleCard(only.id);
+          return {
+            ok: true as const,
+            gain: res.shards_awarded,
+            newBalance: res.new_shards_balance,
+            copiesLeftAfter: res.copies_left_after,
+            wasLostMedia: Boolean(only.is_lost_media || res.was_lost_media),
+          };
+        }
+        const res = await api.recycleCardsBulk(selectedIds);
+        return {
+          ok: true as const,
+          gain: res.total_shards_awarded,
+          newBalance: res.new_shards_balance,
+          copiesLeftAfter: res.copies_left_by_video?.[card.video_id],
+          wasLostMedia: Boolean(
+            selectedCopies.some((c) => c.is_lost_media) || (res.was_lost_media_count ?? 0) > 0,
+          ),
+        };
+      } catch (error) {
+        return { ok: false as const, error };
       }
-      // Drop the sheet so the user watches the 3D reels get ripped & harvested in full view
-      setRecycleOpen(false);
+    })();
+
+    try {
+      // 3. Bring 3D stage back into focus and play ONE recycle animation immediately
+      await focusStageForRecycleAnimation();
 
       const scene = stageRef.current?.scene;
-      const glow = glowFor(selectedCopy.current_rarity);
-      const rk = rankFor(selectedCopy.current_rarity);
+      const visualCopy =
+        selectedCopies.find((c) => c.id === card.id) ||
+        [...selectedCopies].sort((a, b) => b.recycle_value_shards - a.recycle_value_shards)[0] ||
+        card;
+      const glow = glowFor(visualCopy.current_rarity);
+      const rk = rankFor(visualCopy.current_rarity);
 
       if (scene) {
-        if (selectedCopy.id !== card.id) {
-          scene.showCassette(userCardToPocTape(selectedCopy), { direction: 0, rarityGlow: glow });
+        if (visualCopy.id !== card.id) {
+          scene.showCassette(userCardToPocTape(visualCopy), { direction: 0, rarityGlow: glow });
         }
         await scene.playRecycleAnimation({
           rarityGlow: glow,
           rarityRank: rk,
-          shardsAwarded: res.shards_awarded,
+          shardsAwarded: optimisticGain,
           onLidOpen: () => sound.lidOpen(),
           onSlideOut: () => sound.tapeSlide(true),
           onStrain: () => sound.recycleStrain(),
@@ -344,19 +487,61 @@ export function TapeDetailPage() {
           onHarvest: () => {
             sound.shardHarvest(rk);
             window.clearTimeout(harvestTimerRef.current);
-            setHarvestBurst({ id: Date.now(), amount: res.shards_awarded, color: glow });
-            harvestTimerRef.current = window.setTimeout(() => setHarvestBurst(null), 1300);
+            setHarvestBurst({
+              id: Date.now(),
+              amount: optimisticGain,
+              count: selectedIds.length,
+              color: glow,
+            });
+            harvestTimerRef.current = window.setTimeout(() => setHarvestBurst(null), 1500);
           },
         });
       } else {
         sound.shardsGain();
       }
 
-      refreshAll();
-      setRecycleResult(resultData);
+      // 4. Reconcile with server response (confirm or rollback cleanly)
+      const outcome = await apiPromise;
+      if (!outcome.ok) {
+        rollbackCache();
+        adjustShardsOptimistic(-optimisticGain);
+        setCopies(prevCopies);
+        if (scene) {
+          scene.showCassette(userCardToPocTape(card), {
+            direction: 1,
+            rarityGlow: glowFor(card.current_rarity),
+          });
+        }
+        const msg =
+          outcome.error instanceof Error && outcome.error.message
+            ? outcome.error.message
+            : 'Échec du recyclage — tes cassettes ont été conservées.';
+        showToast(msg);
+        return;
+      }
+
+      confirmOptimisticRecycleCards(selectedIds);
+      setShardsBalanceDirect(outcome.newBalance);
+
+      if (outcome.wasLostMedia) {
+        trackEvent('lost_media_recycled', {
+          video_id: card.video_id,
+          rarity: card.current_rarity,
+          count: selectedIds.length,
+          copies_left_after: outcome.copiesLeftAfter ?? null,
+        });
+      }
+
+      void refreshAll();
+      setRecycleResult({
+        recycledIds: selectedIds,
+        count: selectedIds.length,
+        gain: outcome.gain,
+        before: outcome.newBalance - outcome.gain,
+        after: outcome.newBalance,
+        copiesLeftAfter: outcome.copiesLeftAfter,
+      });
       setRecycleOpen(true);
-    } catch (err) {
-      showToast(err instanceof Error && err.message ? err.message : 'Recycle failed');
     } finally {
       setStage('in_case');
       setRecycling(false);
@@ -457,7 +642,7 @@ export function TapeDetailPage() {
     <div className={s.page}>
       <ScreenHeader title={card.short.clean_title} right={flipKey} />
 
-      <section className={s.stage} aria-label={tapeA11y(card, copyCount)}>
+      <section ref={stageSectionRef} tabIndex={-1} className={s.stage} aria-label={tapeA11y(card, copyCount)}>
         <StudioStage3D
           ref={stageRef}
           height={STAGE_HEIGHT}
@@ -490,6 +675,7 @@ export function TapeDetailPage() {
               aria-live="polite"
             >
               +{harvestBurst.amount} {FR.bobines.toUpperCase()}
+              {harvestBurst.count > 1 ? ` · ×${harvestBurst.count}` : ''}
             </div>
           )}
         </StudioStage3D>
@@ -720,14 +906,20 @@ export function TapeDetailPage() {
         busy={recycling}
         result={recycleResult}
         onConfirm={handleConfirmRecycle}
-        onClose={(recycledId, copiesLeftAfter) => {
+        onClose={(recycledIds, copiesLeftAfter) => {
           setRecycleOpen(false);
           setRecycleResult(null);
-          if (!recycledId) return;
-          if (recycledId === card.id) {
-            navigate('/tapes', { replace: true });
+          if (!recycledIds || recycledIds.length === 0) return;
+          const recycledSet = new Set(recycledIds);
+          const remaining = copies.filter((c) => !recycledSet.has(c.id));
+          if (recycledSet.has(card.id)) {
+            if (remaining.length > 0) {
+              navigate(`/tape/${remaining[0].id}`, { replace: true });
+            } else {
+              navigate('/tapes', { replace: true });
+            }
           } else {
-            setCopies((list) => list.filter((c) => c.id !== recycledId));
+            setCopies(remaining);
             const updatedCard: CardDetail =
               copiesLeftAfter != null
                 ? {
@@ -739,7 +931,7 @@ export function TapeDetailPage() {
             if (copiesLeftAfter != null) {
               setCard(updatedCard);
             }
-            // Respawn the remaining tape back on the 3D stage after recycling a spare duplicate
+            // Respawn the kept tape back on the 3D stage after recycling spare duplicates
             stageRef.current?.scene?.showCassette(userCardToPocTape(updatedCard), {
               direction: 1,
               rarityGlow: glowFor(updatedCard.current_rarity),
@@ -831,28 +1023,52 @@ function farewellWord(title: string) {
   return words.find((w) => w.length > 1 && !FAREWELL_SKIP.has(w)) || words[0] || 'CASSETTE';
 }
 
-function copyLabel(c: UserCard) {
-  const stickers = caseStickers(c);
-  const extras = [
-    c.is_early_pull ? 'UPGRADED' : '',
-    c.serial_number ? `No. ${String(c.serial_number).padStart(3, '0')}` : '',
-    stickers.length === 1 ? stickers[0].name.toUpperCase() : stickers.length > 1 ? `${stickers.length} STICKERS` : '',
-  ].filter(Boolean);
-  // "STANDARD" only names a copy that has nothing else to tell it apart.
-  const finish = hasFinish(c) || extras.length === 0 ? [finishName(c.holo_variant).toUpperCase()] : [];
-  return [...finish, ...extras].join(' · ');
+function copyCaseLabel(c: UserCard): string {
+  return hasFinish(c)
+    ? (c.case_impact?.display_name || finishName(c.holo_variant)).toUpperCase()
+    : 'STANDARD';
 }
 
-/** How the sheet names the copy the player keeps. */
+function copyDetailParts(c: UserCard): string[] {
+  const stickers = copyStickerDescriptors(c);
+  const stickerNames = stickers.map((st) => (st.param ? `${st.name} (${st.param})` : st.name));
+  const decos = exemplarDecorativeStickers(c)
+    .filter((d) => !(c.is_early_pull && d.code === 'upgraded'))
+    .map((d) => d.label);
+  return [
+    ...stickerNames,
+    c.is_early_pull ? 'UPGRADED' : '',
+    c.pulled_before_release ? 'Avant-sortie' : '',
+    c.serial_number ? `No. ${String(c.serial_number).padStart(3, '0')}` : '',
+    ...decos,
+  ].filter(Boolean);
+}
+
+/** Short human name for a kept exemplar. */
 function keptName(c: UserCard) {
-  if (hasFinish(c)) return finishName(c.holo_variant);
-  const stickers = caseStickers(c);
-  if (stickers.length && !c.is_early_pull && !c.serial_number) return stickers.length === 1 ? stickers[0].name : 'stickered';
-  return copyLabel(c);
+  const parts = copyDetailParts(c);
+  const base = hasFinish(c)
+    ? `boîtier ${c.case_impact?.display_name || finishName(c.holo_variant)}`
+    : parts.length > 0
+      ? 'Standard'
+      : 'Standard';
+  return parts.length > 0 ? `${base} · ${parts.join(', ')}` : base;
 }
 
 function formatMult(ratio: number) {
   return `×${parseFloat(ratio.toFixed(2))}`;
+}
+
+interface CopyComboGroup {
+  key: string;
+  representative: UserCard;
+  /** Ordered so the currently viewed card sits LAST (preserved whenever qty < cards.length). */
+  cards: UserCard[];
+  isSpecial: boolean;
+  containsViewedCard: boolean;
+  unitShards: number;
+  caseLabel: string;
+  detailLabel: string;
 }
 
 interface RecycleSheetProps {
@@ -860,85 +1076,294 @@ interface RecycleSheetProps {
   card: UserCard;
   copies: UserCard[];
   busy: boolean;
-  result: { id: string; gain: number; before: number; after: number; copiesLeftAfter?: number } | null;
-  onConfirm: (selected: UserCard) => Promise<void>;
-  /** Called with the recycled card id (and updated copiesLeft if known) when the sheet closes after a recycle. */
-  onClose: (recycledId: string | null, copiesLeftAfter?: number) => void;
+  result: {
+    recycledIds: string[];
+    count: number;
+    gain: number;
+    before: number;
+    after: number;
+    copiesLeftAfter?: number;
+  } | null;
+  onConfirm: (selected: UserCard[]) => Promise<void>;
+  /** Called with the recycled card ids (and updated copiesLeft if known) when the sheet closes after a recycle. */
+  onClose: (recycledIds: string[] | null, copiesLeftAfter?: number) => void;
 }
 
 function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: RecycleSheetProps) {
   const titleId = useId();
-  const [selectedId, setSelectedId] = useState<string>(card.id);
+  const [selectedCounts, setSelectedCounts] = useState<Record<string, number>>({});
+  const userTouchedRef = useRef(false);
 
-  /** One option per distinct copy (finish, sticker, number); the viewed copy represents its kind. */
-  const options = useMemo(() => {
-    const pool = (copies.length ? copies : [card]).filter(
-      (c) =>
-        !c.locked_by_trade_id &&
-        !c.is_recycled &&
-        !c.locked_in_top5_week &&
-        !c.is_locked_for_trade_or_recycle,
+  const activeCopies = useMemo(
+    () => (copies.length ? copies : [card]).filter((c) => !c.is_recycled),
+    [copies, card],
+  );
+
+  const recyclable = useMemo(
+    () =>
+      activeCopies.filter(
+        (c) =>
+          !c.locked_by_trade_id &&
+          !c.is_recycled &&
+          !c.locked_in_top5_week &&
+          !c.is_locked_for_trade_or_recycle,
+      ),
+    [activeCopies],
+  );
+
+  const lockedCount = Math.max(0, activeCopies.length - recyclable.length);
+
+  /** Group all recyclable copies by exact (boîtier + stickers + tags) combination. */
+  const groups = useMemo<CopyComboGroup[]>(() => {
+    const map = new Map<string, UserCard[]>();
+    for (const c of recyclable) {
+      const key = copyComboKey(c);
+      const bucket = map.get(key);
+      if (bucket) bucket.push(c);
+      else map.set(key, [c]);
+    }
+    const list: CopyComboGroup[] = [];
+    for (const [key, groupCards] of map.entries()) {
+      // Keep the currently viewed card LAST so partial recycling of this group preserves it.
+      const ordered = [...groupCards].sort((a, b) => Number(a.id === card.id) - Number(b.id === card.id));
+      const viewed = ordered.find((c) => c.id === card.id);
+      const rep = viewed || ordered[0];
+      list.push({
+        key,
+        representative: rep,
+        cards: ordered,
+        isSpecial: !isPlain(rep),
+        containsViewedCard: Boolean(viewed),
+        unitShards: rep.recycle_value_shards,
+        caseLabel: copyCaseLabel(rep),
+        detailLabel: copyDetailParts(rep).join(' · '),
+      });
+    }
+    return list.sort(
+      (a, b) =>
+        Number(a.isSpecial) - Number(b.isSpecial) ||
+        a.unitShards - b.unitShards ||
+        Number(b.containsViewedCard) - Number(a.containsViewedCard),
     );
-    const byKind = new Map<string, UserCard>();
-    pool.forEach((c) => {
-      const stickerKey = caseStickers(c)
-        .map((m) => m.id)
-        .sort()
-        .join(',');
-      const kind = `${c.holo_variant}|${c.is_early_pull ? 1 : 0}|${c.serial_number ?? ''}|${stickerKey}`;
-      if (!byKind.has(kind) || c.id === card.id) byKind.set(kind, c);
-    });
-    return Array.from(byKind.values()).sort(
-      (a, b) => Number(isPlain(b)) - Number(isPlain(a)) || a.recycle_value_shards - b.recycle_value_shards,
-    );
-  }, [copies, card]);
+  }, [recyclable, card.id]);
+
+  const standardGroups = useMemo(() => groups.filter((g) => !g.isSpecial), [groups]);
+  const specialGroups = useMemo(() => groups.filter((g) => g.isSpecial), [groups]);
+  const totalStandardCount = useMemo(
+    () => standardGroups.reduce((sum, g) => sum + g.cards.length, 0),
+    [standardGroups],
+  );
+  const totalSpecialCount = useMemo(
+    () => specialGroups.reduce((sum, g) => sum + g.cards.length, 0),
+    [specialGroups],
+  );
+
+  /** Default selection on sheet open: recycle spare standards in bulk, keep specials & at least 1 copy. */
+  const computeDefaultCounts = useCallback((): Record<string, number> => {
+    const next: Record<string, number> = {};
+    for (const g of groups) next[g.key] = 0;
+
+    if (recyclable.length <= 1) {
+      if (groups[0]) next[groups[0].key] = groups[0].cards.length;
+      return next;
+    }
+
+    if (standardGroups.length > 0) {
+      const hasNonStandardKept = specialGroups.length > 0 || lockedCount > 0;
+      let remainingToKeep = hasNonStandardKept ? 0 : 1;
+      for (const g of standardGroups) {
+        const keepHere = remainingToKeep > 0 ? Math.min(remainingToKeep, g.cards.length) : 0;
+        next[g.key] = Math.max(0, g.cards.length - keepHere);
+        remainingToKeep -= keepHere;
+      }
+      return next;
+    }
+
+    // Only special copies exist: pre-select 1 copy of the currently viewed card so user opts in consciously
+    const viewedGroup = groups.find((g) => g.containsViewedCard) || groups[0];
+    if (viewedGroup) next[viewedGroup.key] = 1;
+    return next;
+  }, [groups, recyclable.length, standardGroups, specialGroups.length, lockedCount]);
+
+  const groupsSignature = useMemo(
+    () => groups.map((g) => `${g.key}:${g.cards.length}`).join('|'),
+    [groups],
+  );
 
   useEffect(() => {
-    if (!open || result) return;
-    setSelectedId(options.some((o) => o.id === card.id) ? card.id : options[0]?.id ?? card.id);
-    // Only when the confirmation sheet opens.
+    if (!open) {
+      userTouchedRef.current = false;
+      return;
+    }
+    if (result || userTouchedRef.current) return;
+    setSelectedCounts(computeDefaultCounts());
+    // Re-run only on open or if copies finish loading before the user interacts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, result]);
+  }, [open, result, groupsSignature]);
 
-  const selected = options.find((o) => o.id === selectedId) || options[0] || card;
-  const plainOpt = options.find(isPlain);
-  const gain = selected.recycle_value_shards;
-  const total = Math.max(1, copies.length);
+  const selectedCopies = useMemo(() => {
+    const picked: UserCard[] = [];
+    for (const g of groups) {
+      const qty = Math.max(0, Math.min(g.cards.length, selectedCounts[g.key] ?? 0));
+      if (qty > 0) picked.push(...g.cards.slice(0, qty));
+    }
+    return picked;
+  }, [groups, selectedCounts]);
+
+  const selectedIdSet = useMemo(() => new Set(selectedCopies.map((c) => c.id)), [selectedCopies]);
+  const keptCopies = useMemo(
+    () => activeCopies.filter((c) => !selectedIdSet.has(c.id)),
+    [activeCopies, selectedIdSet],
+  );
+
+  const selectedCount = selectedCopies.length;
+  const selectedStandardCount = useMemo(
+    () => selectedCopies.filter((c) => isPlain(c)).length,
+    [selectedCopies],
+  );
+  const selectedSpecialCount = selectedCount - selectedStandardCount;
+  const includeSpecialsOn = selectedSpecialCount > 0;
+  const totalGain = useMemo(
+    () => selectedCopies.reduce((sum, c) => sum + c.recycle_value_shards, 0),
+    [selectedCopies],
+  );
+
+  const total = Math.max(1, activeCopies.length);
+  const isBulkEligible = recyclable.length > 1;
   const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media');
-  const copiesLeft = selected.copies_left ?? card.copies_left ?? card.short.copies_left ?? null;
-  const copiesAfter = copiesLeft !== null ? Math.max(0, copiesLeft - 1) : null;
+  const plainOpt = standardGroups[0]?.representative;
 
-  // Breakdown derived from the API values of the copies themselves (no client-side multipliers).
-  const showCalc = Boolean(plainOpt) && !isLost && (plainOpt?.recycle_value_shards ?? 0) > 0 && !selected.is_early_pull && !selected.serial_number;
-  const lostMeta: string[] = [];
-  if (hasFinish(selected)) lostMeta.push(`le boîtier ${finishName(selected.holo_variant)}`);
-  if (selected.is_early_pull) lostMeta.push('le sticker UPGRADED');
-  if (selected.serial_number) lostMeta.push(`le numéro ${String(selected.serial_number).padStart(3, '0')}`);
+  const setGroupQty = (group: CopyComboGroup, nextQty: number) => {
+    userTouchedRef.current = true;
+    const clamped = Math.max(0, Math.min(group.cards.length, nextQty));
+    sound.click(clamped > 0 ? 1.0 : 0.9);
+    setSelectedCounts((prev) => ({ ...prev, [group.key]: clamped }));
+  };
 
-  const lostStickers = caseStickers(selected);
-  const hasFirstTape = lostStickers.some((m) => m.id === 'first_tape');
-  const hasDayOne = lostStickers.some((m) => m.id === 'day_one');
-  const hasOtherStickers = lostStickers.some((m) => m.id !== 'first_tape' && m.id !== 'day_one');
+  const toggleGroup = (group: CopyComboGroup) => {
+    const current = selectedCounts[group.key] ?? 0;
+    setGroupQty(group, current > 0 ? 0 : group.cards.length);
+  };
 
-  // Manifeste §4.6, §14 & §13.2: avertissements de perte du boîtier et des stickers (barème normal sur ARCHIVED)
-  const boxWarnings = getLastCopyBoxWarnings(selected, total);
+  /** Toggle switch: include/exclude special exemplars in the bulk selection. */
+  const handleToggleIncludeSpecials = () => {
+    userTouchedRef.current = true;
+    sound.click(includeSpecialsOn ? 0.9 : 1.05);
+    setSelectedCounts((prev) => {
+      const next: Record<string, number> = { ...prev };
+      if (includeSpecialsOn) {
+        for (const g of specialGroups) next[g.key] = 0;
+      } else {
+        const hasOtherSpecials = specialGroups.some((g) => !g.containsViewedCard || g.cards.length > 1);
+        for (const g of specialGroups) {
+          if (hasOtherSpecials && g.containsViewedCard) {
+            next[g.key] = Math.max(0, g.cards.length - 1);
+          } else {
+            next[g.key] = g.cards.length;
+          }
+        }
+        // If no standard was selected yet, also include all standards for a full batch
+        if (totalStandardCount > 0 && selectedStandardCount === 0) {
+          for (const g of standardGroups) next[g.key] = g.cards.length;
+        }
+      }
+      return next;
+    });
+  };
+
+  const applyPresetOne = () => {
+    userTouchedRef.current = true;
+    sound.click(0.95);
+    const next: Record<string, number> = {};
+    for (const g of groups) next[g.key] = 0;
+    const target = groups.find((g) => g.containsViewedCard) || groups[0];
+    if (target) next[target.key] = 1;
+    setSelectedCounts(next);
+  };
+
+  const applyPresetStandards = () => {
+    userTouchedRef.current = true;
+    sound.click(1.0);
+    const next: Record<string, number> = {};
+    for (const g of groups) next[g.key] = 0;
+    const hasKeptOutsideStandard = specialGroups.length > 0 || lockedCount > 0;
+    let keepLeft = hasKeptOutsideStandard ? 0 : 1;
+    for (const g of standardGroups) {
+      const keepHere = keepLeft > 0 ? Math.min(keepLeft, g.cards.length) : 0;
+      next[g.key] = Math.max(0, g.cards.length - keepHere);
+      keepLeft -= keepHere;
+    }
+    setSelectedCounts(next);
+  };
+
+  const applyPresetAllExceptViewed = () => {
+    userTouchedRef.current = true;
+    sound.click(1.05);
+    const next: Record<string, number> = {};
+    for (const g of groups) {
+      if (g.containsViewedCard) {
+        next[g.key] = Math.max(0, g.cards.length - 1);
+      } else {
+        next[g.key] = g.cards.length;
+      }
+    }
+    setSelectedCounts(next);
+  };
+
+  const applyPresetAll = () => {
+    userTouchedRef.current = true;
+    sound.click(1.05);
+    const next: Record<string, number> = {};
+    for (const g of groups) next[g.key] = g.cards.length;
+    setSelectedCounts(next);
+  };
+
+  // Single-copy breakdown when recycling 1 copy
+  const singleSelected = selectedCopies.length === 1 ? selectedCopies[0] : null;
+  const showSingleCalc =
+    Boolean(singleSelected) &&
+    Boolean(plainOpt) &&
+    !isLost &&
+    (plainOpt?.recycle_value_shards ?? 0) > 0 &&
+    !singleSelected?.is_early_pull &&
+    !singleSelected?.serial_number;
+
+  // Box-set last copy warning applies only when ALL copies of this film are being recycled
+  const willLoseLastCopy = selectedCount > 0 && keptCopies.length === 0;
+  const boxWarnings = willLoseLastCopy ? getLastCopyBoxWarnings(card, 1) : [];
+
   const warningLines: string[] = [];
   for (const bw of boxWarnings) {
     warningLines.push(bw.line);
   }
-  if (isLost) {
+  if (isLost && selectedCount > 0) {
     warningLines.push('Film ARCHIVED : recyclage au barème normal × palier de boîtier (ce film ne se drope plus).');
   }
-  if (hasFirstTape) warningLines.push('Ce sticker décoratif sera définitivement perdu.');
-  if (hasDayOne) warningLines.push('Ce sticker décoratif sera définitivement perdu.');
-  if (hasOtherStickers || (!hasFirstTape && !hasDayOne && lostStickers.length > 0)) {
-    warningLines.push('Les stickers bonus collés sur cet exemplaire seront définitivement perdus.');
+  if (selectedSpecialCount > 0) {
+    warningLines.push(
+      selectedSpecialCount === 1
+        ? '1 exemplaire spécial sélectionné : son boîtier et/ou ses stickers seront définitivement perdus.'
+        : `${selectedSpecialCount} exemplaires spéciaux sélectionnés : leurs boîtiers et/ou stickers seront définitivement perdus.`,
+    );
   }
-  if (lostMeta.length > 0) {
-    const metaText = joinList(lostMeta);
-    warningLines.push(`${metaText.charAt(0).toUpperCase() + metaText.slice(1)} sera définitivement perdu.`);
+  if (willLoseLastCopy && total > 1) {
+    warningLines.push('Tu recycles tous tes exemplaires : tu ne posséderas plus cette cassette.');
   }
-  const kept = isPlain(selected) ? options.find((o) => !isPlain(o)) : undefined;
+
+  const keptSummary = useMemo(() => {
+    if (keptCopies.length === 0) return null;
+    if (keptCopies.length === 1) {
+      return `Tu gardes 1 exemplaire : ${keptName(keptCopies[0])}.`;
+    }
+    const specialKept = keptCopies.filter((c) => !isPlain(c));
+    if (specialKept.length === 1) {
+      return `Tu gardes ${keptCopies.length} exemplaires (dont ${keptName(specialKept[0])}).`;
+    }
+    if (specialKept.length > 1) {
+      return `Tu gardes ${keptCopies.length} exemplaires (dont ${specialKept.length} spéciaux).`;
+    }
+    return `Tu gardes ${keptCopies.length} exemplaires Standard.`;
+  }, [keptCopies]);
 
   const emitLastCopyChoice = (choice: 'confirmed' | 'cancelled') => {
     for (const bw of boxWarnings) {
@@ -947,7 +1372,7 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
         context: 'recycle',
         slug: bw.slug,
         position: bw.position,
-        video_id: selected.video_id,
+        video_id: card.video_id,
       };
       trackEvent('box_last_copy_warning', props);
       api.trackBoxEvent('box_last_copy_warning', bw.slug, props);
@@ -958,15 +1383,23 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
     if (!result && boxWarnings.length > 0) {
       emitLastCopyChoice('cancelled');
     }
-    onClose(result?.id ?? null, result?.copiesLeftAfter);
+    onClose(result?.recycledIds ?? null, result?.copiesLeftAfter);
   };
+
+  const remainingAfterResult = useMemo(() => {
+    if (!result) return [];
+    const recycledSet = new Set(result.recycledIds);
+    return activeCopies.filter((c) => !recycledSet.has(c.id));
+  }, [result, activeCopies]);
+
+  const swapCardId = (singleSelected || card).id;
 
   return (
     <Sheet open={open} onClose={handleDismiss} labelledBy={titleId}>
       {result ? (
         <>
           <h2 id={titleId} className={s.sheetTitle}>
-            RECYCLÉE
+            {result.count > 1 ? `${result.count} CASSETTES RECYCLÉES` : 'RECYCLÉE'}
           </h2>
           <LcdPanel className={s.done} role="status">
             <span className={[s.spark, s.sparkA].join(' ')} aria-hidden="true">
@@ -980,12 +1413,27 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
               BOBINES · {result.before} → {result.after}
             </span>
             <span className={s.doneBye}>
-              {isLost ? 'EXEMPLAIRE ARCHIVED RECYCLÉ.' : `AU REVOIR, ${farewellWord(card.short.clean_title)}.`}
+              {result.count > 1
+                ? `${result.count} EXEMPLAIRES RECYCLÉS.`
+                : isLost
+                  ? 'EXEMPLAIRE ARCHIVED RECYCLÉ.'
+                  : `AU REVOIR, ${farewellWord(card.short.clean_title)}.`}
             </span>
           </LcdPanel>
-          <KeyLink variant="alu" size="lg" block to="/tapes" replace>
-            RETOUR À MA VIDÉOTHÈQUE
-          </KeyLink>
+          {remainingAfterResult.length > 0 ? (
+            <>
+              <Key variant="alu" size="lg" block onClick={handleDismiss}>
+                CONTINUER ({remainingAfterResult.length} RESTANTE{remainingAfterResult.length > 1 ? 'S' : ''})
+              </Key>
+              <TextLink to="/tapes" className={s.shopLink}>
+                Retour à ma vidéothèque
+              </TextLink>
+            </>
+          ) : (
+            <KeyLink variant="alu" size="lg" block to="/tapes" replace>
+              RETOUR À MA VIDÉOTHÈQUE
+            </KeyLink>
+          )}
           <TextLink to="/shop" className={s.shopLink}>
             Utiliser mes Bobines en boutique
           </TextLink>
@@ -993,12 +1441,12 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
       ) : (
         <>
           <h2 id={titleId} className={s.sheetTitle}>
-            RECYCLER CETTE CASSETTE ?
+            {isBulkEligible ? 'RECYCLER DES EXEMPLAIRES' : 'RECYCLER CETTE CASSETTE ?'}
           </h2>
 
           <div className={s.who}>
             <span className={s.mini} style={{ background: rarityBg(card.current_rarity) }} aria-hidden="true">
-              <span className={s.miniLabel} style={{ background: labelBg(selected.holo_variant) }} />
+              <span className={s.miniLabel} style={{ background: labelBg((singleSelected || card).holo_variant) }} />
               <span className={s.miniWindow} />
             </span>
             <span className={s.whoText}>
@@ -1006,74 +1454,228 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
               <span className={s.whoMeta}>
                 {rarityName(card.current_rarity).toUpperCase()}
                 {isLost ? ' · ARCHIVED' : ''}
-                {total > 1 ? ` · TU EN POSSÈDES ${total}` : ''}
+                {total > 1 ? ` · ${total} EXEMPLAIRES` : ''}
+                {lockedCount > 0 ? ` (${lockedCount} VERROUILLÉ${lockedCount > 1 ? 'S' : ''})` : ''}
               </span>
             </span>
           </div>
 
-          {options.length > 1 && (
-            <div role="radiogroup" aria-label="Exemplaire à recycler" className={s.copies}>
-              {options.map((o) => (
+          {isBulkEligible && (
+            <div className={s.bulkControls}>
+              <div className={s.presetRow} role="group" aria-label="Sélection rapide">
                 <button
-                  key={o.id}
                   type="button"
-                  role="radio"
-                  aria-checked={o.id === selected.id}
-                  className={s.copy}
-                  onClick={() => {
-                    sound.click(1.0);
-                    setSelectedId(o.id);
-                  }}
+                  className={s.presetBtn}
+                  data-active={selectedCount === 1}
+                  onClick={applyPresetOne}
                 >
-                  <span className={s.swatch} style={{ background: labelBg(o.holo_variant) }} aria-hidden="true" />
-                  <span className={s.copyText}>
-                    <span className={s.copyLabel}>{copyLabel(o)}</span>
-                    <span className={s.copyValue}>
-                      <ShardIcon size={10} />
-                      {o.recycle_value_shards}
+                  1 seule
+                </button>
+                {totalStandardCount > 0 && (
+                  <button
+                    type="button"
+                    className={s.presetBtn}
+                    data-active={
+                      selectedSpecialCount === 0 &&
+                      selectedStandardCount ===
+                        (totalSpecialCount > 0 || lockedCount > 0
+                          ? totalStandardCount
+                          : Math.max(1, totalStandardCount - 1))
+                    }
+                    onClick={applyPresetStandards}
+                  >
+                    {totalSpecialCount > 0 || lockedCount > 0
+                      ? `Standards (×${totalStandardCount})`
+                      : `Garder 1 (×${Math.max(1, totalStandardCount - 1)})`}
+                  </button>
+                )}
+                {recyclable.length > 1 && (
+                  <button
+                    type="button"
+                    className={s.presetBtn}
+                    data-active={
+                      selectedCount === recyclable.length - 1 && !selectedIdSet.has(card.id)
+                    }
+                    onClick={applyPresetAllExceptViewed}
+                  >
+                    Tout sauf celle-ci
+                  </button>
+                )}
+                {totalSpecialCount === 0 && (
+                  <button
+                    type="button"
+                    className={s.presetBtn}
+                    data-active={selectedCount === recyclable.length}
+                    onClick={applyPresetAll}
+                  >
+                    Tout (×{recyclable.length})
+                  </button>
+                )}
+              </div>
+
+              {totalSpecialCount > 0 && (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={includeSpecialsOn}
+                  className={s.specialToggle}
+                  onClick={handleToggleIncludeSpecials}
+                >
+                  <span className={s.specialToggleText}>
+                    <span className={s.specialToggleTitle}>
+                      <Sparkles size={13} strokeWidth={2.4} aria-hidden="true" />
+                      Inclure les spéciales
+                    </span>
+                    <span className={s.specialToggleSub}>
+                      {totalSpecialCount} exemplaire{totalSpecialCount > 1 ? 's' : ''} avec boîtier ou sticker
                     </span>
                   </span>
+                  <span className={s.switchTrack} aria-hidden="true">
+                    <span className={s.switchThumb} />
+                  </span>
                 </button>
-              ))}
+              )}
+
+              <div className={s.comboList} role="group" aria-label="Exemplaires par boîtier et stickers">
+                {groups.map((g) => {
+                  const qty = Math.max(0, Math.min(g.cards.length, selectedCounts[g.key] ?? 0));
+                  const isChecked = qty > 0;
+                  const keptHere = g.cards.length - qty;
+                  return (
+                    <div
+                      key={g.key}
+                      className={s.comboRow}
+                      data-selected={isChecked}
+                      data-special={g.isSpecial}
+                    >
+                      <button
+                        type="button"
+                        className={s.comboMain}
+                        aria-pressed={isChecked}
+                        onClick={() => toggleGroup(g)}
+                      >
+                        <span className={s.comboCheck} aria-hidden="true">
+                          {isChecked && <Check size={12} strokeWidth={3} />}
+                        </span>
+                        <span
+                          className={s.swatch}
+                          style={{ background: labelBg(g.representative.holo_variant) }}
+                          aria-hidden="true"
+                        />
+                        <span className={s.comboInfo}>
+                          <span className={s.comboTop}>
+                            <span className={s.copyLabel}>{g.caseLabel}</span>
+                            {g.isSpecial && <span className={s.comboBadgeSpecial}>SPÉCIALE</span>}
+                            {g.containsViewedCard && <span className={s.comboBadgeViewed}>AFFICHÉE</span>}
+                          </span>
+                          {g.detailLabel && <span className={s.comboDetail}>{g.detailLabel}</span>}
+                          <span className={s.comboMeta}>
+                            <span className={s.copyValue}>
+                              <ShardIcon size={10} />
+                              {g.unitShards}
+                            </span>
+                            {g.cards.length > 1 && (
+                              <span className={s.comboKept}>
+                                {keptHere > 0 ? `· ${keptHere} gardée${keptHere > 1 ? 's' : ''}` : '· tout recycler'}
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                      </button>
+
+                      {g.cards.length > 1 ? (
+                        <div className={s.stepper} aria-label={`Quantité à recycler pour ${g.caseLabel}`}>
+                          <button
+                            type="button"
+                            className={s.stepBtn}
+                            disabled={qty <= 0}
+                            aria-label="Retirer un exemplaire"
+                            onClick={() => setGroupQty(g, qty - 1)}
+                          >
+                            <Minus size={13} strokeWidth={2.6} aria-hidden="true" />
+                          </button>
+                          <span className={s.stepCount}>
+                            {qty}/{g.cards.length}
+                          </span>
+                          <button
+                            type="button"
+                            className={s.stepBtn}
+                            disabled={qty >= g.cards.length}
+                            aria-label="Ajouter un exemplaire"
+                            onClick={() => setGroupQty(g, qty + 1)}
+                          >
+                            <Plus size={13} strokeWidth={2.6} aria-hidden="true" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className={s.singleStatePill}
+                          data-selected={isChecked}
+                          onClick={() => toggleGroup(g)}
+                        >
+                          {isChecked ? 'RECYCLER' : 'GARDER'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
 
           <LcdPanel className={s.calc}>
-            {showCalc && plainOpt && (
+            {showSingleCalc && plainOpt && singleSelected ? (
               <>
                 <div className={s.calcLine}>
                   <span>BASE {rarityName(card.current_rarity).toUpperCase()}</span>
                   <span>{plainOpt.recycle_value_shards}</span>
                 </div>
                 <div className={s.calcLine}>
-                  <span>{hasFinish(selected) ? `BOÎTIER ${finishName(selected.holo_variant).toUpperCase()}` : 'STANDARD'}</span>
-                  <span>{formatMult(gain / plainOpt.recycle_value_shards)}</span>
+                  <span>
+                    {hasFinish(singleSelected)
+                      ? `BOÎTIER ${finishName(singleSelected.holo_variant).toUpperCase()}`
+                      : 'STANDARD'}
+                  </span>
+                  <span>{formatMult(totalGain / plainOpt.recycle_value_shards)}</span>
                 </div>
               </>
+            ) : (
+              isBulkEligible && (
+                <div className={s.calcLine}>
+                  <span>
+                    {selectedCount} CASSETTE{selectedCount > 1 ? 'S' : ''}
+                    {selectedSpecialCount > 0 ? ` (${selectedSpecialCount} SPÉCIALE${selectedSpecialCount > 1 ? 'S' : ''})` : ''}
+                  </span>
+                  <span>{keptCopies.length} GARDÉE{keptCopies.length > 1 ? 'S' : ''}</span>
+                </div>
+              )
             )}
             <div className={s.calcTotal}>
               <span>TU REÇOIS</span>
               <span className={s.calcGain}>
-                <ShardIcon size={20} />+{gain}
+                <ShardIcon size={20} />+{totalGain}
               </span>
             </div>
           </LcdPanel>
 
           {warningLines.length > 0 && (
-            <p role="note" className={s.warn}>
+            <div role="note" className={s.warn}>
               <TriangleAlert size={18} strokeWidth={2.2} className={s.warnIcon} aria-hidden="true" />
-              <span>
-                <b>Le boîtier et les stickers bonus seront perdus au recyclage.</b>
-              </span>
-            </p>
+              <div className={s.warnBody}>
+                {warningLines.map((line, i) => (
+                  <span key={i}>{i === 0 ? <b>{line}</b> : line}</span>
+                ))}
+              </div>
+            </div>
           )}
-          {kept && (
+          {keptSummary && selectedCount > 0 && (
             <p role="note" className={s.keep}>
-              Tu gardes ton exemplaire {keptName(kept)}.
+              {keptSummary}
             </p>
           )}
 
-          <Link to={`/swap/new?cardId=${selected.id}`} className={s.swapInstead} onClick={() => sound.click(1.0)}>
+          <Link to={`/swap/new?cardId=${swapCardId}`} className={s.swapInstead} onClick={() => sound.click(1.0)}>
             <span>Proposer un échange à la place</span>
             <ChevronRight size={14} strokeWidth={2.6} aria-hidden="true" />
           </Link>
@@ -1085,15 +1687,15 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
             <Key
               variant="alu"
               className={s.sheetKey}
-              disabled={busy}
+              disabled={busy || selectedCount === 0}
               onClick={() => {
                 if (boxWarnings.length > 0) emitLastCopyChoice('confirmed');
-                void onConfirm(selected);
+                void onConfirm(selectedCopies);
               }}
             >
-              RECYCLER{' '}
+              {selectedCount > 1 ? `RECYCLER (${selectedCount})` : 'RECYCLER'}{' '}
               <span className={s.gainInline}>
-                <ShardIcon size={10} />+{gain}
+                <ShardIcon size={10} />+{totalGain}
               </span>
             </Key>
           </div>

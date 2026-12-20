@@ -55,7 +55,7 @@ export function CompartmentPage() {
 
   const load = useCallback(() => {
     setStatus('loading');
-    Promise.all([api.getInventory({ theme: code, limit: 500 }), api.getInventoryStats().catch(() => null)])
+    Promise.all([api.getAllInventory({ theme: code }), api.getInventoryStats().catch(() => null)])
       .then(([inv, st]) => {
         setCards(inv.filter((c) => !c.is_recycled && normalizeTheme(c.short.theme) === code));
         setStats(st);

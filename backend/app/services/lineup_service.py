@@ -811,7 +811,6 @@ async def put_draft_lineup(
     lineup = (
         await session.execute(
             select(Lineup)
-            .options(selectinload(Lineup.slots))
             .where(Lineup.user_id == user.id, Lineup.week_key == target_wk)
             .with_for_update()
         )
@@ -850,12 +849,15 @@ async def put_draft_lineup(
     await session.flush()
     await session.commit()
 
-    # Reload cleanly with ordered slots
+    # Reload cleanly with ordered fresh slots (`expire_on_commit=False` + Core DELETE)
+    lineup_id = lineup.id
+    session.expire(lineup, ["slots"])
     reloaded = (
         await session.execute(
             select(Lineup)
             .options(selectinload(Lineup.slots))
-            .where(Lineup.id == lineup.id)
+            .where(Lineup.id == lineup_id)
+            .execution_options(populate_existing=True)
         )
     ).scalar_one()
 

@@ -358,14 +358,16 @@
 
 /* ---------- CompteurBobines (pastille miel avec bobine · b3.html) ---------- */
 .compteurBobines {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 34px;
-  padding: 2px 11px 2px 6px;
+  min-height: 36px;
+  padding: 2px 11px 2px 7px;
   border-radius: var(--radius-pill);
   background: var(--bobines-bg);
   border: 2px solid var(--bobines-border);
+  box-shadow: 0 2px 0 var(--bobines-border);
   color: var(--bobines-ink);
   font-family: var(--font-mono);
   font-size: 15px;
@@ -373,6 +375,12 @@
   font-variant-numeric: tabular-nums;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.compteurBobines:active {
+  transform: translateY(1px);
 }
 
 :global([data-theme="vhs"]) .compteurBobines {

@@ -1,275 +1,549 @@
-/* BOOSTER SHOP (hf-boutique). */
+/* ==========================================================================
+   Boutique & Guichet (/shop) — DA réelle de l'app (Parchemin · Noyer · Velours · Laiton)
+   100 % piloté par app/src/styles/tokens.css + vrais modèles 3D (BoosterCase3D & villageMaterials)
+   ========================================================================== */
 
-.page {
-  display: flex;
-  flex-direction: column;
-  padding: 0 16px 24px;
-}
-
-.label.label { margin: 14px 0 8px; }
-.labelRow.labelRow { margin: 14px 0 8px; align-items: baseline; }
-.labelNote { font-size: 12px; color: var(--dim); }
-
-.packName {
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-}
-
-/* Shards header easter egg */
-.noRefunds.noRefunds { color: var(--amber); }
-
-/* ---------- FREE ---------- */
-.free {
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--line);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.freeText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-.readyChip.readyChip { min-height: 26px; font-size: 18px; padding: 0 8px; border-radius: 4px; }
-.free .ejectKey { flex: none; padding: 0 14px; font-size: 10.5px; letter-spacing: 0.12em; gap: 8px; }
-
-/* ---------- Global pack ---------- */
-.global {
-  position: relative;
-  padding: 16px 12px 12px;
-  border-radius: var(--radius-m);
-  background: linear-gradient(180deg, var(--velvet-mid) 0%, var(--velvet-deep) 100%);
-  box-shadow: inset 0 0 0 1.5px var(--brass), 0 8px 18px rgba(0, 0, 0, 0.28);
-  color: var(--marquee-ink);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  overflow: hidden;
-}
-.global::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 5px;
-  background: var(--stripe);
-}
-.stack {
-  flex: none;
-  width: 62px;
-  height: 70px;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3px;
-}
-.stack > span { border-radius: 2px; }
-.globalText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-.globalSub { font-size: 13px; line-height: 1.35; color: var(--marquee-dim); }
-.pity {
-  padding: 1px 7px;
-  border-radius: 4px;
-  background: var(--wood-shadow);
-  font-family: var(--font-lcd);
-  font-size: 15px;
-  color: var(--brass-light);
-}
-.global .priceKey {
-  flex: none;
-  padding: 0 12px;
-  gap: 6px;
-  font-family: var(--font-lcd);
-  font-size: 22px;
-  letter-spacing: 0;
-  background: var(--gold-btn-bg);
-  color: var(--gold-btn-ink);
-  box-shadow: var(--gold-btn-shadow);
-}
-
-/* ---------- Theme packs ---------- */
-.themes {
+.tabsBar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.theme {
-  position: relative;
-  height: 54px;
-  padding: 4px 8px 0 12px;
-  border: 0;
-  border-radius: 8px;
-  overflow: hidden;
-  background: linear-gradient(180deg, var(--pk-body, var(--panel)) 0%, var(--pk-deep, var(--panel-deep)) 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.10),
-    0 3px 0 color-mix(in srgb, var(--pk-deep, var(--panel-deep)) 55%, #000);
-  color: var(--pk-ink, var(--text));
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  text-align: left;
-}
-.theme::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 4px;
-  background: var(--pk-stripe, var(--stripe));
-}
-.theme:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.10),
-    0 1px 0 color-mix(in srgb, var(--pk-deep, var(--panel-deep)) 55%, #000);
-}
-.theme:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
-.theme:disabled { cursor: not-allowed; filter: saturate(0.2) brightness(0.75); }
-.themeName {
-  flex: 1;
-  min-width: 0;
-  font-family: var(--font-display);
-  font-size: 8.5px;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.themePrice {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--lcd-bg);
-  font-family: var(--font-lcd);
-  font-size: 19px;
-  color: var(--lcd-green);
+  gap: 5px;
+  padding: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-deep);
+  border: 2px solid var(--card-border);
 }
 
-.tutoShopHead {
+.tabBtn {
+  position: relative;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-dim);
+  font-family: var(--font-title);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 120ms ease-out, background-color 140ms ease-out;
+}
+
+.tabBtn:active {
+  transform: scale(0.97);
+}
+
+.tabBtn[aria-selected='true'] {
+  background: var(--wood-dark);
+  color: var(--brass-light);
+  box-shadow: 0 2px 0 var(--wood-shadow);
+}
+
+.tabBtn[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 22px 4px;
+  border-block-end: 2px solid var(--brass);
+  border-radius: 2px;
+}
+
+.tabBadgeWip {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bobines-bg);
+  border: 1.5px solid var(--bobines-border);
+  color: var(--bobines-ink);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* ---------- Carte Héroïque : Guichet Gratuit 4h (vrai décor /scenes/le-guichet.jpg + 3D) ---------- */
+.heroCard {
+  background: var(--surface);
+  border: var(--card-border-width) solid var(--card-border);
+  border-radius: var(--radius-l);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.boothStage {
+  position: relative;
+  min-height: 192px;
+  background: var(--wood-dark);
+  border-bottom: 3px solid var(--wood-dark);
+  padding: 14px 12px 10px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.boothBackdropImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 46%;
+  pointer-events: none;
+  z-index: 0;
+  filter: brightness(0.92) saturate(1.04);
+}
+
+.boothBackdropShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(49, 28, 16, 0.25) 0%,
+    rgba(49, 28, 16, 0.08) 45%,
+    rgba(49, 28, 16, 0.56) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.boothChargesPill {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--parchment-glass);
+  border: 2px solid var(--parchment-border);
+  box-shadow: var(--parchment-shadow);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.chargeDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--line);
+  border: 1.5px solid var(--wood-mid);
+}
+
+.chargeDotReady {
+  background: var(--accent);
+  border-color: var(--accent-border);
+}
+
+.boothBonusPill {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-btn-bg);
+  border: 2px solid var(--wood-dark);
+  color: var(--gold-btn-ink);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.boothBobyWrap {
+  position: relative;
+  z-index: 2;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--dlg-avatar-bg);
+  border: 3px solid var(--wood-dark);
+  box-shadow: 0 4px 12px rgba(49, 28, 16, 0.34);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.boothBobyImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.boothPackWrap {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.boothGlow {
+  position: absolute;
+  width: 144px;
+  height: 144px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--scene-bulb) 0%, transparent 72%);
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+.boothGlowDim {
+  opacity: 0.25;
+}
+
+.pack3DHeroImg {
+  position: relative;
+  z-index: 2;
+  width: 144px;
+  height: 144px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 10px 14px rgba(32, 16, 8, 0.44));
+}
+
+.packFloat {
+  animation: shopPackFloat 2.4s ease-in-out infinite;
+}
+
+@keyframes shopPackFloat {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.boothPopcornSlot {
+  position: relative;
+  z-index: 3;
+  width: 64px;
+  flex: none;
+}
+
+.heroBody {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.heroTitle {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.heroSub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-dim);
+}
+
+.rechargeBox {
+  background: var(--surface-deep);
+  border: 2px solid var(--card-border);
+  border-radius: var(--radius-m);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rechargeHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 4px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
 }
 
-.tutoShopTitle {
-  font-family: var(--font-display);
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  color: var(--text);
+.rechargeTrack {
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  border: 1.5px solid var(--line);
+  overflow: hidden;
 }
 
-.themeSection {
+.rechargeFill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--btn-primary-bg);
+  transition: width 350ms ease-out;
+}
+
+/* ---------- Carte Pack Cinéma en Bobines (250) ---------- */
+.packBuyCard {
+  background: var(--surface);
+  border: var(--card-border-width) solid var(--card-border);
+  border-radius: var(--radius-l);
+  box-shadow: var(--card-shadow);
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 6px;
-  margin: 0 -6px;
-  border-radius: 12px;
+  gap: 12px;
 }
 
-.themePriceFree {
+.packBuyTop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.packVisualPedestal {
+  position: relative;
+  width: 118px;
+  height: 118px;
   flex: none;
+  border-radius: var(--radius-m);
+  background: radial-gradient(circle at 50% 42%, var(--surface-2) 0%, var(--bobines-bg) 68%, var(--surface-deep) 100%);
+  border: 2px solid var(--bobines-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.pack3DThumbImg {
+  width: 110px;
+  height: 110px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 6px 8px rgba(49, 28, 16, 0.28));
+}
+
+.packTagUnlimited {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--wood-dark);
+  color: var(--brass-light);
+  font-family: var(--font-title);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.packBuyInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.packBuyTitle {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.packBuyDesc {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink-dim);
+}
+
+.packBuyMeta {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 26px;
-  padding: 0 7px;
-  border-radius: 4px;
-  background: var(--lcd-bg);
-  border: 1px solid var(--lcd-border);
-  font-family: var(--font-lcd);
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.goldBuyBtn {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-btn-bg);
+  border: 2px solid var(--wood-dark);
+  box-shadow: var(--gold-btn-shadow);
+  color: var(--gold-btn-ink);
+  font-family: var(--font-title);
   font-size: 16px;
-  color: var(--lcd-green);
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
 }
 
-.themePriceStrike {
-  color: #6b8064;
-  text-decoration: line-through;
-  font-size: 14px;
+.goldBuyBtn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--brass-shadow);
 }
 
-/* ---------- Fragments ---------- */
-.frags {
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--line);
+.goldBuyBtn:disabled {
+  background: var(--surface-deep);
+  border-color: var(--line);
+  box-shadow: none;
+  color: var(--ink-dim);
+  cursor: not-allowed;
+}
+
+/* ---------- Onglet Déco & Style (Modèles 3D mobilier en vitrine WIP) ---------- */
+.wipGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.wipCard {
+  background: var(--surface);
+  border: 2px dashed var(--card-border);
+  border-radius: var(--radius-m);
+  padding: 10px;
+  text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-.fragsRow { display: flex; align-items: center; gap: 12px; }
-.fragsText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.fragsTitle { font-family: var(--font-display); font-size: 9px; letter-spacing: 0.14em; }
-.fragsSub { font-size: 12px; color: var(--dim); }
-.fragMeter {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding: 6px 8px;
-  border-radius: 4px;
-  background: var(--lcd-bg);
-  box-shadow: inset 0 0 0 1px var(--lcd-border);
-}
-.fragOn,
-.fragOff { width: 9px; height: 16px; }
-.fragOn { background: var(--lcd-green); box-shadow: 0 0 5px var(--lcd-green); }
-.fragOff { background: #2f4a2a; }
-.fragNext { animation: shop-blink 1.2s steps(1) infinite; }
-@keyframes shop-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.25; } }
-.fragCount {
-  margin-left: 6px;
-  font-family: var(--font-lcd);
-  font-size: 20px;
-  line-height: 1;
-  color: var(--lcd-green);
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 120ms ease-out, border-color 140ms ease-out;
 }
 
-/* ---------- Skins ---------- */
-.skins { display: flex; flex-direction: column; }
-.skinList { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
-.skin {
-  min-height: 56px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--line);
+.wipCard:active {
+  transform: scale(0.98);
+}
+
+.wipCardActive {
+  border-style: solid;
+  border-color: var(--wood-mid);
+  box-shadow: var(--card-shadow);
+}
+
+.wipPedestal {
+  position: relative;
+  height: 118px;
+  border-radius: var(--radius-s);
+  background: radial-gradient(circle at 50% 45%, var(--surface-2) 0%, var(--surface-deep) 100%);
+  border: 1.5px solid var(--line-soft);
   display: flex;
   align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.wip3DImg {
+  width: 108px;
+  height: 108px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 6px 8px rgba(49, 28, 16, 0.24));
+}
+
+.wipLockPill {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--wood-dark);
+  color: var(--brass-light);
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.wipCat {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-dim);
+}
+
+.wipTitle {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.wipStatus {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-deep);
+  border: 1.5px solid var(--line);
+  text-align: center;
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+/* ---------- Micro-feuille de confirmation d'achat (solde après achat uniquement) ---------- */
+.confirmBox {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.confirmBalanceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-m);
+  background: var(--bobines-bg);
+  border: 2px solid var(--bobines-border);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bobines-ink);
 }
-.swatch {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 6px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+
+.confirmBalanceVal {
+  font-family: var(--font-title);
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
-.skinText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.skinName { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.skinKind { font-family: var(--font-display); font-size: 8px; letter-spacing: 0.12em; color: var(--dim); }
-.skin .skinKey { min-height: 44px; flex: none; }
-.skinPrice { font-family: var(--font-lcd); font-size: 19px; letter-spacing: 0; }
+
+.confirmActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .packFloat {
+    animation: none;
+  }
+}

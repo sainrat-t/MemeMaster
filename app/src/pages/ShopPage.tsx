@@ -1,26 +1,24 @@
-// Lieu village (B3) : Le Comptoir des Bobines & Packs (/shop)
+// Lieu village (B3) : Boutique & Guichet (/shop)
+// Suit la DA réelle de l'app : décor /scenes/le-guichet.jpg, Boby 3D, vrai modèle 3D BoosterCase3D,
+// jauge PopcornRechargeGauge, et modèles 3D de mobilier (DA vinyle + contours bruns) en vitrine WIP.
 import React, { useEffect, useState } from 'react';
-import { Hammer, Package, Sparkles, Ticket } from 'lucide-react';
+import { Lock, Sparkles, Ticket } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { api } from '../api/api';
-import type { CosmeticItem } from '../api/types';
+import { PopcornRechargeGauge } from '../components/PopcornRechargeGauge';
 import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
 import { usePacks } from '../hooks/usePacks';
-import { useSemaine } from '../hooks/useSemaine';
 import { FR } from '../i18n/fr';
-import { sound } from '../poc/sound.js';
+import { getBobyPortraitUrl, type BobyExpression } from '../poc/scene/village/portraitRenderer.js';
 import {
-  Bouton,
-  Carte,
-  CompteurBobines,
-  Etiquette,
-  LieuScreen,
-  LigneCarte,
-  Replique,
-} from '../ui';
+  getBoosterPack3DUrl,
+  getShopFurniture3DUrl,
+  type ShopFurnitureCode,
+} from '../poc/scene/village/shopAssetsRenderer.js';
+import { sound } from '../poc/sound.js';
+import { Bouton, CompteurBobines, Feuille, LieuScreen, Replique } from '../ui';
 import { num } from './homeKit';
-import v from './V0Screens.module.css';
+import st from './ShopPage.module.css';
 
 export interface ShopPageProps {
   tutorialMode?: boolean;
@@ -28,224 +26,405 @@ export interface ShopPageProps {
   onSelectTutorialTheme?: (themeCode: string) => void;
 }
 
-export function ShopPage({ tutorialMode = false }: ShopPageProps = {}) {
+type OngletBoutique = 'packs' | 'wip';
+
+interface WipFurnitureItem {
+  code: ShopFurnitureCode;
+  cat: string;
+  titre: string;
+  replique: string;
+  expression: BobyExpression;
+}
+
+const WIP_ITEMS: readonly WipFurnitureItem[] = [
+  {
+    code: 'chair',
+    cat: 'Décor de salle',
+    titre: 'Fauteuil Velours',
+    replique:
+      "Les fauteuils en velours arrivent bientôt au catalogue ! Pour l'instant, tes Bobines servent uniquement aux packs au guichet.",
+    expression: 'accueil',
+  },
+  {
+    code: 'popcorn',
+    cat: 'Objet du Hall',
+    titre: 'Machine à Pop-Corn',
+    replique:
+      "La machine à pop-corn est encore en rodage dans l'arrière-boutique. Pas encore disponible pour le moment !",
+    expression: 'surpris',
+  },
+  {
+    code: 'hat',
+    cat: 'Garde-robe',
+    titre: 'Chapeaux du Staff',
+    replique:
+      "Le tailleur finit d'ajuster les bérets et les tenues d'ouvreur. Tu pourras les débloquer dans une prochaine mise à jour !",
+    expression: 'calcul',
+  },
+  {
+    code: 'projector',
+    cat: 'Cabine 35mm',
+    titre: 'Projecteur Vintage',
+    replique:
+      "Les objets de cabine et de décor débarqueront bientôt — en attendant, garde tes Bobines pour ouvrir des packs !",
+    expression: 'accueil',
+  },
+];
+
+const BOBY_WIP_DEFAULT =
+  "J'installe encore les étagères déco et les tenues du staff ! Pour l'instant, tes Bobines servent uniquement aux packs au guichet.";
+
+function BobineIconSmall() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.22" />
+      <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
+      <circle cx="12" cy="6.8" r="2" fill="currentColor" />
+      <circle cx="7.4" cy="13.8" r="2" fill="currentColor" />
+      <circle cx="16.6" cy="13.8" r="2" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function ShopPage(_props: ShopPageProps = {}) {
   const navigate = useNavigate();
-  const { boosterStatus, config, refreshAll, showToast } = useApp();
+  const { config, prefs } = useApp();
   const { solde } = useBobines();
   const packs = usePacks();
-  const semaine = useSemaine();
 
-  const [cosmetics, setCosmetics] = useState<CosmeticItem[]>([]);
-  const [busyCode, setBusyCode] = useState<string | null>(null);
+  const [onglet, setOnglet] = useState<OngletBoutique>('packs');
+  const [confirmAchatOuvert, setConfirmAchatOuvert] = useState(false);
+  const [bobyPortraitUrl, setBobyPortraitUrl] = useState<string | null>(null);
+  const [freePack3DUrl, setFreePack3DUrl] = useState<string | null>(null);
+  const [bobinesPack3DUrl, setBobinesPack3DUrl] = useState<string | null>(null);
+  const [furnitureUrls, setFurnitureUrls] = useState<Partial<Record<ShopFurnitureCode, string | null>>>({});
+  const [wipActif, setWipActif] = useState<ShopFurnitureCode | null>(null);
+  const [bobyQuote, setBobyQuote] = useState<string>(BOBY_WIP_DEFAULT);
+  const [bobyExpr, setBobyExpr] = useState<BobyExpression>('accueil');
 
+  // Génère les rendus 3D offscreen (Boby + vraie mallette BoosterCase3D) au montage
   useEffect(() => {
-    if (tutorialMode) return;
-    api.getCosmetics().then(setCosmetics).catch(() => {});
-  }, [tutorialMode]);
+    let active = true;
+    const raf = window.requestAnimationFrame(() => {
+      if (!active) return;
+      setBobyPortraitUrl(getBobyPortraitUrl('accueil'));
+      setFreePack3DUrl(getBoosterPack3DUrl('free'));
+      setBobinesPack3DUrl(getBoosterPack3DUrl('bobines'));
+    });
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  // Génère les 4 petits modèles 3D de mobilier (même DA que les personnages) à l'ouverture de l'onglet WIP
+  useEffect(() => {
+    if (onglet !== 'wip') return;
+    let active = true;
+    const raf = window.requestAnimationFrame(() => {
+      if (!active) return;
+      setFurnitureUrls({
+        chair: getShopFurniture3DUrl('chair'),
+        popcorn: getShopFurniture3DUrl('popcorn'),
+        hat: getShopFurniture3DUrl('hat'),
+        projector: getShopFurniture3DUrl('projector'),
+      });
+    });
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(raf);
+    };
+  }, [onglet]);
 
   const eco = (config.economy || {}) as Record<string, unknown>;
   const globalCost = num(eco.global_booster_cost_shards) ?? 250;
-  const rechargeHours = num(eco.booster_recharge_hours) ?? 4;
-  const fragments = boosterStatus?.booster_fragments ?? 0;
-  const fragNeeded = boosterStatus?.fragments_per_booster ?? num(eco.fragments_per_booster) ?? 5;
-  const fragFull = fragments >= fragNeeded;
+  const rechargeHours = num(eco.booster_recharge_hours) ?? packs.intervalHeures ?? 4;
   const canPayGlobal = solde >= globalCost;
+  const soldeApresAchat = Math.max(0, solde - globalCost);
+  const hasFreeOrBonus = packs.disponibles > 0;
 
-  const pity = boosterStatus?.pity;
-  const epicIn =
-    pity && pity.thresholds?.epic ? Math.max(1, pity.thresholds.epic - pity.epic + 1) : null;
-
-  const handleCosmetic = async (item: CosmeticItem) => {
-    setBusyCode(item.code);
-    sound.click(1.05);
-    try {
-      if (item.owned) {
-        await api.equipCosmetic(item.code);
-        showToast(`${item.name} équipé !`);
-      } else {
-        await api.buyCosmetic(item.code);
-        showToast(`-${item.price_shards} ${FR.bobines} · ${item.name}`);
-      }
-      await refreshAll();
-      setCosmetics(await api.getCosmetics());
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Achat impossible pour le moment');
-    } finally {
-      setBusyCode(null);
-    }
+  const handleSelectWip = (item: WipFurnitureItem) => {
+    sound.click(0.98);
+    setWipActif(item.code);
+    setBobyQuote(item.replique);
+    setBobyExpr(item.expression);
   };
 
   return (
     <LieuScreen
-      titre="COMPTOIR DES BOBINES"
+      titre="BOUTIQUE"
       onRetour={() => navigate('/')}
       actionEntete={<CompteurBobines solde={solde} />}
-      scene={
-        <div className={v.sceneBloc} data-moment={semaine.moment}>
-          <div className={v.sceneEntete}>
-            <span className={v.sceneTitre}>GUICHET &amp; COLLECTION</span>
-            <span className={v.sceneSousTitre}>
-              1 pack gratuit toutes les {rechargeHours} h (max {packs.maxCharges}) · Dépense tes{' '}
-              {FR.bobines} en packs ou cosmétiques
-            </span>
-          </div>
-          <div className={v.pucesLigne}>
-            <Etiquette ton={packs.disponibles > 0 ? 'succes' : 'neutre'}>
-              {packs.disponibles > 0
-                ? `${packs.disponibles} pack${packs.disponibles > 1 ? 's' : ''} prêt${packs.disponibles > 1 ? 's' : ''}`
-                : `Prochain dans ${packs.countdownCourt}`}
-            </Etiquette>
-            <Etiquette ton="or">
-              {solde.toLocaleString('fr-FR')} {FR.bobines}
-            </Etiquette>
-          </div>
-        </div>
-      }
       panneau={
         <>
-          <Carte
-            categorie="1 · PACK GRATUIT"
-            action={
-              <Etiquette ton={packs.disponibles > 0 ? 'succes' : 'neutre'}>
-                {packs.charges}/{packs.maxCharges}
-                {packs.bonus > 0 ? ` +${packs.bonus}` : ''}
-              </Etiquette>
-            }
-          >
-            <LigneCarte
-              libelle={`Recharge toutes les ${rechargeHours} heures`}
-              sousTexte={
-                packs.disponibles > 0
-                  ? 'Prêt au guichet : 5 cassettes dont 1 sticker bonus garanti.'
-                  : `Prochain pack gratuit prêt dans ${packs.countdownCourt}.`
-              }
-              valeur={
-                <Bouton
-                  variante="principal"
-                  compact
-                  disabled={packs.disponibles <= 0}
-                  onClick={() => {
-                    sound.click(1.06);
-                    navigate('/open?type=global&mode=auto');
-                  }}
-                >
-                  <Ticket size={14} aria-hidden="true" />
-                  Ouvrir
-                </Bouton>
-              }
-            />
-          </Carte>
-
-          <Carte
-            categorie="2 · ACHETER UN PACK EN BOBINES"
-            action={<Etiquette ton="or">{globalCost} {FR.bobines}</Etiquette>}
-          >
-            <LigneCarte
-              libelle="Pack Cinéma (5 cassettes)"
-              sousTexte={
-                epicIn !== null
-                  ? `Toutes raretés + 1 sticker bonus garanti · Epic+ garantie dans ≤ ${epicIn} pack${epicIn > 1 ? 's' : ''}.`
-                  : 'Toutes raretés + 1 sticker bonus garanti · Sans plafond quotidien.'
-              }
-            />
-            <Bouton
-              variante="principal"
-              plein
-              disabled={!canPayGlobal}
+          {/* Onglets Boutique : Packs (actif) | Déco & Style (WIP) */}
+          <div className={st.tabsBar} role="tablist" aria-label="Rayons de la boutique">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={onglet === 'packs'}
+              className={st.tabBtn}
               onClick={() => {
-                sound.click(1.08);
-                navigate('/open?type=global&mode=shards');
+                sound.click(1.02);
+                setOnglet('packs');
               }}
             >
-              <Package size={15} aria-hidden="true" />
-              {canPayGlobal
-                ? `Acheter un pack (${globalCost} ${FR.bobines})`
-                : `Il manque ${(globalCost - solde).toLocaleString('fr-FR')} ${FR.bobines}`}
-            </Bouton>
-          </Carte>
-
-          <Carte
-            categorie="3 · FRAGMENTS D'ÉCHANGE"
-            action={
-              <Etiquette ton={fragFull ? 'succes' : 'neutre'}>
-                {fragments}/{fragNeeded}
-              </Etiquette>
-            }
-          >
-            <LigneCarte
-              libelle={`${fragments} fragment${fragments > 1 ? 's' : ''} sur ${fragNeeded}`}
-              sousTexte={`Ton 1er échange du jour avec un film nouveau te rapporte +1 fragment et +50 ${FR.bobines}.`}
-            />
-            {fragFull && (
-              <Bouton
-                variante="secondaire"
-                plein
-                onClick={() => {
-                  sound.click(1.06);
-                  navigate('/open?type=global&mode=fragments');
-                }}
-              >
-                <Sparkles size={15} aria-hidden="true" />
-                Assembler 1 pack gratuit
-              </Bouton>
-            )}
-          </Carte>
-
-          {cosmetics.length > 0 && (
-            <Carte
-              categorie="4 · COSMÉTIQUES & VITRINE"
-              action={<Etiquette ton="neutre">{cosmetics.length}</Etiquette>}
+              <span>Packs</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={onglet === 'wip'}
+              className={st.tabBtn}
+              onClick={() => {
+                sound.click(1.02);
+                setOnglet('wip');
+              }}
             >
-              {cosmetics.map((item) => (
-                <LigneCarte
-                  key={item.code}
-                  libelle={item.name}
-                  sousTexte={item.description}
-                  valeur={
-                    item.equipped ? (
-                      <Etiquette ton="succes">Équipé</Etiquette>
-                    ) : item.owned ? (
-                      <Bouton
-                        variante="secondaire"
-                        compact
-                        disabled={busyCode === item.code}
-                        onClick={() => void handleCosmetic(item)}
-                      >
-                        Équiper
-                      </Bouton>
-                    ) : (
-                      <Bouton
-                        variante="principal"
-                        compact
-                        disabled={busyCode === item.code || solde < item.price_shards}
-                        onClick={() => void handleCosmetic(item)}
-                      >
-                        {item.price_shards.toLocaleString('fr-FR')} {FR.bobines}
-                      </Bouton>
-                    )
-                  }
-                />
-              ))}
-            </Carte>
+              <span>Déco &amp; Style</span>
+              <span className={st.tabBadgeWip}>Bientôt</span>
+            </button>
+          </div>
+
+          {onglet === 'packs' ? (
+            <>
+              {/* 1. CARTE HÉROÏQUE : PACK GRATUIT DU GUICHET (1 / 4H) AVEC VRAI MODÈLE 3D BoosterCase3D */}
+              <section className={st.heroCard} aria-label="Pack gratuit du guichet">
+                <div className={st.boothStage}>
+                  <img
+                    src="/scenes/le-guichet.jpg"
+                    alt=""
+                    aria-hidden="true"
+                    className={st.boothBackdropImg}
+                    draggable={false}
+                  />
+                  <div className={st.boothBackdropShade} aria-hidden="true" />
+
+                  <div className={st.boothChargesPill}>
+                    {Array.from({ length: Math.max(1, packs.maxCharges) }, (_, idx) => (
+                      <span
+                        key={idx}
+                        className={`${st.chargeDot}${idx < packs.charges ? ` ${st.chargeDotReady}` : ''}`}
+                        aria-hidden="true"
+                      />
+                    ))}
+                    <span>
+                      {packs.charges}/{packs.maxCharges}
+                    </span>
+                  </div>
+
+                  {packs.bonus > 0 && (
+                    <span className={st.boothBonusPill}>+{packs.bonus} bonus</span>
+                  )}
+
+                  <div className={st.boothBobyWrap}>
+                    {bobyPortraitUrl && (
+                      <img src={bobyPortraitUrl} alt="Boby au guichet" className={st.boothBobyImg} />
+                    )}
+                  </div>
+
+                  <div className={st.boothPackWrap}>
+                    <span
+                      className={`${st.boothGlow}${hasFreeOrBonus ? '' : ` ${st.boothGlowDim}`}`}
+                      aria-hidden="true"
+                    />
+                    {freePack3DUrl && (
+                      <img
+                        src={freePack3DUrl}
+                        alt="Coffret 3D de 5 cassettes du guichet"
+                        className={`${st.pack3DHeroImg}${hasFreeOrBonus ? ` ${st.packFloat}` : ''}`}
+                        draggable={false}
+                      />
+                    )}
+                  </div>
+
+                  <div className={st.boothPopcornSlot}>
+                    <PopcornRechargeGauge
+                      progression={packs.progression}
+                      charges={packs.charges}
+                      maxCharges={packs.maxCharges}
+                      estPlein={packs.estPlein}
+                      countdownCourt={packs.countdownCourt}
+                      ariaLabel={packs.labelBouton}
+                      reducedMotion={prefs.reduced_motion}
+                    />
+                  </div>
+                </div>
+
+                <div className={st.heroBody}>
+                  <div>
+                    <h2 className={st.heroTitle}>Pack Gratuit du Guichet</h2>
+                    <p className={st.heroSub}>
+                      1 pack gratuit toutes les {rechargeHours} h (max {packs.maxCharges}) · 5 cassettes dont 1 sticker bonus garanti
+                    </p>
+                  </div>
+
+                  {hasFreeOrBonus ? (
+                    <Bouton
+                      variante="principal"
+                      plein
+                      onClick={() => {
+                        sound.click(1.08);
+                        navigate('/open?type=global&mode=auto');
+                      }}
+                    >
+                      <Ticket size={16} aria-hidden="true" />
+                      {packs.disponibles > 1
+                        ? `Ouvrir un pack gratuit (${packs.disponibles} prêts)`
+                        : 'Ouvrir le pack gratuit'}
+                    </Bouton>
+                  ) : (
+                    <div className={st.rechargeBox}>
+                      <div className={st.rechargeHeader}>
+                        <span>Prochain pack gratuit</span>
+                        <span>dans {packs.countdownCourt}</span>
+                      </div>
+                      <div className={st.rechargeTrack} aria-hidden="true">
+                        <div
+                          className={st.rechargeFill}
+                          style={{ width: `${Math.max(4, Math.round(packs.progression * 100))}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              {/* 2. PACK CINÉMA EN BOBINES (250 BOBINES, ILLIMITÉ) AVEC VRAI MODÈLE 3D BoosterCase3D */}
+              <section className={st.packBuyCard} aria-label="Acheter un pack en Bobines">
+                <div className={st.packBuyTop}>
+                  <div className={st.packVisualPedestal}>
+                    <span className={st.packTagUnlimited}>Illimité</span>
+                    {bobinesPack3DUrl && (
+                      <img
+                        src={bobinesPack3DUrl}
+                        alt="Coffret 3D Pack Cinéma 5 cassettes"
+                        className={st.pack3DThumbImg}
+                        draggable={false}
+                      />
+                    )}
+                  </div>
+
+                  <div className={st.packBuyInfo}>
+                    <h2 className={st.packBuyTitle}>Pack Cinéma</h2>
+                    <p className={st.packBuyDesc}>
+                      5 cassettes de films actuellement en salle en France.
+                    </p>
+                    <span className={st.packBuyMeta}>
+                      <Sparkles size={13} aria-hidden="true" />
+                      <span>1 sticker bonus garanti</span>
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className={st.goldBuyBtn}
+                  disabled={!canPayGlobal}
+                  onClick={() => {
+                    sound.click(1.06);
+                    setConfirmAchatOuvert(true);
+                  }}
+                >
+                  <BobineIconSmall />
+                  <span>
+                    {canPayGlobal
+                      ? `Acheter · ${globalCost.toLocaleString('fr-FR')} ${FR.bobines}`
+                      : `Il manque ${(globalCost - solde).toLocaleString('fr-FR')} ${FR.bobines}`}
+                  </span>
+                </button>
+              </section>
+
+              <Replique
+                qui="boby"
+                expression="accueil"
+                texte="Recycle tes doublons dans la Vidéothèque pour gagner des Bobines et ouvrir plus de packs !"
+              />
+            </>
+          ) : (
+            <>
+              {/* ONGLET DÉCO & STYLE EN VITRINE WIP AVEC MODÈLES 3D MOBILIER + BOBY */}
+              <Replique qui="boby" expression={bobyExpr} texte={bobyQuote} />
+
+              <div className={st.wipGrid} aria-label="Aperçu 3D des futurs rayons Déco et Style">
+                {WIP_ITEMS.map((item) => {
+                  const thumbUrl = furnitureUrls[item.code];
+                  return (
+                    <button
+                      key={item.code}
+                      type="button"
+                      className={`${st.wipCard}${wipActif === item.code ? ` ${st.wipCardActive}` : ''}`}
+                      onClick={() => handleSelectWip(item)}
+                    >
+                      <div>
+                        <div className={st.wipPedestal}>
+                          <span className={st.wipLockPill}>
+                            <Lock size={11} aria-hidden="true" />
+                            <span>Bientôt</span>
+                          </span>
+                          {thumbUrl && (
+                            <img
+                              src={thumbUrl}
+                              alt={`Modèle 3D ${item.titre}`}
+                              className={st.wip3DImg}
+                              draggable={false}
+                            />
+                          )}
+                        </div>
+                        <div style={{ marginTop: 8 }}>
+                          <span className={st.wipCat}>{item.cat}</span>
+                          <h3 className={st.wipTitle}>{item.titre}</h3>
+                        </div>
+                      </div>
+                      <span className={st.wipStatus}>En préparation</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
           )}
 
-          <Carte
-            categorie="BIENTÔT EN BOBINES"
-            action={<Etiquette ton="or">Bientôt</Etiquette>}
+          {/* MICRO-FEUILLE DE CONFIRMATION D'ACHAT (UNIQUEMENT SOLDE APRÈS ACHAT) */}
+          <Feuille
+            ouverte={confirmAchatOuvert}
+            onFermer={() => setConfirmAchatOuvert(false)}
+            titre={`Pack Cinéma · ${globalCost.toLocaleString('fr-FR')} ${FR.bobines}`}
           >
-            <LigneCarte
-              dim
-              libelle="Décoration de ton Cinéma"
-              sousTexte="Fauteuils, enseignes, sols et objets du Hall à débloquer avec tes Bobines."
-              valeur={<Hammer size={15} aria-hidden="true" />}
-            />
-          </Carte>
-
-          <Replique
-            qui="boby"
-            expression="accueil"
-            texte="Recycle tes doublons dans la Vidéothèque pour gagner des Bobines et chasser le prochain boîtier Gold ou sticker rare !"
-          />
+            <div className={st.confirmBox}>
+              <div className={st.confirmBalanceRow}>
+                <span>Solde après achat</span>
+                <span className={st.confirmBalanceVal}>
+                  {soldeApresAchat.toLocaleString('fr-FR')} {FR.bobines}
+                </span>
+              </div>
+              <div className={st.confirmActions}>
+                <button
+                  type="button"
+                  className={st.goldBuyBtn}
+                  onClick={() => {
+                    sound.click(1.1);
+                    setConfirmAchatOuvert(false);
+                    navigate('/open?type=global&mode=shards');
+                  }}
+                >
+                  <BobineIconSmall />
+                  <span>
+                    Confirmer · {globalCost.toLocaleString('fr-FR')} {FR.bobines}
+                  </span>
+                </button>
+                <Bouton
+                  variante="secondaire"
+                  plein
+                  onClick={() => {
+                    sound.click(0.95);
+                    setConfirmAchatOuvert(false);
+                  }}
+                >
+                  Annuler
+                </Bouton>
+              </div>
+            </div>
+          </Feuille>
         </>
       }
     />

@@ -72,7 +72,7 @@ export function PlayerProfilePage({ handleProp }: { handleProp?: string }) {
     if (!viewerId || isMe) return;
     let active = true;
     api
-      .getInventory({ limit: 300 })
+      .getAllInventory()
       .then((cards) => active && setMine(cards))
       .catch(() => {});
     return () => {

@@ -434,3 +434,115 @@ async def test_recycle_archived_no_2_5x_bonus_uses_case_tiers_and_logs_ledger(
     ).scalar_one()
     assert ledger.delta == 125
     assert ledger.balance_after == 225
+
+
+@pytest.mark.asyncio
+async def test_bulk_recycle_keeps_selected_combo_awards_exact_shards_and_enforces_locks(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, user = await _mk_linked_user(client, db_session, "bulk_rec_u1", shards=100)
+    other_headers, other_user = await _mk_linked_user(client, db_session, "bulk_rec_u2", shards=0)
+
+    film = await _mk_film(db_session, tmdb_id=8851, title="Vingt Fois Le Film", rarity="common")
+    other_film = await _mk_film(db_session, tmdb_id=8852, title="Autre Film", rarity="rare")
+
+    # 5 standard copies (5 Bobines each = 25), 1 foil copy (5 * 2 = 10), 1 kept gold+sticker copy
+    standards = [
+        await _give_exemplar(db_session, user_id=user.id, film=film, case_finish=HoloVariant.NONE.value)
+        for _ in range(5)
+    ]
+    foil_copy = await _give_exemplar(
+        db_session, user_id=user.id, film=film, case_finish=HoloVariant.HOLO_FOIL.value
+    )
+    kept_gold_sticker = await _give_exemplar(
+        db_session,
+        user_id=user.id,
+        film=film,
+        case_finish=HoloVariant.HOLO_GOLD.value,
+        stickers=[{"id": "ticket_stub", "zone": "bottom_left", "x": 156, "y": 1018, "rot": 0.0, "scale": 1.0}],
+    )
+    locked_copy = await _give_exemplar(
+        db_session, user_id=user.id, film=film, case_finish=HoloVariant.NONE.value
+    )
+    locked_copy.locked_in_top5_week = "2026-W50"
+
+    # Unrelated film owned by user, plus card owned by another user
+    await _give_exemplar(db_session, user_id=user.id, film=other_film, case_finish=HoloVariant.NONE.value)
+    foreign_card = await _give_exemplar(
+        db_session, user_id=other_user.id, film=film, case_finish=HoloVariant.NONE.value
+    )
+    await db_session.commit()
+
+    # Inventory filter by video_id returns only copies of `film`
+    inv_res = await client.get(f"/api/inventory?video_id={film.video_id}&limit=500", headers=headers)
+    assert inv_res.status_code == 200, inv_res.text
+    inv_items = inv_res.json()
+    assert len(inv_items) == 8
+    assert all(item["video_id"] == film.video_id for item in inv_items)
+
+    # Atomic rejection if batch includes a frozen copy -> nothing recycled
+    bad_locked = await client.post(
+        "/api/cards/recycle/bulk",
+        json={"card_ids": [str(standards[0].id), str(locked_copy.id)]},
+        headers=headers,
+    )
+    assert bad_locked.status_code == 409
+
+    # Atomic rejection if batch includes another user's card -> 404, nothing recycled
+    bad_foreign = await client.post(
+        "/api/cards/recycle/bulk",
+        json={"card_ids": [str(standards[0].id), str(foreign_card.id)]},
+        headers=headers,
+    )
+    assert bad_foreign.status_code == 404
+
+    # Recycle all 5 standard copies + 1 foil copy in one batch, keeping gold+sticker and locked copy
+    batch_ids = [str(c.id) for c in standards] + [str(foil_copy.id), str(standards[0].id)]  # includes duplicate ID
+    res = await client.post(
+        "/api/cards/recycle/bulk",
+        json={"card_ids": batch_ids},
+        headers=headers,
+    )
+    assert res.status_code == 200, res.text
+    payload = res.json()
+    assert payload["recycled_count"] == 6
+    assert len(payload["recycled_card_ids"]) == 6
+    # Common = 5 Bobines; Foil multiplier = 1.5 -> round(5 * 1.5) = 8 -> 5*5 + 8 = 33
+    assert payload["total_shards_awarded"] == 33
+    assert payload["new_shards_balance"] == 133
+    # Global remaining copies of `film`: kept_gold_sticker + locked_copy + foreign_card = 3
+    assert payload["copies_left_by_video"][film.video_id] == 3
+
+    # Verify kept copy is still active, recycled copies are marked recycled, ledger has 6 entries
+    await db_session.refresh(kept_gold_sticker)
+    assert kept_gold_sticker.is_recycled is False
+    for c in standards + [foil_copy]:
+        await db_session.refresh(c)
+        assert c.is_recycled is True
+
+    ledgers = (
+        await db_session.execute(
+            select(ShardLedger)
+            .where(
+                ShardLedger.user_id == user.id,
+                ShardLedger.motif == ShardLedgerMotif.RECYCLAGE.value,
+            )
+            .order_by(ShardLedger.balance_after.asc())
+        )
+    ).scalars().all()
+    assert len(ledgers) == 6
+    assert sum(entry.delta for entry in ledgers) == 33
+    assert ledgers[-1].balance_after == 133
+
+    # Re-recycling any already-recycled card returns 409
+    again = await client.post(
+        "/api/cards/recycle/bulk",
+        json={"card_ids": [str(standards[0].id)]},
+        headers=headers,
+    )
+    assert again.status_code == 409
+
+    # Sanity check: other_user still owns foreign_card untouched
+    inv_other = await client.get(f"/api/inventory?video_id={film.video_id}", headers=other_headers)
+    assert inv_other.status_code == 200
+    assert len(inv_other.json()) == 1
