@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { MomentDuJour } from '../domain/semaine';
 import { createBobyBehavior, type BobyReaction } from '../poc/scene/village/bobyReactions.js';
+import { buildTelephone } from '../poc/scene/village/objets.js';
 import { createVillageois } from '../poc/scene/village/Villageois3D.js';
 import { bloque, type Point2 } from './chemin';
 import { courber, courberObjet, uniformsCourbure } from './courbure';
@@ -12,9 +13,9 @@ import { BobyBureau } from './bobyBureau';
 import { Habitants } from './habitants';
 import { creerHall, creerSalle } from './interieurs';
 import { creerBureau, creerCineclub, creerMaison, creerPoste, creerVideoclub } from './maisons';
-import { aLaffiche, type ActionId, type CassetteProposee, type Depart, type FilmSalle, type Lieu, type LieuId, type Personnage, type Siege } from './types';
+import { aLaffiche, type ActionId, type CassetteProposee, PostItMural, type Depart, type FilmSalle, type Lieu, type LieuId, type Personnage, type Siege } from './types';
 import { BOBY, creerVillage } from './village';
-import { TAILLE, agrandir, hauteurAssise, tourner, versVillageois, type Villageois } from './villageois';
+import { TAILLE, agrandir, hauteurAssise, tourner, versVillageois, type Pnj, type Villageois } from './villageois';
 import { libererRendu } from '../poc/scene/rendu3d.js';
 
 const VITESSE = 4.3;
@@ -28,6 +29,7 @@ export interface Reglages {
   prochaines: FilmSalle[];
   amis: Personnage[];
   offres: CassetteProposee[];
+  postIts: PostItMural[];
   mouvementReduit: boolean;
 }
 
@@ -37,6 +39,8 @@ export interface Evenements {
   /** Un point a été touché : le joueur y est arrivé. */
   action: (id: ActionId) => void;
   boby: (r?: BobyReaction) => void;
+  /** Le facteur ou le gérant est touché. */
+  pnj: (qui: Pnj) => void;
   /** Ami dont le pseudo s'affiche au-dessus de la tête. */
   ami: (a: { id: string; nom: string } | null) => void;
   lieu: (id: LieuId) => void;
@@ -48,7 +52,7 @@ export interface Evenements {
   perdu?: () => void;
 }
 
-const VIDE: Evenements = { proche() {}, action() {}, boby() {}, ami() {}, lieu() {}, assis() {}, volet() {} };
+const VIDE: Evenements = { proche() {}, action() {}, boby() {}, pnj() {}, ami() {}, lieu() {}, assis() {}, volet() {} };
 
 /** Dernière position connue : fermer une appli ramène là où l'on était. */
 const CLE = 'filmarena_monde_v1';
@@ -91,6 +95,12 @@ export class Monde {
   private salut = 0;
   private proche: ActionId | null = null;
   private occupe = false;
+  /** Animation d'ouverture du téléphone : personnage de 3/4, sortie de poche et zoom contre-plongée. */
+  private telEtat: 'ferme' | 'ouvre' | 'ouvert' | 'ferme_anim' = 'ferme';
+  private telT = 0;
+  private telResolve: (() => void) | null = null;
+  private telProp: THREE.Group | null = null;
+  private telCaches: THREE.Object3D[] = [];
 
   private readonly boby: Villageois;
   private readonly comportement: ReturnType<typeof createBobyBehavior>;
@@ -104,6 +114,7 @@ export class Monde {
   private bulle: HTMLElement | null = null;
   private toile: HTMLElement | null = null;
   private parole: HTMLElement | null = null;
+  private quiParle: 'boby' | Pnj = 'boby';
   private boutonSon: HTMLElement | null = null;
   /** Film en plein écran : la salle n'est plus dessinée. */
   seance = false;
@@ -198,6 +209,7 @@ export class Monde {
   }
 
   detacher(): void {
+    this.reinitialiserTelephone();
     this.actif = false;
     cancelAnimationFrame(this.raf);
     this.memoriser();
@@ -234,8 +246,10 @@ export class Monde {
     if (r.enCours !== avant.enCours || r.prochaines !== avant.prochaines)
       for (const l of this.lieux.values()) l.affiches(r.enCours, r.prochaines);
     if (r.offres !== avant.offres) for (const l of this.lieux.values()) l.offres?.(r.offres);
+    if (r.postIts !== avant.postIts) for (const l of this.lieux.values()) l.postIts?.(r.postIts);
     const cle = JSON.stringify(r.avatar);
     if (cle !== this.cleAvatar) {
+      this.reinitialiserTelephone();
       this.cleAvatar = cle;
       const pos = this.joueur.group.position.clone();
       this.lieu.scene.remove(this.joueur.group);
@@ -262,6 +276,7 @@ export class Monde {
       l.ambiance(this.r.moment);
       l.affiches(this.r.enCours, this.r.prochaines);
       l.offres?.(this.r.offres);
+      l.postIts?.(this.r.postIts);
       this.lieux.set(id, l);
     }
     return l;
@@ -295,6 +310,7 @@ export class Monde {
   /** Change de lieu derrière le volet. */
   async aller(id: LieuId, depart?: Depart): Promise<void> {
     if (this.occupe) return;
+    this.reinitialiserTelephone();
     this.occupe = true;
     this.arreter();
     this.ev.proche(null);
@@ -347,7 +363,7 @@ export class Monde {
 
   // ------------------------------------------------------------------ commandes
   private readonly surAppui = (e: PointerEvent) => {
-    if (this.appui || this.occupe) return;
+    if (this.appui || this.occupe || this.telEtat !== 'ferme') return;
     this.canvas.focus({ preventScroll: true });
     this.canvas.setPointerCapture?.(e.pointerId);
     this.appui = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), glisse: false };
@@ -381,10 +397,11 @@ export class Monde {
     if (!a || a.id !== e.pointerId) return;
     this.appui = null;
     this.manche.set(0, 0);
-    if (e.type === 'pointerup' && !a.glisse && !this.occupe) this.toucher(e.clientX, e.clientY);
+    if (e.type === 'pointerup' && !a.glisse && !this.occupe && this.telEtat === 'ferme') this.toucher(e.clientX, e.clientY);
   };
 
   private readonly surTouche = (e: KeyboardEvent) => {
+    if (this.telEtat !== 'ferme') return;
     const el = document.activeElement;
     if (el && el !== document.body && el !== this.canvas) return;
     const k = e.key.toLowerCase();
@@ -418,6 +435,13 @@ export class Monde {
     const d = v.sub(o).normalize();
     const p = new THREE.Vector3();
     const perso = (q: Point2, r = 0.42 * TAILLE) => Math.hypot(p.x - q.x, p.z - q.z) < r && p.y > 0 && p.y < 1.35 * TAILLE;
+    // Derrière son comptoir, le tenancier passe avant le comptoir, dont le volume est devant lui
+    const k = this.lieu.vie?.tenancier;
+    if (k)
+      for (let t = 2; t < 40; t += 0.12) {
+        p.copy(o).addScaledVector(d, t);
+        if (p.y > 1 && p.y < k.y + 1.3 * TAILLE && Math.hypot(p.x - k.x, p.z - k.z) < 0.36 * TAILLE) return this.interpeller(k.qui);
+      }
     // Avance le long du rayon en « redressant » la courbure du monde
     for (let t = 2; t < 70; t += 0.12) {
       p.copy(o).addScaledVector(d, t);
@@ -434,6 +458,8 @@ export class Monde {
       }
       const h = this.habitants.trouver(perso);
       if (h) {
+        const metier = this.habitants.metierDe(h.id);
+        if (metier) return this.interpeller(metier);
         // À côté, pas devant : la caméra garde les deux en vue
         this.vers({ x: h.x + (this.joueur.group.position.x < h.x ? -1 : 1), z: h.z + 0.15 });
         this.butHabitant = h;
@@ -469,6 +495,20 @@ export class Monde {
         return;
       }
     }
+  }
+
+  /** Le facteur ou le gérant est touché : il répond d'où il est, le joueur se tourne vers lui. */
+  private interpeller(qui: Pnj): void {
+    this.arreter();
+    this.habitants.parler(qui, this.r.mouvementReduit);
+    const c = this.habitants.tete(qui);
+    if (c && !this.assis) {
+      const p = this.joueur.group.position;
+      this.regard = Math.atan2(c[0] - p.x, c[2] - p.z);
+      this.joueur.play('saluer');
+      this.salut = 1.7;
+    }
+    this.ev.pnj(qui);
   }
 
   private siegePris(q: Point2): boolean {
@@ -536,6 +576,39 @@ export class Monde {
   private deplacer(dt: number): void {
     const g = this.joueur.group;
     const p = g.position;
+    if (this.telEtat !== 'ferme') {
+      const dureeOuvre = 0.66;
+      const dureeFerme = 0.42;
+      if (this.telEtat === 'ouvre') {
+        this.telT = Math.min(1, this.telT + dt / dureeOuvre);
+        const cibleDir = this.assis ? 0.34 : 0.5;
+        this.dir = tourner(this.dir, cibleDir, 1 - Math.exp(-dt * 11));
+        if (this.telT >= 1) {
+          this.telEtat = 'ouvert';
+          const res = this.telResolve;
+          this.telResolve = null;
+          res?.();
+        }
+      } else if (this.telEtat === 'ferme_anim') {
+        this.telT = Math.max(0, this.telT - dt / dureeFerme);
+        if (this.telT <= 0) {
+          this.reinitialiserTelephone();
+          return;
+        }
+      }
+      if (this.joueur.rig.telPose) {
+        this.joueur.rig.telPose.u = this.telT;
+      }
+      if (this.telProp) {
+        const k = Math.min(1, Math.max(0, (this.telT - 0.24) / 0.18));
+        const s = k * k * (3 - 2 * k);
+        this.telProp.visible = s > 0.01;
+        this.telProp.scale.setScalar(Math.max(0.001, s));
+      }
+      this.joueur.update(dt, { vitesse: 0, virage: 0 });
+      g.rotation.y = this.dir;
+      return;
+    }
     if (this.bond) {
       const b = this.bond;
       b.t = Math.min(1, b.t + dt / 0.32);
@@ -709,7 +782,8 @@ export class Monde {
     const p = this.joueur.group.position;
     let id: ActionId | null = null;
     let dMin = Infinity;
-    if (!this.occupe)
+    const cache = this.occupe || this.telEtat !== 'ferme';
+    if (!cache)
       for (const q of this.lieu.points) {
         const d = Math.hypot(p.x - q.x, p.z - q.z);
         if (d < q.r && d < dMin) {
@@ -718,7 +792,7 @@ export class Monde {
         }
       }
     // Un ami touché passe avant le lieu voisin ; un ami simplement proche passe après
-    const ami = this.occupe ? null : this.habitants.ami(p, this.amiVise, !id);
+    const ami = cache ? null : this.habitants.ami(p, this.amiVise, !id);
     if (ami) id = null;
     if (id !== this.proche) {
       this.proche = id;
@@ -731,17 +805,20 @@ export class Monde {
     const pt = id ? this.lieu.points.find((q) => q.id === id) : null;
     if (this.parole) {
       const b = this.boby.group.position;
-      this.placerBulle(this.parole, this.lieu.id === 'bureau' ? this.bobyBureau.ancre : [b.x, 1.12 * TAILLE, b.z]);
-      // Boby sorti de l'image : sa bulle, retenue au bord, désignerait quelqu'un d'autre
-      this.parole.style.visibility = Math.abs(b.x - this.vise.x) < this.demi ? '' : 'hidden';
+      const ancre: [number, number, number] | null = this.quiParle !== 'boby' ? this.habitants.tete(this.quiParle)
+        : this.lieu.id === 'bureau' ? this.bobyBureau.ancre : [b.x, 1.12 * TAILLE, b.z];
+      if (ancre) this.placerBulle(this.parole, ancre);
+      // Celui qui parle est sorti de l'image : sa bulle, retenue au bord, désignerait quelqu'un d'autre
+      this.parole.style.visibility = ancre && Math.abs((this.quiParle === 'boby' ? b.x : ancre[0]) - this.vise.x) < this.demi ? '' : 'hidden';
     }
     if (this.bulle && ami) this.placerBulle(this.bulle, [ami.p.x, ami.p.y + 1.4 * TAILLE, ami.p.z]);
     else if (this.bulle && pt) this.placerBulle(this.bulle, pt.ancre);
   }
 
-  /** La bulle de Boby suit sa tête. */
-  faireParler(el: HTMLElement | null): void {
+  /** La bulle suit la tête de celui qui parle. */
+  faireParler(el: HTMLElement | null, qui: 'boby' | Pnj = 'boby'): void {
     this.parole = el;
+    this.quiParle = qui;
   }
 
   /** Pose la vidéo (sous le canvas) et son bouton sur l'écran de la salle. */
@@ -784,9 +861,14 @@ export class Monde {
     const L = this.canvas.clientWidth;
     const H = this.canvas.clientHeight;
     const demi = el.offsetWidth / 2 + 12;
-    const sx = Math.min(L - demi, Math.max(demi, (v.x * 0.5 + 0.5) * L));
+    const vise = (v.x * 0.5 + 0.5) * L;
+    const sx = Math.min(L - demi, Math.max(demi, vise));
     const sy = Math.max(130, (-v.y * 0.5 + 0.5) * H);
     el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
+    // Bulle retenue au bord : sa pointe reste sur celui qui parle
+    const pointe = el.querySelector<HTMLElement>('.ilec-dialogue__pointe');
+    const max = Math.max(0, el.offsetWidth / 2 - 28);
+    if (pointe) pointe.style.left = `calc(50% + ${Math.min(max, Math.max(-max, vise - sx)).toFixed(1)}px)`;
   }
 
   // ------------------------------------------------------------------ image
@@ -817,12 +899,24 @@ export class Monde {
     const k = this.r.mouvementReduit ? 1 : u;
     this.vise.lerp(new THREE.Vector3(x, 0, z), k);
     this.distance += (recul - this.distance) * k;
-    this.camera.position.set(
+    const posNorm = new THREE.Vector3(
       this.vise.x,
       c.dy + Math.sin(c.plongee) * this.distance,
       this.vise.z + c.dz + Math.cos(c.plongee) * this.distance,
     );
-    this.camera.lookAt(this.vise.x, c.dy, this.vise.z + c.dz);
+    const regNorm = new THREE.Vector3(this.vise.x, c.dy, this.vise.z + c.dz);
+    let zoomTel = 0;
+    if (this.telT > 0) {
+      const t = Math.min(1, Math.max(0, (this.telT - 0.06) / 0.94));
+      zoomTel = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      // Zoom en contre-plongée : caméra basse qui regarde vers le personnage et son téléphone
+      const regTel = new THREE.Vector3(p.x - 0.04, p.y + 0.72 * TAILLE, p.z + 0.08);
+      const posTel = new THREE.Vector3(p.x + 0.24, Math.max(p.y + 0.42, p.y + 0.36 * TAILLE), p.z + 2.68);
+      posNorm.lerp(posTel, zoomTel);
+      regNorm.lerp(regTel, zoomTel);
+    }
+    this.camera.position.copy(posNorm);
+    this.camera.lookAt(regNorm);
     this.camera.updateMatrixWorld();
     uniformsCourbure.uCourbure.value = this.lieu.courbure;
     uniformsCourbure.uCentreZ.value = this.vise.z;
@@ -834,7 +928,7 @@ export class Monde {
     const L = this.canvas.width;
     const H = this.canvas.height;
     uniformsCourbure.uJoueurEcran.value.set((e.x * 0.5 + 0.5) * L, (e.y * 0.5 + 0.5) * H, prof);
-    uniformsCourbure.uRayonTrou.value = this.lieu.id === 'village' ? ((1.05 * TAILLE) / (2 * tan * prof)) * H : 0;
+    uniformsCourbure.uRayonTrou.value = this.lieu.id === 'village' ? ((1.05 * TAILLE) / (2 * tan * prof)) * H * (1 - zoomTel) : 0;
   }
 
   /** Le téléphone a coupé la 3D : l'image est perdue, pas la partie. */
@@ -891,6 +985,77 @@ export class Monde {
     this.ev.assis(false);
     this.sauter(x, this.lieu.sol(x, z), z, this.dir);
     this.joueur.play(this.joueur.repos);
+  }
+
+  /** Sort le téléphone portable de la poche en se mettant de 3/4 + zoom caméra contre-plongée. */
+  ouvrirTelephone(): Promise<void> {
+    if (!this.actif || this.r.mouvementReduit || this.occupe || this.seance || this.couvert) {
+      return Promise.resolve();
+    }
+    this.arreter();
+    this.vit = 0;
+    this.salut = 0;
+    this.touches.clear();
+    this.manche.set(0, 0);
+    this.appui = null;
+    if (this.telResolve) {
+      this.telResolve();
+      this.telResolve = null;
+    }
+    // Monte le téléphone 3D dans la main droite en masquant temporairement un éventuel objet tenu
+    const pivot = this.joueur.rig.objetPivot;
+    if (pivot && !this.telProp) {
+      this.telCaches = pivot.children.filter((c) => c.visible);
+      for (const c of this.telCaches) c.visible = false;
+      const tel = buildTelephone();
+      courberObjet(tel);
+      tel.visible = false;
+      tel.scale.setScalar(0.001);
+      pivot.add(tel);
+      this.telProp = tel;
+    }
+    this.joueur.rig.telPose = { u: this.telT, assis: Boolean(this.assis) };
+    this.joueur.play('telephone');
+    this.telEtat = 'ouvre';
+    return new Promise<void>((resolve) => {
+      this.telResolve = resolve;
+    });
+  }
+
+  /** Range le téléphone dans la poche et ramène la caméra en douceur. */
+  fermerTelephone(): void {
+    if (this.telEtat === 'ferme') return;
+    this.telResolve = null;
+    if (this.r.mouvementReduit || !this.actif) {
+      this.reinitialiserTelephone();
+      return;
+    }
+    this.telEtat = 'ferme_anim';
+  }
+
+  /** Remet immédiatement la pose et la caméra à l'état d'exploration. */
+  reinitialiserTelephone(): void {
+    this.telResolve = null;
+    const etaitActif = this.telEtat !== 'ferme' || this.telT > 0 || Boolean(this.telProp);
+    this.telEtat = 'ferme';
+    this.telT = 0;
+    if (this.telProp) {
+      this.telProp.removeFromParent();
+      this.telProp.traverse((o) => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose?.();
+        const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
+        for (const mat of mats) mat.dispose();
+      });
+      this.telProp = null;
+    }
+    for (const c of this.telCaches) c.visible = true;
+    this.telCaches = [];
+    this.joueur.rig.telPose = null;
+    if (etaitActif) {
+      this.joueur.play(this.assis ? 'assis' : this.joueur.repos);
+      this.placerCamera(1);
+    }
   }
 
   private sauter(x: number, y: number, z: number, dir: number): void {

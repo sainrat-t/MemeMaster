@@ -1,28 +1,131 @@
 /* ==========================================================================
-   filmarena — Décorum Guichet bois & Grande Salle velours pour /open
-   Conserve 100 % la philosophie d'ouverture 3D, cascade & 5 emplacements mystère.
-   ZERO couleur hexadécimale : 100 % jetons de ../styles/tokens.css.
+   filmarena — /open : Boby derrière son comptoir, la mallette devant lui.
+   Un seul décor, du pack fermé à la dernière cassette, avec une seule teinte au mur :
+   la mallette, Boby et les raretés ressortent dessus.
+   ZERO couleur hexadécimale : 100 % jetons de ../styles/tokens.css et Île C.
    ========================================================================== */
 
-.guichetScreen {
-  background:
-    radial-gradient(95% 42% at 50% 18%, var(--scene-glow) 0%, transparent 70%),
-    linear-gradient(180deg, var(--wood-mid) 0%, var(--wood-dark) 52%, var(--wood-shadow) 100%);
+.comptoir {
+  background: linear-gradient(180deg, var(--wood-dark) 0%, var(--wood-shadow) 100%);
   color: var(--surface);
 }
 
-.salleVelours {
-  background:
-    linear-gradient(90deg, var(--velvet-deep) 0%, transparent 10%, transparent 90%, var(--velvet-deep) 100%),
-    radial-gradient(95% 46% at 50% 24%, var(--scene-glow) 0%, transparent 66%),
-    linear-gradient(180deg, var(--velvet-mid) 0%, var(--velvet-deep) 56%, var(--wood-shadow) 100%);
-  color: var(--surface);
+/* Le décor passe derrière tout le contenu, sans toucher aux z-index existants */
+.isole {
+  isolation: isolate;
 }
 
-:global([data-theme="vhs"]) .guichetScreen,
-:global([data-theme="vhs"]) .salleVelours {
+.decor {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.decor img,
+.decor canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: arriveeDecor 260ms ease-out both;
+}
+
+@keyframes arriveeDecor {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor img {
+    animation: none;
+  }
+}
+
+/* Les bords s'assombrissent : l'œil reste sur la mallette */
+.decor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    110% 70% at 50% 50%,
+    transparent 45%,
+    color-mix(in srgb, var(--wood-shadow) 50%, transparent) 100%
+  );
+}
+
+:global([data-theme="vhs"]) .comptoir {
   background: var(--bg-page);
   color: var(--ink);
+}
+
+:global([data-theme="vhs"]) .decor {
+  display: none;
+}
+
+.entete {
+  flex: none;
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-height: 92px;
+  padding: 4px 2px 0;
+}
+
+.titreCache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.entete .bulleHaut {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+/* Sur le plateau, entre la mallette et les boutons */
+.readyDeck .bulleBas {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 14px);
+  width: min(100%, 300px);
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+/* Jusqu'aux bords de l'écran : ni la mallette ni son ombre ne sont coupées */
+.scene {
+  flex: 1;
+  min-height: 0;
+  margin-inline: -14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sceneVide {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Plus de pack : la boîte de pop-corn qui se remplit prend la place de la mallette */
+.jauge {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  z-index: 3;
+  width: 176px;
+  transform: translate(-50%, -50%);
 }
 
 .guichetHeaderTitle {
@@ -30,17 +133,10 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-}
-
-.bobyMini {
-  width: 34px;
-  height: 34px;
+  /* Les rayures de l'auvent passent dessous */
+  padding: 7px 8px;
   border-radius: var(--radius-pill);
-  border: 2px solid var(--brass);
-  background: var(--bobines-bg);
-  object-fit: cover;
-  flex: none;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  background: var(--hud-dark-glass);
 }
 
 .guichetTitleText {
@@ -48,7 +144,7 @@
   font-family: var(--font-title);
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  white-space: nowrap;
   color: var(--brass-light);
   text-transform: uppercase;
 }
@@ -59,7 +155,8 @@
 
 .guichetBackBtn {
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 8px;
+  white-space: nowrap;
   border-radius: var(--radius-pill);
   border: 1.5px solid var(--parchment-border);
   background: var(--parchment-glass);
@@ -81,91 +178,31 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 4px 10px 6px;
+  gap: var(--space-4);
+  padding: 4px 2px 6px;
 }
 
-.packStockBar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: var(--radius-pill);
-  background: var(--hud-dark-glass);
-  border: 1.5px solid var(--hud-dark-border);
-  color: var(--surface);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow: 0 3px 10px rgba(49, 28, 16, 0.32);
-}
-
-.packStockGroup {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.packStockPips {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.packStockPip {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--brass-light);
-  background: transparent;
-  opacity: 0.55;
-}
-
-.packStockPipReady {
-  background: var(--brass-light);
-  opacity: 1;
-  box-shadow: 0 0 6px var(--marquee-glow);
-}
-
-.packStockText {
-  font-family: var(--font-title);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--surface);
-  letter-spacing: 0.02em;
-}
-
-.packStockText strong {
-  color: var(--brass-light);
-  font-weight: 700;
-}
-
-.packStockMeta {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 700;
+.stock {
+  margin: 0;
+  font: 800 14px/1.3 var(--font-text);
   font-variant-numeric: tabular-nums;
-  padding: 2px 7px;
-  border-radius: var(--radius-pill);
-  background: rgba(251, 246, 235, 0.12);
-  color: var(--parchment-border);
+  color: var(--surface);
 }
 
-.packStockMetaFull {
-  background: var(--brass);
-  color: var(--on-gold);
+.boutonOpen {
+  letter-spacing: 0.04em;
 }
 
-.packBonusChip {
-  font-family: var(--font-title);
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-ink);
-  letter-spacing: 0.02em;
+.boutonOpen:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.boutonOpen:disabled {
+  background: color-mix(in srgb, var(--surface) 14%, transparent);
+  box-shadow: none;
+  color: var(--surface);
+  font-size: 17px;
+  cursor: not-allowed;
 }
 
 .openGoldBtn {
@@ -201,24 +238,8 @@
   cursor: not-allowed;
 }
 
-.buyShardsBtn {
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--bobines-border);
-  background: var(--bobines-bg);
-  color: var(--bobines-ink);
-  font-family: var(--font-title);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  box-shadow: var(--parchment-shadow);
-}
-
 /* Contraste élevé pour tous les badges, indices et étiquettes legacy sur fond bois / velours */
-.guichetScreen :global(.stage-hud-badge),
-.salleVelours :global(.stage-hud-badge) {
+.comptoir :global(.stage-hud-badge) {
   background: var(--hud-dark-glass);
   border: 1.5px solid var(--hud-dark-border);
   color: var(--brass-light);
@@ -232,8 +253,7 @@
   line-height: 1.25;
 }
 
-.guichetScreen :global(.stage-footer-hint),
-.salleVelours :global(.stage-footer-hint) {
+.comptoir :global(.stage-footer-hint) {
   background: var(--hud-dark-glass);
   border: 1px solid var(--hud-dark-border);
   color: var(--surface);
@@ -247,22 +267,22 @@
   max-width: 100%;
 }
 
-.guichetScreen :global(.stage-skip-hint),
-.salleVelours :global(.stage-skip-hint) {
+.comptoir :global(.stage-skip-hint) {
   color: var(--brass-light);
   font-weight: 700;
   opacity: 0.92;
 }
 
-.guichetScreen :global(.poc-mini-tag),
-.salleVelours :global(.poc-mini-tag) {
+.comptoir :global(.poc-mini-tag) {
   color: var(--brass-light);
   font-family: var(--font-title);
   font-weight: 700;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--hud-dark-glass);
 }
 
-.guichetScreen :global(.stage-reveal-pill),
-.salleVelours :global(.stage-reveal-pill) {
+.comptoir :global(.stage-reveal-pill) {
   background: var(--hud-dark-glass);
   border: 1.5px solid var(--hud-dark-border);
   color: var(--surface);
@@ -270,13 +290,11 @@
   font-weight: 700;
 }
 
-.guichetScreen :global(.stage-reveal-pill.pending),
-.salleVelours :global(.stage-reveal-pill.pending) {
+.comptoir :global(.stage-reveal-pill.pending) {
   color: var(--parchment-border);
 }
 
-.guichetScreen :global(.stage-footer-controls button),
-.salleVelours :global(.stage-footer-controls button) {
+.comptoir :global(.stage-footer-controls button) {
   background: var(--surface);
   border: 1.5px solid var(--parchment-border);
   color: var(--ink);
@@ -284,8 +302,7 @@
   font-weight: 700;
 }
 
-.guichetScreen :global(.stage-footer-controls button.primary),
-.salleVelours :global(.stage-footer-controls button.primary) {
+.comptoir :global(.stage-footer-controls button.primary) {
   background: var(--btn-primary-bg);
   border-color: transparent;
   color: var(--btn-primary-ink);

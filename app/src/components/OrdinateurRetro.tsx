@@ -233,10 +233,10 @@ function FenetreTapeReport() {
 }
 
 function FenetreBoxOffice() {
-  const { liste, erreur } = useListe<HallOfFameEntry>(() => api.getHallOfFame('all'));
+  const { liste, erreur } = useListe<HallOfFameEntry>(() => api.getHallOfFame('pulls'));
   return (
     <div className={s.contenu}>
-      <p className={s.info}>Derniers gros tirages</p>
+      <p className={s.info}>Derniers tirages Mythic et Iconic</p>
       <ul className={s.liste}>
         {(liste ?? []).slice(0, 5).map((e) => (
           <li key={e.id} className={s.tirage}>
@@ -248,7 +248,7 @@ function FenetreBoxOffice() {
           </li>
         ))}
         {(erreur || (liste && liste.length === 0)) && (
-          <li className={s.vide}>{erreur ? 'Box Office indisponible. Vérifie ta connexion.' : 'Aucun gros tirage pour le moment.'}</li>
+          <li className={s.vide}>{erreur ? 'Box Office indisponible. Vérifie ta connexion.' : 'Aucun tirage Mythic ou Iconic pour le moment.'}</li>
         )}
       </ul>
       <OuvrirAppli id="boxoffice" />

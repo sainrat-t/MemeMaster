@@ -197,6 +197,65 @@ export function applyVillageoisAnimation(rig, animName, t, expression) {
     return;
   }
 
+  if (animName === 'telephone') {
+    // Séquence en 2 temps pilotée par rig.telPose.u (0→0.35 main à la poche, 0.35→1 sort le téléphone et le regarde)
+    const pose = rig.telPose || { u: 1, assis: false };
+    const u = Math.min(1, Math.max(0, pose.u));
+    const lisse = (a, b, v) => {
+      const k = Math.min(1, Math.max(0, (v - a) / (b - a)));
+      return k * k * (3 - 2 * k);
+    };
+    const poche = lisse(0, 0.34, u);
+    const leve = lisse(0.32, 1.0, u);
+    // Petit rebond souple à l'arrivée devant le visage
+    const elan = leve < 1 ? leve + Math.sin(leve * Math.PI) * 0.06 : 1;
+
+    if (pose.assis) {
+      bassin.position.y = 0.30;
+      jambeG.rotation.x = -Math.PI / 2;
+      jambeD.rotation.x = -Math.PI / 2;
+    }
+
+    const breath = Math.sin(t * Math.PI * 0.9) * 0.004;
+    tete.position.y = baseTeteLocalY + breath;
+
+    // 1) Main droite vers la poche droite (+X vers l'arrière, proche de la hanche), puis 2) ramenée devant le torse
+    const armX = 24 * poche * (1 - leve) - 78 * elan;
+    const armY = 22 * elan;
+    const armZ = -BASE_ARM_Z / DEG + 12 * poche * (1 - leve) + 28 * elan;
+    const micro = leve > 0.92 ? Math.sin(t * 2.4) * 1.6 : 0;
+    brasD.rotation.set((armX + micro) * DEG, armY * DEG, armZ * DEG);
+
+    // Main gauche accompagne naturellement en soutien
+    const gBaseX = pose.assis ? -24 : 0;
+    brasG.rotation.set(
+      (gBaseX + (-46 - gBaseX) * leve + Math.sin(t * 2.1 + 1) * 1.5 * leve) * DEG,
+      (-12 * leve) * DEG,
+      BASE_ARM_Z - 20 * leve * DEG,
+    );
+
+    // Orientation du téléphone : tenu d'aplomb dans la paume, écran incliné vers le regard (+42° haut, -20° vers le nez)
+    if (objetPivot) {
+      objetPivot.rotation.set((125.1 * elan) * DEG, (-9.1 * elan) * DEG, (36.9 * elan) * DEG);
+    }
+
+    // Légère inclinaison du buste vers la poche puis redressé ; tête penchée sur l'écran
+    torse.rotation.z = (4 * poche * (1 - leve) - 1.5 * leve) * DEG;
+    torse.rotation.x = (3 * leve) * DEG;
+    tete.rotation.x = headPitchOffset + (5 * poche * (1 - leve) + 15 * leve + Math.sin(t * 1.7) * 1.4 * leve) * DEG;
+    tete.rotation.y = (-8 * leve + Math.sin(t * 1.1) * 2.2 * leve) * DEG;
+    tete.rotation.z = (-3.5 * leve) * DEG;
+
+    const earLag = Math.sin(t * Math.PI * 0.9 - 0.35) * 2.2 * DEG;
+    if (oreilleG) oreilleG.rotation.x = earBaseRotL.x + earLag + 4 * leve * DEG;
+    if (oreilleD) oreilleD.rotation.x = earBaseRotR.x + earLag + 4 * leve * DEG;
+    if (queue) {
+      if (pose.assis) queue.rotation.set(-14 * DEG, -82 * DEG, 0);
+      else queue.rotation.y = Math.sin(t * 2.2) * 5 * DEG;
+    }
+    return;
+  }
+
   if (animName === 'allonge') {
     // Couché sur le dos (le lieu couche le groupe) : pattes molles, ventre qui se soulève
     const souffle = Math.sin(t * 1.5);

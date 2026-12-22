@@ -95,14 +95,14 @@ function fenetre(s: Site, x: number, y: number, z: number, l: number, h: number,
 }
 
 /** Auvent rayé, bord festonné. */
-export function auvent(s: Site, x: number, y: number, z: number, l: number, prof: number, tons: [string, string]) {
+export function auvent(s: Site, x: number, y: number, z: number, l: number, prof: number, tons: [string, string], facettes = 14) {
   const n = Math.max(5, Math.round(l / 0.36) | 1);
   const w = l / n;
   for (let i = 0; i < n; i++) {
     const cx = x - l / 2 + w * (i + 0.5);
     const ton = tons[i % 2];
     s.fin.repere({ x: cx, y, z }).repere({ rx: 0.5 }).ajoute(forme.boite(w, 0.06, prof, 0.02, 1), ton, { z: prof / 2 });
-    s.fin.ajoute(forme.cylindre(w / 2, w / 2, 0.05, 14), ton, { x: cx, y: y - Math.sin(0.5) * prof - 0.02, z: z + Math.cos(0.5) * prof, rx: Math.PI / 2 });
+    s.fin.ajoute(forme.cylindre(w / 2, w / 2, 0.05, facettes), ton, { x: cx, y: y - Math.sin(0.5) * prof - 0.02, z: z + Math.cos(0.5) * prof, rx: Math.PI / 2 });
   }
   s.dur.ajoute(forme.boite(l + 0.08, 0.1, 0.1, 0.04), tons[0], { x, y: y + 0.03, z: z + 0.02 });
 }
@@ -200,22 +200,67 @@ export function topiaire(s: Site, x: number, z: number) {
   s.fin.ajoute(forme.sphere(0.2, 12), ['#5fae4a', '#a5de68'], { x, y: 1.32, z });
 }
 
+/** Les tons du stand de packs, les mêmes au village et sur `/open` : bois, vert d'eau, crème. */
+export const STAND = {
+  toile: ['#4f978d', '#fff6e2'] as [string, string],
+  fond: '#24524d',
+  lattes: ['#2b635d', '#2f6b65'],
+  plateau: ['#b9804f', '#d29a63'] as Couleur,
+  montant: ['#c08a55', '#dba871'] as Couleur,
+  laiton: ['#cf9a3c', '#f0c867'] as Couleur,
+  boites: ['#efe0c0', '#5f9d93', '#d9b98a', '#417f76', '#f6ecd4', '#a9c9ba'],
+};
+
+/** La mallette de 5 cassettes, posée sur son dessous. `k` : sa largeur. */
+function mallette(s: Site, x: number, y: number, z: number, k: number, ry = 0) {
+  const rep = { x, y, z, ry, sx: k, sy: k, sz: k };
+  const dur = s.dur.repere(rep);
+  const fin = s.fin.repere(rep);
+  const ORANGE: Couleur = ['#d9693f', '#ea8157'];
+  dur.ajoute(forme.boite(1, 0.36, 0.62, 0.03), ['#e6dcc6', '#f4ecda'], { y: 0.18 });
+  dur.ajoute(forme.boite(1.02, 0.28, 0.64, 0.03), ['#efe6d2', '#fbf5e6'], { y: 0.5 });
+  for (const c of [-1, 1]) dur.ajoute(forme.boite(0.08, 0.37, 0.65, 0.02), STAND.laiton, { x: c * 0.48, y: 0.18 });
+  // Bandes, fermoir et poignée
+  ['#ea8157', '#f0c25a', '#7fb069'].forEach((ton, i) => fin.ajoute(forme.boite(1.025, 0.035, 0.02, 0.005, 1), ton, { y: 0.56 - i * 0.04, z: 0.32 }));
+  dur.ajoute(forme.boite(0.2, 0.17, 0.05, 0.03), ORANGE, { y: 0.36, z: 0.33 });
+  for (const c of [-1, 1]) dur.ajoute(forme.boite(0.05, 0.14, 0.06, 0.015), ORANGE, { x: c * 0.2, y: 0.7 });
+  dur.ajoute(forme.boite(0.45, 0.06, 0.07, 0.025), ORANGE, { y: 0.78 });
+}
+
+/** Le stand de packs. Même décor que la vue `comptoir` de `/open` : garde les deux ensemble. */
 export function guichet(ch: Chantier, x: number, z: number) {
   const s = site(ch, x, z);
-  s.dur.ajoute(forme.boite(2.1, 1.06, 1.5, 0.12), BOIS, { y: 0.53, z: -0.75 });
-  for (let i = 0; i < 3; i++) s.fin.ajoute(forme.boite(0.52, 0.62, 0.05, 0.05), '#a9744a', { x: (i - 1) * 0.64, y: 0.52, z: 0.01 });
-  s.dur.ajoute(forme.boite(2.4, 0.12, 1.85, 0.05), BOIS_CLAIR, { y: 1.12, z: -0.7 });
-  for (const c of [-1, 1]) s.dur.ajoute(forme.cylindre(0.07, 0.07, 1.2, 10), BOIS, { x: c * 0.95, y: 1.72, z: -0.08 });
-  s.dur.ajoute(forme.boite(2.05, 1.3, 0.9, 0.08), ['#5a3522', '#6b4229'], { y: 1.75, z: -1.02 });
-  s.vitre.ajoute(forme.boite(1.5, 0.82, 0.06, 0.05), VITRE, { y: 1.72, z: -0.56 });
-  auvent(s, 0, 2.62, -0.45, 2.5, 1.0, ['#fc736d', '#fff6e2']);
-  s.dur.ajoute(forme.boite(2.4, 0.2, 1.4, 0.08), '#c8524d', { y: 2.6, z: -0.95 });
-  // Un pack géant sert d'enseigne
-  s.dur.ajoute(forme.boite(0.92, 1.22, 0.34, 0.1), ['#e0544e', '#ff8a7a'], { y: 3.3, z: -0.9, rz: 0.09 });
-  s.fin.ajoute(forme.boite(0.94, 0.17, 0.36, 0.05), '#ffd980', { x: -0.05, y: 3.78, z: -0.9, rz: 0.09 });
-  s.fin.ajoute(forme.cylindre(0.25, 0.25, 0.04, 22), '#fff6e2', { y: 3.24, z: -0.71, rx: Math.PI / 2 });
-  s.fin.ajoute(new THREE.ConeGeometry(0.12, 0.2, 3), '#e0544e', { x: 0.03, y: 3.24, z: -0.66, rz: -Math.PI / 2, sz: 0.3 });
-  s.pose(enseigne('PACKS', 1.5, 0.36, { fond: '#fff6e2', encre: '#8c2f2b', rayon: 0.4, taille: 0.74 }), 0, 0.62, 0.06);
+  // Façade en lattes et plateau
+  s.dur.ajoute(forme.boite(2.1, 1.06, 1.5, 0.06), STAND.fond, { y: 0.53, z: -0.77 });
+  for (let i = 0; i < 9; i++) s.fin.ajoute(forme.boite(0.225, 0.98, 0.05, 0.02), STAND.lattes[i % 2], { x: (i - 4) * 0.232, y: 0.55, z: 0 });
+  s.dur.ajoute(forme.boite(2.16, 0.12, 1.56, 0.04), BOIS, { y: 0.06, z: -0.76 });
+  s.dur.ajoute(forme.boite(2.4, 0.12, 1.85, 0.05), STAND.plateau, { y: 1.12, z: -0.7 });
+  // Fond et étagères de packs
+  s.dur.ajoute(forme.boite(2.1, 1.44, 0.1, 0.03), ['#6b4630', '#835a3d'], { y: 1.86, z: -1.42 });
+  for (const c of [-1, 1]) s.dur.ajoute(forme.boite(0.1, 1.44, 0.5, 0.03), BOIS, { x: c * 1.0, y: 1.86, z: -1.2 });
+  for (let i = 0; i < 2; i++) {
+    const y = 1.24 + i * 0.5;
+    if (i) s.dur.ajoute(forme.boite(1.94, 0.06, 0.36, 0.02, 1), BOIS_CLAIR, { y, z: -1.2 });
+    for (let k = 0; k < 11; k++) {
+      const v = (k * 7 + i * 5) % 11;
+      if (v === 4) continue;
+      const h = 0.38 - (v % 3) * 0.035;
+      s.fin.ajoute(forme.boite(0.14, h, 0.22, 0.02, 1), STAND.boites[(k * 3 + i * 4 + v) % STAND.boites.length], { x: (k - 5) * 0.168, y: y + 0.03 + h / 2, z: -1.16, rz: v === 7 ? 0.12 : 0 });
+    }
+  }
+  // Montants, auvent et ampoules sur son arête
+  for (const c of [-1, 1]) {
+    s.dur.ajoute(forme.cylindre(0.065, 0.065, 1.12, 14), STAND.montant, { x: c * 1.02, y: 1.73, z: 0.02 });
+    s.dur.ajoute(forme.cylindre(0.1, 0.115, 0.12, 16), STAND.laiton, { x: c * 1.02, y: 1.23, z: 0.02 });
+  }
+  auvent(s, 0, 2.62, -0.45, 2.5, 1.0, STAND.toile, 24);
+  const pts: [number, number, number][] = [];
+  for (let i = 0; i < 13; i++) pts.push([(i - 6) * (2.5 / 14), 2.19, 0.48]);
+  ampoules(s, pts, 0.04);
+  s.dur.ajoute(forme.boite(2.4, 0.2, 1.4, 0.08), BOIS_CLAIR, { y: 2.6, z: -0.95 });
+  // Une mallette à vendre, et une géante en enseigne
+  mallette(s, 0, 1.18, -0.36, 0.7, -0.28);
+  mallette(s, 0, 2.7, -0.86, 1.5, -0.2);
 }
 
 export function videoclub(ch: Chantier, x: number, z: number) {
@@ -354,9 +399,17 @@ export function reverbere(ch: Chantier, x: number, z: number) {
 
 export function banc(ch: Chantier, x: number, z: number) {
   const s = site(ch, x, z);
-  for (const c of [-1, 1]) s.dur.ajoute(forme.boite(0.12, 0.34, 0.5, 0.04), '#5a6a61', { x: c * 0.62, y: 0.17 });
-  for (let i = 0; i < 3; i++) s.dur.ajoute(forme.boite(1.6, 0.07, 0.15, 0.03, 1), '#cb965d', { y: 0.36, z: -0.17 + i * 0.17 });
-  for (let i = 0; i < 2; i++) s.dur.ajoute(forme.boite(1.6, 0.14, 0.07, 0.03, 1), '#cb965d', { y: 0.56 + i * 0.18, z: -0.27, rx: -0.12 });
+  const dos = s.dur.repere({ y: 0.34, z: -0.245, rx: -0.12 });
+  for (const c of [-1, 1]) {
+    const cx = c * 0.76;
+    // Armature métallique latérale (pieds, support d'assise et montant de dossier)
+    s.dur.ajoute(forme.boite(0.08, 0.36, 0.09, 0.025), '#5a6a61', { x: cx, y: 0.18, z: 0.21 });
+    s.dur.ajoute(forme.boite(0.08, 0.36, 0.09, 0.025), '#5a6a61', { x: cx, y: 0.18, z: -0.23 });
+    s.dur.ajoute(forme.boite(0.08, 0.1, 0.56, 0.03), '#5a6a61', { x: cx, y: 0.355, z: -0.02 });
+    dos.ajoute(forme.boite(0.08, 0.52, 0.1, 0.03), '#5a6a61', { x: cx, y: 0.23, z: -0.005 });
+  }
+  for (let i = 0; i < 3; i++) s.dur.ajoute(forme.boite(1.52, 0.07, 0.15, 0.03, 1), '#cb965d', { y: 0.36, z: -0.17 + i * 0.17 });
+  for (let i = 0; i < 2; i++) dos.ajoute(forme.boite(1.52, 0.14, 0.07, 0.03, 1), '#cb965d', { y: 0.22 + i * 0.18 });
 }
 
 export function cloture(ch: Chantier, x0: number, x1: number, z: number) {

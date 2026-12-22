@@ -33,15 +33,22 @@ export function bordMer(x: number): number {
   return 18.6 + Math.sin(x * 0.32) * 0.55 + Math.sin(x * 0.81 + 1.3) * 0.22;
 }
 
+function smin(a: number, b: number, k: number): number {
+  const h = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.min(a, b) - h * h * k * 0.25;
+}
+
 /** Hauteur du terrain nu (0 = niveau du village, négatif sous l'eau). */
 export function relief(x: number, z: number): number {
+  const bm = bordMer(x);
+  const emb = lisse(bm - 4.2, bm + 0.4, z);
+  const demiRiv = DEMI_RIVIERE * (1 + 0.52 * emb * emb);
   const dr = Math.abs(x - axeRiviere(z));
-  const riv = -0.75 * (1 - lisse(DEMI_RIVIERE * 0.55, DEMI_RIVIERE * 1.3, dr));
+  const riv = -0.75 * (1 - lisse(demiRiv * 0.55, demiRiv * 1.3, dr));
   const db = Math.hypot((x - CASCADE_X) * 0.92, (z + 13.6) * 0.95);
   const bassin = -0.82 * (1 - lisse(0.85, 1.65, db));
-  const bm = bordMer(x);
   const mer = -0.12 * lisse(bm - 4.4, bm - 0.6, z) - 0.9 * lisse(bm - 0.4, bm + 3.5, z);
-  return Math.min(riv, bassin, mer);
+  return Math.min(bassin, smin(riv, mer, 0.24));
 }
 
 function surPont(x: number, z: number): (typeof PONTS)[number] | null {
@@ -62,9 +69,12 @@ export function sol(x: number, z: number): number {
 
 export function dansLeau(x: number, z: number): boolean {
   if (surPont(x, z)) return Math.abs(z - surPont(x, z)!.z) > surPont(x, z)!.larg / 2 - 0.28;
-  if (Math.abs(x - axeRiviere(z)) < DEMI_RIVIERE + 0.22) return true;
+  const bm = bordMer(x);
+  const emb = lisse(bm - 4.2, bm + 0.4, z);
+  const demiRiv = DEMI_RIVIERE * (1 + 0.48 * emb * emb);
+  if (Math.abs(x - axeRiviere(z)) < demiRiv + 0.22) return true;
   if (Math.hypot((x - CASCADE_X) * 0.92, (z + 13.6) * 0.95) < 1.56) return true;
-  return z > bordMer(x) - 0.25;
+  return z > bm - 0.25;
 }
 
 // ---------------------------------------------------------------------------
@@ -393,11 +403,12 @@ export function creerEau(): THREE.Mesh {
         float d = 1.05 * texture2D(tProf, clamp(uv, 0.0, 1.0)).r + ${NIVEAU_EAU.toFixed(2)};
         if (vP.x < ${M.x0.toFixed(1)} || vP.x > ${(M.x0 + M.t).toFixed(1)} || vP.z > ${(M.z0 + M.t).toFixed(1)}) d = 0.8;
         vec3 c = mix(uClair, uFonce, smoothstep(0.02, 0.62, d));
-        // Reflets stylisés qui dérivent avec le courant
-        float mer = smoothstep(15.5, 19.0, vP.z);
-        vec2 q = mix(vec2(vP.x * 1.5, vP.z * .8 - uTemps * 1.0), vP.xz * vec2(.7, 1.3), mer);
-        float r = vagues(q);
-        c = mix(c, uEcume, smoothstep(0.80, 0.86, r) * 0.55);
+        // Reflets stylisés : rivière et mer calculées séparément puis fondues (évite les stries à l'embouchure)
+        float mer = smoothstep(15.2, 19.2, vP.z);
+        float rRiv = smoothstep(0.80, 0.86, vagues(vec2(vP.x * 1.5, vP.z * .8 - uTemps * 1.0)));
+        float rMer = smoothstep(0.80, 0.86, vagues(vP.xz * vec2(.7, 1.3)));
+        float r = mix(rRiv, rMer, mer);
+        c = mix(c, uEcume, r * 0.55);
         // Écume au bord, qui va et vient côté plage
         float va = sin(uTemps * .8 + vP.x * .5) * .035 * mer;
         float bord = 1.0 - smoothstep(0.05 + va, 0.085 + va, d);

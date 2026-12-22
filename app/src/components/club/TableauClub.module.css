@@ -1,0 +1,245 @@
+/* Le tableau du Ciné-Club. Le liège, le bois et les papiers viennent du tableau 3D de la maison du club
+   (absents d'Île C, validés sur maquette le 22/12) ; le reste utilise les jetons du système. */
+
+.ecran {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.cadre {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: #3f7f7a;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.cadre:active {
+  cursor: grabbing;
+}
+
+.plaque {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  transition: transform 0.28s ease-out;
+  will-change: transform;
+}
+
+.bois,
+.liege {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: #d9a870;
+  box-shadow: inset 0 5px 10px rgba(76, 44, 20, 0.35);
+}
+
+.bois {
+  inset: -26px;
+  border-radius: 34px;
+  background: #b9793f;
+  box-shadow: inset 0 0 0 4px #7a4a2b, 0 10px 24px rgba(20, 40, 38, 0.4);
+}
+
+.note,
+.enMain {
+  --k: 1;
+  position: absolute;
+  width: calc(176px * var(--k));
+  height: calc(176px * var(--k));
+  box-sizing: border-box;
+  padding: calc(18px * var(--k)) calc(12px * var(--k)) calc(8px * var(--k));
+  border: 0;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  color: var(--ink);
+  font-family: var(--font-text);
+  box-shadow: 0 3px 6px rgba(76, 44, 20, 0.32);
+}
+
+.note {
+  cursor: pointer;
+  transition: transform 0.18s ease-out;
+}
+
+.note:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  z-index: 1;
+}
+
+.lu {
+  z-index: 2;
+  box-shadow: 0 14px 22px rgba(60, 34, 14, 0.42);
+}
+
+.carreaux {
+  background-image:
+    repeating-linear-gradient(0deg, rgba(51, 38, 28, 0.16) 0 1.5px, transparent 1.5px 16px),
+    repeating-linear-gradient(90deg, rgba(51, 38, 28, 0.16) 0 1.5px, transparent 1.5px 16px);
+}
+
+.punaise {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: var(--radius-pill);
+  background: #e0544e;
+  box-shadow: 0 2px 2px rgba(76, 44, 20, 0.35);
+}
+
+.neuf {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 4px solid var(--page);
+  border-radius: var(--radius-pill);
+  background: var(--notif);
+}
+
+.texte {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+.signature {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.signature > :first-child {
+  width: 28px;
+  height: 28px;
+}
+
+.auteur {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.enMain {
+  left: 50%;
+  transform: translate(-50%, calc(-50% - 12px)) rotate(-2deg);
+  box-shadow: 0 20px 26px rgba(60, 34, 14, 0.42);
+  pointer-events: none;
+  transition: top 0.2s ease-out, width 0.2s ease-out, height 0.2s ease-out;
+}
+
+.ecrit {
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+
+.saisie {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-family: var(--font-text);
+  font-weight: 700;
+  line-height: 1.22;
+  color: var(--ink);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.saisie::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+.voile {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+}
+
+.outil {
+  position: absolute;
+  top: 14px;
+  box-shadow: var(--shadow-float);
+}
+
+.nouveaux {
+  left: 16px;
+  gap: 8px;
+}
+
+.loupe {
+  right: 16px;
+}
+
+.consigne {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 14px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.pied {
+  position: absolute;
+  left: 16px;
+  right: 92px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 420px;
+}
+
+.pied > * {
+  flex: none;
+}
+
+.pied > .principal {
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plaque,
+  .note,
+  .enMain {
+    transition: none;
+  }
+}

@@ -1,5 +1,6 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { api } from '../api/api';
 import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
 import { usePacks } from '../hooks/usePacks';
@@ -23,7 +24,7 @@ export interface AppShellProps {
 
 function AppShellInner({ children, hideChrome = false, noScroll = false }: AppShellProps) {
   const { pathname } = useLocation();
-  const { unreadCount, toastMessage } = useApp();
+  const { user, unreadCount, toastMessage } = useApp();
   const { solde } = useBobines();
   const packs = usePacks();
   const prog = useProgrammation();
@@ -31,6 +32,21 @@ function AppShellInner({ children, hideChrome = false, noScroll = false }: AppSh
 
   const onPlace = pathname === '/';
   const showPhoneBtn = !hideChrome;
+
+  // Les post-it posés par les autres, relus à chaque retour sur La Place
+  const [postItsNeufs, setPostItsNeufs] = useState(0);
+  const joueurId = user?.id;
+  useEffect(() => {
+    if (!onPlace || !joueurId) return;
+    let actif = true;
+    api.getMesClubs().then(
+      (m) => actif && setPostItsNeufs(m.clubs.reduce((n, c) => n + c.new_notes, 0)),
+      () => undefined,
+    );
+    return () => {
+      actif = false;
+    };
+  }, [onPlace, joueurId]);
 
   // Geste « glisser vers le bas » depuis le haut d'une appli pour revenir à La Place
   const swipeStartYRef = useRef<number | null>(null);
@@ -75,6 +91,12 @@ function AppShellInner({ children, hideChrome = false, noScroll = false }: AppSh
         statusLabel: `${packs.disponibles} pack${packs.disponibles > 1 ? 's' : ''} prêt${packs.disponibles > 1 ? 's' : ''}`,
       };
     }
+    if (postItsNeufs > 0) {
+      out.cineclub = {
+        dot: true,
+        statusLabel: `${postItsNeufs} nouveau${postItsNeufs > 1 ? 'x' : ''} post-it`,
+      };
+    }
     if (unreadCount > 0) {
       out.courrier = {
         badge: unreadCount,
@@ -82,11 +104,12 @@ function AppShellInner({ children, hideChrome = false, noScroll = false }: AppSh
       };
     }
     return out;
-  }, [packs.disponibles, prog.nbSallesRemplies, prog.semaineVerrouillee, unreadCount]);
+  }, [packs.disponibles, postItsNeufs, prog.nbSallesRemplies, prog.semaineVerrouillee, unreadCount]);
 
   const phoneHasNotif = Boolean(
     notifs.programme?.dot ||
       notifs.boutique?.dot ||
+      notifs.cineclub?.dot ||
       (notifs.courrier?.badge && notifs.courrier.badge > 0),
   );
 

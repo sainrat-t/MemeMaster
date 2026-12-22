@@ -270,13 +270,32 @@ async def test_box_office_percentiles_and_hall_of_fame_3_categories(
     assert braq["score_value"] == braq["metadata"]["score_with"] - braq["metadata"]["score_without"]
     assert braq["score_value"] > 0
 
-    # 3. Box-Office Hebdo API for Bob
+    # 3. Box-Office Hebdo API for Bob (incl. Top 10 active players, excluding auto-renewed Carol)
     bo_resp = await client.get(f"/api/box-office-hebdo?week_key={week_key}", headers=h_bob)
     assert bo_resp.status_code == 200
     bo_data = bo_resp.json()
     assert bo_data["active_players_count"] == 2
     assert bo_data["my_rank"] in (1, 2)
     assert len(bo_data["tiers"]) == 4
+    top_handles = [p["handle"] for p in bo_data["top_players"]]
+    assert len(top_handles) == 2
+    assert "carol_auto" not in top_handles
+    assert set(top_handles) == {"alice_bo", "bob_inde"}
+    assert any(p["handle"] == "bob_inde" and p["is_me"] is True for p in bo_data["top_players"])
+
+    # Public (unauthenticated) access also returns Top 10 and tiers
+    bo_pub = await client.get(f"/api/box-office-hebdo?week_key={week_key}")
+    assert bo_pub.status_code == 200
+    assert len(bo_pub.json()["top_players"]) == 2
+    assert bo_pub.json()["my_rank"] is None
+
+    # Public published lineup detail for Bob (Meilleur Coup Indé / Top 10)
+    lu_resp = await client.get(f"/api/box-office-hebdo/lineup/{bob.id}?week_key={week_key}")
+    assert lu_resp.status_code == 200
+    lu_data = lu_resp.json()
+    assert lu_data["handle"] == "bob_inde"
+    assert len(lu_data["rooms"]) == 5
+    assert lu_data["final_score"] > 0
 
     # 4. Post-publication recalculation: boost Indie 1 to 650k and rank #2 -> Meilleur Coup Indé recalculates!
     indie1_stat = (
@@ -300,6 +319,7 @@ async def test_box_office_percentiles_and_hall_of_fame_3_categories(
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("duels_on")
 async def test_cine_club_lifecycle_odd_ghost_cumulative_6_of_8_fog_and_recalc(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
@@ -515,3 +535,93 @@ async def test_cine_club_max_20_members_enforced(
     h21, _ = await _mk_player(client, db_session, "cap_m_21")
     jr21 = await client.post("/api/cine-club/join", json={"invite_code": code}, headers=h21)
     assert jr21.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_hall_of_fame_pulls_enriched_and_hides_god_packs(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    from app.models.film import CardSticker
+    from app.models.social import HallOfFameEntry
+
+    _h, player = await _mk_player(client, db_session, "pull_star")
+    iconic_film = await _mk_film(
+        db_session,
+        tmdb_id=9881,
+        title="Chef-d'oeuvre Iconic",
+        country="FR",
+        genres=["DRA"],
+        copies=400,
+        rarity="iconic",
+    )
+    iconic_film.poster_path = "/iconic_poster.jpg"
+    now = datetime(2026, 12, 22, 14, 22, tzinfo=timezone.utc)
+    card = await _give_card(
+        db_session,
+        user_id=player.id,
+        film=iconic_film,
+        case_finish=HoloVariant.HOLO_GOLD.value,
+    )
+    card.pulled_at = now
+    db_session.add(
+        CardSticker(
+            user_card_id=card.id,
+            sticker_code="copie_zero",
+            slot_index=0,
+            zone="label",
+            x=0,
+            y=0,
+            rot=0.0,
+            scale=1.0,
+            is_decorative=False,
+        )
+    )
+    db_session.add(
+        HallOfFameEntry(
+            user_id=player.id,
+            username="pull_star",
+            pull_type="iconic",
+            card_title=iconic_film.title,
+            video_id=iconic_film.video_id,
+            rarity="iconic",
+            holo_variant=HoloVariant.HOLO_GOLD.value,
+            pulled_at=now,
+        )
+    )
+    db_session.add(
+        HallOfFameEntry(
+            user_id=player.id,
+            username="pull_star",
+            pull_type="god_pack",
+            card_title="Secret Pack",
+            video_id=iconic_film.video_id,
+            rarity="iconic",
+            holo_variant=HoloVariant.HOLO_GLITCH.value,
+            pulled_at=now,
+        )
+    )
+    await db_session.commit()
+
+    # 1. `pull_type=pulls` returns enriched Iconic/Mythic with case, stickers & poster, NEVER god_pack
+    res = await client.get("/api/hall-of-fame?pull_type=pulls")
+    assert res.status_code == 200
+    rows = res.json()
+    assert all(r["pull_type"] != "god_pack" for r in rows)
+    ours = [r for r in rows if r["username"] == "pull_star"]
+    assert len(ours) == 1
+    assert ours[0]["case_display_name"] == "Gold"
+    assert ours[0]["case_tier"] == 3
+    assert ours[0]["poster_path"] == "/iconic_poster.jpg"
+    assert ours[0]["director"] == "Real 9881"
+    assert ours[0]["release_year"] == (iconic_film.effective_release_date or iconic_film.release_date).year
+    assert len(ours[0]["stickers"]) == 1
+    assert ours[0]["stickers"][0]["code"] == "copie_zero"
+
+    # 2. Direct `pull_type=god_pack` and `all` also never expose god_pack
+    res_gp = await client.get("/api/hall-of-fame?pull_type=god_pack")
+    assert res_gp.status_code == 200
+    assert res_gp.json() == []
+
+    res_all = await client.get("/api/hall-of-fame")
+    assert res_all.status_code == 200
+    assert all(r["pull_type"] != "god_pack" for r in res_all.json())

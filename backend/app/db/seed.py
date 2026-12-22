@@ -195,10 +195,10 @@ async def seed_core_config(session: AsyncSession) -> None:
                 existing.value_json = {"min_rarity": str(existing.value_json.get("min_rarity") or "legendary")}
                 existing.description = CONFIG_DESCRIPTIONS.get(key, existing.description)
         elif key == "booster_probabilities" and isinstance(existing.value_json, dict):
-            # Backfill newly added pack config keys (e.g. guaranteed_stickers_per_pack) without overwriting overrides
-            if "guaranteed_stickers_per_pack" not in existing.value_json:
+            # Manifeste §5.1 & §6.1 (22/12): prune deprecated guaranteed bonus sticker per pack
+            if "guaranteed_stickers_per_pack" in existing.value_json:
                 merged = dict(existing.value_json)
-                merged["guaranteed_stickers_per_pack"] = value["guaranteed_stickers_per_pack"]
+                merged.pop("guaranteed_stickers_per_pack", None)
                 existing.value_json = merged
         elif key == "economy" and isinstance(existing.value_json, dict):
             merged = dict(existing.value_json)

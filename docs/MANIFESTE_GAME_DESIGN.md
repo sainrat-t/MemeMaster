@@ -1,7 +1,7 @@
 # Manifeste de Game Design — filmarena (nom temporaire ; ex-Fantasy Box-Office, ex-MemeMasters)
 
 > **Statut :** vivant. Chaque décision de game design y est consignée au fil des sessions.
-> **Dernière mise à jour :** 22 décembre 2026 — **Échanges au comptoir d'Erickson**, fin des fragments de pack (§12). Détail de la journée dans [`log.md`](./log.md). 17 décembre 2026 (soir) — **Arbitrages post-playtest v1 verrouillés** : (1) **Programmation unique sur la semaine en cours** avec verrouillage **dimanche 20h00** et brouillard levé **dimanche 20h01** (§0.2, §0.3 #2, §8, §10.1) ; (2) **Jauges de progression de combos en direct** façon Balatro sans suggestion automatique de film (§0.3 #1) ; (3) **Cadence packs 1 toutes les 4 h** (stock max 2) et **retrait des quêtes journalières** pour alléger la charge cognitive (§6.1, §13.2, §17) ; (4) **Box-Office Hebdo 100 % non cumulatif**, **Événements mensuels opt-in de 3–4 semaines** (§11.2, §11.6), et **Ciné-Clubs en duels 1v1 hebdo ouverts en cours de route + mots dans le Hall** (§11.3). 17 décembre 2026 (matin) — Cadence 3h + jauges temps réel. 8 décembre 2026 — **Boby**, le panda roux groom. 7 décembre 2026 — « Ma programmation » ; walkout `Legendary+`. 6 décembre 2026 — DA « village » B3. 3 décembre 2026 — Lexique officiel (§1.1).
+> **Dernière mise à jour :** 22 décembre 2026 — **Le Ciné-Club devient un salon** : grand tableau de post-it, duels retirés (§11.3) ; **échanges au comptoir d'Erickson**, fin des fragments de pack (§12) ; **appli Box Office** (§11.2, §11.4). Détail de la journée dans [`log.md`](./log.md). 17 décembre 2026 (soir) — **Arbitrages post-playtest v1 verrouillés** : (1) **Programmation unique sur la semaine en cours** avec verrouillage **dimanche 20h00** et brouillard levé **dimanche 20h01** (§0.2, §0.3 #2, §8, §10.1) ; (2) **Jauges de progression de combos en direct** façon Balatro sans suggestion automatique de film (§0.3 #1) ; (3) **Cadence packs 1 toutes les 4 h** (stock max 2) et **retrait des quêtes journalières** pour alléger la charge cognitive (§6.1, §13.2, §17) ; (4) **Box-Office Hebdo 100 % non cumulatif**, **Événements mensuels opt-in de 3–4 semaines** (§11.2, §11.6), et **Ciné-Clubs en duels 1v1 hebdo ouverts en cours de route + mots dans le Hall** (§11.3). 17 décembre 2026 (matin) — Cadence 3h + jauges temps réel. 8 décembre 2026 — **Boby**, le panda roux groom. 7 décembre 2026 — « Ma programmation » ; walkout `Legendary+`. 6 décembre 2026 — DA « village » B3. 3 décembre 2026 — Lexique officiel (§1.1).
 > **Version précédente (TCG sur les YouTube Shorts) :** [`archive/MANIFESTE_GAME_DESIGN_shorts_2026-11-30.md`](./archive/MANIFESTE_GAME_DESIGN_shorts_2026-11-30.md).
 > **Analyse et modèle chiffré du pivot :** [`../design/pivot-boxoffice/NOTE_PIVOT_GAME_DESIGN.md`](../design/pivot-boxoffice/NOTE_PIVOT_GAME_DESIGN.md) et [`model.mjs`](../design/pivot-boxoffice/model.mjs).
 > **Document lié :** [SPEC_V1.md](./SPEC_V1.md) (cahier des charges de la V1, refondu le 02/12 : périmètre, écrans, besoins techniques). Il renvoie ici pour toutes les règles et tous les barèmes.
@@ -40,8 +40,8 @@ Inspirations : *Balatro* (combos et multiplicateurs), *MPG* et *Fantasy Premier 
 |---|---|---|
 | Packs | 1 gratuit toutes les 4 h (max 2 en stock, ✅ 17/12, §6) | Ouvrir, chercher le boîtier et les stickers qui feront le multi |
 | **Verrouillage de la programmation** | **Dimanche 20h00** | Les 5 cassettes de la **semaine en cours** sont verrouillées avant les estimations du lundi. À **20h01**, le brouillard se lève : les programmations des amis deviennent visibles (§10) |
-| **Tape Report** | **Mercredi 15h00** | Scores de la semaine écoulée, duels de Ciné-Club, classement d'événement mensuel, montées de rareté, archivages (§15) |
-| Ciné-Club & Événements | Hebdo (duels 1v1) / 3–4 sem. (événements opt-in) | Duels entre amis chaque semaine & événements thématiques mensuels (§11) |
+| **Tape Report** | **Mercredi 15h00** | Scores de la semaine écoulée, scores du Ciné-Club, classement d'événement mensuel, montées de rareté, archivages (§15) |
+| Ciné-Club & Événements | Toute la semaine / 3–4 sem. (événements opt-in) | Le salon des amis & événements thématiques mensuels (§11) |
 
 ### 0.3 Principes d'expérience ✅ 02/12
 
@@ -108,6 +108,7 @@ Cinq principes posés par Thibaut. Ils priment sur les propositions d'écran et 
 | **Cinéma** | Le petit cinéma de village que gère le joueur : son hall, ses 5 salles, son décor. Ses amis viennent le visiter. C'est aussi le nom de l'onglet | onglet *CLUB*, *club* | ✅ 04/12 |
 | **Salle 1 à 5** | Les 5 salles du Cinéma. Chaque film de Ma programmation passe dans une salle | — | ✅ 03/12 (DA petit cinéma) |
 | **Boby** | Le panda roux groom, mascotte du cinéma. Son nom vient des Bobines (§22.6) | *Rémi* (planche d'inspiration) | ✅ 08/12 |
+| **Floyd** | Le facteur, un flamant rose. Il tient la Poste et fait sa tournée dans le village (§22.7) | — | ✅ 22/12 |
 | **Erickson** | Le gérant du vidéoclub, un hérisson geek (§22.7) | — | ✅ 22/12 |
 | **Rayon des échanges** | Les offres en cours des autres joueurs, de tout le monde ou du Ciné-Club (§12). « Le Rayon » dans l'app | *market*, hôtel des ventes | 📝 |
 
@@ -293,10 +294,9 @@ Auras et bordures de profil, effets d'échange : purement cosmétiques, sans eff
 ### 5.1 Règles 🧪
 
 - **23 stickers bonus** ✅ 22/12 (21 le 02/12), chacun tiré **indépendamment** sur chaque cassette ouverte, **quelle que soit sa rareté**. ✅ 01/12
-- **1 sticker garanti par pack** ✅ 07/12, posé sur une cassette du pack tirée au hasard, et **tiré sur la table normale** : chaque sticker y pèse son taux par cassette, Epic, Legendary et Mythic compris. Aucun pack ne sort sans sticker.
-- **En plus, densité de 10 % par cassette** : chaque sticker est tiré indépendamment contre son taux. Répartition par rareté de sticker : Common 54 %, Uncommon 26 %, Rare 13 %, Epic 5,4 %, Legendary 1,5 %, Mythic 0,1 %. ♻️
-- **Ce que ça donne** 🧪 : 1,5 sticker par pack, environ 21 par semaine à 2 packs par jour et 31 à 3 packs. Un Epic ou mieux dans 10 % des packs (tous les 5 jours à 2 packs par jour), une Copie zéro tous les 5 à 8 semaines environ, une Carte blanche (le seul sticker ×1,5) tous les 7 à 11 mois. Une cassette à 2 stickers ou plus tous les 9 packs environ.
-- **Pourquoi on peut être généreux** ✅ 07/12 : un sticker reste sur son exemplaire, et le film perd des séances de semaine en semaine. Un sticker ne vaut que tant que son film mérite une place dans la programmation, donc la puissance ne s'accumule pas. Il faut au contraire un flux régulier pour que chaque programmation en porte. Exceptions voulues : Laissez-passer et Toujours à l'affiche résistent à cette usure, ils gardent donc leur rareté. Le garde-fou qui reste est l'écart entre joueurs sur une même semaine (§20).
+- **Aucun sticker garanti par pack** ✅ 22/12 (le 1 sticker garanti du 07/12 est retiré) : tirage purement indépendant sur chaque cassette.
+- **Densité de 10 % par cassette** : chaque sticker est tiré indépendamment contre son taux. Répartition par rareté de sticker : Common 54 %, Uncommon 26 %, Rare 13 %, Epic 5,4 %, Legendary 1,5 %, Mythic 0,1 %. ♻️
+- **Ce que ça donne** 🧪 : ~0,5 sticker par pack (~41 % des packs portent au moins 1 sticker), environ 7 stickers par semaine à 2 packs par jour et 10 à 3 packs. Un Epic ou mieux dans ~3,5 % des packs.
 - **3 stickers bonus maximum par boîtier**, sans doublon sur un même boîtier. ♻️
 - Un sticker agit **sur toute la programmation** : son bonus s'ajoute au multi de toute la programmation (§9). Sa **condition** éventuelle se vérifie **sur son propre film**, au Tape Report.
 - Les stickers **suivent l'exemplaire** à l'échange et **sont perdus au recyclage**. ♻️
@@ -363,7 +363,6 @@ Le modèle a été calibré avec des stickers qui donnent tous du multi (+0,1 à
 ### 6.1 Format ✅ 01/12 (5 cassettes), 🧪 (cadence)
 
 - **5 cassettes par pack**, comme les 5 salles de la programmation.
-- **Au moins 1 sticker bonus par pack** ✅ 07/12 (§5.1), quel que soit le pack : gratuit, routine, acheté en Bobines, thématique, God Pack.
 - **1 pack gratuit toutes les 4 h**, 2 en stock au maximum ✅ 17/12 (arbitrage post-playtest : rythme régulier sans surcharge de doublons). La progression vers le prochain pack gratuit s'affiche en temps réel via le contour du bouton **OPEN** sur La Place (1 tour complet = 1 nouveau pack) et une **boîte de pop-corn** qui se remplit à côté de Boby au Guichet (boîte pleine = 1 pack gratuit).
 - **Quêtes journalières retirées** ✅ 17/12 (§17) : pour ne pas alourdir l'app avec une couche de tâches quotidiennes, les Bobines viennent désormais du recyclage des doublons et des bonus d'échange, et servent à acheter des **packs (250 Bobines)** ou des **cosmétiques / future déco** en boutique (§13).
 - **Pas de plafond sur les packs achetés en Bobines.** ✅ 01/12 Un joueur qui vide ses Bobines pour gagner une semaine n'en a plus pour la suivante : c'est son pari.
@@ -507,9 +506,9 @@ En France, la semaine cinéma va du mercredi au mardi soir. Le joueur compose di
 |---|---|
 | **Mercredi → Dimanche 20h00** | Le joueur ouvre ses packs, suit les sorties et compose sa programmation de la **semaine en cours** |
 | **Dimanche 20h00 — Verrouillage** | La programmation est verrouillée pour le Tape Report du mercredi suivant (et les programmations oubliées sont reconduites) |
-| **Dimanche 20h01** | Brouillard levé : les programmations des amis et de l'adversaire de Ciné-Club deviennent visibles. Sur chaque film : « aligné par X % des joueurs » |
+| **Dimanche 20h01** | Brouillard levé : les programmations des amis du Ciné-Club deviennent visibles. Sur chaque film : « aligné par X % des joueurs » |
 | Entre dimanche 20h01 et mercredi 15h | **Rien n'est affiché sur les scores ou séances de la semaine.** On attend le Tape Report. ✅ 02/12 |
-| **Mercredi 15h00 — Tape Report** | Résultats de la semaine écoulée sur ses 7 jours officiels : séances/entrées, Top 20, stickers conditionnels. Récompenses, duels, événement mensuel, montées de rareté, archivages (§15) |
+| **Mercredi 15h00 — Tape Report** | Résultats de la semaine écoulée sur ses 7 jours officiels : séances/entrées, Top 20, stickers conditionnels. Récompenses, scores du Ciné-Club, événement mensuel, montées de rareté, archivages (§15) |
 
 Le temps d'attente entre l'inscription d'un nouveau joueur et son premier Tape Report tombe ainsi à **1 à 7 jours** (au lieu de 8 à 14 jours).
 
@@ -529,24 +528,45 @@ Un film reste jouable plusieurs semaines. Des cassettes « dormantes » tirées 
 
 ### 11.1 Pas de classement global permanent ✅ 01/12
 
-### 11.2 Box-Office Hebdo & Événements mensuels ✅ 17/12
+### 11.2 Box-Office Hebdo & Événements mensuels ✅ 22/12
 
 - **Box-Office Hebdo 100 % non cumulatif** ✅ 17/12 : remis à zéro chaque mercredi au Tape Report. Aucune addition de score d'une semaine à l'autre au classement global, pour éviter tout décrochage à mi-saison (*anti-Runaway Leader*).
-- Affiché en **percentiles** : Top 1 %, 5 %, 15 %, 50 %.
+- Affiché en **percentiles** : Top 1 %, 5 %, 15 %, 50 %, complété par le **Top 10 joueurs de la semaine** (portrait villageois avec tenue et chapeau + pastille de rang, pseudos et scores du dernier Tape Report) ✅ 22/12.
+- **Consultation des programmations** ✅ 22/12 : cliquer sur n'importe quel joueur du Top 10 ouvre sa programmation complète de la semaine (5 salles, raretés, boîtiers, stickers, combos, jetons × multi), uniquement après publication du Tape Report.
 - **Récompenses plates ou cosmétiques, jamais de packs ni de Bobines au rang.** Sinon, les mieux classés achètent plus de packs et gagnent encore : boule de neige.
-- **Les programmations reconduites automatiquement n'entrent pas dans les percentiles** (sinon les inactifs gonflent le rang de tout le monde). Ils jouent quand même en Ciné-Club.
-- **Événements mensuels (3 à 4 semaines max, opt-in)** ✅ 17/12 : des mini-saisons thématiques courtes (ex. *Festival d'Hiver & de Noël*, *Mois de l'Horreur*, *Printemps du Cinéma*). Le joueur choisit volontairement de **rejoindre l'événement** : ses scores hebdomadaires pendant la fenêtre sont alors cumulés dans un classement global dédié à l'événement, avec un trophée / cosmétique à la clé.
+- **Les programmations reconduites automatiquement n'entrent pas dans les percentiles ni le Top 10** (sinon les inactifs gonflent le rang de tout le monde). Ils jouent quand même en Ciné-Club.
+- **Événements mensuels (3 à 4 semaines max, opt-in)** ✅ 22/12 : des mini-saisons thématiques courtes (ex. *Festival d'Hiver & de Noël*, *Mois de l'Horreur*, *Printemps du Cinéma*). Le joueur choisit volontairement de **rejoindre l'événement** : ses scores de Tape Report pendant la fenêtre sont alors cumulés dans un classement dédié accessible dans l'onglet **Événements** du Box Office, avec un trophée / cosmétique à la clé. Lorsqu'aucun événement n'est en cours, **Boby explique** le fonctionnement des événements dans sa bulle.
 
-### 11.3 Ciné-Clubs (ligues privées de 2 à 20 amis) ✅ 17/12
+### 11.3 Ciné-Clubs (2 à 20 amis) ✅ 17/12, philosophie ✅ 22/12
 
-- **Format officiel : duels 1v1 hebdomadaires** ✅ 17/12 : chaque semaine, un duel 1v1 contre un membre du club (**victoire 3, nul 1** pour écart ≤ 1 %, **défaite 0**). Le moment fort est **dimanche 20h01** : on découvre la programmation de son adversaire.
-- **Entrée libre à tout moment** ✅ 17/12 : un ami peut rejoindre le Ciné-Club même en cours de saison (dès 2 membres minimum) ; il entre dans la rotation des duels dès le verrouillage suivant. Si le club a un nombre impair de membres actifs, le fantôme **« Le Projectionniste »** joue avec la médiane du club.
-- **Mots dans le Hall (micro-chambrage)** ✅ 17/12 : les membres d'un même Ciné-Club peuvent laisser un court mot + emoji cinéma (140 caractères max) dans le Hall d'un ami ou du club.
-- **Départage** : box-office cumulé. Récompenses cosmétiques uniquement (sticker décoratif « Champion du Ciné-Club », titre de profil).
+**Le Ciné-Club est un salon, pas une ligue** ✅ 22/12 : c'est le lieu où les joueurs se retrouvent, se parlent et regardent ce que les autres ont programmé.
 
-### 11.4 Hall of Fame hebdo ✅ 01/12
+- **Le tableau du club** ✅ 22/12 donne accès à son ou ses clubs, au classement du club et aux post-it.
+- **Le classement sert à regarder les autres** ✅ 22/12 : toucher un membre ouvre sa programmation, dans la même feuille que le Box Office (§11.4). Un seul composant dans le code, pas une copie.
+- **Les post-it sont toute la messagerie du club** ✅ 22/12, comme sur le modèle 3D de la maison du club. Un seul tableau, commun : pas de post-it chez un membre, pas de message privé.
+  - Le tableau est grand et on s'y déplace. On choisit l'endroit, puis on écrit. On peut poser par-dessus les autres : le chaos fait partie du jeu.
+  - **Chaque membre a sa couleur**, unique dans le club, tirée au sort à l'arrivée. Il ne peut pas en changer. **C'est un secret** : aucun écran ne l'annonce ni ne l'explique, on la découvre en posant son post-it. ✅ 22/12
+  - Toucher un post-it recouvert le montre en entier, le temps de le lire. 📝
+  - **On peut retirer son propre post-it**, jamais celui d'un autre. ✅ 22/12
+  - **Le tableau garde les 100 derniers** : les plus anciens tombent. ✅ 22/12
+  - 20 membres, donc 20 papiers : 10 couleurs unies, puis les mêmes à carreaux. 📝
+- **Les scores du club s'affichent au Tape Report** ✅ 22/12 (§15).
+- **On rejoint un club sur invitation, avec un code, et on peut le quitter.** ✅ 22/12 Celui qui part laisse ses post-it et retrouve sa couleur s'il revient, sauf si elle a été reprise. Son offre d'échange au club est annulée. Si le créateur part, le plus ancien membre prend sa place ; un club vide ferme. 📝
+- **Présence en direct dans la maison du club** 📝 22/12 : souhaitée si elle reste simple. Le reste du jeu est en décalé, visites comprises (§22.5).
+- **Pas de duels pour le moment** ✅ 22/12 : ni duel, ni points, ni saison, ni champion, ni « Projectionniste ». Le format du 17/12 (duels 1v1, 3/1/0, 8 semaines) est mis de côté et pourra revenir.
+- **Le classement du club** reprend les scores du dernier Tape Report, sans cumul. ✅ 22/12
+- **Dimanche 20h01** : toutes les programmations du club se dévoilent en même temps. ✅ (brouillard, §10)
+- **Entrée libre à tout moment**, dès 2 membres. ✅ 17/12
+- **Un post-it** fait 140 caractères au plus. ✅ 17/12
 
-Trois catégories : **Box-Office King** (meilleure programmation) · **Meilleur Coup Indé** (meilleure programmation sans film du Top 3 ni Legendary) · **Plus Gros Braquage** (meilleure contribution d'une seule cassette ; à définir avec jetons × multi, par exemple la cassette dont le retrait ferait le plus baisser le score 📝).
+### 11.4 Exploits de la semaine & Tirages Mythic / Iconic ✅ 22/12
+
+- **Deux exploits hebdomadaires** dans l'onglet **Semaine** du Box Office (affichés avec le portrait villageois du gagnant et cliquables pour consulter la programmation complète des 5 salles) :
+  - **Meilleur Coup Indé** : meilleure programmation sans aucun film du Top 3 ni aucune cassette Legendary, Mythic ou Iconic.
+  - **Plus Gros Braquage** : la cassette ayant la plus forte contribution marginale dans une programmation (score avec la cassette − score sans elle, combos et multi compris), avec le nom du joueur et la cassette mise en avant dans la programmation.
+  - *Retrait de Box-Office King* ✅ 22/12 : retiré de l'affichage car redondant avec le #1 du Top 10 de la semaine.
+- **Tirages Mythic et Iconic** ✅ 22/12 : l'onglet **Tirages** du Box Office recense les tirages récents de cassettes **Mythic** et **Iconic** (cassette avec son boîtier et ses stickers, pseudo du joueur et heure du tirage ; pastille Iconic blanc nacré à reflets bleus). Cliquer sur un tirage **rejoue l'animation 3D** complète de la cassette (cassette → boîtier → stickers).
+- **God Packs tenus secrets** ✅ 22/12 : aucun God Pack n'est affiché, filtrable ni annoncé dans le Box Office (ni dans l'aperçu BobyOS), afin de préserver son caractère secret et non anticipable.
 
 ### 11.5 V2 ✅ 01/12
 
@@ -633,7 +653,7 @@ Le Tape Report de la version Shorts (§19 archivé) reste le rendez-vous et gard
 **Ordre de la séquence**
 1. **Ta programmation, film par film** : jetons de séances et Top 20 du box-office, puis les stickers conditionnels qui se déclenchent ou non, film par film.
 2. **Le multi** qui se monte : combos, boîtiers, stickers, ×multi en dernier. Le score final tombe à la fin, comme la plus rare au reveal.
-3. **Ton duel de Ciné-Club** et ton percentile.
+3. **Les scores de ton Ciné-Club** et ton percentile.
 4. **Les montées de rareté** de tes cassettes (animation « RE-RECORD » inchangée, sticker décoratif `UPGRADED`).
 5. **Les archivages** : animation d'archivage reprise de « ERASED » sans l'effacement (curseur de protection sur SAVE, sticker décoratif `DERNIÈRE SÉANCE`).
 6. **Les nouveautés de la semaine prochaine**, si elles arrivent au Tape Report (§10.2).
@@ -645,9 +665,9 @@ Le moment doit se sentir dans les doigts et dans les oreilles. Pistes à maquett
 - **Le multi s'affiche en lettres de marquise** qui s'allument une à une à chaque combo, boîtier et sticker ; chaque ×multi fait trembler l'écran.
 - **Le choc final** : JETONS × MULTI, le compteur s'emballe, les chiffres sautent, le son monte.
 - **La pellicule brûle** (comme les flammes de *Balatro*) quand le score bat ton record ou ton adversaire.
-- Les infos sont rangées en temps séparés et nommés (§0.3) : **Jetons**, **Multi**, **Score**, puis **Duel**, **Classement**, **Ta collection** (montées et archivages).
+- Les infos sont rangées en temps séparés et nommés (§0.3) : **Jetons**, **Multi**, **Score**, puis **Ton club**, **Classement**, **Ta collection** (montées et archivages).
 
-**Push du mercredi 15h** (une seule) : le score et le résultat du duel, par exemple « Ta programmation : 8 420. Victoire contre @Léa. »
+**Push du mercredi 15h** (une seule) : le score et la place dans le club, par exemple « Ta programmation : 8 420. 2e du club, derrière @Léa. »
 
 ---
 
@@ -700,7 +720,7 @@ Inchangé dans le principe (une barre d'XP qui fait avancer niveau et pass ; tra
 | 🔴 P0 | **Playtests du fun jetons × multi** | Thibaut les lance ; mesures à relever ci-dessous |
 | 🟠 P1 | Revérifier le modèle avec le vrai catalogue de stickers (§5.3) et l'économie (§13.3) | À faire |
 | 🟠 P1 | Injection des nouveautés : mardi 17h01 ou mercredi 15h (§10.2) | À trancher |
-| 🟠 P1 | Format des Ciné-Clubs : duels ou cumul (§11.3) | À trancher |
+| 🟠 P1 | ~~Format des Ciné-Clubs~~ : pas de duels pour le moment (§11.3) | ✅ 22/12 |
 | 🟠 P1 | Seuils de montée de rareté (§3.3) et signal d'attente (§3.2) | À régler |
 | 🟠 P1 | Onboarding (§16), quêtes (§17) | À refaire |
 | 🟠 P1 | Brief d'intégration pour Antigravity (SPEC_V1 refondue le 02/12, parties produit) | Après les playtests et les planches validées |
@@ -790,12 +810,12 @@ La **v0** de l'app se construit dans la DA actuelle (VHS), mais prête pour l'ha
 - Les tenues du personnel du cinéma (ouvreuse, projectionniste, confiseur) sont les premières de la garde-robe. 📝 Pas de tenue de réalisateur : on programme des films, on ne les tourne pas. ✅ 08/12
 - **La garde-robe commune** 22/12 : 10 tenues, 10 chapeaux et 10 accessoires de rareté « commun ». Cinq accessoires se tiennent (soda, ballon, clap, esquimau, lampe), cinq se portent (lunettes, lunettes 3D, écharpe, sac, appareil photo). ✅ Gratuits et disponibles dès le départ, comme les premiers. 📝
 - **L'uniforme de groom** (veste bordeaux, képi, badge « Directeur ») **est réservé à Boby** et n'est jamais proposé au joueur. ✅ 08/12
-- Une tenue « Champion » pourrait s'ajouter aux récompenses de saison du Ciné-Club (§11.3). 📝
 
 ### 22.5 Les visites
 
 - **Seuls les amis du Ciné-Club** peuvent visiter un cinéma. ✅ 06/12
-- **Une visite ne rapporte rien au score** (règle 20). Le visiteur peut **laisser un mot**. ✅ 06/12
+- **On visite toute l'île d'un ami** : son village, sa maison, son cinéma et son personnage, avec leurs cosmétiques. Prévu pour l'arrivée des cosmétiques, et en décalé : l'ami n'a pas besoin d'être là. ✅ 22/12
+- **Une visite ne rapporte rien au score** (règle 20). ✅ 06/12 Il n'y laisse pas de mot : toute la messagerie passe par le tableau du club (§11.3). ✅ 22/12
 - En visite, on voit ce que voit un passant : la marquise avec la programmation en cours de l'ami, son hall, ses salles décorées. **Sa prochaine programmation reste cachée jusqu'au verrouillage** (§0.2). ✅ 06/12
 - Les amis présents dans son hall s'affichent en direct. 📝
 - Ce que la visite rapporte d'autre (compteur de visites, cosmétique) : 📝.
@@ -805,6 +825,7 @@ La **v0** de l'app se construit dans la DA actuelle (VHS), mais prête pour l'ha
 **Boby** est un panda roux en uniforme de groom : veste croisée bordeaux à revers gansés d'or, képi bordeaux à galon doré et petite visière, pantalon sombre, nœud papillon noir, badge « Directeur » (modèle refait le 22/12). Il est un peu plus petit que les autres villageois. Son nom vient des **Bobines**. Image de référence : la planche d'inspiration du 08/12 (Nano Banana), où il s'appelait Rémi.
 
 - Ce n'est **pas l'avatar du joueur** : le joueur reste son propre villageois (§22.4). Boby est le personnage qui habite tous les cinémas. ✅ 08/12
+- **Sa personnalité** : attachant et maladroit, délirant d'optimisme, ambitieux et un brin calculateur, chaleureux et émerveillé. Il tient le compte Instagram du jeu (son compte marketing), où il raconte la rénovation d'un cinéma trop grand pour lui et cherche un cofondateur. « Un bon film, c'est l'âme du village ! » Fiche complète : [`design/pnj/PROMPTS_NANO_BANANA.md`](../design/pnj/PROMPTS_NANO_BANANA.md). ✅ 22/12
 - Rôles proposés 📝 :
   - il guide l'**onboarding** (§16) ;
   - il parle dans les **boîtes de dialogue**, son nom sur l'étiquette ;
@@ -828,7 +849,7 @@ La Place devient un village en 3D où le joueur déplace son villageois. Choix d
 | --- | --- | --- |
 | Cinéma | le hall, les 5 salles et le bureau | les affiches des salles, le Box Office, l'ordinateur |
 | Vidéoclub | rayons de cassettes, comptoir d'Erickson, meuble des offres au milieu | la Vidéothèque, les échanges, le Rayon des échanges |
-| Maison du Ciné-Club | tableau des duels, canapés | le Ciné-Club |
+| Maison du Ciné-Club | tableau du club, avec les vrais post-it à leur place (le texte y est réduit à des traits), canapés | le Ciné-Club |
 | Poste | casiers, comptoir | le Courrier |
 | Maison du joueur | une pièce vide, avec l'armoire dans un coin | la garde-robe (armoire) |
 | Guichet | pas d'intérieur : on parle à Boby par la fenêtre | les packs prêts, sinon la Boutique |
@@ -846,7 +867,7 @@ La Place devient un village en 3D où le joueur déplace son villageois. Choix d
 - **La vie du village** : 📝
   - Les amis du joueur (3 au plus) et des passants se promènent, s'assoient, bavardent et entrent dans les bâtiments. Toucher l'un d'eux échange un salut.
   - Le pseudo d'un ami s'affiche au-dessus de lui quand on le touche ou qu'on s'en approche ; le toucher ouvre son profil. ✅
-  - **Deux gens de métier** (22/12) : **le facteur**, un flamant rose en uniforme marine à galons jaunes (casquette, short, sacoche de cuir, une lettre à la main), tient le comptoir de la Poste et fait sa tournée de porte en porte dans le village ; **le gérant du vidéoclub**, un hérisson un peu geek (grosses lunettes recollées, chemise à carreaux sur un tee-shirt cassette en pixels, baskets rouges, une cassette à la main), tient le comptoir des échanges et va aussi au cinéma : à chaque visite, on le croise soit dans le hall, soit assis dans une salle qui a un film, aux premiers rangs. Ils saluent le joueur. Leurs espèces et leurs tenues leur sont réservées. ✅ (noms et répliques 📝)
+  - **Deux gens de métier** (22/12) : **Floyd, le facteur**, un flamant rose en uniforme marine à galons jaunes (casquette, short, sacoche de cuir, une lettre à la main), tient le comptoir de la Poste et fait sa tournée de porte en porte dans le village ; **Erickson, le gérant du vidéoclub**, un hérisson un peu geek (grosses lunettes recollées, chemise à carreaux sur un tee-shirt cassette en pixels, baskets rouges, une cassette à la main), tient le comptoir des échanges et va aussi au cinéma : à chaque visite, on le croise soit dans le hall, soit assis dans une salle qui a un film, aux premiers rangs. Ils saluent le joueur ; quand on les touche, ils disent une phrase au hasard sur leur métier ou leurs passe-temps, jamais une information de jeu. Leurs espèces et leurs tenues leur sont réservées. ✅
   - Les passants (quatre au plus) changent à chaque ouverture du jeu : espèce, tenue, chapeau et accessoire sont tirés au sort dans la garde-robe, sans doublon. ✅
   - Les passants n'ont ni nom ni pseudo : seuls les vrais amis en portent un, pour ne jamais faire passer un figurant pour un joueur.
   - Canards, moineaux, papillons, poissons et crabe ; fumée des cheminées ; projecteurs du cinéma le soir et la nuit.
@@ -859,6 +880,5 @@ La Place devient un village en 3D où le joueur déplace son villageois. Choix d
 - Les trophées de la vitrine du Ciné-Club : lesquels, et comment on les gagne (§22.7).
 - Le catalogue de meubles de la maison : objets, prix, placement (§22.7).
 - Les espèces du lancement (§22.4).
-- Le facteur et le gérant du vidéoclub : un nom ? des répliques (§22.7) ?
 - L'onboarding : choisir son villageois avant ou après le premier pack (§16).
 - Les événements qui débloquent du décor : rythme et contenu.

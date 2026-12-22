@@ -19,9 +19,12 @@ import type {
   ActiveEventData,
   BoosterOpening,
   BoosterStatus,
+  BoxOfficePlayerLineup,
+  BoxOfficePlayerLineupRoom,
   BoxSetDetail,
   BoxSetSummary,
   CineClubState,
+  MesClubs,
   CollectionStats,
   CosmeticItem,
   HallOfFameEntry,
@@ -871,6 +874,29 @@ export function getDemoWeeklyTapeReport(weekKey = '2026-W48'): WeeklyTapeReportR
   };
 }
 
+/** Le même club de démonstration, vu par le Tape Report. */
+export function getDemoMesClubs(): MesClubs {
+  const club = getDemoCineClubState();
+  const avatars = new Map((club.box_office.top_players ?? []).map((p) => [p.user_id, p.avatar]));
+  const members = club.standings
+    .map((r, i) => ({
+      user_id: r.player_id,
+      handle: r.handle,
+      avatar: avatars.get(r.player_id) ?? null,
+      is_me: r.is_me,
+      paper: i,
+      score: r.last_week_score ?? null,
+      first_film: null,
+    }))
+    .sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+  return {
+    clubs: [{ club_id: club.club_id ?? '', name: club.club_name ?? '', invite_code: club.invite_code ?? '', members, new_notes: 0, has_trade_offer: false }],
+    week_key: null,
+    published_at: null,
+    max_members: club.max_members ?? 20,
+  };
+}
+
 export function getDemoCineClubState(): CineClubState {
   const inv = getDemoInventory();
   const oppFilms = inv.slice(5, 10);
@@ -939,33 +965,157 @@ export function getDemoCineClubState(): CineClubState {
         { label: 'Top 15 %', threshold_pct: 15, min_score: 3_500 },
         { label: 'Top 50 %', threshold_pct: 50, min_score: 2_100 },
       ],
+      top_players: [
+        { rank: 1, user_id: 'u-lea', handle: 'Léa', avatar: { espece: 'chat', fourrure: 1, tenue: 'ouvreur', chapeau: 'beret', accessoire: 'popcorn' }, score: 6_480, total_chips: 1_350, total_multi: 4.8, is_me: false },
+        { rank: 2, user_id: 'u-hugo', handle: 'Hugo', avatar: { espece: 'ours', fourrure: 0, tenue: 'projectionniste', chapeau: 'feutre', accessoire: 'clap' }, score: 6_210, total_chips: 1_320, total_multi: 4.7, is_me: false },
+        { rank: 3, user_id: 'u-tom', handle: 'Tom', avatar: { espece: 'renard', fourrure: 0, tenue: 'mariniere', chapeau: 'bob', accessoire: 'cassette' }, score: 5_840, total_chips: 1_270, total_multi: 4.6, is_me: false },
+        { rank: 4, user_id: 'u-ines', handle: 'Inès', avatar: { espece: 'lapin', fourrure: 2, tenue: 'robe', chapeau: 'fleurs', accessoire: 'ticket' }, score: 5_490, total_chips: 1_220, total_multi: 4.5, is_me: false },
+        { rank: 5, user_id: 'u-nina', handle: 'Nina', avatar: { espece: 'mouton', fourrure: 0, tenue: 'pull', chapeau: 'noeud', accessoire: 'soda' }, score: 5_180, total_chips: 1_190, total_multi: 4.35, is_me: false },
+        { rank: 6, user_id: 'u-noah', handle: 'Noah', avatar: { espece: 'chien', fourrure: 1, tenue: 'teddy', chapeau: 'casquette', accessoire: null }, score: 4_960, total_chips: 1_180, total_multi: 4.2, is_me: false },
+        { rank: 7, user_id: 'u-camille', handle: 'Camille', avatar: { espece: 'souris', fourrure: 0, tenue: 'confiseur', chapeau: 'bonnet', accessoire: 'esquimau' }, score: 4_820, total_chips: 1_150, total_multi: 4.19, is_me: false },
+        { rank: 8, user_id: 'u-jules', handle: 'Jules', avatar: { espece: 'crocodile', fourrure: 0, tenue: 'trench', chapeau: 'melon', accessoire: null }, score: 4_610, total_chips: 1_125, total_multi: 4.1, is_me: false },
+        { rank: 9, user_id: 'u-sam', handle: 'Sam', avatar: { espece: 'oiseau', fourrure: 2, tenue: 'hawai', chapeau: 'paille', accessoire: null }, score: 4_480, total_chips: 1_120, total_multi: 4.0, is_me: false },
+        { rank: 10, user_id: 'u-zoe', handle: 'Zoé', avatar: { espece: 'heron', fourrure: 1, tenue: 'cire', chapeau: 'suroit', accessoire: 'lampe' }, score: 4_390, total_chips: 1_100, total_multi: 3.99, is_me: false },
+      ],
     },
     hall_of_fame_weekly: [
       {
         category: 'box_office_king',
         category_label: 'Box-Office King',
         subtitle: 'Meilleure programmation de la semaine',
+        user_id: 'u-lea',
         handle: 'Léa',
+        avatar: { espece: 'chat', fourrure: 1, tenue: 'ouvreur', chapeau: 'beret', accessoire: 'popcorn' },
         score_label: '6 480 pts',
         detail: '1 350 jetons × 4,80 multi',
       },
       {
         category: 'meilleur_coup_inde',
         category_label: 'Meilleur Coup Indé',
-        subtitle: 'Sans film du Top 3 ni Legendary',
+        subtitle: 'Sans film du Top 3 ni Legendary+',
+        user_id: 'u-tom',
         handle: 'Tom',
-        score_label: '4 920 pts',
-        detail: 'Exception Culturelle + Circuit Indé',
+        avatar: { espece: 'renard', fourrure: 0, tenue: 'mariniere', chapeau: 'bob', accessoire: 'cassette' },
+        score_label: '5 840 pts',
+        detail: 'Exception Culturelle · Circuit Indé',
       },
       {
         category: 'plus_gros_braquage',
         category_label: 'Plus Gros Braquage',
-        subtitle: 'Meilleure contribution d’une seule cassette',
+        subtitle: testFilms[0]?.title || 'Spider-Man: Brand New Day',
+        user_id: 'u-ines',
         handle: 'Inès',
+        avatar: { espece: 'lapin', fourrure: 2, tenue: 'robe', chapeau: 'fleurs', accessoire: 'ticket' },
         score_label: '+1 840 pts',
-        detail: 'Boîtier Gold + Copie zéro',
+        detail: 'Boîtier Gold · 5 490 pts avec vs 3 650 pts sans elle',
+        metadata: {
+          poster_path: testFilms[0]?.poster_url ?? null,
+          case_display_name: 'Gold',
+          room_number: 1,
+        },
       },
     ],
+  };
+}
+
+export function getDemoBoxOfficeLineup(
+  userId: string,
+  weekKey?: string | null,
+): BoxOfficePlayerLineup {
+  const demo = getDemoCineClubState();
+  const top = demo.box_office.top_players ?? [];
+  const player = top.find((p) => p.user_id === userId) ?? top[0];
+  const playerIdx = Math.max(0, top.findIndex((p) => p.user_id === player.user_id));
+
+  const pickFilm = (idx: number) => testFilms[idx % testFilms.length];
+
+  const isTomInde = player.user_id === 'u-tom';
+  const isInesHeist = player.user_id === 'u-ines';
+
+  const casePool: Array<{ code: string; name: string; tier: number }> = [
+    { code: 'holo_gold', name: 'Gold', tier: 3 },
+    { code: 'holo_prismatic', name: 'Prismatique', tier: 2 },
+    { code: 'holo_foil', name: 'Foil', tier: 1 },
+    { code: 'none', name: 'Standard', tier: 0 },
+    { code: 'holo_glitch', name: 'Glitch', tier: 4 },
+  ];
+
+  const stickerPool = [
+    { code: 'copie_zero', name: 'Copie zéro', family: 'acquis' },
+    { code: 'bouche_a_oreille', name: 'Bouche-à-oreille', family: 'pari' },
+    { code: 'seance_privee', name: 'Séance privée', family: 'pari' },
+    { code: 'ticket_stub', name: 'Talon de ticket', family: 'acquis' },
+  ];
+
+  const rooms: BoxOfficePlayerLineupRoom[] = [0, 1, 2, 3, 4].map((slotIdx) => {
+    const filmIndex = isInesHeist
+      ? slotIdx
+      : isTomInde
+        ? 4 + slotIdx
+        : (playerIdx * 2 + slotIdx) % testFilms.length;
+    const f = pickFilm(filmIndex);
+    const chosenCase = isInesHeist && slotIdx === 0
+      ? { code: 'holo_gold', name: 'Gold', tier: 3 }
+      : isTomInde
+        ? casePool[(slotIdx + 1) % 4]
+        : casePool[(playerIdx + slotIdx) % casePool.length];
+    const rarity = isTomInde
+      ? (['rare', 'uncommon', 'epic', 'rare', 'common'] as const)[slotIdx]
+      : isInesHeist && slotIdx === 0
+        ? 'legendary'
+        : (['legendary', 'epic', 'rare', 'uncommon', 'common'] as const)[(playerIdx + slotIdx) % 5];
+    const boRank = isTomInde ? 6 + slotIdx : slotIdx === 0 ? 1 + (playerIdx % 3) : 4 + ((playerIdx + slotIdx) % 14);
+    const chips = Math.max(110, Math.round((player.total_chips ?? 1150) * ([0.32, 0.23, 0.19, 0.15, 0.11][slotIdx])));
+    const stickers =
+      slotIdx === 0
+        ? [stickerPool[0], stickerPool[1]]
+        : slotIdx === 1
+          ? [stickerPool[(playerIdx + 2) % stickerPool.length]]
+          : slotIdx === 2
+            ? [stickerPool[3]]
+            : [];
+
+    return {
+      room_number: slotIdx + 1,
+      title: f?.title || `Film ${slotIdx + 1}`,
+      poster_path: f?.poster_url ?? null,
+      rarity,
+      case_finish_code: chosenCase.code,
+      case_display_name: chosenCase.name,
+      case_tier: chosenCase.tier,
+      stickers,
+      chips,
+      box_office_rank: boRank,
+    };
+  });
+
+  const combos = isTomInde
+    ? [
+        { code: 'exception_culturelle', display_name: 'Exception Culturelle', multi_add: 1.0 },
+        { code: 'circuit_inde', display_name: 'Circuit Indé', multi_add: 0.6 },
+      ]
+    : isInesHeist
+      ? [
+          { code: 'affiche_complete', display_name: 'Affiche Complète', multi_add: 0.8 },
+          { code: 'coups_de_coeur', display_name: 'Coups de Cœur', multi_add: 0.5 },
+        ]
+      : [
+          { code: 'quinte_genre', display_name: 'Quinte de genre', multi_add: 1.0 },
+          { code: 'tour_du_monde', display_name: 'Tour du monde', multi_add: 0.6 },
+        ];
+
+  return {
+    week_key: weekKey || demo.box_office.week_key || '2026-W48',
+    user_id: player.user_id,
+    handle: player.handle,
+    avatar: player.avatar ?? null,
+    rank: player.rank,
+    final_score: player.score,
+    total_chips: player.total_chips ?? 1200,
+    total_multi: player.total_multi ?? 4.2,
+    is_auto_renewed: false,
+    combos,
+    rooms,
   };
 }
 
@@ -994,6 +1144,19 @@ export const FALLBACK_HALL_OF_FAME: HallOfFameEntry[] = [
     video_id: testFilms[0]?.youtube_trailer_id || 'film-1',
     rarity: 'iconic',
     holo_variant: 'holo_glitch',
+    case_finish_code: 'holo_glitch',
+    case_display_name: 'Glitch',
+    case_tier: 4,
+    poster_path: testFilms[0]?.poster_url ?? null,
+    director: testFilms[0]?.director ?? null,
+    release_year: testFilms[0]?.release_year ?? null,
+    genres: testFilms[0]?.genres ?? [],
+    origin_country: testFilms[0]?.origin_country?.[0] ?? null,
+    runtime_minutes: testFilms[0]?.runtime_minutes ?? null,
+    stickers: [
+      { code: 'copie_zero', name: 'Copie zéro', family: 'acquis', zone: 'case_front', x: 65, y: -110, rot: 0.14, scale: 1.0 },
+      { code: 'bouche_a_oreille', name: 'Bouche-à-oreille', family: 'pari', zone: 'case_front', x: -62, y: 105, rot: -0.12, scale: 0.96 },
+    ],
     serial_number: null,
     edition_name: null,
     pulled_at: new Date(Date.now() - 1800 * 1000).toISOString(),
@@ -1001,14 +1164,50 @@ export const FALLBACK_HALL_OF_FAME: HallOfFameEntry[] = [
   {
     id: 'hof-2',
     username: 'Tom',
-    pull_type: 'serial_1',
+    pull_type: 'mythic',
     card_title: testFilms[1]?.title || 'Dune : Deuxième Partie',
     video_id: testFilms[1]?.youtube_trailer_id || 'film-2',
-    rarity: 'legendary',
+    rarity: 'mythic',
     holo_variant: 'holo_gold',
-    serial_number: 1,
-    edition_name: 'Avant-Première Hiver',
+    case_finish_code: 'holo_gold',
+    case_display_name: 'Gold',
+    case_tier: 3,
+    poster_path: testFilms[1]?.poster_url ?? null,
+    director: testFilms[1]?.director ?? null,
+    release_year: testFilms[1]?.release_year ?? null,
+    genres: testFilms[1]?.genres ?? [],
+    origin_country: testFilms[1]?.origin_country?.[0] ?? null,
+    runtime_minutes: testFilms[1]?.runtime_minutes ?? null,
+    stickers: [
+      { code: 'seance_privee', name: 'Séance privée', family: 'pari', zone: 'case_front', x: 58, y: 98, rot: -0.1, scale: 1.0 },
+    ],
+    serial_number: null,
+    edition_name: null,
     pulled_at: new Date(Date.now() - 5400 * 1000).toISOString(),
+  },
+  {
+    id: 'hof-3',
+    username: 'Inès',
+    pull_type: 'mythic',
+    card_title: testFilms[2]?.title || 'Projet Dernière Chance',
+    video_id: testFilms[2]?.youtube_trailer_id || 'film-3',
+    rarity: 'mythic',
+    holo_variant: 'holo_prismatic',
+    case_finish_code: 'holo_prismatic',
+    case_display_name: 'Prismatique',
+    case_tier: 2,
+    poster_path: testFilms[2]?.poster_url ?? null,
+    director: testFilms[2]?.director ?? null,
+    release_year: testFilms[2]?.release_year ?? null,
+    genres: testFilms[2]?.genres ?? [],
+    origin_country: testFilms[2]?.origin_country?.[0] ?? null,
+    runtime_minutes: testFilms[2]?.runtime_minutes ?? null,
+    stickers: [
+      { code: 'ticket_stub', name: 'Talon de ticket', family: 'acquis', zone: 'case_front', x: -55, y: -95, rot: 0.11, scale: 0.98 },
+    ],
+    serial_number: null,
+    edition_name: null,
+    pulled_at: new Date(Date.now() - 12_600 * 1000).toISOString(),
   },
 ];
 

@@ -31,13 +31,13 @@ export function tapisRond(s: Site, x: number, z: number, r: number, tons: string
 }
 
 /** Une rangée de tranches de cassettes, comme dans la vitrine du vidéoclub. */
-export function rangee(s: Site, x0: number, x1: number, y: number, z: number, graine: number, pas = 0.17) {
+export function rangee(s: Site, x0: number, x1: number, y: number, z: number, graine: number, pas = 0.17, tons: readonly string[] = CASSETTES) {
   const n = Math.floor((x1 - x0) / pas);
   for (let i = 0; i < n; i++) {
     const v = (i * 7 + graine * 5) % 11;
     if (v === 4) continue;
     const h = 0.36 - (v % 3) * 0.03;
-    s.fin.ajoute(forme.boite(pas * 0.84, h, 0.2, 0.02, 1), CASSETTES[(i * 3 + graine * 4 + v) % CASSETTES.length], { x: x0 + (i + 0.5) * pas, y: y + h / 2, z, rz: v === 7 ? 0.14 : 0 });
+    s.fin.ajoute(forme.boite(pas * 0.84, h, 0.2, 0.02, 1), tons[(i * 3 + graine * 4 + v) % tons.length], { x: x0 + (i + 0.5) * pas, y: y + h / 2, z, rz: v === 7 ? 0.14 : 0 });
     if (v % 2) s.fin.ajoute(forme.boite(pas * 0.6, 0.1, 0.02, 0.01, 1), '#fff6e2', { x: x0 + (i + 0.5) * pas, y: y + h * 0.6, z: z + 0.1, rz: v === 7 ? 0.14 : 0 });
   }
 }
@@ -54,7 +54,7 @@ export function etagere(s: Site, x: number, l: number, h: number, etages: number
   }
 }
 
-/** Télé à tube : l'image est à poser par l'appelant. */
+/** Télé à tube : poser `neige` (ou une autre image) devant le cadre. */
 export function tele(s: Site, y: number) {
   s.dur.ajoute(forme.boite(1.15, 0.92, 0.7, 0.16), ['#a9623b', '#cd8553'], { y: y + 0.46 });
   s.fin.ajoute(forme.boite(0.84, 0.68, 0.06, 0.14), '#33262a', { x: -0.1, y: y + 0.48, z: 0.34 });
@@ -122,6 +122,64 @@ export function fenetre(s: Site, x: number, y: number, l: number, h: number, rid
   s.dur.ajoute(forme.cylindre(0.045, 0.045, l + 1.1, 10), '#d9a441', { x, y: y + h / 2 + 0.22, z: 0.28, rz: Math.PI / 2 });
   for (const c of [-1, 1]) s.dur.ajoute(forme.sphere(0.09, 10), '#f0c05c', { x: x + c * (l / 2 + 0.56), y: y + h / 2 + 0.22, z: 0.28 });
   return mat;
+}
+
+/** Écran animé : neige de télé cathodique, redessinée 14 fois par seconde. */
+export function neige(l: number, h: number): { mesh: THREE.Mesh; maj: (t: number) => void } {
+  const L = 64;
+  const H = Math.max(1, Math.round((L * h) / l));
+  const cv = document.createElement('canvas');
+  cv.width = L;
+  cv.height = H;
+  const c = cv.getContext('2d')!;
+  const img = c.createImageData(L, H);
+  const px = img.data;
+  const masque = new Float32Array(L * H);
+  for (let y = 0; y < H; y++) {
+    const ny = (y / (H - 1 || 1)) * 2 - 1;
+    const ligne = y % 2 ? 0.87 : 1;
+    for (let x = 0; x < L; x++) {
+      const nx = (x / (L - 1 || 1)) * 2 - 1;
+      const bord = Math.max(0.68, 1 - (nx * nx + ny * ny) * 0.18);
+      masque[y * L + x] = ligne * bord;
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  let der = -1;
+  const maj = (t: number) => {
+    const k = Math.floor(t * 14);
+    if (k === der) return;
+    der = k;
+    let graine = (Math.imul(k + 1, 2654435761) ^ 0x9e3779b9) >>> 0 || 1;
+    const bande = (((t * 0.45) % 1) + 1) % 1 * H;
+    for (let y = 0; y < H; y++) {
+      let dy = Math.abs(y - bande);
+      if (dy > H / 2) dy = H - dy;
+      const balayage = dy < 3.5 ? (1 - dy / 3.5) * 34 : 0;
+      const base = y * L;
+      for (let x = 0; x < L; x++) {
+        graine ^= graine << 13;
+        graine ^= graine >>> 17;
+        graine ^= graine << 5;
+        const r = graine >>> 24;
+        const lum = Math.max(18, Math.min(250, ((r - 128) * 1.38 + 132 + balayage) * masque[base + x]));
+        const p = (base + x) * 4;
+        px[p] = Math.min(255, lum * 0.94);
+        px[p + 1] = Math.min(255, lum * 0.98);
+        px[p + 2] = Math.min(255, lum * 1.04);
+        px[p + 3] = 255;
+      }
+    }
+    c.putImageData(img, 0, 0);
+    tex.needsUpdate = true;
+  };
+  maj(0);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(l, h), courber(new THREE.MeshBasicMaterial({ map: tex })));
+  return { mesh, maj };
 }
 
 /** Écran animé : amorce de film « 3, 2, 1 », redessinée une fois par seconde. */

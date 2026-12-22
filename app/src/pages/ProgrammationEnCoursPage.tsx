@@ -228,7 +228,7 @@ export function ProgrammationEnCoursPage() {
               <span>Ciné-Club · {club.data.club_name}</span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 <Etiquette ton="or">
-                  {brouillardLeve ? 'Voir les salles' : FR.duel.cacheJusqua}
+                  {brouillardLeve ? 'Voir les salles' : 'Visible dimanche 20h01'}
                 </Etiquette>
                 <ChevronRight size={14} aria-hidden="true" />
               </span>

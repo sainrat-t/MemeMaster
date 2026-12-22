@@ -1,0 +1,859 @@
+/* Page Box Office — Design System Île C */
+
+.page {
+  min-height: 100dvh;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-text);
+  display: flex;
+  flex-direction: column;
+}
+
+.body {
+  flex: 1;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-5) 104px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Pastille palier dans l'en-tête */
+.headPill {
+  background: var(--gold);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+/* Barre de filtres capsules (une ligne scrollable si besoin) */
+.tabs {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.subTabs {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.simPill {
+  background: var(--surface-sunk);
+  color: var(--ink-muted);
+  border: 1.5px solid var(--line);
+}
+
+/* Carte générique Île C */
+.card {
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-row);
+  padding: var(--space-4) var(--space-5);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.cardEyebrow {
+  font-family: var(--font-text);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+}
+
+.cardTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+/* Bloc positionnement perso */
+.heroMetrics {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.heroScore {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.heroRank {
+  font-family: var(--font-text);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.noteBanner {
+  padding: var(--space-3) var(--space-4);
+  border-radius: 14px;
+  background: var(--surface-sunk);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* Grille des 4 paliers en percentiles (Top 1 / 5 / 15 / 50 %) */
+.tiersGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+@media (min-width: 480px) {
+  .tiersGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.tierBox {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3);
+  border-radius: 14px;
+  background: var(--surface-sunk);
+  border: 2px solid transparent;
+  box-sizing: border-box;
+}
+
+.tierBoxActive {
+  background: var(--gold);
+  border-color: var(--gold-deep);
+  color: var(--ink);
+}
+
+.tierLabel {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.tierScore {
+  font-family: var(--font-text);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tierBoxActive .tierScore {
+  color: var(--ink);
+}
+
+/* Listes & sections */
+.sectionBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Ligne Top 10 / Classement événement (bouton ou lien) */
+.rankRow {
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.rankRow:hover {
+  border-color: var(--cocoa);
+}
+
+.rankRowMe {
+  border-color: var(--lagoon);
+  background: var(--surface);
+}
+
+.rankNumGold {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.rankNumPodium {
+  background: var(--lagoon);
+  color: var(--on-dark);
+}
+
+.rankNumMuted {
+  background: var(--surface-sunk);
+  color: var(--ink);
+}
+
+/* Avatar avec pastille de rang (Top 10 & classement événement) */
+.avatarRankWrap {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatarRankBadge {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--surface);
+  box-sizing: border-box;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.exploitWhoRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.sheetWhoRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.handleLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.mePill {
+  background: var(--lagoon);
+  color: var(--on-dark);
+}
+
+.scoreCol {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-align: right;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rowChevron {
+  color: var(--ink-muted);
+  flex: none;
+}
+
+/* Exploits de la semaine (Meilleur Coup Indé + Plus Gros Braquage) */
+.exploitGrid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.exploitCard {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  box-sizing: border-box;
+  text-align: left;
+  font-family: var(--font-text);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 140ms ease;
+}
+
+.exploitCard:hover {
+  border-color: var(--cocoa);
+}
+
+.exploitIcon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--surface-sunk);
+  color: var(--cocoa);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.exploitPoster {
+  flex: none;
+  width: 48px;
+  height: 68px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 2px solid var(--line);
+  background: var(--surface-sunk);
+}
+
+.exploitBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.exploitTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.exploitTag {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.exploitScore {
+  background: var(--gold);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.exploitWho {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.exploitDetail {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.exploitHint {
+  margin-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--lagoon);
+}
+
+/* Événements mensuels */
+.eventMetaRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.statusPillLive {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.statusPillDone {
+  background: var(--surface-sunk);
+  color: var(--ink-muted);
+}
+
+.infoPill {
+  background: var(--surface-sunk);
+  color: var(--ink);
+}
+
+.eventDesc {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.weeksRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.weekChip {
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--surface-sunk);
+  color: var(--ink-day);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.rewardRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 14px;
+  background: var(--surface-sunk);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.eventParticipation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-top: var(--space-2);
+  border-top: 2px solid var(--line);
+}
+
+/* Tirages (Iconic & Mythic uniquement — jamais God Pack) */
+.pullCard {
+  width: 100%;
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  box-sizing: border-box;
+  text-align: left;
+  font-family: var(--font-text);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 140ms ease;
+}
+
+.pullCard:hover {
+  border-color: var(--cocoa);
+}
+
+.pullCardMe {
+  border-color: var(--lagoon);
+}
+
+/* Mini-cassette avec boîtier + affiche */
+.cassetteWrap {
+  flex: none;
+  width: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+}
+
+.cassetteShell {
+  position: relative;
+  width: 72px;
+  height: 102px;
+  border-radius: 12px;
+  padding: 4px;
+  box-sizing: border-box;
+  border: 2px solid var(--line);
+  background: var(--surface-sunk);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Finitions de boîtier basées sur les jetons existants */
+.cassetteShell[data-case-tone='foil'] {
+  border-color: var(--lagoon);
+  background: var(--surface-sunk);
+}
+
+.cassetteShell[data-case-tone='prisme'] {
+  border-color: var(--app-boxoffice);
+  background: var(--surface-sunk);
+}
+
+.cassetteShell[data-case-tone='gold'] {
+  border-color: var(--gold-deep);
+  background: var(--gold);
+}
+
+.cassetteShell[data-case-tone='diamant'] {
+  border-color: var(--lagoon-deep);
+  background: var(--app-videotheque);
+}
+
+.cassetteShell[data-case-tone='noir'] {
+  border-color: var(--ink);
+  background: var(--cocoa);
+}
+
+.cassettePoster {
+  width: 100%;
+  height: 100%;
+  border-radius: 7px;
+  object-fit: cover;
+  display: block;
+}
+
+.cassetteFallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 7px;
+  background: var(--page);
+  color: var(--ink);
+  padding: 6px 5px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow: hidden;
+}
+
+.pullBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pullHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.pullTitle {
+  font-family: var(--font-text);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.pullBadges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Pastille Mythic (jeton prod) */
+.rarityPillMythic {
+  background: var(--rarity-mythic);
+  color: var(--rarity-mythic-fg);
+}
+
+/* Pastille Iconic : blanc nacré avec reflets bleus (assortie à la cassette Iconic 3D) */
+.rarityPillIconic {
+  background: linear-gradient(
+    130deg,
+    var(--on-dark) 0%,
+    var(--rarity-rare-bg) 42%,
+    var(--on-dark) 64%,
+    color-mix(in srgb, var(--app-videotheque) 36%, var(--on-dark)) 100%
+  );
+  color: var(--rarity-rare-ink);
+  border: 1.5px solid color-mix(in srgb, var(--rarity-rare-ink) 32%, var(--on-dark));
+  box-shadow: inset 0 1px 0 var(--on-dark);
+}
+
+.casePill {
+  background: var(--surface-sunk);
+  color: var(--ink);
+}
+
+.casePillSpecial {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.stickersRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.stickerItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 5px;
+  border-radius: 12px;
+  background: var(--page);
+  border: 1.5px solid var(--line);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  max-width: 100%;
+}
+
+.stickerLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pullFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+
+.pullPlayer {
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pullTime {
+  font-variant-numeric: tabular-nums;
+}
+
+/* États vides & chargement */
+.emptyBox {
+  padding: var(--space-5);
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  border: 2px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.emptyTitle {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.emptyText {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.skeleton {
+  height: 76px;
+  border-radius: var(--radius-row);
+  background: var(--surface-sunk);
+  border: 2px solid var(--line);
+}
+
+.inlineActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* ==================== Feuille : Programmation d'un joueur ==================== */
+.sheetContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sheetSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  border: 2px solid var(--line);
+}
+
+.combosRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.comboPill {
+  background: var(--app-programme);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.roomCard {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  box-sizing: border-box;
+}
+
+.roomCardHighlight {
+  border-color: var(--gold-deep);
+  background: color-mix(in srgb, var(--gold) 14%, var(--surface));
+}
+
+.roomPosterWrap {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 74px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  background: var(--surface-sunk);
+}
+
+.roomPoster {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.roomNumBadge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--cocoa);
+  color: var(--on-dark);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.roomBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.roomHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.roomTitle {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.roomMeta {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.sheetActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* ==================== Feuille : Replay 3D d'un tirage ==================== */
+.stageWrap {
+  border-radius: var(--radius-row);
+  overflow: hidden;
+  border: 2px solid var(--line);
+  background: var(--cocoa);
+}
+
+.stageTapHint {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}

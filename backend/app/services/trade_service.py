@@ -198,7 +198,7 @@ async def _blind_entry(session: AsyncSession, user_id: uuid.UUID, *, lock: bool 
     return (await session.execute(q.limit(1).with_for_update() if lock else q.limit(1))).scalar_one_or_none()
 
 
-async def _live_offer(session: AsyncSession, user_id: uuid.UUID, audience: str) -> Trade | None:
+async def find_live_offer(session: AsyncSession, user_id: uuid.UUID, audience: str) -> Trade | None:
     return (
         await session.execute(
             select(Trade)
@@ -216,13 +216,13 @@ async def _ensure_offer_slot_free(session: AsyncSession, user_id: uuid.UUID, aud
     """One live offer for everyone (public or blind), one in the club. The user row lock serializes creations."""
     await session.execute(select(User.id).where(User.id == user_id).with_for_update())
     if audience == TradeAudience.CLUB.value:
-        if await _live_offer(session, user_id, audience) is not None:
+        if await find_live_offer(session, user_id, audience) is not None:
             raise HTTPException(
                 status_code=409, detail="Tu as déjà une offre dans ton Ciné-Club. Retire-la pour en faire une autre."
             )
         return
     if (
-        await _live_offer(session, user_id, TradeAudience.PUBLIC.value) is not None
+        await find_live_offer(session, user_id, TradeAudience.PUBLIC.value) is not None
         or await _blind_entry(session, user_id) is not None
     ):
         raise HTTPException(
@@ -287,8 +287,8 @@ async def get_user_trade_status(session: AsyncSession, user: User) -> dict:
     social = configs["social_limits"]
     eco = configs["economy"]
     used = await _count_completed_trades_today(session, user.id, now)
-    public = await _live_offer(session, user.id, TradeAudience.PUBLIC.value)
-    club = await _live_offer(session, user.id, TradeAudience.CLUB.value)
+    public = await find_live_offer(session, user.id, TradeAudience.PUBLIC.value)
+    club = await find_live_offer(session, user.id, TradeAudience.CLUB.value)
     blind = await _blind_entry(session, user.id)
     pickups = (
         await session.execute(

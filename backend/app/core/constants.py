@@ -1067,8 +1067,7 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "god_pack_chance": 0.0015,
         "novelty_slot_enabled": True,
         "novelty_slot_count": 1,
-        # Manifeste §5.1 & §6.1 (07/12): 1 guaranteed bonus sticker per pack (0 = legacy independent-only behavior)
-        "guaranteed_stickers_per_pack": 1,
+        # Manifeste §5.1 & §6.1 (22/12): no guaranteed bonus sticker per pack (independent 10% roll per card only)
         "headliner_weights": {
             "upcoming": 3.0,
             "s1": 3.0,
@@ -1223,6 +1222,7 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
     },
     # Manifeste §11.3 — Ciné-Clubs (2–20 membres, entrée libre en cours de route, duels 1v1 hebdo 3/1/0 + Le Projectionniste)
     "cine_club": {
+        "duels_enabled": False,  # Arbitrage Thibaut 22/12 : plus de duels, de saison ni de champion pour le moment
         "display_mode": "duels",  # Arbitrage Thibaut 17/12: duels 1v1 hebdo façon MPG (modèle dualisable DB)
         "allow_mid_season_join": True,
         "season_weeks": 8,

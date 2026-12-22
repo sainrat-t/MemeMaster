@@ -72,6 +72,79 @@ export function parquet(rx: number, ry: number, tons: string[]) {
   );
 }
 
+/** Parquet en pointe de Hongrie (chevrons à 45°, raccordable sur 512×512). */
+export function parquetHongrie(rx: number, ry: number, tons: string[]) {
+  return toile(
+    512,
+    512,
+    (c) => {
+      const w = 128;
+      const h = 64;
+      const ordre = [0, 2, 1, 3, 2, 0, 3, 1];
+      c.fillStyle = tons[0];
+      c.fillRect(0, 0, 512, 512);
+      for (let col = 0; col < 4; col++) {
+        const x0 = col * w;
+        const x1 = x0 + w;
+        const pair = col % 2 === 0;
+        c.save();
+        c.beginPath();
+        c.rect(x0, 0, w, 512);
+        c.clip();
+        for (let row = -2; row <= 8; row++) {
+          const r = ((row % 8) + 8) % 8;
+          const yL = pair ? row * h : row * h + w;
+          const yR = pair ? row * h + w : row * h;
+          c.beginPath();
+          c.moveTo(x0, yL);
+          c.lineTo(x1, yR);
+          c.lineTo(x1, yR + h);
+          c.lineTo(x0, yL + h);
+          c.closePath();
+          c.fillStyle = tons[(ordre[(r + col * 3) % 8] + col) % tons.length];
+          c.fill();
+          // Reflet du fil du bois, inversé d'une travée à l'autre
+          c.fillStyle = pair ? 'rgba(45,22,8,.055)' : 'rgba(255,240,210,.06)';
+          c.fill();
+        }
+        c.lineWidth = 2.5;
+        c.strokeStyle = 'rgba(255,240,210,.13)';
+        for (let row = -2; row <= 8; row++) {
+          const yL = pair ? row * h : row * h + w;
+          const yR = pair ? row * h + w : row * h;
+          c.beginPath();
+          c.moveTo(x0, yL + 3);
+          c.lineTo(x1, yR + 3);
+          c.stroke();
+        }
+        c.lineWidth = 3;
+        c.strokeStyle = 'rgba(52,26,12,.38)';
+        for (let row = -2; row <= 8; row++) {
+          const yL = pair ? row * h : row * h + w;
+          const yR = pair ? row * h + w : row * h;
+          c.beginPath();
+          c.moveTo(x0, yL);
+          c.lineTo(x1, yR);
+          c.stroke();
+        }
+        c.restore();
+      }
+      // Joints verticaux à la rencontre des pointes (x = 0 et x = 512 se raccordent)
+      c.lineWidth = 3;
+      c.strokeStyle = 'rgba(52,26,12,.42)';
+      for (let col = 0; col <= 4; col++) {
+        const x = col * w;
+        c.beginPath();
+        c.moveTo(x, 0);
+        c.lineTo(x, 512);
+        c.stroke();
+      }
+    },
+    rx,
+    ry,
+  );
+}
+
 export function piece(l: number, p: number, h: number, o: { mur: THREE.Texture; cote: THREE.Texture; sol: THREE.Texture; fond: string }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(o.fond);

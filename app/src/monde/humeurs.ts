@@ -142,6 +142,9 @@ export function creerHumeurs() {
       b.sur = sur;
       b.t = 0;
     },
+    cacher(sur: THREE.Object3D): void {
+      for (const b of bulles) if (b.sur === sur) b.t = DUREE;
+    },
     maj(dt: number, courbure: number): void {
       for (const b of bulles) {
         b.t += dt;

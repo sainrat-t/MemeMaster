@@ -18,9 +18,11 @@ from app.models.catalog import (
 )
 from app.models.cine_club import (
     CineClub,
+    CineClubBoardNote,
     CineClubDuel,
     CineClubHallNote,
     CineClubMember,
+    CineClubPaper,
     CineClubSeason,
     CineClubStanding,
     CineClubWeekScore,

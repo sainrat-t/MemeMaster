@@ -100,6 +100,15 @@ export interface Vie {
   passants: number;
 }
 
+/** Un post-it du tableau du club, en px du tableau (voir `components/club/papiers.ts`). */
+export interface PostItMural {
+  x: number;
+  y: number;
+  tilt: number;
+  paper: number;
+  message: string;
+}
+
 export interface Lieu {
   id: LieuId;
   scene: THREE.Scene;
@@ -122,6 +131,8 @@ export interface Lieu {
   affiches: (enCours: FilmSalle[], prochaines: FilmSalle[]) => void;
   /** Les cassettes proposées à l'échange, posées dans le décor. */
   offres?: (cassettes: CassetteProposee[]) => void;
+  /** Les post-it du club, sur le tableau de la maison. */
+  postIts?: (notes: PostItMural[]) => void;
   detruire: () => void;
 }
 

@@ -644,6 +644,19 @@ class CosmeticOut(BaseModel):
     equipped: bool = False
 
 
+class HallOfFameStickerOut(BaseModel):
+    code: str
+    name: str
+    family: str | None = None
+    actor_name: str | None = None
+    director_name: str | None = None
+    zone: str = "case_front"
+    x: int = 0
+    y: int = 0
+    rot: float = 0.0
+    scale: float = 1.0
+
+
 class HallOfFameOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -657,6 +670,16 @@ class HallOfFameOut(BaseModel):
     serial_number: int | None
     edition_name: str | None
     pulled_at: datetime
+    poster_path: str | None = None
+    director: str | None = None
+    release_year: int | None = None
+    genres: list[str] = Field(default_factory=list)
+    origin_country: str | None = None
+    runtime_minutes: int | None = None
+    case_finish_code: str | None = None
+    case_display_name: str | None = None
+    case_tier: int = 0
+    stickers: list[HallOfFameStickerOut] = Field(default_factory=list)
 
 
 class NotificationOut(BaseModel):

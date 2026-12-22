@@ -259,10 +259,10 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
   // Halos au pied des réverbères et devant les façades éclairées
   const haloMat = courber(new THREE.MeshBasicMaterial({ map: texHalo(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   const halos = new THREE.Group();
-  const halo = (x: number, z: number, l: number, p = l) => {
+  const halo = (x: number, z: number, l: number, p = l, y = 0.05) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(l, p, 4, 8), haloMat);
     m.rotation.x = -Math.PI / 2;
-    m.position.set(x, 0.05, z);
+    m.position.set(x, y, z);
     m.frustumCulled = false;
     m.renderOrder = 2;
     halos.add(m);
@@ -270,6 +270,8 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
   for (const [x, z] of LAMPES) halo(x, z, 4.6);
   halo(P.cinema.x, P.cinema.z + 1.4, 11, 6.5);
   for (const b of [P.videoclub, P.cineclub, P.poste, P.maison, P.guichet]) halo(b.x, b.z + 0.8, 5.6, 3.6);
+  // Le plateau du stand de packs, éclairé sous l'auvent
+  halo(P.guichet.x, P.guichet.z - 0.62, 2.3, 1.6, 1.2);
   scene.add(halos);
 
   const bois = foret();
@@ -343,12 +345,12 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
     return PLANTS.every((p) => Math.hypot(x - p.x, z - p.z) > RAYON[p.t] * (p.s ?? 1) + 0.5);
   };
   const listeCoq: Coquillage[] = [];
-  for (let i = 0; i < 120 && listeCoq.length < 30; i++) {
+  for (let i = 0; i < 120 && listeCoq.length < 14; i++) {
     const x = -17.2 + rc() * 34.4;
     const bm = bordMer(x);
     const z = bm - 3.45 + rc() * 2.8;
-    if (!plageLibre(x, z) || listeCoq.some((q) => Math.hypot(q.x - x, q.z - z) < 0.72)) continue;
-    const t: Coquillage['t'] = listeCoq.length % 9 === 4 && z > bm - 1.9 ? 'etoile' : typesCoq[Math.floor(rc() * typesCoq.length)];
+    if (!plageLibre(x, z) || listeCoq.some((q) => Math.hypot(q.x - x, q.z - z) < 1.4)) continue;
+    const t: Coquillage['t'] = listeCoq.length % 7 === 3 && z > bm - 1.9 ? 'etoile' : typesCoq[Math.floor(rc() * typesCoq.length)];
     const pal = tonsCoq[t];
     listeCoq.push({
       t,
@@ -363,14 +365,11 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
   // Quelques coquillages choisis près de la plage centrale/est pour un joli premier regard
   for (const [t, x, dz, s, palIdx] of [
     ['coquille', 7.3, 2.2, 1.12, 0],
-    ['conque', 10.6, 1.5, 1.08, 0],
     ['etoile', 6.3, 1.15, 1.05, 0],
-    ['palourde', 12.2, 2.0, 1.05, 0],
-    ['coquille', 2.6, 1.65, 1.1, 1],
-    ['etoile', -8.8, 1.25, 1.05, 1],
+    ['conque', 2.6, 1.65, 1.08, 0],
   ] as const) {
     const z = bordMer(x) - dz;
-    if (plageLibre(x, z) && !listeCoq.some((q) => Math.hypot(q.x - x, q.z - z) < 0.6)) {
+    if (plageLibre(x, z) && !listeCoq.some((q) => Math.hypot(q.x - x, q.z - z) < 1.1)) {
       listeCoq.push({ t, x, y: relief(x, z), z, ry: rc() * Math.PI * 2, s, tons: tonsCoq[t][palIdx] });
     }
   }

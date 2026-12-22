@@ -260,6 +260,118 @@ function buildCassette() {
   return group;
 }
 
+function getTelephoneScreenTexture() {
+  if (propTexCache.has('telephone_ecran')) return propTexCache.get('telephone_ecran');
+  const W = 128;
+  const H = 224;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Fond lagon Île C avec silhouette douce du village
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#1f7a87');
+  g.addColorStop(0.68, '#46b5b8');
+  g.addColorStop(1, '#266875');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // Silhouette collines + cinéma en bas
+  ctx.fillStyle = 'rgba(20, 62, 72, 0.55)';
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.72);
+  ctx.quadraticCurveTo(W * 0.5, H * 0.62, W, H * 0.7);
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // Îlot en haut + horloge blanche
+  ctx.fillStyle = '#2c1e18';
+  ctx.beginPath();
+  ctx.roundRect(W * 0.34, 8, W * 0.32, 9, 5);
+  ctx.fill();
+
+  ctx.fillStyle = '#fff9ee';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('14:20', W * 0.5, 48);
+
+  // Grille d'icônes d'applis colorées (2 rangées de 3 + dock)
+  const couleurs = ['#e8655c', '#f2b749', '#5cb870', '#5b9ae6', '#a47be6', '#f288a8'];
+  for (let i = 0; i < 6; i++) {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    ctx.fillStyle = couleurs[i];
+    ctx.beginPath();
+    ctx.roundRect(14 + col * 36, 72 + row * 38, 28, 28, 7);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath();
+    ctx.arc(28 + col * 36, 86 + row * 38, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Dock + barre d'accueil
+  ctx.fillStyle = 'rgba(255, 250, 240, 0.25)';
+  ctx.beginPath();
+  ctx.roundRect(12, 168, W - 24, 34, 12);
+  ctx.fill();
+  ctx.fillStyle = '#fff9ee';
+  ctx.beginPath();
+  ctx.roundRect(W * 0.32, H - 12, W * 0.36, 4, 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  propTexCache.set('telephone_ecran', tex);
+  return tex;
+}
+
+/**
+ * Construit le téléphone portable 3D du joueur (hors vestiaire : utilisé pour l'animation d'ouverture).
+ * @returns {THREE.Group}
+ */
+export function buildTelephone() {
+  const group = new THREE.Group();
+  group.name = 'objet_telephone';
+
+  const coqueMat = createVillageMaterial({ color: '#45b5b8' });
+  const trancheMat = createVillageMaterial({ color: '#3b2a22' });
+  const ecranMat = new THREE.MeshBasicMaterial({ map: getTelephoneScreenTexture() });
+  const lentilleMat = createVillageMaterial({ color: '#2b201b' });
+  const refletMat = new THREE.MeshBasicMaterial({ color: '#dff8f9' });
+
+  // Boîtier fin et arrondi : écran tourné vers -Z (vers le visage du personnage), coque lagon vers +Z
+  const corpsGeo = new THREE.BoxGeometry(0.088, 0.148, 0.017);
+  const corps = createSculptMesh(
+    corpsGeo,
+    [trancheMat, trancheMat, trancheMat, trancheMat, coqueMat, trancheMat],
+    { outline: 0.0036 },
+  );
+  group.add(corps);
+
+  // Écran lumineux légèrement encastré sur la face tournée vers le joueur
+  const ecran = new THREE.Mesh(new THREE.PlaneGeometry(0.074, 0.132), ecranMat);
+  ecran.position.set(0, 0, -0.0092);
+  ecran.rotation.y = Math.PI;
+  group.add(ecran);
+
+  // Petit module photo rond à l'arrière (coque lagon visible de 3/4)
+  const cam = createSculptMesh(new THREE.CylinderGeometry(0.014, 0.014, 0.006, 12), lentilleMat, { outline: 0 });
+  cam.rotation.x = Math.PI / 2;
+  cam.position.set(-0.02, 0.044, 0.009);
+  const glint = new THREE.Mesh(new THREE.CircleGeometry(0.005, 8), refletMat);
+  glint.position.set(-0.016, 0.047, 0.0125);
+  group.add(cam, glint);
+
+  // Calé dans la paume : le bas du boîtier repose dans la main, le haut avec la caméra dépasse proprement
+  group.position.set(0, 0.026, -0.022);
+  return group;
+}
+
 /**
  * Construit le groupe 3D d'un objet tenu (`'popcorn' | 'ticket' | 'cassette'`) ou null.
  */
@@ -268,5 +380,6 @@ export function buildObjetTenu(objetId, yeux) {
   if (objetId === 'popcorn') return buildPopcorn();
   if (objetId === 'ticket') return buildTicket();
   if (objetId === 'cassette') return buildCassette();
+  if (objetId === 'telephone') return buildTelephone();
   return objetCommun(objetId, yeux) ?? objetPnj(objetId);
 }

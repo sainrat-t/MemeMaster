@@ -3,7 +3,7 @@
 // jauge PopcornRechargeGauge, et modèles 3D de mobilier (DA vinyle + contours bruns) en vitrine WIP.
 import React, { useEffect, useState } from 'react';
 import { DecorMonde } from '../monde/DecorMonde';
-import { Lock, Sparkles, Ticket } from 'lucide-react';
+import { Lock, Ticket } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { PopcornRechargeGauge } from '../components/PopcornRechargeGauge';
 import { useApp } from '../context/AppContext';
@@ -201,7 +201,7 @@ export function ShopPage(_props: ShopPageProps = {}) {
               <section className={st.heroCard} aria-label="Pack gratuit du guichet">
                 <div className={st.boothStage}>
                   <DecorMonde
-                    vue="guichet"
+                    vue="comptoir"
                     secours="/scenes/le-guichet.jpg"
                     alt=""
                     aria-hidden="true"
@@ -265,7 +265,7 @@ export function ShopPage(_props: ShopPageProps = {}) {
                   <div>
                     <h2 className={st.heroTitle}>Pack Gratuit du Guichet</h2>
                     <p className={st.heroSub}>
-                      1 pack gratuit toutes les {rechargeHours} h (max {packs.maxCharges}) · 5 cassettes dont 1 sticker bonus garanti
+                      1 pack gratuit toutes les {rechargeHours} h (max {packs.maxCharges}) · 5 cassettes
                     </p>
                   </div>
 
@@ -320,10 +320,6 @@ export function ShopPage(_props: ShopPageProps = {}) {
                     <p className={st.packBuyDesc}>
                       5 cassettes de films actuellement en salle en France.
                     </p>
-                    <span className={st.packBuyMeta}>
-                      <Sparkles size={13} aria-hidden="true" />
-                      <span>1 sticker bonus garanti</span>
-                    </span>
                   </div>
                 </div>
 

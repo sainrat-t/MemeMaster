@@ -19,10 +19,12 @@ os.environ["GEMINI_API_KEY"] = ""
 
 import app.models  # noqa: F401
 from app.core.config import get_settings
+from app.core.constants import DEFAULT_GAME_CONFIGS
 from app.db.base import Base
 from app.db.seed import seed_core_config, seed_demo_catalog
 from app.db.session import get_db
 from app.main import app as fastapi_app
+from app.models.config import GameConfig
 
 
 def _build_test_db_url() -> tuple[str, str, str]:
@@ -101,3 +103,16 @@ async def client(
 @pytest.fixture
 def admin_headers() -> dict[str, str]:
     return {"X-Admin-Token": get_settings().ADMIN_API_BOOTSTRAP_TOKEN}
+
+
+@pytest_asyncio.fixture
+async def duels_on(session_factory: async_sessionmaker[AsyncSession]) -> None:
+    """Duels are dormant since 22/12 (M§11.3): the tests that cover them switch them back on."""
+    async with session_factory() as session:
+        row = await session.get(GameConfig, "cine_club")
+        value = {**DEFAULT_GAME_CONFIGS["cine_club"], "duels_enabled": True}
+        if row is None:
+            session.add(GameConfig(key="cine_club", value_json=value))
+        else:
+            row.value_json = value
+        await session.commit()

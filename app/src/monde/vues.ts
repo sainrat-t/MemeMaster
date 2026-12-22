@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import type { MomentDuJour } from '../domain/semaine';
 import { createVillageois } from '../poc/scene/village/Villageois3D.js';
-import { BOIS, BOIS_CLAIR, ampoules, auvent, site, topiaire } from './batiments';
+import { BOIS, BOIS_CLAIR, STAND, ampoules, auvent, site, topiaire } from './batiments';
 import { courber, courberObjet, uniformsCourbure } from './courbure';
 import { creerSalle } from './interieurs';
 import { forme, type Couleur } from './lot';
@@ -14,11 +14,11 @@ import { LUMIERE } from './maisons';
 import { amorce, armoire, fauteuil, fenetre, plante, rangee, tapisRond, tourne } from './meubles';
 import { libererScene } from './nettoyage';
 import { chargerPolice, enseigne } from './panneaux';
-import { applique, boiseries, chantier, eclairer, finir, guirlande, papierPeint, parquet, piece } from './piece';
+import { applique, boiseries, chantier, eclairer, finir, guirlande, papierPeint, parquet, parquetHongrie, piece, toile } from './piece';
 import { creerVillage } from './village';
 import { libererRendu } from '../poc/scene/rendu3d.js';
 
-export type VueId = 'loge' | 'guichet' | 'echange' | 'contrat' | 'club' | 'mur' | 'portes' | 'ouverture' | 'salle' | 'gala';
+export type VueId = 'loge' | 'comptoir' | 'echange' | 'contrat' | 'club' | 'mur' | 'portes' | 'ouverture' | 'salle' | 'gala';
 
 /** Boîte en % de l'image, comme les emplacements d'affiches des écrans. */
 export interface Boite {
@@ -74,8 +74,8 @@ function boby(objet: string | null, anim: string, t = 0.6): THREE.Group {
   return v.group;
 }
 
-/** Halo de lumière au sol, sous le personnage. */
-function halo(scene: THREE.Scene, z: number, r: number, ton: string, force: number) {
+/** Halo de lumière au sol, sous le personnage ; avec `mur`, halo debout à cette hauteur. */
+function halo(scene: THREE.Scene, z: number, r: number, ton: string, force: number, mur?: number) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 128;
   const c = cv.getContext('2d')!;
@@ -88,8 +88,8 @@ function halo(scene: THREE.Scene, z: number, r: number, ton: string, force: numb
     new THREE.PlaneGeometry(r * 2, r * 2),
     courber(new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, opacity: force, depthWrite: false, blending: THREE.AdditiveBlending })),
   );
-  m.rotation.x = -Math.PI / 2;
-  m.position.set(0, 0.06, z);
+  if (mur === undefined) m.rotation.x = -Math.PI / 2;
+  m.position.set(0, mur ?? 0.06, z);
   scene.add(m);
 }
 
@@ -119,60 +119,127 @@ function loge(moment: MomentDuJour): Prise {
   return { scene, camera: cam };
 }
 
-/** Le guichet, vu du trottoir. Repère du calque de Boby : comptoir à 0,96 de haut, en z = -0,35. */
-function guichet(avecBoby: boolean): Prise {
+/** Les lattes du fond du stand. */
+const BOIS_STAND = ['#835a3d', '#7e563a', '#896042'];
+
+/** Lattes de bois verticales, à peine contrastées. */
+function lattes(rx: number, tons: string[]) {
+  return toile(
+    512,
+    64,
+    (c) => {
+      for (let i = 0; i < 8; i++) {
+        c.fillStyle = tons[(i * 3) % tons.length];
+        c.fillRect(i * 64, 0, 64, 64);
+        c.fillStyle = 'rgba(50,26,12,.38)';
+        c.fillRect(i * 64, 0, 3, 64);
+      }
+    },
+    rx,
+    1,
+  );
+}
+
+/** Le contrat signé au stand de packs, vu du trottoir : mêmes tons que `comptoir`, plateau à 0,96 de haut. */
+function contrat(): Prise {
   const cam = camera(34, [0, 1.5, 5.15], [0, 1.1, 0], { z: 2 });
   const Z = 2;
   const { scene, soleil } = piece(5, 9, 6, {
-    mur: papierPeint('#7d2933', '#873039', '#97414a', 5 / 1.9, 6 / 1.9),
-    cote: papierPeint('#7d2933', '#873039', '#97414a', 9 / 1.9, 6 / 1.9),
+    mur: lattes(2, BOIS_STAND),
+    cote: lattes(3.4, BOIS_STAND),
     sol: parquet(1.3, 2.2, ['#c48d5a', '#bb8350', '#cd9864', '#b87e4c']),
     fond: '#3a241c',
   });
   const ch = chantier();
   const s = tourne(site(ch, 0, 0), { z: Z });
   const zc = -0.35;
-  // Comptoir
-  s.dur.ajoute(forme.boite(2.7, 0.9, 0.16, 0.05), ['#8a3a3f', '#b0484c'], { y: 0.45, z: zc - 0.1 });
-  s.dur.ajoute(forme.boite(2.9, 0.1, 0.32, 0.045), ['#e8cfa0', '#fff0d2'], { y: 0.91, z: zc - 0.14 });
-  s.dur.ajoute(forme.boite(2.8, 0.12, 0.24, 0.05), BOIS_CLAIR, { y: 0.06, z: zc });
-  for (let i = 0; i < 4; i++) s.fin.ajoute(forme.boite(0.4, 0.5, 0.05, 0.05), i % 2 ? '#f6d9b8' : '#fff6e2', { x: (i - 1.5) * 0.52, y: 0.46, z: zc - 0.02 });
-  // Cabine : murs, étagères de packs et de pop-corn
-  s.dur.ajoute(forme.boite(2.4, 2.4, 0.1, 0.04), ['#6b4229', '#94613a'], { y: 1.5, z: -1.5 });
+  // Façade en lattes et plateau
+  s.dur.ajoute(forme.boite(2.7, 0.9, 0.16, 0.05), STAND.fond, { y: 0.45, z: zc - 0.1 });
+  for (let i = -5; i <= 5; i++) s.fin.ajoute(forme.boite(0.235, 0.82, 0.05, 0.02), STAND.lattes[Math.abs(i % 2)], { x: i * 0.242, y: 0.46, z: zc - 0.02 });
+  s.dur.ajoute(forme.boite(2.9, 0.1, 0.32, 0.045), STAND.plateau, { y: 0.91, z: zc - 0.14 });
+  s.dur.ajoute(forme.boite(2.8, 0.12, 0.24, 0.05), BOIS, { y: 0.06, z: zc });
+  // Cabine : fond et étagères de packs
+  s.dur.ajoute(forme.boite(2.4, 2.4, 0.1, 0.04), ['#6b4630', '#835a3d'], { y: 1.5, z: -1.5 });
   for (let i = 0; i < 2; i++) {
     s.dur.ajoute(forme.boite(2.1, 0.06, 0.26, 0.02, 1), BOIS_CLAIR, { y: 1.42 + i * 0.44, z: -1.34 });
-    rangee(s, -0.98, -0.36, 1.45 + i * 0.44, -1.32, 4 + i, 0.105);
-    rangee(s, 0.36, 0.98, 1.45 + i * 0.44, -1.32, 8 + i, 0.105);
+    rangee(s, -0.98, -0.36, 1.45 + i * 0.44, -1.32, 4 + i, 0.105, STAND.boites);
+    rangee(s, 0.36, 0.98, 1.45 + i * 0.44, -1.32, 8 + i, 0.105, STAND.boites);
   }
   for (const c of [-1, 1]) {
     s.dur.ajoute(forme.boite(0.12, 2.6, 0.9, 0.04), BOIS, { x: c * 1.2, y: 1.3, z: -1.0 });
-    s.dur.ajoute(forme.cylindre(0.045, 0.045, 1.34, 12), '#e4b65b', { x: c * 0.72, y: 1.6, z: zc - 0.12 });
-    s.dur.ajoute(forme.sphere(0.075, 12), '#f5d180', { x: c * 0.72, y: 1.0, z: zc - 0.12 });
-    // Rideaux retenus
-    for (let i = 0; i < 3; i++) s.dur.ajoute(forme.cylindre(0.06, 0.085, 1.24, 10), ['#a93b45', '#d2555c'], { x: c * (0.84 + i * 0.11), y: 1.6, z: zc - 0.22 - (i % 2) * 0.05 });
+    s.dur.ajoute(forme.cylindre(0.05, 0.05, 1.2, 18), STAND.montant, { x: c * 0.72, y: 1.53, z: zc - 0.12 });
+    s.dur.ajoute(forme.cylindre(0.08, 0.09, 0.1, 16), STAND.laiton, { x: c * 0.72, y: 1.01, z: zc - 0.12 });
   }
   // Auvent et fronton, sans enseigne : l'en-tête de l'écran passe devant
-  auvent(s, 0, 2.3, zc - 0.25, 2.7, 0.56, ['#fc736d', '#fff6e2']);
-  s.dur.ajoute(forme.boite(2.8, 0.5, 0.3, 0.1), ['#c8524d', '#e0645e'], { y: 2.5, z: zc - 0.2 });
+  auvent(s, 0, 2.3, zc - 0.25, 2.7, 0.56, STAND.toile, 40);
+  s.dur.ajoute(forme.boite(2.8, 0.5, 0.3, 0.1), STAND.plateau, { y: 2.5, z: zc - 0.2 });
   const pts: [number, number, number][] = [];
-  for (let i = 0; i < 15; i++) pts.push([-1.26 + i * 0.18, 2.42, zc - 0.03]);
-  ampoules(s, pts, 0.04);
-  for (const c of [-1, 1]) {
-    s.dur.ajoute(forme.cylindre(0.09, 0.09, 0.05, 14), '#d9a441', { x: c * 0.96, y: 1.86, z: zc - 0.02 });
-    s.ampoule.ajoute(forme.cylindre(0.08, 0.1, 0.2, 12), ['#ffd98a', '#fff6da'], { x: c * 0.96, y: 1.74, z: zc - 0.02 });
-    s.dur.ajoute(forme.cylindre(0.11, 0.07, 0.05, 14), '#d9a441', { x: c * 0.96, y: 1.62, z: zc - 0.02 });
-  }
-  s.fin.ajoute(forme.boite(1.7, 0.03, 7, 0.01, 1), '#b63c41', { y: 0.015, z: 3.3 });
-  for (const c of [-1, 1]) s.fin.ajoute(forme.boite(0.06, 0.02, 7, 0.005, 1), '#f0c05c', { x: c * 0.72, y: 0.035, z: 3.3 });
+  for (let i = 0; i < 17; i++) pts.push([(i - 8) * 0.15, 2.08, zc + 0.29]);
+  ampoules(s, pts, 0.026);
+  // Tapis
+  s.fin.ajoute(forme.boite(1.7, 0.03, 7, 0.01, 1), STAND.toile[0], { y: 0.015, z: 3.3 });
+  for (const c of [-1, 1]) s.fin.ajoute(forme.boite(0.06, 0.02, 7, 0.005, 1), STAND.toile[1], { x: c * 0.72, y: 0.035, z: 3.3 });
   finir(scene, ch);
-  if (avecBoby) {
-    const b = boby('cassette', 'tenir', 0.4);
-    b.position.set(0, 0.68, Z - 0.8);
-    b.scale.setScalar(1.24);
-    scene.add(b);
-  }
+  const b = boby('cassette', 'tenir', 0.4);
+  b.position.set(0, 0.68, Z - 0.8);
+  b.scale.setScalar(1.24);
+  scene.add(b);
   eclairer(soleil, new THREE.Vector3(0, 0, 3));
   return { scene, camera: cam };
+}
+
+/** Le comptoir de /open, partagé avec `BobyComptoir` : hauteur du plateau, bord arrière, caméra. */
+export const COMPTOIR = { haut: 0.9, dos: 1.58, fov: 34 };
+
+/** Elle plonge de 24°, comme la mallette de StudioScene (rotX = 0,42). */
+export function cameraComptoir(): THREE.PerspectiveCamera {
+  const y = COMPTOIR.haut + 2.2;
+  const z = COMPTOIR.dos + 5.32;
+  return camera(COMPTOIR.fov, [0, y, z], [0, y - z * Math.tan(0.42), 0]);
+}
+
+/**
+ * Le stand où l'on ouvre un pack, en trois tons : bois, vert d'eau, crème. Le rouge et l'orange restent
+ * à Boby et à la mallette. De haut en bas de l'image : l'auvent (0 à 19 %), la fenêtre de Boby, le
+ * plateau (45 à 79 %) où la mallette reste posée, fermée ou ouverte, puis la façade, sous les boutons.
+ */
+function comptoir(): Prise {
+  const { haut: H, dos } = COMPTOIR;
+  const { scene, hemi, soleil } = piece(6, 9, 5, {
+    mur: lattes(2.4, BOIS_STAND),
+    cote: lattes(3.4, BOIS_STAND),
+    sol: parquet(1.3, 2.2, ['#6b452d', '#654029', '#714a31']),
+    fond: '#3a241c',
+  });
+  hemi.intensity = 1.9;
+  soleil.intensity = 1.6;
+  const ch = chantier();
+  const s = site(ch, 0, 0);
+  // Étagères de packs, de part et d'autre de Boby
+  for (let i = 0; i < 3; i++) {
+    const y = 0.56 + i * 0.5;
+    s.dur.ajoute(forme.boite(3.6, 0.06, 0.34, 0.02, 1), BOIS_CLAIR, { y, z: 0.2 });
+    rangee(s, -1.7, -0.36, y + 0.03, 0.22, 4 + i, 0.125, STAND.boites);
+    rangee(s, 0.36, 1.7, y + 0.03, 0.22, 8 + i, 0.125, STAND.boites);
+  }
+  // Plateau et façade
+  s.dur.ajoute(forme.boite(5.6, 0.12, 2.12, 0.05), STAND.plateau, { y: H - 0.06, z: dos + 1.06 });
+  s.dur.ajoute(forme.boite(5.5, H - 0.1, 1.9, 0.03, 1), STAND.fond, { y: (H - 0.1) / 2, z: dos + 1.0 });
+  for (let i = -7; i <= 7; i++) s.fin.ajoute(forme.boite(0.27, H - 0.12, 0.06, 0.02), STAND.lattes[Math.abs(i % 2)], { x: i * 0.28, y: (H - 0.12) / 2, z: dos + 1.97 });
+  // Montants et auvent
+  for (const c of [-1, 1]) {
+    s.dur.ajoute(forme.cylindre(0.05, 0.05, 1.16, 18), STAND.montant, { x: c * 0.68, y: H + 0.58, z: dos + 0.12 });
+    s.dur.ajoute(forme.cylindre(0.085, 0.095, 0.1, 16), STAND.laiton, { x: c * 0.68, y: H + 0.05, z: dos + 0.12 });
+  }
+  auvent(s, 0, 2.44, dos - 0.26, 2.32, 0.7, STAND.toile, 40);
+  // Une ampoule par demi-rayure, sur l'arête de l'auvent
+  const pts: [number, number, number][] = [];
+  for (let i = 0; i < 13; i++) pts.push([(i - 6) * (2.32 / 14), 2.15, dos + 0.4]);
+  ampoules(s, pts, 0.026);
+  finir(scene, ch);
+  halo(scene, 0.44, 1.1, 'rgba(255,205,140,1)', 0.34, 1.35);
+  eclairer(soleil, new THREE.Vector3(0, H, dos + 1));
+  return { scene, camera: cameraComptoir() };
 }
 
 /**
@@ -411,12 +478,12 @@ function dresser(vue: VueId, moment: MomentDuJour): Prise {
   switch (vue) {
     case 'loge':
       return loge(moment);
-    case 'guichet':
-      return guichet(false);
+    case 'comptoir':
+      return comptoir();
     case 'echange':
       return echange();
     case 'contrat':
-      return guichet(true);
+      return contrat();
     case 'club':
       return club();
     case 'mur':
@@ -496,7 +563,7 @@ export function obtenirVue(vue: VueId, moment: MomentDuJour = 'jour'): Promise<s
   return p;
 }
 
-const VUES_DE_ROUTE: Record<string, VueId> = { '/programme': 'mur', '/cinema': 'club', '/shop': 'guichet' };
+const VUES_DE_ROUTE: Record<string, VueId> = { '/programme': 'mur', '/shop': 'comptoir', '/open': 'comptoir', '/swap': 'echange' };
 
 /** Fabrique le décor d'une appli pendant son animation de lancement. La loge dépend de l'heure : elle se fait à l'arrivée. */
 export function preparerRoute(route: string): void {

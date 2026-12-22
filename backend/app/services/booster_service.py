@@ -86,7 +86,6 @@ from app.services.sticker_service import (
     load_sticker_specs,
     roll_stickers_for_card,
     select_god_pack_sticker_indices,
-    select_guaranteed_sticker_assignments,
 )
 
 PARIS_TZ = ZoneInfo("Europe/Paris")
@@ -148,18 +147,9 @@ def resolve_guaranteed_stickers_per_pack(
     booster_probs: dict[str, Any] | None,
     configs: dict[str, Any] | None = None,
 ) -> int:
-    """Resolve `guaranteed_stickers_per_pack` from `game_configs` (M§5.1 07/12, default 1; 0 = legacy)."""
-    if configs and "guaranteed_stickers_per_pack" in configs:
-        raw = configs["guaranteed_stickers_per_pack"]
-        if isinstance(raw, dict):
-            raw = raw.get("value", raw.get("guaranteed_stickers_per_pack", 1))
-        return max(0, int(raw))
-    if booster_probs and "guaranteed_stickers_per_pack" in booster_probs:
-        return max(0, int(booster_probs["guaranteed_stickers_per_pack"]))
-    return max(
-        0,
-        int(DEFAULT_GAME_CONFIGS["booster_probabilities"].get("guaranteed_stickers_per_pack", 1)),
-    )
+    """Deprecated (M§5.1 & §6.1, 22/12): no guaranteed bonus sticker per pack — always 0."""
+    del booster_probs, configs
+    return 0
 
 
 def headliner_weight_for_film(
@@ -496,35 +486,25 @@ class BoosterRngEngine:
         # Sort ascending before rolling God Pack stickers & reveal order (rarest/climax ALWAYS last)
         assembled.sort(key=lambda item: (RARITY_RANK.get(item.actual_rarity, 0), item.case_tier))
 
-        # Step 7: Guaranteed sticker(s) per pack (M§5.1 07/12) + independent bonus stickers (10% total, 0..3)
+        # Step 7: Independent bonus stickers (10% total density per card, 0..3, no guaranteed sticker per pack)
         #         + parametric actor/director + Walkout evaluation
         god_indices = (
             select_god_pack_sticker_indices(len(assembled), stickers_cfg, now=now, rng=self.rng)
             if is_god_pack
             else set()
         )
-        guaranteed_count = resolve_guaranteed_stickers_per_pack(self.booster_probs)
-        guaranteed_assignments = select_guaranteed_sticker_assignments(
-            len(assembled),
-            stickers_cfg,
-            guaranteed_count=guaranteed_count,
-            now=now,
-            rng=self.rng,
-        )
         for idx, item in enumerate(assembled):
-            g_codes = guaranteed_assignments.get(idx, [])
             item.stickers = roll_stickers_for_card(
                 stickers_cfg,
                 is_god_pack=(idx in god_indices),
-                guaranteed_codes=g_codes,
+                guaranteed_codes=(),
                 allow_random=True,
                 now=now,
                 rng=self.rng,
                 actor_pool=actor_pool,
                 director_pool=director_pool,
             )
-            placed_ids = {st["id"] for st in item.stickers if isinstance(st, dict) and "id" in st}
-            item.guaranteed_sticker_codes = [c for c in g_codes if c in placed_ids]
+            item.guaranteed_sticker_codes = []
             bonus_codes = [
                 st["id"]
                 for st in item.stickers
@@ -790,12 +770,12 @@ async def get_booster_status(session: AsyncSession, user: User) -> BoosterStatus
         },
         probabilities={
             "booster": {
-                **DEFAULT_GAME_CONFIGS["booster_probabilities"],
-                **(configs.get("booster_probabilities") or {}),
-                "guaranteed_stickers_per_pack": resolve_guaranteed_stickers_per_pack(
-                    configs.get("booster_probabilities"),
-                    configs,
-                ),
+                k: v
+                for k, v in {
+                    **DEFAULT_GAME_CONFIGS["booster_probabilities"],
+                    **(configs.get("booster_probabilities") or {}),
+                }.items()
+                if k != "guaranteed_stickers_per_pack"
             },
             "holo": {"independent_distribution": case_dist},
             "walkout": configs.get("walkout_thresholds", DEFAULT_GAME_CONFIGS["walkout_thresholds"]),
@@ -816,14 +796,13 @@ async def open_booster_atomic(
     today_paris = now.astimezone(PARIS_TZ).date()
     configs = await get_all_game_configs(session)
     eco = configs["economy"]
-    guaranteed_stickers_per_pack = resolve_guaranteed_stickers_per_pack(
-        configs.get("booster_probabilities"),
-        configs,
-    )
     booster_probs = {
-        **DEFAULT_GAME_CONFIGS["booster_probabilities"],
-        **(configs.get("booster_probabilities") or {}),
-        "guaranteed_stickers_per_pack": guaranteed_stickers_per_pack,
+        k: v
+        for k, v in {
+            **DEFAULT_GAME_CONFIGS["booster_probabilities"],
+            **(configs.get("booster_probabilities") or {}),
+        }.items()
+        if k != "guaranteed_stickers_per_pack"
     }
     holo_probs = configs["holo_probabilities"]
     pity_cfg = configs.get("pity_thresholds", DEFAULT_GAME_CONFIGS["pity_thresholds"])
@@ -1252,34 +1231,23 @@ async def open_booster_atomic(
             if is_god_pack
             else set()
         )
-        guaranteed_assignments = select_guaranteed_sticker_assignments(
-            len(created_cards),
-            sticker_specs,
-            guaranteed_count=guaranteed_stickers_per_pack,
-            now=now,
-            rng=draw_rng,
-        )
         await session.flush()
 
         for final_idx, (card, s) in enumerate(created_cards):
-            g_codes = guaranteed_assignments.get(final_idx, [])
             card.stickers_json = roll_stickers_for_card(
                 sticker_specs,
                 is_god_pack=(final_idx in god_pack_sticker_indices),
                 has_serial=card.serial_number is not None,
                 has_early_pull=False,
                 active_conditions=set(),
-                guaranteed_codes=g_codes,
+                guaranteed_codes=(),
                 allow_random=True,
                 now=now,
                 rng=draw_rng,
                 actor_pool=actor_pool,
                 director_pool=director_pool,
             )
-            placed_ids = {
-                st["id"] for st in card.stickers_json if isinstance(st, dict) and "id" in st
-            }
-            applied_guaranteed = [c for c in g_codes if c in placed_ids]
+            applied_guaranteed: list[str] = []
             card.sticker_params_json = _extract_sticker_params_map(card.stickers_json)
             for st_idx, st in enumerate(card.stickers_json):
                 sid = st["id"]

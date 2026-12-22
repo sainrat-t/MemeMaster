@@ -62,9 +62,9 @@ export const ILEC_APPS: IleCAppDef[] = [
   {
     id: 'boxoffice',
     nom: 'Box Office',
-    route: '/club/hall-of-fame',
+    route: '/box-office',
     iconSrc: '/ile-c/icones/boxoffice.svg',
-    match: (p) => p.startsWith('/club/hall-of-fame'),
+    match: (p) => p.startsWith('/box-office') || p.startsWith('/club/hall-of-fame'),
   },
   {
     id: 'loge',

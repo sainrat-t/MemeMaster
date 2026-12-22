@@ -428,6 +428,11 @@ export class StudioScene {
       el.classList.remove('grabbing');
 
       // Short tap (not a drag) triggers contextual primary action (open booster / play tape)
+      // Un pack ouvert est consommé : sur le comptoir, seul un toucher sur la mallette compte
+      if (this.mode === 'booster' && this._mallettePosee && !this._toucheMallette(e.clientX, e.clientY)) {
+        if (this.pointerMoved < 10) this.onTapObject?.('a_cote');
+        return;
+      }
       if (this.pointerMoved < 10 && this.onTapObject) {
         this.onTapObject(this.mode);
       }
@@ -931,13 +936,52 @@ export class StudioScene {
     }
   }
 
-  /** Show the interactive 3D 5-Cassette Booster Caddy on the Home stage */
-  showBooster({ boosterType = 'global', isGodPack = false, themeCount } = {}) {
+  /** Ombre au pied de la mallette : elle tourne et se déplace avec elle. */
+  _poserOmbreMallette() {
+    if (!this._mallettePosee || !this.booster) return;
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const ctx = c.getContext('2d');
+    // Emprise de la mallette (2,95 × 2,26) dans un plan de 5 × 4,4, floutée
+    // (l'ombre d'un rectangle hors cadre : Safari ne connaît pas ctx.filter)
+    ctx.shadowColor = 'rgba(28, 14, 6, 0.78)';
+    ctx.shadowBlur = 34;
+    ctx.shadowOffsetX = 1000;
+    ctx.fillRect(48 - 1000, 58, 160, 140);
+    const map = this.booster._track(new THREE.CanvasTexture(c));
+    const mat = this.booster._track(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+    const ombre = new THREE.Mesh(this.booster._track(new THREE.PlaneGeometry(5, 4.4)), mat);
+    ombre.rotation.x = -Math.PI / 2;
+    ombre.position.y = -0.98;
+    ombre.renderOrder = -1;
+    this.booster.root.add(ombre);
+  }
+
+  /** Vrai si le point de l'écran tombe sur la mallette. */
+  _toucheMallette(clientX, clientY) {
+    if (!this.booster) return false;
+    const r = this.canvas.getBoundingClientRect();
+    const p = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, 1 - ((clientY - r.top) / r.height) * 2);
+    const rayon = new THREE.Raycaster();
+    rayon.setFromCamera(p, this.camera);
+    const boite = new THREE.Vector3(2.95, 1.92, 2.26).multiplyScalar(0.54);
+    // Dans le repère de la mallette : un simple test contre son volume
+    rayon.ray.applyMatrix4(this.booster.root.matrixWorld.clone().invert());
+    return rayon.ray.intersectsBox(new THREE.Box3(boite.clone().negate(), boite.clone().setY(boite.y + 0.36)));
+  }
+
+  /**
+   * Show the interactive 3D 5-Cassette Booster Caddy on the Home stage.
+   * `posee` : la mallette repose sur un comptoir (ombre au pied, pas de lévitation).
+   */
+  showBooster({ boosterType = 'global', isGodPack = false, themeCount, posee = this._mallettePosee ?? false } = {}) {
     this._clearStage();
+    this._mallettePosee = posee;
     this.mode = 'booster';
     const skin = resolvePackSkin(boosterType, isGodPack, themeCount);
     this.booster = new BoosterCase3D({ skin });
     this.stageRoot.add(this.booster.root);
+    this._poserOmbreMallette();
 
     this.rotX = 0.42;
     this.rotY = -0.42;
@@ -949,6 +993,14 @@ export class StudioScene {
     this.targetStageOffsetY = 0.2;
     this.raritySpot.intensity = isGodPack ? 1.8 : 0.4;
     this.raritySpot.color.set(skin.glow);
+    if (posee && !isGodPack) {
+      // Lumière chaude de la lampe du comptoir, à la place du reflet bleu du studio
+      this.raritySpot.color.set('#FFE6BC');
+      this.raritySpot.intensity = 5;
+      // Plus bas sur le plateau : Boby se tient derrière
+      this.targetStageOffsetY = -0.5;
+      this.stageOffsetY = -0.5;
+    }
     this.resize();
   }
 
@@ -1043,6 +1095,7 @@ export class StudioScene {
       this.booster.prepareMysteryUnboxing({ isGodPack: true });
       this.booster._targetGlow = 2.4;
       this.stageRoot.add(this.booster.root);
+      this._poserOmbreMallette();
 
       this.raritySpot.color.set('#FFD43B');
       this.raritySpot.intensity = anim.reduced ? 2.6 : 4.8;
@@ -4880,7 +4933,7 @@ export class StudioScene {
 
     // Subtle studio levitation only when NOT locked for flat video playback or recycling
     const floatY =
-      this.mode === 'playing_locked' || this.mode === 'vcr_playback' || this.mode === 'recycling' || this.reducedMotion
+      this.mode === 'playing_locked' || this.mode === 'vcr_playback' || this.mode === 'recycling' || this.reducedMotion || (this.booster && this._mallettePosee)
         ? 0
         : Math.sin(this._elapsed * 1.9) * (this.mode === 'booster' || this.mode === 'booster_inspect' ? 0.06 : 0.045);
 

@@ -166,8 +166,8 @@ def test_simulation_10000_packs_reduced_50_film_pool() -> None:
     common_total = sum(common_cases.values())
     assert common_cases[HoloVariant.HOLO_FOIL.value] / common_total > 0.045
     assert common_cases[HoloVariant.HOLO_GOLD.value] > 0
-    # Sticker density with M§5.1 (07/12) 1 guaranteed sticker/pack + 10% independent: ~1.5 stickers/pack, 0 empty packs
-    assert 0.25 <= (sticker_card_hits / total_cards) <= 0.31
+    # Sticker density with M§5.1 (22/12) independent 10% roll per card (no guaranteed sticker/pack): ~9.5% cards
+    assert 0.08 <= (sticker_card_hits / total_cards) <= 0.12
     # Headliner weighting works (S1 weighted x3 vs S4+ x1 -> average per-film hit rate much higher)
     s1_films = sum(1 for f in pool if f.status == FilmStatus.IN_THEATERS.value and f.week_number == 1)
     s4_films = sum(1 for f in pool if f.status == FilmStatus.IN_THEATERS.value and f.week_number >= 4)
@@ -206,8 +206,8 @@ def test_simulation_10000_packs_full_200_film_pool() -> None:
     assert abs(case_counts[HoloVariant.HOLO_PRISMATIC.value] / total_cards - 0.02) < 0.005
 
 
-def test_simulation_10000_packs_guaranteed_sticker_vs_legacy_zero() -> None:
-    """M§5.1 & §6.1 (07/12): 10,000-pack verification for guaranteed_stickers_per_pack=1 AND =0 regression."""
+def test_simulation_10000_packs_no_guaranteed_sticker_independent_only() -> None:
+    """M§5.1 & §6.1 (22/12): 10,000-pack verification — independent 10% roll per card only, no guaranteed sticker."""
     pool = _build_synthetic_pool(60, include_mythic_iconic=True, upcoming_count=8)
     epic_plus_codes = {
         code
@@ -217,26 +217,21 @@ def test_simulation_10000_packs_guaranteed_sticker_vs_legacy_zero() -> None:
     }
     x15_codes = {"copie_zero", "carte_blanche"}
 
-    def _run_sim(guaranteed_per_pack: int, n_packs: int, seed: int) -> dict[str, float]:
-        cfg = dict(
-            DEFAULT_GAME_CONFIGS["booster_probabilities"],
-            guaranteed_stickers_per_pack=guaranteed_per_pack,
-        )
+    def _run_sim(extra_cfg: dict[str, object], n_packs: int, seed: int) -> dict[str, float]:
+        cfg = dict(DEFAULT_GAME_CONFIGS["booster_probabilities"], **extra_cfg)
         engine = BoosterRngEngine(booster_probs=cfg, rng=random.Random(seed))
         packs_no_sticker = 0
         total_bonus_stickers = 0
         packs_with_epic_plus = 0
         packs_with_x15 = 0
-        packs_with_carte_blanche = 0
         cards_2plus_stickers = 0
         cards_with_any_sticker = 0
-        packs_with_walkout = 0
 
         for i in range(n_packs):
-            res = engine.roll_pack_from_pool(pool, seed_label=f"gst-{guaranteed_per_pack}-{i}")
+            res = engine.roll_pack_from_pool(pool, seed_label=f"gst-{i}")
             pack_bonus_codes: list[str] = []
-            pack_walkout = False
             for c in res.cards:
+                assert c.guaranteed_sticker_codes == []
                 bonus = [s["id"] for s in c.stickers if s["id"] != "god_pull"]
                 assert len(bonus) == len(set(bonus)), "Duplicate sticker on same case!"
                 assert len(c.stickers) <= 3, "Exceeded 3 stickers cap on case!"
@@ -245,8 +240,6 @@ def test_simulation_10000_packs_guaranteed_sticker_vs_legacy_zero() -> None:
                     cards_with_any_sticker += 1
                 if len(bonus) >= 2:
                     cards_2plus_stickers += 1
-                if c.walkout_triggered:
-                    pack_walkout = True
             total_bonus_stickers += len(pack_bonus_codes)
             if not pack_bonus_codes:
                 packs_no_sticker += 1
@@ -254,41 +247,29 @@ def test_simulation_10000_packs_guaranteed_sticker_vs_legacy_zero() -> None:
                 packs_with_epic_plus += 1
             if any(code in x15_codes for code in pack_bonus_codes):
                 packs_with_x15 += 1
-            if "carte_blanche" in pack_bonus_codes:
-                packs_with_carte_blanche += 1
-            if pack_walkout:
-                packs_with_walkout += 1
 
         return {
             "packs_no_sticker_rate": packs_no_sticker / n_packs,
             "stickers_per_pack": total_bonus_stickers / n_packs,
             "packs_epic_plus_rate": packs_with_epic_plus / n_packs,
             "packs_x15_rate": packs_with_x15 / n_packs,
-            "packs_carte_blanche_rate": packs_with_carte_blanche / n_packs,
             "cards_2plus_per_pack": cards_2plus_stickers / n_packs,
             "cards_any_sticker_rate": cards_with_any_sticker / (n_packs * 5),
-            "packs_walkout_rate": packs_with_walkout / n_packs,
         }
 
-    # --- A. New rule: guaranteed_stickers_per_pack = 1 (10,000 packs) ---
-    m1 = _run_sim(1, 10_000, seed=202612071)
-    assert m1["packs_no_sticker_rate"] == 0.0
-    assert abs(m1["stickers_per_pack"] - 1.50) / 1.50 <= 0.10, m1
-    assert abs(m1["packs_epic_plus_rate"] - 0.102) / 0.102 <= 0.10, m1
-    assert abs(m1["packs_x15_rate"] - 0.0105) / 0.0105 <= 0.10, m1
-    assert abs(m1["cards_2plus_per_pack"] - 0.11) / 0.11 <= 0.10, m1
-    # carte_blanche (0.15% -> ~15 hits on 10k packs, high Poisson variance -> also verify on 100k packs below)
-    assert 0.0007 <= m1["packs_carte_blanche_rate"] <= 0.0028, m1
-
-    # --- B. Legacy rollback: guaranteed_stickers_per_pack = 0 (10,000 packs) ---
-    m0 = _run_sim(0, 10_000, seed=202612070)
-    # Before 07/12: ~59% empty packs, ~0.50 stickers/pack, ~3.5% Epic+, ~0.35% x1.5, ~9.6% cards w/ sticker
+    # --- A. Default rule (no guaranteed sticker): ~59% empty packs, ~0.50 stickers/pack, ~9.5% cards ---
+    m0 = _run_sim({}, 10_000, seed=202612070)
     assert 0.56 <= m0["packs_no_sticker_rate"] <= 0.63, m0
     assert 0.45 <= m0["stickers_per_pack"] <= 0.55, m0
     assert 0.028 <= m0["packs_epic_plus_rate"] <= 0.042, m0
     assert 0.0015 <= m0["packs_x15_rate"] <= 0.0060, m0
     assert 0.085 <= m0["cards_any_sticker_rate"] <= 0.110, m0
     assert 0.010 <= m0["cards_2plus_per_pack"] <= 0.032, m0
+
+    # --- B. Legacy DB key `guaranteed_stickers_per_pack=1` is ignored (still 0 guaranteed stickers) ---
+    m_stale = _run_sim({"guaranteed_stickers_per_pack": 1}, 2_000, seed=202612071)
+    assert 0.54 <= m_stale["packs_no_sticker_rate"] <= 0.65, m_stale
+    assert 0.42 <= m_stale["stickers_per_pack"] <= 0.58, m_stale
 
 
 def test_reduced_pool_edge_cases_arbitrated_06_12() -> None:
@@ -438,11 +419,7 @@ async def test_cinema_pool_live_open_reproducible_log_and_top20_cameo_pool(
         assert len({c.video_id for c in opening.cards}) == 5
         # At least 1 card from UPCOMING novelty slot carries pulled_before_release=True!
         assert any(c.pulled_before_release for c in opening.cards)
-        # M§5.1 (07/12): 1 guaranteed bonus sticker per pack, with ZERO player-facing guaranteed flag
-        all_bonus_stickers = [
-            st for c in opening.cards for st in (c.stickers or []) if st.id != "god_pull"
-        ]
-        assert len(all_bonus_stickers) >= 1
+        # M§5.1 (22/12): no guaranteed bonus sticker per pack (independent 10% roll per card only)
         for c in opening.cards:
             for st in c.stickers or []:
                 assert "guaranteed" not in st.model_dump()
@@ -455,11 +432,11 @@ async def test_cinema_pool_live_open_reproducible_log_and_top20_cameo_pool(
         assert log_row is not None
         assert log_row.rng_seed == "123456789"
         assert len(log_row.config_version) == 16
-        assert log_row.config_snapshot_json["booster_probabilities"]["guaranteed_stickers_per_pack"] == 1
+        assert "guaranteed_stickers_per_pack" not in log_row.config_snapshot_json["booster_probabilities"]
         assert log_row.pool_snapshot_json["source"] == "films"
         assert log_row.pool_snapshot_json["parametric_pool_source"] == "top20:2026-W49"
         assert len(log_row.results_json) == 5
         guaranteed_logged = [
             code for entry in log_row.results_json for code in entry.get("guaranteed_stickers", [])
         ]
-        assert len(guaranteed_logged) == 1
+        assert len(guaranteed_logged) == 0

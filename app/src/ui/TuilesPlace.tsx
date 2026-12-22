@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
+import { preparerRoute } from '../monde/vues';
 import { sound } from '../poc/sound.js';
 
 export interface TuilesPlaceProps {
@@ -32,6 +33,7 @@ export function TuilesPlace({
         to="/open"
         className={`ilec-tile ilec-open ilec-place-open${isReady ? ' ilec-open--ready' : ''}`}
         aria-label={openAriaLabel}
+        onPointerDown={() => preparerRoute('/open')}
         onClick={() => sound.click(1.08)}
       >
         <svg

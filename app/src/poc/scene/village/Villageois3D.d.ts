@@ -21,7 +21,7 @@ export interface VillageoisState {
 
 export interface VillageoisInstance {
   group: THREE.Group;
-  rig: Record<string, THREE.Object3D | null>;
+  rig: Record<string, THREE.Object3D | null> & { telPose?: { u: number; assis: boolean } | null };
   espece: string;
   getState(): VillageoisState;
   setExpression(expr: string): void;

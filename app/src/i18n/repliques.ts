@@ -103,16 +103,4 @@ export const REPLIQUES = {
     expression: 'accueil',
     texte: `Plus de mallette pour l’instant. Prochain pack gratuit dans ${attente}.`,
   }),
-  cineClubAccueil: {
-    id: 'cineclub_accueil',
-    qui: 'boby' as const,
-    expression: 'fier' as const,
-    texte: 'Affronte un ami chaque semaine en duel 1v1, laisse des mots dans son Hall et grimpe au Box-Office !',
-  },
-  cineClubVide: {
-    id: 'cineclub_vide',
-    qui: 'boby' as const,
-    expression: 'accueil' as const,
-    texte: 'Crée ton Ciné-Club privé (2 à 20 amis) ou rejoins celui de tes proches à tout moment.',
-  },
 } as const;

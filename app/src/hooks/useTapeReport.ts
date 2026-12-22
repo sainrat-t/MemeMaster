@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/api';
 import {
-  getDemoCineClubState,
+  getDemoMesClubs,
   getDemoPublishedWeeks,
   getDemoWeeklyTapeReport,
 } from '../api/mockFallback';
 import type { PublishedWeekSummary, WeeklyTapeReportResponse } from '../api/playtestApi';
-import type { CineClubDuel } from '../api/types';
+import type { ClubResume } from '../api/types';
 
 const BEST_SCORE_KEY = 'filmarena_personal_best_score';
 
@@ -33,7 +33,7 @@ function savePersonalBest(score: number): void {
 export function useTapeReport(weekKey?: string, forceDemo = false) {
   const [semaines, setSemaines] = useState<PublishedWeekSummary[]>([]);
   const [report, setReport] = useState<WeeklyTapeReportResponse | null>(null);
-  const [duel, setDuel] = useState<CineClubDuel | null>(null);
+  const [clubs, setClubs] = useState<ClubResume[]>([]);
   const [estRecord, setEstRecord] = useState(false);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -42,16 +42,17 @@ export function useTapeReport(weekKey?: string, forceDemo = false) {
     setChargement(true);
     setErreur(null);
     try {
-      const [weeks, rep, club] = forceDemo
-        ? [getDemoPublishedWeeks(), getDemoWeeklyTapeReport(weekKey), getDemoCineClubState()]
+      const [weeks, rep, mes] = forceDemo
+        ? [getDemoPublishedWeeks(), getDemoWeeklyTapeReport(weekKey), getDemoMesClubs()]
         : await Promise.all([
             api.listPublishedWeeks(),
             api.getWeeklyTapeReport(weekKey),
-            api.getCineClubState().catch(() => null),
+            api.getMesClubs(weekKey).catch(() => null),
           ]);
       setSemaines(weeks);
       setReport(rep);
-      setDuel(club?.duel ?? null);
+      // Un club d'une seule personne n'a rien à comparer
+      setClubs((mes?.clubs ?? []).filter((c) => c.members.length > 1));
 
       const finalScore = rep.lineup_score?.final_score ?? 0;
       const prevBest = readPersonalBest();
@@ -82,7 +83,7 @@ export function useTapeReport(weekKey?: string, forceDemo = false) {
   return {
     semaines,
     report,
-    duel,
+    clubs,
     estRecord,
     chargement,
     erreur,

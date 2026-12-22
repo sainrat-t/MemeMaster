@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, Clapperboard, FastForward, Share2, Sparkles, Zap } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { normalizeRarity, RARITY_LABELS, userCardToPocTape } from '../api/cardMapper';
+import { ScoresClub } from '../components/club/ScoresClub';
 import { StudioStage3D, type StudioStage3DHandle } from '../components/StudioStage3D';
 import { useApp } from '../context/AppContext';
 import { useSemaine } from '../hooks/useSemaine';
@@ -111,7 +112,7 @@ export function TapeReportPage() {
   const navigate = useNavigate();
   const { prefs, markTapeReportSeen, showToast } = useApp();
   const semaine = useSemaine();
-  const { semaines, report, estRecord, chargement, erreur, exporterImagePartage } = useTapeReport(
+  const { semaines, report, clubs, estRecord, chargement, erreur, exporterImagePartage } = useTapeReport(
     weekKey,
     forceDemo,
   );
@@ -1055,6 +1056,8 @@ export function TapeReportPage() {
                     }
                   />
                 </Carte>
+
+                {clubs.map((c) => <ScoresClub key={c.club_id} club={c} />)}
 
                 <div className={s.stickyActionBar}>
                   <Bouton variante="principal" plein onClick={passerEtapeSuivante}>

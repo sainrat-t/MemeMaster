@@ -13,6 +13,7 @@ import {
   FALLBACK_NOTIFICATIONS,
   FALLBACK_PUBLIC_SUBMISSIONS,
   FALLBACK_QUESTS,
+  getDemoBoxOfficeLineup,
   getDemoCineClubState,
   getDemoCurrentLineups,
   getDemoInventory,
@@ -41,18 +42,22 @@ import type {
   AvatarConfig,
   BoosterOpening,
   BoosterStatus,
+  BoxOfficeHebdoSummary,
+  BoxOfficePlayerLineup,
   BoxSetDetail,
   BoxSetSummary,
   CineClubInvitePreview,
   CineClubMemberLineup,
   CineClubState,
+  ClubPostIt,
+  ClubTableau,
   CollectionStats,
   CosmeticItem,
   CraftCardResult,
   CraftStatus,
   DailyQuestBonus,
-  HallNoteItem,
   HallOfFameEntry,
+  HallOfFameWeeklyEntry,
   HubOfferItem,
   HubPresenceUser,
   MonthlyEventDetail,
@@ -73,6 +78,7 @@ import type {
   UserPreferences,
   UserProfile,
   VillageoisAvatarConfig,
+  MesClubs,
 } from './types';
 
 function isMissingEndpoint(err: unknown): boolean {
@@ -1001,8 +1007,13 @@ export const api = {
       const qs = filter && filter !== 'all' ? `?pull_type=${encodeURIComponent(filter)}` : '';
       return await apiRequest<HallOfFameEntry[]>(`/api/hall-of-fame${qs}`);
     } catch (err) {
-      if (isMissingEndpoint(err)) {
+      if (isMissingEndpoint(err) || isOfflineOrMissing(err)) {
         markSimulated('hall-of-fame');
+        if (filter === 'pulls') {
+          return FALLBACK_HALL_OF_FAME.filter(
+            (e) => e.pull_type === 'iconic' || e.pull_type === 'mythic',
+          );
+        }
         return filter && filter !== 'all'
           ? FALLBACK_HALL_OF_FAME.filter((e) => e.pull_type === filter)
           : FALLBACK_HALL_OF_FAME;
@@ -1372,19 +1383,83 @@ export const api = {
     );
   },
 
-  async getClubHallNotes(clubId: string, targetUserId?: string | null): Promise<HallNoteItem[]> {
-    const qs = targetUserId ? `?target_user_id=${encodeURIComponent(targetUserId)}` : '';
-    return apiRequest<HallNoteItem[]>(`/api/cine-club/${encodeURIComponent(clubId)}/hall-notes${qs}`);
+  async getMesClubs(weekKey?: string | null): Promise<MesClubs> {
+    return apiRequest<MesClubs>(`/api/cine-club/mine${weekKey ? `?week_key=${encodeURIComponent(weekKey)}` : ''}`);
   },
 
-  async postClubHallNote(
-    clubId: string,
-    payload: { target_user_id: string; emoji: string; message: string },
-  ): Promise<HallNoteItem> {
-    return apiRequest<HallNoteItem>(`/api/cine-club/${encodeURIComponent(clubId)}/hall-notes`, {
+  async getClubTableau(clubId: string): Promise<ClubTableau> {
+    return apiRequest<ClubTableau>(`/api/cine-club/${encodeURIComponent(clubId)}/board`);
+  },
+
+  async epinglerPostIt(clubId: string, payload: { x: number; y: number; message: string }): Promise<ClubPostIt> {
+    return apiRequest<ClubPostIt>(`/api/cine-club/${encodeURIComponent(clubId)}/board`, {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  },
+
+  async retirerPostIt(clubId: string, noteId: string): Promise<void> {
+    await apiRequest(`/api/cine-club/${encodeURIComponent(clubId)}/board/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
+  },
+
+  async marquerTableauLu(clubId: string): Promise<void> {
+    await apiRequest(`/api/cine-club/${encodeURIComponent(clubId)}/board/seen`, { method: 'POST' });
+  },
+
+  async quitterClub(clubId: string): Promise<void> {
+    await apiRequest(`/api/cine-club/${encodeURIComponent(clubId)}/leave`, { method: 'POST' });
+  },
+
+  async getBoxOfficeHebdo(weekKey?: string | null): Promise<BoxOfficeHebdoSummary> {
+    try {
+      const qs = weekKey ? `?week_key=${encodeURIComponent(weekKey)}` : '';
+      return await apiRequest<BoxOfficeHebdoSummary>(`/api/box-office-hebdo${qs}`);
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('box-office-hebdo');
+        return getDemoCineClubState().box_office;
+      }
+      throw err;
+    }
+  },
+
+  async getWeeklyHallOfFame(weekKey?: string | null): Promise<{
+    week_key: string | null;
+    entries: HallOfFameWeeklyEntry[];
+  }> {
+    try {
+      const qs = weekKey ? `?week_key=${encodeURIComponent(weekKey)}` : '';
+      return await apiRequest<{ week_key: string | null; entries: HallOfFameWeeklyEntry[] }>(
+        `/api/hall-of-fame/weekly${qs}`,
+      );
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('hall-of-fame-weekly');
+        const demo = getDemoCineClubState();
+        return { week_key: demo.box_office.week_key, entries: demo.hall_of_fame_weekly };
+      }
+      throw err;
+    }
+  },
+
+  async getBoxOfficePlayerLineup(
+    userId: string,
+    weekKey?: string | null,
+  ): Promise<BoxOfficePlayerLineup> {
+    if (userId.startsWith('u-')) {
+      return getDemoBoxOfficeLineup(userId, weekKey);
+    }
+    try {
+      const qs = weekKey ? `?week_key=${encodeURIComponent(weekKey)}` : '';
+      return await apiRequest<BoxOfficePlayerLineup>(
+        `/api/box-office-hebdo/lineup/${encodeURIComponent(userId)}${qs}`,
+      );
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        return getDemoBoxOfficeLineup(userId, weekKey);
+      }
+      throw err;
+    }
   },
 
   async listMonthlyEvents(): Promise<MonthlyEventSummary[]> {

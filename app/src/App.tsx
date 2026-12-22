@@ -6,9 +6,9 @@ import { MobileBridge } from './native/MobileBridge';
 import { AccountPage } from './pages/AccountPage';
 // Box sets kept dormant in codebase until cinema equivalent is decided (SPEC §6 / Lot 0)
 // import { BoxSetPage } from './pages/BoxSetPage';
+import { BoxOfficePage } from './pages/BoxOfficePage';
 import { ChoisirFilmPage } from './pages/ChoisirFilmPage';
 import { CineClubPage } from './pages/CineClubPage';
-import { ClubHallOfFamePage } from './pages/ClubHallOfFamePage';
 import { CompartmentPage } from './pages/CompartmentPage';
 import { CraftPage } from './pages/CraftPage';
 import { EventPage } from './pages/EventPage';
@@ -156,6 +156,7 @@ function AppRouter() {
     pathname.startsWith('/@') ||
     pathname.startsWith('/t/') ||
     pathname.startsWith('/library/') ||
+    pathname === '/box-office' ||
     pathname === '/club/hall-of-fame';
 
   if (!user && !isPublicRoute) {
@@ -188,8 +189,7 @@ function AppRouter() {
     pathname === '/programme/prochaine' ||
     pathname === '/programme/en-cours' ||
     pathname === '/cinema' ||
-    pathname.startsWith('/cinema/rejoindre/') ||
-    pathname === '/club' ||
+    pathname.startsWith('/cinema/') ||
     pathname.startsWith('/swap') ||
     pathname.startsWith('/t/') ||
     pathname === '/me';
@@ -238,9 +238,13 @@ function AppRouter() {
 
         {/* 5. CINÉMA · Le tableau du Ciné-Club (première vue en v0) */}
         <Route path="/cinema" element={<CineClubPage />} />
+        <Route path="/cinema/clubs" element={<CineClubPage />} />
+        <Route path="/cinema/creer" element={<CineClubPage />} />
+        <Route path="/cinema/rejoindre" element={<CineClubPage />} />
         <Route path="/cinema/rejoindre/:inviteCode" element={<CineClubPage />} />
-        <Route path="/club" element={<CineClubPage />} />
-        <Route path="/club/hall-of-fame" element={<ClubHallOfFamePage />} />
+        <Route path="/club" element={<Navigate to="/cinema" replace />} />
+        <Route path="/box-office" element={<BoxOfficePage />} />
+        <Route path="/club/hall-of-fame" element={<BoxOfficePage />} />
 
         {/* 6. MOI · La loge du villageois */}
         <Route path="/me" element={<ProfilePage />} />

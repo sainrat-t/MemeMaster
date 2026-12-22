@@ -43,8 +43,8 @@ const EDITABLE_CONFIG_KEYS: Array<{ key: string; label: string; hint: string }> 
   },
   {
     key: 'booster_probabilities',
-    label: 'Drops Packs (7 raretés, God Pack, 1 sticker garanti, tête de gondole)',
-    hint: 'Probabilités de rareté, slot nouveauté, guaranteed_stickers_per_pack, cas limites 40-60 films.',
+    label: 'Drops Packs (7 raretés, God Pack, tête de gondole)',
+    hint: 'Probabilités de rareté, slot nouveauté, cas limites 40-60 films.',
   },
   {
     key: 'pity_thresholds',
@@ -988,7 +988,7 @@ export function AdminPlaytestMetricsTab({
           <div className={styles.statValue}>{drops.total_packs_opened}</div>
         </div>
         <div className={styles.statCard}>
-          <div className={styles.statLabel}>Packs avec ≥ 1 sticker (cible 100 %)</div>
+          <div className={styles.statLabel}>Packs avec ≥ 1 sticker (cible ~41 %)</div>
           <div className={styles.statValue}>
             {drops.packs_with_sticker_pct} % ({drops.avg_bonus_stickers_per_pack}/pack)
           </div>

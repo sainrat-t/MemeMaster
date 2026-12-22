@@ -197,7 +197,7 @@ async def compute_observed_vs_configured_drops(
         "avg_bonus_stickers_per_pack": round(total_bonus_stickers / total_packs, 3)
         if total_packs > 0
         else 0.0,
-        "configured_guaranteed_stickers_per_pack": int(bp.get("guaranteed_stickers_per_pack", 1)),
+        "configured_guaranteed_stickers_per_pack": 0,
         "rarities": rarity_comparison,
         "case_tiers": case_tier_comparison,
         "top_stickers": [

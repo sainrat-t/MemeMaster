@@ -69,8 +69,8 @@ Toutes les mesures sont en **H** = hauteur du villageois, du sol au sommet du cr
 | **Renard** | oreilles pointues, roux et blanc | ✘ Trop proche de Boby (même pelage roux) |
 | **Oiseau, héron** | bec, ailes | ✘ Pas de mains pour tenir un objet ; le cou du héron casse le gabarit |
 | **Panda roux** | — | **Réservé à Boby** |
-| **Flamant rose** | cou en S, bec coudé à bout noir | **Réservé au facteur** (22/12) |
-| **Hérisson** | piquants en bataille, visage crème en cœur | **Réservé au gérant du vidéoclub** (22/12) |
+| **Flamant rose** | cou en S, bec coudé à bout noir | **Réservé à Floyd, le facteur** (22/12) |
+| **Hérisson** | piquants en bataille, visage crème en cœur | **Réservé à Erickson, le gérant du vidéoclub** (22/12) |
 
 Toutes les espèces sont gratuites dès le départ (§22.4).
 
@@ -98,7 +98,7 @@ Pour qu'**un seul objet** aille à **toutes les espèces** :
 | **Ouvreur·se** | gilet brun, chemise crème, nœud papillon | Joueur (tenue de départ) |
 | **Projectionniste** | salopette bleue, chemise | Joueur |
 | **Confiseur·se** | tablier rayé rose et blanc | Joueur |
-| **Champion** | à dessiner (récompense de saison du Ciné-Club, §22.4) | Joueur |
+| **Champion** | à dessiner (ancienne récompense de saison du Ciné-Club ; plus de saison depuis le 22/12, à réattribuer) | Joueur |
 | **Groom** | veste croisée bordeaux à revers gansés d'or, képi à visière, pantalon sombre, nœud noir, badge « Directeur » | **Boby uniquement** |
 
 - La veste de groom, le képi et le badge « Directeur » **ne sont jamais** proposés au joueur : c'est la signature de Boby (§22.6). ✅
@@ -168,6 +168,8 @@ Original character: do not copy any existing game character. No text, no labels.
 - confiseur : `pink and white striped apron over a cream shirt`
 
 ### Boby (Nano Banana)
+
+> Modèle refait le 22/12 : ce prompt décrit l'ancien Boby. Pour générer des images, utiliser [`design/pnj/PROMPTS_NANO_BANANA.md`](../pnj/PROMPTS_NANO_BANANA.md) et ses planches.
 
 ```
 Same turnaround sheet rules. Boby, a red panda villager: rust-orange fur, cream face

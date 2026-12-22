@@ -5,7 +5,7 @@ export class StudioScene {
     canvas: HTMLCanvasElement,
     opts?: { onTapObject?: ((mode: string) => void) | null },
   );
-  showBooster(opts?: { boosterType?: string; isGodPack?: boolean; themeCount?: number; style?: string }): void;
+  showBooster(opts?: { boosterType?: string; isGodPack?: boolean; themeCount?: number; style?: string; posee?: boolean }): void;
   playGodPackReveal(opts?: {
     boosterType?: string;
     themeCount?: number;

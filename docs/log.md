@@ -2,6 +2,35 @@
 
 Historique chronologique des évolutions du bundle de documentation **ShortMasters** (du plus récent au plus ancien).
 
+## 2026-12-22 (game design — le Ciné-Club est un salon)
+- **Thibaut** : le Ciné-Club est un lieu de rencontre, pas une ligue. Tableau avec ses clubs, classement pour regarder les autres, post-it, entrée par code et départ libre, scores du club au Tape Report. Visite de l'île d'un ami en décalé, avec les cosmétiques.
+- **Duels retirés pour le moment**, avec la saison, les points et le champion. Le code serveur reste en place.
+- **À trancher** : présence en direct dans la maison du club.
+- Manifeste §11.3, §20 et §22.5 ; SPEC_V1 §4.2 marquée à refondre.
+- **Thibaut, après la première maquette** : toute la messagerie passe par les post-it d'un seul grand tableau où l'on se déplace. On choisit où poser, même par-dessus les autres. Une couleur unique par membre, donnée à l'arrivée, sans changement possible. Rien chez les membres. La programmation d'un membre réutilise le composant du Box Office (feuille de `BoxOfficePage.tsx`). Le reste est validé.
+- Maquette v2 (11 planches) : https://claude.ai/artifact/8M1j3yFLLZaWw4aS1wB5Cj.
+- **Thibaut** : on peut retirer son post-it, jamais celui d'un autre ; le tableau garde les 100 derniers. La couleur tirée au sort est un secret : jamais annoncée ni expliquée dans l'app.
+- **Codé** : `/cinema` (tableau, classement), `/cinema/clubs`, `/cinema/creer`, `/cinema/rejoindre/:code` ; scores des clubs à l'étape Classement du Tape Report ; vrais post-it sur le tableau 3D de la maison du club ; pastille sur le téléphone quand un post-it est nouveau. La feuille « Programmation » est sortie du Box Office (`components/FeuilleProgrammation.tsx`) et sert aux deux.
+- Serveur : `club_board_service.py`, routes `club_board.py`, migration `0021_club_board`, tests `test_club_board.py`. Les duels sont éteints par `cine_club.duels_enabled`. Les codes d'invitation ont toujours 8 caractères, sans 0/O ni 1/I/L.
+- **Tableau 3D allégé** : des traits à la place du texte et une image deux fois plus petite. Avec 100 post-it, le premier dessin passe d'environ 90 ms à 4 ms (Mac M1, pas encore mesuré sur téléphone).
+- **Proposé, à valider** 📝 : le plus ancien membre remplace un créateur qui part, un club vide ferme, quitter un club annule l'offre d'échange qu'on y avait, on retrouve sa couleur en revenant sauf si elle a été reprise.
+- Une visite ne laisse plus de mot chez l'ami (§22.5) : tout passe par le tableau.
+
+## 2026-12-22 (village — stand d'ouverture, PNJ, téléphone)
+- **`/open`** : un seul décor, le stand, du pack fermé à la dernière cassette, avec Boby derrière le comptoir (`monde/BobyComptoir.tsx`). Trois tons (bois, vert d'eau, crème), validés par Thibaut. Le guichet du village et la Boutique reprennent le même stand. L'ancien `TicketBoothStage` est supprimé.
+- **Plus de sticker garanti par pack** (retrait de la décision du 07/12) : 10 % par cassette, tirage indépendant. Manifeste §5.1 et §6.1.
+- **Floyd et Erickson** répondent quand on les touche (`i18n/repliquesPnj.ts`), sans jamais donner d'information de jeu.
+- **Terrain** : embouchure de la rivière et plage redessinées, plus de coquillages.
+- **Téléphone** : le personnage le sort de sa poche avant que l'écran s'ouvre, et le range à la fermeture ; sans animation si le joueur a réduit les mouvements.
+
+## 2026-12-22 (refonte — appli Box Office en design system Île C)
+- **Thibaut valide le contenu de l'appli Box Office** (`/box-office`, alias `/club/hall-of-fame`, 100 % jetons Île C, `BoxOfficePage.tsx`) :
+  - **Semaine** : positionnement perso du dernier Tape Report (`Top 1 / 5 / 15 / 50 %`), **Top 10 joueurs de la semaine** (portrait villageois 3D avec tenue/chapeau + pastille de rang), et 2 exploits (**Meilleur Coup Indé** sans Top 3 ni Legendary/Mythic/Iconic, et **Plus Gros Braquage** en contribution marginale d'une cassette, avec avatar du gagnant). **Box-Office King** est masqué car redondant avec le #1 du Top 10. Cliquer sur un joueur du Top 10 ou un exploit ouvre sa programmation complète des 5 salles.
+  - **Événements** : suivi du classement cumulé des événements mensuels à thème (opt-in) ; si aucun événement n'est en cours, **Boby explique** les événements dans sa bulle (`BulleBoby`).
+  - **Tirages** : tirages **Iconic** (pastille blanc nacré à reflets bleus) et **Mythic** uniquement, avec cassette (boîtier + stickers), joueur et heure ; cliquer sur un tirage **rejoue l'animation 3D** (`StudioStage3D` : cassette → boîtier → stickers). **Aucun God Pack affiché** (feature secrète).
+- **Serveur & API** : `GET /api/box-office-hebdo` renvoie `top_players` (Top 10 actifs hors reconductions auto, avec `avatar`) ; `GET /api/hall-of-fame/weekly` renvoie aussi `avatar` ; nouvel endpoint `GET /api/box-office-hebdo/lineup/{user_id}` (semaines publiées uniquement, avec `avatar`) ; `GET /api/hall-of-fame` exclut définitivement `god_pack`, supporte `pull_type=pulls` et enrichit chaque tirage avec boîtier, stickers (+ positions), affiche et métadonnées film pour le replay 3D. Aperçu BobyOS aligné sur `pulls`.
+- Manifeste §11.2 et §11.4, SPEC_V1 §4.1, §4.3 et §4.7, et `PROMPT_ANTIGRAVITY_NAVIGATION_ILE_C.md` mis à jour.
+
 ## 2026-12-22 (game design — échanges au comptoir d'Erickson)
 - **Thibaut** : une offre pour tout le monde et une dans le Ciné-Club au plus ; offre directe à un membre ; cassettes débloquées à l'expiration ; retrait de la file à l'aveugle ; l'autre joueur prévenu d'un refus ou d'une annulation ; programmée et en échange s'excluent ; Bobines une fois par jour ; **fin des fragments de pack** ; choix de la cassette dans la Vidéothèque.
 - **Proposé, à valider** : l'échange en décalé, le nom « Rayon des échanges », l'aveugle dans la place « pour tout le monde », 24 h de plus pour valider une réponse, les réponses en attente comptées dans les 5 du jour.

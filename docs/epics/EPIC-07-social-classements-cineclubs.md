@@ -8,6 +8,8 @@
 | **Agents impliqués** | **Thibaut** (arbitrage format Ciné-Clubs & *Plus Gros Braquage*) · **Claude Code** (définition *Plus Gros Braquage*, maquette création/hub Ciné-Club) · **Antigravity** (API & DB Box-Office Hebdo, Hall of Fame, Ciné-Clubs avec double classement, écrans de l'onglet **CINÉMA**) |
 | **Dépendances** | Amont : [EPIC-04](./EPIC-04-affiche-lock-score-balatro.md), [EPIC-05](./EPIC-05-tape-report-hebdomadaire.md), [EPIC-06](./EPIC-06-nouveau-front-shell-ux.md) |
 
+> **Mise à jour du 22/12** : les Ciné-Clubs sont devenus un salon, sans duel ni saison, et le Box Office a sa propre appli. Tout ce qui suit sur les duels, le cumul 6/8, « Le Projectionniste » et le « Champion du Ciné-Club » est abandonné pour le moment. Font foi : M§11 et SPEC_V1 §4.1 à §4.3.
+
 ---
 
 ## 1. Objectif fonctionnel & valeur joueur

@@ -10,6 +10,7 @@ import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
 import { useCineClub } from '../hooks/useCineClub';
 import { useOffresRayon } from '../hooks/useOffresRayon';
+import { useTableauMural } from '../hooks/useTableauMural';
 import { usePacks } from '../hooks/usePacks';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
@@ -42,6 +43,7 @@ export function HomePage() {
   const semaine = useSemaine();
   const prog = useProgrammation();
   const packs = usePacks();
+  const mural = useTableauMural();
   const rayon = useOffresRayon(Boolean(user && !user.is_guest));
 
   const [paroleSecours, setParoleSecours] = useState<string | null>(null);
@@ -169,8 +171,10 @@ export function HomePage() {
           prochaines={filmsProchains}
           amis={amis}
           offres={rayon.exposees}
+          postIts={mural.postIts}
           onLieu={(id) => {
             if (id === 'videoclub') rayon.charger();
+            else if (id === 'cineclub') void mural.charger();
           }}
           mouvementReduit={
             prefs.reduced_motion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)

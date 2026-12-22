@@ -509,6 +509,19 @@ export interface ShowcaseData {
   export_og_url: string;
 }
 
+export interface HallOfFamePullSticker {
+  code: string;
+  name: string;
+  family?: string | null;
+  actor_name?: string | null;
+  director_name?: string | null;
+  zone?: string;
+  x?: number;
+  y?: number;
+  rot?: number;
+  scale?: number;
+}
+
 export interface HallOfFameEntry {
   id: string;
   username: string;
@@ -520,6 +533,16 @@ export interface HallOfFameEntry {
   serial_number: number | null;
   edition_name: string | null;
   pulled_at: string;
+  poster_path?: string | null;
+  director?: string | null;
+  release_year?: number | null;
+  genres?: string[];
+  origin_country?: string | null;
+  runtime_minutes?: number | null;
+  case_finish_code?: string | null;
+  case_display_name?: string | null;
+  case_tier?: number;
+  stickers?: HallOfFamePullSticker[];
 }
 
 export interface ActiveEventData {
@@ -693,6 +716,9 @@ export interface CineClubRoomSummary {
   genres?: string[];
   stickers_count?: number;
   alignment_pct?: number | null;
+  case_finish_code?: string | null;
+  case_tier?: number;
+  stickers?: HallOfFamePullSticker[];
 }
 
 export interface CineClubDuel {
@@ -747,6 +773,64 @@ export interface CineClubInvitePreview {
   season_status: 'recruiting' | 'active' | 'completed' | string;
   start_week_key: string | null;
   registrations_open: boolean;
+  members?: Array<{ user_id: string; handle: string; avatar?: AvatarConfig | null }>;
+}
+
+/** Un membre du club : son papier et son score au Tape Report demandé, sans cumul. */
+export interface ClubMembre {
+  user_id: string;
+  handle: string;
+  avatar?: AvatarConfig | null;
+  is_me: boolean;
+  paper: number;
+  score: number | null;
+  first_film: string | null;
+}
+
+export interface ClubResume {
+  club_id: string;
+  name: string;
+  invite_code: string;
+  members: ClubMembre[];
+  new_notes: number;
+  has_trade_offer: boolean;
+}
+
+export interface MesClubs {
+  clubs: ClubResume[];
+  week_key: string | null;
+  published_at: string | null;
+  max_members: number;
+}
+
+export interface ClubPostIt {
+  id: string;
+  author_user_id: string;
+  handle: string;
+  avatar?: AvatarConfig | null;
+  paper: number;
+  /** Centre du post-it sur le tableau. */
+  x: number;
+  y: number;
+  tilt: number;
+  message: string;
+  created_at: string;
+  is_mine: boolean;
+  is_new: boolean;
+}
+
+export interface ClubTableau {
+  club_id: string;
+  name: string;
+  invite_code: string;
+  members: ClubMembre[];
+  week_key: string | null;
+  published_at: string | null;
+  /** Semaine en cours, dès que les programmations sont dévoilées. */
+  live_week_key: string | null;
+  fog_lifted_at: string;
+  /** Du plus ancien au plus récent : le dernier est posé sur les autres. */
+  notes: ClubPostIt[];
 }
 
 export interface CineClubMemberLineup {
@@ -761,6 +845,17 @@ export interface CineClubMemberLineup {
   rooms: CineClubRoomSummary[];
 }
 
+export interface BoxOfficeTopPlayer {
+  rank: number;
+  user_id: string;
+  handle: string;
+  avatar?: AvatarConfig | null;
+  score: number;
+  total_chips?: number;
+  total_multi?: number;
+  is_me: boolean;
+}
+
 export interface BoxOfficeHebdoSummary {
   week_key: string | null;
   my_percentile: number | null;
@@ -770,16 +865,47 @@ export interface BoxOfficeHebdoSummary {
   my_score: number | null;
   is_auto_renewed?: boolean;
   tiers: Array<{ label: string; threshold_pct: number; min_score: number }>;
+  top_players?: BoxOfficeTopPlayer[];
+}
+
+export interface BoxOfficePlayerLineupRoom {
+  room_number: number;
+  title: string;
+  poster_path?: string | null;
+  rarity: string;
+  case_finish_code?: string | null;
+  case_display_name: string;
+  case_tier: number;
+  stickers: HallOfFamePullSticker[];
+  chips?: number | null;
+  box_office_rank?: number | null;
+}
+
+export interface BoxOfficePlayerLineup {
+  week_key: string;
+  user_id: string;
+  handle: string;
+  avatar?: AvatarConfig | null;
+  rank: number | null;
+  final_score: number;
+  total_chips: number;
+  total_multi: number;
+  is_auto_renewed?: boolean;
+  combos: Array<{ code: string; display_name: string; multi_add: number }>;
+  rooms: BoxOfficePlayerLineupRoom[];
 }
 
 export interface HallOfFameWeeklyEntry {
   category: 'box_office_king' | 'meilleur_coup_inde' | 'plus_gros_braquage';
   category_label: string;
   subtitle: string;
+  user_id?: string;
   handle: string;
+  avatar?: AvatarConfig | null;
   score_value?: number;
   score_label: string;
   detail: string;
+  metadata?: Record<string, unknown>;
 }
 
 export interface HallNoteItem {

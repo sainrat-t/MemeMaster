@@ -29,10 +29,10 @@ C'est un changement de **navigation et d'en-tête**. Le contenu des écrans ne c
 |---|---|---|---|
 | 1 | Programme | `programme.svg` | `/programme` (et `/programme/en-cours`, `/programme/choisir/:salle`) |
 | 2 | Vidéothèque | `videotheque.svg` | `/tapes` (et `/tapes/:archetype`, `/tape/:cardId`, `/library/:videoId`, `/craft`, `/swap…`) |
-| 3 | Ciné-Club | `cineclub.svg` | `/cinema`, `/club`, `/club/hall-of-fame` |
+| 3 | Ciné-Club | `cineclub.svg` | `/cinema` (et `/cinema/clubs`, `/cinema/creer`, `/cinema/rejoindre/:code` ; alias `/club`) — codée le 22/12 par Claude Code : tableau de post-it, classement, mes clubs |
 | 4 | Tape Report | `tapereport.svg` | `/tape-report` |
 | 5 | Boutique | `boutique.svg` | `/shop` (et `/open`) |
-| 6 | Box Office | `boxoffice.svg` | **aucune route aujourd'hui** : demande à Thibaut ce qu'elle montre avant de la brancher |
+| 6 | Box Office | `boxoffice.svg` | `/box-office` (alias `/club/hall-of-fame`) — tranché le 22/12 : Semaine (percentiles, Top 10 cliquable, Meilleur Coup Indé, Plus Gros Braquage), Événements mensuels, Tirages Mythic/Iconic avec replay 3D (zéro God Pack) |
 | 7 | Ma loge | `loge.svg` | `/me` (et `/me/showcase`) |
 | 8 | Paramètres | `parametres.svg` | `/settings` |
 | 9 | Courrier | `courrier.svg` | nouvelle, remplace `/notifications` |
@@ -102,7 +102,7 @@ Les maquettes `AppProgramme.dc.html` et `AppVideotheque.dc.html` montrent le ré
 
 Ne décide pas seul. Demande avant de construire ce qui en dépend :
 
-- ce que montre l'appli Box Office ;
+- ~~ce que montre l'appli Box Office~~ → **tranché le 22/12** (`/box-office`, voir Manifeste §11.2 & §11.4) ;
 - ce qui allume le point de chaque appli ;
 - l'ouverture des applis pendant le tutoriel : toutes d'un coup, ou une à une ;
 - la place des Quêtes (`/quests`) et des Événements (`/event`), qui ne sont pas dans la grille. En attendant, garde leurs accès actuels depuis les écrans.

@@ -201,6 +201,7 @@ async def test_config_exposes_sunday_lock_and_4h_recharge(client: AsyncClient) -
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("duels_on")
 async def test_cine_club_mid_season_join_duels_and_hall_notes(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:

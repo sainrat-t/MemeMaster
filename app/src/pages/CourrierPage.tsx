@@ -60,6 +60,7 @@ function resolveSender(item: NotificationItem): SenderId {
     case 'system':
     default:
       if (
+        item.link_path?.includes('box-office') ||
         item.link_path?.includes('hall-of-fame') ||
         item.link_path?.includes('tape-report') ||
         /box[- ]office|tape report/i.test(item.title || '')

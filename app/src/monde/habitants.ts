@@ -40,6 +40,7 @@ interface Habitant {
 }
 
 const HUMEUR_METIER: Record<Pnj, Humeur> = { facteur: 'lettre', gerant: 'film' };
+const HAUTEUR_METIER: Record<Pnj, number> = { facteur: 1.26, gerant: 1.06 };
 const auCinema = (id?: LieuId): boolean => id === 'hall' || id === 'bureau' || Boolean(id?.startsWith('salle-'));
 const HUMEURS_BAVARDES: Humeur[] = ['note', 'coeur', 'film', 'popcorn', 'rire'];
 
@@ -214,6 +215,29 @@ export class Habitants {
     return choix && { id: choix.id, nom: choix.nom, p: choix.v.group.position };
   }
 
+  /** Le métier de cet habitant, s'il en a un. */
+  metierDe(id: string): Pnj | null {
+    return this.presents.find((o) => o.id === id)?.metier ?? null;
+  }
+
+  /** Il répond au joueur : il s'arrête et le salue, sans quitter son siège ni une porte. */
+  parler(qui: Pnj, reduit: boolean): void {
+    const h = this.metiers.get(qui);
+    if (!h) return;
+    h.repit = 22;
+    this.humeurs.cacher(h.v.group);
+    if (reduit || h.bond || !['marche', 'attend', 'bavarde', 'salue'].includes(h.etat)) return;
+    this.separer(h);
+    Object.assign(h, { etat: 'salue', t: 2.2, pas: [], vit: 0 });
+    h.v.play('saluer');
+  }
+
+  /** Au-dessus de sa tête, pour sa bulle. */
+  tete(qui: Pnj): [number, number, number] | null {
+    const g = this.metiers.get(qui)?.v.group;
+    return g?.visible ? [g.position.x, g.position.y + HAUTEUR_METIER[qui] * TAILLE, g.position.z] : null;
+  }
+
   /** Le joueur vient lui dire bonjour. */
   saluer(id: string): void {
     const h = this.presents.find((o) => o.id === id);
@@ -346,7 +370,8 @@ export class Habitants {
             this.separer(h);
             h.v.play(h.v.repos);
             h.etat = 'attend';
-            h.t = 0.5 + this.r();
+            // Les gens de métier restent le temps qu'on lise leur bulle
+            h.t = h.metier ? 3 : 0.5 + this.r();
           }
         } else if (h.etat === 'bavarde' && this.r() < dt * 0.45) {
           this.humeurs.montrer(HUMEURS_BAVARDES[Math.floor(this.r() * 5)], g);

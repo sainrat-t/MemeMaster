@@ -1,6 +1,8 @@
 /** Textes et affiches posés dans le décor (toiles 2D). */
 import * as THREE from 'three';
+import { DEMI_NOTE, papier, TABLEAU, tailleTexte } from '../components/club/papiers';
 import { courber } from './courbure';
+import type { PostItMural } from './types';
 
 const POLICE = '"Fredoka", "Nunito", system-ui, sans-serif';
 
@@ -102,6 +104,68 @@ function toileTitre(titre: string): HTMLCanvasElement {
   }
   lignes.slice(0, 6).forEach((l, i, t) => c.fillText(l, 100, 150 + (i - (t.length - 1) / 2) * 36, 180));
   return cv;
+}
+
+/** Les vrais post-it du club, à leur place et dans leur couleur. Le texte se lit dans l'appli. */
+export class TableauPostIts {
+  readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private readonly tex: THREE.CanvasTexture;
+  private readonly cv = document.createElement('canvas');
+
+  constructor(l: number, h: number) {
+    this.cv.width = 512;
+    this.cv.height = Math.round((512 * TABLEAU.h) / TABLEAU.l);
+    this.tex = versTexture(this.cv);
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(l, h), courber(new THREE.MeshBasicMaterial({ map: this.tex, transparent: true }), { trou: true }));
+    this.mesh.frustumCulled = false;
+  }
+
+  montrer(notes: PostItMural[]): void {
+    const c = this.cv.getContext('2d')!;
+    const k = this.cv.width / TABLEAU.l;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, this.cv.width, this.cv.height);
+    for (const n of notes) {
+      const p = papier(n.paper);
+      const d = DEMI_NOTE;
+      const angle = (n.tilt * Math.PI) / 180;
+      c.setTransform(k * Math.cos(angle), k * Math.sin(angle), -k * Math.sin(angle), k * Math.cos(angle), n.x * k, n.y * k);
+      c.fillStyle = 'rgba(76,44,20,.28)';
+      c.fillRect(-d + 2, -d + 6, 2 * d, 2 * d);
+      c.fillStyle = p.fond;
+      c.fillRect(-d, -d, 2 * d, 2 * d);
+      if (p.carreaux) {
+        c.fillStyle = 'rgba(51,38,28,.16)';
+        for (let i = -d; i < d; i += 16) {
+          c.fillRect(i, -d, 1.5, 2 * d);
+          c.fillRect(-d, i, 2 * d, 1.5);
+        }
+      }
+      this.ecrire(c, n.message);
+      c.fillStyle = '#e0544e';
+      c.beginPath();
+      c.arc(0, -d + 4, 9, 0, Math.PI * 2);
+      c.fill();
+    }
+    this.tex.needsUpdate = true;
+  }
+
+  /** De loin, un texte ne se lit pas : des traits, aussi longs que le mot est long. */
+  private ecrire(c: CanvasRenderingContext2D, message: string): void {
+    const px = tailleTexte(message) + 4;
+    const parLigne = 150 / (px * 0.5);
+    const lignes = Math.min(message.length / parLigne, Math.floor(130 / (px * 1.3)));
+    c.fillStyle = 'rgba(76,60,51,.62)';
+    for (let i = 0; i < lignes; i++) {
+      // Les lignes pleines n'ont pas toutes la même longueur, comme un vrai texte
+      const part = i + 1 > lignes ? Math.max(0.2, lignes - i) : 1 - ((message.length + i * 5) % 4) * 0.05;
+      c.fillRect(-75, -58 + i * px * 1.3, 150 * part, px * 0.42);
+    }
+  }
+
+  detruire(): void {
+    this.tex.dispose();
+  }
 }
 
 const chargeur = new THREE.TextureLoader();

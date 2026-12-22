@@ -29,6 +29,7 @@ const APP_ROOT_PATHS = new Set([
   '/tapes',
   '/cinema',
   '/club',
+  '/box-office',
   '/club/hall-of-fame',
   '/tape-report',
   '/shop',

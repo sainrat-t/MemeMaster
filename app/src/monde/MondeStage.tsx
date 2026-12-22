@@ -2,10 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { BobyReaction } from '../poc/scene/village/bobyReactions';
 import { sound } from '../poc/sound.js';
 import { BulleBoby } from '../ui/BulleBoby';
+import { usePhoneNav } from '../ui/phoneNav';
+import { NOM_PNJ, phrasePnj } from '../i18n/repliquesPnj';
 import { Monde, type Reglages } from './moteur';
 import { chargerPolice } from './panneaux';
 import { BandeAnnonce } from './BandeAnnonce';
 import { aLaffiche, type ActionId, type LieuId } from './types';
+import type { Pnj } from './villageois';
 import s from './MondeStage.module.css';
 
 /**
@@ -61,7 +64,8 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
   const [lieu, setLieu] = useState<LieuId | null>(null);
   const [assis, setAssis] = useState(false);
   const [film, setFilm] = useState<{ carte: string; cle: string } | null>(null);
-  const [parole, setParole] = useState<string | null>(null);
+  const [parole, setParole] = useState<{ qui: 'boby' | Pnj; texte: string } | null>(null);
+  const bobyDit = (texte?: string | null | void) => setParole(texte ? { qui: 'boby', texte } : null);
   const paroleRef = useRef<HTMLDivElement>(null);
   const [volet, setVolet] = useState(false);
   const [pret, setPret] = useState(Boolean(monde));
@@ -69,6 +73,7 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
   /** Change quand le téléphone a coupé la 3D pour de bon : le monde est refait, au même endroit. */
   const [reprise, setReprise] = useState(0);
   const [generation, setGeneration] = useState(0);
+  const { registerPhoneTransition } = usePhoneNav();
   const coupures = useRef<number[]>([]);
   const rappels = useRef({ onAction, onBoby, onAmi, onLieu, bandeAnnonce });
   rappels.current = { onAction, onBoby, onAmi, onLieu, bandeAnnonce };
@@ -76,7 +81,7 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
   const dernierTexte = useRef('');
   courant.current = reglages;
 
-  const { moment, avatar, pseudo, enCours, prochaines, amis, offres, mouvementReduit } = reglages;
+  const { moment, avatar, pseudo, enCours, prochaines, amis, offres, postIts, mouvementReduit } = reglages;
 
   useEffect(() => {
     let annule = false;
@@ -108,8 +113,12 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
             // Dans son bureau, il parle de ce qu'il fait
             if (r && monde?.lieuActuel === 'bureau') {
               sound.click(1.08);
-              setParole(r.line);
-            } else setParole(rappels.current.onBoby?.(r) ?? null);
+              bobyDit(r.line);
+            } else bobyDit(rappels.current.onBoby?.(r));
+          },
+          pnj: (qui) => {
+            sound.click(1.08);
+            setParole({ qui, texte: phrasePnj(qui) });
           },
           ami: setAmi,
           lieu: (id) => {
@@ -137,8 +146,8 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
   }, [pseudo, reprise]);
 
   useEffect(() => {
-    monde?.regler({ moment, avatar, pseudo, enCours, prochaines, amis, offres, mouvementReduit });
-  }, [moment, avatar, pseudo, enCours, prochaines, amis, offres, mouvementReduit]);
+    monde?.regler({ moment, avatar, pseudo, enCours, prochaines, amis, offres, postIts, mouvementReduit });
+  }, [moment, avatar, pseudo, enCours, prochaines, amis, offres, postIts, mouvementReduit]);
 
   useEffect(() => {
     if (!monde || !pret) return;
@@ -148,17 +157,35 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
     };
   }, [couvert, pret, generation]);
 
+  useEffect(() => {
+    if (!monde || !pret) return;
+    registerPhoneTransition({
+      ouvrir: () => {
+        setParole(null);
+        return monde ? monde.ouvrirTelephone() : Promise.resolve();
+      },
+      fermer: () => monde?.fermerTelephone(),
+      reinitialiser: () => monde?.reinitialiserTelephone(),
+    });
+    return () => {
+      registerPhoneTransition(null);
+      monde?.reinitialiserTelephone();
+    };
+  }, [pret, generation, registerPhoneTransition]);
+
   const bobyPresent = lieu === 'village' || lieu === 'bureau';
-  // Boby parle le temps d'être lu, puis la vue se dégage
+  // La bulle suit celui qui parle, s'il est dans le lieu
+  const suivi = parole !== null && (parole.qui !== 'boby' || bobyPresent);
+  // Il parle le temps d'être lu, puis la vue se dégage
   useEffect(() => {
     if (!parole) return;
-    if (bobyPresent) monde?.faireParler(paroleRef.current);
+    if (suivi) monde?.faireParler(paroleRef.current, parole.qui);
     const fin = window.setTimeout(() => setParole(null), PAROLE_MS);
     return () => {
       window.clearTimeout(fin);
       monde?.faireParler(null);
     };
-  }, [parole, bobyPresent]);
+  }, [parole, suivi]);
   useEffect(() => setParole(null), [lieu]);
 
   const carte = lieu?.startsWith('salle-') ? (aLaffiche(enCours, prochaines)[Number(lieu.slice(6)) - 1]?.carte ?? null) : null;
@@ -187,7 +214,7 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
       else if (l === 'bureau') void monde?.aller('hall', monde.devantPorte('bureaux'));
       else void monde?.aller('village', monde.devant(l === 'hall' ? 'cinema' : (l as ActionId)));
     } else if (id.startsWith('porte-')) void monde?.aller(`salle-${id.slice(6)}` as LieuId);
-    else setParole(rappels.current.onAction(id) ?? null);
+    else bobyDit(rappels.current.onAction(id));
   };
 
   if (echec) return <>{secours}</>;
@@ -217,9 +244,9 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
         {texte ?? dernierTexte.current}
       </button>
       {parole && (
-        // Sur la Place et dans son bureau, la bulle suit Boby. Ailleurs il n'est pas là : elle se pose en haut, sans pointe
-        <div ref={paroleRef} className={bobyPresent ? s.parole : 'ilec-place-dialogue'} role="status">
-          <BulleBoby texte={parole} expression="fier" pointe={bobyPresent ? { vers: 'bas' } : undefined} onClick={() => setParole(null)} />
+        // Sur la Place et dans son bureau, la bulle suit Boby. Ailleurs il n'est pas là : la sienne se pose en haut, sans pointe
+        <div ref={paroleRef} className={suivi ? s.parole : 'ilec-place-dialogue'} role="status">
+          <BulleBoby texte={parole.texte} nom={parole.qui === 'boby' ? undefined : NOM_PNJ[parole.qui]} expression="fier" pointe={suivi ? { vers: 'bas' } : undefined} onClick={() => setParole(null)} />
         </div>
       )}
       <div className={s.volet} data-ferme={volet || !pret} aria-hidden="true" />
