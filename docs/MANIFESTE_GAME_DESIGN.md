@@ -1,7 +1,7 @@
 # Manifeste de Game Design — filmarena (nom temporaire ; ex-Fantasy Box-Office, ex-MemeMasters)
 
 > **Statut :** vivant. Chaque décision de game design y est consignée au fil des sessions.
-> **Dernière mise à jour :** 17 décembre 2026 (soir) — **Arbitrages post-playtest v1 verrouillés** : (1) **Programmation unique sur la semaine en cours** avec verrouillage **dimanche 20h00** et brouillard levé **dimanche 20h01** (§0.2, §0.3 #2, §8, §10.1) ; (2) **Jauges de progression de combos en direct** façon Balatro sans suggestion automatique de film (§0.3 #1) ; (3) **Cadence packs 1 toutes les 4 h** (stock max 2) et **retrait des quêtes journalières** pour alléger la charge cognitive (§6.1, §13.2, §17) ; (4) **Box-Office Hebdo 100 % non cumulatif**, **Événements mensuels opt-in de 3–4 semaines** (§11.2, §11.6), et **Ciné-Clubs en duels 1v1 hebdo ouverts en cours de route + mots dans le Hall** (§11.3). 17 décembre 2026 (matin) — Cadence 3h + jauges temps réel. 8 décembre 2026 — **Boby**, le panda roux groom. 7 décembre 2026 — « Ma programmation » ; walkout `Legendary+`. 6 décembre 2026 — DA « village » B3. 3 décembre 2026 — Lexique officiel (§1.1).
+> **Dernière mise à jour :** 22 décembre 2026 — **Échanges au comptoir d'Erickson**, fin des fragments de pack (§12). Détail de la journée dans [`log.md`](./log.md). 17 décembre 2026 (soir) — **Arbitrages post-playtest v1 verrouillés** : (1) **Programmation unique sur la semaine en cours** avec verrouillage **dimanche 20h00** et brouillard levé **dimanche 20h01** (§0.2, §0.3 #2, §8, §10.1) ; (2) **Jauges de progression de combos en direct** façon Balatro sans suggestion automatique de film (§0.3 #1) ; (3) **Cadence packs 1 toutes les 4 h** (stock max 2) et **retrait des quêtes journalières** pour alléger la charge cognitive (§6.1, §13.2, §17) ; (4) **Box-Office Hebdo 100 % non cumulatif**, **Événements mensuels opt-in de 3–4 semaines** (§11.2, §11.6), et **Ciné-Clubs en duels 1v1 hebdo ouverts en cours de route + mots dans le Hall** (§11.3). 17 décembre 2026 (matin) — Cadence 3h + jauges temps réel. 8 décembre 2026 — **Boby**, le panda roux groom. 7 décembre 2026 — « Ma programmation » ; walkout `Legendary+`. 6 décembre 2026 — DA « village » B3. 3 décembre 2026 — Lexique officiel (§1.1).
 > **Version précédente (TCG sur les YouTube Shorts) :** [`archive/MANIFESTE_GAME_DESIGN_shorts_2026-11-30.md`](./archive/MANIFESTE_GAME_DESIGN_shorts_2026-11-30.md).
 > **Analyse et modèle chiffré du pivot :** [`../design/pivot-boxoffice/NOTE_PIVOT_GAME_DESIGN.md`](../design/pivot-boxoffice/NOTE_PIVOT_GAME_DESIGN.md) et [`model.mjs`](../design/pivot-boxoffice/model.mjs).
 > **Document lié :** [SPEC_V1.md](./SPEC_V1.md) (cahier des charges de la V1, refondu le 02/12 : périmètre, écrans, besoins techniques). Il renvoie ici pour toutes les règles et tous les barèmes.
@@ -108,6 +108,8 @@ Cinq principes posés par Thibaut. Ils priment sur les propositions d'écran et 
 | **Cinéma** | Le petit cinéma de village que gère le joueur : son hall, ses 5 salles, son décor. Ses amis viennent le visiter. C'est aussi le nom de l'onglet | onglet *CLUB*, *club* | ✅ 04/12 |
 | **Salle 1 à 5** | Les 5 salles du Cinéma. Chaque film de Ma programmation passe dans une salle | — | ✅ 03/12 (DA petit cinéma) |
 | **Boby** | Le panda roux groom, mascotte du cinéma. Son nom vient des Bobines (§22.6) | *Rémi* (planche d'inspiration) | ✅ 08/12 |
+| **Erickson** | Le gérant du vidéoclub, un hérisson geek (§22.7) | — | ✅ 22/12 |
+| **Rayon des échanges** | Les offres en cours des autres joueurs, de tout le monde ou du Ciné-Club (§12). « Le Rayon » dans l'app | *market*, hôtel des ventes | 📝 |
 
 **Gardés en anglais** ✅ 03/12 : les 7 raretés (Common, Rare, Epic, Legendary, Mythic, Iconic…), **Tape Report**, **Reveal**, **Walkout**, **God Pack**, les touches **OPEN** et **EJECT** (et ▶ LECTURE), le statut **ARCHIVED**.
 
@@ -404,7 +406,7 @@ Les 9 packs thématiques de la version Shorts (un par archétype) n'ont plus de 
 - **Un seul lieu dans le Cinéma** ✅ 17/12 : le mur « Ma programmation » (onglet PROGRAMME) affiche les 5 cadres numérotés 1..5 ; dimanche 20h00, les cadres se verrouillent en place jusqu'au Tape Report.
 - **Composer façon *Balatro*** ✅ 17/12 : l'écran affiche en direct le Multi total, les combos allumés et les **jauges de progression de combos** (sans tri ni suggestion automatique de film). La liste complète des combos reste consultable.
 - **Verrouillage dimanche 20h00** (heure de Paris) pour la semaine en cours (avant la parution des estimations week-end du lundi matin). ✅ 17/12
-- **Gel des cassettes alignées** du verrouillage au Tape Report : pas d'échange, pas de recyclage, pas d'offre. Boîtier, stickers et surcharges sont **figés au verrouillage**. 📝
+- **Gel des cassettes alignées** du verrouillage au Tape Report : pas d'échange, pas de recyclage, pas d'offre. Avant le verrouillage, une cassette programmée ne s'échange déjà pas (§12). ✅ 22/12 Boîtier, stickers et surcharges sont **figés au verrouillage**. 📝
 - **Reconduction automatique** de la programmation précédente si le joueur oublie, avec une alerte si un film est passé `ARCHIVED` ou `SORTIE REPORTÉE` (il ne marque rien). ✅ 01/12
 - **Location** (aligner un film qu'on ne possède pas) : **pas en V1**. ✅ 01/12
 
@@ -552,17 +554,33 @@ Poules de 20 joueurs avec montées et descentes thématisées (*Ciné-Club de Qu
 
 ---
 
-## 12. Échanges 1v1 ♻️
+## 12. Échanges 1v1 ✅ 22/12
 
-| Règle | Détail |
-|---|---|
-| Prérequis | Compte lié, **rareté égale**, 5 échanges par jour au maximum |
-| Sécurité | Les deux cassettes sont bloquées dès l'offre ; transfert atomique |
-| Cassettes alignées | **Non échangeables du verrouillage au Tape Report** (§8) 📝 |
-| Bonus d'échange | 1 par jour, si la cassette reçue est nouvelle dans la collection : 50 Bobines + 1 fragment de pack (5 fragments = 1 pack) |
-| Wishlist, échange à l'aveugle, historique « Échangé avec @pseudo » | Inchangés |
+Le lieu : **le comptoir d'Erickson**, au vidéoclub. Ta cassette à gauche, celle de l'autre joueur à droite.
 
-Avec des boîtiers et des stickers qui comptent, **l'échange porte désormais sur un exemplaire précis** (film + boîtier + stickers), pas seulement sur un film.
+| Règle | Détail | Statut |
+|---|---|---|
+| Prérequis | Compte lié, **rareté égale**, 5 échanges par jour au maximum (à l'aveugle compris) | ♻️ |
+| **Deux offres en cours au plus** | **Une offre pour tout le monde** et **une offre dans le Ciné-Club**. L'échange à l'aveugle occupe la place « pour tout le monde » | ✅ 22/12, aveugle 📝 |
+| **Offre pour tout le monde** | Posée dans le **Rayon des échanges**, visible de tous les joueurs. Elle a aussi un lien à partager | ✅ 22/12, nom 📝 |
+| **Offre dans le Ciné-Club** | Visible du club, ou **adressée à un seul membre**, qui la reçoit dans son Courrier. Possible même seul dans son club | ✅ 22/12 |
+| **En décalé** | Personne n'attend l'autre : l'un pose, l'autre répond, le premier valide. Chacun est prévenu au Courrier | ✅ 22/12 |
+| **Retour chez Erickson** | L'échange peut se conclure en ton absence. **L'animation de l'échange se joue quand tu reviens au comptoir** | ✅ 22/12 |
+| Retrait | D'ici là, la cassette reçue attend au comptoir, sans limite de temps : elle n'est pas dans la Vidéothèque, et ne compte ni dans les coffrets ni dans la vitrine. Le bonus et les succès tombent au retrait | 📝 |
+| **Péremption** | 24 h pour recevoir une réponse, puis 24 h pour la valider. Passé ce délai, les cassettes sont **débloquées** et les joueurs prévenus | ✅ 22/12, durées 🧪 |
+| Refuser, reprendre | Refuser une réponse, ou reprendre sa cassette, **rouvre l'offre**. Son auteur peut la retirer à tout moment, à l'aveugle aussi. **L'autre joueur est toujours prévenu** | ✅ 22/12 |
+| Réponses en attente | Elles comptent dans les 5 échanges du jour, pour ne pas bloquer ses cassettes sans limite | 📝 |
+| Sécurité | Les deux cassettes sont bloquées dès l'offre ; transfert atomique | ♻️ |
+| **Programmation** | Une cassette **programmée** ne s'échange pas, une cassette **en échange** ne se programme pas, même avant le verrouillage | ✅ 22/12 |
+| Bonus d'échange | **50 Bobines, 1 fois par jour**, si le film reçu est nouveau dans la collection | ✅ 22/12 |
+| Souhaits, historique « Échangé avec @pseudo » | Inchangés. Les films souhaités passent en premier dans le Rayon des échanges | ♻️ |
+
+- **Choisir sa cassette se fait dans la Vidéothèque**, la même que d'habitude. ✅ 22/12
+- **Deux endroits au vidéoclub** ✅ 22/12 : Erickson garde tes offres et tes cassettes à prendre ; le meuble du milieu ouvre le **Rayon des échanges**. Il porte 3 cassettes au plus, tirées au hasard parmi les offres en cours, les films de tes souhaits d'abord.
+- **La tête du joueur** s'affiche à côté de son nom. ✅ 22/12
+- **Sans compte lié**, Erickson reçoit le joueur et l'invite à lier son compte. ✅ 22/12
+- **Les fragments de pack n'existent plus**, ni aux échanges ni ailleurs. ✅ 22/12
+- Avec des boîtiers et des stickers qui comptent, **l'échange porte sur un exemplaire précis** (film + boîtier + stickers), pas seulement sur un film.
 
 ---
 
@@ -809,7 +827,7 @@ La Place devient un village en 3D où le joueur déplace son villageois. Choix d
 | Lieu | À l'intérieur | Ouvre |
 | --- | --- | --- |
 | Cinéma | le hall, les 5 salles et le bureau | les affiches des salles, le Box Office, l'ordinateur |
-| Vidéoclub | rayons de cassettes, comptoir d'échanges | la Vidéothèque, les échanges |
+| Vidéoclub | rayons de cassettes, comptoir d'Erickson, meuble des offres au milieu | la Vidéothèque, les échanges, le Rayon des échanges |
 | Maison du Ciné-Club | tableau des duels, canapés | le Ciné-Club |
 | Poste | casiers, comptoir | le Courrier |
 | Maison du joueur | une pièce vide, avec l'armoire dans un coin | la garde-robe (armoire) |

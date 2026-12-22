@@ -76,6 +76,7 @@ class MysteryTradeEntry(Base, TimestampMixin):
     )
     rarity: Mapped[str] = mapped_column(String(32), nullable=False)
     matched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Notification(Base, TimestampMixin):

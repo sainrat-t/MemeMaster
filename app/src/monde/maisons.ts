@@ -5,7 +5,7 @@ import { bazarBureau } from './bazar';
 import { BOIS, BOIS_CLAIR, ampoules, site, topiaire, type Chantier } from './batiments';
 import { Navigateur, type Obstacle, type Terrain } from './chemin';
 import { forme, hasard } from './lot';
-import { CASSETTES, amorce, armoire, cadreAffiche, etagere, fauteuil, fenetre, lampadaire, ordinateur, plante, rangee, tapisRond, tele, tourne, verre } from './meubles';
+import { CASSETTES, amorce, armoire, cadreAffiche, cassetteDebout, etagere, fauteuil, fenetre, lampadaire, ordinateur, plante, rangee, tapisRond, tele, tourne, verre } from './meubles';
 import { libererScene } from './nettoyage';
 import { enseigne, type Affiche } from './panneaux';
 import { applique, boiseries, chantier, eclairer, finir, guirlande, paillasson, papierPeint, parquet, piece, point, sortie, toile } from './piece';
@@ -19,11 +19,21 @@ export const LUMIERE: Record<MomentDuJour, { ciel: string; hemi: string; k: numb
 
 type Piece = ReturnType<typeof piece>;
 
+/** Un film par emplacement ; pas de film, rien à cet endroit. */
+function accrocher(places: Affiche[] | undefined, films: { titre: string | null; url: string | null }[]) {
+  places?.forEach((a, i) => {
+    const cadre = a.mesh.userData.cadre as THREE.Object3D | undefined;
+    a.mesh.visible = Boolean(films[i]);
+    if (cadre) cadre.visible = a.mesh.visible;
+    a.montrer(films[i]?.titre ?? null, films[i]?.url ?? null);
+  });
+}
+
 /** Ce que ces lieux ont en commun une fois meublés. */
 function lieu(o: {
   id: Lieu['id']; p: Piece; ch: Chantier; L: number; PROF: number; obstacles: Obstacle[]; points: PointAction[]; sieges: Siege[];
   vitres: THREE.MeshBasicMaterial[]; largeur: number; etapes?: Etape[]; amis?: boolean; passants?: number; tenancier?: Vie['tenancier'];
-  maj?: (t: number) => void; affiches?: Affiche[];
+  maj?: (t: number) => void; affiches?: Affiche[]; offres?: Affiche[];
 }): Lieu {
   finir(o.p.scene, o.ch);
   const terrain: Terrain = { x0: -o.L / 2 + 0.1, x1: o.L / 2 - 0.1, z0: 0.35, z1: o.PROF, obstacles: o.obstacles };
@@ -54,16 +64,11 @@ function lieu(o: {
     },
     affiches: (enCours, prochaines) => {
       // Les films de la semaine décorent le mur ; pas de film, pas de cadre
-      const src = (enCours.some((f) => f.titre) ? enCours : prochaines).filter((f) => f.titre);
-      o.affiches?.forEach((a, i) => {
-        const cadre = a.mesh.userData.cadre as THREE.Object3D | undefined;
-        a.mesh.visible = Boolean(src[i]);
-        if (cadre) cadre.visible = a.mesh.visible;
-        a.montrer(src[i]?.titre ?? null, src[i]?.url ?? null);
-      });
+      accrocher(o.affiches, (enCours.some((f) => f.titre) ? enCours : prochaines).filter((f) => f.titre));
     },
+    offres: (cassettes) => accrocher(o.offres, cassettes),
     detruire: () => {
-      o.affiches?.forEach((a) => a.detruire());
+      for (const a of [...(o.affiches ?? []), ...(o.offres ?? [])]) a.detruire();
       libererScene(scene);
     },
   };
@@ -173,7 +178,7 @@ export function creerVideoclub(): Lieu {
   etagere(s, k.x, 2.6, 1.2, 2, 11);
   const affiches = [0, 1, 2].map((i) => cadreAffiche(s, i + 1, k.x - 0.88 + i * 0.88, 2.42, 0.62));
 
-  // Gondole basse au milieu du magasin, et télé de démonstration
+  // Le Rayon des échanges, au milieu du magasin : les cassettes que les autres proposent. Et la télé de démonstration
   const g = tourne(s, { x: -3.0, z: 4.7 });
   g.dur.ajoute(forme.boite(3.2, 0.9, 0.5, 0.08), BOIS_CLAIR, { y: 0.45 });
   g.dur.ajoute(forme.boite(3.36, 0.1, 0.7, 0.04), BOIS, { y: 0.94 });
@@ -181,7 +186,7 @@ export function creerVideoclub(): Lieu {
     g.dur.ajoute(forme.boite(3.1, 0.06, 0.24, 0.02, 1), BOIS, { y: 0.1 + i * 0.42, z: 0.34 });
     rangee(g, -1.5, 1.5, 0.13 + i * 0.42, 0.34, 20 + i);
   }
-  for (let i = 0; i < 3; i++) g.dur.ajoute(forme.boite(0.34, 0.5, 0.08, 0.03), CASSETTES[i * 3 + 1], { x: -1 + i * 1.0, y: 1.22, z: 0, rx: -0.2 });
+  const offres = [0, -0.85, 0.85].map((dx) => cassetteDebout(s, -3.0 + dx, 0.99, 4.72));
   obstacles.push({ type: 'boite', x0: -4.65, x1: -1.35, z0: 4.3, z1: 5.2 });
   const tv = tourne(s, { x: 1.76, z: 0.52 });
   tv.dur.ajoute(forme.boite(1.0, 0.6, 0.66, 0.07), BOIS, { y: 0.32 });
@@ -200,9 +205,14 @@ export function creerVideoclub(): Lieu {
   pe.boite.min.x = k.x - 1.7;
   pe.boite.max.x = k.x + 1.7;
   pe.boite.max.z = 2.6;
+  const po = point('offres', -3.0, 5.75, 1.75, 2.45, 1.25);
+  // Au-dessus des cassettes, pour ne pas les cacher
+  po.ancre = [-3.0, 2.0, 4.7];
+  po.boite.min.z = 4.2;
+  po.boite.max.z = 5.2;
   return lieu({
-    id: 'videoclub', p, ch, L, PROF, obstacles, sieges, vitres: [], largeur: 6.4, affiches, maj: film.maj,
-    points: [point('rayons', -2.4, 1.35, 3.6, 3.8, 2.6), pe],
+    id: 'videoclub', p, ch, L, PROF, obstacles, sieges, vitres: [], largeur: 6.4, affiches, offres, maj: film.maj,
+    points: [point('rayons', -2.4, 1.35, 3.6, 3.8, 2.6), pe, po],
     passants: 2,
     tenancier: { qui: 'gerant', x: k.x + 0.36, y: 0.8, z: 1.45, dir: 0 },
     etapes: [

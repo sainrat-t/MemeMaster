@@ -78,6 +78,9 @@ interface CaddySpineRowProps {
   hoveredIndex: number;
   ownedCountByVideoId?: Map<string, number>;
   immediateTouchSelect?: boolean;
+  /** Pourquoi cette cassette ne peut pas être choisie : son dos est voilé et ne répond plus. */
+  empechement?: (card: UserCard) => string | null;
+  choisieId?: string | null;
   onHoverCard: (target: HoveredSpineTarget | null) => void;
   onSelectCard: (card: UserCard) => void;
 }
@@ -95,6 +98,8 @@ export function CaddySpineRow({
   hoveredIndex,
   ownedCountByVideoId,
   immediateTouchSelect = false,
+  empechement,
+  choisieId = null,
   onHoverCard,
   onSelectCard,
 }: CaddySpineRowProps) {
@@ -303,6 +308,8 @@ export function CaddySpineRow({
           ownedCountByVideoId?.get(card.video_id) ?? 1,
         );
 
+        const bloquee = empechement?.(card) ?? null;
+
         let partClass = '';
         if (isThisBayHovered && idx < hoveredIndex) partClass = ' part-left';
         else if (isThisBayHovered && idx > hoveredIndex) partClass = ' part-right';
@@ -313,7 +320,9 @@ export function CaddySpineRow({
             type="button"
             data-spine-bay={bayCode}
             data-spine-idx={idx}
-            className={`caddy-spine-v2${isActive3D ? ' is-3d-active' : ''}${partClass}`}
+            disabled={Boolean(bloquee)}
+            aria-pressed={choisieId ? choisieId === card.id : undefined}
+            className={`caddy-spine-v2${choisieId === card.id ? ' is-choisie' : ''}${isActive3D ? ' is-3d-active' : ''}${partClass}`}
             data-holo={holoId}
             data-rarity={rarity}
             data-lost={isArchived ? 'true' : undefined}
@@ -324,7 +333,7 @@ export function CaddySpineRow({
               ['--theme-color' as string]: g1.bg,
               ['--theme-ink' as string]: g1.ink,
             }}
-            aria-label={`${card.short.clean_title}, ${rInfo.name}${ownedCopies >= 2 ? `, ${ownedCopies} exemplaires` : ''}${card.holo_variant !== 'none' ? `, boîtier ${hInfo.name}` : ''}`}
+            aria-label={`${card.short.clean_title}, ${rInfo.name}${ownedCopies >= 2 ? `, ${ownedCopies} exemplaires` : ''}${card.holo_variant !== 'none' ? `, boîtier ${hInfo.name}` : ''}${bloquee ? `, ${bloquee}` : ''}`}
             onPointerEnter={(e) => {
               if (e.pointerType === 'touch') return;
               popSpineElement(e.currentTarget, idx, card);
@@ -379,6 +388,16 @@ export function CaddySpineRow({
               <span className="cs2-bevel-r" />
               <span className="cs2-holo-sheen" />
             </span>
+
+            {bloquee && (
+              <span className="cs2-bloquee" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="5" y="11" width="14" height="9" rx="2.5" />
+                  <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                </svg>
+                <span>{bloquee}</span>
+              </span>
+            )}
 
             {/* Protruding top-left yellow duplicate badge ×N */}
             {ownedCopies >= 2 && (

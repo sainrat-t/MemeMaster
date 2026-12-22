@@ -8,6 +8,8 @@ export interface DonneesLibelles {
   /** Une programmation est à l'affiche : les salles montrent les films en cours. */
   aLaffiche: boolean;
   nonLus: number;
+  /** Offres d'échange des autres joueurs. */
+  offres: number;
 }
 
 export function libelleAction(id: ActionId, d: DonneesLibelles): string {
@@ -25,6 +27,8 @@ export function libelleAction(id: ActionId, d: DonneesLibelles): string {
       return 'Mes cassettes';
     case 'echanges':
       return 'Échanger';
+    case 'offres':
+      return d.offres > 0 ? `Le Rayon · ${d.offres} offre${d.offres > 1 ? 's' : ''}` : 'Le Rayon';
     case 'club':
       return 'Ciné-Club';
     case 'armoire':

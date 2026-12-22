@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.constants import HoloVariant, Rarity, ShortStatus, ThemeCode, TradeStatus
 from app.models.catalog import CatalogRefreshRun, ShortCatalog
 from app.models.game import Trade, UserAchievement, UserCard
+from app.models.cine_club import CineClub, CineClubMember
 from app.models.social import HallOfFameEntry, Notification, PushNotification
 from app.models.user import User
 from app.services.catalog_refresh_service import RefreshVideoSnapshot, run_catalog_refresh
@@ -516,7 +517,13 @@ async def test_trades_cancelled_archetype_bars_wishlist_copies_left_and_archivis
         c1_upgraded_id = c1_upgraded.id
 
     # Create a PENDING_CONFIRM trade between Alice (c1_erased) and Bob (c2_counter),
-    # and an OPEN trade from Alice (c1_upgraded)
+    # and an OPEN trade from Alice in her Ciné-Club (c1_upgraded): one public + one club offer at most (M§12)
+    async with session_factory() as db:
+        club = CineClub(name="Les Mardis", owner_user_id=u1_id)
+        db.add(club)
+        await db.flush()
+        db.add(CineClubMember(club_id=club.id, user_id=u1_id, role="owner"))
+        await db.commit()
     t_res_1 = await client.post(
         "/api/trades",
         headers=u1_headers,
@@ -535,7 +542,7 @@ async def test_trades_cancelled_archetype_bars_wishlist_copies_left_and_archivis
     t_res_2 = await client.post(
         "/api/trades",
         headers=u1_headers,
-        json={"initiator_card_id": str(c1_upgraded_id)},
+        json={"initiator_card_id": str(c1_upgraded_id), "audience": "club"},
     )
     assert t_res_2.status_code == 201
     code_2 = t_res_2.json()["share_code"]
@@ -589,9 +596,9 @@ async def test_trades_cancelled_archetype_bars_wishlist_copies_left_and_archivis
     # Both Alice and Bob were notified of trade cancellation without citing s_erased's title
     u1_notifs = (await client.get("/api/notifications", headers=u1_headers)).json()
     u2_notifs = (await client.get("/api/notifications", headers=u2_headers)).json()
-    assert any(code_1 in n["body"] and "erased" in n["body"] for n in u1_notifs)
-    assert any(code_1 in n["body"] and "erased" in n["body"] for n in u2_notifs)
-    assert any(code_2 in n["body"] and "leveled up" in n["body"] for n in u1_notifs)
+    assert any(code_1 in n["body"] and "disparu" in n["body"] for n in u1_notifs)
+    assert any(code_1 in n["body"] and "disparu" in n["body"] for n in u2_notifs)
+    assert any(code_2 in n["body"] and "changé de rareté" in n["body"] for n in u1_notifs)
 
     # Wishlist marks s_erased as TRADE ONLY and hides title
     wl = (await client.get("/api/wishlist", headers=u2_headers)).json()

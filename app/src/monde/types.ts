@@ -24,6 +24,8 @@ export type ActionId =
   | 'armoire'
   | 'rayons'
   | 'echanges'
+  /** Le meuble du milieu, au vidéoclub : les offres des autres joueurs. */
+  | 'offres'
   | 'club'
   | 'courrier'
   | 'sortie';
@@ -49,6 +51,12 @@ export interface FilmSalle {
   url: string | null;
   /** Cassette programmée : sert à retrouver la bande-annonce. */
   carte?: string | null;
+}
+
+/** Une cassette qu'un autre joueur propose à l'échange. */
+export interface CassetteProposee {
+  titre: string;
+  url: string | null;
 }
 
 /** Films à l'affiche : ceux de la semaine en cours, sinon ceux de la prochaine. */
@@ -112,6 +120,8 @@ export interface Lieu {
   /** `demi` : demi-largeur de monde visible à hauteur du joueur. */
   maj: (dt: number, t: number, joueur: THREE.Vector3, demi: number) => void;
   affiches: (enCours: FilmSalle[], prochaines: FilmSalle[]) => void;
+  /** Les cassettes proposées à l'échange, posées dans le décor. */
+  offres?: (cassettes: CassetteProposee[]) => void;
   detruire: () => void;
 }
 

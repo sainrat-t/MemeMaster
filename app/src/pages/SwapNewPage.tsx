@@ -1,237 +1,222 @@
-// Lieu village (B3) : La vitrine (Créer une offre d'échange)
+// À qui proposer la cassette : un membre du club, tout le club, le Rayon, ou à l'aveugle
 import React, { useEffect, useMemo, useState } from 'react';
-import { Lock } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/api';
 import { normalizeRarity } from '../api/cardMapper';
-import type { ShortMeta, UserCard } from '../api/types';
-import { ExemplarImpactCard, isCardFrozenInProgrammation } from '../components/ExemplarImpactCard';
-import { GuestLockWall } from '../components/GuestLockWall';
+import type { CineClubState, ShortMeta, TradeStatus } from '../api/types';
+import { Comptoir, TapisVide } from '../components/echange/Comptoir';
+import { FeuilleSouhaits, Rarete, useSouhaits } from '../components/echange/pieces';
 import { rarityName } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { FR } from '../i18n/fr';
+import { useVideotheque } from '../hooks/useVideotheque';
 import { sound } from '../poc/sound.js';
-import { Bouton, Carte, Etiquette, LieuScreen, LigneCarte, Replique, Segment } from '../ui';
-import { cfgNum } from './swapUtils';
-import s from './V0Screens.module.css';
+import { markVideothequeDirty } from '../state/playerDataStore';
+import { Avatar } from '../ui';
+import s from '../components/echange/Comptoir.module.css';
+import { sansArobase } from './swapUtils';
+
+/** `club`, `rayon`, `aveugle`, ou l'identifiant d'un membre. */
+type Cible = string;
 
 export function SwapNewPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { user, config, refreshAll } = useApp();
-  const isMember = Boolean(user && !user.is_guest);
+  const { user, refreshAll, showToast } = useApp();
+  const membre = Boolean(user && !user.is_guest);
+  const vid = useVideotheque();
+  const souhaits = useSouhaits(membre);
 
-  const [inventory, setInventory] = useState<UserCard[] | null>(null);
-  const [wishlist, setWishlist] = useState<ShortMeta[]>([]);
-  const [selectedId, setSelectedId] = useState<string>(params.get('cardId') || '');
-  const [demandeMode, setDemandeMode] = useState<'libre' | 'souhait'>(
-    params.get('want') ? 'souhait' : 'libre',
-  );
-  const [wishId, setWishId] = useState<string>(params.get('want') || '');
-  const [recherche, setRecherche] = useState('');
-  const [enCours, setEnCours] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isMember) return;
-    api
-      .getAllInventory()
-      .then((cards) => setInventory(cards.filter((c) => !c.is_recycled && !c.locked_by_trade_id)))
-      .catch(() => setInventory([]));
-    api
-      .getWishlist()
-      .then(setWishlist)
-      .catch(() => setWishlist([]));
-  }, [isMember]);
-
-  const exemplaires = useMemo(() => {
-    const q = recherche.trim().toLowerCase();
-    return (inventory || []).filter(
-      (c) => !q || c.short.clean_title.toLowerCase().includes(q),
-    );
-  }, [inventory, recherche]);
-
-  const selected = useMemo(
-    () => (inventory || []).find((c) => c.id === selectedId) || null,
-    [inventory, selectedId],
-  );
-  const selectedFrozen = Boolean(selected && isCardFrozenInProgrammation(selected));
-
-  const wishMatches = useMemo(() => {
-    if (!selected) return [];
-    const req = normalizeRarity(selected.current_rarity);
-    return wishlist.filter((w) => normalizeRarity(w.current_rarity) === req);
-  }, [selected, wishlist]);
+  const cardId = params.get('cardId');
+  const voulu = params.get('want');
+  const pour = params.get('pour');
+  const [club, setClub] = useState<CineClubState | null>(null);
+  const [statut, setStatut] = useState<TradeStatus | null>(null);
+  const [charge, setCharge] = useState(false);
+  const [choix, setChoix] = useState<Cible | null>(null);
+  const [retour, setRetour] = useState<ShortMeta | null>(null);
+  const [souhaitsOuverts, setSouhaitsOuverts] = useState(false);
+  const [occupe, setOccupe] = useState(false);
 
   useEffect(() => {
-    if (!selected) return;
-    if (wishMatches.length === 0) {
-      setDemandeMode('libre');
-      setWishId('');
-    } else if (demandeMode === 'souhait' && !wishMatches.some((w) => w.video_id === wishId)) {
-      setWishId(wishMatches[0].video_id);
-    }
-  }, [selected, wishMatches, demandeMode, wishId]);
+    if (!membre) return;
+    void Promise.allSettled([api.getCineClubState(), api.getTradeStatus()]).then(([c, st]) => {
+      if (c.status === 'fulfilled') setClub(c.value);
+      if (st.status === 'fulfilled') setStatut(st.value);
+      setCharge(true);
+    });
+  }, [membre]);
 
-  if (!user || user.is_guest) {
-    const cap = cfgNum(config.social_limits, 'daily_trades_limit') ?? 5;
-    return (
-      <GuestLockWall
-        title="LIE TON COMPTE POUR ÉCHANGER"
-        description={`Échanges 1 contre 1 à rareté égale. Jusqu’à ${cap} échanges par jour.`}
-      />
+  const carte = vid.cassettes.find((c) => c.id === cardId) ?? null;
+  useEffect(() => {
+    if (!voulu || !carte) return;
+    api.getCatalogShort(voulu).then(
+      (f) => normalizeRarity(f.current_rarity) === normalizeRarity(carte.current_rarity) && setRetour(f),
+      () => undefined,
     );
+  }, [voulu, carte?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const amis = useMemo(() => (club?.club_id ? club.standings.filter((m) => !m.is_me) : []), [club]);
+  const clubPris = Boolean(statut?.club_offer_code);
+  const publicPris = Boolean(statut?.public_offer_code || statut?.blind_offer);
+  // Même sans autre membre pour l'instant : l'offre attend ceux qui rejoindront le club
+  const clubPossible = Boolean(club?.club_id) && !clubPris;
+  const parDefaut: Cible | null =
+    pour !== 'public' && clubPossible ? 'club' : !publicPris ? 'rayon' : clubPossible ? 'club' : null;
+  const cible = choix ?? (charge ? parDefaut : null);
+  const ami = amis.find((m) => m.player_id === cible) ?? null;
+
+  if (!membre) return <Navigate to="/swap" replace />;
+  if (!cardId || (!vid.chargement && vid.cassettes.length > 0 && !carte)) {
+    return <Navigate to={`/tapes?echange=${pour === 'club' ? 'club' : 'public'}${voulu ? `&want=${encodeURIComponent(voulu)}` : ''}`} replace />;
   }
 
-  const creerOffre = async () => {
-    if (!selected || selectedFrozen) return;
-    setEnCours(true);
-    setErreur(null);
+  const rarete = carte ? rarityName(carte.current_rarity) : '';
+  const nbSouhaits = carte ? souhaits.liste.filter((w) => normalizeRarity(w.current_rarity) === normalizeRarity(carte.current_rarity)).length : 0;
+  const choisir = (c: Cible) => {
+    sound.click(1.02);
+    setChoix(c);
+  };
+
+  const envoyer = async () => {
+    if (!carte || !cible) return;
+    setOccupe(true);
     try {
-      const trade = await api.createTrade(
-        selected.id,
-        demandeMode === 'souhait' && wishId ? wishId : null,
-        false,
-      );
+      if (cible === 'aveugle') {
+        const r = await api.startMysteryTrade(carte.id);
+        markVideothequeDirty();
+        void refreshAll();
+        if (r.status === 'matched' && r.share_code) {
+          navigate(`/swap/${r.share_code}`, { replace: true, state: { joue: r.bonus_shards ?? 0 } });
+          return;
+        }
+        showToast(r.message);
+        navigate('/swap', { replace: true });
+        return;
+      }
+      const t = await api.createTrade(carte.id, {
+        audience: cible === 'rayon' ? 'public' : 'club',
+        clubId: cible === 'rayon' ? null : club?.club_id,
+        targetUserId: ami?.player_id,
+        desiredVideoId: retour?.video_id,
+      });
       sound.click(1.08);
-      await refreshAll();
-      navigate(`/swap/${trade.share_code}`, { replace: true });
-    } catch (err) {
-      setErreur(err instanceof Error ? err.message : 'Impossible de créer cette offre.');
-    } finally {
-      setEnCours(false);
+      markVideothequeDirty();
+      void refreshAll();
+      if (cible === 'rayon') navigate(`/swap/${t.share_code}`, { replace: true });
+      else {
+        showToast(ami ? `Offre envoyée à @${sansArobase(ami.handle)}.` : 'Offre envoyée au club.');
+        navigate('/swap', { replace: true });
+      }
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Ça n’a pas marché. Réessaie.');
+      setOccupe(false);
     }
   };
 
+  const bouton = ami
+    ? `Envoyer à @${sansArobase(ami.handle)}`
+    : cible === 'club'
+      ? 'Proposer au club'
+      : cible === 'aveugle'
+        ? 'Laisser à l’aveugle'
+        : 'Proposer au Rayon';
+
   return (
-    <LieuScreen
-      scene={
-        <div className={s.bandeauSceneVideotheque}>
-          <div>
-            <span className={s.sceneTitre}>NOUVELLE OFFRE D'ÉCHANGE</span>
-            <div className={s.sceneSousTitre}>
-              Choisis l’exemplaire exact (boîtier + stickers) que tu proposes
-            </div>
-          </div>
-          <Bouton variante="fantome" compact to="/swap">
-            {FR.retour}
-          </Bouton>
-        </div>
+    <Comptoir
+      titre="À qui ?"
+      sousTitre="Expire dans 24 h"
+      onRetour={() => navigate(-1)}
+      sommet={384}
+      decale={-150}
+      gauche={carte}
+      videDroite={
+        <TapisVide cote="droite">
+          {ami ? <Avatar pseudo={ami.handle} avatar={ami.avatar} /> : carte && <Rarete de={carte.current_rarity} />}
+        </TapisVide>
       }
-      panneau={
+      pied={
+        <button type="button" className="ilec-btn" disabled={!cible || !carte || occupe} onClick={() => void envoyer()}>
+          {bouton}
+        </button>
+      }
+    >
+      {club && !club.club_id && (
         <>
-          {erreur && <div className={s.alerteCarte}>{erreur}</div>}
-
-          {selected && (
-            <ExemplarImpactCard card={selected} categorie="EXEMPLAIRE PROPOSÉ" />
-          )}
-
-          {selected && wishMatches.length > 0 && (
-            <Carte categorie="EN RETOUR">
-              <Segment
-                ariaLabel="Film souhaité en retour"
-                valeur={demandeMode}
-                options={[
-                  { value: 'libre', label: `N'importe quelle ${rarityName(selected.current_rarity)}` },
-                  { value: 'souhait', label: 'Depuis mes souhaits' },
-                ]}
-                onChange={setDemandeMode}
-              />
-              {demandeMode === 'souhait' && (
-                <select
-                  className={s.filtreSelect}
-                  value={wishId}
-                  onChange={(e) => setWishId(e.target.value)}
-                  aria-label="Film souhaité"
-                >
-                  {wishMatches.map((w) => (
-                    <option key={w.video_id} value={w.video_id}>
-                      {w.clean_title}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Carte>
-          )}
-
-          <Bouton
-            variante="principal"
-            plein
-            disabled={!selected || selectedFrozen || enCours}
-            onClick={creerOffre}
-          >
-            {enCours ? 'Création du lien…' : 'Créer le lien d’échange'}
-          </Bouton>
-
-          <input
-            type="search"
-            className={s.rechercheChamp}
-            placeholder="Filtrer mes exemplaires…"
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            aria-label="Filtrer mes exemplaires"
-          />
-
-          {inventory === null ? (
-            <div className={s.centreVide}>Chargement de ta Vidéothèque…</div>
-          ) : exemplaires.length === 0 ? (
-            <Replique qui="staff" texte="Aucun exemplaire disponible pour un échange." />
-          ) : (
-            <div className={s.listeChoix}>
-              {exemplaires.map((c) => {
-                const gelee = isCardFrozenInProgrammation(c);
-                const actif = c.id === selectedId;
-                const nbStickers = (c.sticker_impacts || []).filter((st) => !st.is_decorative).length;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    disabled={gelee}
-                    className={`${s.carteChoix}${actif ? ` ${s.carteChoixActuel}` : ''}${
-                      gelee ? ` ${s.carteChoixDesactivee}` : ''
-                    }`}
-                    onClick={() => {
-                      sound.click(1.0);
-                      setSelectedId(c.id);
-                    }}
-                  >
-                    <div className={s.carteChoixPosterWrap}>
-                      {c.short.poster_path ? (
-                        <img src={c.short.poster_path} alt={c.short.clean_title} className={s.carteChoixPoster} />
-                      ) : (
-                        <span className={s.sceneSousTitre}>VHS</span>
-                      )}
-                    </div>
-                    <div className={s.carteChoixCorps}>
-                      <div className={s.carteChoixEntete}>
-                        <span className={s.carteChoixTitre}>{c.short.clean_title}</span>
-                        <Etiquette rarete={c.current_rarity}>{rarityName(c.current_rarity)}</Etiquette>
-                      </div>
-                      <div className={s.pucesLigne}>
-                        <Etiquette ton={c.case_tier && c.case_tier > 0 ? 'or' : 'neutre'}>
-                          Boîtier {c.case_impact?.display_name || 'Standard'}
-                        </Etiquette>
-                        {nbStickers > 0 && (
-                          <Etiquette ton="accent">{nbStickers} sticker(s)</Etiquette>
-                        )}
-                        {gelee && (
-                          <Etiquette ton="danger">
-                            <Lock size={10} aria-hidden="true" /> Gelée en programmation
-                          </Etiquette>
-                        )}
-                      </div>
-                      <LigneCarte
-                        dim
-                        libelle={c.case_impact?.rule_text || '+0 multi'}
-                      />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+          <Titre texte="Ton Ciné-Club" />
+          <button type="button" className={s.choix} onClick={() => navigate('/cinema')}>
+            <strong>Rejoindre un Ciné-Club</strong>
+            Pour y laisser une 2e offre
+          </button>
+        </>
+      )}
+      {club?.club_id && (
+        <>
+          <Titre texte="Ton Ciné-Club" note={clubPris ? 'Offre en cours' : 'Place libre'} />
+          <div className={s.amis}>
+            <button type="button" className={`${s.choix} ${s.ami}`} aria-pressed={cible === 'club'} disabled={clubPris} onClick={() => choisir('club')}>
+              <span className={s.tous} aria-hidden="true">
+                {Math.max(club.members_count, amis.length + 1)}
+              </span>
+              <span>Tout le club</span>
+            </button>
+            {amis.map((m) => (
+              <button key={m.player_id} type="button" className={`${s.choix} ${s.ami}`} aria-pressed={cible === m.player_id} disabled={clubPris} onClick={() => choisir(m.player_id)}>
+                <Avatar pseudo={m.handle} avatar={m.avatar} />
+                <span>@{sansArobase(m.handle)}</span>
+              </button>
+            ))}
+          </div>
+          {amis.length === 0 && club.members_count <= 1 && (
+            <span className={s.detail}>Ton club n’a pas encore d’autre membre. Ton offre attendra 24 h.</span>
           )}
         </>
-      }
-    />
+      )}
+      <Titre texte="Tout le monde" note={publicPris ? 'Offre en cours' : 'Place libre'} />
+      <div className={s.rangee}>
+        <button type="button" className={s.choix} aria-pressed={cible === 'rayon'} disabled={publicPris} onClick={() => choisir('rayon')}>
+          <strong>Au Rayon</strong>
+          Avec un lien à partager
+        </button>
+        <button type="button" className={s.choix} aria-pressed={cible === 'aveugle'} disabled={publicPris} onClick={() => choisir('aveugle')}>
+          <strong>À l’aveugle</strong>
+          {rarete && `Une ${rarete} au hasard`}
+        </button>
+      </div>
+      {cible !== 'aveugle' && carte && (
+        <>
+          <Titre texte="En retour" />
+          <div className={s.puces}>
+            <button type="button" className="ilec-chip" aria-pressed={!retour} onClick={() => setRetour(null)}>
+              Toute {rarete}
+            </button>
+            <button type="button" className="ilec-chip" aria-pressed={Boolean(retour)} onClick={() => setSouhaitsOuverts(true)}>
+              <span>{retour ? retour.clean_title : `Mes souhaits · ${nbSouhaits}`}</span>
+            </button>
+          </div>
+          <FeuilleSouhaits
+            ouverte={souhaitsOuverts}
+            onFermer={() => setSouhaitsOuverts(false)}
+            souhaits={souhaits}
+            choix={{
+              rarete: carte.current_rarity,
+              videoId: retour?.video_id ?? null,
+              onChoisir: (f) => {
+                setRetour(f);
+                setSouhaitsOuverts(false);
+              },
+            }}
+          />
+        </>
+      )}
+    </Comptoir>
+  );
+}
+
+function Titre({ texte, note }: { texte: string; note?: string }) {
+  return (
+    <div className="ilec-section">
+      <h2 style={{ margin: 0, font: 'inherit' }}>{texte}</h2>
+      {note && <span className="ilec-section__count">{note}</span>}
+    </div>
   );
 }

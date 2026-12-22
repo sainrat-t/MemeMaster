@@ -49,6 +49,7 @@ from app.services.inventory_service import compute_collection_stats
 from app.services.ledger_service import record_shard_movement
 from app.services.lineup_service import compute_cinema_week_schedule
 from app.services.tape_report_service import get_copies_left_map
+from app.services.trade_locks import waiting_at_counter
 
 RARITY_COLORS: dict[str, tuple[int, int, int]] = {
     "common": (138, 142, 150),
@@ -111,6 +112,7 @@ async def update_user_showcase(
             UserCard.id.in_(card_ids),
             UserCard.user_id == user.id,
             UserCard.is_recycled.is_(False),
+            ~waiting_at_counter(),
         )
     )
     found = {c.id: c for c in cards_res.scalars().all()}

@@ -109,11 +109,10 @@ export function timeAgo(iso: string, now: number): string {
   return days === 1 ? 'YESTERDAY' : `${days} DAYS AGO`;
 }
 
-/** Quest reward split into shards and the rest (+1 PACK, +1 FRAG). */
-export function questReward(q: Pick<QuestItem, 'reward_shards' | 'reward_boosters' | 'reward_fragments'>) {
+/** Quest reward split into shards and the rest (+1 PACK). */
+export function questReward(q: Pick<QuestItem, 'reward_shards' | 'reward_boosters'>) {
   const extra: string[] = [];
   if (q.reward_boosters > 0) extra.push(`+${q.reward_boosters} PACK`);
-  if (q.reward_fragments) extra.push(`+${q.reward_fragments} FRAG`);
   return { shards: q.reward_shards > 0 ? q.reward_shards : 0, extra: extra.join(' ') };
 }
 

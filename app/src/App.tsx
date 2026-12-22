@@ -24,10 +24,10 @@ import { QuestsPage } from './pages/QuestsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ShowcaseEditPage } from './pages/ShowcaseEditPage';
 import { ShopPage } from './pages/ShopPage';
-import { SwapLinkPage } from './pages/SwapLinkPage';
 import { SwapNewPage } from './pages/SwapNewPage';
+import { SwapAveuglePage, SwapOffrePage } from './pages/SwapOffrePage';
 import { SwapPage } from './pages/SwapPage';
-import { SwapReceivedPage } from './pages/SwapReceivedPage';
+import { SwapRayonPage } from './pages/SwapRayonPage';
 import { TapeDetailPage } from './pages/TapeDetailPage';
 import { TapePlayPage } from './pages/TapePlayPage';
 import { TapeReportPage } from './pages/TapeReportPage';
@@ -190,6 +190,8 @@ function AppRouter() {
     pathname === '/cinema' ||
     pathname.startsWith('/cinema/rejoindre/') ||
     pathname === '/club' ||
+    pathname.startsWith('/swap') ||
+    pathname.startsWith('/t/') ||
     pathname === '/me';
   const noScroll =
     pathname === '/welcome' || pathname.startsWith('/open') || isPlayRoute || isDioramaFullscreen;
@@ -229,8 +231,10 @@ function AppRouter() {
         <Route path="/craft" element={<CraftPage />} />
         <Route path="/swap" element={<SwapPage />} />
         <Route path="/swap/new" element={<SwapNewPage />} />
-        <Route path="/swap/:code" element={<SwapLinkPage />} />
-        <Route path="/t/:code" element={<SwapReceivedPage />} />
+        <Route path="/swap/rayon" element={<SwapRayonPage />} />
+        <Route path="/swap/aveugle" element={<SwapAveuglePage />} />
+        <Route path="/swap/:code" element={<SwapOffrePage />} />
+        <Route path="/t/:code" element={<SwapOffrePage />} />
 
         {/* 5. CINÉMA · Le tableau du Ciné-Club (première vue en v0) */}
         <Route path="/cinema" element={<CineClubPage />} />

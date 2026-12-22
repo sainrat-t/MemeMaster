@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { TradeItem } from '../api/types';
+import type { TradeItem, UserCard } from '../api/types';
 
 /** Reads a numeric game value from the public config; undefined when absent. */
 export function cfgNum(source: Record<string, unknown> | undefined, key: string): number | undefined {
@@ -26,15 +26,44 @@ export function secondsLeft(expiresAt: string, now: number): number {
   return Math.max(0, Math.floor((t - now) / 1000));
 }
 
-/** 18:02:11 */
-export function formatHms(totalSeconds: number): string {
-  const sec = Math.max(0, Math.floor(totalSeconds));
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(Math.floor(sec / 3600))}:${pad(Math.floor((sec % 3600) / 60))}:${pad(sec % 60)}`;
+/** 21 h, 40 min : le temps qui reste, en un coup d'œil. */
+export function resteCourt(expiresAt: string, now: number): string {
+  const min = Math.floor(secondsLeft(expiresAt, now) / 60);
+  return min >= 60 ? `${Math.floor(min / 60)} h` : `${Math.max(1, min)} min`;
+}
+
+/** 23 h 12 */
+export function resteLong(expiresAt: string, now: number): string {
+  const min = Math.floor(secondsLeft(expiresAt, now) / 60);
+  return min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` : `${Math.max(1, min)} min`;
+}
+
+/** hier à 21 h 14 */
+export function quand(iso: string | null, now: number): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const jours = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 864e5);
+  const jour = jours <= 0 ? 'Aujourd’hui' : jours === 1 ? 'Hier' : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
+  return `${jour} à ${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+export const sansArobase = (nom?: string | null): string => (nom || 'joueur').replace(/^@/, '');
+
+/** Programmée ou déjà dans un échange : la cassette ne peut pas être posée au comptoir. */
+export function empechement(carte: UserCard, programmees: ReadonlySet<string>): 'Programmée' | 'En échange' | null {
+  if (carte.locked_in_top5_week || programmees.has(carte.id)) return 'Programmée';
+  return carte.locked_by_trade_id ? 'En échange' : null;
 }
 
 /** Open or waiting for the creator, and not past its expiry. */
 export function isLive(trade: TradeItem, now: number): boolean {
   if (trade.status === 'pending_confirm') return true;
   return trade.status === 'open' && secondsLeft(trade.expires_at, now) > 0;
+}
+
+/** Échange conclu dont ce joueur n'a pas encore pris la cassette au comptoir. */
+export function attendRetrait(trade: TradeItem, userId?: string): boolean {
+  if (trade.status !== 'completed' || !userId) return false;
+  if (trade.initiator_user_id === userId) return trade.initiator_collected_at === null;
+  return trade.recipient_user_id === userId && trade.recipient_collected_at === null;
 }

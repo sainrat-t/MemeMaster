@@ -3981,6 +3981,18 @@ function loadPosterImage(url, onLoad) {
   return null;
 }
 
+/** Charge l'affiche dans le cache des jaquettes, pour qu'une cassette fabriquée ensuite l'ait dès la première image. */
+export function prechargerAffiche(posterPath) {
+  const url = resolveTmdbPosterUrl(posterPath);
+  return new Promise((fini) => {
+    if (!url || typeof Image === 'undefined' || loadPosterImage(url)) return fini();
+    const { img, listeners, status } = _posterImageCache.get(url);
+    if (status !== 'loading') return fini();
+    listeners.add(() => fini());
+    img.addEventListener('error', () => fini(), { once: true });
+  });
+}
+
 function drawCountryOval(ctx, cx, cy, rx, ry, code) {
   if (!code) return;
   const iso = String(code).trim().toUpperCase().slice(0, 2);

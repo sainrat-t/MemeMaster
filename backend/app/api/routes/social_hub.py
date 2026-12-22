@@ -10,7 +10,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_current_user_optional, require_non_guest
-from app.core.constants import AUTHORIZED_TAGS, RARITY_ORDER, ShortStatus, TradeStatus
+from app.core.constants import AUTHORIZED_TAGS, RARITY_ORDER, ShortStatus, TradeAudience, TradeStatus
 from app.core.game_config import get_all_game_configs
 from app.services.case_service import (
     compute_effective_case_distribution,
@@ -43,6 +43,7 @@ from app.services.tape_report_service import (
     build_erased_notification_body,
     get_copies_left_map,
 )
+from app.services.trade_locks import release_my_expired_trades
 
 router = APIRouter(prefix="/api", tags=["social-hub"])
 
@@ -388,7 +389,11 @@ async def get_event_by_slug(slug: str, db: AsyncSession = Depends(get_db)) -> di
 
 
 # ---------------- Notifications (§19.3 & §19.4: never expose Lost Media title) ----------------
-@router.get("/notifications", response_model=list[NotificationOut])
+@router.get(
+    "/notifications",
+    response_model=list[NotificationOut],
+    dependencies=[Depends(release_my_expired_trades)],
+)
 async def get_notifications(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -547,7 +552,11 @@ async def get_hub_offers(
         .join(User, User.id == Trade.initiator_user_id)
         .join(UserCard, UserCard.id == Trade.initiator_card_id)
         .join(ShortCatalog, ShortCatalog.video_id == UserCard.video_id)
-        .where(Trade.status == TradeStatus.OPEN.value, Trade.expires_at > now)
+        .where(
+            Trade.status == TradeStatus.OPEN.value,
+            Trade.audience == TradeAudience.PUBLIC.value,
+            Trade.expires_at > now,
+        )
         .order_by(Trade.is_featured.desc(), Trade.created_at.desc())
         .limit(20)
     )

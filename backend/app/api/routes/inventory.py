@@ -34,10 +34,13 @@ from app.services.inventory_service import (
     search_active_catalog,
 )
 
+from app.services.trade_locks import release_my_expired_trades
+
 router = APIRouter(prefix="/api", tags=["inventory"])
+FRESH = [Depends(release_my_expired_trades)]
 
 
-@router.get("/inventory", response_model=list[UserCardOut])
+@router.get("/inventory", response_model=list[UserCardOut], dependencies=FRESH)
 async def get_inventory(
     video_id: str | None = None,
     theme: str | None = None,
@@ -96,7 +99,7 @@ async def craft_card(
     )
 
 
-@router.post("/cards/recycle/bulk", response_model=BulkRecycleCardsResponse)
+@router.post("/cards/recycle/bulk", response_model=BulkRecycleCardsResponse, dependencies=FRESH)
 async def recycle_cards_bulk(
     payload: BulkRecycleCardsRequest,
     user: User = Depends(get_current_user),
@@ -107,7 +110,7 @@ async def recycle_cards_bulk(
     )
 
 
-@router.post("/cards/{card_id}/recycle", response_model=RecycleCardResponse)
+@router.post("/cards/{card_id}/recycle", response_model=RecycleCardResponse, dependencies=FRESH)
 async def recycle_card(
     card_id: uuid.UUID,
     user: User = Depends(get_current_user),

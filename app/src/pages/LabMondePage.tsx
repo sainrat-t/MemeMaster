@@ -7,6 +7,7 @@ import { MondeStage } from '../monde/MondeStage';
 import type { FilmSalle, Personnage } from '../monde/types';
 
 const TITRES = ['La Dernière Bobine', null, 'Minuit au Palace', 'Le Groom', null];
+const OFFRES = ['Le Phare', 'Minuit au Palace', 'Ruy Blas'].map((titre) => ({ titre, url: null }));
 const AMIS: Personnage[] = [
   { id: 'lea', nom: '@lea', avatar: { espece: 'chat', fourrure: 1, tenue: 'confiseur', chapeau: 'beret' } },
   { id: 'tom', nom: '@tom', avatar: { espece: 'ours', fourrure: 0, tenue: 'projectionniste', chapeau: 'casquette' } },
@@ -27,9 +28,10 @@ export function LabMondePage() {
         enCours={vides}
         prochaines={films}
         amis={AMIS}
+        offres={OFFRES}
         mouvementReduit={false}
         libelle={(id) =>
-          libelleAction(id, { packsPrets: 2, sallesRemplies: 3, semaineVerrouillee: false, aLaffiche: false, nonLus: 1 })
+          libelleAction(id, { packsPrets: 2, sallesRemplies: 3, semaineVerrouillee: false, aLaffiche: false, nonLus: 1, offres: OFFRES.length })
         }
         onAction={(id) => console.info('[labo] action', id)}
         onBoby={(r) => r?.line ?? null}

@@ -66,7 +66,9 @@ import type {
   StickerDropItem,
   SubmissionItem,
   TapeReportPending,
+  TradeAudience,
   TradeItem,
+  TradeStatus,
   UserCard,
   UserPreferences,
   UserProfile,
@@ -333,7 +335,7 @@ export const api = {
 
   async openBooster(
     boosterType = 'global',
-    paymentMode: 'auto' | 'bonus' | 'recharge' | 'shards' | 'fragments' = 'auto',
+    paymentMode: 'auto' | 'bonus' | 'recharge' | 'shards' = 'auto',
   ): Promise<BoosterOpening> {
     try {
       return await apiRequest<BoosterOpening>('/api/boosters/open', {
@@ -857,14 +859,7 @@ export const api = {
     return apiRequest<TradeItem[]>('/api/trades');
   },
 
-  async getTradeStatus(): Promise<{
-    daily_trades_used: number;
-    daily_trades_limit: number;
-    daily_bonus_available: boolean;
-    daily_bonus_shards: number;
-    daily_bonus_fragments: number;
-    feature_cost_shards: number;
-  }> {
+  async getTradeStatus(): Promise<TradeStatus> {
     try {
       return await apiRequest('/api/trades/status');
     } catch (err) {
@@ -875,7 +870,6 @@ export const api = {
           daily_trades_limit: 5,
           daily_bonus_available: true,
           daily_bonus_shards: 50,
-          daily_bonus_fragments: 1,
           feature_cost_shards: 50,
         };
       }
@@ -883,15 +877,30 @@ export const api = {
     }
   },
 
-  async createTrade(initiatorCardId: string, desiredVideoId?: string | null, featureOffer = false): Promise<TradeItem> {
+  async createTrade(
+    initiatorCardId: string,
+    offre: { audience?: TradeAudience; clubId?: string | null; targetUserId?: string | null; desiredVideoId?: string | null } = {},
+  ): Promise<TradeItem> {
     return apiRequest<TradeItem>('/api/trades', {
       method: 'POST',
       body: JSON.stringify({
         initiator_card_id: initiatorCardId,
-        desired_video_id: desiredVideoId || null,
-        is_featured: featureOffer,
+        desired_video_id: offre.desiredVideoId || null,
+        audience: offre.audience ?? 'public',
+        club_id: offre.clubId || null,
+        target_user_id: offre.targetUserId || null,
       }),
     });
+  },
+
+  /** Le Rayon des échanges : les offres des autres joueurs, films souhaités d'abord. */
+  async getMarket(scope: TradeAudience): Promise<TradeItem[]> {
+    return apiRequest<TradeItem[]>(`/api/trades/market?scope=${scope}&limit=100`);
+  },
+
+  /** Refuse une offre reçue, ou reprend la cassette proposée en réponse. */
+  async declineTrade(shareCode: string): Promise<TradeItem> {
+    return apiRequest<TradeItem>(`/api/trades/${encodeURIComponent(shareCode)}/decline`, { method: 'POST' });
   },
 
   async featureTrade(shareCode: string): Promise<TradeItem> {
@@ -913,11 +922,26 @@ export const api = {
     return apiRequest<TradeItem>(`/api/trades/${encodeURIComponent(shareCode)}/accept`, { method: 'POST' });
   },
 
+  /** Échange conclu en l'absence du joueur : il prend sa cassette au comptoir. */
+  async collectTrade(shareCode: string): Promise<TradeItem> {
+    return apiRequest<TradeItem>(`/api/trades/${encodeURIComponent(shareCode)}/collect`, { method: 'POST' });
+  },
+
   async cancelTrade(shareCode: string): Promise<TradeItem> {
     return apiRequest<TradeItem>(`/api/trades/${encodeURIComponent(shareCode)}/cancel`, { method: 'POST' });
   },
 
-  async startMysteryTrade(cardId: string): Promise<{ status: 'queued' | 'matched'; received_card?: UserCard; message: string }> {
+  async withdrawMystery(): Promise<void> {
+    await apiRequest('/api/trades/mystery', { method: 'DELETE' });
+  },
+
+  async startMysteryTrade(cardId: string): Promise<{
+    status: 'queued' | 'matched';
+    received_card?: UserCard;
+    share_code?: string;
+    bonus_shards?: number;
+    message: string;
+  }> {
     return apiRequest('/api/trades/mystery', {
       method: 'POST',
       body: JSON.stringify({ card_id: cardId }),

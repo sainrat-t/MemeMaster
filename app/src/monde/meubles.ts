@@ -176,6 +176,20 @@ export function cadreAffiche(s: Site, n: number, x: number, y: number, l: number
   return a;
 }
 
+/** Une cassette debout, jaquette vers +z, légèrement penchée. `y` : son pied. */
+export function cassetteDebout(s: Site, x: number, y: number, z: number): Affiche {
+  const l = 0.46;
+  const h = l * 1.5;
+  const a = new Affiche(0, l, h);
+  const boitier = new THREE.Mesh(forme.boite(l + 0.1, h + 0.1, 0.12, 0.03), courber(new THREE.MeshLambertMaterial({ color: '#fff6e2' })));
+  boitier.castShadow = true;
+  const rx = -0.2;
+  s.pose(boitier, x, y + h / 2 + 0.05, z, rx);
+  s.pose(a.mesh, x, y + h / 2 + 0.05 + Math.sin(-rx) * 0.066, z + Math.cos(rx) * 0.066, rx);
+  a.mesh.userData.cadre = boitier;
+  return a;
+}
+
 /** L'armoire, portes ouvertes sur les tenues. Origine au sol, face vers +z. */
 export function armoire(s: Site) {
   const L = 1.9;

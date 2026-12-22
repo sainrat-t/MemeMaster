@@ -121,8 +121,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     | 'auto'
     | 'bonus'
     | 'recharge'
-    | 'shards'
-    | 'fragments';
+    | 'shards';
   const themeCount = config.themes.length || undefined;
   const packSkin = useMemo(() => resolvePackSkin(boosterType, false, themeCount), [boosterType, themeCount]);
   const lastBoosterTypeRef = useRef(boosterType);
@@ -515,7 +514,6 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       return paymentMode === 'bonus' ? packs.bonus > 0 : canAffordShards;
     }
     if (paymentMode === 'shards') return canAffordShards;
-    if (paymentMode === 'fragments') return packs.fragments >= packs.fragmentsRequis;
     if (paymentMode === 'bonus') return packs.bonus > 0;
     if (paymentMode === 'recharge') return packs.charges > 0;
     // Mode guichet standard ('auto') : ouvre uniquement si au moins 1 pack gratuit/bonus est dispo
@@ -527,8 +525,6 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     packs.bonus,
     packs.charges,
     packs.disponibles,
-    packs.fragments,
-    packs.fragmentsRequis,
     canAffordShards,
   ]);
 

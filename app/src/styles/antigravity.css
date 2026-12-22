@@ -812,6 +812,15 @@
   will-change: transform;
 }
 
+/* Choix d'une cassette à échanger : le dos choisi, et ceux qu'on ne peut pas prendre */
+.caddy-spine-v2.is-choisie { outline: 4px solid var(--gold); outline-offset: 0; box-shadow: 0 0 0 7px var(--ink); z-index: 2; }
+.caddy-spine-v2:disabled { cursor: default; }
+.cs2-bloquee {
+  position: absolute; inset: 0; z-index: 6; border-radius: inherit; background: rgba(30, 20, 14, 0.86); color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+}
+.cs2-bloquee > span { writing-mode: vertical-rl; font: 800 14px/1 var(--font-text, "Nunito", sans-serif); }
+
 .caddy-spine-v2.is-3d-active {
   opacity: 0;
 }

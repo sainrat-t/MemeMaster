@@ -12,7 +12,7 @@ import { BobyBureau } from './bobyBureau';
 import { Habitants } from './habitants';
 import { creerHall, creerSalle } from './interieurs';
 import { creerBureau, creerCineclub, creerMaison, creerPoste, creerVideoclub } from './maisons';
-import { aLaffiche, type ActionId, type Depart, type FilmSalle, type Lieu, type LieuId, type Personnage, type Siege } from './types';
+import { aLaffiche, type ActionId, type CassetteProposee, type Depart, type FilmSalle, type Lieu, type LieuId, type Personnage, type Siege } from './types';
 import { BOBY, creerVillage } from './village';
 import { TAILLE, agrandir, hauteurAssise, tourner, versVillageois, type Villageois } from './villageois';
 import { libererRendu } from '../poc/scene/rendu3d.js';
@@ -27,6 +27,7 @@ export interface Reglages {
   enCours: FilmSalle[];
   prochaines: FilmSalle[];
   amis: Personnage[];
+  offres: CassetteProposee[];
   mouvementReduit: boolean;
 }
 
@@ -232,6 +233,7 @@ export class Monde {
     if (r.moment !== avant.moment) for (const l of this.lieux.values()) l.ambiance(r.moment);
     if (r.enCours !== avant.enCours || r.prochaines !== avant.prochaines)
       for (const l of this.lieux.values()) l.affiches(r.enCours, r.prochaines);
+    if (r.offres !== avant.offres) for (const l of this.lieux.values()) l.offres?.(r.offres);
     const cle = JSON.stringify(r.avatar);
     if (cle !== this.cleAvatar) {
       this.cleAvatar = cle;
@@ -259,6 +261,7 @@ export class Monde {
       else l = creerSalle(Number(id.slice(6)) as 1 | 2 | 3 | 4 | 5);
       l.ambiance(this.r.moment);
       l.affiches(this.r.enCours, this.r.prochaines);
+      l.offres?.(this.r.offres);
       this.lieux.set(id, l);
     }
     return l;

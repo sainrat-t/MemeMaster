@@ -1,6 +1,6 @@
 """Stickers v2 (22/12): 23-sticker catalog, Séance Express combo, Circuit Indé first_day_seances, Critic Score removal.
 
-Revision ID: 0019_stickers_v2_and_first_day_seances
+Revision ID: 0019_stickers_v2
 Revises: 0018_week_events_hall_notes
 Create Date: 2026-12-22
 """
@@ -13,7 +13,7 @@ from typing import Sequence, Union
 from alembic import op
 import sqlalchemy as sa
 
-revision: str = "0019_stickers_v2_and_first_day_seances"
+revision: str = "0019_stickers_v2"
 down_revision: Union[str, None] = "0018_week_events_hall_notes"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

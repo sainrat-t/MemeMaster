@@ -375,6 +375,7 @@ export function ChoisirFilmPage() {
                       hoveredBayCode={hoveredTarget?.bayCode ?? null}
                       hoveredIndex={hoveredTarget?.index ?? -1}
                       ownedCountByVideoId={vid.exemplairesParVideo}
+                      empechement={(c) => (c.locked_by_trade_id ? 'En échange' : null)}
                       onHoverCard={handleHoverCard}
                       onSelectCard={(card) => {
                         sound.click(1.05);

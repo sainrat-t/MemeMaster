@@ -227,10 +227,14 @@ Box-Office King, Meilleur Coup Indé, Plus Gros Braquage (définition à précis
 
 ### 4.4 Échanges 1v1 ♻️
 
-Par lien ou code, compte lié, **rareté égale**, 5 par jour, cassettes bloquées dès l'offre, transfert atomique, bonus d'échange quotidien (M§12). Avec le pivot :
+Au comptoir d'Erickson (M§12, règles du 22/12) : une offre pour tout le monde (Rayon des échanges et lien) et une offre dans le Ciné-Club au plus, compte lié, **rareté égale**, 5 échanges par jour, cassettes bloquées dès l'offre et débloquées à l'expiration (24 h), transfert atomique, 50 Bobines une fois par jour. En plus :
 - **l'échange porte sur un exemplaire précis** : l'offre montre le boîtier, les stickers et leurs règles ;
-- les cassettes alignées sont gelées du verrouillage au Tape Report ;
-- une montée de rareté annule les offres ouvertes concernées.
+- une cassette programmée ne s'échange pas, une cassette en échange ne se programme pas ;
+- un échange conclu en l'absence d'un joueur l'attend au comptoir : il prend sa cassette à son retour, et l'animation se joue à ce moment-là ;
+- une montée de rareté annule les offres ouvertes concernées ;
+- le Rayon des échanges (`/swap/rayon`, `GET /api/trades/market?scope=public|club`) s'ouvre aussi depuis le meuble au milieu du vidéoclub, qui expose 3 offres au plus, au hasard, les souhaits d'abord ;
+- les actions d'une offre : `propose`, `accept`, `decline`, `cancel`, `collect` (`POST /api/trades/{code}/…`) ; l'aveugle se pose et se retire sur `/api/trades/mystery` ;
+- un joueur sans compte lié voit le comptoir, avec l'invitation à lier son compte.
 
 ### 4.5 Vitrine et partage
 
@@ -261,7 +265,7 @@ Lecture des routes de `app/src/App.tsx` au 02/12. Les maquettes viendront écran
 | `/club` | **Refaire** : devient le **Cinéma** du joueur (M§1.1), où ses amis le visitent. La place du hub de Ciné-Club (saison, duel, classement) est à trancher |
 | `/club/hall-of-fame` | **Adapter** au Hall of Fame hebdo |
 | `/club/vote`, `/club/suggest` | **Retirer** (votes et suggestions de Shorts) |
-| `/swap/*`, `/t/:code` | **Adapter** : exemplaire précis, gel des cassettes alignées |
+| `/swap/*`, `/t/:code` | **Refondre** : comptoir d'Erickson, Rayon des échanges, choix dans la Vidéothèque (M§12) |
 | `/shop` | **Adapter** : packs en Bobines ; thématiques hors V1 |
 | `/quests` | **Adapter** une fois les quêtes refaites |
 | `/box/:slug` Box sets | **À trancher** : les coffrets fermés de 12 titres (décision du 30/11) n'ont pas encore d'équivalent cinéma |

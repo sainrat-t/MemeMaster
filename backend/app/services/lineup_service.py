@@ -743,6 +743,8 @@ async def put_draft_lineup(
                 select(UserCard)
                 .options(selectinload(UserCard.card_stickers))
                 .where(UserCard.id.in_(card_ids))
+                .order_by(UserCard.id)
+                .with_for_update(of=UserCard)
             )
         ).scalars().all()
         cards_map = {c.id: c for c in c_rows}
@@ -761,6 +763,12 @@ async def put_draft_lineup(
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail=f"Cette cassette a été recyclée et ne peut pas être alignée (salle {rm}).",
+            )
+        if card.locked_by_trade_id is not None:
+            title = card.short.clean_title if card.short else card.video_id
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"« {title} » est au comptoir des échanges. Retire ton offre pour la programmer.",
             )
         if card.video_id in seen_videos:
             raise HTTPException(

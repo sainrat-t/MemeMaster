@@ -796,6 +796,12 @@ class TradeStatus(StrEnum):
     EXPIRED = "expired"
 
 
+class TradeAudience(StrEnum):
+    PUBLIC = "public"
+    CLUB = "club"
+    BLIND = "blind"
+
+
 class SubmissionStatus(StrEnum):
     QUEUED = "queued"
     PROCESSING = "processing"
@@ -1134,7 +1140,6 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "tutorial_free_boosters": 5,
         "global_booster_cost_shards": 250,
         "theme_booster_cost_shards": 320,
-        "fragments_per_booster": 5,
         "quest_reroll_cost_shards": 20,
         "daily_set_bonus_shards": 50,
         "showcase_base_slots": 6,
@@ -1142,7 +1147,6 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "showcase_slot_cost_shards": 500,
         "trade_feature_cost_shards": 50,
         "trade_daily_bonus_shards": 50,
-        "trade_daily_bonus_fragments": 1,
         "login_streak_daily_shards": 50,
         "login_streak_day7_bonus_shards": 200,
         "first_watch_shards": 5,

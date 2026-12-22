@@ -40,7 +40,6 @@ export interface UserProfile {
   shards_balance: number;
   booster_charges: number;
   bonus_boosters: number;
-  booster_fragments?: number;
   tutorial_completed: boolean;
   referral_code: string;
   role: string;
@@ -301,8 +300,6 @@ export interface BoosterStatus {
   booster_charges: number;
   max_charges: number;
   bonus_boosters: number;
-  booster_fragments?: number;
-  fragments_per_booster?: number;
   shards_balance: number;
   recharge_interval_hours: number;
   next_recharge_in_seconds: number;
@@ -339,7 +336,6 @@ export interface BoosterOpening {
   remaining_booster_charges: number;
   remaining_bonus_boosters: number;
   remaining_shards_balance: number;
-  remaining_fragments?: number;
   is_first_iconic?: boolean;
   tutorial_pack_number?: number | null;
   box_rewards?: BoxReward[];
@@ -375,7 +371,6 @@ export interface QuestItem {
   target: number;
   reward_shards: number;
   reward_boosters: number;
-  reward_fragments?: number;
   completed: boolean;
   claimed_at: string | null;
 }
@@ -420,6 +415,34 @@ export interface TradeItem {
   expires_at: string;
   created_at: string;
   completed_at: string | null;
+  /** Vide tant que le joueur n'est pas passé chez Erickson prendre sa cassette. */
+  initiator_collected_at?: string | null;
+  recipient_collected_at?: string | null;
+  bonus_shards?: number;
+  audience?: TradeAudience | 'blind';
+  club_id?: string | null;
+  target_user_id?: string | null;
+  target_username?: string | null;
+  initiator_avatar?: AvatarConfig | null;
+  recipient_avatar?: AvatarConfig | null;
+  target_avatar?: AvatarConfig | null;
+}
+
+/** Une seule offre à la fois de chaque sorte. */
+export type TradeAudience = 'public' | 'club';
+
+export interface TradeStatus {
+  daily_trades_used: number;
+  daily_trades_limit: number;
+  daily_bonus_available: boolean;
+  daily_bonus_shards: number;
+  feature_cost_shards: number;
+  public_offer_code?: string | null;
+  club_offer_code?: string | null;
+  /** Échanges conclus en l'absence du joueur : ses cassettes l'attendent chez Erickson. */
+  pickup_codes?: string[];
+  /** L'offre à l'aveugle occupe la place de l'offre pour tout le monde. */
+  blind_offer?: { card_id: string; rarity: string; expires_at: string } | null;
 }
 
 export interface SubmissionItem {

@@ -770,8 +770,6 @@ async def get_booster_status(session: AsyncSession, user: User) -> BoosterStatus
         booster_charges=charges,
         max_charges=int(eco.get("booster_max_charges", 2)),
         bonus_boosters=user.bonus_boosters,
-        booster_fragments=user.booster_fragments,
-        fragments_per_booster=int(eco.get("fragments_per_booster", 5)),
         shards_balance=user.shards_balance,
         recharge_interval_hours=int(eco.get("booster_recharge_hours", 3)),
         next_recharge_in_seconds=next_in,
@@ -890,7 +888,6 @@ async def open_booster_atomic(
     # 3. Determine payment source & debit atomically (NO cap on Shards purchases, M§6.1)
     global_cost = int(eco.get("global_booster_cost_shards", 250))
     theme_cost = int(eco.get("theme_booster_cost_shards", 320))
-    frags_cost = int(eco.get("fragments_per_booster", 5))
     max_charges = int(eco.get("booster_max_charges", 2))
     source: str
     shards_spent = 0
@@ -914,15 +911,7 @@ async def open_booster_atomic(
             shards_spent = theme_cost
             source = BoosterSource.SHARDS.value
     else:
-        if payment_mode == "fragments":
-            if user.booster_fragments < frags_cost:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Need {frags_cost} fragments (have {user.booster_fragments}).",
-                )
-            user.booster_fragments -= frags_cost
-            source = BoosterSource.FRAGMENTS.value
-        elif payment_mode == "bonus":
+        if payment_mode == "bonus":
             if user.bonus_boosters <= 0:
                 raise HTTPException(status_code=400, detail="No bonus boosters available.")
             user.bonus_boosters -= 1
@@ -1603,7 +1592,6 @@ async def open_booster_atomic(
         remaining_booster_charges=user.booster_charges,
         remaining_bonus_boosters=user.bonus_boosters,
         remaining_shards_balance=user.shards_balance,
-        remaining_fragments=user.booster_fragments,
         is_first_iconic=is_first_iconic,
         tutorial_pack_number=tutorial_pack_number,
         box_rewards=box_rewards,

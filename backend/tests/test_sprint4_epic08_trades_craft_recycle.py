@@ -176,10 +176,13 @@ async def test_trade_serializes_full_exemplar_and_records_echange_ledger(
     assert pr.json()["recipient_username"] == "bob_e8"
     assert pr.json()["recipient_card"]["case_impact"]["display_name"] == "Foil"
 
-    # 4. Alice accepts -> atomic swap, provenance set, daily trade bonus (+50 Bobines + 1 fragment) logged in shard_ledger!
+    # 4. Alice accepts -> atomic swap, provenance set, daily trade bonus (+50 Bobines) logged in shard_ledger!
     ac = await client.post(f"/api/trades/{code}/accept", headers=h_alice)
     assert ac.status_code == 200, ac.text
     assert ac.json()["status"] == TradeStatus.COMPLETED.value
+    assert ac.json()["bonus_shards"] == 50
+    col = await client.post(f"/api/trades/{code}/collect", headers=h_bob)
+    assert col.status_code == 200 and col.json()["bonus_shards"] == 50
 
     await db_session.refresh(alice)
     await db_session.refresh(bob)
@@ -191,9 +194,7 @@ async def test_trade_serializes_full_exemplar_and_records_echange_ledger(
     assert card_b.traded_from_username == "bob_e8"
     # 500 + 50 (daily trade bonus) + 100 (first_trade achievement) = 650
     assert alice.shards_balance == 650
-    assert alice.booster_fragments == 1
     assert bob.shards_balance == 650
-    assert bob.booster_fragments == 1
 
     ledger_rows = (
         await db_session.execute(

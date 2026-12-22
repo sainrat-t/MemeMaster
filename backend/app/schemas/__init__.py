@@ -58,7 +58,6 @@ class UserProfileOut(BaseModel):
     shards_balance: int
     booster_charges: int
     bonus_boosters: int
-    booster_fragments: int = 0
     last_booster_recharge_at: datetime
     tutorial_completed: bool
     referral_code: str
@@ -340,7 +339,7 @@ class OpenBoosterRequest(BaseModel):
         default="global",
         description="'global' or 'theme:<theme_code>' (e.g., 'theme:science')",
     )
-    payment_mode: Literal["auto", "bonus", "recharge", "shards", "fragments"] = "auto"
+    payment_mode: Literal["auto", "bonus", "recharge", "shards"] = "auto"
 
 
 class BoosterOpeningOut(BaseModel):
@@ -353,7 +352,6 @@ class BoosterOpeningOut(BaseModel):
     remaining_booster_charges: int
     remaining_bonus_boosters: int
     remaining_shards_balance: int
-    remaining_fragments: int = 0
     is_first_iconic: bool = False
     tutorial_pack_number: int | None = None
     box_rewards: list[BoxRewardOut] = []
@@ -363,8 +361,6 @@ class BoosterStatusOut(BaseModel):
     booster_charges: int
     max_charges: int
     bonus_boosters: int
-    booster_fragments: int = 0
-    fragments_per_booster: int = 5
     shards_balance: int
     recharge_interval_hours: int
     next_recharge_in_seconds: int
@@ -452,6 +448,9 @@ class CreateTradeRequest(BaseModel):
     initiator_card_id: uuid.UUID
     desired_video_id: str | None = None
     is_featured: bool = False
+    audience: Literal["public", "club"] = "public"
+    club_id: uuid.UUID | None = None
+    target_user_id: uuid.UUID | None = None
 
 
 class ProposeTradeRequest(BaseModel):
@@ -479,9 +478,19 @@ class TradeOut(BaseModel):
     required_rarity: str
     status: str
     is_featured: bool = False
+    audience: str = "public"
+    club_id: uuid.UUID | None = None
+    target_user_id: uuid.UUID | None = None
+    target_username: str | None = None
     expires_at: datetime
     created_at: datetime
     completed_at: datetime | None
+    initiator_collected_at: datetime | None = None
+    recipient_collected_at: datetime | None = None
+    initiator_avatar: AvatarConfigOut | None = None
+    recipient_avatar: AvatarConfigOut | None = None
+    target_avatar: AvatarConfigOut | None = None
+    bonus_shards: int = 0  # Bobines just won by the acting player (accept / collect responses only)
 
 
 # --- Quests & Achievements ---

@@ -127,7 +127,6 @@ export const FALLBACK_CONFIG: PublicGameConfig = {
     booster_max_charges: 2,
     global_booster_cost_shards: 250,
     theme_booster_cost_shards: 320,
-    fragments_per_booster: 5,
     quest_reroll_cost_shards: 20,
     daily_set_bonus_shards: 50,
     showcase_slot_cost_shards: 500,
@@ -135,7 +134,6 @@ export const FALLBACK_CONFIG: PublicGameConfig = {
     showcase_max_slots: 8,
     trade_feature_cost_shards: 50,
     trade_daily_bonus_shards: 50,
-    trade_daily_bonus_fragments: 1,
     login_streak_daily_shards: 50,
     login_streak_day7_bonus_shards: 200,
     first_watch_shards: 5,
@@ -153,7 +151,6 @@ export function createDemoUser(): UserProfile {
     shards_balance: 1240,
     booster_charges: 2,
     bonus_boosters: 1,
-    booster_fragments: 3,
     tutorial_completed: true,
     referral_code: 'FILMARENA',
     role: 'player',
@@ -178,8 +175,6 @@ export function createDemoBoosterStatus(): BoosterStatus {
     booster_charges: 2,
     max_charges: 2,
     bonus_boosters: 1,
-    booster_fragments: 3,
-    fragments_per_booster: 5,
     shards_balance: 1240,
     recharge_interval_hours: 3,
     next_recharge_in_seconds: 0,
@@ -987,7 +982,6 @@ export function simulateDemoPackOpening(): BoosterOpening {
     remaining_booster_charges: 1,
     remaining_bonus_boosters: 1,
     remaining_shards_balance: 1240,
-    remaining_fragments: 3,
   };
 }
 

@@ -3,9 +3,12 @@ Atomic 1v1 Direct Trades + Mystery Swap Service (MANIFESTE §7, §10.3 + SPEC_V1
 - OAuth linked accounts only (no guests)
 - Equal rarity strictly enforced (anti-alt-farming)
 - Daily cap (5 trades / day / account)
-- 24h expiration
+- 24h expiration; a reply opens a new 24h window to confirm it
+- One live offer for everyone (public or blind) + one live offer in the Ciné-Club per player
+- The received tape waits at the counter: each player collects it on the next visit (animation, bonus, quests)
+- A programmed tape cannot be exchanged, a tape in an exchange cannot be programmed
 - Deadlock-free ordered UUID SELECT ... FOR UPDATE locking on both user_cards
-- Daily trade bonus: 1/day max ONLY when received Short is new in user's collection (+50 Shards + 1 fragment)
+- Daily trade bonus: 1/day max ONLY when received Short is new in user's collection (+50 Bobines)
 - Mention "Traded with @Pseudo" + CardTradeHistory record
 - Referrer first-trade bonus when referee completes first trade
 - Featured offer in Le Videoclub (50 Shards)
@@ -25,14 +28,14 @@ from app.core.constants import (
     DEFAULT_STICKER_EFFECT_PARAMS,
     QuestActionType,
     ShardLedgerMotif,
-    ShortStatus,
+    TradeAudience,
     TradeStatus,
 )
 from app.core.game_config import get_all_game_configs, get_game_config
 from app.models.catalog import ShortCatalog, StickerDefinition
+from app.models.cine_club import CineClub, CineClubMember
 from app.models.game import ShowcaseSlot, Trade, UserCard
-from app.models.lineup import Lineup, LineupSlot
-from app.models.social import CardTradeHistory, MysteryTradeEntry, Notification
+from app.models.social import CardTradeHistory, MysteryTradeEntry, Notification, WishlistEntry
 from app.models.user import User
 from app.schemas import TradeOut
 from app.services.box_set_service import (
@@ -44,29 +47,13 @@ from app.services.case_service import load_case_finishes, load_case_tiers
 from app.services.ledger_service import record_shard_movement
 from app.services.quest_service import record_quest_progress, unlock_achievement
 from app.services.tape_report_service import get_copies_left_map
-
-FROZEN_LINEUP_ERROR = (
-    "Cette cassette est gelée dans une programmation verrouillée jusqu'à la publication du Tape Report."
+from app.services.trade_locks import (
+    ACTIVE_TRADE_STATUSES,
+    drop_blind_entry,
+    ensure_card_not_programmed,
+    notify_trade,
+    unlock_trade_cards,
 )
-
-
-async def is_card_frozen_in_locked_lineup(session: AsyncSession, card: UserCard) -> bool:
-    """Atomic check against both `user_cards.locked_in_top5_week` and live `lineups.status == 'locked'`."""
-    if getattr(card, "locked_in_top5_week", None) is not None:
-        return True
-    exists = (
-        await session.execute(
-            select(LineupSlot.id)
-            .join(Lineup, Lineup.id == LineupSlot.lineup_id)
-            .where(
-                LineupSlot.user_card_id == card.id,
-                Lineup.status == "locked",
-            )
-            .limit(1)
-        )
-    ).scalar_one_or_none()
-    return exists is not None
-
 
 async def _load_sticker_params_map(session: AsyncSession) -> dict[str, dict]:
     rows = (await session.execute(select(StickerDefinition))).scalars().all()
@@ -102,6 +89,8 @@ async def serialize_trades_with_exemplars(
         user_ids.add(t.initiator_user_id)
         if t.recipient_user_id is not None:
             user_ids.add(t.recipient_user_id)
+        if t.target_user_id is not None:
+            user_ids.add(t.target_user_id)
 
     cards_map: dict[uuid.UUID, UserCard] = {}
     if card_ids:
@@ -141,6 +130,7 @@ async def serialize_trades_with_exemplars(
     for t in trades:
         init_u = users_map.get(t.initiator_user_id)
         recip_u = users_map.get(t.recipient_user_id) if t.recipient_user_id else None
+        target_u = users_map.get(t.target_user_id) if t.target_user_id else None
         out.append(
             TradeOut(
                 id=t.id,
@@ -157,9 +147,19 @@ async def serialize_trades_with_exemplars(
                 required_rarity=t.required_rarity,
                 status=t.status,
                 is_featured=bool(t.is_featured),
+                audience=t.audience,
+                club_id=t.club_id,
+                target_user_id=t.target_user_id,
+                target_username=target_u.username if target_u else None,
                 expires_at=t.expires_at,
                 created_at=t.created_at,
                 completed_at=t.completed_at,
+                initiator_collected_at=t.initiator_collected_at,
+                recipient_collected_at=t.recipient_collected_at,
+                initiator_avatar=init_u.avatar_json if init_u else None,
+                recipient_avatar=recip_u.avatar_json if recip_u else None,
+                target_avatar=target_u.avatar_json if target_u else None,
+                bonus_shards=getattr(t, "granted_bonus", 0),
             )
         )
     return out
@@ -191,18 +191,123 @@ async def _count_completed_trades_today(
     return int(res.scalar() or 0)
 
 
+async def _blind_entry(session: AsyncSession, user_id: uuid.UUID, *, lock: bool = False) -> MysteryTradeEntry | None:
+    q = select(MysteryTradeEntry).where(
+        MysteryTradeEntry.user_id == user_id, MysteryTradeEntry.matched_at.is_(None)
+    )
+    return (await session.execute(q.limit(1).with_for_update() if lock else q.limit(1))).scalar_one_or_none()
+
+
+async def _live_offer(session: AsyncSession, user_id: uuid.UUID, audience: str) -> Trade | None:
+    return (
+        await session.execute(
+            select(Trade)
+            .where(
+                Trade.initiator_user_id == user_id,
+                Trade.audience == audience,
+                Trade.status.in_(ACTIVE_TRADE_STATUSES),
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
+async def _ensure_offer_slot_free(session: AsyncSession, user_id: uuid.UUID, audience: str) -> None:
+    """One live offer for everyone (public or blind), one in the club. The user row lock serializes creations."""
+    await session.execute(select(User.id).where(User.id == user_id).with_for_update())
+    if audience == TradeAudience.CLUB.value:
+        if await _live_offer(session, user_id, audience) is not None:
+            raise HTTPException(
+                status_code=409, detail="Tu as déjà une offre dans ton Ciné-Club. Retire-la pour en faire une autre."
+            )
+        return
+    if (
+        await _live_offer(session, user_id, TradeAudience.PUBLIC.value) is not None
+        or await _blind_entry(session, user_id) is not None
+    ):
+        raise HTTPException(
+            status_code=409, detail="Tu as déjà une offre pour tout le monde. Retire-la pour en faire une autre."
+        )
+
+
+async def _ensure_daily_room(
+    session: AsyncSession, user_id: uuid.UUID, now: datetime, daily_limit: int, *, with_replies: bool = False
+) -> None:
+    """5 exchanges a day. A new reply also counts the replies still waiting, so tapes cannot pile up."""
+    used = await _count_completed_trades_today(session, user_id, now)
+    if with_replies:
+        used += int(
+            (
+                await session.execute(
+                    select(func.count(Trade.id)).where(
+                        Trade.recipient_user_id == user_id,
+                        Trade.status == TradeStatus.PENDING_CONFIRM.value,
+                    )
+                )
+            ).scalar()
+            or 0
+        )
+    if used >= daily_limit:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Limite atteinte : {daily_limit} échanges par jour.",
+        )
+
+
+async def _shared_club_id(session: AsyncSession, user_id: uuid.UUID, other_id: uuid.UUID | None, club_id: uuid.UUID | None) -> uuid.UUID:
+    """Active club of `user_id` (shared with `other_id` when given), restricted to `club_id` when given."""
+    q = (
+        select(CineClub.id)
+        .join(CineClubMember, CineClubMember.club_id == CineClub.id)
+        .where(CineClubMember.user_id == user_id, CineClub.is_active.is_(True))
+        .order_by(CineClubMember.joined_at.desc())
+    )
+    if club_id is not None:
+        q = q.where(CineClub.id == club_id)
+    if other_id is not None:
+        q = q.where(
+            CineClub.id.in_(select(CineClubMember.club_id).where(CineClubMember.user_id == other_id))
+        )
+    found = (await session.execute(q.limit(1))).scalar_one_or_none()
+    if found is None:
+        raise HTTPException(status_code=403, detail="Cette offre est réservée aux membres du Ciné-Club.")
+    return found
+
+
+def _awaits_pickup_by(user_id: uuid.UUID):
+    return (Trade.status == TradeStatus.COMPLETED.value) & or_(
+        (Trade.initiator_user_id == user_id) & Trade.initiator_collected_at.is_(None),
+        (Trade.recipient_user_id == user_id) & Trade.recipient_collected_at.is_(None),
+    )
+
+
 async def get_user_trade_status(session: AsyncSession, user: User) -> dict:
     now = datetime.now(timezone.utc)
     configs = await get_all_game_configs(session)
     social = configs["social_limits"]
     eco = configs["economy"]
     used = await _count_completed_trades_today(session, user.id, now)
+    public = await _live_offer(session, user.id, TradeAudience.PUBLIC.value)
+    club = await _live_offer(session, user.id, TradeAudience.CLUB.value)
+    blind = await _blind_entry(session, user.id)
+    pickups = (
+        await session.execute(
+            select(Trade.share_code).where(_awaits_pickup_by(user.id)).order_by(Trade.completed_at)
+        )
+    ).scalars().all()
     return {
         "daily_trades_used": used,
         "daily_trades_limit": int(social.get("daily_trades_limit", 5)),
         "daily_bonus_available": user.last_trade_bonus_date != now.date(),
         "daily_bonus_shards": int(eco.get("trade_daily_bonus_shards", 50)),
-        "daily_bonus_fragments": int(eco.get("trade_daily_bonus_fragments", 1)),
+        "public_offer_code": public.share_code if public else None,
+        "pickup_codes": list(pickups),
+        "club_offer_code": club.share_code if club else None,
+        "blind_offer": (
+            {"card_id": str(blind.user_card_id), "rarity": blind.rarity, "expires_at": blind.expires_at}
+            if blind
+            else None
+        ),
         "feature_cost_shards": int(eco.get("trade_feature_cost_shards", 50)),
     }
 
@@ -214,6 +319,9 @@ async def create_trade_offer(
     initiator_card_id: uuid.UUID,
     desired_video_id: str | None = None,
     is_featured: bool = False,
+    audience: str = TradeAudience.PUBLIC.value,
+    club_id: uuid.UUID | None = None,
+    target_user_id: uuid.UUID | None = None,
 ) -> Trade:
     now = datetime.now(timezone.utc)
     configs = await get_all_game_configs(session)
@@ -223,24 +331,26 @@ async def create_trade_offer(
     expiry_hours = int(social_cfg.get("trade_expiry_hours", 24))
     feature_cost = int(eco.get("trade_feature_cost_shards", 50))
 
-    if await _count_completed_trades_today(session, initiator.id, now) >= daily_limit:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Daily trade limit reached ({daily_limit}/day).",
-        )
+    await _ensure_daily_room(session, initiator.id, now, daily_limit)
+    if audience == TradeAudience.CLUB.value:
+        if target_user_id == initiator.id:
+            raise HTTPException(status_code=400, detail="Choisis un autre membre du Ciné-Club.")
+        club_id = await _shared_club_id(session, initiator.id, target_user_id, club_id)
+    else:
+        club_id = target_user_id = None
+    await _ensure_offer_slot_free(session, initiator.id, audience)
 
     card_res = await session.execute(
         select(UserCard).where(UserCard.id == initiator_card_id).with_for_update(of=UserCard)
     )
     card = card_res.scalar_one_or_none()
     if card is None or card.user_id != initiator.id:
-        raise HTTPException(status_code=404, detail="Initiator card not found.")
+        raise HTTPException(status_code=404, detail="Cassette introuvable.")
     if card.is_recycled:
-        raise HTTPException(status_code=400, detail="Cannot trade a recycled card.")
+        raise HTTPException(status_code=400, detail="Cette cassette a été recyclée.")
     if card.locked_by_trade_id is not None:
-        raise HTTPException(status_code=409, detail="Card is already locked in another trade.")
-    if await is_card_frozen_in_locked_lineup(session, card):
-        raise HTTPException(status_code=409, detail=FROZEN_LINEUP_ERROR)
+        raise HTTPException(status_code=409, detail="Cette cassette est déjà dans un échange.")
+    await ensure_card_not_programmed(session, card)
 
     short = await session.get(ShortCatalog, card.video_id)
     assert short is not None
@@ -285,6 +395,9 @@ async def create_trade_offer(
         desired_video_id=desired_video_id,
         required_rarity=short.current_rarity,
         status=TradeStatus.OPEN.value,
+        audience=audience,
+        club_id=club_id,
+        target_user_id=target_user_id,
         is_featured=is_featured,
         featured_until=featured_until,
         expires_at=now + timedelta(hours=expiry_hours),
@@ -293,9 +406,51 @@ async def create_trade_offer(
     await session.flush()
 
     card.locked_by_trade_id = trade.id
+    if target_user_id is not None:
+        notify_trade(
+            session,
+            user_id=target_user_id,
+            title=f"@{initiator.username or 'Un membre'} te propose un échange",
+            body=f"« {short.clean_title} » contre une de tes cassettes.",
+            link_path=f"/swap/{trade.share_code}",
+        )
     await session.commit()
     await session.refresh(trade)
     return trade
+
+
+async def list_market_offers(
+    session: AsyncSession,
+    *,
+    user: User,
+    scope: str,
+    rarity: str | None = None,
+    limit: int = 50,
+) -> list[Trade]:
+    """Le rayon des échanges : offers of the others still waiting for a reply, wished films first."""
+    wished = select(WishlistEntry.video_id).where(WishlistEntry.user_id == user.id)
+    q = (
+        select(Trade)
+        .join(UserCard, UserCard.id == Trade.initiator_card_id)
+        .where(
+            Trade.status == TradeStatus.OPEN.value,
+            Trade.expires_at > datetime.now(timezone.utc),
+            Trade.initiator_user_id != user.id,
+            Trade.audience == scope,
+        )
+        .order_by(
+            Trade.is_featured.desc(), UserCard.video_id.in_(wished).desc(), Trade.created_at.desc()
+        )
+        .limit(limit)
+    )
+    if scope == TradeAudience.CLUB.value:
+        q = q.where(
+            Trade.club_id.in_(select(CineClubMember.club_id).where(CineClubMember.user_id == user.id)),
+            or_(Trade.target_user_id.is_(None), Trade.target_user_id == user.id),
+        )
+    if rarity:
+        q = q.where(Trade.required_rarity == rarity)
+    return list((await session.execute(q)).scalars().all())
 
 
 async def feature_trade_offer(
@@ -314,7 +469,7 @@ async def feature_trade_offer(
         )
     ).scalar_one_or_none()
     if trade is None:
-        raise HTTPException(status_code=404, detail="Trade offer not found.")
+        raise HTTPException(status_code=404, detail="Offre introuvable.")
     if trade.initiator_user_id != acting_user.id:
         raise HTTPException(status_code=403, detail="Only the offer creator can feature it.")
     if trade.status != TradeStatus.OPEN.value:
@@ -349,7 +504,7 @@ async def get_trade_by_code(session: AsyncSession, share_code: str) -> Trade:
     )
     trade = res.scalar_one_or_none()
     if trade is None:
-        raise HTTPException(status_code=404, detail="Trade offer not found.")
+        raise HTTPException(status_code=404, detail="Offre introuvable.")
     return trade
 
 
@@ -371,24 +526,25 @@ async def propose_trade_counterpart(
     )
     trade = trade_res.scalar_one_or_none()
     if trade is None:
-        raise HTTPException(status_code=404, detail="Trade offer not found.")
+        raise HTTPException(status_code=404, detail="Offre introuvable.")
     if trade.status != TradeStatus.OPEN.value:
-        raise HTTPException(status_code=409, detail=f"Trade is not open (status={trade.status}).")
+        raise HTTPException(status_code=409, detail="Un autre joueur a déjà répondu, ou l'offre est terminée.")
     if trade.expires_at <= now:
+        await unlock_trade_cards(session, trade)
         trade.status = TradeStatus.EXPIRED.value
-        init_card = await session.get(UserCard, trade.initiator_card_id)
-        if init_card and init_card.locked_by_trade_id == trade.id:
-            init_card.locked_by_trade_id = None
         await session.commit()
-        raise HTTPException(status_code=410, detail="Trade offer has expired.")
+        raise HTTPException(status_code=410, detail="Cette offre a expiré.")
     if trade.initiator_user_id == recipient.id:
-        raise HTTPException(status_code=400, detail="Cannot trade with yourself.")
+        raise HTTPException(status_code=400, detail="C'est ta propre offre.")
 
-    if await _count_completed_trades_today(session, recipient.id, now) >= daily_limit:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Daily trade limit reached ({daily_limit}/day).",
-        )
+    if trade.target_user_id is not None and trade.target_user_id != recipient.id:
+        raise HTTPException(status_code=403, detail="Cette offre est adressée à un autre joueur.")
+    if trade.audience == TradeAudience.CLUB.value and trade.club_id is not None:
+        await _shared_club_id(session, recipient.id, None, trade.club_id)
+
+    # Serializes the recipient's own replies, so the daily cap holds under concurrent requests
+    await session.execute(select(User.id).where(User.id == recipient.id).with_for_update())
+    await _ensure_daily_room(session, recipient.id, now, daily_limit, with_replies=True)
 
     # Lock both cards in deterministic UUID order to prevent race conditions with Tuesday 17h00 lock
     lock_ids = sorted([trade.initiator_card_id, recipient_card_id], key=str)
@@ -406,16 +562,14 @@ async def propose_trade_counterpart(
 
     if init_card is None or init_card.is_recycled:
         raise HTTPException(status_code=409, detail="La cassette proposée n'est plus disponible.")
-    if await is_card_frozen_in_locked_lineup(session, init_card):
-        raise HTTPException(status_code=409, detail=FROZEN_LINEUP_ERROR)
+    await ensure_card_not_programmed(session, init_card)
     if r_card is None or r_card.user_id != recipient.id:
-        raise HTTPException(status_code=404, detail="Recipient card not found.")
+        raise HTTPException(status_code=404, detail="Cassette introuvable.")
     if r_card.is_recycled:
-        raise HTTPException(status_code=400, detail="Cannot trade a recycled card.")
+        raise HTTPException(status_code=400, detail="Cette cassette a été recyclée.")
     if r_card.locked_by_trade_id is not None:
-        raise HTTPException(status_code=409, detail="Card is already locked in another trade.")
-    if await is_card_frozen_in_locked_lineup(session, r_card):
-        raise HTTPException(status_code=409, detail=FROZEN_LINEUP_ERROR)
+        raise HTTPException(status_code=409, detail="Cette cassette est déjà dans un échange.")
+    await ensure_card_not_programmed(session, r_card)
 
     r_short = await session.get(ShortCatalog, r_card.video_id)
     assert r_short is not None
@@ -423,30 +577,29 @@ async def propose_trade_counterpart(
     if r_short.current_rarity != trade.required_rarity:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                f"Equal-rarity trade required: must offer a '{trade.required_rarity}' card "
-                f"(got '{r_short.current_rarity}')."
-            ),
+            detail=f"Il faut une cassette {trade.required_rarity.capitalize()}.",
         )
     if trade.desired_video_id and r_card.video_id != trade.desired_video_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Initiator specifically requested Short '{trade.desired_video_id}'.",
+            detail="Ce joueur attend un autre film.",
         )
 
     trade.recipient_user_id = recipient.id
     trade.recipient_card_id = r_card.id
     trade.status = TradeStatus.PENDING_CONFIRM.value
     r_card.locked_by_trade_id = trade.id
+    # A reply near the end must not be lost: the initiator gets a full window to confirm it
+    trade.expires_at = max(
+        trade.expires_at, now + timedelta(hours=int(social_cfg.get("trade_expiry_hours", 24)))
+    )
 
-    session.add(
-        Notification(
-            user_id=trade.initiator_user_id,
-            kind="trade_offer",
-            title="Counter-offer received!",
-            body=f"@{recipient.username or 'A collector'} proposed a {trade.required_rarity} tape for swap {trade.share_code}.",
-            link_path=f"/swap/{trade.share_code}",
-        )
+    notify_trade(
+        session,
+        user_id=trade.initiator_user_id,
+        title=f"@{recipient.username or 'Un joueur'} a répondu à ton offre",
+        body=f"« {r_short.clean_title} » contre ta cassette. À toi de valider.",
+        link_path=f"/swap/{trade.share_code}",
     )
 
     await session.commit()
@@ -463,13 +616,14 @@ async def _grant_post_trade_rewards(
     now: datetime,
     eco: dict,
     social: dict,
-) -> None:
+) -> int:
     """
-    Manifeste §7:
-    - Daily trade bonus (1/day max): ONLY if received Short is new in user's collection -> +50 Shards + 1 fragment.
+    Returns the Bobines won by `user`. Manifeste §12:
+    - Daily trade bonus (1/day max): ONLY if the received film is new in the collection -> +50 Bobines.
     - Referral first-trade bonus: referrer gets shards when referee completes their very first trade.
     """
     today = now.date()
+    won = 0
     if user.last_trade_bonus_date != today:
         existing_count = await session.execute(
             select(func.count(UserCard.id)).where(
@@ -482,7 +636,7 @@ async def _grant_post_trade_rewards(
         if int(existing_count.scalar() or 0) == 0:
             bonus_shards = int(eco.get("trade_daily_bonus_shards", 50))
             user.shards_balance += bonus_shards
-            user.booster_fragments += int(eco.get("trade_daily_bonus_fragments", 1))
+            won = bonus_shards
             user.last_trade_bonus_date = today
             record_shard_movement(
                 session,
@@ -520,6 +674,110 @@ async def _grant_post_trade_rewards(
                     link_path="/me",
                 )
             )
+    return won
+
+
+async def _hand_over_card(
+    session: AsyncSession, *, trade: Trade, user: User, card: UserCard, now: datetime, configs: dict
+) -> None:
+    """
+    The player takes the received tape from the counter: it joins the Vidéothèque, and only then come the bonus,
+    quests and box sets. `user` and `card` must be locked by the caller.
+    """
+    card.locked_by_trade_id = None
+    if user.id == trade.initiator_user_id:
+        trade.initiator_collected_at = now
+    else:
+        trade.recipient_collected_at = now
+    already_owned = (
+        await session.execute(
+            select(UserCard.id)
+            .where(
+                UserCard.user_id == user.id,
+                UserCard.video_id == card.video_id,
+                UserCard.id != card.id,
+                UserCard.is_recycled.is_(False),
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none() is not None
+
+    trade.granted_bonus = await _grant_post_trade_rewards(
+        session,
+        user=user,
+        received_video_id=card.video_id,
+        received_card_id=card.id,
+        now=now,
+        eco=configs["economy"],
+        social=configs["social_limits"],
+    )
+    if trade.audience != TradeAudience.BLIND.value:
+        await record_quest_progress(
+            session, user.id, QuestActionType.COMPLETE_TRADE.value, amount=1, now=now
+        )
+        await unlock_achievement(session, user, "first_trade")
+
+    # Box Sets (§1.2 & §2.4): progress & milestones in the same transaction
+    await session.flush()
+    prog_map, _ = await recompute_user_box_progress(
+        session, user=user, trigger_source="trade", allow_rewards=True, now=now
+    )
+    if already_owned:
+        return
+    for b_id, info in prog_map.items():
+        for t in info["tracks"]:
+            if t.video_id == card.video_id:
+                await record_box_analytics(
+                    session,
+                    user_id=user.id,
+                    box_set_id=b_id,
+                    event_name="box_track_acquired",
+                    payload={
+                        "slug": info["box"].slug,
+                        "position": t.position,
+                        "video_id": card.video_id,
+                        "source": "trade",
+                        "owned": info["owned"],
+                        "counted": info["counted"],
+                    },
+                    now=now,
+                )
+
+
+async def collect_trade_atomic(session: AsyncSession, *, share_code: str, acting_user: User) -> Trade:
+    """Back at Erickson's counter: take the tape of an exchange concluded while the player was away."""
+    now = datetime.now(timezone.utc)
+    configs = await get_all_game_configs(session)
+    trade = (
+        await session.execute(
+            select(Trade).where(Trade.share_code == share_code.strip().upper()).with_for_update()
+        )
+    ).scalar_one_or_none()
+    if trade is None:
+        raise HTTPException(status_code=404, detail="Offre introuvable.")
+    if acting_user.id == trade.initiator_user_id:
+        card_id, collected_at = trade.recipient_card_id, trade.initiator_collected_at
+    elif acting_user.id == trade.recipient_user_id:
+        card_id, collected_at = trade.initiator_card_id, trade.recipient_collected_at
+    else:
+        raise HTTPException(status_code=403, detail="Cet échange ne te concerne pas.")
+    if trade.status != TradeStatus.COMPLETED.value:
+        raise HTTPException(status_code=409, detail="Cet échange n'est pas encore validé.")
+    if collected_at is not None:
+        return trade  # a second tap or a replay changes nothing
+
+    card = (
+        await session.execute(select(UserCard).where(UserCard.id == card_id).with_for_update(of=UserCard))
+    ).scalar_one_or_none()
+    if card is None or card.user_id != acting_user.id:
+        raise HTTPException(status_code=404, detail="Cassette introuvable.")
+    user = (
+        await session.execute(select(User).where(User.id == acting_user.id).with_for_update())
+    ).scalar_one()
+    await _hand_over_card(session, trade=trade, user=user, card=card, now=now, configs=configs)
+    await session.commit()
+    await session.refresh(trade)
+    return trade
 
 
 async def accept_trade_atomic(
@@ -531,7 +789,6 @@ async def accept_trade_atomic(
     now = datetime.now(timezone.utc)
     configs = await get_all_game_configs(session)
     social_cfg = configs["social_limits"]
-    eco = configs["economy"]
     daily_limit = int(social_cfg.get("daily_trades_limit", 5))
 
     trade_res = await session.execute(
@@ -541,7 +798,7 @@ async def accept_trade_atomic(
     )
     trade = trade_res.scalar_one_or_none()
     if trade is None:
-        raise HTTPException(status_code=404, detail="Trade offer not found.")
+        raise HTTPException(status_code=404, detail="Offre introuvable.")
     if trade.initiator_user_id != acting_user.id:
         raise HTTPException(
             status_code=403,
@@ -555,16 +812,16 @@ async def accept_trade_atomic(
     if trade.recipient_user_id is None or trade.recipient_card_id is None:
         raise HTTPException(status_code=400, detail="Trade has no counterpart proposal yet.")
     if trade.expires_at <= now:
-        await _unlock_trade_cards(session, trade)
+        await unlock_trade_cards(session, trade)
         trade.status = TradeStatus.EXPIRED.value
         await session.commit()
-        raise HTTPException(status_code=410, detail="Trade offer has expired.")
+        raise HTTPException(status_code=410, detail="Cette offre a expiré.")
 
     for uid in (trade.initiator_user_id, trade.recipient_user_id):
         if await _count_completed_trades_today(session, uid, now) >= daily_limit:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="One of the participants has reached the daily trade limit.",
+                detail="L'un de vous deux a déjà fait ses échanges du jour.",
             )
 
     card_ids = sorted([trade.initiator_card_id, trade.recipient_card_id], key=str)
@@ -584,8 +841,8 @@ async def accept_trade_atomic(
         raise HTTPException(status_code=409, detail="Trade card lock mismatch.")
     if init_card.is_recycled or recip_card.is_recycled:
         raise HTTPException(status_code=409, detail="One of the cards was recycled.")
-    if await is_card_frozen_in_locked_lineup(session, init_card) or await is_card_frozen_in_locked_lineup(session, recip_card):
-        raise HTTPException(status_code=409, detail=FROZEN_LINEUP_ERROR)
+    await ensure_card_not_programmed(session, init_card)
+    await ensure_card_not_programmed(session, recip_card)
 
     init_short = await session.get(ShortCatalog, init_card.video_id)
     recip_short = await session.get(ShortCatalog, recip_card.video_id)
@@ -609,41 +866,14 @@ async def accept_trade_atomic(
     init_name = init_user.username or f"player_{str(init_user.id)[:6]}"
     recip_name = recip_user.username or f"player_{str(recip_user.id)[:6]}"
 
-    # Snapshot whether received video was new to each participant before swapping ownership
-    init_had_recip_video = int(
-        (
-            await session.execute(
-                select(func.count(UserCard.id)).where(
-                    UserCard.user_id == init_user.id,
-                    UserCard.video_id == recip_card.video_id,
-                    UserCard.is_recycled.is_(False),
-                )
-            )
-        ).scalar()
-        or 0
-    ) > 0
-    recip_had_init_video = int(
-        (
-            await session.execute(
-                select(func.count(UserCard.id)).where(
-                    UserCard.user_id == recip_user.id,
-                    UserCard.video_id == init_card.video_id,
-                    UserCard.is_recycled.is_(False),
-                )
-            )
-        ).scalar()
-        or 0
-    ) > 0
-
-    # Atomic ownership swap + provenance history + unlock + remove from stale showcases
+    # Atomic ownership swap + provenance history + remove from stale showcases
     init_card.user_id = trade.recipient_user_id
     recip_card.user_id = trade.initiator_user_id
     init_card.traded_from_username = init_name
     recip_card.traded_from_username = recip_name
     init_card.acquisition_source = "trade"
     recip_card.acquisition_source = "trade"
-    init_card.locked_by_trade_id = None
-    recip_card.locked_by_trade_id = None
+    # Both tapes stay locked by the trade until collected; the initiator is at the counter and collects below
 
     session.add(
         CardTradeHistory(
@@ -670,65 +900,15 @@ async def accept_trade_atomic(
 
     trade.status = TradeStatus.COMPLETED.value
     trade.completed_at = now
-
-    # Daily trade bonus (only if new Short) + referral first-trade bonus + quests
-    await _grant_post_trade_rewards(
+    notify_trade(
         session,
-        user=init_user,
-        received_video_id=recip_card.video_id,
-        received_card_id=recip_card.id,
-        now=now,
-        eco=eco,
-        social=social_cfg,
-    )
-    await _grant_post_trade_rewards(
-        session,
-        user=recip_user,
-        received_video_id=init_card.video_id,
-        received_card_id=init_card.id,
-        now=now,
-        eco=eco,
-        social=social_cfg,
+        user_id=recip_user.id,
+        title=f"@{init_name} a validé l'échange",
+        body=f"« {init_short.clean_title} » t'attend chez Erickson.",
+        link_path=f"/swap/{trade.share_code}",
     )
 
-    for participant in (init_user, recip_user):
-        await record_quest_progress(
-            session, participant.id, QuestActionType.COMPLETE_TRADE.value, amount=1, now=now
-        )
-        await unlock_achievement(session, participant, "first_trade")
-
-    # Box Sets (§1.2 & §2.4): recompute progress & milestones for BOTH participants in the same transaction
-    await session.flush()
-    for participant, received_vid, already_owned in (
-        (init_user, recip_card.video_id, init_had_recip_video),
-        (recip_user, init_card.video_id, recip_had_init_video),
-    ):
-        prog_map, _ = await recompute_user_box_progress(
-            session,
-            user=participant,
-            trigger_source="trade",
-            allow_rewards=True,
-            now=now,
-        )
-        if not already_owned:
-            for b_id, info in prog_map.items():
-                for t in info["tracks"]:
-                    if t.video_id == received_vid:
-                        await record_box_analytics(
-                            session,
-                            user_id=participant.id,
-                            box_set_id=b_id,
-                            event_name="box_track_acquired",
-                            payload={
-                                "slug": info["box"].slug,
-                                "position": t.position,
-                                "video_id": received_vid,
-                                "source": "trade",
-                                "owned": info["owned"],
-                                "counted": info["counted"],
-                            },
-                            now=now,
-                        )
+    await _hand_over_card(session, trade=trade, user=init_user, card=recip_card, now=now, configs=configs)
 
     await session.commit()
     await session.refresh(trade)
@@ -746,17 +926,18 @@ async def start_mystery_trade_atomic(
     configs = await get_all_game_configs(session)
     eco = configs["economy"]
     social_cfg = configs["social_limits"]
+    await _ensure_daily_room(session, user.id, now, int(social_cfg.get("daily_trades_limit", 5)))
+    await _ensure_offer_slot_free(session, user.id, TradeAudience.BLIND.value)
 
     card_res = await session.execute(
         select(UserCard).where(UserCard.id == card_id, UserCard.user_id == user.id).with_for_update(of=UserCard)
     )
     my_card = card_res.scalar_one_or_none()
     if my_card is None or my_card.is_recycled:
-        raise HTTPException(status_code=404, detail="Card not found.")
+        raise HTTPException(status_code=404, detail="Cassette introuvable.")
     if my_card.locked_by_trade_id is not None:
-        raise HTTPException(status_code=409, detail="Card is already locked in a trade.")
-    if await is_card_frozen_in_locked_lineup(session, my_card):
-        raise HTTPException(status_code=409, detail=FROZEN_LINEUP_ERROR)
+        raise HTTPException(status_code=409, detail="Cette cassette est déjà dans un échange.")
+    await ensure_card_not_programmed(session, my_card)
 
     my_short = await session.get(ShortCatalog, my_card.video_id)
     assert my_short is not None
@@ -769,6 +950,7 @@ async def start_mystery_trade_atomic(
             MysteryTradeEntry.rarity == rarity,
             MysteryTradeEntry.matched_at.is_(None),
             MysteryTradeEntry.user_id != user.id,
+            or_(MysteryTradeEntry.expires_at.is_(None), MysteryTradeEntry.expires_at > now),
         )
         .order_by(MysteryTradeEntry.created_at.asc())
         .limit(1)
@@ -777,14 +959,26 @@ async def start_mystery_trade_atomic(
     match = match_res.scalar_one_or_none()
 
     if match is None:
-        entry = MysteryTradeEntry(user_id=user.id, user_card_id=my_card.id, rarity=rarity)
+        # The tape may have gone through a past blind exchange (one row per tape)
+        await session.execute(
+            delete(MysteryTradeEntry).where(
+                MysteryTradeEntry.user_card_id == my_card.id, MysteryTradeEntry.matched_at.is_not(None)
+            )
+        )
+        entry = MysteryTradeEntry(
+            user_id=user.id,
+            user_card_id=my_card.id,
+            rarity=rarity,
+            expires_at=now + timedelta(hours=int(social_cfg.get("trade_expiry_hours", 24))),
+        )
         session.add(entry)
         await session.flush()
         my_card.locked_by_trade_id = entry.id
         await session.commit()
         return {
             "status": "queued",
-            "message": f"Your {rarity} tape is queued in Mystery Swap! You will be notified once matched.",
+            "expires_at": entry.expires_at,
+            "message": "Ta cassette attend au comptoir. Tu seras prévenu dès qu'elle est échangée.",
         }
 
     # Instant atomic match!
@@ -793,8 +987,7 @@ async def start_mystery_trade_atomic(
             select(UserCard).where(UserCard.id == match.user_card_id).with_for_update(of=UserCard)
         )
     ).scalar_one()
-    if await is_card_frozen_in_locked_lineup(session, other_card):
-        raise HTTPException(status_code=409, detail=FROZEN_LINEUP_ERROR)
+    await ensure_card_not_programmed(session, other_card)
     user_ids = sorted([user.id, match.user_id], key=str)
     users_map = {
         u.id: u
@@ -807,90 +1000,43 @@ async def start_mystery_trade_atomic(
     me_name = me.username or f"player_{str(me.id)[:6]}"
     other_name = other.username or f"player_{str(other.id)[:6]}"
 
-    me_had_other_video = int(
-        (
-            await session.execute(
-                select(func.count(UserCard.id)).where(
-                    UserCard.user_id == me.id,
-                    UserCard.video_id == other_card.video_id,
-                    UserCard.is_recycled.is_(False),
-                )
-            )
-        ).scalar()
-        or 0
-    ) > 0
-    other_had_my_video = int(
-        (
-            await session.execute(
-                select(func.count(UserCard.id)).where(
-                    UserCard.user_id == other.id,
-                    UserCard.video_id == my_card.video_id,
-                    UserCard.is_recycled.is_(False),
-                )
-            )
-        ).scalar()
-        or 0
-    ) > 0
-
     my_card.user_id = other.id
     other_card.user_id = me.id
     my_card.traded_from_username = me_name
     other_card.traded_from_username = other_name
     my_card.acquisition_source = "trade"
     other_card.acquisition_source = "trade"
-    my_card.locked_by_trade_id = None
-    other_card.locked_by_trade_id = None
     match.matched_at = now
+    # Kept as a completed exchange: it counts in the daily cap and shows in the history
+    blind_trade = Trade(
+        initiator_user_id=other.id,
+        initiator_card_id=other_card.id,
+        recipient_user_id=me.id,
+        recipient_card_id=my_card.id,
+        required_rarity=rarity,
+        audience=TradeAudience.BLIND.value,
+        status=TradeStatus.COMPLETED.value,
+        expires_at=now,
+        completed_at=now,
+    )
+    session.add(blind_trade)
+    await session.flush()
+    my_card.locked_by_trade_id = blind_trade.id  # waits at the counter for the other player
 
     session.add(CardTradeHistory(user_card_id=my_card.id, from_username=me_name, to_username=other_name, traded_at=now))
     session.add(CardTradeHistory(user_card_id=other_card.id, from_username=other_name, to_username=me_name, traded_at=now))
 
-    await _grant_post_trade_rewards(session, user=me, received_video_id=other_card.video_id, received_card_id=other_card.id, now=now, eco=eco, social=social_cfg)
-    await _grant_post_trade_rewards(session, user=other, received_video_id=my_card.video_id, received_card_id=my_card.id, now=now, eco=eco, social=social_cfg)
+    await _hand_over_card(session, trade=blind_trade, user=me, card=other_card, now=now, configs=configs)
 
     other_short = await session.get(ShortCatalog, other_card.video_id)
 
-    session.add(
-        Notification(
-            user_id=other.id,
-            kind="trade_offer",
-            title="Mystery Swap matched!",
-            body=f"Your blind {rarity} tape swapped with @{me_name}!",
-            link_path=f"/tape/{my_card.id}",
-        )
+    notify_trade(
+        session,
+        user_id=other.id,
+        title="Échange à l'aveugle réussi",
+        body="Une cassette t'attend chez Erickson.",
+        link_path=f"/swap/{blind_trade.share_code}",
     )
-
-    await session.flush()
-    for participant, received_vid, already_owned in (
-        (me, other_card.video_id, me_had_other_video),
-        (other, my_card.video_id, other_had_my_video),
-    ):
-        prog_map, _ = await recompute_user_box_progress(
-            session,
-            user=participant,
-            trigger_source="trade",
-            allow_rewards=True,
-            now=now,
-        )
-        if not already_owned:
-            for b_id, info in prog_map.items():
-                for t in info["tracks"]:
-                    if t.video_id == received_vid:
-                        await record_box_analytics(
-                            session,
-                            user_id=participant.id,
-                            box_set_id=b_id,
-                            event_name="box_track_acquired",
-                            payload={
-                                "slug": info["box"].slug,
-                                "position": t.position,
-                                "video_id": received_vid,
-                                "source": "trade",
-                                "owned": info["owned"],
-                                "counted": info["counted"],
-                            },
-                            now=now,
-                        )
 
     await session.commit()
     await session.refresh(other_card)
@@ -902,6 +1048,8 @@ async def start_mystery_trade_atomic(
     sticker_params = await _load_sticker_params_map(session)
     return {
         "status": "matched",
+        "share_code": blind_trade.share_code,
+        "bonus_shards": blind_trade.granted_bonus,
         "received_card": serialize_user_card(
             other_card,
             other_short,
@@ -917,22 +1065,82 @@ async def start_mystery_trade_atomic(
     }
 
 
-async def _unlock_trade_cards(session: AsyncSession, trade: Trade) -> None:
-    ids = [cid for cid in (trade.initiator_card_id, trade.recipient_card_id) if cid is not None]
-    if not ids:
-        return
-    ordered = sorted(ids, key=str)
-    cards = (
+async def withdraw_blind_entry(session: AsyncSession, *, user: User) -> None:
+    entry = await _blind_entry(session, user.id, lock=True)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Tu n'as pas de cassette à l'aveugle.")
+    await drop_blind_entry(session, entry)
+    await session.commit()
+
+
+async def _lock_live_trade(session: AsyncSession, share_code: str, acting_user: User) -> Trade:
+    trade = (
         await session.execute(
-            select(UserCard)
-            .where(UserCard.id.in_(ordered))
-            .order_by(UserCard.id)
-            .with_for_update(of=UserCard)
+            select(Trade).where(Trade.share_code == share_code.strip().upper()).with_for_update()
         )
-    ).scalars().all()
-    for c in cards:
-        if c.locked_by_trade_id == trade.id:
-            c.locked_by_trade_id = None
+    ).scalar_one_or_none()
+    if trade is None:
+        raise HTTPException(status_code=404, detail="Offre introuvable.")
+    if acting_user.id not in (trade.initiator_user_id, trade.recipient_user_id, trade.target_user_id):
+        raise HTTPException(status_code=403, detail="Cet échange ne te concerne pas.")
+    if trade.status not in ACTIVE_TRADE_STATUSES:
+        raise HTTPException(status_code=409, detail="Cet échange est déjà terminé.")
+    return trade
+
+
+async def decline_trade_atomic(
+    session: AsyncSession,
+    *,
+    share_code: str,
+    acting_user: User,
+) -> Trade:
+    """
+    Says no without killing the offer:
+    - initiator refuses a reply, or the other player takes it back -> the offer returns to the counter;
+    - the member an offer was addressed to refuses it -> the offer is closed.
+    """
+    trade = await _lock_live_trade(session, share_code, acting_user)
+    name = f"@{acting_user.username or 'Un joueur'}"
+
+    if trade.status == TradeStatus.OPEN.value:
+        if acting_user.id == trade.initiator_user_id:
+            raise HTTPException(status_code=409, detail="Personne n'a encore répondu à ton offre.")
+        await unlock_trade_cards(session, trade)
+        trade.status = TradeStatus.CANCELLED.value
+        notify_trade(
+            session,
+            user_id=trade.initiator_user_id,
+            title=f"{name} a refusé ton offre",
+            body="Ta cassette est revenue dans ta Vidéothèque.",
+        )
+    else:
+        by_initiator = acting_user.id == trade.initiator_user_id
+        other_id = trade.recipient_user_id if by_initiator else trade.initiator_user_id
+        reply_card = (
+            await session.execute(
+                select(UserCard).where(UserCard.id == trade.recipient_card_id).with_for_update(of=UserCard)
+            )
+        ).scalar_one_or_none()
+        if reply_card is not None and reply_card.locked_by_trade_id == trade.id:
+            reply_card.locked_by_trade_id = None
+        trade.recipient_user_id = None
+        trade.recipient_card_id = None
+        trade.status = TradeStatus.OPEN.value
+        if other_id is not None:
+            notify_trade(
+                session,
+                user_id=other_id,
+                title=f"{name} a refusé ta cassette" if by_initiator else f"{name} a repris sa cassette",
+                body=(
+                    "Elle est revenue dans ta Vidéothèque."
+                    if by_initiator
+                    else "Ton offre est de nouveau ouverte."
+                ),
+                link_path="/swap" if by_initiator else f"/swap/{trade.share_code}",
+            )
+    await session.commit()
+    await session.refresh(trade)
+    return trade
 
 
 async def cancel_trade_atomic(
@@ -941,21 +1149,25 @@ async def cancel_trade_atomic(
     share_code: str,
     acting_user: User,
 ) -> Trade:
-    trade_res = await session.execute(
-        select(Trade)
-        .where(Trade.share_code == share_code.strip().upper())
-        .with_for_update()
-    )
-    trade = trade_res.scalar_one_or_none()
-    if trade is None:
-        raise HTTPException(status_code=404, detail="Trade offer not found.")
-    if acting_user.id not in (trade.initiator_user_id, trade.recipient_user_id):
-        raise HTTPException(status_code=403, detail="Not a participant in this trade.")
-    if trade.status not in (TradeStatus.OPEN.value, TradeStatus.PENDING_CONFIRM.value):
-        raise HTTPException(status_code=409, detail=f"Trade cannot be cancelled (status={trade.status}).")
+    """The initiator takes the offer off the counter. Anybody else can only decline."""
+    trade = await _lock_live_trade(session, share_code, acting_user)
+    if acting_user.id != trade.initiator_user_id:
+        return await decline_trade_atomic(session, share_code=share_code, acting_user=acting_user)
 
-    await _unlock_trade_cards(session, trade)
+    await unlock_trade_cards(session, trade)
     trade.status = TradeStatus.CANCELLED.value
+    other_id = trade.recipient_user_id or trade.target_user_id
+    if other_id is not None:
+        notify_trade(
+            session,
+            user_id=other_id,
+            title=f"@{acting_user.username or 'Un joueur'} a retiré son offre",
+            body=(
+                "Ta cassette est revenue dans ta Vidéothèque."
+                if trade.recipient_user_id
+                else "Il n'y a plus rien à répondre."
+            ),
+        )
     await session.commit()
     await session.refresh(trade)
     return trade

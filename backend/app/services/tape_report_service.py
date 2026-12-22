@@ -219,9 +219,9 @@ async def cancel_open_trades_for_video(
     ).scalars().all()
 
     reason_suffix = (
-        "tape erased"
+        "une cassette a disparu du jeu"
         if change_type == CardChangeType.ERASED.value
-        else "rarity leveled up"
+        else "une cassette a changé de rareté"
     )
 
     for trade in trades:
@@ -253,8 +253,8 @@ async def cancel_open_trades_for_video(
                 Notification(
                     user_id=uid,
                     kind="trade_offer",
-                    title="Swap cancelled",
-                    body=f"Swap {trade.share_code} cancelled · {reason_suffix}",
+                    title="Échange annulé",
+                    body=f"Échange {trade.share_code} annulé : {reason_suffix}.",
                     link_path="/swap",
                     video_id=video_id,
                     created_at=ref_now,
@@ -286,8 +286,8 @@ async def cancel_open_trades_for_video(
             Notification(
                 user_id=entry.user_id,
                 kind="trade_offer",
-                title="Mystery Swap cancelled",
-                body=f"Mystery Swap cancelled · {reason_suffix}",
+                title="Échange à l'aveugle annulé",
+                body=f"Ta cassette est revenue dans ta Vidéothèque : {reason_suffix}.",
                 link_path="/swap",
                 video_id=video_id,
                 created_at=ref_now,

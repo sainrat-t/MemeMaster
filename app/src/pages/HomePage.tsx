@@ -9,6 +9,7 @@ import { OrdinateurRetro, ordinateurAllume } from '../components/OrdinateurRetro
 import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
 import { useCineClub } from '../hooks/useCineClub';
+import { useOffresRayon } from '../hooks/useOffresRayon';
 import { usePacks } from '../hooks/usePacks';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
@@ -41,6 +42,7 @@ export function HomePage() {
   const semaine = useSemaine();
   const prog = useProgrammation();
   const packs = usePacks();
+  const rayon = useOffresRayon(Boolean(user && !user.is_guest));
 
   const [paroleSecours, setParoleSecours] = useState<string | null>(null);
   const [ordinateur, setOrdinateur] = useState(ordinateurAllume);
@@ -104,6 +106,7 @@ export function HomePage() {
         else launchApp(ILEC_APP_BY_ID.boutique);
       } else if (id === 'armoire') navigate('/me', { state: { gardeRobe: true } });
       else if (id === 'echanges') navigate('/swap');
+      else if (id === 'offres') navigate('/swap/rayon', { state: { depuisLaPlace: true } });
       else if (id === 'ordinateur') setOrdinateur(true);
       else if (id === 'vitrine') return REPLIQUES.vitrineVide.texte;
       else if (id.startsWith('ecran-') || id.startsWith('affiche-')) handleSelectRoom(Number(id.slice(-1)));
@@ -120,8 +123,9 @@ export function HomePage() {
         semaineVerrouillee: prog.semaineVerrouillee,
         aLaffiche: aProgrammationEnCours,
         nonLus: unreadCount,
+        offres: rayon.total,
       }),
-    [packs.disponibles, prog.nbSallesRemplies, prog.semaineVerrouillee, aProgrammationEnCours, unreadCount],
+    [packs.disponibles, prog.nbSallesRemplies, prog.semaineVerrouillee, aProgrammationEnCours, unreadCount, rayon.total],
   );
 
   const repliqueMoment =
@@ -164,6 +168,10 @@ export function HomePage() {
           enCours={filmsEnCours}
           prochaines={filmsProchains}
           amis={amis}
+          offres={rayon.exposees}
+          onLieu={(id) => {
+            if (id === 'videoclub') rayon.charger();
+          }}
           mouvementReduit={
             prefs.reduced_motion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
           }

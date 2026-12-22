@@ -18,7 +18,7 @@ import { applique, boiseries, chantier, eclairer, finir, guirlande, papierPeint,
 import { creerVillage } from './village';
 import { libererRendu } from '../poc/scene/rendu3d.js';
 
-export type VueId = 'loge' | 'guichet' | 'contrat' | 'club' | 'mur' | 'portes' | 'ouverture' | 'salle' | 'gala';
+export type VueId = 'loge' | 'guichet' | 'echange' | 'contrat' | 'club' | 'mur' | 'portes' | 'ouverture' | 'salle' | 'gala';
 
 /** Boîte en % de l'image, comme les emplacements d'affiches des écrans. */
 export interface Boite {
@@ -173,6 +173,53 @@ function guichet(avecBoby: boolean): Prise {
   }
   eclairer(soleil, new THREE.Vector3(0, 0, 3));
   return { scene, camera: cam };
+}
+
+/**
+ * Le comptoir des échanges d'Erickson, dans le vidéoclub. Même caméra que <EricksonComptoir>.
+ * `ecart` et `z` : le centre des deux tapis où se posent les cassettes.
+ */
+export const ECHANGE = { haut: 0.9, dos: 1.58, fov: 37.5, ecart: 0.47, z: 2.3 };
+
+export function cameraEchange(): THREE.PerspectiveCamera {
+  return camera(ECHANGE.fov, [0, 2.95, 7.2], [0, 1.02, ECHANGE.dos]);
+}
+
+function echange(): Prise {
+  const { haut: H, dos, ecart, z } = ECHANGE;
+  const { scene, hemi, soleil } = piece(6, 9, 6, {
+    mur: papierPeint('#d8d4f4', '#cfcaf0', '#b9b3e6', 3, 3),
+    cote: papierPeint('#cbc6ec', '#c2bce7', '#aca5dc', 4.5, 3),
+    sol: parquet(1.3, 2.2, ['#6b452d', '#654029', '#714a31']),
+    fond: '#2c2a4c',
+  });
+  hemi.intensity = 2.1;
+  soleil.intensity = 1.55;
+  const ch = chantier();
+  const s = site(ch, 0, 0);
+  // Le mur de cassettes et son panneau
+  for (let i = 0; i < 4; i++) {
+    const y = 0.62 + i * 0.52;
+    s.dur.ajoute(forme.boite(4, 0.06, 0.34, 0.02, 1), BOIS_CLAIR, { y, z: 0.2 });
+    rangee(s, -1.9, 1.9, y + 0.03, 0.24, 4 + i * 3, 0.135);
+  }
+  for (const c of [-1, 1]) s.dur.ajoute(forme.boite(0.1, 2.7, 0.4, 0.03), BOIS_CLAIR, { x: c * 1.05, y: 1.35, z: 0.2 });
+  s.dur.ajoute(forme.boite(1.46, 0.36, 0.14, 0.1), '#f0b63f', { y: 2.5, z: 0.5 });
+  s.pose(enseigne('ÉCHANGES', 1.3, 0.28, { fond: null, encre: '#5a3114', taille: 0.78 }), 0, 2.5, 0.585);
+  // Le comptoir du vidéoclub (mêmes tons que `creerVideoclub`)
+  s.dur.ajoute(forme.boite(5.6, 0.12, 1.7, 0.05), '#fff0d2', { y: H - 0.06, z: dos + 0.85 });
+  s.dur.ajoute(forme.boite(5.5, H - 0.1, 1.5, 0.03, 1), ['#5468bd', '#7f94ea'], { y: (H - 0.1) / 2, z: dos + 0.8 });
+  for (let i = -5; i <= 5; i++) s.fin.ajoute(forme.cylindre(0.13, 0.13, 0.03, 44), i % 2 ? '#ffe08a' : '#fff6e2', { x: i * 0.36, y: H - 0.42, z: dos + 1.56, rx: Math.PI / 2 });
+  // À gauche ta cassette, à droite celle de l'autre
+  for (const c of [-1, 1]) {
+    s.dur.ajoute(forme.boite(0.62, 0.03, 0.5, 0.03), c < 0 ? '#5f9d93' : '#f0b63f', { x: c * ecart, y: H + 0.012, z });
+    s.fin.ajoute(forme.boite(0.53, 0.01, 0.41, 0.02), c < 0 ? '#a9d3ca' : '#ffe08a', { x: c * ecart, y: H + 0.03, z });
+  }
+  s.dur.ajoute(forme.sphere(0.075, 14), '#f0c05c', { x: 0, y: H + 0.03, z: dos + 0.38, sy: 0.75 });
+  s.fin.ajoute(forme.sphere(0.018, 8), '#cf9a3c', { x: 0, y: H + 0.1, z: dos + 0.38 });
+  finir(scene, ch);
+  eclairer(soleil, new THREE.Vector3(0, H, dos + 1));
+  return { scene, camera: cameraEchange() };
 }
 
 /** Le salon du Ciné-Club, son tableau calé sous le classement affiché par l'écran. */
@@ -366,6 +413,8 @@ function dresser(vue: VueId, moment: MomentDuJour): Prise {
       return loge(moment);
     case 'guichet':
       return guichet(false);
+    case 'echange':
+      return echange();
     case 'contrat':
       return guichet(true);
     case 'club':

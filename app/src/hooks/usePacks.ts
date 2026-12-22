@@ -73,8 +73,6 @@ export function usePacks() {
 
   return useMemo(() => {
     const bonus = boosterStatus?.bonus_boosters ?? user?.bonus_boosters ?? 0;
-    const fragments = boosterStatus?.booster_fragments ?? user?.booster_fragments ?? 0;
-    const fragmentsRequis = boosterStatus?.fragments_per_booster ?? 5;
     const disponibles = charges + bonus;
     const intervalSec = Math.max(1, intervalHeures * 3600);
     const restantSec = estPlein ? 0 : Math.ceil(exactRestantSec);
@@ -95,8 +93,6 @@ export function usePacks() {
       maxCharges,
       bonus,
       disponibles,
-      fragments,
-      fragmentsRequis,
       intervalHeures,
       estPlein,
       enRecharge,

@@ -1,446 +1,262 @@
-// Lieu village (B3) : La vitrine (Comptoir des échanges)
+// Le comptoir des échanges d'Erickson : tes offres, ce qu'on te propose, les cassettes à récupérer
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, ChevronRight, Lock, Plus, Shuffle, Trash2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
-import type { ShortMeta, TradeItem, UserCard } from '../api/types';
-import { ExemplarImpactCard, isCardFrozenInProgrammation } from '../components/ExemplarImpactCard';
-import { GuestLockWall } from '../components/GuestLockWall';
-import { rarityName } from '../components/ui';
+import type { TradeItem, TradeStatus } from '../api/types';
+import { Comptoir, Plus, TapisVide } from '../components/echange/Comptoir';
+import { Rarete } from '../components/echange/pieces';
 import { useApp } from '../context/AppContext';
-import { FR } from '../i18n/fr';
+import { useVideotheque } from '../hooks/useVideotheque';
 import { sound } from '../poc/sound.js';
-import {
-  Bouton,
-  Carte,
-  Etiquette,
-  Feuille,
-  LieuScreen,
-  LigneCarte,
-  Replique,
-  Segment,
-  Toast,
-} from '../ui';
-import { cfgNum, formatHms, isLive, secondsLeft, useNow } from './swapUtils';
-import s from './V0Screens.module.css';
-
-type OngletEchanges = 'recus' | 'envoyes' | 'souhaits';
-type TradeStatus = Awaited<ReturnType<typeof api.getTradeStatus>>;
+import { Avatar, BulleBoby } from '../ui';
+import s from '../components/echange/Comptoir.module.css';
+import { attendRetrait, cfgNum, isLive, resteCourt, sansArobase, useNow } from './swapUtils';
 
 export function SwapPage() {
   const navigate = useNavigate();
-  const { user, config, refreshAll } = useApp();
-  const isMember = Boolean(user && !user.is_guest);
-
-  const [onglet, setOnglet] = useState<OngletEchanges>('recus');
+  const { state } = useLocation();
+  const { user } = useApp();
+  const vid = useVideotheque();
+  const membre = Boolean(user && !user.is_guest);
   const [trades, setTrades] = useState<TradeItem[] | null>(null);
-  const [tradeStatus, setTradeStatus] = useState<TradeStatus | null>(null);
-  const [wishlist, setWishlist] = useState<ShortMeta[]>([]);
-  const [inventory, setInventory] = useState<UserCard[]>([]);
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
-
-  const [codeSaisi, setCodeSaisi] = useState('');
-  const [aveugleOuvert, setAveugleOuvert] = useState(false);
-  const [aveugleChoixId, setAveugleChoixId] = useState<string | null>(null);
-  const [aveugleResultat, setAveugleResultat] = useState<{
-    status: 'queued' | 'matched';
-    received_card?: UserCard;
-    message: string;
-  } | null>(null);
-  const [enCours, setEnCours] = useState(false);
-
-  const [rechercheSouhait, setRechercheSouhait] = useState('');
-  const [resultatsCatalogue, setResultatsCatalogue] = useState<ShortMeta[]>([]);
-
-  const afficherToast = (msg: string) => {
-    setToastMsg(msg);
-    window.setTimeout(() => setToastMsg((prev) => (prev === msg ? null : prev)), 2600);
-  };
+  const [statut, setStatut] = useState<TradeStatus | null>(null);
+  const [sansClub, setSansClub] = useState(false);
+  const [erreur, setErreur] = useState(false);
 
   const charger = useCallback(async () => {
-    setErreur(null);
-    const [tr, stt, wl, inv] = await Promise.allSettled([
-      api.getTrades(),
-      api.getTradeStatus(),
-      api.getWishlist(),
-      api.getAllInventory(),
-    ]);
-    if (tr.status === 'fulfilled') setTrades(tr.value);
-    else setErreur('Impossible de charger tes échanges.');
-    if (stt.status === 'fulfilled') setTradeStatus(stt.value);
-    if (wl.status === 'fulfilled') setWishlist(wl.value);
-    if (inv.status === 'fulfilled') setInventory(inv.value);
-  }, []);
-
-  useEffect(() => {
-    if (isMember) void charger();
-  }, [isMember, charger]);
-
-  const hasLive = Boolean(
-    trades && trades.some((t) => t.status === 'open' || t.status === 'pending_confirm'),
-  );
-  const now = useNow(1000, hasLive);
-
-  const actifs = useMemo(() => (trades || []).filter((t) => isLive(t, now)), [trades, now]);
-  const recus = useMemo(
-    () => actifs.filter((t) => t.initiator_user_id !== user?.id),
-    [actifs, user?.id],
-  );
-  const envoyes = useMemo(
-    () => actifs.filter((t) => t.initiator_user_id === user?.id),
-    [actifs, user?.id],
-  );
-
-  // Exemplaires éligibles à l'échange à l'aveugle (hors échanges en cours et hors gel programmation)
-  const exemplairesDisponibles = useMemo(
-    () => inventory.filter((c) => !c.locked_by_trade_id && !c.is_recycled),
-    [inventory],
-  );
-
-  useEffect(() => {
-    const q = rechercheSouhait.trim();
-    if (q.length < 2) {
-      setResultatsCatalogue([]);
-      return undefined;
+    setErreur(false);
+    try {
+      const [t, st] = await Promise.all([api.getTrades(), api.getTradeStatus()]);
+      setTrades(t);
+      setStatut(st);
+    } catch {
+      setErreur(true);
     }
-    let alive = true;
-    const id = window.setTimeout(() => {
-      api
-        .searchCatalog(q)
-        .then((res) => alive && setResultatsCatalogue(res.slice(0, 8)))
-        .catch(() => alive && setResultatsCatalogue([]));
-    }, 250);
-    return () => {
-      alive = false;
-      window.clearTimeout(id);
-    };
-  }, [rechercheSouhait]);
+  }, []);
+  useEffect(() => {
+    if (!membre) return;
+    void charger();
+    api.getCineClubState().then((c) => setSansClub(!c.club_id), () => undefined);
+  }, [membre, charger]);
 
-  if (!user || user.is_guest) {
-    const cap = cfgNum(config.social_limits, 'daily_trades_limit') ?? 5;
-    return (
-      <GuestLockWall
-        title="LIE TON COMPTE POUR ÉCHANGER"
-        description={`Échanges 1 contre 1 à rareté égale sur un exemplaire précis. Jusqu’à ${cap} échanges par jour.`}
-      />
-    );
+  const now = useNow(30_000, Boolean(trades?.length));
+  const moi = user?.id;
+  const { publique, club, recues, retraits } = useMemo(() => {
+    const vivants = (trades ?? []).filter((t) => isLive(t, now));
+    const parCode = (code?: string | null) => (code ? vivants.find((t) => t.share_code === code) ?? null : null);
+    return {
+      publique: parCode(statut?.public_offer_code),
+      club: parCode(statut?.club_offer_code),
+      recues: vivants.filter((t) => t.initiator_user_id !== moi),
+      retraits: (trades ?? []).filter((t) => attendRetrait(t, moi)),
+    };
+  }, [trades, statut, now, moi]);
+
+  if (!user || user.is_guest) return <ComptoirInvite />;
+
+  // Un échange s'est conclu en son absence : Erickson le lui montre dès qu'il arrive
+  if (retraits.length > 0 && !(state as { comptoir?: boolean } | null)?.comptoir) {
+    return <Navigate to={`/swap/${retraits[0].share_code}`} replace />;
   }
 
-  const ouvrirParCode = (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = codeSaisi.trim().toUpperCase();
-    if (clean.length < 4) return;
-    sound.click(1.04);
-    navigate(`/t/${encodeURIComponent(clean)}`);
-  };
+  const aveugle = statut?.blind_offer ?? null;
+  const carteAveugle = aveugle ? vid.cassettes.find((c) => c.id === aveugle.card_id) ?? null : null;
+  const aValider = [publique, club].find((t) => t?.status === 'pending_confirm');
+  const enVue = retraits[0] ?? aValider ?? recues[0] ?? publique ?? club;
+  const mienne = enVue && (enVue.initiator_user_id === moi ? enVue.initiator_card : enVue.recipient_user_id === moi ? enVue.recipient_card : null);
+  const sienne = enVue && (enVue.initiator_user_id === moi ? enVue.recipient_card : enVue.initiator_card);
 
-  const lancerEchangeAveugle = async () => {
-    if (!aveugleChoixId) return;
-    setEnCours(true);
-    setErreur(null);
-    try {
-      const res = await api.startMysteryTrade(aveugleChoixId);
-      sound.click(1.08);
-      setAveugleResultat(res);
-      setAveugleChoixId(null);
-      await Promise.all([charger(), refreshAll()]);
-    } catch (err) {
-      setErreur(err instanceof Error ? err.message : "Échange à l'aveugle impossible.");
-    } finally {
-      setEnCours(false);
-    }
-  };
-
-  const ajouterSouhait = async (videoId: string) => {
-    try {
-      const next = await api.addToWishlist(videoId);
-      setWishlist(next);
-      setRechercheSouhait('');
-      setResultatsCatalogue([]);
-      afficherToast('Film ajouté à ta liste de souhaits.');
-    } catch {
-      setErreur('Impossible d’ajouter ce film.');
-    }
-  };
-
-  const retirerSouhait = async (videoId: string) => {
-    try {
-      await api.removeFromWishlist(videoId);
-      setWishlist((list) => list.filter((w) => w.video_id !== videoId));
-    } catch {
-      setErreur('Impossible de retirer ce film.');
-    }
-  };
-
-  const renderTradeRow = (trade: TradeItem) => {
-    const card = trade.initiator_card;
-    const restant = secondsLeft(trade.expires_at, now);
-    const estInitiateur = trade.initiator_user_id === user.id;
-    const cible = estInitiateur ? `/swap/${trade.share_code}` : `/t/${trade.share_code}`;
+  const ligneOffre = (nom: string, t: TradeItem) => {
+    const aTraiter = t.status === 'pending_confirm';
+    const autre = aTraiter ? t.recipient_username : t.target_username;
     return (
-      <button
-        key={trade.id}
-        type="button"
-        className={`${s.ligneAction} ${s.ligneActionBouton}`}
-        onClick={() => {
-          sound.click(1.0);
-          navigate(cible);
-        }}
-      >
-        <div>
-          <strong>{card?.short?.clean_title || `Code ${trade.share_code}`}</strong>
-          <div className={s.sceneSousTitre}>
-            {rarityName(trade.required_rarity)}
-            {card?.case_impact ? ` · Boîtier ${card.case_impact.display_name}` : ''}
-            {card?.sticker_impacts && card.sticker_impacts.filter((st) => !st.is_decorative).length > 0
-              ? ` · ${card.sticker_impacts.filter((st) => !st.is_decorative).length} sticker(s)`
-              : ''}
-            {trade.status === 'pending_confirm'
-              ? ' · Contre-offre reçue'
-              : ` · Expire dans ${formatHms(restant)}`}
-          </div>
-        </div>
-        <span className={s.ligneActionDroite}>
-          <Etiquette ton={trade.status === 'pending_confirm' ? 'or' : 'accent'}>
-            {trade.status === 'pending_confirm' ? 'À valider' : trade.share_code}
-          </Etiquette>
-          <ChevronRight size={15} aria-hidden="true" />
-        </span>
-      </button>
+      <Ligne
+        key={t.id}
+        avatar={
+          autre ? (
+            <Avatar pseudo={autre} avatar={aTraiter ? t.recipient_avatar : t.target_avatar} />
+          ) : (
+            <Avatar pseudo={user.username} avatar={user.avatar} />
+          )
+        }
+        titre={nom}
+        meta={
+          aTraiter
+            ? `${resteCourt(t.expires_at, now)} · @${sansArobase(autre)} : ${t.recipient_card?.short.clean_title ?? 'une cassette'}`
+            : `${resteCourt(t.expires_at, now)} · ${t.initiator_card?.short.clean_title ?? 'Ta cassette'}${autre ? ` pour @${sansArobase(autre)}` : ''}`
+        }
+        aFaire={aTraiter ? 'À valider' : undefined}
+        onClick={() => navigate(`/swap/${t.share_code}`)}
+      />
     );
   };
 
   return (
-    <LieuScreen
-      scene={
-        <div className={s.bandeauSceneVideotheque}>
-          <div>
-            <span className={s.sceneTitre}>{FR.echanges.toUpperCase()}</span>
-            <div className={s.sceneSousTitre}>
-              {tradeStatus
-                ? `${tradeStatus.daily_trades_used}/${tradeStatus.daily_trades_limit} échanges aujourd’hui`
-                : 'Rareté égale · Exemplaire précis'}
-            </div>
+    <Comptoir
+      titre="Échanges"
+      sousTitre={statut ? `${statut.daily_trades_used}/${statut.daily_trades_limit} aujourd’hui` : undefined}
+      sommet={408}
+      decale={-124}
+      gauche={mienne ?? carteAveugle}
+      droite={sienne}
+      bandeau={
+        statut?.daily_bonus_available && (
+          <div className={s.bonus}>
+            <img src="/ile-c/bobine.svg" alt="Bobines" />
+            <span>+{statut.daily_bonus_shards} au 1er film nouveau du jour</span>
           </div>
-          <Bouton variante="principal" compact to="/swap/new">
-            <Plus size={14} aria-hidden="true" /> Nouvelle offre
-          </Bouton>
-        </div>
+        )
       }
-      panneau={
+      pied={
+        <button type="button" className="ilec-btn" onClick={() => navigate('/swap/rayon')}>
+          Le Rayon des échanges
+        </button>
+      }
+    >
+      {erreur ? (
         <>
-          <Toast message={toastMsg} />
-          {erreur && <div className={s.alerteCarte}>{erreur}</div>}
-
-          {tradeStatus && (
-            <Carte
-              categorie="BONUS D'ÉCHANGE QUOTIDIEN"
-              action={
-                <Etiquette ton={tradeStatus.daily_bonus_available ? 'succes' : 'neutre'}>
-                  {tradeStatus.daily_bonus_available ? 'Disponible' : 'Déjà gagné'}
-                </Etiquette>
-              }
-            >
-              <LigneCarte
-                libelle={`+${tradeStatus.daily_bonus_shards} ${FR.bobines} + ${tradeStatus.daily_bonus_fragments} fragment de pack`}
-                sousTexte="1 fois par jour si le film reçu est nouveau dans ta Vidéothèque."
-              />
-            </Carte>
-          )}
-
-          <div className={s.grille2}>
-            <Bouton variante="principal" plein to="/swap/new">
-              <ArrowLeftRight size={15} aria-hidden="true" /> Créer une offre
-            </Bouton>
-            <Bouton
-              variante="secondaire"
-              plein
-              onClick={() => {
-                sound.click(1.0);
-                setAveugleResultat(null);
-                setAveugleOuvert(true);
-              }}
-            >
-              <Shuffle size={15} aria-hidden="true" /> {FR.echangeAveugle}
-            </Bouton>
-          </div>
-
-          <Carte categorie="OUVRIR UN LIEN OU CODE D'ÉCHANGE">
-            <form onSubmit={ouvrirParCode} className={s.pucesLigne}>
-              <input
-                type="text"
-                className={s.rechercheChamp}
-                style={{ flex: 1 }}
-                placeholder="Code d'échange (ex. AB12CD34)"
-                value={codeSaisi}
-                onChange={(e) => setCodeSaisi(e.target.value.toUpperCase())}
-                aria-label="Code d'échange"
-              />
-              <Bouton type="submit" variante="secondaire" compact disabled={codeSaisi.trim().length < 4}>
-                Ouvrir
-              </Bouton>
-            </form>
-          </Carte>
-
-          <Segment
-            ariaLabel="Mes échanges"
-            valeur={onglet}
-            options={[
-              { value: 'recus', label: `REÇUS (${recus.length})` },
-              { value: 'envoyes', label: `ENVOYÉS (${envoyes.length})` },
-              { value: 'souhaits', label: `SOUHAITS (${wishlist.length})` },
-            ]}
-            onChange={setOnglet}
-          />
-
-          {onglet === 'recus' ? (
-            recus.length === 0 ? (
-              <Replique
-                qui="staff"
-                texte="Aucune offre reçue en cours. Saisis un code d’échange ou crée ta propre offre."
-              />
-            ) : (
-              <div className={s.listeChoix}>{recus.map(renderTradeRow)}</div>
-            )
-          ) : onglet === 'envoyes' ? (
-            envoyes.length === 0 ? (
-              <Replique
-                qui="staff"
-                texte="Tu n’as aucune offre ouverte. Choisis un exemplaire à proposer à un autre joueur."
-              />
-            ) : (
-              <div className={s.listeChoix}>{envoyes.map(renderTradeRow)}</div>
-            )
-          ) : (
+          <p className={s.message}>Tes échanges ne se chargent pas.</p>
+          <button type="button" className="ilec-chip" onClick={() => void charger()}>
+            Réessayer
+          </button>
+        </>
+      ) : !trades || !statut ? (
+        <p className={s.message}>Chargement…</p>
+      ) : (
+        <>
+          {retraits.length > 0 && (
             <>
-              <input
-                type="search"
-                className={s.rechercheChamp}
-                placeholder="Ajouter un film à ta liste de souhaits…"
-                value={rechercheSouhait}
-                onChange={(e) => setRechercheSouhait(e.target.value)}
-                aria-label="Rechercher un film pour la liste de souhaits"
-              />
-              {resultatsCatalogue.length > 0 && (
-                <Carte categorie="AJOUTER UN FILM">
-                  {resultatsCatalogue.map((sh) => (
-                    <button
-                      key={sh.video_id}
-                      type="button"
-                      className={`${s.ligneAction} ${s.ligneActionBouton}`}
-                      onClick={() => void ajouterSouhait(sh.video_id)}
-                    >
-                      <span>{sh.clean_title}</span>
-                      <Etiquette rarete={sh.current_rarity}>{rarityName(sh.current_rarity)}</Etiquette>
-                    </button>
-                  ))}
-                </Carte>
-              )}
-              {wishlist.length === 0 ? (
-                <div className={s.centreVide}>Ta liste de souhaits est vide.</div>
-              ) : (
-                <Carte categorie="MA LISTE DE SOUHAITS">
-                  {wishlist.map((sh) => (
-                    <div key={sh.video_id} className={s.rangLigne}>
-                      <span>
-                        <strong>{sh.clean_title}</strong>
-                      </span>
-                      <div className={s.ligneActionDroite}>
-                        <Etiquette rarete={sh.current_rarity}>{rarityName(sh.current_rarity)}</Etiquette>
-                        <Bouton
-                          variante="fantome"
-                          compact
-                          ariaLabel={`Retirer ${sh.clean_title}`}
-                          onClick={() => void retirerSouhait(sh.video_id)}
-                        >
-                          <Trash2 size={14} aria-hidden="true" />
-                        </Bouton>
-                      </div>
-                    </div>
-                  ))}
-                </Carte>
-              )}
+              <Section titre="À récupérer" compte={retraits.length} />
+              {retraits.map((t) => {
+                const mien = t.initiator_user_id === moi;
+                const autre = mien ? t.recipient_username : t.initiator_username;
+                return (
+                  <Ligne
+                    key={t.id}
+                    avatar={<Avatar pseudo={autre} avatar={mien ? t.recipient_avatar : t.initiator_avatar} />}
+                    titre={(mien ? t.recipient_card : t.initiator_card)?.short.clean_title ?? 'Ta cassette'}
+                    meta={`Échangé avec @${sansArobase(autre)}`}
+                    aFaire="Récupérer"
+                    onClick={() => navigate(`/swap/${t.share_code}`)}
+                  />
+                );
+              })}
             </>
           )}
-
-          {/* Feuille Échange à l'aveugle */}
-          <Feuille
-            ouverte={aveugleOuvert}
-            titre={FR.echangeAveugle}
-            onFermer={() => setAveugleOuvert(false)}
-          >
-            {aveugleResultat ? (
-              <div className={s.listeChoix}>
-                <Replique qui="staff" texte={aveugleResultat.message} />
-                {aveugleResultat.received_card && (
-                  <ExemplarImpactCard
-                    card={aveugleResultat.received_card}
-                    categorie="EXEMPLAIRE REÇU"
-                  />
-                )}
-                <Bouton variante="principal" plein onClick={() => setAveugleOuvert(false)}>
-                  {FR.fermer}
-                </Bouton>
-              </div>
-            ) : (
-              <div className={s.listeChoix}>
-                <Replique
-                  qui="staff"
-                  texte="Choisis un exemplaire libre (non gelé en programmation) pour un échange aléatoire de même rareté."
-                />
-                {exemplairesDisponibles.map((c) => {
-                  const gelee = isCardFrozenInProgrammation(c);
-                  const actif = aveugleChoixId === c.id;
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      disabled={gelee}
-                      className={`${s.carteChoix}${actif ? ` ${s.carteChoixActuel}` : ''}${
-                        gelee ? ` ${s.carteChoixDesactivee}` : ''
-                      }`}
-                      onClick={() => setAveugleChoixId(c.id)}
-                    >
-                      <div className={s.carteChoixPosterWrap}>
-                        {c.short.poster_path ? (
-                          <img src={c.short.poster_path} alt={c.short.clean_title} className={s.carteChoixPoster} />
-                        ) : (
-                          <span className={s.sceneSousTitre}>VHS</span>
-                        )}
-                      </div>
-                      <div className={s.carteChoixCorps}>
-                        <div className={s.carteChoixEntete}>
-                          <span className={s.carteChoixTitre}>{c.short.clean_title}</span>
-                          <Etiquette rarete={c.current_rarity}>{rarityName(c.current_rarity)}</Etiquette>
-                        </div>
-                        <div className={s.pucesLigne}>
-                          <Etiquette ton="neutre">
-                            Boîtier {c.case_impact?.display_name || 'Standard'}
-                          </Etiquette>
-                          {gelee && (
-                            <Etiquette ton="danger">
-                              <Lock size={10} aria-hidden="true" /> Gelée en programmation
-                            </Etiquette>
-                          )}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-                <Bouton
-                  variante="principal"
-                  plein
-                  disabled={!aveugleChoixId || enCours}
-                  onClick={lancerEchangeAveugle}
-                >
-                  {enCours ? 'Envoi…' : `Lancer l'${FR.echangeAveugle.toLowerCase()}`}
-                </Bouton>
-              </div>
-            )}
-          </Feuille>
+          <Section titre="Tes offres" />
+          {publique ? (
+            ligneOffre('Pour tout le monde', publique)
+          ) : aveugle ? (
+            <Ligne
+              avatar={<Avatar pseudo={user.username} avatar={user.avatar} />}
+              titre="Pour tout le monde"
+              meta={`${resteCourt(aveugle.expires_at, now)} · ${carteAveugle?.short.clean_title ?? 'Ta cassette'} à l’aveugle`}
+              onClick={() => navigate('/swap/aveugle')}
+            />
+          ) : (
+            <Ligne libre titre="Pour tout le monde" meta="Place libre" onClick={() => navigate('/tapes?echange=public')} />
+          )}
+          {club ? (
+            ligneOffre('Dans ton Ciné-Club', club)
+          ) : sansClub ? (
+            <Ligne libre titre="Dans ton Ciné-Club" meta="Rejoins un club" onClick={() => navigate('/cinema')} />
+          ) : (
+            <Ligne libre titre="Dans ton Ciné-Club" meta="Place libre" onClick={() => navigate('/tapes?echange=club')} />
+          )}
+          {recues.length > 0 && <Section titre="On te propose" compte={recues.length} />}
+          {recues.map((t) => (
+            <Ligne
+              key={t.id}
+              avatar={<Avatar pseudo={t.initiator_username} avatar={t.initiator_avatar} />}
+              titre={`@${sansArobase(t.initiator_username)} · ${resteCourt(t.expires_at, now)}`}
+              meta={t.initiator_card?.short.clean_title ?? 'Une cassette'}
+              aFaire={t.status === 'open' ? 'Répondre' : undefined}
+              note={t.status === 'open' ? undefined : 'En attente'}
+              onClick={() => navigate(`/swap/${t.share_code}`)}
+            />
+          ))}
         </>
+      )}
+    </Comptoir>
+  );
+}
+
+/** Sans compte lié, pas d'échange : Erickson montre une cassette du joueur et dit quoi faire. */
+function ComptoirInvite() {
+  const navigate = useNavigate();
+  const { config } = useApp();
+  const vid = useVideotheque();
+  const carte = vid.cassettes.find((c) => (vid.exemplairesParVideo.get(c.video_id) ?? 0) > 1) ?? vid.cassettes[0] ?? null;
+  const parJour = cfgNum(config.social_limits, 'daily_trades_limit') ?? 5;
+  const bonus = cfgNum(config.economy, 'trade_daily_bonus_shards') ?? 0;
+  return (
+    <Comptoir
+      titre="Échanges"
+      sommet={456}
+      decale={-76}
+      gauche={carte}
+      videGauche={<TapisVide cote="gauche" />}
+      videDroite={<TapisVide cote="droite">{carte && <Rarete de={carte.current_rarity} />}</TapisVide>}
+      pied={
+        <button
+          type="button"
+          className="ilec-btn"
+          onClick={() => {
+            sound.click(1.02);
+            navigate('/account');
+          }}
+        >
+          Lier mon compte
+        </button>
       }
-    />
+    >
+      <BulleBoby
+        nom="Erickson"
+        pointe={{ vers: 'haut' }}
+        texte="Une cassette contre une autre de même rareté, c’est ma règle. Lie ton compte et on commence."
+      />
+      <div className={s.ligne}>
+        <strong>Chaque jour</strong>
+        <span>Jusqu’à {parJour} échanges</span>
+      </div>
+      {bonus > 0 && (
+        <div className={s.ligne}>
+          <strong>1er film nouveau du jour</strong>
+          <span className={s.prime}>
+            <img src="/ile-c/bobine.svg" alt="Bobines" />+{bonus}
+          </span>
+        </div>
+      )}
+    </Comptoir>
+  );
+}
+
+function Section({ titre, compte }: { titre: string; compte?: number }) {
+  return (
+    <div className="ilec-section">
+      <h2 style={{ margin: 0, font: 'inherit' }}>{titre}</h2>
+      {compte !== undefined && <span className="ilec-section__count">{compte}</span>}
+    </div>
+  );
+}
+
+function Ligne({ avatar, titre, meta, aFaire, note, libre, onClick }: { avatar?: React.ReactNode; titre: string; meta: string; aFaire?: string; note?: string; libre?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`ilec-row ${s.offre}${libre ? ` ilec-row--empty ${s.libre}` : ''}`}
+      onClick={() => {
+        sound.click(1.02);
+        onClick();
+      }}
+    >
+      {libre ? <Plus /> : avatar}
+      <span className="ilec-row__text">
+        <span className="ilec-row__title">{titre}</span>
+        <span className="ilec-row__meta">{meta}</span>
+      </span>
+      {aFaire && <span className={`ilec-pill ${s.afaire}`}>{aFaire}</span>}
+      {note && <span className="ilec-row__meta">{note}</span>}
+    </button>
   );
 }

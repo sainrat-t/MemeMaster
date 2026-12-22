@@ -2,6 +2,15 @@
 
 Historique chronologique des évolutions du bundle de documentation **ShortMasters** (du plus récent au plus ancien).
 
+## 2026-12-22 (game design — échanges au comptoir d'Erickson)
+- **Thibaut** : une offre pour tout le monde et une dans le Ciné-Club au plus ; offre directe à un membre ; cassettes débloquées à l'expiration ; retrait de la file à l'aveugle ; l'autre joueur prévenu d'un refus ou d'une annulation ; programmée et en échange s'excluent ; Bobines une fois par jour ; **fin des fragments de pack** ; choix de la cassette dans la Vidéothèque.
+- **Proposé, à valider** : l'échange en décalé, le nom « Rayon des échanges », l'aveugle dans la place « pour tout le monde », 24 h de plus pour valider une réponse, les réponses en attente comptées dans les 5 du jour.
+- Serveur : `trade_service.py`, `trade_locks.py`, migration `0020_trade_counter`, tests `test_trade_counter.py`. Manifeste §8 et §12, SPEC_V1 §4.4. Maquette : https://claude.ai/artifact/26w9gXrtZFgXP2RmNqC4F6.
+- **Retour chez Erickson** : un échange conclu en l'absence d'un joueur l'attend au comptoir ; il prend sa cassette à son retour, et c'est là que l'animation se joue (`POST /api/trades/{code}/collect`).
+- **Écrans codés** d'après la maquette : comptoir, « À qui ? », Rayon des échanges, réponse, validation, retour, aveugle, et l'animation de l'échange. Anciennes pages `SwapLinkPage` et `SwapReceivedPage` remplacées par `SwapOffrePage`.
+- **Joueur sans compte lié** : même comptoir, Erickson l'invite à lier son compte (l'ancien écran verrouillé `GuestLockWall` est supprimé). L'offre au Ciné-Club est possible même seul dans son club. La tête du joueur accompagne son nom au Rayon et à l'échange.
+- **Thibaut** : le meuble au milieu du vidéoclub ouvre directement le Rayon des échanges, sans enseigne, avec trois cassettes proposées au plus, tirées au hasard ; un film de ses souhaits passe toujours d'abord.
+
 ## 2026-12-22 (game design — stickers sans Score Critique, Séance Express)
 - **Thibaut retire le Score Critique du jeu** : Presse unanime devient **Séance privée**, **Navet d'or** change de condition. **File d'attente** et **Ventre mou** entrent au catalogue, qui passe à 23. Coude à coude et Petit Poucet sont écartés.
 - **Copie zéro** passe de ×1,5 à **+0,6 multi** (addition demandée par Thibaut, valeur 🧪).

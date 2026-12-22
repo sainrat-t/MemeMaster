@@ -1,7 +1,7 @@
 // Lieu village : La Vitrine bois (Vidéothèque · philosophie CaddyShelf3D + HoverCassette3D conservée)
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight, Clapperboard, Hammer, Search, X } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { UserCard } from '../api/types';
 import {
   CaddyHoverOverlay3D,
@@ -18,7 +18,11 @@ import { REPLIQUES } from '../i18n/repliques';
 import { resolveFilmGenres } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
 import { Bouton, EnTeteAppli, Etiquette, formatEntierFr, Replique } from '../ui';
+import { ChoixEchange, useChoixEchange } from './ChoixEchange';
 import t from './TapesCaddyPage.module.css';
+
+/** Une cassette posée au comptoir des échanges ne se programme pas. */
+const enEchange = (c: UserCard) => (c.locked_by_trade_id ? 'En échange' : null);
 
 type ClassementRayons = 'statut' | 'genre';
 
@@ -35,6 +39,8 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
   const { solde } = useBobines();
   const vid = useVideotheque();
   const prog = useProgrammation();
+  const [params] = useSearchParams();
+  const echange = useChoixEchange(tutorialMode ? null : params.get('echange'), params.get('want'), prog);
 
   const [classement, setClassement] = useState<ClassementRayons>('statut');
   const [tri, setTri] = useState<TriVideotheque>('rarete');
@@ -83,13 +89,15 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
 
   const filtrees = useMemo(
     () =>
-      vid.filtrer({
-        tri,
-        genre,
-        doublonsSeulement,
-        recherche,
-      }),
-    [vid, tri, genre, doublonsSeulement, recherche],
+      vid
+        .filtrer({
+          tri,
+          genre,
+          doublonsSeulement,
+          recherche,
+        })
+        .filter((c) => !echange || echange.convient(c)),
+    [vid, tri, genre, doublonsSeulement, recherche, echange],
   );
 
   const rayons = useMemo<RayonSection[]>(() => {
@@ -133,9 +141,9 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
       { code: 'in_theaters', titre: CATEGORIES.enSalle, cassettes: inTheaters },
       { code: 'archived', titre: CATEGORIES.archived, cassettes: archived },
     ];
-    const hasFilter = genre !== 'tous' || doublonsSeulement || Boolean(recherche.trim());
+    const hasFilter = Boolean(echange) || genre !== 'tous' || doublonsSeulement || Boolean(recherche.trim());
     return hasFilter ? list.filter((r) => r.cassettes.length > 0) : list;
-  }, [classement, filtrees, genre, doublonsSeulement, recherche]);
+  }, [classement, filtrees, genre, doublonsSeulement, recherche, echange]);
 
   const cycleTri = () => {
     sound.click(1.0);
@@ -146,14 +154,16 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
     tri === 'rarete' ? FR.filtres.rarete : tri === 'az' ? FR.filtres.az : FR.filtres.recents;
 
   return (
-    <div className={t.vitrinePage}>
+    <div className={t.vitrinePage} style={echange?.choisie ? { paddingBottom: 240 } : undefined}>
       {/* En-tête Île C : pas de bandeau */}
       <EnTeteAppli
         appId="videotheque"
-        titre={FR.videotheque}
-        sousTitre={`${vid.cassettes.length} ${vid.cassettes.length > 1 ? FR.cassettes : FR.cassette}`}
+        titre={echange ? 'Quelle cassette ?' : FR.videotheque}
+        conversation={Boolean(echange)}
+        onRetour={echange ? () => navigate(-1) : undefined}
+        sousTitre={echange ? echange.sousTitre : `${vid.cassettes.length} ${vid.cassettes.length > 1 ? FR.cassettes : FR.cassette}`}
         droite={
-          !tutorialMode ? (
+          !tutorialMode && !echange ? (
             <Link
               to="/shop"
               className="ilec-reels ilec-reels--header"
@@ -224,7 +234,7 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
             {FR.filtres.doublons}
           </button>
 
-          {!tutorialMode && (
+          {!tutorialMode && !echange && (
             <>
               <button
                 type="button"
@@ -272,7 +282,7 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
             expression="accueil"
             texte="Touche une cassette sur un rayon pour la placer dans une salle (1 à 5) de ta prochaine programmation."
           />
-        ) : (
+        ) : echange ? null : (
           <p
             style={{
               margin: '0 2px',
@@ -299,7 +309,7 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
             }
           />
         ) : rayons.length === 0 ? (
-          <div className={t.shelfEmpty}>Aucune cassette ne correspond à ces filtres.</div>
+          <div className={t.shelfEmpty}>{echange?.vide ?? 'Aucune cassette ne correspond à ces filtres.'}</div>
         ) : (
           rayons.map((rayon) => (
             <section key={rayon.code} className={t.shelfCabinet} aria-label={rayon.titre}>
@@ -330,13 +340,17 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
                       hoveredBayCode={hoveredTarget?.bayCode ?? null}
                       hoveredIndex={hoveredTarget?.index ?? -1}
                       ownedCountByVideoId={vid.exemplairesParVideo}
-                      immediateTouchSelect={modeProgrammer}
+                      immediateTouchSelect={modeProgrammer || Boolean(echange)}
+                      empechement={echange?.empechement ?? (modeProgrammer ? enEchange : undefined)}
+                      choisieId={echange?.choisie?.id}
                       onHoverCard={handleHoverCard}
                       onSelectCard={(card) => {
                         sound.click(1.05);
                         setHoveredTarget(null);
                         setActive3DCardId(null);
-                        if (modeProgrammer) {
+                        if (echange) {
+                          echange.choisir(card);
+                        } else if (modeProgrammer) {
                           setCarteAProgrammer(card);
                         } else {
                           navigate(`/tape/${card.id}`);
@@ -360,13 +374,17 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
           sound.click(1.05);
           setHoveredTarget(null);
           setActive3DCardId(null);
-          if (modeProgrammer) {
+          if (echange) {
+            if (!echange.empechement(card)) echange.choisir(card);
+          } else if (modeProgrammer) {
             setCarteAProgrammer(card);
           } else {
             navigate(`/tape/${card.id}`);
           }
         }}
       />
+
+      {echange && <ChoixEchange echange={echange} exemplaires={vid.exemplairesParVideo} />}
 
       <ProgrammerSalleSheet
         card={carteAProgrammer}

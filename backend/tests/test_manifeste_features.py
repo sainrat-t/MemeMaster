@@ -3,7 +3,6 @@ End-to-end tests for Manifeste §7, §8.3, §10, §11 features:
 - Public /api/config (7 rarities, 8 Manifeste themes incl. music & irl)
 - Daily login streak (+50/day), first-watch reward (+5 Shards, cap 20/day), quest reroll (20 Shards, 1/day)
 - Cosmetics shop (buy + equip), showcase 6 -> 8 slot unlock (500 Shards)
-- Fragments booster payment (5 fragments = 1 pack)
 - Daily trade bonus (1/day only when new card), trade history, mystery swap, wishlist
 - Community submission voting with anti-abuse gating
 - Le Videoclub hub presence, emotes (free-text rejected), visible offers
@@ -39,7 +38,7 @@ async def _create_oauth_user(client: AsyncClient, tag: str) -> tuple[str, dict[s
 
 
 @pytest.mark.asyncio
-async def test_economy_streak_watch_reroll_cosmetics_slots_and_fragments(
+async def test_economy_streak_watch_reroll_cosmetics_and_slots(
     client: AsyncClient,
     session_factory: async_sessionmaker[AsyncSession],
 ) -> None:
@@ -81,12 +80,11 @@ async def test_economy_streak_watch_reroll_cosmetics_slots_and_fragments(
     rr2 = await client.post("/api/quests/daily_open_2_boosters/reroll", headers=headers)
     assert rr2.status_code == 429
 
-    # 5. Grant shards & fragments -> buy cosmetic, unlock 7th showcase slot, open pack with 5 fragments
+    # 5. Grant shards -> buy cosmetic, unlock 7th showcase slot; pack fragments no longer exist (M§12)
     async with session_factory() as db:
         u = await db.get(User, uid)
         assert u is not None
         u.shards_balance = 2000
-        u.booster_fragments = 5
         await db.commit()
 
     buy_cos = await client.post("/api/shop/cosmetics/avatar_neon_visor/buy", headers=headers)
@@ -103,9 +101,7 @@ async def test_economy_streak_watch_reroll_cosmetics_slots_and_fragments(
         headers=headers,
         json={"booster_type": "global", "payment_mode": "fragments"},
     )
-    assert frag_pack.status_code == 200
-    assert frag_pack.json()["source"] == "fragments"
-    assert frag_pack.json()["remaining_fragments"] == 0
+    assert frag_pack.status_code == 422
 
 
 @pytest.mark.asyncio
@@ -136,16 +132,18 @@ async def test_social_wishlist_mystery_votes_videoclub_and_account_delete(
     assert wl.status_code == 200
     assert any(s["video_id"] == wish_vid for s in wl.json())
 
-    # 2. Mystery swap: user 1 queues, user 2 matches immediately + gets daily new-card bonus (+50 Shards, +1 fragment)
+    # 2. Mystery swap: user 1 queues, user 2 matches immediately + gets daily new-card bonus (+50 Bobines)
     m1 = await client.post("/api/trades/mystery", headers=h1, json={"card_id": c1_id})
     assert m1.status_code == 200
     assert m1.json()["status"] == "queued"
     m2 = await client.post("/api/trades/mystery", headers=h2, json={"card_id": c2_id})
     assert m2.status_code == 200
     assert m2.json()["status"] == "matched"
+    collected = await client.post(f"/api/trades/{m2.json()['share_code']}/collect", headers=h1)
+    assert collected.status_code == 200
 
     me1 = await client.get("/api/auth/me", headers=h1)
-    assert me1.json()["booster_fragments"] == 1
+    assert "booster_fragments" not in me1.json()
     assert me1.json()["shards_balance"] >= 50
 
     # 3. Shorts community submissions & voting are archived (Lot 0 pivot)

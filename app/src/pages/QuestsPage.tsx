@@ -78,8 +78,6 @@ export function QuestsPage() {
   const eco = (config.economy || {}) as Record<string, unknown>;
   const coutRelance = Number(eco.quest_reroll_cost_shards ?? 20);
   const bonusConnexion = Number(eco.login_streak_daily_shards ?? 50);
-  const fragments = boosterStatus?.booster_fragments ?? 0;
-  const fragmentsRequis = boosterStatus?.fragments_per_booster ?? Number(eco.fragments_per_booster ?? 5);
   const connexionReclamee = Boolean(boosterStatus?.login_streak?.claimed_today);
 
   const liste = onglet === 'daily' ? quetesHook.quetesJour : onglet === 'weekly' ? quetesHook.quetesHebdo : [];
@@ -277,28 +275,6 @@ export function QuestsPage() {
                   ))}
                 </ul>
               )}
-            </Carte>
-          )}
-
-          {onglet !== 'achievements' && (
-            <Carte categorie="FRAGMENTS DE PACK">
-              <LigneCarte
-                libelle={`${fragments} / ${fragmentsRequis} fragments`}
-                sousTexte={`${fragmentsRequis} fragments gagnés aux échanges = 1 pack gratuit.`}
-              />
-              <div
-                role="img"
-                aria-label={`${fragments} fragments sur ${fragmentsRequis}`}
-                className={s.fragGrille}
-                style={{ gridTemplateColumns: `repeat(${Math.max(1, fragmentsRequis)}, minmax(0, 1fr))` }}
-              >
-                {Array.from({ length: Math.max(1, fragmentsRequis) }, (_, i) => (
-                  <span
-                    key={i}
-                    className={[s.fragSlot, i < fragments ? s.fragSlotPlein : ''].filter(Boolean).join(' ')}
-                  />
-                ))}
-              </div>
             </Carte>
           )}
 

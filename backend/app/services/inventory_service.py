@@ -54,6 +54,7 @@ from app.services.case_service import load_case_finishes, load_case_tiers
 from app.services.ledger_service import record_shard_movement
 from app.services.quest_service import record_quest_progress, unlock_achievement
 from app.services.tape_report_service import get_copies_left_map
+from app.services.trade_locks import waiting_at_counter
 
 
 async def _load_sticker_params_map(session: AsyncSession) -> dict[str, dict]:
@@ -103,7 +104,7 @@ async def list_user_inventory(
     stmt = (
         select(UserCard)
         .join(ShortCatalog, ShortCatalog.video_id == UserCard.video_id)
-        .where(UserCard.user_id == user_id, UserCard.is_recycled.is_(False))
+        .where(UserCard.user_id == user_id, UserCard.is_recycled.is_(False), ~waiting_at_counter())
         .order_by(UserCard.pulled_at.desc(), UserCard.id.desc())
     )
     if video_id:
@@ -187,6 +188,7 @@ async def compute_collection_stats(
         .where(
             UserCard.user_id == user_id,
             UserCard.is_recycled.is_(False),
+            ~waiting_at_counter(),
             ShortCatalog.is_dev_simulation.is_(False),
         )
     )

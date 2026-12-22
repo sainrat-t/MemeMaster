@@ -16,7 +16,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.constants import HoloVariant, SubmissionStatus, TradeStatus
+from app.core.constants import HoloVariant, SubmissionStatus, TradeAudience, TradeStatus
 from app.db.base import Base, TimestampMixin, utcnow
 
 
@@ -138,6 +138,16 @@ class Trade(Base, TimestampMixin):
         UUID(as_uuid=True), ForeignKey("user_cards.id", ondelete="SET NULL"), nullable=True
     )
     required_rarity: Mapped[str] = mapped_column(String(32), nullable=False)
+    # M§12: `public` (rayon des échanges + lien), `club` (Ciné-Club, éventuellement un membre), `blind` (à l'aveugle)
+    audience: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=TradeAudience.PUBLIC.value, server_default="public"
+    )
+    club_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cine_clubs.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    target_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     status: Mapped[str] = mapped_column(
         String(32), nullable=False, default=TradeStatus.OPEN.value, index=True
     )
@@ -147,6 +157,9 @@ class Trade(Base, TimestampMixin):
     completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # M§12: each player collects the received tape at Erickson's counter; it stays locked until then
+    initiator_collected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    recipient_collected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Quest(Base):

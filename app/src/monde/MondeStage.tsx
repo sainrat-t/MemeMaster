@@ -76,7 +76,7 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
   const dernierTexte = useRef('');
   courant.current = reglages;
 
-  const { moment, avatar, pseudo, enCours, prochaines, amis, mouvementReduit } = reglages;
+  const { moment, avatar, pseudo, enCours, prochaines, amis, offres, mouvementReduit } = reglages;
 
   useEffect(() => {
     let annule = false;
@@ -137,8 +137,8 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
   }, [pseudo, reprise]);
 
   useEffect(() => {
-    monde?.regler({ moment, avatar, pseudo, enCours, prochaines, amis, mouvementReduit });
-  }, [moment, avatar, pseudo, enCours, prochaines, amis, mouvementReduit]);
+    monde?.regler({ moment, avatar, pseudo, enCours, prochaines, amis, offres, mouvementReduit });
+  }, [moment, avatar, pseudo, enCours, prochaines, amis, offres, mouvementReduit]);
 
   useEffect(() => {
     if (!monde || !pret) return;
