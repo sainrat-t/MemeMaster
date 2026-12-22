@@ -400,6 +400,26 @@ function drawFoxMarkings(ctx, cx, eyeY, lightHex) {
   ctx.restore();
 }
 
+/** Hérisson : visage crème en cœur, sous la ligne des piquants. */
+function drawHedgehogFace(ctx, cx, eyeY, lightHex) {
+  ctx.save();
+  ctx.fillStyle = lightHex;
+  ctx.beginPath();
+  ctx.moveTo(cx, eyeY - 176);
+  for (const s of [1, -1]) {
+    const x = (d) => cx + s * d;
+    const pts = [[x(90), eyeY - 262, x(330), eyeY - 236, x(430), eyeY - 40], [x(500), eyeY + 130, x(420), eyeY + 330, x(250), eyeY + 420], [x(140), eyeY + 480, x(60), eyeY + 490, cx, eyeY + 490]];
+    if (s === 1) for (const p of pts) ctx.bezierCurveTo(...p);
+    else {
+      ctx.bezierCurveTo(x(60), eyeY + 490, x(140), eyeY + 480, x(250), eyeY + 420);
+      ctx.bezierCurveTo(x(420), eyeY + 330, x(500), eyeY + 130, x(430), eyeY - 40);
+      ctx.bezierCurveTo(x(330), eyeY - 236, x(90), eyeY - 262, cx, eyeY - 176);
+    }
+  }
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawBearEyebrows(ctx, cx, eyeY, eyeOffset) {
   ctx.save();
   ctx.fillStyle = '#5A3A24';
@@ -449,6 +469,8 @@ export function getFaceMaskTexture({
 
   if (isRedPanda) {
     drawRedPandaMarkings(ctx, cx, eyeY, eyeOffset, clairCouleur);
+  } else if (visageType === 'herisson') {
+    drawHedgehogFace(ctx, cx, eyeY, clairCouleur);
   } else if (visageType === 'renard') {
     drawFoxMarkings(ctx, cx, eyeY, clairCouleur);
   } else if (visageType === 'chat') {

@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { MomentDuJour } from '../domain/semaine';
 import type { Navigateur, Terrain } from './chemin';
 import type { Humeur } from './humeurs';
+import type { Pnj } from './villageois';
 
 export type LieuId = 'village' | 'hall' | 'maison' | 'videoclub' | 'cineclub' | 'poste' | 'bureau' | `salle-${1 | 2 | 3 | 4 | 5}`;
 
@@ -84,8 +85,10 @@ export interface Vie {
   /** Les amis du Ciné-Club viennent-ils ici ? */
   amis: boolean;
   /** Celui qui tient la boutique, sur son marchepied derrière le comptoir. */
-  tenancier?: Depart & { y: number };
-  /** Nombre de passants, 5 au plus. */
+  tenancier?: Depart & { y: number; qui: Pnj };
+  /** Le facteur fait sa tournée ici : il va de porte en porte. */
+  tournee?: boolean;
+  /** Nombre de passants, 5 au plus, sans compter les gens de métier. */
   passants: number;
 }
 

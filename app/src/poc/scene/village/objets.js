@@ -9,6 +9,7 @@
 
 import * as THREE from 'three';
 import { objetCommun, OBJETS_COMMUNS } from './objetsCommuns.js';
+import { objetPnj } from './pnj.js';
 import { createSculptMesh, createVillageMaterial } from './villageMaterials.js';
 
 export const OBJETS_CATALOG = [
@@ -267,5 +268,5 @@ export function buildObjetTenu(objetId, yeux) {
   if (objetId === 'popcorn') return buildPopcorn();
   if (objetId === 'ticket') return buildTicket();
   if (objetId === 'cassette') return buildCassette();
-  return objetCommun(objetId, yeux);
+  return objetCommun(objetId, yeux) ?? objetPnj(objetId);
 }

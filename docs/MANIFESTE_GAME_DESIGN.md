@@ -828,7 +828,8 @@ La Place devient un village en 3D où le joueur déplace son villageois. Choix d
 - **La vie du village** : 📝
   - Les amis du joueur (3 au plus) et des passants se promènent, s'assoient, bavardent et entrent dans les bâtiments. Toucher l'un d'eux échange un salut.
   - Le pseudo d'un ami s'affiche au-dessus de lui quand on le touche ou qu'on s'en approche ; le toucher ouvre son profil. ✅
-  - Les cinq passants changent à chaque ouverture du jeu : espèce, tenue, chapeau et accessoire sont tirés au sort dans la garde-robe, sans doublon. ✅
+  - **Deux gens de métier** (22/12) : **le facteur**, un flamant rose en uniforme marine à galons jaunes (casquette, short, sacoche de cuir, une lettre à la main), tient le comptoir de la Poste et fait sa tournée de porte en porte dans le village ; **le gérant du vidéoclub**, un hérisson un peu geek (grosses lunettes recollées, chemise à carreaux sur un tee-shirt cassette en pixels, baskets rouges, une cassette à la main), tient le comptoir des échanges. Ils saluent le joueur. Leurs espèces et leurs tenues leur sont réservées. ✅ (noms et répliques 📝)
+  - Les passants (quatre au plus) changent à chaque ouverture du jeu : espèce, tenue, chapeau et accessoire sont tirés au sort dans la garde-robe, sans doublon. ✅
   - Les passants n'ont ni nom ni pseudo : seuls les vrais amis en portent un, pour ne jamais faire passer un figurant pour un joueur.
   - Canards, moineaux, papillons, poissons et crabe ; fumée des cheminées ; projecteurs du cinéma le soir et la nuit.
   - Rien de tout cela ne rapporte ni ne coûte quoi que ce soit.
@@ -840,5 +841,6 @@ La Place devient un village en 3D où le joueur déplace son villageois. Choix d
 - Les trophées de la vitrine du Ciné-Club : lesquels, et comment on les gagne (§22.7).
 - Le catalogue de meubles de la maison : objets, prix, placement (§22.7).
 - Les espèces du lancement (§22.4).
+- Le facteur et le gérant du vidéoclub : un nom ? des répliques (§22.7) ?
 - L'onboarding : choisir son villageois avant ou après le premier pack (§16).
 - Les événements qui débloquent du décor : rythme et contenu.

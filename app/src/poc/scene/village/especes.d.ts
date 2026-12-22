@@ -16,6 +16,11 @@ export interface FourrureSpec {
   ailes?: string;
   bec?: string;
   pattes?: string;
+  becClair?: string;
+  becPointe?: string;
+  visageClair?: string;
+  piquantBase?: string;
+  piquantBout?: string;
   truffe?: string;
 }
 
@@ -27,6 +32,10 @@ export interface EspeceSpec {
   tenueFixe?: string;
   membresType?: 'oiseau' | 'heron';
   couHauteur?: number;
+  /** Creux du cou en S, vers l'arrière. */
+  couCourbe?: number;
+  /** Évasement du cou vers les épaules (1,25 par défaut). */
+  couEvase?: number;
   teteEchelleGlobale?: number;
   corpsEchelle?: { y: number; xz: number };
   fourrures: FourrureSpec[];
@@ -52,6 +61,7 @@ export interface EspeceSpec {
 export const GABARIT: Record<string, unknown> & { bassinY: number };
 export const ESPECES_JOUEUR: Record<string, EspeceSpec>;
 export const BOBY_SPEC: EspeceSpec & { corpsEchelle: { y: number; xz: number } };
+export const PNJ_SPECS: Record<string, EspeceSpec>;
 export const TOUTES_ESPECES: Record<string, EspeceSpec>;
 
 export const ESPECES_LANCEMENT_IDS: readonly string[];

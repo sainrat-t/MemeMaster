@@ -203,8 +203,8 @@ export function creerVideoclub(): Lieu {
   return lieu({
     id: 'videoclub', p, ch, L, PROF, obstacles, sieges, vitres: [], largeur: 6.4, affiches, maj: film.maj,
     points: [point('rayons', -2.4, 1.35, 3.6, 3.8, 2.6), pe],
-    passants: 3,
-    tenancier: { x: k.x + 0.45, y: 0.4, z: 1.45, dir: 0 },
+    passants: 2,
+    tenancier: { qui: 'gerant', x: k.x + 0.36, y: 0.8, z: 1.45, dir: 0 },
     etapes: [
       ...sieges.map((q): Etape => ({ genre: 'siege', ...q })),
       ...[-5.2, -3.8, -0.2].map((x): Etape => ({ genre: 'regard', x, z: 1.2, dir: Math.PI, humeur: 'film' })),
@@ -417,8 +417,8 @@ export function creerPoste(): Lieu {
   return lieu({
     id: 'poste', p, ch, L, PROF, obstacles, sieges, vitres: [v1, v2], largeur: 6.3,
     points: [pc],
-    passants: 2,
-    tenancier: { x: 0.75, y: 0.4, z: 1.45, dir: 0 },
+    passants: 1,
+    tenancier: { qui: 'facteur', x: 0.75, y: 0.4, z: 1.45, dir: 0 },
     etapes: [
       ...sieges.map((q): Etape => ({ genre: 'siege', ...q })),
       { genre: 'regard', x: 1.7, z: 3.3, dir: Math.PI, humeur: 'coeur' },

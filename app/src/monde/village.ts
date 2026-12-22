@@ -418,7 +418,7 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
     cadre: { largeur: 6.6, plongee: 0.56, dy: 0.9, dz: -1.5, xMax: 14.5, zMin: -5.6, zMax: 16.2 },
     depart: { x: 0, z: 3.35, dir: Math.PI },
     sieges: BANCS.flatMap(([x, z]) => [-0.4, 0.4].map((d) => ({ x: x + d, z: z - 0.02, dir: 0 }))),
-    vie: { etapes, amis: true, passants: 5 },
+    vie: { etapes, amis: true, passants: 4, tournee: true },
     ambiance: (m) => {
       const a = AMBIANCE[m];
       ciel.ambiance(m);

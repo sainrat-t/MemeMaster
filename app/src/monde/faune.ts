@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { MomentDuJour } from '../domain/semaine';
 import { courber } from './courbure';
 import { Lot, forme, hasard, materiauLot } from './lot';
-import { NIVEAU_EAU, axeRiviere } from './terrain';
+import { NIVEAU_EAU, axeRiviere, relief } from './terrain';
 
 type V2 = readonly [number, number];
 type V3 = readonly [number, number, number];
@@ -120,6 +120,75 @@ function oiseauLoin(mat: THREE.Material): { g: THREE.Group; ailes: THREE.Group[]
   return { g, ailes };
 }
 
+function creerCrabe(mat: THREE.Material): {
+  g: THREE.Group;
+  pinces: { bras: THREE.Group; mors: THREE.Group; c: number }[];
+  pattes: [THREE.Group, THREE.Group];
+} {
+  // Carapace galbée, ventre crème, taches corail, petit sourire et grands yeux expressifs sur pédoncules
+  const g = bete(mat, (d, f) => {
+    d.ajoute(forme.sphere(0.175, 16), ['#c23b30', '#f46d58'], { y: 0.145, sx: 1.32, sy: 0.62, sz: 1.02 });
+    d.ajoute(forme.sphere(0.15, 12), ['#edd1ad', '#fff1d9'], { y: 0.095, z: 0.025, sx: 1.18, sy: 0.42, sz: 0.88 });
+    for (const c of [-1, 1]) {
+      d.ajoute(forme.sphere(0.095, 12), ['#c84035', '#f26b56'], { x: c * 0.155, y: 0.145, z: 0.055, sx: 1.1, sy: 0.56, sz: 0.85 });
+      d.ajoute(forme.sphere(0.055, 8), '#e05545', { x: c * 0.225, y: 0.148, z: -0.02, sx: 0.9, sy: 0.52, sz: 0.9 });
+      // Pédoncules oculaires légèrement inclinés vers l'extérieur + yeux brillants
+      d.ajoute(forme.sphere(0.036, 8), '#e85f4d', { x: c * 0.068, y: 0.222, z: 0.105, sy: 0.72 });
+      d.ajoute(forme.cylindre(0.017, 0.022, 0.09, 8), ['#dc5040', '#f67862'], { x: c * 0.078, y: 0.266, z: 0.122, rz: -c * 0.22, rx: 0.2 });
+      d.ajoute(forme.sphere(0.044, 12), '#fffaf2', { x: c * 0.09, y: 0.312, z: 0.135 });
+      f.ajoute(forme.sphere(0.027, 10), '#2a1b16', { x: c * 0.092, y: 0.312, z: 0.163 });
+      f.ajoute(forme.sphere(0.01, 6), '#ffffff', { x: c * 0.092 + 0.011, y: 0.324, z: 0.183 });
+      // Joues et petites taches sur le dos
+      f.ajoute(forme.sphere(0.026, 8), '#ff9a8a', { x: c * 0.105, y: 0.142, z: 0.158, sy: 0.65, sz: 0.4 });
+      f.ajoute(forme.sphere(0.032, 8), '#ffa089', { x: c * 0.095, y: 0.226, z: -0.025, sx: 1.1, sy: 0.35, sz: 0.9 });
+    }
+    f.ajoute(forme.sphere(0.055, 10), '#ff917a', { y: 0.238, z: -0.05, sx: 1.3, sy: 0.32, sz: 0.9 });
+    f.ajoute(forme.tore(0.032, 0.008, 10, Math.PI), '#4a241c', { y: 0.148, z: 0.175, rz: Math.PI });
+  }, 0.01);
+
+  // Bras articulés et vraies pinces en croissant avec mors mobile qui claque
+  const pinces = ([-1, 1] as const).map((c) => {
+    const bras = bete(mat, (d) => {
+      d.ajoute(forme.cylindre(0.024, 0.028, 0.11, 8), ['#c23c31', '#e85e4c'], { x: c * 0.045, y: 0.01, z: 0.03, rz: -c * 1.15, rx: 0.4 });
+      d.ajoute(forme.sphere(0.034, 8), '#df5343', { x: c * 0.095, y: 0.025, z: 0.065 });
+      d.ajoute(forme.cylindre(0.032, 0.024, 0.09, 8), ['#d64a3c', '#f26d58'], { x: c * 0.108, y: 0.055, z: 0.105, rx: 0.85, rz: c * 0.25 });
+      // Paume charnue + doigt externe recourbé à pointe claire
+      d.ajoute(forme.sphere(0.072, 12), ['#cf4236', '#f77862'], { x: c * 0.105, y: 0.092, z: 0.165, sx: 0.92, sy: 0.86, sz: 1.25, ry: -c * 0.32 });
+      d.ajoute(forme.sphere(0.046, 10), ['#ee6a56', '#ffd2a6'], { x: c * 0.066, y: 0.114, z: 0.234, sx: 0.72, sy: 0.65, sz: 1.38, ry: -c * 0.72, rx: -0.18 });
+    }, 0.009);
+    bras.position.set(c * 0.165, 0.135, 0.095);
+
+    const mors = bete(mat, (d) => {
+      d.ajoute(forme.sphere(0.034, 10), ['#e35d4b', '#ffcca0'], { x: -c * 0.026, y: -0.008, z: 0.036, sx: 0.68, sy: 0.58, sz: 1.25, ry: -c * 0.45 });
+    }, 0.008);
+    mors.position.set(c * 0.082, 0.082, 0.195);
+    bras.add(mors);
+    g.add(bras);
+    return { bras, mors, c };
+  });
+
+  // 6 pattes articulées en deux segments, regroupées en deux trépieds qui trottinent en alternance
+  const trp = [0, 1].map((groupeIdx) =>
+    bete(mat, (d) => {
+      const zPattes = [0.065, -0.01, -0.085];
+      const evase = [0.28, 0, -0.32];
+      for (const c of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          if ((i + (c > 0 ? 1 : 0)) % 2 !== groupeIdx) continue;
+          const l = d.repere({ x: c * 0.185, y: 0.105, z: zPattes[i], ry: -c * evase[i] });
+          l.ajoute(forme.cylindre(0.022, 0.026, 0.125, 7), ['#b8352b', '#de5242'], { x: c * 0.052, y: 0.025, rz: -c * 1.15 });
+          l.ajoute(forme.sphere(0.026, 7), '#e85f4d', { x: c * 0.105, y: 0.048 });
+          l.ajoute(forme.cylindre(0.021, 0.01, 0.155, 7), ['#f0b384', '#c93f33'], { x: c * 0.132, y: -0.022, rz: c * 0.34 });
+        }
+      }
+    }, 0.008),
+  ) as [THREE.Group, THREE.Group];
+  g.add(trp[0], trp[1]);
+  g.scale.setScalar(1.12);
+
+  return { g, pinces, pattes: trp };
+}
+
 export function creerFaune(o: {
   cheminees: [number, number, number][];
   arbres: V2[];
@@ -217,16 +286,8 @@ export function creerFaune(o: {
   let sautZ = 4;
 
   // --- Un crabe sur la plage
-  const crabe = bete(mat, (d, f) => {
-    d.ajoute(forme.sphere(0.17, 14), ['#c9463c', '#f0705c'], { y: 0.12, sx: 1.25, sy: 0.66 });
-    for (const c of [-1, 1]) {
-      d.ajoute(forme.sphere(0.075, 10), '#f0705c', { x: c * 0.27, y: 0.16, z: 0.13, sz: 1.2 });
-      for (let i = 0; i < 3; i++) f.ajoute(forme.cylindre(0.016, 0.012, 0.15, 5), '#c9463c', { x: c * 0.22, y: 0.05, z: -0.08 + i * 0.07, rz: c * 0.9 });
-      f.ajoute(forme.cylindre(0.014, 0.014, 0.09, 6), '#f0705c', { x: c * 0.06, y: 0.26, z: 0.1 });
-      f.ajoute(forme.sphere(0.03, 8), '#33241c', { x: c * 0.06, y: 0.31, z: 0.1 });
-    }
-  });
-  groupe.add(crabe);
+  const crabe = creerCrabe(mat);
+  groupe.add(crabe.g);
   let crabeX = 8.2;
   let crabeSens = 1;
   let crabeT = 2;
@@ -402,17 +463,40 @@ export function creerFaune(o: {
         matRond.opacity = Math.max(0, 0.8 - onde);
       }
 
-      // Crabe : de côté, par à-coups
+      // Crabe : trottine de côté par à-coups, lève et fait claquer ses pinces quand on s'approche
       crabeT -= dt;
       if (crabeT < 0) {
-        crabeT = 1.5 + r() * 2.5;
+        crabeT = 1.6 + r() * 2.6;
         crabeSens = r() < 0.5 ? -1 : 1;
       }
-      const court = crabeT > 1.2 || Math.hypot(crabeX - j.x, 16.4 - j.z) < 1.8;
-      if (court) crabeX = Math.min(11.6, Math.max(6.6, crabeX + crabeSens * dt * 0.8));
+      const distJoueur = Math.hypot(crabeX - j.x, 15.9 - j.z);
+      const effraye = distJoueur < 2.2;
+      if (effraye && Math.abs(crabeX - j.x) > 0.15) crabeSens = crabeX >= j.x ? 1 : -1;
+      const court = crabeT > 1.35 || effraye;
+      if (court) crabeX = Math.min(11.6, Math.max(6.6, crabeX + crabeSens * dt * (effraye ? 1.15 : 0.82)));
       if (crabeX <= 6.6 || crabeX >= 11.6) crabeSens *= -1;
-      crabe.position.set(crabeX, court ? Math.abs(Math.sin(t * 16)) * 0.03 : 0, 15.9);
-      crabe.rotation.z = court ? Math.sin(t * 16) * 0.08 : 0;
+      const solCrabe = relief(crabeX, 15.9);
+      const pas = t * (effraye ? 24 : 18);
+      crabe.g.position.set(crabeX, solCrabe + (court ? Math.abs(Math.sin(pas)) * 0.025 : 0), 15.9);
+      crabe.g.rotation.z = court ? Math.sin(pas) * 0.075 : 0;
+      // Alternance des deux trépieds de pattes
+      crabe.pattes.forEach((p, idx) => {
+        const ph = pas + idx * Math.PI;
+        p.position.y = court ? Math.max(0, Math.sin(ph)) * 0.032 : 0;
+        p.rotation.z = court ? Math.sin(ph) * 0.09 : 0;
+      });
+      // Pinces levées en courant ou à l'approche, petit claquement tranquille à l'arrêt
+      const clac = effraye
+        ? Math.max(0, Math.sin(t * 14)) * 0.48
+        : !court && t % 4.2 < 0.65
+          ? Math.max(0, Math.sin((t % 4.2) * Math.PI * 3.1)) * 0.38
+          : 0.08;
+      for (const p of crabe.pinces) {
+        const leve = effraye ? 0.42 : court ? 0.2 : 0.04 * Math.sin(t * 2.2 + p.c);
+        p.bras.rotation.x = -leve - (court ? Math.sin(pas + p.c) * 0.1 : 0);
+        p.bras.rotation.z = p.c * (effraye ? 0.22 : 0.06);
+        p.mors.rotation.y = p.c * clac;
+      }
 
       // Fumée
       o.cheminees.forEach(([x, y, z], c) => {

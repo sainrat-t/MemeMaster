@@ -69,6 +69,8 @@ Toutes les mesures sont en **H** = hauteur du villageois, du sol au sommet du cr
 | **Renard** | oreilles pointues, roux et blanc | ✘ Trop proche de Boby (même pelage roux) |
 | **Oiseau, héron** | bec, ailes | ✘ Pas de mains pour tenir un objet ; le cou du héron casse le gabarit |
 | **Panda roux** | — | **Réservé à Boby** |
+| **Flamant rose** | cou en S, bec coudé à bout noir | **Réservé au facteur** (22/12) |
+| **Hérisson** | piquants en bataille, visage crème en cœur | **Réservé au gérant du vidéoclub** (22/12) |
 
 Toutes les espèces sont gratuites dès le départ (§22.4).
 

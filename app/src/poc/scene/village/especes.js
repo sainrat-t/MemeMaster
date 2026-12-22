@@ -500,9 +500,52 @@ export const BOBY_SPEC = {
   },
 };
 
+/** Les gens de métier du village (22/12) : pièces et tenues dans pnj.js. Espèces réservées, comme Boby. */
+export const PNJ_SPECS = {
+  // Le facteur : cou en S, bec coudé, longues pattes
+  flamant: {
+    id: 'flamant',
+    nom: 'Flamant rose',
+    jouable: false,
+    tenueFixe: 'facteur',
+    membresType: 'heron',
+    corpsEchelle: { y: 1.08, xz: 0.9 },
+    couHauteur: 0.2,
+    couCourbe: 0.035,
+    couEvase: 0.55,
+    teteEchelleGlobale: 0.74,
+    fourrures: [
+      { id: 'rose', nom: 'Rose', principal: '#F59AAE', clair: '#FFDCE0', ailes: '#E8708C', pattes: '#E77D8C', bec: '#F2A29B', becClair: '#FFE9DC', becPointe: '#33282F' },
+    ],
+    oreilles: { type: 'aucune' },
+    museau: { type: 'bec_flamant' },
+    queue: { type: 'plumes', pos: [0, 0.29, -0.125] },
+    visage: { type: 'heron', moustaches: false },
+    chapeau: { offset: [0, 0.408, 0.004], echelle: 1.2, inclinaisonXDeg: -4 },
+  },
+  // Le gérant du vidéoclub : petit et rond, piquants en bataille
+  herisson: {
+    id: 'herisson',
+    nom: 'Hérisson',
+    formeTete: [1.04, 0.95, 1],
+    jouable: false,
+    tenueFixe: 'gerant',
+    corpsEchelle: { y: 0.79, xz: 0.98 },
+    fourrures: [
+      { id: 'brun', nom: 'Brun', principal: '#8A5F47', clair: '#FFF6E6', visageClair: '#F6DDBB', membres: '#EBC9A0', piquantBase: '#5B3B2D', piquantBout: '#F3DDB8', truffe: '#2E1F1C' },
+    ],
+    oreilles: { type: 'ours', rayon: 0.062, x: 0.19, y: 0.856, z: 0.136, inclinaisonZDeg: 32 },
+    museau: { type: 'pointu', rayons: [0.082, 0.056, 0.088], pos: [0, 0.688, 0.212], truffeOffset: [0, 0.022, 0.082], truffeEchelle: 1.3 },
+    queue: { type: 'pompon', rayon: 0.034, useMainFur: true, pos: [0, 0.285, -0.135] },
+    visage: { type: 'herisson', moustaches: false },
+    chapeau: { offset: [0, 0.424, 0.01], echelle: 1, inclinaisonXDeg: 0 },
+  },
+};
+
 export const TOUTES_ESPECES = {
   ...ESPECES_JOUEUR,
   boby: BOBY_SPEC,
+  ...PNJ_SPECS,
 };
 
 /**
@@ -535,7 +578,7 @@ export function getEspecesJoueurList() {
 }
 
 export function getToutesEspecesList() {
-  return [...Object.values(ESPECES_JOUEUR), BOBY_SPEC];
+  return [...Object.values(ESPECES_JOUEUR), BOBY_SPEC, ...Object.values(PNJ_SPECS)];
 }
 
 export function getEspeceSpec(especeId) {

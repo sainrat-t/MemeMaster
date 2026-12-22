@@ -27,6 +27,7 @@ import { creerDemarche } from './demarche.js';
 import { mergeGeometries, tour } from './fonte.js';
 import { creerCorne, creerSabot, creerToison, sansManches } from './laine.js';
 import { creerOreille, creerTouffes, sculpterTete } from './boby.js';
+import { creerBasket, creerBecFlamant, creerHouppeFlamant, creerLunettesGeek, creerPiquantsTete, TENUES_RESERVEES } from './pnj.js';
 import { createSculptMesh, createVillageMaterial } from './villageMaterials.js';
 
 const DEG = Math.PI / 180;
@@ -1228,15 +1229,11 @@ export function countTriangles(object3D) {
   return Math.round(total);
 }
 
-function resolveTenueForSpecies(especeId, requestedTenue) {
-  if (especeId === 'boby') {
-    return 'groom';
-  }
-  if (requestedTenue === 'groom') {
+function resolveTenueForSpecies(spec, requestedTenue) {
+  if (spec.tenueFixe) return spec.tenueFixe;
+  if (TENUES_RESERVEES.includes(requestedTenue)) {
     if (import.meta.env?.DEV) {
-      throw new Error(
-        `createVillageois: la tenue 'groom' est réservée à Boby (reçu espece='${especeId}').`,
-      );
+      throw new Error(`createVillageois: la tenue '${requestedTenue}' est réservée (reçu espece='${spec.id}').`);
     }
     return 'ouvreur';
   }
@@ -1253,6 +1250,9 @@ export function createVillageois({
 } = {}) {
   const spec = getEspeceSpec(espece);
   const isBoby = spec.id === 'boby';
+  /** Boby et les PNJ gardent leur tenue et leur coiffe. */
+  const fige = Boolean(spec.tenueFixe);
+  const isHerisson = spec.id === 'herisson';
   const bodyScale = spec.corpsEchelle || null;
   const bsy = bodyScale?.y ?? 1.0;
   const bsxz = bodyScale?.xz ?? 1.0;
@@ -1263,11 +1263,11 @@ export function createVillageois({
 
   let currentFourrureIdx = Math.max(0, Math.min(fourrure || 0, spec.fourrures.length - 1));
   let currentFourrure = spec.fourrures[currentFourrureIdx];
-  let currentTenue = resolveTenueForSpecies(spec.id, tenue);
-  let currentChapeau = isBoby ? null : chapeau || null;
+  let currentTenue = resolveTenueForSpecies(spec, tenue);
+  let currentChapeau = fige ? null : chapeau || null;
   let currentExpression = expression || 'neutre';
   // Boby sourit bouche fermée
-  const bouche = () => (isBoby && currentExpression === 'joyeux' ? 'neutre' : currentExpression);
+  const bouche = () => ((isBoby || isHerisson) && currentExpression === 'joyeux' ? 'neutre' : currentExpression);
   let currentAnim = 'repos';
   let currentObjet = objet || null;
   let animTime = 0;
@@ -1322,7 +1322,7 @@ export function createVillageois({
     if (isBird) {
       pivot.add(createSculptMesh(thighGeo, thighMat, { outline: 0.0052 }));
     } else {
-      const foot = createSculptMesh(footGeo, pawFurMat, { outline: 0.0056 });
+      const foot = isHerisson ? creerBasket(bodyScale) : createSculptMesh(footGeo, pawFurMat, { outline: 0.0056 });
       foot.position.set(0, -GABARIT.bassinY * bsy + 0.016 * footSy, GABARIT.piedCentreZ * bsxz);
       pivot.add(foot);
     }
@@ -1352,8 +1352,8 @@ export function createVillageois({
   let neckMat = null;
   if (neckH > 0) {
     const neckCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.24 * bsy, 0.0),
-      new THREE.Vector3(0, 0.28 * bsy + neckH * 0.48, -0.015),
+      new THREE.Vector3(0, 0.24 * bsy, (spec.couCourbe || 0) * 0.2),
+      new THREE.Vector3(0, 0.28 * bsy + neckH * 0.48, -0.015 - (spec.couCourbe || 0)),
       new THREE.Vector3(0, (GABARIT.teteBaseY - GABARIT.bassinY) * bsy + neckH + 0.085, 0.008),
     ]);
     const neckGeo = new THREE.TubeGeometry(neckCurve, 24, 0.046, 20, false);
@@ -1363,7 +1363,7 @@ export function createVillageois({
     const y1 = (GABARIT.teteBaseY - GABARIT.bassinY) * bsy + neckH + 0.085;
     for (let i = 0; i < np.count; i++) {
       const u = (np.getY(i) - y0) / (y1 - y0);
-      const k = 1 + 1.25 * Math.pow(Math.max(0, 1 - u), 3.2) + 0.5 * Math.pow(Math.max(0, u), 5);
+      const k = 1 + (spec.couEvase ?? 1.25) * Math.pow(Math.max(0, 1 - u), 3.2) + 0.5 * Math.pow(Math.max(0, u), 5);
       np.setX(i, np.getX(i) * k);
       np.setZ(i, np.getZ(i) * k);
     }
@@ -1453,7 +1453,7 @@ export function createVillageois({
       expression: currentExpression,
       visageType: spec.visage?.type || 'standard',
       moustaches: Boolean(spec.visage?.moustaches),
-      clairCouleur: currentFourrure.clair,
+      clairCouleur: currentFourrure.visageClair || currentFourrure.clair,
       accentCouleur: currentFourrure.rayures || currentFourrure.ailes || '',
     }),
     transparent: true,
@@ -1473,6 +1473,7 @@ export function createVillageois({
     ? buildCheekTufts(currentFourrure, tete)
     : null;
   if (isBoby) tete.add(creerTouffes(currentFourrure));
+  if (isHerisson) tete.add(creerPiquantsTete(currentFourrure), creerLunettesGeek());
   const updateBirdCrest = spec.visage?.houppe
     ? buildBirdCrest(currentFourrure, tete, spec.visage.houppe)
     : null;
@@ -1486,7 +1487,9 @@ export function createVillageois({
   let updateCrocSnout = null;
   let updateBirdBeak = null;
 
-  if (muzCfg.type === 'crocodile') {
+  if (muzCfg.type === 'bec_flamant') {
+    tete.add(creerBecFlamant(currentFourrure), creerHouppeFlamant(currentFourrure));
+  } else if (muzCfg.type === 'crocodile') {
     updateCrocSnout = buildCrocSnout(currentFourrure, tete);
   } else if (muzCfg.type === 'bec_oiseau' || muzCfg.type === 'bec_heron') {
     updateBirdBeak = buildBirdBeak(currentFourrure, tete, muzCfg.type === 'bec_heron');
@@ -1585,7 +1588,7 @@ export function createVillageois({
       expression: faceExpr,
       visageType: spec.visage?.type || 'standard',
       moustaches: Boolean(spec.visage?.moustaches),
-      clairCouleur: currentFourrure.clair,
+      clairCouleur: currentFourrure.visageClair || currentFourrure.clair,
       accentCouleur: currentFourrure.rayures || currentFourrure.ailes || '',
     });
     faceMaskMat.needsUpdate = true;
@@ -1612,21 +1615,21 @@ export function createVillageois({
       if (bas) s.add(bas);
     }
 
-    const { torsoGroup, sleeveL, sleeveR, calot } = buildTenuePieces(nextTenueId, bodyScale);
+    const { torsoGroup, sleeveL, sleeveR, calot } = buildTenuePieces(nextTenueId, bodyScale, currentFourrure);
     torsoMesh.visible = !torsoGroup;
     const manches = !(laine && sansManches(nextTenueId));
     if (torsoGroup) tenueTorsoSlot.add(torsoGroup);
     if (manches && sleeveL) armLeft.sleeveSlot.add(sleeveL);
     if (manches && sleeveR) armRight.sleeveSlot.add(sleeveR);
 
-    if (isBoby) {
+    if (fige) {
       clearSlot(chapeauPivot);
       if (calot) chapeauPivot.add(calot);
     }
   }
 
   function applyChapeauVisual(nextChapeauId) {
-    if (isBoby) return;
+    if (fige) return;
     clearSlot(chapeauPivot);
     if (laine) chapeauPivot.position.y = laine.chapeau(nextChapeauId, hatCfg.offset[1]);
     const hatGroup = buildChapeau(nextChapeauId);
@@ -1640,7 +1643,7 @@ export function createVillageois({
   }
 
   applyTenueVisual(currentTenue);
-  if (!isBoby) {
+  if (!fige) {
     applyChapeauVisual(currentChapeau);
   }
   applyObjetVisual(currentObjet);
@@ -1660,7 +1663,7 @@ export function createVillageois({
     chapeauPivot,
     objetPivot,
     bodyScaleY: bsy,
-    angleSalut: isBoby ? -112 : undefined,
+    angleSalut: isBoby || isHerisson ? -112 : undefined,
     neckHeight: neckH,
   };
 
@@ -1689,11 +1692,11 @@ export function createVillageois({
       applyVillageoisAnimation(rig, currentAnim, animTime, currentExpression);
     },
     setTenue(nextTenue) {
-      currentTenue = resolveTenueForSpecies(spec.id, nextTenue);
+      currentTenue = resolveTenueForSpecies(spec, nextTenue);
       applyTenueVisual(currentTenue);
     },
     setChapeau(nextChapeau) {
-      if (isBoby) return;
+      if (fige) return;
       currentChapeau = nextChapeau || null;
       applyChapeauVisual(currentChapeau);
     },

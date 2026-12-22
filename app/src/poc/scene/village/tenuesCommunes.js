@@ -4,8 +4,8 @@
  */
 import { boule, forme, tige, tour, anneau } from './fonte.js';
 
-const W = 1024;
-const H = 512;
+export const W = 1024;
+export const H = 512;
 const CX = W / 2;
 const HAUTEURS = [0.008, 0.01, 0.024, 0.062, 0.108, 0.158, 0.208, 0.25, 0.278, 0.298, 0.31, 0.31];
 const RAYONS = [0.12, 0.126, 0.159, 0.174, 0.175, 0.167, 0.154, 0.14, 0.13, 0.109, 0.088, 0];
@@ -16,19 +16,19 @@ function indice(h) {
   while (i < 9 && HAUTEURS[i + 1] < h) i++;
   return [i, Math.min(1, Math.max(0, (h - HAUTEURS[i]) / (HAUTEURS[i + 1] - HAUTEURS[i])))];
 }
-const yc = (h) => {
+export const yc = (h) => {
   const [i, u] = indice(h);
   return H * (1 - (i + u) / 11);
 };
 /** Point de la surface du vêtement à la hauteur h, tourné de `a` degrés depuis le devant. */
-const face = (h, a = 0, dehors = 0) => {
+export const face = (h, a = 0, dehors = 0) => {
   const [i, u] = indice(h);
   const r = RAYONS[i] + (RAYONS[i + 1] - RAYONS[i]) * u + dehors;
   return [Math.sin(a * DEG) * r, h, Math.cos(a * DEG) * r * 0.85];
 };
 
 // ---------------------------------------------------------------- tissus
-const fond = (x, c) => {
+export const fond = (x, c) => {
   x.fillStyle = c;
   x.fillRect(0, 0, W, H);
 };
@@ -46,7 +46,7 @@ const bande = (x, c, h0, h1) => {
   x.fillStyle = c;
   x.fillRect(0, yc(h1), W, yc(h0) - yc(h1));
 };
-const trait = (x, c, l, pts) => {
+export const trait = (x, c, l, pts) => {
   x.strokeStyle = c;
   x.lineWidth = l;
   x.lineCap = x.lineJoin = 'round';
@@ -54,27 +54,27 @@ const trait = (x, c, l, pts) => {
   pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b)));
   x.stroke();
 };
-const plein = (x, c, pts) => {
+export const plein = (x, c, pts) => {
   x.fillStyle = c;
   x.beginPath();
   pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b)));
   x.fill();
 };
 /** Encolure en V qui laisse voir ce qu'il y a dessous. */
-const encolure = (x, dessous, bord, large = 92, bas = 0.2) => {
+export const encolure = (x, dessous, bord, large = 92, bas = 0.2) => {
   plein(x, dessous, [[CX - large, 0], [CX + large, 0], [CX, yc(bas)]]);
   trait(x, bord, 8, [[CX - large, 0], [CX, yc(bas)], [CX + large, 0]]);
 };
 const COUTURE = 'rgba(84,55,40,.55)';
 
 // ---------------------------------------------------------------- reliefs
-const bouton = (c, h, a = 0, r = 0.01) => forme(boule(r, 10, 8), c, face(h, a, 0.001), [0, a * DEG, 0], [1, 1, 0.5]);
-const colRond = (c, r = 0.09, t = 0.016) => forme(anneau(r, t), c, [0, 0.297, 0.003], [Math.PI / 2, 0, 0], [1, 0.86, 1.15]);
-const colRabattu = (c) => [
+export const bouton = (c, h, a = 0, r = 0.01) => forme(boule(r, 10, 8), c, face(h, a, 0.001), [0, a * DEG, 0], [1, 1, 0.5]);
+export const colRond = (c, r = 0.09, t = 0.016) => forme(anneau(r, t), c, [0, 0.297, 0.003], [Math.PI / 2, 0, 0], [1, 0.86, 1.15]);
+export const colRabattu = (c) => [
   colRond(c, 0.088, 0.013),
   ...[-1, 1].map((s) => forme(boule(0.04), c, [s * 0.043, 0.284, 0.084], [0.62, s * 0.42, s * -0.5], [1.05, 0.26, 0.72])),
 ];
-const poche = (c, h, a, l = 0.034) => forme(tige(0.009, l), c, face(h, a, -0.002), [0, a * DEG, Math.PI / 2], [1, 1, 0.6]);
+export const poche = (c, h, a, l = 0.034) => forme(tige(0.009, l), c, face(h, a, -0.002), [0, a * DEG, Math.PI / 2], [1, 1, 0.6]);
 const basEvase = (c, r = 0.2, y = -0.018) =>
   forme(tour([[0.1, y + 0.012], [r - 0.006, y], [r, y + 0.006], [0.186, 0.045], [0.172, 0.086], [0.12, 0.09]]), c, [0, 0, 0], [0, 0, 0], [1, 1, 0.88]);
 const etoile = (x, cx, cy, r, c) => {

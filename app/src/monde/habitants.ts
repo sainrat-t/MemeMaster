@@ -1,6 +1,7 @@
 /**
  * Les habitants : amis du Ciné-Club et passants. Ils se promènent, s'assoient, entrent dans les maisons,
  * bavardent entre eux et saluent le joueur. Un passant n'a pas de nom : ce n'est pas un vrai joueur.
+ * Les gens de métier (facteur, gérant du vidéoclub) tiennent leur comptoir ; le facteur fait aussi sa tournée.
  */
 import * as THREE from 'three';
 import { getEspecesLancementList } from '../poc/scene/village/especes.js';
@@ -9,7 +10,7 @@ import { bloque, type Point2 } from './chemin';
 import { creerHumeurs, type Humeur } from './humeurs';
 import { hasard } from './lot';
 import type { Etape, Lieu, Personnage } from './types';
-import { TAILLE, hauteurAssise, tourner, versVillageois, type Villageois } from './villageois';
+import { TAILLE, hauteurAssise, tourner, versPnj, versVillageois, type Pnj, type Villageois } from './villageois';
 
 type Etat = 'attend' | 'marche' | 'assis' | 'sort' | 'entre' | 'dedans' | 'bavarde' | 'salue';
 
@@ -32,15 +33,20 @@ interface Habitant {
   /** Celui avec qui il bavarde. */
   avec: Habitant | null;
   fixe: boolean;
+  /** Son métier, et la bulle qui va avec. */
+  metier: Pnj | null;
   /** Petit saut vers un siège, ou pour en descendre. */
   bond: { de: THREE.Vector3; a: THREE.Vector3; t: number } | null;
 }
 
+const HUMEUR_METIER: Record<Pnj, Humeur> = { facteur: 'lettre', gerant: 'film' };
 const HUMEURS_BAVARDES: Humeur[] = ['note', 'coeur', 'film', 'popcorn', 'rire'];
 
 export class Habitants {
   private amis: Habitant[] = [];
   private readonly passants: Habitant[] = [];
+  /** Construits à la première visite de leur lieu. */
+  private readonly metiers = new Map<Pnj, Habitant>();
   private presents: Habitant[] = [];
   private cleAmis = '';
   private lieu: Lieu | null = null;
@@ -70,8 +76,13 @@ export class Habitants {
     }
   }
 
-  private creer(id: string, ami: boolean, avatar: Record<string, unknown> | null, nom = ''): Habitant {
-    const v = versVillageois(avatar);
+  private metier(qui: Pnj): Habitant {
+    let h = this.metiers.get(qui);
+    if (!h) this.metiers.set(qui, (h = { ...this.creer(qui, false, null, '', versPnj(qui)), metier: qui }));
+    return h;
+  }
+
+  private creer(id: string, ami: boolean, avatar: Record<string, unknown> | null, nom = '', v = versVillageois(avatar)): Habitant {
     // Seuls les gros volumes portent une ombre : les autres n'y changent rien et coûtent un dessin chacun
     v.group.updateMatrixWorld(true);
     v.group.traverse((o) => {
@@ -82,7 +93,7 @@ export class Habitants {
     });
     return {
       id, ami, nom, v, etat: 'attend', t: 1 + this.r() * 3, pas: [], but: null, dir: 0, vit: 0,
-      allure: 1.35 + this.r() * 0.7, repit: 3, avec: null, bond: null, fixe: false,
+      allure: 1.35 + this.r() * 0.7, repit: 3, avec: null, bond: null, fixe: false, metier: null,
     };
   }
 
@@ -98,19 +109,24 @@ export class Habitants {
     if (this.lieu) this.entrer(this.lieu);
   }
 
+  private tous(): Habitant[] {
+    return [...this.amis, ...this.passants, ...this.metiers.values()];
+  }
+
   /** Répartit les habitants dans le lieu où le joueur arrive. */
   entrer(lieu: Lieu): void {
-    for (const h of [...this.amis, ...this.passants]) h.v.group.removeFromParent();
+    for (const h of this.tous()) h.v.group.removeFromParent();
     this.humeurs.groupe.removeFromParent();
     this.lieu = lieu;
     this.presents = [];
     if (!lieu.vie) return;
-    this.presents = [...(lieu.vie.amis ? this.amis : []), ...this.passants.slice(0, lieu.vie.passants)];
+    const metier = lieu.vie.tenancier?.qui ?? (lieu.vie.tournee ? 'facteur' : null);
+    this.presents = [...(lieu.vie.amis ? this.amis : []), ...this.passants.slice(0, lieu.vie.passants), ...(metier ? [this.metier(metier)] : [])];
     lieu.scene.add(this.humeurs.groupe);
-    this.presents.forEach((h, i) => {
+    this.presents.forEach((h) => {
       Object.assign(h, { etat: 'attend', pas: [], but: null, avec: null, bond: null, vit: 0, repit: 2 + this.r() * 3, t: this.r() * 4 });
       const tenu = lieu.vie!.tenancier;
-      h.fixe = Boolean(tenu) && i === this.presents.length - 1;
+      h.fixe = Boolean(tenu && h.metier);
       if (h.fixe && tenu) {
         Object.assign(h, { but: { genre: 'regard', ...tenu }, dir: tenu.dir, repit: 0.8, t: 1e9 });
         h.v.group.position.set(tenu.x, tenu.y, tenu.z);
@@ -140,7 +156,8 @@ export class Habitants {
 
   /** Une destination libre, tirée au sort. */
   private choisir(h: Habitant): Etape | null {
-    const l = this.lieu?.vie?.etapes ?? [];
+    // En tournée, le facteur ne va que de porte en porte
+    const l = (this.lieu?.vie?.etapes ?? []).filter((e) => !h.metier || e.genre === 'porte');
     for (let i = 0; i < 10; i++) {
       const e = l[Math.floor(this.r() * l.length)];
       if (!e || e === h.but) continue;
@@ -194,7 +211,7 @@ export class Habitants {
   private bonjour(h: Habitant, humeur: Humeur): void {
     h.repit = 22;
     // Au-dessus d'un ami, c'est son pseudo qui s'affiche
-    if (!h.ami) this.humeurs.montrer(humeur, h.v.group);
+    if (!h.ami) this.humeurs.montrer(h.metier ? HUMEUR_METIER[h.metier] : humeur, h.v.group);
     if (h.etat === 'assis' || h.bond) return;
     this.separer(h);
     h.etat = 'salue';
@@ -393,7 +410,7 @@ export class Habitants {
   }
 
   detruire(): void {
-    for (const h of [...this.amis, ...this.passants]) {
+    for (const h of this.tous()) {
       h.v.group.removeFromParent();
       h.v.dispose();
     }

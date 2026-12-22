@@ -9,6 +9,7 @@
 
 import * as THREE from 'three';
 import { creerTenueDirecteur, PANTALON_DIRECTEUR } from './boby.js';
+import { TENUES_PNJ } from './pnj.js';
 import { GABARIT } from './especes.js';
 import { anneau, fondre, forme, tour } from './fonte.js';
 import { ombrer, TENUES_COMMUNES } from './tenuesCommunes.js';
@@ -27,6 +28,8 @@ export const TENUES_CATALOG = [
 export const TENUES_JOUEUR = TENUES_CATALOG.filter((t) => t.pour !== 'boby');
 
 const textureCache = new Map();
+/** Tenues décrites par données : la garde-robe commune et les tenues de métier des PNJ. */
+const decrite = (id) => TENUES_COMMUNES.find((t) => t.id === id) ?? TENUES_PNJ.find((t) => t.id === id);
 
 /**
  * Géométrie du torse en cloche douce et lisse (28 segments radiaux, 12 points verticaux),
@@ -508,7 +511,7 @@ const BAS = {
 
 /** Jambe de pantalon ou de short, posée sur la jambe. `l` : part de la jambe couverte. */
 export function buildBas(tenueId, bodyScale = null) {
-  const bas = TENUES_COMMUNES.find((t) => t.id === tenueId)?.bas ?? BAS[tenueId];
+  const bas = decrite(tenueId)?.bas ?? BAS[tenueId];
   if (!bas) return null;
   const sy = bodyScale?.y ?? 1;
   const sxz = bodyScale?.xz ?? 1;
@@ -550,7 +553,7 @@ function tissu(t) {
   return tex;
 }
 
-function tenueCommune(t, bodyScale) {
+function tenueCommune(t, bodyScale, fur) {
   const torsoGroup = new THREE.Group();
   torsoGroup.name = `tenue_${t.id}`;
   const coque = createTorsoLatheGeometry(GABARIT.coqueTenueDelta, 28, bodyScale);
@@ -558,15 +561,21 @@ function tenueCommune(t, bodyScale) {
   const relief = fondre(t.relief(), { contour: 0.0038 });
   relief.scale.set(bodyScale?.xz ?? 1, bodyScale?.y ?? 1, bodyScale?.xz ?? 1);
   torsoGroup.add(relief);
-  return { torsoGroup, sleeveL: mancheCommune(t.manche, bodyScale), sleeveR: mancheCommune(t.manche, bodyScale), calot: null };
+  if (t.dos && fur) {
+    const dos = t.dos(fur);
+    dos.scale.copy(relief.scale);
+    torsoGroup.add(dos);
+  }
+  return { torsoGroup, sleeveL: mancheCommune(t.manche, bodyScale), sleeveR: mancheCommune(t.manche, bodyScale), calot: t.coiffe?.() ?? null };
 }
 
-export function buildTenuePieces(tenueId, bodyScale = null) {
+/** `fur` : couleurs de l'espèce, pour les piquants qui traversent la chemise du hérisson. */
+export function buildTenuePieces(tenueId, bodyScale = null, fur = null) {
   if (!tenueId || tenueId === 'aucune') {
     return { torsoGroup: null, sleeveL: null, sleeveR: null, calot: null };
   }
-  const commune = TENUES_COMMUNES.find((t) => t.id === tenueId);
-  if (commune) return tenueCommune(commune, bodyScale);
+  const commune = decrite(tenueId);
+  if (commune) return tenueCommune(commune, bodyScale, fur);
 
   const sy = bodyScale?.y ?? 1.0;
   const sxz = bodyScale?.xz ?? 1.0;

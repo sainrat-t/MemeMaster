@@ -46,6 +46,20 @@ export function versVillageois(avatar: Record<string, unknown> | null): Villageo
   return Object.assign(agrandir(v), { repos });
 }
 
+/** Les gens de métier : espèce et tenue réservées (pnj.js), un objet en main. */
+export type Pnj = 'facteur' | 'gerant';
+const PNJ: Record<Pnj, { espece: string; objet: string }> = {
+  facteur: { espece: 'flamant', objet: 'lettre' },
+  gerant: { espece: 'herisson', objet: 'vhs' },
+};
+
+export function versPnj(qui: Pnj): Villageois {
+  const v = createVillageois({ ...PNJ[qui], fourrure: 0, expression: 'joyeux' });
+  courberObjet(v.group);
+  v.play('tenir');
+  return Object.assign(agrandir(v), { repos: 'tenir' });
+}
+
 /** Rapproche un angle d'un autre, par le plus court chemin. */
 export function tourner(de: number, vers: number, u: number): number {
   const d = Math.atan2(Math.sin(vers - de), Math.cos(vers - de));
