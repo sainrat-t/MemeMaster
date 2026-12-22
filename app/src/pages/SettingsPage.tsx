@@ -7,7 +7,6 @@ import { useApp } from '../context/AppContext';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { shareOrCopyUrl } from '../native/share';
 import { sound } from '../poc/sound.js';
-import { getActiveTheme, toggleAppTheme } from '../styles/theme';
 import { APP_NAME } from '../i18n/fr';
 import s from './SettingsPage.module.css';
 
@@ -62,7 +61,6 @@ export function SettingsPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [themeVillage, setThemeVillage] = useState(() => getActiveTheme() === 'village');
   const codeTitleId = useId();
   const deleteTitleId = useId();
 
@@ -166,32 +164,9 @@ export function SettingsPage() {
 
   return (
     <div className={s.screen}>
-      <ScreenHeader title="RÉGLAGES" backTo="/me" backLabel="Retour au profil" />
+      <ScreenHeader title="Paramètres" />
 
-      <div className={s.body}>
-        <section aria-labelledby="rg-theme" className={s.group}>
-          <SectionLabel id="rg-theme">THÈME</SectionLabel>
-          <ul className={s.rows}>
-            <li className={s.row}>
-              <span className={s.rowText}>
-                <span className={s.rowLabel}>Thème Village (DA B3)</span>
-                <span className={s.rowHint}>Palette village, Fredoka / Nunito et cassettes toon (désactiver pour le mode VHS rétro)</span>
-              </span>
-              <span className={s.switchSlot}>
-                <Toggle
-                  label="Thème Village"
-                  checked={themeVillage}
-                  onChange={() => {
-                    const next = toggleAppTheme();
-                    setThemeVillage(next === 'village');
-                    showToast(next === 'village' ? 'Thème Village actif' : 'Thème VHS rétro actif');
-                  }}
-                />
-              </span>
-            </li>
-          </ul>
-        </section>
-
+      <div className={s.body} style={{ paddingBottom: 92 }}>
         <section aria-labelledby="rg-sound" className={s.group}>
           <SectionLabel id="rg-sound">SOUND</SectionLabel>
           <ul className={s.rows}>

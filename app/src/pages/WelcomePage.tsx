@@ -1,14 +1,14 @@
 // Accueil nouveau joueur (/welcome) — La Place illustrée avec Boby qui cherche un co-fondateur
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { DecorMonde } from '../monde/DecorMonde';
 import { ChevronRight } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { clearTutorialStage, setTutorialStage } from '../components/ui/onboarding/tutorialStage';
 import { useApp } from '../context/AppContext';
 import { useStageLock } from '../hooks/useStageLock';
 import { APP_NAME } from '../i18n/fr';
-import { getBobyPortraitUrl } from '../poc/scene/village/portraitRenderer.js';
 import { sound } from '../poc/sound.js';
-import { Bouton, Etiquette } from '../ui';
+import { Bouton, BulleBoby, Etiquette } from '../ui';
 import { trackEvent } from '../utils/analytics';
 import w from './WelcomePage.module.css';
 
@@ -22,7 +22,6 @@ export function WelcomePage() {
   const stageDims = useStageLock(wrapRef);
 
   const refCode = params.get('ref')?.trim() || undefined;
-  const bobyPortrait = useMemo(() => getBobyPortraitUrl('accueil'), []);
 
   useEffect(() => {
     trackEvent('tuto_step_view', { step: 0, name: 'welcome' });
@@ -54,8 +53,9 @@ export function WelcomePage() {
               : { width: '100%', height: '100%' }
           }
         >
-          <img
-            src="/scenes/tuto-boby-1-cinema.jpg"
+          <DecorMonde
+            vue="ouverture"
+            secours="/scenes/tuto-boby-1-cinema.jpg"
             alt="Boby devant son cinéma fraîchement retapé"
             className={w.backdropImg}
             draggable={false}
@@ -71,19 +71,16 @@ export function WelcomePage() {
       </div>
 
       <div className={w.bottomDock}>
-        <div className={w.card}>
-          <span className={w.bobyBadge}>
-            {bobyPortrait && <img src={bobyPortrait} alt="Boby" className={w.bobyAvatar} />}
-            <span>BOBY · CHERCHE CO-FONDATEUR</span>
-          </span>
-
-          <h2 className={w.titre}>Prêt à devenir un magnat du cinéma ?</h2>
-          <p className={w.sousTitre}>
-            Je viens de retaper ce cinéma de fond en comble, mais j&apos;ai besoin d&apos;un{' '}
-            <strong>co-fondateur</strong> pour piloter la programmation de nos 5 salles face au vrai
-            box-office !
-          </p>
-
+        <BulleBoby expression="accueil"
+          titre="Prêt à devenir un magnat du cinéma ?"
+          texte={
+            <>
+              Je viens de retaper ce cinéma de fond en comble, mais j&apos;ai besoin d&apos;un{' '}
+              <strong>co-fondateur</strong> pour piloter la programmation de nos 5 salles face au vrai
+              box-office !
+            </>
+          }
+        >
           <div className={w.actions}>
             <Bouton variante="principal" plein disabled={busy} onClick={() => void start()}>
               {busy ? 'OUVERTURE DES PORTES…' : 'REJOINDRE BOBY'}
@@ -96,7 +93,7 @@ export function WelcomePage() {
               Jeu 100 % gratuit. En jouant, tu acceptes les conditions d&apos;utilisation.
             </p>
           </div>
-        </div>
+        </BulleBoby>
       </div>
     </div>
   );

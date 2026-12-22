@@ -27,7 +27,7 @@
 }
 
 .ghostTape {
-  background: var(--rarity-rare-bg);
+  background: var(--rarity-rare-grad);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
   animation: lw-nudge 2.4s ease-in-out infinite;
 }

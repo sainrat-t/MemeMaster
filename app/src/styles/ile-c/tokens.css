@@ -1,0 +1,94 @@
+/* Île C — navigation filmarena — generated from tokens.json */
+:root, [data-theme="jour"] {
+  --page: #fbf6ea;
+  --surface: #fffdf7;
+  --surface-sunk: #f1e8d2;
+  --line: #e3d7bb;
+  --chip-day: #ede5d0;
+  --scrim: rgba(30, 22, 16, 0.30);
+  --ink: #33261c;
+  --ink-muted: #6a5848;
+  --ink-day: #5b4a3c;
+  --cocoa: #4c3c33;
+  --on-dark: #ffffff;
+  --lagoon: #2e6d68;
+  --lagoon-deep: #1d4945;
+  --gold: #f2b53a;
+  --gold-deep: #a8761a;
+  --ring-light: #f9e3a8;
+  --ring-mid: #e4b65b;
+  --ring-dark: #9c6a12;
+  --ticket: #74222c;
+  --ticket-brass: #c9a14a;
+  --num: #a85a0c;
+  --notif: #f5483e;
+  --notif-badge: #c8322a;
+  --reel-gold: #f9c846;
+  --reel-line: #6e4a0e;
+  --app-programme: #f7cd67;
+  --app-videotheque: #889df0;
+  --app-cineclub: #82d5bb;
+  --app-tapereport: #f8a6b2;
+  --app-boutique: #fc736d;
+  --app-boxoffice: #b77dee;
+  --app-loge: #8ac68a;
+  --app-parametres: #9a835a;
+  --app-courrier: #d1da49;
+  --icon-cream: #f7f3e1;
+  --icon-yellow: #ffdd36;
+  --icon-coral: #fc736d;
+  --icon-pink: #ff66ad;
+  --icon-teal: #59c9c0;
+  --icon-green: #409b5e;
+  --icon-lavender: #b3bfff;
+  --icon-orange: #ffad00;
+  --icon-wood: #7a5b45;
+  --rarity-common-bg: #ece8e1;
+  --rarity-common-ink: #4f4a43;
+  --rarity-uncommon-bg: #e4f0df;
+  --rarity-uncommon-ink: #2f6b2a;
+  --rarity-rare-bg: #e3edf8;
+  --rarity-rare-ink: #1f5fa0;
+  --shadow-tile: 0 3px 0 rgba(0, 0, 0, 0.22);
+  --shadow-glow: 0 0 18px rgba(242, 181, 58, 0.55);
+  --shadow-phone: 0 6px 0 #1d4945, 0 18px 40px rgba(0, 0, 0, 0.35);
+  --shadow-float: 0 2px 6px rgba(76, 60, 51, 0.25);
+  --shadow-float-lagoon: 0 4px 12px rgba(29, 73, 69, 0.35);
+  --shadow-gold: 0 3px 0 #a8761a;
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 10px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 20px;
+  --radius-pill: 999px;
+  --radius-row: 20px;
+  --radius-tail: 6px;
+  --radius-tile: 26px;
+  --radius-phone: 48px;
+  --radius-screen: 38px;
+  --size-touch: 44px;
+  --size-phone-btn: 60px;
+  --size-tile: 96px;
+  --size-app-icon: 84px;
+  --size-app-icon-head: 44px;
+  --size-avatar: 52px;
+  --size-launch-icon: 150px;
+  --size-dot: 24px;
+  --size-phone-h: 590px;
+  --font-display: "Fredoka", "Nunito", system-ui, sans-serif;
+  --font-text: "Nunito", system-ui, sans-serif;
+}
+.titre-lancement { font-family: var(--font-display); font-size: 30px; line-height: 1.1; font-weight: 600; }
+.titre-appli { font-family: var(--font-display); font-size: 26px; line-height: 1.1; font-weight: 600; }
+.titre-conversation { font-family: var(--font-display); font-size: 22px; line-height: 1.1; font-weight: 600; }
+.bouton { font-family: var(--font-display); font-size: 20px; line-height: 1; font-weight: 600; }
+.bouton-s { font-family: var(--font-display); font-size: 17px; line-height: 1; font-weight: 600; }
+.statut { font-family: var(--font-display); font-size: 18px; line-height: 1; font-weight: 600; }
+.open { font-family: var(--font-display); font-size: 17px; line-height: 1; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.nom { font-family: var(--font-text); font-size: 16px; line-height: 1.2; font-weight: 800; }
+.texte { font-family: var(--font-text); font-size: 16px; line-height: 1.35; font-weight: 700; }
+.texte-s { font-family: var(--font-text); font-size: 14px; line-height: 1.3; font-weight: 700; }
+.note { font-family: var(--font-text); font-size: 13px; line-height: 1.2; font-weight: 800; }

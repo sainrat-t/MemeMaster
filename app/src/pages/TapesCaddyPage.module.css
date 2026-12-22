@@ -9,7 +9,7 @@
   flex-direction: column;
   background: linear-gradient(180deg, var(--wood-mid) 0%, var(--wood-dark) 100%);
   color: var(--surface);
-  padding-bottom: 24px;
+  padding-bottom: 96px;
 }
 
 :global([data-theme="vhs"]) .vitrinePage {

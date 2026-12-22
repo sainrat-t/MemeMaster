@@ -10,6 +10,7 @@
  */
 
 import * as THREE from 'three';
+import { ACCESSOIRES, CHAPEAUX, TENUES } from './vestiaire.js';
 import { createStandardMaterial } from '../materialFactory.js';
 import { createVillageois } from './Villageois3D.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
@@ -413,11 +414,11 @@ export class CinemaHallScene3D {
           av && typeof av.fourrure === 'number'
             ? Math.max(0, Math.min(maxFur, Math.round(av.fourrure)))
             : 0;
-        const allowedTenues = new Set(['aucune', 'ouvreur', 'projectionniste', 'confiseur']);
+        const allowedTenues = new Set(TENUES);
         const tenue = av && allowedTenues.has(av.tenue) ? av.tenue : ['ouvreur', 'projectionniste', 'confiseur'][idx % 3];
-        const allowedHats = new Set(['casquette', 'beret']);
+        const allowedHats = new Set(CHAPEAUX);
         const chapeau = av && allowedHats.has(av.chapeau) ? av.chapeau : null;
-        const allowedAcc = new Set(['popcorn', 'ticket', 'cassette']);
+        const allowedAcc = new Set(ACCESSOIRES);
         const objet = av && allowedAcc.has(av.accessoire) ? av.accessoire : null;
 
         inst = createVillageois({

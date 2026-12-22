@@ -1,0 +1,1 @@
+Portrait de Boby, le panda roux groom, expression « accueil », rendu par l'app (`getBobyPortraitUrl`). À montrer à 30 px dans la bulle de La Place (`ilec-boby`) et à 52 px comme expéditeur du Courrier, dans un rond. Dans l'app, demande le portrait au moteur avec l'expression du moment plutôt que ce fichier.

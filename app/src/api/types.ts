@@ -616,9 +616,15 @@ export type EspeceJoueurId =
   | 'oiseau'
   | 'heron';
 
-export type TenueJoueurId = 'aucune' | 'ouvreur' | 'projectionniste' | 'confiseur';
-export type ChapeauJoueurId = 'casquette' | 'beret';
-export type AccessoireJoueurId = 'popcorn' | 'ticket' | 'cassette';
+export type TenueJoueurId =
+  | 'aucune' | 'ouvreur' | 'projectionniste' | 'confiseur'
+  | 'mariniere' | 'cire' | 'pull' | 'hawai' | 'teddy' | 'robe' | 'pyjama' | 'carreaux' | 'trench' | 'survetement';
+export type ChapeauJoueurId =
+  | 'casquette' | 'beret'
+  | 'bob' | 'bonnet' | 'paille' | 'sport' | 'melon' | 'feutre' | 'fleurs' | 'noeud' | 'suroit' | 'fete';
+export type AccessoireJoueurId =
+  | 'popcorn' | 'ticket' | 'cassette'
+  | 'soda' | 'ballon' | 'clap' | 'esquimau' | 'lampe' | 'lunettes' | 'lunettes3d' | 'echarpe' | 'sac' | 'photo';
 
 export interface VillageoisAvatarConfig {
   espece: EspeceJoueurId;

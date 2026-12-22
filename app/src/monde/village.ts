@@ -1,0 +1,393 @@
+/** Le village : plan, bâtiments, plantations, lumières du jour, du soir et de la nuit. */
+import * as THREE from 'three';
+import type { MomentDuJour } from '../domain/semaine';
+import { banc, cineclub, cinema, cloture, fontaine, guichet, maison, poste, reverbere, videoclub, type Chantier } from './batiments';
+import { Navigateur, type Obstacle, type Terrain } from './chemin';
+import { COULEUR_BRUME, creerCiel } from './ciel';
+import { courber } from './courbure';
+import { Lot, hasard, materiauLot } from './lot';
+import { RAYON, planter, semer, type Plant } from './nature';
+import { creerFaune } from './faune';
+import { libererScene } from './nettoyage';
+import {
+  HAUT_FALAISE, LIMITES, PONTS, axeRiviere, construirePonts, creerCascade, creerEau, creerFalaises, creerSol,
+  dansLeau, sol, uniformsEau, type Tracés,
+} from './terrain';
+import type { Humeur } from './humeurs';
+import type { Etape, Lieu, PointAction } from './types';
+
+const P = {
+  cinema: { x: 0, z: -6.4 },
+  guichet: { x: 6.1, z: -5.0 },
+  videoclub: { x: 12.4, z: -5.4 },
+  cineclub: { x: -12.6, z: -5.0 },
+  poste: { x: 11.4, z: 9.0 },
+  maison: { x: -12.6, z: 8.2 },
+};
+/** Boby tient le trottoir devant le guichet. */
+export const BOBY = { x: 4.35, z: -4.35 };
+const FONTAINE = { x: 0, z: 0.4 };
+
+const TRACES: Tracés = {
+  places: [
+    { x: 0, z: 0.2, rx: 4.5, rz: 4.3 },
+    { x: 0, z: -4.6, rx: 2.3, rz: 2.2 },
+  ],
+  chemins: [
+    { larg: 1.7, pts: [[3.5, -1.6], [7, -3.0], [10.5, -3.8], [14.2, -4.0]] },
+    { larg: 1.5, pts: [[6.1, -4.4], [6.1, -2.7]] },
+    { larg: 1.6, pts: [[-3.4, -1.4], [-6.5, -2.2], [-9.5, -2.6], [-12.6, -3.8]] },
+    { larg: 1.6, pts: [[-12.4, -3.0], [-11.2, 1.5], [-10.4, 6], [-11.4, 9.6]] },
+    { larg: 1.6, pts: [[-12.6, 9.6], [-9.5, 9.7], [-6.2, 9.4], [-2.4, 9.3], [0.8, 9]] },
+    { larg: 1.7, pts: [[0, 3.6], [0.3, 6.5], [0.9, 9.4], [0.6, 12.6], [1.6, 16]] },
+    { larg: 1.6, pts: [[0.8, 9.2], [4.4, 10.2], [8, 10.4], [11.4, 10.4]] },
+  ],
+};
+
+function distChemin(x: number, z: number): number {
+  let d = Infinity;
+  for (const c of TRACES.chemins)
+    for (let i = 1; i < c.pts.length; i++) {
+      const [ax, az] = c.pts[i - 1];
+      const [bx, bz] = c.pts[i];
+      const L2 = (bx - ax) ** 2 + (bz - az) ** 2;
+      const u = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2));
+      d = Math.min(d, Math.hypot(x - ax - u * (bx - ax), z - az - u * (bz - az)) - c.larg / 2);
+    }
+  for (const p of TRACES.places) d = Math.min(d, (Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz) - 1) * p.rx);
+  return d;
+}
+
+const LAMPES: [number, number][] = [
+  [-3.5, -4.1], [3.4, -4.1], [-3.9, 3.2], [3.9, 3.2], [9.2, -2.5], [-9.4, -3.9], [-9.4, 8.2], [8.2, 8.9], [2.3, 12.4],
+];
+const BANCS: [number, number][] = [[-2.9, 2.9], [2.9, 2.9], [3.6, 13.6]];
+
+const PLANTS: Plant[] = [
+  // Autour de la place
+  { t: 'fleuri', x: 5.7, z: 2.2, s: 1.02 }, { t: 'chene', x: -4.95, z: -8.6, s: 0.9 }, { t: 'chene', x: 8.4, z: -7.6 },
+  { t: 'clair', x: 5.3, z: 6.4 }, { t: 'fleuri', x: -3.6, z: 6.6, s: 0.95 }, { t: 'chene', x: 16.6, z: -2.0, s: 1.05 },
+  { t: 'clair', x: 8.0, z: 1.8, s: 0.92 }, { t: 'sapin', x: 16.4, z: -8.2, s: 1.1 }, { t: 'sapin', x: 9.0, z: -10.4 },
+  { t: 'sapin', x: 6.2, z: -9.8, s: 1.15 }, { t: 'sapin', x: 12.6, z: -11.4, s: 1.05 },
+  // Rive ouest
+  { t: 'chene', x: -16.6, z: -2.2 }, { t: 'fleuri', x: -8.9, z: 1.9, s: 0.92 }, { t: 'clair', x: -16.2, z: 3.4, s: 1.05 },
+  { t: 'sapin', x: -16.8, z: -8.0, s: 1.1 }, { t: 'sapin', x: -9.2, z: -10.6 }, { t: 'sapin', x: -13.4, z: -11.2, s: 1.12 },
+  { t: 'chene', x: -16.6, z: 12.2, s: 0.95 }, { t: 'fleuri', x: -8.6, z: 12.6 }, { t: 'clair', x: -13.6, z: 1.2, s: 0.9 },
+  // Est et sud
+  { t: 'chene', x: 16.4, z: 3.4 }, { t: 'fleuri', x: 15.8, z: 11.0, s: 0.95 }, { t: 'clair', x: 12.4, z: 2.6, s: 0.95 },
+  { t: 'chene', x: -2.8, z: 12.2, s: 0.95 }, { t: 'fleuri', x: 7.2, z: 13.0, s: 0.9 },
+  { t: 'palmier', x: -10.6, z: 16.4 }, { t: 'palmier', x: 5.4, z: 16.5, s: 1.08 }, { t: 'palmier', x: 13.6, z: 16.1 }, { t: 'palmier', x: -1.6, z: 16.8, s: 0.95 },
+  // Buissons
+  { t: 'hortensia', x: -4.7, z: 1.9 }, { t: 'hortensia', x: 4.75, z: 0.6 }, { t: 'azalee', x: 4.6, z: -1.0, s: 0.95 },
+  { t: 'azalee', x: -15.4, z: -4.6 }, { t: 'azalee', x: -9.8, z: -4.9 }, { t: 'hortensia', x: 9.2, z: -5.0 }, { t: 'hortensia', x: 15.7, z: -5.0 },
+  { t: 'azalee', x: 8.9, z: 9.5 }, { t: 'hortensia', x: 14.1, z: 9.4 }, { t: 'hortensia', x: -15.4, z: 8.6 }, { t: 'azalee', x: 2.4, z: 7.0 },
+  { t: 'buisson', x: -1.4, z: 7.6 }, { t: 'buisson', x: 7.6, z: 5.0 }, { t: 'buisson', x: -10.4, z: 14.2 }, { t: 'buisson', x: 3.4, z: 11.4 },
+  { t: 'rocher', x: -4.6, z: 14.6 }, { t: 'rocher', x: 9.4, z: 16.9, s: 1.15 }, { t: 'rocher', x: 15.9, z: 6.6 }, { t: 'rocher', x: -8.6, z: -7.4, s: 0.85 },
+];
+
+/** Forêt posée sur la falaise, hors d'atteinte. */
+function foret(): Plant[] {
+  const r = hasard(77);
+  const out: Plant[] = [];
+  const essences = ['sapin', 'chene', 'clair', 'sapin', 'chene'] as const;
+  for (let i = 0; i < 46; i++) {
+    const x = -24 + (i / 45) * 48 + (r() - 0.5) * 0.7;
+    const rang = i % 2;
+    if (Math.abs(x - axeRiviere(-14)) < 1.7 && rang === 0) continue;
+    const z = -15.7 - rang * 1.9 - r() * 0.6;
+    out.push({ t: essences[Math.floor(r() * 5)], x, z, y: HAUT_FALAISE + 0.05 + rang * 0.25, s: 0.92 + r() * 0.35 });
+  }
+  for (const c of [-1, 1])
+    for (let i = 0; i < 15; i++)
+      out.push({ t: essences[Math.floor(r() * 5)], x: c * (21 + r() * 1.6), z: -11 + i * 2.1 + r(), y: HAUT_FALAISE, s: 0.9 + r() * 0.3 });
+  return out;
+}
+
+const AMBIANCE: Record<
+  MomentDuJour,
+  { ciel: string; sol: string; hemi: number; astre: string; force: number; pos: [number, number, number]; vitre: string; panneau: string; halo: number; eau: [string, string, string] }
+> = {
+  jour: { ciel: '#f2f8ff', sol: '#e9dfc4', hemi: 2.35, astre: '#fff2d8', force: 2.15, pos: [-7, 13, 8], vitre: '#ffffff', panneau: '#fbf5ea', halo: 0, eau: ['#84e0da', '#3aaccb', '#f6fffc'] },
+  soir: { ciel: '#ffd9c4', sol: '#c79f86', hemi: 1.75, astre: '#ffa560', force: 2.3, pos: [-11, 8, 7], vitre: '#ffdf9a', panneau: '#ffe9cf', halo: 0.55, eau: ['#f0b59f', '#7b7fc0', '#fff0dd'] },
+  nuit: { ciel: '#7d95dc', sol: '#4a5688', hemi: 1.95, astre: '#a9bfff', force: 1.1, pos: [6, 13, 8], vitre: '#ffd67c', panneau: '#fff0d0', halo: 1, eau: ['#3f6fae', '#20407f', '#a9c8ee'] },
+};
+
+function texHalo(): THREE.CanvasTexture {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const c = cv.getContext('2d')!;
+  const g = c.createRadialGradient(64, 64, 2, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,214,128,.85)');
+  g.addColorStop(0.4, 'rgba(255,190,96,.34)');
+  g.addColorStop(1, 'rgba(255,170,70,0)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(cv);
+}
+
+/** `avecFontaine: false` dégage la place, pour les vues du tutoriel. */
+export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu & { soleil: THREE.DirectionalLight } {
+  const scene = new THREE.Scene();
+  const ciel = creerCiel();
+  scene.add(ciel.mesh);
+  scene.fog = new THREE.Fog('#c9edf6', 30, 60);
+
+  const hemi = new THREE.HemisphereLight();
+  const soleil = new THREE.DirectionalLight();
+  soleil.castShadow = true;
+  soleil.shadow.mapSize.set(2048, 2048);
+  Object.assign(soleil.shadow.camera, { left: -11, right: 11, top: 15, bottom: -11, near: 1, far: 46 });
+  soleil.shadow.bias = -0.0006;
+  soleil.shadow.normalBias = 0.035;
+  soleil.shadow.radius = 3.5;
+  scene.add(hemi, soleil, soleil.target);
+
+  scene.add(creerSol(TRACES), creerEau(), creerFalaises(), creerCascade());
+
+  // Un chantier par bâtiment : ceux qui sont hors champ ne sont pas dessinés
+  const mur = materiauLot();
+  const vitreMat = courber(new THREE.MeshBasicMaterial({ vertexColors: true }), { trou: true });
+  const ampouleMat = courber(new THREE.MeshBasicMaterial({ vertexColors: true }), { trou: true });
+  const zones: { g: THREE.Group; x: number; z: number; demi: number; prof: number }[] = [];
+  const libres: THREE.Group[] = [];
+  const batir = <T,>(x: number, z: number, demi: number, prof: number, f: (ch: Chantier) => T): T => {
+    const ch: Chantier = { dur: new Lot(), fin: new Lot(), vitre: new Lot(), ampoule: new Lot(), libre: new THREE.Group() };
+    const res = f(ch);
+    const g = new THREE.Group();
+    g.add(
+      ch.dur.mesh(mur, { contour: 0.022 }),
+      ch.fin.mesh(mur, { ombre: false }),
+      ch.vitre.mesh(vitreMat, { ombre: false, recoit: false }),
+      ch.ampoule.mesh(ampouleMat, { ombre: false, recoit: false }),
+      ch.libre,
+    );
+    libres.push(ch.libre);
+    zones.push({ g, x, z, demi, prof });
+    scene.add(g);
+    return res;
+  };
+  const { affiches } = batir(P.cinema.x, P.cinema.z, 4.4, 5, (ch) => cinema(ch, P.cinema.x, P.cinema.z));
+  batir(P.guichet.x, P.guichet.z, 1.4, 2, (ch) => guichet(ch, P.guichet.x, P.guichet.z));
+  batir(P.videoclub.x, P.videoclub.z, 3.1, 4, (ch) => videoclub(ch, P.videoclub.x, P.videoclub.z));
+  batir(P.cineclub.x, P.cineclub.z, 3, 4, (ch) => cineclub(ch, P.cineclub.x, P.cineclub.z));
+  batir(P.poste.x, P.poste.z, 3, 3.6, (ch) => poste(ch, P.poste.x, P.poste.z));
+  batir(P.maison.x, P.maison.z, 3, 4, (ch) => maison(ch, P.maison.x, P.maison.z, pseudo));
+  batir(0, 0, 99, 99, (ch) => {
+    if (avecFontaine) fontaine(ch, FONTAINE.x, FONTAINE.z);
+    construirePonts(ch.dur);
+    for (const [x, z] of LAMPES) reverbere(ch, x, z);
+    for (const [x, z] of BANCS) banc(ch, x, z);
+    cloture(ch, -17.2, -14.0, 10.2);
+    cloture(ch, 13.8, 17.2, 11.9);
+  });
+
+  // Filets d'eau de la fontaine
+  const jets = new THREE.Group();
+  const jetMat = courber(new THREE.MeshBasicMaterial({ color: '#d9f8f6', transparent: true, opacity: 0.85 }));
+  const jetGeo = new THREE.TorusGeometry(0.5, 0.035, 6, 12, Math.PI / 2);
+  jetGeo.scale(0.62, 1.75, 1);
+  for (let i = 0; i < 9; i++) {
+    const j = new THREE.Mesh(jetGeo, jetMat);
+    const a = (i / 9) * Math.PI * 2;
+    j.position.set(Math.cos(a) * 0.68, 0.46, Math.sin(a) * 0.68);
+    j.rotation.y = -a;
+    j.frustumCulled = false;
+    jets.add(j);
+  }
+  jets.position.set(FONTAINE.x, 0, FONTAINE.z);
+  jets.visible = avecFontaine;
+  scene.add(jets);
+
+  // Halos au pied des réverbères et devant les façades éclairées
+  const haloMat = courber(new THREE.MeshBasicMaterial({ map: texHalo(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  const halos = new THREE.Group();
+  const halo = (x: number, z: number, l: number, p = l) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(l, p, 4, 8), haloMat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.05, z);
+    m.frustumCulled = false;
+    m.renderOrder = 2;
+    halos.add(m);
+  };
+  for (const [x, z] of LAMPES) halo(x, z, 4.6);
+  halo(P.cinema.x, P.cinema.z + 1.4, 11, 6.5);
+  for (const b of [P.videoclub, P.cineclub, P.poste, P.maison, P.guichet]) halo(b.x, b.z + 0.8, 5.6, 3.6);
+  scene.add(halos);
+
+  scene.add(planter(PLANTS), planter(foret(), false));
+
+  // Fleurs en massifs, brins d'herbe, tous hors des chemins et de l'eau
+  const r = hasard(2026);
+  const libre = (x: number, z: number, m: number) =>
+    distChemin(x, z) > m && !dansLeau(x, z) && z < 14.4 && z > -12.6 && Math.abs(x) < 18 &&
+    Object.values(P).every((b) => !(Math.abs(x - b.x) < 3.4 && z < b.z + 0.35 && z > b.z - 4.4)) &&
+    !(Math.abs(x) < 4.6 && z < -5.6 && z > -11.4);
+  const fleurs: { x: number; z: number; c: string }[] = [];
+  const teintes = ['#ff8a80', '#fff7ea', '#ffd257', '#c9a4f2', '#ff9fc0', '#ff9d4d'];
+  for (let i = 0; i < 420 && fleurs.length < 250; i++) {
+    const cx = -17 + r() * 34;
+    const cz = -12 + r() * 26;
+    if (!libre(cx, cz, 0.35) || distChemin(cx, cz) > 3) continue;
+    const c = teintes[Math.floor(r() * teintes.length)];
+    const n = 3 + Math.floor(r() * 5);
+    for (let k = 0; k < n; k++) {
+      const x = cx + (r() - 0.5) * 1.3;
+      const z = cz + (r() - 0.5) * 0.9;
+      if (libre(x, z, 0.22)) fleurs.push({ x, z, c });
+    }
+  }
+  const brins: { x: number; z: number }[] = [];
+  for (let i = 0; i < 1100; i++) {
+    const x = -18 + r() * 36;
+    const z = -12.6 + r() * 27;
+    if (libre(x, z, 0.12)) brins.push({ x, z });
+  }
+  scene.add(semer(fleurs, brins));
+
+  const faune = creerFaune({
+    cheminees: [[P.maison.x + 1.25, 5.2, P.maison.z - 2.3]],
+    arbres: PLANTS.filter((p) => p.t === 'fleuri').map((p) => [p.x, p.z] as const),
+    fleurs: fleurs.map((f) => [f.x, f.z] as const),
+    toitCinema: [P.cinema.x, 4.9, P.cinema.z - 2.2],
+  });
+  scene.add(faune.groupe);
+
+  // Lucioles le soir et la nuit
+  const nb = 26;
+  const vol = new Float32Array(nb * 3);
+  const volGeo = new THREE.BufferGeometry();
+  volGeo.setAttribute('position', new THREE.BufferAttribute(vol, 3));
+  const volMat = courber(new THREE.PointsMaterial({ size: 0.15, color: '#fff6c9', transparent: true, map: texHalo(), depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  const lucioles = new THREE.Points(volGeo, volMat);
+  lucioles.frustumCulled = false;
+  scene.add(lucioles);
+
+  // Collisions
+  const boite = (x: number, z: number, l: number, prof: number): Obstacle => ({ type: 'boite', x0: x - l / 2, x1: x + l / 2, z0: z - prof, z1: z });
+  const obstacles: Obstacle[] = [
+    { type: 'boite', x0: -4.3, x1: 4.3, z0: -13.4, z1: P.cinema.z + 0.12 },
+    { type: 'rond', x: -1.55, z: P.cinema.z + 0.62, r: 0.28 }, { type: 'rond', x: 1.55, z: P.cinema.z + 0.62, r: 0.28 },
+    boite(P.guichet.x, P.guichet.z + 0.15, 2.5, 1.9),
+    boite(P.videoclub.x, P.videoclub.z + 0.1, 5.8, 4.1),
+    boite(P.cineclub.x, P.cineclub.z + 0.1, 4.8, 4.1),
+    boite(P.poste.x, P.poste.z + 0.1, 4.4, 3.6),
+    { type: 'rond', x: P.poste.x - 2.6, z: P.poste.z + 0.55, r: 0.3 },
+    boite(P.maison.x, P.maison.z + 0.1, 4.6, 3.9),
+    { type: 'rond', x: P.maison.x + 1.55, z: P.maison.z + 1.25, r: 0.22 },
+    { type: 'rond', x: FONTAINE.x, z: FONTAINE.z, r: 1.6 },
+    { type: 'rond', x: BOBY.x, z: BOBY.z, r: 0.32 },
+    { type: 'boite', x0: -17.3, x1: -13.9, z0: 10.1, z1: 10.3 }, { type: 'boite', x0: 13.7, x1: 17.3, z0: 11.8, z1: 12.0 },
+    ...LAMPES.map(([x, z]): Obstacle => ({ type: 'rond', x, z, r: 0.17 })),
+    ...BANCS.map(([x, z]): Obstacle => ({ type: 'boite', x0: x - 0.8, x1: x + 0.8, z0: z - 0.35, z1: z + 0.22 })),
+    ...PLANTS.map((p): Obstacle => ({ type: 'rond', x: p.x, z: p.z, r: RAYON[p.t] * (p.s ?? 1) })),
+  ];
+  const coin = (x: number, z: number) => Math.abs(x) > 13.4 && z < -8.4 && Math.hypot(Math.abs(x) - 13.4, z + 8.4) > 4.6;
+  const terrain: Terrain = { ...LIMITES, obstacles, interdit: (x, z) => dansLeau(x, z) || coin(x, z) };
+
+  const point = (id: PointAction['id'], x: number, z: number, dz: number, yBulle: number, demi: number, haut: number, prof: number, r2 = 1.25): PointAction => ({
+    id, x, z: z + dz, r: r2, ancre: [x, yBulle, z + dz],
+    boite: new THREE.Box3(new THREE.Vector3(x - demi, 0, z - prof), new THREE.Vector3(x + demi, haut, z + 0.5)),
+    regard: Math.PI,
+  });
+  const vc = point('videoclub', P.videoclub.x + 1.55, P.videoclub.z, 1.15, 1.62, 1.2, 5.6, 3.6);
+  vc.boite.min.x = P.videoclub.x - 2.8;
+  const points: PointAction[] = [
+    point('cinema', 0, P.cinema.z, 0.95, 1.62, 4.2, 6.8, 4, 0.95),
+    point('guichet', P.guichet.x, P.guichet.z, 1.0, 1.62, 1.2, 4, 1.8),
+    vc,
+    point('cineclub', P.cineclub.x, P.cineclub.z, 1.15, 1.62, 2.3, 4.9, 3.8),
+    point('poste', P.poste.x, P.poste.z, 1.15, 1.62, 2.6, 4.2, 3.2),
+    point('maison', P.maison.x, P.maison.z, 1.15, 1.62, 2.2, 4.6, 3.6),
+  ];
+
+  const regard = (x: number, z: number, dir: number, humeur?: Humeur): Etape => ({ genre: 'regard', x, z, dir, humeur });
+  const etapes: Etape[] = [
+    ...BANCS.flatMap(([x, z]) => [-0.4, 0.4].map((d): Etape => ({ genre: 'siege', x: x + d, z: z - 0.02, dir: 0 }))),
+    ...points.map((p): Etape => ({ genre: 'porte', x: p.x, z: p.z, dir: Math.PI })).filter((p) => p.x !== P.guichet.x),
+    // La file du guichet
+    regard(P.guichet.x + 0.5, P.guichet.z + 1.1, Math.PI, 'popcorn'), regard(P.guichet.x - 0.2, P.guichet.z + 2.0, Math.PI, 'film'),
+    // Autour de la fontaine
+    regard(0, 2.6, Math.PI, 'goutte'), regard(-2.2, 0.4, Math.PI / 2, 'goutte'), regard(2.2, 0.6, -Math.PI / 2, 'rire'), regard(1.6, -1.4, -0.8, 'note'),
+    // Sur les ponts, on regarde couler l'eau
+    ...PONTS.flatMap((p) => [regard(p.x - 0.4, p.z + 0.3, 0, 'goutte'), regard(p.x + 0.5, p.z - 0.3, Math.PI, 'note')]),
+    // Devant les affiches, la mer, les fleurs
+    regard(-2.6, -5.4, Math.PI, 'film'), regard(2.7, -5.3, Math.PI, 'film'), regard(1.6, 16.9, 0, 'coeur'), regard(8.0, 15.6, 0, 'rire'),
+    regard(-5.0, 11.6, -Math.PI / 2, 'fleur'), regard(6.4, 3.4, 2.6, 'fleur'), regard(-13.4, 3.0, 1.2, 'fleur'), regard(13.6, 5.2, 0.4, 'fleur'),
+  ];
+
+  let nuit = 0;
+  const ampTon = new THREE.Color();
+  return {
+    id: 'village',
+    scene,
+    soleil,
+    terrain,
+    nav: new Navigateur(terrain),
+    points,
+    sol,
+    courbure: 0.0105,
+    cadre: { largeur: 6.6, plongee: 0.56, dy: 0.9, dz: -1.5, xMax: 14.5, zMin: -5.6, zMax: 16.2 },
+    depart: { x: 0, z: 3.35, dir: Math.PI },
+    sieges: BANCS.flatMap(([x, z]) => [-0.4, 0.4].map((d) => ({ x: x + d, z: z - 0.02, dir: 0 }))),
+    vie: { etapes, amis: true, passants: 5 },
+    ambiance: (m) => {
+      const a = AMBIANCE[m];
+      ciel.ambiance(m);
+      (scene.fog as THREE.Fog).color.set(COULEUR_BRUME[m]);
+      hemi.color.set(a.ciel);
+      hemi.groundColor.set(a.sol);
+      hemi.intensity = a.hemi;
+      soleil.color.set(a.astre);
+      soleil.intensity = a.force;
+      soleil.userData.decal = new THREE.Vector3(...a.pos);
+      vitreMat.color.set(a.vitre);
+      ampTon.set(m === 'jour' ? '#f4e6c4' : '#ffffff');
+      ampouleMat.color.copy(ampTon);
+      for (const l of libres)
+        l.traverse((o) => {
+          const m = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+          m?.color?.set(m === undefined ? '#fff' : a.panneau);
+        });
+      haloMat.opacity = a.halo;
+      halos.visible = a.halo > 0;
+      uniformsEau.uClair.value.set(a.eau[0]);
+      uniformsEau.uFonce.value.set(a.eau[1]);
+      uniformsEau.uEcume.value.set(a.eau[2]);
+      nuit = m === 'nuit' ? 1 : 0;
+      volMat.size = nuit ? 0.22 : 0.1;
+      volMat.color.set(nuit ? '#e8ff9a' : '#ffffff');
+      volMat.opacity = m === 'soir' ? 0.4 : 0.9;
+      lucioles.visible = m !== 'jour';
+      faune.ambiance(m);
+    },
+    maj: (dt, t, j, demi) => {
+      faune.maj(dt, t, j);
+      for (const b of zones) {
+        const fond = Math.max(0, j.z - b.z + 2) * 0.42;
+        b.g.visible = Math.abs(b.x - j.x) < b.demi + demi * 1.15 + fond * (demi / 3.3) && b.z - b.prof < j.z + 9;
+      }
+      soleil.target.position.set(j.x, 0, j.z - 2);
+      soleil.position.copy(soleil.target.position).add(soleil.userData.decal as THREE.Vector3);
+      const u = (ciel.mesh.material as THREE.ShaderMaterial).userData.u;
+      u.uDecal.value = j.x * 0.006;
+      jets.rotation.y = t * 0.25;
+      jets.scale.y = 1 + Math.sin(t * 6) * 0.03;
+      for (let i = 0; i < nb; i++) {
+        const bx = ((i * 7.7) % 34) - 17;
+        const bz = ((i * 5.3) % 25) - 11;
+        vol[i * 3] = bx + Math.sin(t * 0.5 + i * 1.7) * 1.3;
+        vol[i * 3 + 1] = 0.7 + Math.sin(t * 1.3 + i) * 0.3 + (i % 3) * 0.25;
+        vol[i * 3 + 2] = bz + Math.cos(t * 0.43 + i * 2.1) * 1.1;
+      }
+      volGeo.attributes.position.needsUpdate = true;
+    },
+    affiches: (enCours, prochaines) => {
+      const src = enCours.some((f) => f.titre) ? enCours : prochaines;
+      affiches.forEach((a, i) => a.montrer(src[i]?.titre ?? null, src[i]?.url ?? null));
+    },
+    detruire: () => {
+      affiches.forEach((a) => a.detruire());
+      libererScene(scene);
+    },
+  };
+}

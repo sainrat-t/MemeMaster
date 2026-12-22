@@ -8,13 +8,15 @@
  */
 
 import * as THREE from 'three';
+import { objetCommun, OBJETS_COMMUNS } from './objetsCommuns.js';
 import { createSculptMesh, createVillageMaterial } from './villageMaterials.js';
 
 export const OBJETS_CATALOG = [
-  { id: null, nom: 'Aucun' },
-  { id: 'popcorn', nom: 'Pop-corn' },
-  { id: 'ticket', nom: 'Ticket' },
-  { id: 'cassette', nom: 'Cassette VHS' },
+  { id: null, nom: 'Aucun', indice: 'Mains libres' },
+  { id: 'popcorn', nom: 'Pop-corn', indice: 'Pot sucré' },
+  { id: 'ticket', nom: 'Ticket', indice: 'Place dorée' },
+  { id: 'cassette', nom: 'Cassette VHS', indice: 'Mini VHS' },
+  ...OBJETS_COMMUNS.map(({ id, nom, indice }) => ({ id, nom, indice, rarete: 'commun' })),
 ];
 
 const propTexCache = new Map();
@@ -260,10 +262,10 @@ function buildCassette() {
 /**
  * Construit le groupe 3D d'un objet tenu (`'popcorn' | 'ticket' | 'cassette'`) ou null.
  */
-export function buildObjetTenu(objetId) {
+export function buildObjetTenu(objetId, yeux) {
   if (!objetId) return null;
   if (objetId === 'popcorn') return buildPopcorn();
   if (objetId === 'ticket') return buildTicket();
   if (objetId === 'cassette') return buildCassette();
-  return null;
+  return objetCommun(objetId, yeux);
 }

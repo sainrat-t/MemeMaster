@@ -68,10 +68,22 @@ function drawRedPandaMarkings(ctx, cx, eyeY, eyeOffset, lightHex) {
   ctx.ellipse(cx, eyeY + 178, 252, 118, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  // Larmes rousses, de l'œil vers la mâchoire : la marque du panda roux
+  ctx.fillStyle = '#B5482A';
+  for (const sx of [-1, 1]) {
+    const x = (d) => cx + sx * (eyeOffset + d);
+    ctx.beginPath();
+    ctx.moveTo(x(18), eyeY + 56);
+    ctx.quadraticCurveTo(x(28), eyeY + 128, x(96), eyeY + 196);
+    ctx.quadraticCurveTo(x(74), eyeY + 122, x(58), eyeY + 44);
+    ctx.fill();
+  }
+  ctx.fillStyle = lightHex || '#FFF4DC';
+
   // Sourcils crème ovales doux au-dessus des yeux (signature panda roux)
   for (const sx of [-1, 1]) {
     ctx.beginPath();
-    ctx.ellipse(cx + sx * (eyeOffset - 10), eyeY - 134, 54, 34, sx * -0.16, 0, Math.PI * 2);
+    ctx.ellipse(cx + sx * (eyeOffset - 10), eyeY - 148, 62, 38, sx * -0.2, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -146,6 +158,10 @@ function drawEye(ctx, ex, ey, sx, expression) {
   const ry = 76;
 
   ctx.save();
+  // Grands yeux : plus lisibles de loin, plus doux de près
+  ctx.translate(ex, ey);
+  ctx.scale(1.16, 1.16);
+  ctx.translate(-ex, -ey);
   ctx.fillStyle = ink;
   ctx.strokeStyle = ink;
   ctx.lineCap = 'round';
@@ -281,16 +297,24 @@ function drawEye(ctx, ex, ey, sx, expression) {
   ctx.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Croissant d'iris chaud en bas
-  ctx.fillStyle = '#6E452F';
+  // Iris noisette qui s'éclaire vers le bas
+  const iris = ctx.createLinearGradient(0, ey - 10, 0, ey + ry);
+  iris.addColorStop(0, 'rgba(122,76,48,0)');
+  iris.addColorStop(0.55, 'rgba(142,88,54,.85)');
+  iris.addColorStop(1, '#C08552');
+  ctx.fillStyle = iris;
   ctx.beginPath();
-  ctx.ellipse(ex, ey + 28, rx * 0.66, ry * 0.30, 0, 0, Math.PI);
+  ctx.ellipse(ex, ey + 8, rx * 0.8, ry * 0.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = ink;
+  ctx.beginPath();
+  ctx.ellipse(ex, ey - 2, rx * 0.46, ry * 0.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Grand reflet lumineux blanc en haut
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
-  ctx.ellipse(ex + 13, ey - 28, 17, 22, -0.22, 0, Math.PI * 2);
+  ctx.ellipse(ex + 13, ey - 30, 19, 25, -0.22, 0, Math.PI * 2);
   ctx.fill();
   // Petit reflet secondaire
   ctx.beginPath();
@@ -367,18 +391,6 @@ function drawFoxMarkings(ctx, cx, eyeY, lightHex) {
   ctx.restore();
 }
 
-function drawHeronMarkings(ctx, cx, eyeY, eyeOffset, accentHex) {
-  // Fine bande gris ardoise autour des yeux vers les tempes (planche 1 #5)
-  ctx.save();
-  ctx.fillStyle = accentHex || '#8B98A8';
-  for (const sx of [-1, 1]) {
-    ctx.beginPath();
-    ctx.ellipse(cx + sx * (eyeOffset + 22), eyeY - 12, 118, 56, sx * -0.14, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
 function drawBearEyebrows(ctx, cx, eyeY, eyeOffset) {
   ctx.save();
   ctx.fillStyle = '#5A3A24';
@@ -434,8 +446,6 @@ export function getFaceMaskTexture({
     drawCatForeheadStripes(ctx, cx, eyeY, accentCouleur);
   } else if (visageType === 'chien') {
     drawDogMarkings(ctx, cx, eyeY, eyeOffset, clairCouleur);
-  } else if (visageType === 'heron') {
-    drawHeronMarkings(ctx, cx, eyeY, eyeOffset, accentCouleur);
   }
 
   if (!isBird) {

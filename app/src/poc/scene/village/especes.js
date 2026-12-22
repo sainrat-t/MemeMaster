@@ -41,6 +41,7 @@ export const ESPECES_JOUEUR = {
   lapin: {
     id: 'lapin',
     nom: 'Lapin',
+    formeTete: [0.99, 0.98, 1],
     jouable: true,
     fourrures: [
       { id: 'creme', nom: 'Crème', principal: '#F4EBDD', clair: '#FFFFFF', truffe: '#8A5B4B' },
@@ -83,6 +84,7 @@ export const ESPECES_JOUEUR = {
   chat: {
     id: 'chat',
     nom: 'Chat',
+    formeTete: [1.05, 0.95, 1],
     jouable: true,
     fourrures: [
       { id: 'creme', nom: 'Crème', principal: '#F2DDB8', clair: '#FFF8EC', truffe: '#D8827A', rayures: '#C69E68' },
@@ -127,6 +129,7 @@ export const ESPECES_JOUEUR = {
   chien: {
     id: 'chien',
     nom: 'Chien',
+    formeTete: [1, 0.99, 1.02],
     jouable: true,
     fourrures: [
       { id: 'sable', nom: 'Sable', principal: '#D9A066', clair: '#F1E2BF', oreilles: '#8F5B36', truffe: '#3E261A' },
@@ -136,12 +139,12 @@ export const ESPECES_JOUEUR = {
     oreilles: {
       // Grandes oreilles tombantes (-Y) : inclinaisonZDeg négative pour écarter le bas vers l'extérieur !
       type: 'chien',
-      rayons: [0.090, 0.180, 0.040],
-      x: 0.214,
-      y: 0.905,
+      rayons: [0.082, 0.2, 0.036],
+      x: 0.196,
+      y: 0.912,
       z: 0.012,
-      inclinaisonZDeg: -24,
-      inclinaisonXDeg: 6,
+      inclinaisonZDeg: -17,
+      inclinaisonXDeg: 4,
     },
     museau: {
       rayons: [0.096, 0.064, 0.070],
@@ -168,6 +171,7 @@ export const ESPECES_JOUEUR = {
   ours: {
     id: 'ours',
     nom: 'Ours',
+    formeTete: [1.05, 0.99, 1.03],
     jouable: true,
     fourrures: [
       { id: 'brun', nom: 'Brun', principal: '#B07A4C', clair: '#E3C9A2', truffe: '#3B2316' },
@@ -207,6 +211,7 @@ export const ESPECES_JOUEUR = {
   renard: {
     id: 'renard',
     nom: 'Renard',
+    formeTete: [1.03, 0.95, 1],
     jouable: true,
     fourrures: [
       { id: 'roux', nom: 'Roux', principal: '#E68034', clair: '#FFF5E2', membres: '#462B1D', pointes: '#3B2318', truffe: '#2A1912' },
@@ -250,6 +255,7 @@ export const ESPECES_JOUEUR = {
   mouton: {
     id: 'mouton',
     nom: 'Mouton',
+    formeTete: [0.98, 1, 1],
     jouable: true,
     fourrures: [
       { id: 'blanc', nom: 'Blanc', principal: '#FFFBEF', clair: '#F4D2C4', visage: '#F4D2C4', cornes: '#D8C29A', truffe: '#B06A5E' },
@@ -290,6 +296,7 @@ export const ESPECES_JOUEUR = {
   souris: {
     id: 'souris',
     nom: 'Souris',
+    formeTete: [0.97, 0.97, 1],
     jouable: true,
     // Buste et jambes raccourcis : teteBaseY = 0,55 * 0,776 = 0,427 ; centre oreille local 0,447 ; rayon 0,126 -> sommet oreilles = 1,000 H exact !
     corpsEchelle: { y: 0.776, xz: 0.88 },
@@ -334,6 +341,7 @@ export const ESPECES_JOUEUR = {
   crocodile: {
     id: 'crocodile',
     nom: 'Crocodile',
+    formeTete: [1.02, 0.95, 1],
     jouable: true,
     fourrures: [
       { id: 'vert', nom: 'Vert', principal: '#5FA845', clair: '#DCEB9E', crete: '#3B7D34', truffe: '#2D5E26' },
@@ -359,6 +367,8 @@ export const ESPECES_JOUEUR = {
       bossesYeux: true,
       moustaches: false,
     },
+    // Ses yeux sont sur deux bosses, en haut du crâne
+    lunettes: { y: 0.41, z: 0.138, ecart: 1.05, branches: false },
     chapeau: {
       offset: [0, 0.426, -0.056],
       echelle: 0.88,
@@ -369,6 +379,7 @@ export const ESPECES_JOUEUR = {
   oiseau: {
     id: 'oiseau',
     nom: 'Oiseau',
+    formeTete: [1.03, 1, 1.03],
     jouable: true,
     membresType: 'oiseau',
     // Même gabarit compact que la Souris (buste et jambes raccourcis, crâne à ~0,88 H)
@@ -410,6 +421,7 @@ export const ESPECES_JOUEUR = {
     // Long cou gracieux (0,16 H) + tête légèrement plus fine (0,76×) -> sommet du crâne ~1,04 H (élancé façon planche 1 #5)
     couHauteur: 0.155,
     teteEchelleGlobale: 0.78,
+    lunettes: { branches: false },
     fourrures: [
       { id: 'blanc', nom: 'Blanc', principal: '#F4F6F8', clair: '#FFFFFF', ailes: '#8B98A8', bec: '#E3853B', pattes: '#DF8238' },
       { id: 'cendre', nom: 'Cendré', principal: '#BCC8D4', clair: '#F2F6FA', ailes: '#6D7D90', bec: '#DF8638', pattes: '#D67C32' },
@@ -444,6 +456,7 @@ export const BOBY_SPEC = {
   nom: 'Boby',
   jouable: false,
   especeLabel: 'Panda roux',
+  formeTete: [1.07, 0.97, 1.02],
   tenueFixe: 'groom',
   corpsEchelle: { y: 0.596, xz: 0.88 },
   fourrures: [
@@ -459,8 +472,8 @@ export const BOBY_SPEC = {
   ],
   oreilles: {
     type: 'panda_roux',
-    rayon: 0.086,
-    hauteur: 0.132,
+    rayon: 0.096,
+    hauteur: 0.146,
     x: 0.165,
     y: 0.915,
     z: -0.005,
@@ -475,7 +488,7 @@ export const BOBY_SPEC = {
   },
   queue: {
     type: 'annelee',
-    rayon: 0.060,
+    rayon: 0.084,
     longueur: 0.28,
     segments: 5,
     pos: [0.03, 0.28, -0.11],

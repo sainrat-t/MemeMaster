@@ -296,7 +296,7 @@ export function ClubHallOfFamePage() {
   return (
     <div className={s.page}>
       <ScreenHeader
-        title="HALL OF FAME"
+        title="Box Office"
         sub={
           <span className={s.live}>
             <span className={s.liveDot} aria-hidden="true" />
@@ -305,13 +305,20 @@ export function ClubHallOfFamePage() {
         }
       />
 
-      <div className={s.content}>
+      <div className={s.content} style={{ paddingBottom: 92 }}>
         {featured && <PullOfTheWeek key={featured.id} entry={featured} odds={odds} />}
 
-        <div role="group" aria-label="Filter the feed" className={s.filters}>
+        <div role="group" aria-label="Filtrer le Box Office" className={s.filters}>
           {FILTERS.map(([key, label]) => (
-            <button key={key} type="button" className={s.filter} aria-pressed={filter === key} onClick={() => pickFilter(key)}>
-              <span className={s.filterFace}>{label}</span>
+            <button
+              key={key}
+              type="button"
+              className="ilec-chip"
+              style={{ flex: 'none' }}
+              aria-pressed={filter === key}
+              onClick={() => pickFilter(key)}
+            >
+              {label}
             </button>
           ))}
         </div>

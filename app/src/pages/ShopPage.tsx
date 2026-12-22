@@ -1,7 +1,8 @@
 // Lieu village (B3) : Boutique & Guichet (/shop)
-// Suit la DA réelle de l'app : décor /scenes/le-guichet.jpg, Boby 3D, vrai modèle 3D BoosterCase3D,
+// Suit la DA réelle de l'app : décor du guichet (vue 3D du village), Boby 3D, vrai modèle 3D BoosterCase3D,
 // jauge PopcornRechargeGauge, et modèles 3D de mobilier (DA vinyle + contours bruns) en vitrine WIP.
 import React, { useEffect, useState } from 'react';
+import { DecorMonde } from '../monde/DecorMonde';
 import { Lock, Sparkles, Ticket } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { PopcornRechargeGauge } from '../components/PopcornRechargeGauge';
@@ -152,8 +153,9 @@ export function ShopPage(_props: ShopPageProps = {}) {
 
   return (
     <LieuScreen
-      titre="BOUTIQUE"
-      onRetour={() => navigate('/')}
+      appId="boutique"
+      titre="Boutique"
+      sousTitre={`${solde} Bobines`}
       actionEntete={<CompteurBobines solde={solde} />}
       panneau={
         <>
@@ -188,11 +190,19 @@ export function ShopPage(_props: ShopPageProps = {}) {
 
           {onglet === 'packs' ? (
             <>
+              {/* Au-dessus du guichet : la pointe tombe sur Boby */}
+              <Replique
+                expression="accueil"
+                pointe={{ vers: 'bas', x: 64 }}
+                texte="Recycle tes doublons dans la Vidéothèque pour gagner des Bobines et ouvrir plus de packs !"
+              />
+
               {/* 1. CARTE HÉROÏQUE : PACK GRATUIT DU GUICHET (1 / 4H) AVEC VRAI MODÈLE 3D BoosterCase3D */}
               <section className={st.heroCard} aria-label="Pack gratuit du guichet">
                 <div className={st.boothStage}>
-                  <img
-                    src="/scenes/le-guichet.jpg"
+                  <DecorMonde
+                    vue="guichet"
+                    secours="/scenes/le-guichet.jpg"
                     alt=""
                     aria-hidden="true"
                     className={st.boothBackdropImg}
@@ -334,12 +344,6 @@ export function ShopPage(_props: ShopPageProps = {}) {
                   </span>
                 </button>
               </section>
-
-              <Replique
-                qui="boby"
-                expression="accueil"
-                texte="Recycle tes doublons dans la Vidéothèque pour gagner des Bobines et ouvrir plus de packs !"
-              />
             </>
           ) : (
             <>

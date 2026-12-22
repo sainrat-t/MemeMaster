@@ -48,9 +48,12 @@
   opacity: 1;
 }
 
-.backdropLift {
-  transform: translateY(-6.5%) scale(1.07);
-  transform-origin: center bottom;
+/* Petits écrans : la carte de texte monte plus haut, l'image se resserre pour garder Boby visible */
+@media (max-height: 640px) {
+  .backdropRecit {
+    transform: scale(1.3);
+    transform-origin: center bottom;
+  }
 }
 
 .canvas3d {
@@ -120,53 +123,10 @@
   gap: 10px;
 }
 
-/* Boîte de dialogue Boby */
-.dialogueCard {
-  position: relative;
-  padding: 16px 16px 14px;
-  border-radius: var(--radius-l);
-  background: var(--surface);
-  border: 2.5px solid var(--wood-mid);
-  box-shadow: var(--shadow-card);
-  color: var(--ink);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.speakerRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.speakerBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 12px 4px 4px;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-family: var(--font-title);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-}
-
-.speakerAvatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1.5px solid var(--surface);
-  background: var(--surface);
-}
-
 .beatDots {
   display: inline-flex;
   align-items: center;
+  align-self: center;
   gap: 5px;
 }
 
@@ -183,26 +143,6 @@
   transform: scale(1.25);
 }
 
-.dialogueTitle {
-  margin: 0;
-  font-family: var(--font-title);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--wood-dark);
-}
-
-.dialogueText {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.48;
-  color: var(--ink);
-}
-
-.dialogueText strong {
-  color: var(--accent);
-  font-weight: 800;
-}
-
 /* Panneau de création unique du personnage dans La Loge */
 .creatorWhisper {
   position: absolute;
@@ -210,27 +150,6 @@
   left: 14px;
   right: 14px;
   z-index: 6;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: var(--radius-m);
-  background: var(--surface);
-  border: 2px solid var(--wood-mid);
-  box-shadow: var(--shadow-soft);
-  color: var(--ink);
-  font-size: 12.5px;
-  line-height: 1.35;
-}
-
-.creatorWhisperImg {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-  border: 2px solid var(--brass);
-  background: var(--surface-2);
 }
 
 .creatorPanel {

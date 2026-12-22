@@ -1,5 +1,6 @@
 // Lieu village : Cinéma · Le Hall 3D (diorama plein écran + feuilles Ciné-Club / Box-Office)
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DecorMonde } from '../monde/DecorMonde';
 import { Award, CalendarRange, ChevronRight, Copy, Hammer, MessageSquare, Plus, Send, Swords, Trophy, UserPlus, Users } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/api';
@@ -23,7 +24,7 @@ import {
   Avatar,
   Bouton,
   Carte,
-  CompteurBobines,
+  EnTeteAppli,
   Etiquette,
   Feuille,
   LigneCarte,
@@ -376,8 +377,9 @@ export function CineClubPage() {
               : { width: '100%', height: '100%' }
           }
         >
-          <img
-            src="/scenes/le-hall.jpg"
+          <DecorMonde
+            vue="club"
+            secours="/scenes/le-hall.jpg"
             alt={`Le Hall du ${clubTitle}`}
             className={d.stageBackdropImg}
             draggable={false}
@@ -418,58 +420,78 @@ export function CineClubPage() {
             />
           )}
 
-          {/* Étiquettes de pseudo flottantes au-dessus des villageois 3D */}
+          {/* Étiquettes de pseudo flottantes au-dessus des villageois 3D (bornées dans le viewport visible) */}
           {!webglFailed &&
-            labels3D.map((lbl, idx) => (
-              <button
-                key={`${lbl.label}-${idx}`}
-                type="button"
-                className={d.hallNameTag}
-                style={{ left: lbl.x, top: lbl.y, zIndex: 5 }}
-                onClick={() => {
-                  if (lbl.playerId?.startsWith('visitor:')) {
-                    sound.click(1.04);
-                    afficherToast(`${lbl.label} passe visiter ton cinéma !`);
-                  } else if (lbl.playerId && club.hasClub) {
-                    ouvrirMembre(lbl.playerId, lbl.label);
-                  } else if (lbl.label === 'Boby') {
-                    sound.click(1.02);
-                    afficherToast('Boby veille sur l’accueil du cinéma !');
-                  } else {
-                    sound.click(1.0);
-                    setTableauOuvert(true);
-                  }
-                }}
-              >
-                {lbl.label}
-              </button>
-            ))}
+            labels3D.map((lbl, idx) => {
+              const wrapW = wrapRef.current?.clientWidth || 390;
+              const stageW = stageDims?.width || wrapW;
+              const cropX = Math.max(0, (stageW - wrapW) / 2);
+              const pad = 8;
+              const edgeThreshold = 68;
+              let leftPos = lbl.x;
+              let transform = 'translate(-50%, -100%)';
+              if (lbl.x < cropX + edgeThreshold) {
+                leftPos = Math.max(cropX + pad, lbl.x - 24);
+                transform = 'translate(0, -100%)';
+              } else if (lbl.x > stageW - cropX - edgeThreshold) {
+                leftPos = Math.min(stageW - cropX - pad, lbl.x + 24);
+                transform = 'translate(-100%, -100%)';
+              }
+              return (
+                <button
+                  key={`${lbl.label}-${idx}`}
+                  type="button"
+                  className={d.hallNameTag}
+                  style={{ left: leftPos, top: lbl.y, transform, zIndex: 5 }}
+                  onClick={() => {
+                    if (lbl.playerId?.startsWith('visitor:')) {
+                      sound.click(1.04);
+                      afficherToast(`${lbl.label} passe visiter ton cinéma !`);
+                    } else if (lbl.playerId && club.hasClub) {
+                      ouvrirMembre(lbl.playerId, lbl.label);
+                    } else if (lbl.label === 'Boby') {
+                      sound.click(1.02);
+                      afficherToast('Boby veille sur l’accueil du cinéma !');
+                    } else {
+                      sound.click(1.0);
+                      setTableauOuvert(true);
+                    }
+                  }}
+                >
+                  {lbl.label}
+                </button>
+              );
+            })}
         </div>
       </div>
 
-      {/* HUD supérieur flottant : nom du Ciné-Club + Bobines */}
-      <div className={d.hudTop}>
-        <button
-          type="button"
-          className={d.hudPill}
-          onClick={() => {
-            sound.click(1.02);
-            setOnglet('cine-club');
-            setTableauOuvert(true);
-          }}
-        >
-          <Users size={14} aria-hidden="true" />
-          <span>
-            {clubTitle}
-            {club.hasClub && club.data ? ` · ${club.data.members_count}/${maxMembres}` : ''}
-          </span>
-        </button>
-
-        <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
-      </div>
+      {/* En-tête Île C : pas de bandeau */}
+      <EnTeteAppli
+        appId="cineclub"
+        titre="Ciné-Club"
+        sousTitre={
+          club.hasClub && club.data
+            ? `${clubTitle} · ${club.data.members_count}/${maxMembres}`
+            : clubTitle
+        }
+        droite={
+          <button
+            type="button"
+            className="ilec-chip"
+            onClick={() => {
+              sound.click(1.02);
+              setOnglet('cine-club');
+              setTableauOuvert(true);
+            }}
+          >
+            <Users size={15} aria-hidden="true" />
+            <span style={{ marginLeft: 6 }}>Club</span>
+          </button>
+        }
+      />
 
       {/* HUD inférieur flottant : panneau Work in Progress + Classement / Box-Office */}
-      <div className={d.hudBottom}>
+      <div className={`${d.hudBottom} ilec-hud-beside-phone`}>
         <div className={d.hudBottomCenter}>
           <button
             type="button"
@@ -484,7 +506,7 @@ export function CineClubPage() {
           </button>
         </div>
 
-        <div className={d.hudBottomActions}>
+        <div className={`${d.hudBottomActions} ilec-diorama-bottom-actions`}>
           {club.hasClub ? (
             <>
               <button

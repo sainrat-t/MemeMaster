@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStageLock } from '../hooks/useStageLock';
+import { DecorMonde } from '../monde/DecorMonde';
 import { TicketBoothOverlay3D } from '../poc/scene/village/TicketBoothOverlay3D.js';
 import { PopcornRechargeGauge, type PopcornRechargeGaugeProps } from './PopcornRechargeGauge';
 
@@ -91,9 +92,10 @@ export function TicketBoothStage({
           overflow: 'hidden',
         }}
       >
-        <img
-          src="/scenes/le-guichet.jpg"
-          alt="Le guichet en bois du cinéma"
+        <DecorMonde
+          vue="guichet"
+          secours="/scenes/le-guichet.jpg"
+          alt="Le guichet du cinéma"
           draggable={false}
           style={{
             position: 'absolute',

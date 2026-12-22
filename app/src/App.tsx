@@ -14,7 +14,7 @@ import { CraftPage } from './pages/CraftPage';
 import { EventPage } from './pages/EventPage';
 import { HomePage } from './pages/HomePage';
 import { LibraryTapePage } from './pages/LibraryTapePage';
-import { NotificationsPage } from './pages/NotificationsPage';
+import { CourrierPage } from './pages/CourrierPage';
 import { OpenBoosterPage } from './pages/OpenBoosterPage';
 import { PlayerProfilePage } from './pages/PlayerProfilePage';
 import { ProchaineProgrammationPage } from './pages/ProchaineProgrammationPage';
@@ -40,6 +40,9 @@ import { useSemaine } from './hooks/useSemaine';
 const LabPage = React.lazy(() => import('./pages/LabPage').then((m) => ({ default: m.LabPage })));
 const LabVillageoisPage = React.lazy(() =>
   import('./pages/LabVillageoisPage').then((m) => ({ default: m.LabVillageoisPage })),
+);
+const LabMondePage = React.lazy(() =>
+  import('./pages/LabMondePage').then((m) => ({ default: m.LabMondePage })),
 );
 const PlaytestTop5Page = React.lazy(() =>
   import('./pages/PlaytestTop5Page').then((m) => ({ default: m.PlaytestTop5Page })),
@@ -100,6 +103,7 @@ function AppRouter() {
         <Routes>
           <Route path="/lab" element={<LabPage />} />
           <Route path="/lab/villageois" element={<LabVillageoisPage />} />
+          <Route path="/lab/monde" element={<LabMondePage />} />
           <Route path="/lab/programme" element={<PlaytestTop5Page />} />
           <Route path="/lab/top5" element={<Navigate to="/lab/programme" replace />} />
           <Route path="/lab/tape-report" element={<PlaytestTapeReportPage />} />
@@ -205,7 +209,8 @@ function AppRouter() {
         <Route path="/shop" element={<ShopPage />} />
         <Route path="/open" element={<OpenBoosterPage />} />
         <Route path="/quests" element={<QuestsPage />} />
-        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/courrier" element={<CourrierPage />} />
+        <Route path="/notifications" element={<Navigate to="/courrier" replace />} />
         <Route path="/event" element={<EventPage />} />
         <Route path="/event/:slug" element={<EventPage />} />
 

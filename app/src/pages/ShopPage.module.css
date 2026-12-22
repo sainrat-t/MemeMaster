@@ -60,7 +60,7 @@
   font-weight: 800;
 }
 
-/* ---------- Carte Héroïque : Guichet Gratuit 4h (vrai décor /scenes/le-guichet.jpg + 3D) ---------- */
+/* ---------- Carte Héroïque : Guichet Gratuit 4h (vue 3D du guichet + objets 3D) ---------- */
 .heroCard {
   background: var(--surface);
   border: var(--card-border-width) solid var(--card-border);
@@ -112,7 +112,9 @@
 .boothChargesPill {
   position: absolute;
   top: 10px;
-  left: 10px;
+  /* Au centre : la gauche est à Boby, que sa bulle désigne */
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 4;
   display: inline-flex;
   align-items: center;

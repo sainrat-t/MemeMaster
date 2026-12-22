@@ -1,7 +1,7 @@
 /**
  * Gestionnaire de thème racine (`data-theme` et `data-moment` sur <html>).
  * Thème officiel par défaut : `village` (DA B3 « Le village pour de vrai » + cassettes toon).
- * Thème rétro conservé : `vhs` (accessible via `?theme=vhs`, `/settings` ou `/lab`).
+ * Thème rétro conservé : `vhs`, pour les essais seulement (`?theme=vhs` ou `/lab`), jamais proposé au joueur.
  */
 
 import type { MomentDuJour } from '../domain/semaine';
@@ -10,7 +10,6 @@ import { setMaterialMode } from '../poc/scene/materialFactory.js';
 
 export type AppTheme = 'village' | 'vhs';
 
-const STORAGE_KEY = 'filmarena_theme';
 export const THEME_CHANGE_EVENT = 'filmarena:themechange';
 
 export function normalizeThemeParam(raw: string | null | undefined): AppTheme | null {
@@ -36,14 +35,7 @@ export function resolveInitialTheme(): AppTheme {
   try {
     const params = new URLSearchParams(window.location.search);
     const fromQuery = normalizeThemeParam(params.get('theme'));
-    if (fromQuery) {
-      window.sessionStorage.setItem(STORAGE_KEY, fromQuery);
-      return fromQuery;
-    }
-    const stored = normalizeThemeParam(window.sessionStorage.getItem(STORAGE_KEY));
-    if (stored) {
-      return stored;
-    }
+    if (fromQuery) return fromQuery;
   } catch {
     // ignore storage errors
   }
@@ -72,7 +64,6 @@ export function applyAppTheme(theme: AppTheme): void {
   }
 
   try {
-    window.sessionStorage.setItem(STORAGE_KEY, theme);
     const url = new URL(window.location.href);
     const qNorm = normalizeThemeParam(url.searchParams.get('theme'));
     if (url.searchParams.has('theme') && qNorm !== theme) {

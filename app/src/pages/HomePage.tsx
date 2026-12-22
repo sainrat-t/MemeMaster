@@ -1,36 +1,49 @@
-// Lieu village : Accueil · La Place 3D (diorama plein écran + HUD parchemin minimal)
-import React, { useCallback, useEffect, useId, useState } from 'react';
-import { Bell, CalendarRange, Clapperboard, Lock, Sparkles, Ticket } from 'lucide-react';
+// La Place : le village explorable en 3D (navigation Île C : capsules en haut, OPEN & Téléphone en bas)
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CalendarRange, Sparkles } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
 import type { MonthlyEventSummary } from '../api/types';
 import { CinemaFacadeStage, type FacadeFilmSlot } from '../components/CinemaFacadeStage';
 import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
+import { useCineClub } from '../hooks/useCineClub';
 import { usePacks } from '../hooks/usePacks';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
-import { FR } from '../i18n/fr';
 import { REPLIQUES } from '../i18n/repliques';
+import { libelleAction } from '../monde/libelles';
+import { MondeStage } from '../monde/MondeStage';
+import type { ActionId, FilmSalle, Personnage } from '../monde/types';
+import { resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
 import type { BobyReaction } from '../poc/scene/village/bobyReactions';
 import { sound } from '../poc/sound.js';
-import { CompteurBobines } from '../ui';
+import { BulleBoby, formatEntierFr, ILEC_APP_BY_ID, TuilesPlace, usePhoneNav, type IleCAppId } from '../ui';
 import d from './DioramaScreens.module.css';
+
+/** Lieux qui ouvrent une appli du téléphone : même écran, deux chemins. */
+const APPLI_DU_LIEU: Partial<Record<ActionId, IleCAppId>> = {
+  rayons: 'videotheque',
+  club: 'cineclub',
+  courrier: 'courrier',
+  mur: 'programme',
+  boxoffice: 'boxoffice',
+  'grande-salle': 'tapereport',
+};
 
 export function HomePage() {
   const navigate = useNavigate();
   const { user, prefs, unreadCount } = useApp();
+  const { launchApp } = usePhoneNav();
+  const club = useCineClub();
   const { solde } = useBobines();
   const semaine = useSemaine();
   const prog = useProgrammation();
   const packs = usePacks();
 
-  const [bobyVisible, setBobyVisible] = useState(true);
-  const [bobyReactionLine, setBobyReactionLine] = useState<string | null>(null);
+  const [paroleSecours, setParoleSecours] = useState<string | null>(null);
+  const bobyDejaVu = useRef(false);
   const [activeEvent, setActiveEvent] = useState<MonthlyEventSummary | null>(null);
-  const openRingGradId = useId();
-  const ringProgress = Math.max(0, Math.min(1, packs.progression));
-  const ringOffset = 100 - ringProgress * 100;
 
   useEffect(() => {
     api
@@ -50,6 +63,58 @@ export function HomePage() {
     title: item.slot?.title ?? null,
     posterPath: item.slot?.poster_path ?? null,
   }));
+
+  const versFilms = (salles: typeof prog.sallesProchaines): FilmSalle[] =>
+    salles.map((item) => ({
+      salle: item.salle,
+      titre: item.slot?.title ?? null,
+      url: item.slot?.poster_path ? resolveTmdbPosterUrl(item.slot.poster_path) : null,
+      carte: item.cardId,
+    }));
+  const filmsEnCours = useMemo(() => versFilms(prog.sallesEnCours), [prog.sallesEnCours]);
+  const filmsProchains = useMemo(() => versFilms(prog.sallesProchaines), [prog.sallesProchaines]);
+
+  const bandeAnnonce = useCallback(async (carte: string) => {
+    const { short } = await api.getCardDetail(carte);
+    return short.trailer_youtube_key || short.youtube_trailer_id || null;
+  }, []);
+
+  // Les vrais amis du Ciné-Club se promènent devant leur maison
+  const amis = useMemo<Personnage[]>(
+    () =>
+      club.classement
+        .filter((row) => !row.is_me && row.avatar)
+        .slice(0, 3)
+        .map((row) => ({ id: row.handle, nom: `@${row.handle.replace(/^@/, '')}`, avatar: row.avatar as unknown as Record<string, unknown> })),
+    [club.classement],
+  );
+
+  const handleAction = useCallback(
+    (id: ActionId) => {
+      const appli = APPLI_DU_LIEU[id];
+      if (appli) launchApp(ILEC_APP_BY_ID[appli]);
+      else if (id === 'guichet') {
+        if (packs.disponibles > 0) navigate('/open');
+        else launchApp(ILEC_APP_BY_ID.boutique);
+      } else if (id === 'armoire') navigate('/me', { state: { gardeRobe: true } });
+      else if (id === 'echanges') navigate('/swap');
+      else if (id.startsWith('ecran-')) handleSelectRoom(Number(id.slice(-1)));
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [launchApp, navigate, packs.disponibles, aProgrammationEnCours],
+  );
+
+  const libelle = useCallback(
+    (id: ActionId) =>
+      libelleAction(id, {
+        packsPrets: packs.disponibles,
+        sallesRemplies: prog.nbSallesRemplies,
+        semaineVerrouillee: prog.semaineVerrouillee,
+        aLaffiche: aProgrammationEnCours,
+        nonLus: unreadCount,
+      }),
+    [packs.disponibles, prog.nbSallesRemplies, prog.semaineVerrouillee, aProgrammationEnCours, unreadCount],
+  );
 
   const repliqueMoment =
     semaine.moment === 'nuit'
@@ -72,61 +137,89 @@ export function HomePage() {
 
   const handleTapBoby = useCallback((reaction?: BobyReaction) => {
     sound.click(1.08);
-    if (reaction?.line) {
-      setBobyReactionLine(reaction.line);
-    }
-    setBobyVisible(true);
-  }, []);
+    // Il commence par l'info du moment, puis bavarde
+    const ligne = bobyDejaVu.current ? (reaction?.line ?? null) : repliqueMoment.texte;
+    bobyDejaVu.current = true;
+    return ligne;
+  }, [repliqueMoment]);
+
+  const timerLabel = packs.estPlein ? 'PRÊT' : packs.countdownCourt;
 
   return (
     <div className={d.dioramaViewport} data-moment={semaine.moment}>
-      {/* Scène 3D plein écran : La Place du Cinéma */}
+      {/* Le monde explorable ; la scène peinte ne sert plus que si la 3D est indisponible */}
       <div className={d.dioramaCanvasLayer}>
-        <CinemaFacadeStage
-          programmationEnCours={facadeFilms}
-          momentDuJour={semaine.moment}
-          avatar={user?.avatar ?? null}
-          reducedMotion={prefs.reduced_motion}
-          fullscreen
-          onSelectRoom={handleSelectRoom}
-          onTapBoby={handleTapBoby}
+        <MondeStage
+          moment={semaine.moment}
+          avatar={(user?.avatar ?? null) as unknown as Record<string, unknown> | null}
+          pseudo={user?.username?.replace(/^@/, '') || 'Ma loge'}
+          enCours={filmsEnCours}
+          prochaines={filmsProchains}
+          amis={amis}
+          mouvementReduit={
+            prefs.reduced_motion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+          }
+          libelle={libelle}
+          onAction={handleAction}
+          onBoby={handleTapBoby}
+          onAmi={(handle) => navigate(`/@${handle.replace(/^@/, '')}`)}
+          bandeAnnonce={bandeAnnonce}
+          secours={
+            <CinemaFacadeStage
+              programmationEnCours={facadeFilms}
+              momentDuJour={semaine.moment}
+              avatar={user?.avatar ?? null}
+              reducedMotion={prefs.reduced_motion}
+              fullscreen
+              onSelectRoom={handleSelectRoom}
+              onTapBoby={(r) => setParoleSecours(handleTapBoby(r))}
+            />
+          }
         />
       </div>
 
-      {/* HUD supérieur flottant : programmation unique + événement mensuel + Bobines + notifications */}
-      <div className={d.hudTop}>
-        <div className={d.hudGroup}>
+      {/* HUD supérieur Île C : capsule Bobines (ouvre la Boutique) & capsule d'échéance (ouvre Programme) */}
+      <div className="ilec-place-top">
+        <Link
+          to="/shop"
+          className="ilec-reels ilec-reels--hud ilec-place-top-btn"
+          aria-label={`${formatEntierFr(solde)} Bobines, aller à la Boutique`}
+          onClick={() => sound.click(1.05)}
+        >
+          <img src="/ile-c/bobine.svg" alt="" width={32} height={32} draggable={false} />
+          <span>{formatEntierFr(solde)}</span>
+        </Link>
+
+        <div className="ilec-place-top-right">
           <Link
             to="/programme"
-            className={`${d.hudPill}${prog.semaineVerrouillee ? ` ${d.hudPillGold}` : ''}`}
+            className="ilec-hud"
             onClick={() => sound.click(1.02)}
             aria-label={
               prog.semaineVerrouillee
                 ? `Programmation verrouillée : résultats ${semaine.libelleTapeReportCourt}`
-                : `Ma programmation : ${prog.nbSallesRemplies} sur 5 salles`
+                : `${semaine.libelleVerrouillageCourt}, ${prog.nbSallesRemplies} sur 5 salles programmées`
             }
           >
-            {prog.semaineVerrouillee ? (
-              <Lock size={13} aria-hidden="true" />
-            ) : (
-              <Clapperboard size={14} aria-hidden="true" />
-            )}
-            <span>
+            <span className="ilec-hud__main">
+              {prog.semaineVerrouillee ? 'Verrouillée' : semaine.libelleVerrouillageCourt}
+            </span>
+            <span className="ilec-hud__sub">
               {prog.semaineVerrouillee
-                ? `Verrouillée · ${semaine.libelleTapeReportCourt}`
-                : `${semaine.libelleVerrouillageCourt} · ${prog.nbSallesRemplies}/5`}
+                ? `Tape Report ${semaine.libelleTapeReportCourt}`
+                : `${prog.nbSallesRemplies}/5 salles programmées`}
             </span>
           </Link>
 
           {(prog.dernierReport || activeEvent) && (
-            <div className={d.hudRow}>
+            <div className="ilec-place-mini-links">
               {prog.dernierReport && (
                 <Link
                   to="/tape-report"
-                  className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}`}
+                  className="ilec-place-mini-link ilec-place-mini-link--gold"
                   onClick={() => sound.click(1.02)}
                 >
-                  <Sparkles size={11} aria-hidden="true" />
+                  <Sparkles size={12} aria-hidden="true" />
                   <span>Tape Report</span>
                 </Link>
               )}
@@ -134,106 +227,31 @@ export function HomePage() {
               {activeEvent && (
                 <Link
                   to={`/event/${activeEvent.slug}`}
-                  className={`${d.hudPill} ${d.hudPillCompact}`}
+                  className="ilec-place-mini-link"
                   onClick={() => sound.click(1.02)}
                 >
-                  <CalendarRange size={11} aria-hidden="true" />
+                  <CalendarRange size={12} aria-hidden="true" />
                   <span>{activeEvent.title}</span>
                 </Link>
               )}
             </div>
           )}
         </div>
-
-        <div className={d.hudRight}>
-          <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
-          <Link
-            to="/notifications"
-            className={d.hudIconBtn}
-            aria-label={FR.a11y.notifications(unreadCount)}
-            onClick={() => sound.click(0.96)}
-          >
-            <Bell size={16} aria-hidden="true" />
-            {unreadCount > 0 && (
-              <span className={d.hudBadgeDot}>{unreadCount > 9 ? '9+' : unreadCount}</span>
-            )}
-          </Link>
-        </div>
       </div>
 
-      {/* HUD inférieur flottant : mot de Boby discret + bouton OPEN */}
-      <div className={d.hudBottom}>
-        <div className={d.hudBottomRow}>
-          {bobyVisible ? (
-            <button
-              type="button"
-              className={d.bobyWhisper}
-              onClick={() => {
-                sound.click(0.95);
-                setBobyVisible(false);
-              }}
-              aria-label="Masquer le mot de Boby"
-            >
-              <span className={d.bobyWhisperText}>
-                <span className={d.bobyWhisperName}>Boby</span>
-                {bobyReactionLine || repliqueMoment.texte}
-              </span>
-            </button>
-          ) : (
-            <span />
-          )}
-
-          <Link
-            to="/open"
-            className={`${d.openFab} ${packs.estPlein ? d.openFabFull : ''} ${packs.disponibles === 0 ? d.openFabEmpty : ''}`}
-            onClick={() => sound.click(1.08)}
-            aria-label={packs.labelBouton}
-          >
-            {/* Jauge de recharge temps réel : 1 tour complet du contour = 1 nouveau pack gratuit */}
-            <svg
-              className={d.openFabRing}
-              viewBox="0 0 82 82"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <defs>
-                <linearGradient id={openRingGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="var(--brass-light)" />
-                  <stop offset="52%" stopColor="var(--brass)" />
-                  <stop offset="100%" stopColor="var(--accent-2)" />
-                </linearGradient>
-              </defs>
-              <path
-                className={d.openFabRingTrack}
-                d="M 41 2.5 H 60 A 19.5 19.5 0 0 1 79.5 22 V 60 A 19.5 19.5 0 0 1 60 79.5 H 22 A 19.5 19.5 0 0 1 2.5 60 V 22 A 19.5 19.5 0 0 1 22 2.5 Z"
-              />
-              <path
-                className={d.openFabRingFill}
-                d="M 41 2.5 H 60 A 19.5 19.5 0 0 1 79.5 22 V 60 A 19.5 19.5 0 0 1 60 79.5 H 22 A 19.5 19.5 0 0 1 2.5 60 V 22 A 19.5 19.5 0 0 1 22 2.5 Z"
-                pathLength={100}
-                stroke={`url(#${openRingGradId})`}
-                strokeDasharray="100"
-                strokeDashoffset={ringOffset}
-                style={{ opacity: ringProgress > 0.002 ? 1 : 0 }}
-              />
-            </svg>
-            <span
-              className={`${d.openFabCount} ${packs.disponibles === 0 ? d.openFabCountEmpty : ''}`}
-            >
-              {packs.bonus > 0
-                ? `${packs.charges}/${packs.maxCharges}+${packs.bonus}`
-                : `${packs.charges}/${packs.maxCharges}`}
-            </span>
-            <span className={d.openFabIcon} aria-hidden="true">
-              <Ticket size={17} />
-            </span>
-            <span className={d.openFabLabel}>OPEN</span>
-            <span className={`${d.openFabTimer} ${packs.estPlein ? d.openFabTimerReady : ''}`}>
-              {packs.countdownCourt}
-            </span>
-          </Link>
+      {paroleSecours && (
+        <div className="ilec-place-dialogue">
+          <BulleBoby texte={paroleSecours} onClick={() => setParoleSecours(null)} />
         </div>
-      </div>
+      )}
+
+      {/* Tuile de La Place : OPEN (96 px) — le bouton téléphone rond est monté en bas à droite par AppShell */}
+      <TuilesPlace
+        ringProgress={packs.progression}
+        timerLabel={timerLabel}
+        packsPrets={packs.disponibles}
+        openAriaLabel={packs.labelBouton}
+      />
     </div>
   );
 }

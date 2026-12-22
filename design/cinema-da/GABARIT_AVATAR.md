@@ -8,6 +8,11 @@ Statuts : ✅ décidé · 📝 proposé · 🔧 proposition technique à valider
 
 ---
 
+> **Ce qui a changé dans le code au 22/12/2026** (branche `feat/village-3d`, `app/src/poc/scene/village/`), et qui l'emporte sur les lignes plus bas :
+> - **Taille dans le monde** : les personnages sont affichés à 1,25 H (`TAILLE`, `app/src/monde/villageois.ts`). Le modèle garde ses mesures en H.
+> - **Contour** : un contour fin de la couleur de la forme, assombrie vers le cacao (`villageMaterials.js`). Toujours aucun contour noir.
+> - **Oiseau et héron** existent. Le héron a des pattes d'une pièce avec genou, des pieds palmés à trois doigts et une huppe de trois plumes. Le tableau du §4 les écartait : liste de lancement à trancher.
+
 ## 1. Règles d'originalité ✅
 
 Les planches d'inspiration ont été générées en demandant des copies de personnages d'*Animal Crossing* (« like Redd/Audie », « like Maple/Teddy », « like Rod/Bree »…). **Rien de tout ça ne doit passer dans le jeu.**

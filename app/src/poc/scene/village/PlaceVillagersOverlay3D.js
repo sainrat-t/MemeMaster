@@ -9,6 +9,7 @@
  */
 
 import * as THREE from 'three';
+import { ACCESSOIRES, CHAPEAUX, TENUES } from './vestiaire.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createVillageois } from './Villageois3D.js';
 import { createBobyBehavior } from './bobyReactions.js';
@@ -335,11 +336,11 @@ export class PlaceVillagersOverlay3D {
       typeof cfg.fourrure === 'number'
         ? Math.max(0, Math.min(maxFur, Math.round(cfg.fourrure)))
         : 0;
-    const allowedTenues = new Set(['aucune', 'ouvreur', 'projectionniste', 'confiseur']);
+    const allowedTenues = new Set(TENUES);
     const tenue = allowedTenues.has(cfg.tenue) ? cfg.tenue : 'ouvreur';
-    const allowedHats = new Set(['casquette', 'beret']);
+    const allowedHats = new Set(CHAPEAUX);
     const chapeau = allowedHats.has(cfg.chapeau) ? cfg.chapeau : null;
-    const allowedAcc = new Set(['popcorn', 'ticket', 'cassette']);
+    const allowedAcc = new Set(ACCESSOIRES);
     const objet = allowedAcc.has(cfg.accessoire) ? cfg.accessoire : null;
 
     const v = createVillageois({

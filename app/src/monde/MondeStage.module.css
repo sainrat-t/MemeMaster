@@ -1,0 +1,223 @@
+/* Le monde explorable. Valeurs : jetons Île C uniquement. */
+.monde {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--lagoon-deep);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.hote {
+  position: absolute;
+  inset: 0;
+}
+
+/* La vidéo passe sous le canvas, percé à l'endroit de l'écran */
+.hote {
+  z-index: 1;
+}
+
+.projection {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  width: 640px;
+  height: 327px;
+  overflow: hidden;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+/* Format 16:9, recadré à la hauteur de l'écran */
+.film {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 640px;
+  height: 360px;
+  translate: 0 -50%;
+}
+
+.film iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.son {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  gap: var(--space-2);
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.son[data-visible='true'] {
+  visibility: visible;
+}
+
+/* Assis dans la salle : le film occupe l'écran, en portrait comme en paysage */
+.noir {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: #000;
+  animation: noir 0.3s ease;
+}
+
+.projection[data-plein='true'] {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 6;
+  height: 360px;
+  /* Agrandi sans changer de taille : redimensionné, le lecteur réaffiche son titre */
+  transform: translate(-50%, -50%) scale(var(--agrandi, 1)) !important;
+  transform-origin: center;
+  animation: noir 0.45s ease;
+}
+
+/* Rien de La Place ne passe devant le film */
+:global(html.seance .ilec-place-top),
+:global(html.seance .ilec-place-bottom),
+:global(html.seance .ilec-phone-btn) {
+  visibility: hidden;
+}
+
+.commandes {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-6));
+  z-index: 7;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.commandes[data-visible='false'] {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0s 0.2s;
+}
+
+.commande {
+  gap: var(--space-2);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+@keyframes noir {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Bulle d'action, ancrée au lieu par le moteur (transform en ligne) */
+.bulle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-6);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--page);
+  color: var(--ink);
+  font: 600 17px/1 var(--font-display);
+  white-space: nowrap;
+  box-shadow: var(--shadow-tile);
+  cursor: pointer;
+  opacity: 0;
+  scale: 0.7;
+  visibility: hidden;
+  transform-origin: 50% 100%;
+  transition: opacity 0.14s ease, scale 0.22s cubic-bezier(0.3, 1.6, 0.5, 1), visibility 0s 0.2s;
+}
+
+.bulle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 0 0 5px 0;
+  background: inherit;
+  rotate: 45deg;
+}
+
+.bulle[data-visible='true'] {
+  opacity: 1;
+  scale: 1;
+  visibility: visible;
+  transition: opacity 0.14s ease, scale 0.22s cubic-bezier(0.3, 1.6, 0.5, 1), visibility 0s;
+}
+
+.bulle:focus-visible {
+  outline: 3px solid var(--cocoa);
+  outline-offset: 3px;
+}
+
+.parole {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  width: min(230px, calc(100vw - 48px));
+}
+
+.parole > * {
+  transform-origin: 50% 100%;
+  animation: parole 0.26s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes parole {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+
+/* Volet en iris entre deux lieux */
+.volet {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: 1px;
+  height: 1px;
+  z-index: 4;
+  border-radius: 50%;
+  box-shadow: 0 0 0 300vmax var(--cocoa);
+  width: 260vmax;
+  height: 260vmax;
+  translate: -50% -50%;
+  pointer-events: none;
+  transition: width 0.42s ease-in-out, height 0.42s ease-in-out;
+}
+
+.volet[data-ferme='true'] {
+  width: 0;
+  height: 0;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .volet,
+  .bulle {
+    transition-duration: 0.01s;
+  }
+
+  .parole > * {
+    animation: none;
+  }
+}

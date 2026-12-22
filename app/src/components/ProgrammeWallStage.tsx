@@ -2,6 +2,8 @@ import React, { useMemo, useRef } from 'react';
 import type { TriggeredComboOut } from '../api/playtestApi';
 import type { SalleFixe } from '../hooks/useProgrammation';
 import { useStageLock } from '../hooks/useStageLock';
+import { DecorMonde } from '../monde/DecorMonde';
+import { CASES_MUR, CASES_PORTES } from '../monde/vues';
 import { resolveTmdbPosterUrl, STICKER_FAMILIES, type StickerFamilyMeta } from '../poc/cinemaMeta.js';
 import s from './ProgrammeWallStage.module.css';
 
@@ -15,32 +17,6 @@ export interface ProgrammeWallStageProps {
   reducedMotion?: boolean;
   onSelectRoom?: (salle: number) => void;
 }
-
-interface SlotBox {
-  salle: number;
-  left: string;
-  top: string;
-  width: string;
-  height: string;
-}
-
-/** Coordonnées mesurées au sous-pixel sur /scenes/le-mur-prochaine.jpg (756×1344) */
-const PROCHAINE_SLOTS: readonly SlotBox[] = [
-  { salle: 1, left: '12.04%', top: '31.70%', width: '18.25%', height: '16.15%' },
-  { salle: 2, left: '40.34%', top: '31.47%', width: '18.65%', height: '16.37%' },
-  { salle: 3, left: '68.92%', top: '31.40%', width: '18.78%', height: '16.44%' },
-  { salle: 4, left: '26.46%', top: '52.90%', width: '17.99%', height: '16.07%' },
-  { salle: 5, left: '54.63%', top: '52.75%', width: '18.39%', height: '16.29%' },
-];
-
-/** Coordonnées mesurées au sous-pixel sur /scenes/les-5-portes.jpg (756×1344 · plan rapproché) */
-const EN_COURS_SLOTS: readonly SlotBox[] = [
-  { salle: 1, left: '8.33%', top: '30.95%', width: '10.71%', height: '11.61%' },
-  { salle: 2, left: '26.46%', top: '30.95%', width: '10.85%', height: '11.61%' },
-  { salle: 3, left: '44.58%', top: '30.95%', width: '10.98%', height: '11.76%' },
-  { salle: 4, left: '62.70%', top: '30.95%', width: '10.85%', height: '11.68%' },
-  { salle: 5, left: '80.95%', top: '30.95%', width: '10.71%', height: '11.61%' },
-];
 
 type CaseVisualTone = 'standard' | 'foil' | 'prisme' | 'gold' | 'diamant' | 'noir';
 
@@ -85,8 +61,7 @@ export function ProgrammeWallStage({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const stageDims = useStageLock(wrapRef);
 
-  const slotDefs = mode === 'en-cours' ? EN_COURS_SLOTS : PROCHAINE_SLOTS;
-  const backdropUrl = mode === 'en-cours' ? '/scenes/les-5-portes.jpg' : '/scenes/le-mur-prochaine.jpg';
+  const slotDefs = mode === 'en-cours' ? CASES_PORTES : CASES_MUR;
 
   const centerByRoom = useMemo(() => {
     const map = new Map<number, { cx: number; cy: number }>();
@@ -194,8 +169,9 @@ export function ProgrammeWallStage({
             : { width: '100%', height: '100%' }
         }
       >
-        <img
-          src={backdropUrl}
+        <DecorMonde
+          vue={mode === 'en-cours' ? 'portes' : 'mur'}
+          secours={mode === 'en-cours' ? '/scenes/les-5-portes.jpg' : '/scenes/le-mur-prochaine.jpg'}
           alt={
             mode === 'en-cours'
               ? 'Les 5 portes verrouillées de la programmation en cours'

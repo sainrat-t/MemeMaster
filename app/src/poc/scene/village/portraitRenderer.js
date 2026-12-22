@@ -8,6 +8,7 @@
  */
 
 import * as THREE from 'three';
+import { CHAPEAUX, TENUES } from './vestiaire.js';
 import { createVillageois } from './Villageois3D.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
 
@@ -158,13 +159,13 @@ export function getVillagerPortraitUrl(avatar) {
       ? Math.max(0, Math.min(maxFur, Math.round(avatar.fourrure)))
       : 0;
 
-  const allowedTenues = new Set(['aucune', 'ouvreur', 'projectionniste', 'confiseur']);
+  const allowedTenues = new Set(TENUES);
   const tenue =
     typeof avatar.tenue === 'string' && allowedTenues.has(avatar.tenue)
       ? avatar.tenue
       : 'ouvreur';
 
-  const allowedHats = new Set(['casquette', 'beret']);
+  const allowedHats = new Set(CHAPEAUX);
   const chapeau =
     typeof avatar.chapeau === 'string' && allowedHats.has(avatar.chapeau)
       ? avatar.chapeau

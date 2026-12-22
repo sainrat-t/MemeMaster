@@ -17,7 +17,7 @@ import { CATEGORIES, FR } from '../i18n/fr';
 import { REPLIQUES } from '../i18n/repliques';
 import { resolveFilmGenres } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
-import { Bouton, CompteurBobines, Etiquette, Replique } from '../ui';
+import { Bouton, EnTeteAppli, Etiquette, formatEntierFr, Replique } from '../ui';
 import t from './TapesCaddyPage.module.css';
 
 type ClassementRayons = 'statut' | 'genre';
@@ -147,19 +147,26 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
 
   return (
     <div className={t.vitrinePage}>
-      {/* En-tête boiserie noyer léger + pastilles parchemin */}
+      {/* En-tête Île C : pas de bandeau */}
+      <EnTeteAppli
+        appId="videotheque"
+        titre={FR.videotheque}
+        sousTitre={`${vid.cassettes.length} ${vid.cassettes.length > 1 ? FR.cassettes : FR.cassette}`}
+        droite={
+          !tutorialMode ? (
+            <Link
+              to="/shop"
+              className="ilec-reels ilec-reels--header"
+              aria-label={`${formatEntierFr(solde)} Bobines, aller à la Boutique`}
+              onClick={() => sound.click(1.05)}
+            >
+              <img src="/ile-c/bobine.svg" alt="" width={26} height={26} draggable={false} />
+              <span>{formatEntierFr(solde)}</span>
+            </Link>
+          ) : undefined
+        }
+      />
       <header className={t.vitrineHeader}>
-        <div className={t.vitrineTopRow}>
-          <div className={t.vitrineTitleWrap}>
-            <h1 className={t.vitrineTitle}>{FR.videotheque}</h1>
-            <span className={t.vitrineSub}>
-              {vid.cassettes.length} {vid.cassettes.length > 1 ? FR.cassettes : FR.cassette}
-            </span>
-          </div>
-          {!tutorialMode && (
-            <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
-          )}
-        </div>
 
         {/* Pastilles filtres & actions compactes sur une seule rangée scrollable */}
         <div className={t.vitrineActionsRow}>

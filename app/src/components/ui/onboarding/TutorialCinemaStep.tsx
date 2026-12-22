@@ -1,10 +1,10 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { DecorMonde } from '../../../monde/DecorMonde';
 import { ChevronRight, Hammer, Lock, Sparkles, Trophy, Users } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
 import { useStageLock } from '../../../hooks/useStageLock';
-import { getBobyPortraitUrl } from '../../../poc/scene/village/portraitRenderer.js';
 import { sound } from '../../../poc/sound.js';
-import { Bouton } from '../../../ui';
+import { Bouton, BulleBoby } from '../../../ui';
 import { trackEvent } from '../../../utils/analytics';
 import s from './TutorialSteps.module.css';
 
@@ -25,7 +25,6 @@ export function TutorialCinemaStep({
   const { user } = useApp();
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const stageDims = useStageLock(wrapRef);
-  const bobyPortrait = useMemo(() => getBobyPortraitUrl('calcul'), []);
 
   const isGuest = user?.is_guest !== false;
 
@@ -45,8 +44,9 @@ export function TutorialCinemaStep({
               : { width: '100%', height: '100%' }
           }
         >
-          <img
-            src="/scenes/le-hall.jpg"
+          <DecorMonde
+            vue="club"
+            secours="/scenes/le-hall.jpg"
             alt="Le Hall du Cinéma en cours de construction"
             className={s.stageImg}
             draggable={false}
@@ -110,21 +110,15 @@ export function TutorialCinemaStep({
 
       {/* Dock Boby */}
       <div className={s.bottomDock}>
-        <div className={s.bobyCard}>
-          <div className={s.bobyRow}>
-            {bobyPortrait && <img src={bobyPortrait} alt="Boby" className={s.bobyAvatar} />}
-            <div className={s.bobyCopy}>
-              <span className={s.bobyBadge}>
-                <Hammer size={11} aria-hidden="true" />
-                BOBY · CHANTIER EN COURS
-              </span>
-              <p className={s.bobyText}>
-                Et ici, c’est notre futur <strong>Cinéma</strong> ! Il est encore{' '}
+        <BulleBoby expression="calcul"
+          texte={
+            <>
+              Et ici, c’est notre futur <strong>Cinéma</strong> ! Il est encore{' '}
                 <strong>en cours de construction</strong> : bientôt tu pourras y retrouver tes amis,
                 décorer ton hall et suivre ton Ciné-Club.
-              </p>
-            </div>
-          </div>
+            </>
+          }
+        >
 
           <div className={s.ctaGroup}>
             {isGuest ? (
@@ -166,7 +160,7 @@ export function TutorialCinemaStep({
               </Bouton>
             )}
           </div>
-        </div>
+        </BulleBoby>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import React from 'react';
-import { ChevronLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { sound } from '../../poc/sound.js';
+import { EnTeteAppli, getAppForPath } from '../../ui';
 import s from './ui.module.css';
 
 export function Panel({ className, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
@@ -31,32 +31,46 @@ interface ScreenHeaderProps {
   right?: React.ReactNode;
 }
 
-/** Header of sub-screens: back key, title, optional LCD sub-line and right slot. */
-export function ScreenHeader({ title, sub, backTo, backLabel = 'Back', right }: ScreenHeaderProps) {
+const ROOT_APP_PATHS = new Set([
+  '/',
+  '/programme',
+  '/programme/prochaine',
+  '/tapes',
+  '/cinema',
+  '/club',
+  '/club/hall-of-fame',
+  '/tape-report',
+  '/shop',
+  '/me',
+  '/settings',
+  '/courrier',
+  '/notifications',
+]);
+
+/** En-tête Île C unifié pour les écrans et sous-écrans : croix + flèche (sous-niveaux) + icône + titre. */
+export function ScreenHeader({ title, sub, backTo, backLabel = 'Revenir en arrière', right }: ScreenHeaderProps) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const appDef = getAppForPath(pathname);
+  const showBack = !ROOT_APP_PATHS.has(pathname);
+
   return (
-    <header className={s.screenHeader}>
-      <button
-        type="button"
-        className={s.backBtn}
-        aria-label={backLabel}
-        onClick={() => {
-          sound.click(0.95);
-          if (backTo) navigate(backTo);
-          else if (window.history.length > 1) navigate(-1);
-          else navigate('/');
-        }}
-      >
-        <span className={s.backInner}>
-          <ChevronLeft size={18} strokeWidth={2.4} aria-hidden="true" />
-        </span>
-      </button>
-      <div className={s.headerTitles}>
-        <h1 className={s.headerTitle}>{title}</h1>
-        {sub && <span className={s.headerSub}>{sub}</span>}
-      </div>
-      {right && <div className={s.headerRight}>{right}</div>}
-    </header>
+    <EnTeteAppli
+      appId={appDef?.id}
+      titre={title}
+      sousTitre={sub}
+      droite={right}
+      onRetour={
+        showBack
+          ? () => {
+              if (backTo) navigate(backTo);
+              else if (window.history.length > 1) navigate(-1);
+              else navigate('/');
+            }
+          : undefined
+      }
+      retourLabel={backLabel}
+    />
   );
 }
 

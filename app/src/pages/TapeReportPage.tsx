@@ -576,7 +576,8 @@ export function TapeReportPage() {
     return (
       <LieuScreen
         sombre
-        titre={CATEGORIES.tapeReport}
+        appId="tapereport"
+        titre="Tape Report"
         onRetour={() => navigate('/')}
         panneau={
           <>
@@ -764,20 +765,36 @@ export function TapeReportPage() {
         {pelliculeEnFeu && <div className={s.pelliculeFlammes} aria-hidden="true" />}
       </div>
 
-      {/* Progression sur les 5 temps nommés */}
-      <div className={s.etapesBarre} aria-label={`Étape ${Math.min(5, indexEtape + 1)} sur 5`}>
-        {ORDRE_ETAPES.slice(0, 5).map((stepKey, idx) => (
-          <span
-            key={stepKey}
-            className={`${s.etapeSegment}${
-              idx < indexEtape
-                ? ` ${s.etapeSegmentFait}`
-                : idx === indexEtape
-                  ? ` ${s.etapeSegmentActif}`
-                  : ''
-            }`}
-          />
-        ))}
+      {/* Progression sur les 5 temps nommés + bouton vitesse */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div className={s.etapesBarre} style={{ flex: 1 }} aria-label={`Étape ${Math.min(5, indexEtape + 1)} sur 5`}>
+          {ORDRE_ETAPES.slice(0, 5).map((stepKey, idx) => (
+            <span
+              key={stepKey}
+              className={`${s.etapeSegment}${
+                idx < indexEtape
+                  ? ` ${s.etapeSegmentFait}`
+                  : idx === indexEtape
+                    ? ` ${s.etapeSegmentActif}`
+                    : ''
+              }`}
+            />
+          ))}
+        </div>
+        <button
+          type="button"
+          className="ilec-chip"
+          style={{ height: 32, padding: '0 10px', gap: 4, flex: 'none' }}
+          aria-label={FR.modeRapide}
+          aria-pressed={modeRapide}
+          onClick={() => {
+            sound.click(1.0);
+            setModeRapide((v) => !v);
+          }}
+        >
+          <Zap size={13} aria-hidden="true" />
+          <span>{modeRapide ? '×2' : '×1'}</span>
+        </button>
       </div>
     </div>
   );
@@ -785,45 +802,36 @@ export function TapeReportPage() {
   return (
     <LieuScreen
       sombre
-      titre={CATEGORIES.tapeReport}
+      appId="tapereport"
+      titre="Tape Report"
       onRetour={() => navigate('/')}
       actionEntete={
-        <div className={s.enteteControles}>
-          <Bouton
-            variante="secondaire"
-            compact
-            ariaLabel={FR.modeRapide}
-            onClick={() => {
-              sound.click(1.0);
-              setModeRapide((v) => !v);
+        etape !== 'recap' ? (
+          <button
+            type="button"
+            className="ilec-chip"
+            style={{ padding: '0 10px', gap: 4 }}
+            onClick={skipAll}
+          >
+            <FastForward size={13} aria-hidden="true" />
+            <span>Passer</span>
+          </button>
+        ) : semaines.length > 1 ? (
+          <select
+            aria-label="Choisir une semaine"
+            className={s.selectSemaine}
+            value={report?.week_key || ''}
+            onChange={(e) => {
+              if (e.target.value) navigate(`/tape-report/${e.target.value}`);
             }}
           >
-            <Zap size={13} aria-hidden="true" />
-            {modeRapide ? '×2' : '×1'}
-          </Bouton>
-
-          {etape !== 'recap' ? (
-            <Bouton variante="fantome" compact onClick={skipAll}>
-              <FastForward size={13} aria-hidden="true" />
-              {FR.skipAll}
-            </Bouton>
-          ) : semaines.length > 1 ? (
-            <select
-              aria-label="Choisir une semaine"
-              className={s.selectSemaine}
-              value={report?.week_key || ''}
-              onChange={(e) => {
-                if (e.target.value) navigate(`/tape-report/${e.target.value}`);
-              }}
-            >
-              {semaines.map((w) => (
-                <option key={w.week_key} value={w.week_key}>
-                  {w.week_key}
-                </option>
-              ))}
-            </select>
-          ) : null}
-        </div>
+            {semaines.map((w) => (
+              <option key={w.week_key} value={w.week_key}>
+                {w.week_key}
+              </option>
+            ))}
+          </select>
+        ) : undefined
       }
       scene={!chargement && score ? sceneGrandeSalle : undefined}
       panneau={

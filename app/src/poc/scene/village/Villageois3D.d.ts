@@ -30,7 +30,8 @@ export interface VillageoisInstance {
   setFourrure(index: number): void;
   setObjet(objet: string | null): void;
   play(animName: string): void;
-  update(dt: number): void;
+  /** `vitesse` (unités/s) : trottine par-dessus l'animation en cours. `virage` (rad/s) : penche dans la courbe. */
+  update(dt: number, allure?: { vitesse?: number; virage?: number }): void;
   getTriangleCount(): number;
   dispose(): void;
 }

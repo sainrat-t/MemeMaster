@@ -1,0 +1,116 @@
+import type * as THREE from 'three';
+import type { MomentDuJour } from '../domain/semaine';
+import type { Navigateur, Terrain } from './chemin';
+import type { Humeur } from './humeurs';
+
+export type LieuId = 'village' | 'hall' | 'maison' | 'videoclub' | 'cineclub' | 'poste' | `salle-${1 | 2 | 3 | 4 | 5}`;
+
+/** Ce qu'on peut faire en un point du monde. Les libellés viennent de React, avec les vraies données. */
+export type ActionId =
+  | 'cinema'
+  | 'guichet'
+  | 'videoclub'
+  | 'cineclub'
+  | 'poste'
+  | 'maison'
+  | 'mur'
+  | 'boxoffice'
+  | 'grande-salle'
+  | `porte-${1 | 2 | 3 | 4 | 5}`
+  | `ecran-${1 | 2 | 3 | 4 | 5}`
+  | 'armoire'
+  | 'rayons'
+  | 'echanges'
+  | 'club'
+  | 'courrier'
+  | 'sortie';
+
+export interface PointAction {
+  id: ActionId;
+  /** Où se tient le joueur. */
+  x: number;
+  z: number;
+  r: number;
+  /** Où flotte la bulle. */
+  ancre: [number, number, number];
+  /** Volume touchable. */
+  boite: THREE.Box3;
+  /** Direction du regard une fois arrivé. */
+  regard?: number;
+}
+
+export interface FilmSalle {
+  salle: number;
+  titre: string | null;
+  url: string | null;
+  /** Cassette programmée : sert à retrouver la bande-annonce. */
+  carte?: string | null;
+}
+
+/** Films à l'affiche : ceux de la semaine en cours, sinon ceux de la prochaine. */
+export const aLaffiche = (enCours: FilmSalle[], prochaines: FilmSalle[]): FilmSalle[] =>
+  enCours.some((f) => f.titre) ? enCours : prochaines;
+
+export interface Depart {
+  x: number;
+  z: number;
+  dir: number;
+}
+
+export interface Siege {
+  /** Hauteur d'assise, si elle diffère du banc. */
+  y?: number;
+  x: number;
+  z: number;
+  dir: number;
+}
+
+/** Un endroit où un habitant peut aller : s'asseoir, entrer, ou regarder. */
+export interface Etape {
+  genre: 'siege' | 'porte' | 'regard';
+  x: number;
+  z: number;
+  dir: number;
+  /** Hauteur d'assise, si elle diffère du banc. */
+  y?: number;
+  humeur?: Humeur;
+}
+
+export interface Vie {
+  etapes: Etape[];
+  /** Les amis du Ciné-Club viennent-ils ici ? */
+  amis: boolean;
+  /** Celui qui tient la boutique, sur son marchepied derrière le comptoir. */
+  tenancier?: Depart & { y: number };
+  /** Nombre de passants, 5 au plus. */
+  passants: number;
+}
+
+export interface Lieu {
+  id: LieuId;
+  scene: THREE.Scene;
+  terrain: Terrain;
+  nav: Navigateur;
+  points: PointAction[];
+  sol: (x: number, z: number) => number;
+  courbure: number;
+  /** Largeur du monde visible à hauteur du joueur, plongée (rad), décalage du cadre. */
+  cadre: { largeur: number; plongee: number; dy: number; dz: number; xMax?: number; zMin?: number; zMax?: number };
+  depart: Depart;
+  /** Places où l'on peut s'asseoir. */
+  sieges: Siege[];
+  vie?: Vie;
+  /** Écran percé pour laisser voir la bande-annonce posée sous le canvas. */
+  projection?: { trou: THREE.Mesh; l: number; h: number };
+  ambiance: (m: MomentDuJour) => void;
+  /** `demi` : demi-largeur de monde visible à hauteur du joueur. */
+  maj: (dt: number, t: number, joueur: THREE.Vector3, demi: number) => void;
+  affiches: (enCours: FilmSalle[], prochaines: FilmSalle[]) => void;
+  detruire: () => void;
+}
+
+export interface Personnage {
+  id: string;
+  nom: string;
+  avatar: Record<string, unknown> | null;
+}

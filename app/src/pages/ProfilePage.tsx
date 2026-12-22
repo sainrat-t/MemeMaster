@@ -1,7 +1,9 @@
 // Lieu : Moi · La Loge 3D plein écran + garde-robe du personnage + feuille profil
+import { accessoireValide, chapeauValide, tenueValide } from '../poc/scene/village/vestiaire.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, Lock, Settings, Share2, User, UserPlus } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { DecorMonde } from '../monde/DecorMonde';
+import { ChevronRight, Share2, Shirt, User, UserPlus } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
 import type {
   AccessoireJoueurId,
@@ -11,6 +13,7 @@ import type {
   TenueJoueurId,
   VillageoisAvatarConfig,
 } from '../api/types';
+import { GardeRobeSheet } from '../components/GardeRobeSheet';
 import { useApp } from '../context/AppContext';
 import { getPublicWebOrigin } from '../native/runtime';
 import { shareOrCopyUrl } from '../native/share';
@@ -22,17 +25,14 @@ import { useStageLock } from '../hooks/useStageLock';
 import { useVideotheque } from '../hooks/useVideotheque';
 import { CATEGORIES, FR } from '../i18n/fr';
 import { LogeVillagerOverlay3D } from '../poc/scene/village/LogeVillagerOverlay3D.js';
-import { CHAPEAUX_CATALOG } from '../poc/scene/village/chapeaux.js';
 import { getEspecesLancementList, getEspeceSpec, isEspeceLancement } from '../poc/scene/village/especes.js';
-import { OBJETS_CATALOG } from '../poc/scene/village/objets.js';
 import { getVillagerPortraitUrl } from '../poc/scene/village/portraitRenderer.js';
-import { TENUES_JOUEUR } from '../poc/scene/village/tenues.js';
 import { sound } from '../poc/sound.js';
 import {
   Avatar,
   Bouton,
   Carte,
-  CompteurBobines,
+  EnTeteAppli,
   Etiquette,
   Feuille,
   LigneCarte,
@@ -56,14 +56,9 @@ function sanitizeInitialAvatar(raw: AvatarConfig | null): VillageoisAvatarConfig
   const spec = getEspeceSpec(raw.espece);
   const maxFur = Math.max(0, (spec.fourrures?.length || 1) - 1);
   const fourrure = Math.max(0, Math.min(maxFur, Number.isFinite(raw.fourrure) ? raw.fourrure : 0));
-  const allowedTenues = new Set<string>(['aucune', 'ouvreur', 'projectionniste', 'confiseur']);
-  const tenue = (allowedTenues.has(raw.tenue) ? raw.tenue : 'ouvreur') as TenueJoueurId;
-  const chapeau =
-    raw.chapeau === 'casquette' || raw.chapeau === 'beret' ? (raw.chapeau as ChapeauJoueurId) : null;
-  const accessoire =
-    raw.accessoire === 'popcorn' || raw.accessoire === 'ticket' || raw.accessoire === 'cassette'
-      ? (raw.accessoire as AccessoireJoueurId)
-      : null;
+  const tenue = tenueValide(raw.tenue);
+  const chapeau = chapeauValide(raw.chapeau);
+  const accessoire = accessoireValide(raw.accessoire);
 
   return {
     espece: raw.espece as EspeceJoueurId,
@@ -73,8 +68,6 @@ function sanitizeInitialAvatar(raw: AvatarConfig | null): VillageoisAvatarConfig
     accessoire,
   };
 }
-
-type OngletLoge = 'tenue' | 'robe' | 'chapeau' | 'objet';
 
 export function ProfilePage() {
   const { user, prefs, setUserDirect, refreshAll, showToast } = useApp();
@@ -89,13 +82,11 @@ export function ProfilePage() {
   const [draft, setDraft] = useState<VillageoisAvatarConfig>(() =>
     sanitizeInitialAvatar(user?.avatar ?? null),
   );
-  const [ongletLoge, setOngletLoge] = useState<OngletLoge>('tenue');
-
-  useEffect(() => {
-    if (identityLocked && ongletLoge === 'robe') {
-      setOngletLoge('tenue');
-    }
-  }, [identityLocked, ongletLoge]);
+  // Depuis l'armoire de la maison, la garde-robe est déjà ouverte ; la refermer ramène dans la pièce
+  const navigate = useNavigate();
+  const venu = useLocation().state as { gardeRobe?: boolean } | null;
+  const depuisArmoire = Boolean(venu?.gardeRobe) && identityLocked;
+  const [gardeRobeOuverte, setGardeRobeOuverte] = useState(depuisArmoire);
   const [savingAvatar, setSavingAvatar] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
 
@@ -151,11 +142,11 @@ export function ProfilePage() {
     sceneRef.current?.updateProps({
       avatar: draft as unknown as Record<string, unknown>,
       reducedMotion: prefs.reduced_motion,
+      shiftLeft: gardeRobeOuverte,
     });
-  }, [draft, prefs.reduced_motion]);
+  }, [draft, prefs.reduced_motion, gardeRobeOuverte]);
 
   const currentSpec = useMemo(() => getEspeceSpec(draft.espece), [draft.espece]);
-  const currentFur = currentSpec.fourrures?.[draft.fourrure] ?? currentSpec.fourrures?.[0];
 
   const isDirty = useMemo(() => {
     if (!user?.avatar) return true;
@@ -246,8 +237,10 @@ export function ProfilePage() {
               : { width: '100%', height: '100%' }
           }
         >
-          <img
-            src="/scenes/la-loge.jpg"
+          <DecorMonde
+            vue="loge"
+            moment={semaine.moment}
+            secours="/scenes/la-loge.jpg"
             alt="La Loge du cinéma"
             className={d.stageBackdropImg}
             draggable={false}
@@ -280,53 +273,45 @@ export function ProfilePage() {
         </div>
       </div>
 
-      {/* HUD supérieur flottant : profil + Bobines + réglages */}
-      <div className={d.hudTop}>
-        <button
-          type="button"
-          className={d.hudPill}
-          onClick={() => {
-            sound.click(1.02);
-            setProfilOuvert(true);
-          }}
-        >
-          <User size={14} aria-hidden="true" />
-          <span>{handle}</span>
-        </button>
-
-        <div className={d.hudRight}>
-          <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
-          <Link
-            to="/settings"
-            className={d.hudIconBtn}
-            aria-label={FR.a11y.reglages}
-            onClick={() => sound.click(0.95)}
+      {/* En-tête Île C : pas de bandeau */}
+      <EnTeteAppli
+        appId="loge"
+        titre="Ma loge"
+        sousTitre={handle}
+        droite={
+          <button
+            type="button"
+            className="ilec-chip"
+            onClick={() => {
+              sound.click(1.02);
+              setProfilOuvert(true);
+            }}
           >
-            <Settings size={16} aria-hidden="true" />
-          </Link>
-        </div>
-      </div>
+            <User size={15} aria-hidden="true" />
+            <span style={{ marginLeft: 6 }}>Profil</span>
+          </button>
+        }
+      />
 
-      {/* HUD inférieur flottant : garde-robe (espèce/couleur verrouillées après 1er choix) */}
-      <div className={d.hudBottom}>
-        <div className={d.logeControlsPanel}>
+      {/* HUD inférieur flottant : accès Garde-robe (et choix initial espèce/couleur uniquement tant que non verrouillé) */}
+      {!gardeRobeOuverte && (
+        <div className={`${d.hudBottom} ${identityLocked ? 'ilec-hud-beside-phone' : 'ilec-hud-above-phone'}`}>
           {identityLocked ? (
-            <div className={d.hudRow} style={{ justifyContent: 'center' }}>
-              <span className={`${d.hudPill} ${d.hudPillCompact}`} aria-label="Identité définitive">
-                <Lock size={12} aria-hidden="true" />
-                <span>
-                  {currentSpec.nom}
-                  {currentFur?.nom ? ` · ${currentFur.nom}` : ''}
-                </span>
-              </span>
+            <div className={`${d.hudBottomActions} ilec-diorama-bottom-actions`}>
+              <button
+                type="button"
+                className="ilec-btn ilec-btn--block"
+                onClick={() => {
+                  sound.click(1.04);
+                  setGardeRobeOuverte(true);
+                }}
+              >
+                <Shirt size={20} className="ilec-loge-btn-icon" aria-hidden="true" />
+                <span>Garde-robe</span>
+              </button>
             </div>
           ) : (
-            <>
-              <div className={d.hudRow} style={{ justifyContent: 'center' }}>
-                <span className={`${d.hudPill} ${d.hudPillCompact}`}>
-                  Choix unique · espèce &amp; couleur définitives après validation
-                </span>
-              </div>
+            <div className={d.logeControlsPanel}>
               <div className={d.logeSpeciesStrip} role="radiogroup" aria-label="Choisir une espèce">
                 {especes.map((esp) => {
                   const actif = draft.espece === esp.id;
@@ -351,158 +336,63 @@ export function ProfilePage() {
                   );
                 })}
               </div>
-            </>
-          )}
 
-          {/* Mini-onglets catégorie (Tenues / Chapeau / Accessoire + Couleur si non verrouillé) */}
-          <div className={d.hudRow} style={{ justifyContent: 'center' }}>
-            {(
-              (identityLocked
-                ? [
-                    ['tenue', 'Tenues'],
-                    ['chapeau', 'Chapeau'],
-                    ['objet', 'Accessoire'],
-                  ]
-                : [
-                    ['robe', 'Couleur'],
-                    ['tenue', 'Tenues'],
-                    ['chapeau', 'Chapeau'],
-                    ['objet', 'Accessoire'],
-                  ]) as [OngletLoge, string][]
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                className={`${d.hudPill} ${d.hudPillCompact}${
-                  ongletLoge === key ? ` ${d.hudPillGold}` : ''
-                }`}
-                onClick={() => {
-                  sound.click(0.98);
-                  setOngletLoge(key);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {/* Barre basse bois sombre : options de l'onglet actif + bouton vert sapin Enregistrer */}
-          <div className={d.logeBottomBar}>
-            <div className={d.logeChipScroll}>
-              {ongletLoge === 'tenue' &&
-                TENUES_JOUEUR.map((t) => {
-                  const actif = draft.tenue === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      className={`${d.logeChip}${actif ? ` ${d.logeChipActif}` : ''}`}
-                      onClick={() => {
-                        sound.click(1.02);
-                        setDraft((prev) => ({ ...prev, tenue: t.id as TenueJoueurId }));
-                      }}
-                    >
-                      {t.nom}
-                    </button>
-                  );
-                })}
-
-              {ongletLoge === 'robe' &&
-                currentSpec.fourrures.map((fur, idx) => {
-                  const actif = draft.fourrure === idx;
-                  return (
-                    <button
-                      key={fur.nom}
-                      type="button"
-                      className={`${d.logeChip}${actif ? ` ${d.logeChipActif}` : ''}`}
-                      onClick={() => {
-                        sound.click(1.0);
-                        setDraft((prev) => ({ ...prev, fourrure: idx }));
-                      }}
-                    >
-                      <span className={d.logeFurDot} style={{ background: fur.principal }} aria-hidden="true" />
-                      {fur.nom}
-                    </button>
-                  );
-                })}
-
-              {ongletLoge === 'chapeau' && (
-                <>
-                  <button
-                    type="button"
-                    className={`${d.logeChip}${!draft.chapeau ? ` ${d.logeChipActif}` : ''}`}
-                    onClick={() => {
-                      sound.click(0.98);
-                      setDraft((prev) => ({ ...prev, chapeau: null }));
-                    }}
-                  >
-                    Aucun
-                  </button>
-                  {CHAPEAUX_CATALOG.map((hat) => {
-                    const actif = draft.chapeau === hat.id;
+              <div className={d.logeBottomBar}>
+                <div className={d.logeChipScroll}>
+                  {currentSpec.fourrures.map((fur, idx) => {
+                    const actif = draft.fourrure === idx;
                     return (
                       <button
-                        key={hat.id}
+                        key={fur.nom}
                         type="button"
                         className={`${d.logeChip}${actif ? ` ${d.logeChipActif}` : ''}`}
                         onClick={() => {
-                          sound.click(1.02);
-                          setDraft((prev) => ({ ...prev, chapeau: hat.id as ChapeauJoueurId }));
+                          sound.click(1.0);
+                          setDraft((prev) => ({ ...prev, fourrure: idx }));
                         }}
                       >
-                        {hat.nom}
+                        <span className={d.logeFurDot} style={{ background: fur.principal }} aria-hidden="true" />
+                        {fur.nom}
                       </button>
                     );
                   })}
-                </>
-              )}
+                </div>
 
-              {ongletLoge === 'objet' && (
-                <>
-                  <button
-                    type="button"
-                    className={`${d.logeChip}${!draft.accessoire ? ` ${d.logeChipActif}` : ''}`}
-                    onClick={() => {
-                      sound.click(0.98);
-                      setDraft((prev) => ({ ...prev, accessoire: null }));
-                    }}
-                  >
-                    Mains libres
-                  </button>
-                  {OBJETS_CATALOG.map((obj) => {
-                    const actif = draft.accessoire === obj.id;
-                    return (
-                      <button
-                        key={obj.id}
-                        type="button"
-                        className={`${d.logeChip}${actif ? ` ${d.logeChipActif}` : ''}`}
-                        onClick={() => {
-                          sound.click(1.02);
-                          setDraft((prev) => ({
-                            ...prev,
-                            accessoire: obj.id as AccessoireJoueurId,
-                          }));
-                        }}
-                      >
-                        {obj.nom}
-                      </button>
-                    );
-                  })}
-                </>
-              )}
+                <button
+                  type="button"
+                  className={d.logeSaveBtn}
+                  onClick={() => {
+                    sound.click(1.02);
+                    setGardeRobeOuverte(true);
+                  }}
+                >
+                  Tenue
+                </button>
+
+                <button
+                  type="button"
+                  className={d.logeSaveBtn}
+                  disabled={savingAvatar || !isDirty}
+                  onClick={() => void sauvegarderAvatar()}
+                >
+                  {savingAvatar ? '…' : 'Valider'}
+                </button>
+              </div>
             </div>
-
-            <button
-              type="button"
-              className={d.logeSaveBtn}
-              disabled={savingAvatar || !isDirty}
-              onClick={() => void sauvegarderAvatar()}
-            >
-              {savingAvatar ? '…' : isDirty ? 'Enregistrer' : 'Prêt'}
-            </button>
-          </div>
+          )}
         </div>
-      </div>
+      )}
+
+      {/* Composant Garde-robe : inventaire Tenue + Chapeau + Accessoire avec aperçu 3D en direct */}
+      <GardeRobeSheet
+        open={gardeRobeOuverte}
+        draft={draft}
+        isDirty={isDirty}
+        saving={savingAvatar}
+        onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+        onSave={() => void sauvegarderAvatar()}
+        onClose={() => (depuisArmoire ? navigate('/') : setGardeRobeOuverte(false))}
+      />
 
       {/* Feuille Mon Profil, Parrainage, Vitrine & Compte (100 % des fonctionnalités préservées) */}
       <Feuille
@@ -617,7 +507,7 @@ export function ProfilePage() {
               setProfilOuvert(false);
             }}
           >
-            <span>Réglages (son, mode rapide, thème)</span>
+            <span>Paramètres (son, mode rapide)</span>
             <ChevronRight size={16} aria-hidden="true" />
           </Link>
         </Carte>
@@ -625,7 +515,7 @@ export function ProfilePage() {
         <Replique
           qui="boby"
           expression="fier"
-          texte="Bienvenue dans ta loge ! Choisis ton espèce et ta tenue de staff — tes amis te reconnaîtront dans le Ciné-Club."
+          texte="Change de tenue dans la Garde-robe : tes amis te reconnaîtront dans le Ciné-Club."
         />
       </Feuille>
 

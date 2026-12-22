@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { DecorMonde } from '../../../monde/DecorMonde';
+import { obtenirVue, type VueId } from '../../../monde/vues';
 import { ChevronRight, Lock, Sparkles } from 'lucide-react';
 import { api } from '../../../api/api';
 import type { EspeceJoueurId, VillageoisAvatarConfig } from '../../../api/types';
@@ -6,9 +8,8 @@ import { useApp } from '../../../context/AppContext';
 import { useStageLock } from '../../../hooks/useStageLock';
 import { LogeVillagerOverlay3D } from '../../../poc/scene/village/LogeVillagerOverlay3D.js';
 import { getEspecesLancementList, getEspeceSpec } from '../../../poc/scene/village/especes.js';
-import { getBobyPortraitUrl } from '../../../poc/scene/village/portraitRenderer.js';
 import { sound } from '../../../poc/sound.js';
-import { Bouton } from '../../../ui';
+import { Bouton, BulleBoby } from '../../../ui';
 import { trackEvent } from '../../../utils/analytics';
 import s from './BobyStoryOnboarding.module.css';
 
@@ -17,15 +18,17 @@ interface StoryBeat {
   body: React.ReactNode;
   expression: 'accueil' | 'calcul' | 'fier';
   cta: string;
+  vue: VueId;
+  /** Image de secours sans 3D. */
   sceneSrc: string;
   sceneAlt: string;
-  lift?: boolean;
 }
 
 const STORY_BEATS: StoryBeat[] = [
   {
     title: 'UN CINÉMA TOUT NEUF',
     expression: 'accueil',
+    vue: 'ouverture',
     sceneSrc: '/scenes/tuto-boby-1-cinema.jpg',
     sceneAlt: 'Boby tenant la clé devant son cinéma fraîchement retapé',
     body: (
@@ -39,6 +42,7 @@ const STORY_BEATS: StoryBeat[] = [
   {
     title: 'CHERCHE CO-FONDATEUR',
     expression: 'calcul',
+    vue: 'salle',
     sceneSrc: '/scenes/tuto-boby-2-salles.jpg',
     sceneAlt: 'Boby dans la salle de cinéma avec son bloc-notes et ses cassettes',
     body: (
@@ -53,9 +57,9 @@ const STORY_BEATS: StoryBeat[] = [
   {
     title: 'OBJECTIF : MAGNAT DU CINÉMA',
     expression: 'fier',
+    vue: 'gala',
     sceneSrc: '/scenes/tuto-boby-3-magnat.jpg',
     sceneAlt: 'Boby sur le tapis rouge devant le cinéma illuminé avec des bobines d’or',
-    lift: true,
     body: (
       <>
         À nous deux, on va remplir les salles et bâtir un vrai empire du cinéma. Avant d&apos;ouvrir
@@ -120,22 +124,11 @@ export function BobyStoryOnboarding({
   );
 
   const currentBeat = STORY_BEATS[beatIdx] || STORY_BEATS[0];
-  const bobyPortrait = useMemo(
-    () => getBobyPortraitUrl(mode === 'story' ? currentBeat.expression : signed ? 'fier' : 'accueil'),
-    [mode, currentBeat.expression, signed],
-  );
 
-  // Précharge les 4 illustrations Boby + La Loge pour des transitions instantanées sans flash
+  // Prépare les 4 vues avec Boby + La Loge pour des transitions instantanées sans flash
   useEffect(() => {
-    const urls = [
-      ...STORY_BEATS.map((b) => b.sceneSrc),
-      '/scenes/la-loge.jpg',
-      CONTRACT_SCENE_SRC,
-    ];
-    urls.forEach((src) => {
-      const img = new Image();
-      img.src = src;
-    });
+    const vues: VueId[] = [...STORY_BEATS.map((b) => b.vue), 'loge', 'contrat'];
+    vues.forEach((v) => obtenirVue(v).catch(() => undefined));
   }, []);
 
   useEffect(() => {
@@ -225,21 +218,23 @@ export function BobyStoryOnboarding({
         >
           {mode === 'story' &&
             STORY_BEATS.map((beat, idx) => (
-              <img
+              <DecorMonde
                 key={beat.sceneSrc}
-                src={beat.sceneSrc}
+                vue={beat.vue}
+                secours={beat.sceneSrc}
                 alt={beat.sceneAlt}
-                className={`${s.backdropImg} ${
+                className={`${s.backdropImg} ${s.backdropRecit} ${
                   idx === beatIdx ? s.backdropVisible : s.backdropHidden
-                }${beat.lift ? ` ${s.backdropLift}` : ''}`}
+                }`}
                 draggable={false}
               />
             ))}
 
           {mode === 'character' && !signed && (
             <>
-              <img
-                src="/scenes/la-loge.jpg"
+              <DecorMonde
+                vue="loge"
+                secours="/scenes/la-loge.jpg"
                 alt="La Loge du cinéma"
                 className={s.backdropImg}
                 draggable={false}
@@ -255,10 +250,11 @@ export function BobyStoryOnboarding({
           )}
 
           {mode === 'character' && signed && (
-            <img
-              src={CONTRACT_SCENE_SRC}
+            <DecorMonde
+              vue="contrat"
+              secours={CONTRACT_SCENE_SRC}
               alt="Boby au guichet avec ton contrat de co-fondateur et ton premier pack de cassettes"
-              className={s.backdropImg}
+              className={`${s.backdropImg} ${s.backdropRecit}`}
               draggable={false}
             />
           )}
@@ -290,32 +286,17 @@ export function BobyStoryOnboarding({
       {/* Mode 1 : Dialogue incarné illustré avec Boby */}
       {mode === 'story' && (
         <div className={s.bottomDock}>
-          <div className={s.dialogueCard}>
-            <div className={s.speakerRow}>
-              <span className={s.speakerBadge}>
-                {bobyPortrait && (
-                  <img src={bobyPortrait} alt="Boby" className={s.speakerAvatar} />
-                )}
-                <span>BOBY · FONDATEUR</span>
-              </span>
-              <span className={s.beatDots} aria-hidden="true">
-                {STORY_BEATS.map((_, idx) => (
-                  <span
-                    key={idx}
-                    className={`${s.beatDot}${idx === beatIdx ? ` ${s.beatDotActive}` : ''}`}
-                  />
-                ))}
-              </span>
-            </div>
-
-            <h2 className={s.dialogueTitle}>{currentBeat.title}</h2>
-            <p className={s.dialogueText}>{currentBeat.body}</p>
-
+          <BulleBoby expression={currentBeat.expression} titre={currentBeat.title} texte={currentBeat.body}>
+            <span className={s.beatDots} aria-hidden="true">
+              {STORY_BEATS.map((_, idx) => (
+                <span key={idx} className={`${s.beatDot}${idx === beatIdx ? ` ${s.beatDotActive}` : ''}`} />
+              ))}
+            </span>
             <Bouton variante="principal" plein onClick={handleNextBeat}>
               {currentBeat.cta}
               <ChevronRight size={16} aria-hidden="true" />
             </Bouton>
-          </div>
+          </BulleBoby>
         </div>
       )}
 
@@ -323,14 +304,9 @@ export function BobyStoryOnboarding({
       {mode === 'character' && !signed && (
         <>
           <div className={s.creatorWhisper}>
-            {bobyPortrait && (
-              <img src={bobyPortrait} alt="Boby" className={s.creatorWhisperImg} />
-            )}
-            <span>
-              <strong>Boby :</strong> « Choisis qui tu es ! Ton espèce et ta couleur sont
-              définitives — tu changeras ensuite de tenues et d&apos;accessoires à volonté dans La
-              Loge. »
-            </span>
+            <BulleBoby expression="accueil"
+              texte="Choisis qui tu es ! Ton espèce et ta couleur sont définitives. Ta tenue, ton chapeau et ton accessoire se changent à volonté dans Ma loge."
+            />
           </div>
 
           <div className={s.bottomDock}>
@@ -449,20 +425,15 @@ export function BobyStoryOnboarding({
       {/* Célébration illustrée au guichet après signature -> départ vers le 1er pack */}
       {mode === 'character' && signed && (
         <div className={s.bottomDock}>
-          <div className={s.dialogueCard}>
-            <div className={s.speakerRow}>
-              <span className={s.speakerBadge}>
-                {bobyPortrait && (
-                  <img src={bobyPortrait} alt="Boby" className={s.speakerAvatar} />
-                )}
-                <span>BOBY · FONDATEUR</span>
-              </span>
-            </div>
-            <h2 className={s.dialogueTitle}>BIENVENUE, CO-FONDATEUR !</h2>
-            <p className={s.dialogueText}>
-              Contrat signé ! File au guichet : j&apos;ai gardé de côté notre tout premier{' '}
-              <strong>pack de 5 cassettes</strong> pour lancer la programmation de nos 5 salles.
-            </p>
+          <BulleBoby expression="fier"
+            titre="BIENVENUE, CO-FONDATEUR !"
+            texte={
+              <>
+                Contrat signé ! File au guichet : j&apos;ai gardé de côté notre tout premier{' '}
+                <strong>pack de 5 cassettes</strong> pour lancer la programmation de nos 5 salles.
+              </>
+            }
+          >
             <Bouton
               variante="principal"
               plein
@@ -474,7 +445,7 @@ export function BobyStoryOnboarding({
               Ouvrir mon premier pack
               <ChevronRight size={16} aria-hidden="true" />
             </Bouton>
-          </div>
+          </BulleBoby>
         </div>
       )}
     </div>

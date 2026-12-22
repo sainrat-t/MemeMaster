@@ -7,6 +7,7 @@ import { useApp } from '../context/AppContext';
 import { STICKER_CATALOG } from '../poc/catalog.js';
 import { createSingleStickerTexture } from '../poc/scene/CassetteTextures.js';
 import { trackEvent } from '../utils/analytics';
+import { BulleBoby } from '../ui';
 import { Coach, KeyLink, LcdChip, LockIcon, Sheet, StepBar, TextButton } from './ui';
 import { rarityName } from './ui/rarity';
 import {
@@ -200,9 +201,9 @@ function buildFriezeGroups(apiStickers: StickerDropItem[]): FriezeGroup[] {
    ========================================================================== */
 
 const GUIDED_SHELL_BAND: Array<{ code: string; bg?: string; fg?: string; current?: boolean }> = [
-  { code: 'C', bg: 'var(--rarity-common-bg)', fg: 'var(--rarity-common-fg)', current: true },
-  { code: 'U', bg: 'var(--rarity-uncommon-bg)', fg: 'var(--rarity-uncommon-fg)' },
-  { code: 'R', bg: 'var(--rarity-rare-bg)', fg: 'var(--rarity-rare-fg)' },
+  { code: 'C', bg: 'var(--rarity-common-grad)', fg: 'var(--rarity-common-fg)', current: true },
+  { code: 'U', bg: 'var(--rarity-uncommon-grad)', fg: 'var(--rarity-uncommon-fg)' },
+  { code: 'R', bg: 'var(--rarity-rare-grad)', fg: 'var(--rarity-rare-fg)' },
   { code: 'E', bg: 'var(--rarity-epic-bg)', fg: 'var(--rarity-epic-fg)' },
   { code: '?' },
   { code: '?' },
@@ -332,9 +333,7 @@ function GuidedPauseOverlay({
           </div>
         )}
 
-        <div className={s.guidedBubble} role="note">
-          {meta.bubble}
-        </div>
+        <BulleBoby texte={meta.bubble} />
 
         {stop === 'A' && (
           <div className={s.rarityBox} aria-label="Sept niveaux de rareté, Common sélectionnée">
@@ -509,10 +508,7 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
       {coachText && <Coach target={coachTarget} text={coachText} />}
       {tape5FoilCallout && (
         <div className={s.floatingBubbleWrap} aria-live="polite">
-          <div className={s.floatingBubbleStatic} role="note">
-            <span className={s.foilCaseTag}>BOÎTIER · FOIL</span>
-            <span>Boîtier Foil · +0,1 multi sur toute ta programmation.</span>
-          </div>
+          <BulleBoby texte="Boîtier Foil : +0,1 multi sur toute ta programmation." />
         </div>
       )}
     </>

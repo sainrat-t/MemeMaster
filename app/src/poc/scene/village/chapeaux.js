@@ -8,12 +8,14 @@
  */
 
 import * as THREE from 'three';
+import { CHAPEAUX_COMMUNS, chapeauCommun } from './chapeauxCommuns.js';
 import { createSculptMesh, createVillageMaterial } from './villageMaterials.js';
 
 export const CHAPEAUX_CATALOG = [
-  { id: null, nom: 'Aucun' },
-  { id: 'casquette', nom: 'Casquette plate' },
-  { id: 'beret', nom: 'Béret bordeaux' },
+  { id: null, nom: 'Aucun', indice: 'Tête nue' },
+  { id: 'casquette', nom: 'Casquette plate', indice: 'Tweed brun' },
+  { id: 'beret', nom: 'Béret bordeaux', indice: 'Velours bordeaux' },
+  ...CHAPEAUX_COMMUNS.map(({ id, nom, indice }) => ({ id, nom, indice, rarete: 'commun' })),
 ];
 
 let cachedTweedTex = null;
@@ -180,5 +182,5 @@ export function buildChapeau(chapeauId) {
   if (chapeauId === 'beret') {
     return buildBeretBordeaux();
   }
-  return null;
+  return chapeauCommun(chapeauId);
 }

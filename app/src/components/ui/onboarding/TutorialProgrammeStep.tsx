@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronRight, Clapperboard, Film, Sparkles } from 'lucide-react';
+import { Check, ChevronRight, Clapperboard, Film } from 'lucide-react';
 import { HOLO_LABELS, normalizeRarity, RARITY_LABELS } from '../../../api/cardMapper';
 import type { RoomNumber, UserCard } from '../../../api/types';
 import { ProgrammeWallStage } from '../../ProgrammeWallStage';
@@ -7,9 +7,8 @@ import { useApp } from '../../../context/AppContext';
 import { useProgrammation } from '../../../hooks/useProgrammation';
 import { useVideotheque } from '../../../hooks/useVideotheque';
 import { resolveFilmGenres, resolveTmdbPosterUrl } from '../../../poc/cinemaMeta.js';
-import { getBobyPortraitUrl } from '../../../poc/scene/village/portraitRenderer.js';
 import { sound } from '../../../poc/sound.js';
-import { Bouton, Etiquette, Feuille } from '../../../ui';
+import { Bouton, BulleBoby, Etiquette, Feuille } from '../../../ui';
 import { trackEvent } from '../../../utils/analytics';
 import s from './TutorialSteps.module.css';
 
@@ -58,10 +57,6 @@ export function TutorialProgrammeStep({ onNext, onSkip }: TutorialProgrammeStepP
     return map;
   }, [prog.sallesProchaines]);
 
-  const bobyPortrait = useMemo(
-    () => getBobyPortraitUrl(hasProgrammed ? 'fier' : 'accueil'),
-    [hasProgrammed],
-  );
 
   const openPickerForRoom = (roomNum: number) => {
     sound.click(1.04);
@@ -127,16 +122,10 @@ export function TutorialProgrammeStep({ onNext, onSkip }: TutorialProgrammeStepP
 
       {/* Dock Boby */}
       <div className={s.bottomDock}>
-        <div className={s.bobyCard}>
-          <div className={s.bobyRow}>
-            {bobyPortrait && <img src={bobyPortrait} alt="Boby" className={s.bobyAvatar} />}
-            <div className={s.bobyCopy}>
-              <span className={s.bobyBadge}>
-                <Sparkles size={11} aria-hidden="true" />
-                {hasProgrammed ? 'BOBY · À L’AFFICHE !' : 'BOBY · NOS 5 SALLES'}
-              </span>
-              <p className={s.bobyText}>
-                {hasProgrammed ? (
+        <BulleBoby expression={hasProgrammed ? 'fier' : 'accueil'}
+          texte={
+            <>
+              {hasProgrammed ? (
                   <>
                     Super choix ! <strong>{firstProgrammed?.slot?.title}</strong> est programmé en{' '}
                     <strong>Salle {firstProgrammed?.salle}</strong>. Chaque semaine, tes 5 films
@@ -148,9 +137,9 @@ export function TutorialProgrammeStep({ onNext, onSkip }: TutorialProgrammeStepP
                     bouton ci-dessous pour mettre un premier film à l’affiche.
                   </>
                 )}
-              </p>
-            </div>
-          </div>
+            </>
+          }
+        >
 
           {hasProgrammed && (
             <div className={s.statusPillBar}>
@@ -198,7 +187,7 @@ export function TutorialProgrammeStep({ onNext, onSkip }: TutorialProgrammeStepP
               </>
             )}
           </div>
-        </div>
+        </BulleBoby>
       </div>
 
       {/* Feuille de sélection rapide parmi les cassettes du joueur */}

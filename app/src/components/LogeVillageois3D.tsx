@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { accessoireValide, chapeauValide, tenueValide } from '../poc/scene/village/vestiaire.js';
 import { Lock } from 'lucide-react';
 import * as THREE from 'three';
 import type {
@@ -41,14 +42,9 @@ function sanitizeInitialAvatar(raw: AvatarConfig | null): VillageoisAvatarConfig
   const spec = getEspeceSpec(raw.espece);
   const maxFur = Math.max(0, (spec.fourrures?.length || 1) - 1);
   const fourrure = Math.max(0, Math.min(maxFur, Number.isFinite(raw.fourrure) ? raw.fourrure : 0));
-  const allowedTenues = new Set<string>(['aucune', 'ouvreur', 'projectionniste', 'confiseur']);
-  const tenue = (allowedTenues.has(raw.tenue) ? raw.tenue : 'ouvreur') as TenueJoueurId;
-  const chapeau =
-    raw.chapeau === 'casquette' || raw.chapeau === 'beret' ? (raw.chapeau as ChapeauJoueurId) : null;
-  const accessoire =
-    raw.accessoire === 'popcorn' || raw.accessoire === 'ticket' || raw.accessoire === 'cassette'
-      ? (raw.accessoire as AccessoireJoueurId)
-      : null;
+  const tenue = tenueValide(raw.tenue);
+  const chapeau = chapeauValide(raw.chapeau);
+  const accessoire = accessoireValide(raw.accessoire);
 
   return {
     espece: raw.espece as EspeceJoueurId,

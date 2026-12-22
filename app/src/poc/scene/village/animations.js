@@ -175,6 +175,8 @@ export function applyVillageoisAnimation(rig, animName, t, expression) {
   const headBob = Math.sin(phase) * 0.005;
   tete.position.y = baseTeteLocalY + headBob;
   tete.rotation.x = headPitchOffset;
+  // Il regarde autour de lui, sans régularité visible
+  tete.rotation.y = Math.sin(t * 0.61) * Math.sin(t * 0.37) * 16 * DEG;
 
   // Léger mouvement respiratoire des bras
   const armSway = Math.sin(phase - 0.25) * 1.4 * DEG;

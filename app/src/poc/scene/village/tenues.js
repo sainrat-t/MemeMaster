@@ -9,13 +9,17 @@
 
 import * as THREE from 'three';
 import { GABARIT } from './especes.js';
+import { anneau, fondre, forme, tour } from './fonte.js';
+import { ombrer, TENUES_COMMUNES } from './tenuesCommunes.js';
 import { createSculptMesh, createVillageMaterial } from './villageMaterials.js';
 
+/** @type {{ id: string, nom: string, pour: string, indice?: string, rarete?: string, reserveBoby?: boolean }[]} */
 export const TENUES_CATALOG = [
-  { id: 'aucune', nom: 'Sans tenue', pour: 'tous' },
-  { id: 'ouvreur', nom: 'Ouvreur·se', pour: 'joueur' },
-  { id: 'projectionniste', nom: 'Projectionniste', pour: 'joueur' },
-  { id: 'confiseur', nom: 'Confiseur·se', pour: 'joueur' },
+  { id: 'aucune', nom: 'Sans tenue', indice: 'Au naturel', pour: 'tous' },
+  { id: 'ouvreur', nom: 'Ouvreur·se', indice: 'Gilet velours', pour: 'joueur' },
+  { id: 'projectionniste', nom: 'Projectionniste', indice: 'Cabine 35 mm', pour: 'joueur' },
+  { id: 'confiseur', nom: 'Confiseur·se', indice: 'Tablier rayé', pour: 'joueur' },
+  ...TENUES_COMMUNES.map(({ id, nom, indice }) => ({ id, nom, indice, pour: 'joueur', rarete: 'commun' })),
   { id: 'groom', nom: 'Groom', pour: 'boby', reserveBoby: true },
 ];
 
@@ -45,7 +49,13 @@ export function createTorsoLatheGeometry(radialOffset = 0, radialSegments = 28, 
     new THREE.Vector2((0.078 + off * 0.85) * sxz, 0.310 * sy),
     new THREE.Vector2(0.0, 0.310 * sy),
   ];
-  const geo = new THREE.LatheGeometry(pts, radialSegments, -Math.PI, Math.PI * 2);
+  // Profil lissé, sans changer le calage des tissus (v suit les points)
+  const courbe = new THREE.SplineCurve(pts);
+  const fin = Array.from({ length: 34 }, (_, i) => {
+    const p = courbe.getPoint(i / 33);
+    return new THREE.Vector2(Math.max(0, p.x), p.y);
+  });
+  const geo = new THREE.LatheGeometry(fin, Math.max(radialSegments, 36), -Math.PI, Math.PI * 2);
   geo.scale(1.0, 1.0, GABARIT.torseProfondeur);
   return geo;
 }
@@ -707,14 +717,84 @@ function buildGroomCalot() {
   const calotGeo = new THREE.LatheGeometry(pts, 24, -Math.PI, Math.PI * 2);
   const calot = createSculptMesh(calotGeo, calotMat, { outline: 0.0052 });
   group.add(calot);
+  const or = fondre([
+    forme(anneau(0.088, 0.006, 8, 30), '#EBB942', [0, 0.012, 0], [Math.PI / 2, 0, 0]),
+    forme(new THREE.SphereGeometry(0.014, 12, 8), '#EBB942', [0, 0.094, 0], [0, 0, 0], [1, 0.6, 1]),
+  ], { contour: 0.003 });
+  group.add(or);
 
   return group;
+}
+
+/** Bas des tenues d'origine. */
+const BAS = {
+  ouvreur: { c: '#5B4334', l: 0.88 },
+  projectionniste: { c: '#456FA0', l: 0.82, revers: '#8FB0D3' },
+  confiseur: { c: '#FFF3DF', l: 0.62 },
+  groom: { c: '#7C1A20', l: 0.78, bande: '#EBB942', revers: '#EBB942' },
+};
+
+/** Jambe de pantalon ou de short, posée sur la jambe. `l` : part de la jambe couverte. */
+export function buildBas(tenueId, bodyScale = null) {
+  const bas = TENUES_COMMUNES.find((t) => t.id === tenueId)?.bas ?? BAS[tenueId];
+  if (!bas) return null;
+  const sy = bodyScale?.y ?? 1;
+  const sxz = bodyScale?.xz ?? 1;
+  const y = -GABARIT.jambeHauteur * bas.l * 0.92;
+  const f = [
+    forme(tour([[0.03, y + 0.006], [0.0545, y], [0.057, y + 0.012], [0.058, y * 0.5], [0.0635, -0.012], [0.05, 0.004], [0, 0.006]], 20, 3), bas.c),
+    forme(anneau(0.0545, 0.0065, 6, 20), bas.revers ?? new THREE.Color(bas.c).multiplyScalar(0.8), [0, y + 0.008, 0], [Math.PI / 2, 0, 0]),
+  ];
+  if (bas.bande) for (const s of [-1, 1]) f.push(forme(new THREE.BoxGeometry(0.008, -y * 0.86, 0.02), bas.bande, [s * 0.0575, y * 0.52, 0]));
+  const m = fondre(f, { contour: 0.0048 });
+  m.scale.set(sxz, sy, sxz);
+  return m;
+}
+
+function mancheCommune({ c, poignet, rayures, l = 1 }, bodyScale) {
+  const sy = bodyScale?.y ?? 1;
+  const sxz = bodyScale?.xz ?? 1;
+  const y = -0.134 * l;
+  const f = [forme(tour([[0.03, y + 0.004], [0.0485, y], [0.051, y + 0.014], [0.048, y * 0.45], [0.045, -0.012], [0.03, 0.012], [0, 0.017]], 18, 3), c)];
+  if (poignet) f.push(forme(anneau(0.047, 0.0085, 8, 18), poignet, [0, y + 0.008, 0], [Math.PI / 2, 0, 0]));
+  if (rayures) for (const h of [-0.108, -0.078, -0.048]) f.push(forme(anneau(0.0462, 0.0045, 6, 18), rayures, [0, h, 0], [Math.PI / 2, 0, 0], [1, 1, 1.7]));
+  const m = fondre(f, { contour: 0.0048 });
+  m.scale.set(sxz, Math.max(0.68, sy * 1.12), sxz);
+  return m;
+}
+
+function tissu(t) {
+  if (textureCache.has(t.id)) return textureCache.get(t.id);
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 512;
+  const x = canvas.getContext('2d');
+  t.peindre(x);
+  ombrer(x);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  textureCache.set(t.id, tex);
+  return tex;
+}
+
+function tenueCommune(t, bodyScale) {
+  const torsoGroup = new THREE.Group();
+  torsoGroup.name = `tenue_${t.id}`;
+  const coque = createTorsoLatheGeometry(GABARIT.coqueTenueDelta, 28, bodyScale);
+  torsoGroup.add(createSculptMesh(coque, createVillageMaterial({ map: tissu(t) }), { outline: 0.0062 }));
+  const relief = fondre(t.relief(), { contour: 0.0038 });
+  relief.scale.set(bodyScale?.xz ?? 1, bodyScale?.y ?? 1, bodyScale?.xz ?? 1);
+  torsoGroup.add(relief);
+  return { torsoGroup, sleeveL: mancheCommune(t.manche, bodyScale), sleeveR: mancheCommune(t.manche, bodyScale), calot: null };
 }
 
 export function buildTenuePieces(tenueId, bodyScale = null) {
   if (!tenueId || tenueId === 'aucune') {
     return { torsoGroup: null, sleeveL: null, sleeveR: null, calot: null };
   }
+  const commune = TENUES_COMMUNES.find((t) => t.id === tenueId);
+  if (commune) return tenueCommune(commune, bodyScale);
 
   const sy = bodyScale?.y ?? 1.0;
   const sxz = bodyScale?.xz ?? 1.0;

@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { DecorMonde } from '../../../monde/DecorMonde';
 import {
   AlertCircle,
   ArrowLeft,
@@ -17,9 +18,9 @@ import {
 } from 'lucide-react';
 import { api } from '../../../api/api';
 import { useApp } from '../../../context/AppContext';
-import { getBobyPortraitUrl, type BobyExpression } from '../../../poc/scene/village/portraitRenderer.js';
+import { type BobyExpression } from '../../../poc/scene/village/portraitRenderer.js';
 import { sound } from '../../../poc/sound.js';
-import { Bouton } from '../../../ui';
+import { Bouton, BulleBoby } from '../../../ui';
 import { trackEvent } from '../../../utils/analytics';
 import s from './AccountFlow.module.css';
 
@@ -253,10 +254,6 @@ export function AccountFlow({
     };
   }, [step, name, nameStatus, error, emailOk, pwdOk, password.length]);
 
-  const bobyPortrait = useMemo(
-    () => getBobyPortraitUrl(bobyState.expression),
-    [bobyState.expression],
-  );
 
   const handleRollDice = () => {
     sound.click(1.08);
@@ -328,8 +325,9 @@ export function AccountFlow({
   return (
     <div className={s.viewport}>
       <div className={s.heroStrip}>
-        <img
-          src="/scenes/tuto-boby-4-contrat.jpg"
+        <DecorMonde
+          vue="contrat"
+          secours="/scenes/tuto-boby-4-contrat.jpg"
           alt="Boby au guichet du cinéma"
           className={s.heroImg}
           draggable={false}
@@ -398,22 +396,11 @@ export function AccountFlow({
         )}
 
         {/* Compagnon Boby interactif */}
-        <aside className={s.bobyCoach} aria-live="polite">
-          <div className={s.bobyAvatarWrap}>
-            {bobyPortrait ? (
-              <img src={bobyPortrait} alt="Boby" className={s.bobyAvatarImg} />
-            ) : (
-              <span className={s.bobyAvatarFallback}>B</span>
-            )}
-          </div>
-          <div className={s.bobySpeech}>
-            <span className={s.bobyTag}>
-              <Sparkles size={11} aria-hidden="true" />
-              BOBY · TON GUIDE
-            </span>
-            <p className={s.bobyText}>{bobyState.text}</p>
-          </div>
-        </aside>
+        <div aria-live="polite">
+          <BulleBoby expression={bobyState.expression}
+            texte={bobyState.text}
+          />
+        </div>
 
         {/* ÉTAPE 1 : CHOIX DU PSEUDO */}
         {step === 'username' && (

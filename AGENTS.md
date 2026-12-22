@@ -1,0 +1,43 @@
+# Consignes pour les agents de code
+
+## Design system de référence : « Île C »
+
+Avant de créer ou de modifier un écran, un composant ou un style de l'app joueur (`app/src`), lis [`design/ile-c/design-system/project/README.md`](design/ile-c/design-system/project/README.md), puis la fiche de chaque composant que tu touches dans `design/ile-c/design-system/project/components/<Composant>/README.md`.
+
+- Prends couleurs, tailles, rayons, ombres et styles de texte dans [`tokens.css`](design/ile-c/design-system/project/tokens.css) (variables `--…`). Les classes de composants (`ilec-…`) sont dans [`components/bundle.css`](design/ile-c/design-system/project/components/bundle.css). Les icônes d'appli sont dans `design/ile-c/design-system/project/assets/Icones/`.
+- La navigation se fait par le téléphone : La Place, puis le téléphone, puis une appli plein écran sans bandeau. Pas de barre d'onglets.
+- Une valeur ou un composant absent du système est une question pour l'utilisateur, pas une décision prise dans le code. Pour ce qu'Île C ne couvre pas encore, garde le style actuel de la prod.
+- Applique Île C aux nouveaux écrans et à ce qu'un brief demande. Ne restyle pas un écran existant sans brief. Brief en cours : [`design/ile-c/PROMPT_ANTIGRAVITY_NAVIGATION_ILE_C.md`](design/ile-c/PROMPT_ANTIGRAVITY_NAVIGATION_ILE_C.md).
+- Garde les décors et les objets 3D (cassettes, packs, stickers) : le système habille l'interface posée dessus. Sur `feat/village-3d`, les décors sont en 3D (section suivante) ; ailleurs, ce sont les scènes peintes (`app/public/scenes`).
+- Le système est consultable en page : https://claude.ai/artifact/VdQLHssHDhQ15MNtqMcck6. Les maquettes sont dans `design/ile-c/*.dc.html` (canevas : https://claude.ai/artifact/XWGVhxzxygNyxDUuuhGg5g). Les fichiers du dépôt font foi pour le code.
+
+## Le village en 3D (branche `feat/village-3d`)
+
+La Place n'est plus une scène peinte : c'est un village en Three.js où le joueur marche (`app/src/monde/`, monté par `HomePage`). Le téléphone reste le raccourci vers toutes les applis. Règles du lieu : manifeste §22.7.
+
+- Tout est construit en code : pas de modèle importé, pas d'image générée. Une forme passe par `Lot` et `forme` (`lot.ts`), sinon les appels de dessin explosent.
+- Le sol courbé n'existe qu'à l'affichage (`courbure.ts`) : collisions, chemins et lumières se calculent à plat. Tout matériau ajouté au monde passe par `courber()`.
+- Un obstacle se déclare dans le `terrain` du lieu, **avant** la création du `Navigateur`.
+- `/lab/monde?moment=jour|soir|nuit` montre le village avec des données fictives, sans compte.
+- On entre dans tous les bâtiments sauf le guichet : `interieurs.ts` (hall, salles), `maisons.ts` (maison, vidéoclub, Ciné-Club, poste), avec les murs de `piece.ts` et les meubles de `meubles.ts`.
+- Les décors derrière les applis sont des vues du même monde : `vues.ts` les calcule une fois par session, `<DecorMonde vue="…" secours="…"/>` les affiche. Leur caméra est celle du personnage 3D posé dessus : change les deux ensemble. Les emplacements d'affiches viennent de `CASES_MUR` et `CASES_PORTES`.
+- Les images de `app/public/scenes` ne servent plus que de secours sans WebGL. N'en génère pas de nouvelles.
+- Bande-annonce des salles : `BandeAnnonce.tsx` pose le lecteur YouTube **sous** le canvas, et `Lieu.projection` perce l'image à l'endroit de l'écran. Le lecteur (web et relais natif) est dans `components/lecteurYoutube.ts`.
+- Taille des personnages : `TAILLE` dans `villageois.ts` (1,25). Hauteurs de bulles, assises, foulée et distances en découlent : n'écris pas de hauteur de personnage en dur.
+- Passants et amis : `habitants.ts`. Animaux et ambiance : `faune.ts`. Marche : `app/src/poc/scene/village/demarche.js`, calée sur la distance parcourue. Un passant n'a jamais de nom ni de pseudo.
+- Toute réplique passe par `ui/BulleBoby.tsx` (`Replique` et `Coach` l'utilisent) : n'écris pas une autre bulle. Donne-lui une `pointe` quand Boby est à l'écran. Exceptions : le fil du Courrier (`ilec-bubble`) et la bulle d'action ci-dessous.
+- Garde-robe : `poc/scene/village/vestiaire.js` est la seule liste des tenues, chapeaux et accessoires. Une nouvelle pièce s'ajoute dans `tenuesCommunes.js`, `chapeauxCommuns.js` ou `objetsCommuns.js`, dans `api/types.ts`, et dans `backend/app/services/avatar_service.py`, sinon elle ne s'enregistre pas.
+- Sièges : `Habitants.occupe()` dit si une place est prise. Joueur et passants passent par là avant de s'asseoir.
+- Thème : `village` est le seul proposé au joueur, sans réglage. `vhs` ne sert qu'aux essais (`?theme=vhs`, `/lab`).
+- Serveurs Vite : deux serveurs lancés sur `app/` partagent `node_modules/.vite`. Si une page devient blanche (React chargé deux fois), donne au second son propre `cacheDir`.
+- La bulle d'action au-dessus d'un lieu est un composant absent d'Île C : `MondeStage.module.css` en tient lieu, avec les jetons du système.
+
+Les sources du système (`design/ile-c/design-system/build/`) sont tenues par Claude Code : ne modifie pas `tokens.css`, `tokens.json` ni `bundle.css` à la main. Pour régénérer : `python3 -I design/ile-c/design-system/build/build.py`, puis `python3 -I design/ile-c/design-system/build/components.py`. Les icônes viennent de `design/ile-c/icons/generer_icones.py`.
+
+Ne te sers pas de `design/design-system-b/` (« Île B ») ni de `design/design-system/` (« Île », variante A) : ces deux systèmes ne sont pas retenus.
+
+## Répartition des rôles
+
+Voir [`GEMINI.md`](GEMINI.md).
+
+Exception : le village en 3D est codé par Claude Code, à la demande de l'utilisateur (22/12). Ne modifie pas `app/src/monde/` sans son accord.

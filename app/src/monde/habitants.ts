@@ -1,0 +1,402 @@
+/**
+ * Les habitants : amis du Ciné-Club et passants. Ils se promènent, s'assoient, entrent dans les maisons,
+ * bavardent entre eux et saluent le joueur. Un passant n'a pas de nom : ce n'est pas un vrai joueur.
+ */
+import * as THREE from 'three';
+import { getEspecesLancementList } from '../poc/scene/village/especes.js';
+import { ACCESSOIRES, CHAPEAUX, TENUES } from '../poc/scene/village/vestiaire.js';
+import { bloque, type Point2 } from './chemin';
+import { creerHumeurs, type Humeur } from './humeurs';
+import { hasard } from './lot';
+import type { Etape, Lieu, Personnage } from './types';
+import { TAILLE, hauteurAssise, tourner, versVillageois, type Villageois } from './villageois';
+
+type Etat = 'attend' | 'marche' | 'assis' | 'sort' | 'entre' | 'dedans' | 'bavarde' | 'salue';
+
+interface Habitant {
+  id: string;
+  ami: boolean;
+  /** Pseudo. Vide pour un passant. */
+  nom: string;
+  v: Villageois;
+  etat: Etat;
+  /** Temps restant dans l'état. */
+  t: number;
+  pas: Point2[];
+  but: Etape | null;
+  dir: number;
+  vit: number;
+  allure: number;
+  /** Avant de pouvoir saluer de nouveau. */
+  repit: number;
+  /** Celui avec qui il bavarde. */
+  avec: Habitant | null;
+  fixe: boolean;
+  /** Petit saut vers un siège, ou pour en descendre. */
+  bond: { de: THREE.Vector3; a: THREE.Vector3; t: number } | null;
+}
+
+const HUMEURS_BAVARDES: Humeur[] = ['note', 'coeur', 'film', 'popcorn', 'rire'];
+
+export class Habitants {
+  private amis: Habitant[] = [];
+  private readonly passants: Habitant[] = [];
+  private presents: Habitant[] = [];
+  private cleAmis = '';
+  private lieu: Lieu | null = null;
+  private readonly humeurs = creerHumeurs();
+  private readonly r = hasard(Date.now() % 100000);
+
+  constructor(especeJoueur: string) {
+    // Des espèces différentes de celle du joueur, pour ne jamais le confondre
+    const autres = getEspecesLancementList().filter((e) => e.id !== especeJoueur);
+    // Tirés sans remise : jamais deux passants pareils, et d'autres têtes à chaque ouverture du jeu
+    const melanger = <T,>(l: readonly T[]): T[] =>
+      l.map((v) => ({ v, k: this.r() })).sort((a, b) => a.k - b.k).map((o) => o.v);
+    const especes = melanger(autres);
+    const tenues = melanger(TENUES.filter((t) => t !== 'aucune'));
+    const chapeaux = melanger(CHAPEAUX);
+    const accessoires = melanger(ACCESSOIRES);
+    for (let i = 0; i < 5; i++) {
+      const e = especes[i];
+      const tenue = tenues[i];
+      // Le suroît va avec le ciré ; sinon trois sur cinq portent un chapeau, et trois un accessoire
+      const chapeau = tenue === 'cire' ? 'suroit' : i % 2 === 0 ? chapeaux[i] : null;
+      this.passants.push(
+        this.creer(`passant-${i}`, false, {
+          espece: e.id, fourrure: Math.floor(this.r() * e.fourrures.length), tenue, chapeau, accessoire: i < 3 ? accessoires[i] : null,
+        }),
+      );
+    }
+  }
+
+  private creer(id: string, ami: boolean, avatar: Record<string, unknown> | null, nom = ''): Habitant {
+    const v = versVillageois(avatar);
+    // Seuls les gros volumes portent une ombre : les autres n'y changent rien et coûtent un dessin chacun
+    v.group.updateMatrixWorld(true);
+    v.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.castShadow) return;
+      m.geometry.computeBoundingSphere();
+      m.castShadow = m.geometry.boundingSphere!.radius * m.getWorldScale(new THREE.Vector3()).x > 0.17 * TAILLE;
+    });
+    return {
+      id, ami, nom, v, etat: 'attend', t: 1 + this.r() * 3, pas: [], but: null, dir: 0, vit: 0,
+      allure: 1.35 + this.r() * 0.7, repit: 3, avec: null, bond: null, fixe: false,
+    };
+  }
+
+  regler(amis: Personnage[]): void {
+    const cle = JSON.stringify(amis);
+    if (cle === this.cleAmis) return;
+    this.cleAmis = cle;
+    for (const h of this.amis) {
+      h.v.group.removeFromParent();
+      h.v.dispose();
+    }
+    this.amis = amis.slice(0, 3).map((a) => this.creer(a.id, true, a.avatar, a.nom));
+    if (this.lieu) this.entrer(this.lieu);
+  }
+
+  /** Répartit les habitants dans le lieu où le joueur arrive. */
+  entrer(lieu: Lieu): void {
+    for (const h of [...this.amis, ...this.passants]) h.v.group.removeFromParent();
+    this.humeurs.groupe.removeFromParent();
+    this.lieu = lieu;
+    this.presents = [];
+    if (!lieu.vie) return;
+    this.presents = [...(lieu.vie.amis ? this.amis : []), ...this.passants.slice(0, lieu.vie.passants)];
+    lieu.scene.add(this.humeurs.groupe);
+    this.presents.forEach((h, i) => {
+      Object.assign(h, { etat: 'attend', pas: [], but: null, avec: null, bond: null, vit: 0, repit: 2 + this.r() * 3, t: this.r() * 4 });
+      const tenu = lieu.vie!.tenancier;
+      h.fixe = Boolean(tenu) && i === this.presents.length - 1;
+      if (h.fixe && tenu) {
+        Object.assign(h, { but: { genre: 'regard', ...tenu }, dir: tenu.dir, repit: 0.8, t: 1e9 });
+        h.v.group.position.set(tenu.x, tenu.y, tenu.z);
+        h.v.group.visible = true;
+        h.v.play(h.v.repos);
+        lieu.scene.add(h.v.group);
+        return;
+      }
+      const e = this.choisir(h);
+      const p = e ? (e.genre === 'siege' ? lieu.nav.devant(e) : lieu.nav.degager({ x: e.x, z: e.z })) : lieu.depart;
+      h.v.group.position.set(p.x, lieu.sol(p.x, p.z), p.z);
+      h.v.group.visible = true;
+      h.dir = this.r() * 6.28;
+      h.v.play(h.v.repos);
+      lieu.scene.add(h.v.group);
+      // Beaucoup sont déjà installés quand on arrive
+      if (e?.genre === 'siege' && this.r() < 0.7) {
+        h.but = e;
+        h.etat = 'assis';
+        h.t = 5 + this.r() * 12;
+        h.dir = e.dir;
+        h.v.group.position.set(e.x, lieu.sol(e.x, e.z) + hauteurAssise(e.y), e.z);
+        h.v.play('assis');
+      }
+    });
+  }
+
+  /** Une destination libre, tirée au sort. */
+  private choisir(h: Habitant): Etape | null {
+    const l = this.lieu?.vie?.etapes ?? [];
+    for (let i = 0; i < 10; i++) {
+      const e = l[Math.floor(this.r() * l.length)];
+      if (!e || e === h.but) continue;
+      if (this.presents.some((o) => o !== h && o.but && Math.hypot(o.but.x - e.x, o.but.z - e.z) < 0.6)) continue;
+      if (this.presents.some((o) => o !== h && Math.hypot(o.v.group.position.x - e.x, o.v.group.position.z - e.z) < 0.6)) continue;
+      return e;
+    }
+    return null;
+  }
+
+  /** Habitant touché à cet endroit de l'écran. */
+  trouver(test: (p: THREE.Vector3) => boolean): { id: string; ami: boolean; x: number; z: number } | null {
+    const h = this.presents.find((o) => o.v.group.visible && test(o.v.group.position));
+    return h ? { id: h.id, ami: h.ami, x: h.v.group.position.x, z: h.v.group.position.z } : null;
+  }
+
+  /** Ce siège est-il pris, ou sur le point de l'être ? */
+  occupe(q: Point2): boolean {
+    return this.presents.some((h) => h.etat === 'assis' && h.but && Math.hypot(h.but.x - q.x, h.but.z - q.z) < 0.4);
+  }
+
+  /** Il s'arrête : le joueur vient vers lui. */
+  retenir(id: string): void {
+    const h = this.presents.find((o) => o.id === id);
+    if (!h || h.fixe || h.bond || (h.etat !== 'marche' && h.etat !== 'attend')) return;
+    Object.assign(h, { etat: 'attend', pas: [], but: null, vit: 0, t: 6 });
+  }
+
+  /** L'ami dont on affiche le pseudo : celui qu'on a touché, sinon le plus proche du joueur. */
+  ami(j: THREE.Vector3, vise: string | null, aussiProche: boolean): { id: string; nom: string; p: THREE.Vector3 } | null {
+    let choix: Habitant | null = null;
+    let dMin = 1.8;
+    for (const h of this.presents) {
+      if (!h.ami || !h.v.group.visible) continue;
+      const p = h.v.group.position;
+      const d = h.id === vise ? -1 : aussiProche ? Math.hypot(p.x - j.x, p.z - j.z) : Infinity;
+      if (d < dMin) {
+        dMin = d;
+        choix = h;
+      }
+    }
+    return choix && { id: choix.id, nom: choix.nom, p: choix.v.group.position };
+  }
+
+  /** Le joueur vient lui dire bonjour. */
+  saluer(id: string): void {
+    const h = this.presents.find((o) => o.id === id);
+    if (h) this.bonjour(h, HUMEURS_BAVARDES[Math.floor(this.r() * HUMEURS_BAVARDES.length)]);
+  }
+
+  private bonjour(h: Habitant, humeur: Humeur): void {
+    h.repit = 22;
+    // Au-dessus d'un ami, c'est son pseudo qui s'affiche
+    if (!h.ami) this.humeurs.montrer(humeur, h.v.group);
+    if (h.etat === 'assis' || h.bond) return;
+    this.separer(h);
+    h.etat = 'salue';
+    h.t = 2.2;
+    h.pas = [];
+    h.v.play('saluer');
+  }
+
+  private separer(h: Habitant): void {
+    const o = h.avec;
+    h.avec = null;
+    if (o?.avec === h) {
+      o.avec = null;
+      o.etat = 'attend';
+      o.t = 0.6;
+      o.v.play(o.v.repos);
+    }
+  }
+
+  private partir(h: Habitant): void {
+    if (h.fixe) {
+      h.t = 1e9;
+      return;
+    }
+    const lieu = this.lieu!;
+    const e = this.choisir(h);
+    const g = h.v.group.position;
+    h.t = 1 + this.r() * 2;
+    h.etat = 'attend';
+    if (!e) return;
+    h.pas = lieu.nav.chemin({ x: g.x, z: g.z }, e.genre === 'siege' ? lieu.nav.devant(e) : { x: e.x, z: e.z });
+    if (!h.pas.length) return;
+    h.but = e;
+    h.etat = 'marche';
+  }
+
+  private bondir(h: Habitant, x: number, y: number, z: number): void {
+    h.bond = { de: h.v.group.position.clone(), a: new THREE.Vector3(x, y, z), t: 0 };
+  }
+
+  private arriver(h: Habitant, joueur: THREE.Vector3): void {
+    const e = h.but!;
+    const lieu = this.lieu!;
+    h.vit = 0;
+    if (e.genre === 'siege' && (this.occupe(e) || Math.hypot(joueur.x - e.x, joueur.z - e.z) < 0.4)) {
+      // La place a été prise entre-temps : il repart ailleurs
+      Object.assign(h, { but: null, etat: 'attend', t: 0.6 });
+      return;
+    }
+    if (e.genre === 'siege') {
+      h.etat = 'assis';
+      h.t = 9 + this.r() * 14;
+      h.v.play('assis');
+      this.bondir(h, e.x, lieu.sol(e.x, e.z) + hauteurAssise(e.y), e.z);
+    } else if (e.genre === 'porte') {
+      h.etat = 'entre';
+      h.pas = [{ x: e.x, z: e.z - 1.2 }];
+    } else {
+      h.etat = 'attend';
+      h.t = 3 + this.r() * 6;
+      if (this.r() < 0.35) this.humeurs.montrer(e.humeur ?? 'note', h.v.group);
+    }
+  }
+
+  maj(dt: number, joueur: THREE.Vector3, demi: number, reduit: boolean): void {
+    const lieu = this.lieu;
+    if (!lieu?.vie) return;
+    this.humeurs.maj(dt, lieu.courbure);
+    let calcule = false;
+    for (const h of this.presents) {
+      const g = h.v.group;
+      const p = g.position;
+      const dx = joueur.x - p.x;
+      const dz = joueur.z - p.z;
+      const loin = Math.hypot(dx, dz);
+      const vu = Math.abs(dx) < demi * 1.3 + 1.5 + Math.max(0, dz) * 0.45 && dz > -8 && dz < 17;
+      g.visible = vu && h.etat !== 'dedans';
+      h.repit -= dt;
+      if (reduit) {
+        // Mouvement réduit : chacun reste à sa place
+        g.rotation.y = h.dir;
+        h.v.update(0.0001);
+        continue;
+      }
+      const dirAvant = h.dir;
+      let vitesse = 0;
+
+      if (h.bond) {
+        const b = h.bond;
+        b.t = Math.min(1, b.t + dt / 0.32);
+        const u = b.t * b.t * (3 - 2 * b.t);
+        p.lerpVectors(b.de, b.a, u);
+        p.y += Math.sin(b.t * Math.PI) * 0.22;
+        if (h.but && h.etat === 'assis') h.dir = tourner(h.dir, h.but.dir, dt * 12);
+        if (b.t >= 1) h.bond = null;
+      } else if (h.etat === 'marche' || h.etat === 'entre' || h.etat === 'sort') {
+        vitesse = this.marcher(h, dt, joueur, loin);
+      } else {
+        h.vit = 0;
+        h.t -= dt;
+        const regard = h.etat === 'salue' ? Math.atan2(dx, dz)
+          : h.etat === 'bavarde' && h.avec ? Math.atan2(h.avec.v.group.position.x - p.x, h.avec.v.group.position.z - p.z)
+          : h.etat === 'attend' && h.but?.genre === 'regard' ? h.but.dir : null;
+        if (regard !== null) h.dir = tourner(h.dir, regard, dt * 7);
+        if (h.t <= 0) {
+          // Un seul calcul de chemin par image
+          if (h.etat === 'attend' && !calcule) {
+            calcule = true;
+            this.partir(h);
+          } else if (h.etat === 'assis' && h.but) {
+            const s = lieu.nav.devant(h.but);
+            this.bondir(h, s.x, lieu.sol(s.x, s.z), s.z);
+            h.etat = 'attend';
+            h.t = 0.8;
+            h.v.play(h.v.repos);
+          } else if (h.etat === 'dedans' && h.but) {
+            h.etat = 'sort';
+            h.pas = [{ x: h.but.x, z: h.but.z + 0.25 }];
+          } else if (h.etat === 'salue' || h.etat === 'bavarde') {
+            this.separer(h);
+            h.v.play(h.v.repos);
+            h.etat = 'attend';
+            h.t = 0.5 + this.r();
+          }
+        } else if (h.etat === 'bavarde' && this.r() < dt * 0.45) {
+          this.humeurs.montrer(HUMEURS_BAVARDES[Math.floor(this.r() * 5)], g);
+          h.v.play(this.r() < 0.4 ? 'applaudir' : h.v.repos);
+        }
+      }
+
+      // Il remarque le joueur
+      if (loin < (h.fixe ? 3 : 1.9) && h.repit <= 0 && !h.bond && ['marche', 'attend', 'bavarde', 'assis'].includes(h.etat)) this.bonjour(h, 'note');
+      else if (h.etat === 'marche' || h.etat === 'attend') this.rencontrer(h);
+
+      g.rotation.y = h.dir;
+      if (g.visible) {
+        const virage = Math.atan2(Math.sin(h.dir - dirAvant), Math.cos(h.dir - dirAvant)) / Math.max(dt, 1e-3);
+        h.v.update(dt, { vitesse, virage: vitesse ? virage : 0 });
+      }
+    }
+  }
+
+  private marcher(h: Habitant, dt: number, joueur: THREE.Vector3, loin: number): number {
+    const lieu = this.lieu!;
+    const p = h.v.group.position;
+    const e = h.pas[0];
+    if (!e) {
+      if (h.etat === 'marche') this.arriver(h, joueur);
+      else {
+        h.etat = h.etat === 'entre' ? 'dedans' : 'attend';
+        h.t = h.etat === 'dedans' ? 5 + this.r() * 9 : 0.4;
+      }
+      return 0;
+    }
+    const dx = e.x - p.x;
+    const dz = e.z - p.z;
+    const n = Math.hypot(dx, dz);
+    // Il laisse passer le joueur qui se trouve juste devant lui
+    const devant = loin < 1 && (joueur.x - p.x) * dx + (joueur.z - p.z) * dz > 0;
+    const souhait = devant ? 0 : h.allure;
+    h.vit += (souhait - h.vit) * (1 - Math.exp(-dt * 8));
+    const pas = Math.min(h.vit * dt, n);
+    if (n > 1e-3) {
+      h.dir = tourner(h.dir, Math.atan2(dx, dz), 1 - Math.exp(-dt * 9));
+      p.x += (dx / n) * pas;
+      p.z += (dz / n) * pas;
+    }
+    p.y += (lieu.sol(p.x, p.z) - p.y) * Math.min(1, dt * 14);
+    if (n - pas < 0.05) h.pas.shift();
+    return h.vit < 0.15 ? 0 : h.vit;
+  }
+
+  /** Deux habitants qui se croisent s'arrêtent parfois pour bavarder. */
+  private rencontrer(h: Habitant): void {
+    if (h.repit > 0) return;
+    const p = h.v.group.position;
+    for (const o of this.presents) {
+      if (o === h || h.fixe || o.fixe || o.repit > 0 || o.bond || (o.etat !== 'marche' && o.etat !== 'attend')) continue;
+      const q = o.v.group.position;
+      const d = Math.hypot(p.x - q.x, p.z - q.z);
+      if (d > 1.7 || d < 0.85 || bloque(this.lieu!.terrain, (p.x + q.x) / 2, (p.z + q.z) / 2, 0.05)) continue;
+      const t = 5 + this.r() * 5;
+      for (const [a, b] of [[h, o], [o, h]] as const) {
+        a.etat = 'bavarde';
+        a.avec = b;
+        a.pas = [];
+        a.t = t;
+        a.repit = 25 + this.r() * 20;
+      }
+      h.v.play('saluer');
+      this.humeurs.montrer('note', h.v.group);
+      return;
+    }
+    // Personne : on ne retente pas à chaque image
+    h.repit = 0.3;
+  }
+
+  detruire(): void {
+    for (const h of [...this.amis, ...this.passants]) {
+      h.v.group.removeFromParent();
+      h.v.dispose();
+    }
+    this.humeurs.detruire();
+  }
+}

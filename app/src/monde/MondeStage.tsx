@@ -1,0 +1,188 @@
+import React, { useEffect, useRef, useState } from 'react';
+import type { BobyReaction } from '../poc/scene/village/bobyReactions';
+import { sound } from '../poc/sound.js';
+import { BulleBoby } from '../ui/BulleBoby';
+import { Monde, type Reglages } from './moteur';
+import { chargerPolice } from './panneaux';
+import { BandeAnnonce } from './BandeAnnonce';
+import { aLaffiche, type ActionId, type LieuId } from './types';
+import s from './MondeStage.module.css';
+
+/**
+ * Le monde survit au passage par une appli : on le met en pause au lieu de le reconstruire,
+ * puis on libère sa mémoire s'il reste caché longtemps.
+ */
+let monde: Monde | null = null;
+let clePseudo = '';
+let minuterie = 0;
+const GARDE_MS = 90_000;
+const PAROLE_MS = 5000;
+
+export function libererMonde(): void {
+  window.clearTimeout(minuterie);
+  monde?.detruire();
+  monde = null;
+}
+
+/** Les bâtiments où l'on entre. Le guichet n'est qu'une fenêtre : il ouvre directement. */
+const INTERIEUR: Partial<Record<ActionId, LieuId>> = {
+  cinema: 'hall',
+  maison: 'maison',
+  videoclub: 'videoclub',
+  cineclub: 'cineclub',
+  poste: 'poste',
+};
+
+export interface MondeStageProps extends Reglages {
+  /** Libellé de la bulle d'action, avec sa donnée. `null` : pas de bulle. */
+  libelle: (id: ActionId) => string | null;
+  onAction: (id: ActionId) => void;
+  /** Boby est touché : renvoie ce qu'il dit. */
+  onBoby?: (r?: BobyReaction) => string | null;
+  onAmi?: (id: string) => void;
+  onLieu?: (id: LieuId) => void;
+  /** Clé YouTube de la bande-annonce d'une cassette programmée. */
+  bandeAnnonce?: (carte: string) => Promise<string | null>;
+  /** Affiché si la 3D n'est pas disponible. */
+  secours?: React.ReactNode;
+}
+
+export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnnonce, secours, ...reglages }: MondeStageProps) {
+  const hote = useRef<HTMLDivElement>(null);
+  const bulle = useRef<HTMLButtonElement>(null);
+  const [proche, setProche] = useState<ActionId | null>(null);
+  const [ami, setAmi] = useState<{ id: string; nom: string } | null>(null);
+  const [lieu, setLieu] = useState<LieuId | null>(null);
+  const [assis, setAssis] = useState(false);
+  const [film, setFilm] = useState<{ carte: string; cle: string } | null>(null);
+  const [parole, setParole] = useState<string | null>(null);
+  const paroleRef = useRef<HTMLDivElement>(null);
+  const [volet, setVolet] = useState(false);
+  const [pret, setPret] = useState(Boolean(monde));
+  const [echec, setEchec] = useState(false);
+  const rappels = useRef({ onAction, onBoby, onAmi, onLieu, bandeAnnonce });
+  rappels.current = { onAction, onBoby, onAmi, onLieu, bandeAnnonce };
+  const courant = useRef(reglages);
+  const dernierTexte = useRef('');
+  courant.current = reglages;
+
+  const { moment, avatar, pseudo, enCours, prochaines, amis, mouvementReduit } = reglages;
+
+  useEffect(() => {
+    let annule = false;
+    window.clearTimeout(minuterie);
+    void chargerPolice().then(() => {
+      if (annule || !hote.current) return;
+      try {
+        if (monde && clePseudo !== pseudo) libererMonde();
+        if (!monde) {
+          monde = new Monde(courant.current);
+          clePseudo = pseudo;
+        }
+        monde.regler(courant.current);
+        monde.attacher(hote.current, bulle.current, {
+          proche: setProche,
+          action: (id) => agir(id),
+          boby: (r) => setParole(rappels.current.onBoby?.(r) ?? null),
+          ami: setAmi,
+          lieu: (id) => {
+            setLieu(id);
+            rappels.current.onLieu?.(id);
+          },
+          assis: setAssis,
+          volet: setVolet,
+        });
+        if (import.meta.env.DEV) (window as unknown as { __monde: Monde }).__monde = monde;
+        setPret(true);
+      } catch (e) {
+        console.error('[monde] 3D indisponible', e);
+        setEchec(true);
+      }
+    });
+    return () => {
+      annule = true;
+      monde?.detacher();
+      minuterie = window.setTimeout(libererMonde, GARDE_MS);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pseudo]);
+
+  useEffect(() => {
+    monde?.regler({ moment, avatar, pseudo, enCours, prochaines, amis, mouvementReduit });
+  }, [moment, avatar, pseudo, enCours, prochaines, amis, mouvementReduit]);
+
+  // Boby parle le temps d'être lu, puis la vue se dégage
+  useEffect(() => {
+    if (!parole) return;
+    monde?.faireParler(paroleRef.current);
+    const fin = window.setTimeout(() => setParole(null), PAROLE_MS);
+    return () => {
+      window.clearTimeout(fin);
+      monde?.faireParler(null);
+    };
+  }, [parole]);
+  useEffect(() => setParole(null), [lieu]);
+
+  const carte = lieu?.startsWith('salle-') ? (aLaffiche(enCours, prochaines)[Number(lieu.slice(6)) - 1]?.carte ?? null) : null;
+  useEffect(() => {
+    if (!carte) return;
+    let actif = true;
+    // Sans bande-annonce, l'affiche du film reste à l'écran
+    rappels.current.bandeAnnonce?.(carte).then(
+      (cle) => actif && cle && setFilm({ carte, cle }),
+      () => undefined,
+    );
+    return () => {
+      actif = false;
+      setFilm(null);
+    };
+  }, [carte]);
+
+  /** Les portes changent de lieu ; le reste remonte à la page. */
+  const agir = (id: ActionId) => {
+    sound.click(1.06);
+    const interieur = INTERIEUR[id];
+    if (interieur) void monde?.aller(interieur);
+    else if (id === 'sortie') {
+      const l = monde?.lieuActuel ?? 'hall';
+      if (l.startsWith('salle-')) void monde?.aller('hall', monde.devantPorte(Number(l.slice(6))));
+      else void monde?.aller('village', monde.devant(l === 'hall' ? 'cinema' : (l as ActionId)));
+    } else if (id.startsWith('porte-')) void monde?.aller(`salle-${id.slice(6)}` as LieuId);
+    else rappels.current.onAction(id);
+  };
+
+  if (echec) return <>{secours}</>;
+  // Au-dessus d'un ami : son pseudo, qui ouvre son profil
+  const texte = ami ? ami.nom : proche ? libelle(proche) : null;
+  // La bulle garde son texte le temps de s'effacer
+  if (texte) dernierTexte.current = texte;
+
+  return (
+    <div className={s.monde} data-moment={moment}>
+      <div ref={hote} className={s.hote} role="application" aria-label="Le village. Touche un endroit pour t'y rendre, ou passe par le téléphone." />
+      {monde && film && film.carte === carte && <BandeAnnonce key={film.cle} monde={monde} cle={film.cle} assis={assis} />}
+      <button
+        ref={bulle}
+        type="button"
+        className={s.bulle}
+        data-visible={Boolean(texte) && !volet && !parole}
+        tabIndex={texte ? 0 : -1}
+        aria-hidden={!texte}
+        onClick={() => {
+          if (ami) {
+            sound.click(1.06);
+            rappels.current.onAmi?.(ami.id);
+          } else if (proche) agir(proche);
+        }}
+      >
+        {texte ?? dernierTexte.current}
+      </button>
+      {parole && (
+        <div ref={paroleRef} className={s.parole} role="status">
+          <BulleBoby texte={parole} expression="fier" pointe={{ vers: 'bas' }} onClick={() => setParole(null)} />
+        </div>
+      )}
+      <div className={s.volet} data-ferme={volet || !pret} aria-hidden="true" />
+    </div>
+  );
+}

@@ -86,7 +86,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 14px 14px 26px;
+  padding: 14px 14px 92px;
 }
 
 /* ---------- Bouton (pilule vert forêt en DA Village) ---------- */
@@ -393,109 +393,6 @@
   height: 18px;
   flex: none;
   color: var(--bobines-icon);
-}
-
-/* ---------- Replique (boîte de dialogue village + portrait Boby · b3.html) ---------- */
-.replique {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  margin-top: 10px;
-  padding: 15px 14px 12px;
-  border-radius: var(--radius-m);
-  background: var(--dlg-bg);
-  border: 3px solid var(--dlg-border);
-  box-shadow: var(--dlg-shadow);
-  color: var(--dlg-ink);
-  font-family: var(--font-title);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-:global([data-theme="vhs"]) .replique {
-  margin-top: 0;
-  padding: 10px 12px;
-  border-width: 1px;
-  font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.repliqueQui {
-  position: absolute;
-  top: -13px;
-  left: 14px;
-  background: var(--dlg-tag-bg);
-  color: var(--dlg-tag-ink);
-  border-radius: var(--radius-pill);
-  padding: 1px 12px;
-  font-family: var(--font-title);
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.5;
-}
-
-:global([data-theme="vhs"]) .repliqueQui {
-  display: none;
-}
-
-.repliquePortrait {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-pill);
-  background: var(--dlg-avatar-bg);
-  border: 2.5px solid var(--dlg-avatar-border);
-  overflow: hidden;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-:global([data-theme="vhs"]) .repliquePortrait {
-  display: none;
-}
-
-.repliquePortraitImg {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.repliquePortraitFallback {
-  font-family: var(--font-title);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--dlg-ink);
-}
-
-.repliqueTexte {
-  margin: 0;
-  flex: 1;
-  min-width: 0;
-}
-
-.repliqueTick {
-  width: 10px;
-  height: 8px;
-  flex: none;
-  align-self: flex-end;
-  color: var(--dlg-tick);
-  animation: repliqueTickBlink 1.3s steps(2) infinite;
-}
-
-:global([data-theme="vhs"]) .repliqueTick {
-  display: none;
-}
-
-@keyframes repliqueTickBlink {
-  50% {
-    opacity: 0.25;
-  }
 }
 
 /* ---------- Toast (bulle ardoise · b3.html) ---------- */

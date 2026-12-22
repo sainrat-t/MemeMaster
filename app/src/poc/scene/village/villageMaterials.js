@@ -50,7 +50,32 @@ export function createVillageMaterial(params = {}) {
     metalness: 0.0,
     ...params,
   };
-  return new THREE.MeshStandardMaterial(stdParams);
+  return peluche(new THREE.MeshStandardMaterial(stdParams));
+}
+
+/** Duvet : les bords qui fuient le regard s'éclaircissent, comme une peluche à contre-jour. */
+function peluche(mat) {
+  mat.userData.cle = 'peluche';
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `{
+        float bord = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+        outgoingLight += (diffuseColor.rgb * 0.75 + 0.06) * smoothstep(0.35, 1.0, bord) * 0.34;
+      }
+      #include <opaque_fragment>`,
+    );
+  };
+  return mat;
+}
+
+/** Contour de la couleur de la forme, assombrie vers le cacao. Une texture garde le cacao. */
+function teinteContour(material) {
+  const m = Array.isArray(material) ? material[0] : material;
+  if (!m?.color || m.map || m.vertexColors) return OUTLINE_COLOR;
+  // Un blanc ou un gris garde le cacao : sa teinte assombrie donnerait un trait gris
+  const { s } = m.color.getHSL({ h: 0, s: 0, l: 0 });
+  return new THREE.Color(OUTLINE_COLOR).lerp(m.color.clone().multiplyScalar(0.45), 0.55 * Math.min(1, s * 2));
 }
 
 /**
@@ -76,6 +101,7 @@ export function createOutlineMaterial(thickness = 0.0072, colorHex = OUTLINE_COL
       uniform vec3 uColor;
       void main() {
         gl_FragColor = vec4(uColor, 1.0);
+        #include <colorspace_fragment>
       }
     `,
     side: THREE.BackSide,
@@ -87,7 +113,7 @@ export function createOutlineMaterial(thickness = 0.0072, colorHex = OUTLINE_COL
  * Crée un Mesh qui projette/reçoit des ombres douces et porte automatiquement
  * son contour brun chaud si `outlinesEnabled` est actif et `outline > 0`.
  */
-export function createSculptMesh(geometry, material, { outline = 0.0068, outlineColor = OUTLINE_COLOR, castShadow = true, receiveShadow = true } = {}) {
+export function createSculptMesh(geometry, material, { outline = 0.0068, outlineColor = teinteContour(material), castShadow = true, receiveShadow = true } = {}) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.castShadow = castShadow;
   mesh.receiveShadow = receiveShadow;

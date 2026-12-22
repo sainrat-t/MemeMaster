@@ -1,0 +1,131 @@
+/* Île — filmarena — generated from tokens.json */
+:root, [data-theme="jour"] {
+  --page: #f8f4e8;
+  --surface: #fffbe7;
+  --surface-raised: #fffff7;
+  --tan: #eee9ca;
+  --line: #e4dcb8;
+  --line-dashed: #d8cfa8;
+  --scrim: rgba(37, 59, 82, 0.55);
+  --ink: #725d4c;
+  --ink-strong: #5a4636;
+  --ink-deep: #3d2e1f;
+  --ink-muted: #7a6a55;
+  --action: #ffb400;
+  --action-edge: #b97f00;
+  --buy: #04807a;
+  --on-buy: #fffff7;
+  --danger-ink: #a8352a;
+  --highlight: #ffeea0;
+  --tag: #ff7717;
+  --marker: #ffb400;
+  --night: #253b52;
+  --on-night: #d3fbf8;
+  --mint: #82d5bb;
+  --on-mint: #1d3f33;
+  --notif: #ff544a;
+  --app-accueil: #f7cd67;
+  --on-app-accueil: #4a3418;
+  --app-programme: #e59266;
+  --on-app-programme: #3a1c0c;
+  --app-videotheque: #8ac68a;
+  --on-app-videotheque: #1f3a20;
+  --app-cinema: #889df0;
+  --on-app-cinema: #1c2550;
+  --app-moi: #f8a6b2;
+  --on-app-moi: #5a2030;
+  --rarity-common: #8a8e96;
+  --rarity-uncommon: #24b46a;
+  --rarity-rare: #3d7bff;
+  --rarity-epic: #9352ff;
+  --rarity-legendary: #e7c256;
+  --rarity-mythic: #ff2e5b;
+  --rarity-iconic: #ffffff;
+  --rarity-iconic-glint: #bfdcff;
+  --rarity-iconic-edge: #a9c8ee;
+  --wood: #8a5a33;
+  --wood-edge: #6b4426;
+  --wood-deep: #5a3920;
+  --wood-lip: #b98552;
+  --wood-lip-light: #d9a46b;
+  --reel-gold: #f9c846;
+  --reel-line: #6e4a0e;
+  --genre-act: #e4572e;
+  --genre-act-ink: #ffffff;
+  --genre-ave: #d08c3a;
+  --genre-ave-ink: #141518;
+  --genre-ani: #ff9f1c;
+  --genre-ani-ink: #141518;
+  --genre-com: #f4c430;
+  --genre-com-ink: #141518;
+  --genre-cri: #4a4e57;
+  --genre-cri-ink: #ffffff;
+  --genre-doc: #b3a88e;
+  --genre-doc-ink: #141518;
+  --genre-dra: #3d6fd8;
+  --genre-dra-ink: #ffffff;
+  --genre-fam: #8ccb4f;
+  --genre-fam-ink: #141518;
+  --genre-fan: #2e9c6c;
+  --genre-fan-ink: #ffffff;
+  --genre-gue: #6b7a3a;
+  --genre-gue-ink: #ffffff;
+  --genre-his: #8c5a3c;
+  --genre-his-ink: #ffffff;
+  --genre-hor: #b3122e;
+  --genre-hor-ink: #ffffff;
+  --genre-mus: #d94f9c;
+  --genre-mus-ink: #ffffff;
+  --genre-mys: #4b5ba6;
+  --genre-mys-ink: #ffffff;
+  --genre-rom: #f49ac1;
+  --genre-rom-ink: #141518;
+  --genre-thr: #7a2e8e;
+  --genre-thr-ink: #ffffff;
+  --genre-wes: #8b4a2b;
+  --genre-wes-ink: #ffffff;
+  --shadow-action: 0 3px 0 #b97f00;
+  --shadow-float: 0 4px 14px rgba(60, 40, 20, 0.18);
+  --shadow-pill: 0 2px 0 rgba(60, 40, 20, 0.25);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 10px;
+  --space-5: 12px;
+  --space-6: 14px;
+  --space-7: 16px;
+  --space-8: 20px;
+  --space-9: 26px;
+  --radius-pill: 999px;
+  --radius-icon: 34%;
+  --radius-poster: 12px;
+  --radius-media: 26px;
+  --radius-sheet: 34px;
+  --radius-panel: 36px;
+  --radius-nav: 38px;
+  --size-control-l: 54px;
+  --size-control: 48px;
+  --size-control-s: 44px;
+  --size-pill: 30px;
+  --size-nav: 76px;
+  --size-tile: 64px;
+  --font-display: "Baloo 2", "Nunito", system-ui, sans-serif;
+  --font-text: "Nunito", system-ui, sans-serif;
+}
+.titre-ecran { font-family: var(--font-display); font-size: 24px; line-height: 1.05; font-weight: 800; }
+.titre-fiche { font-family: var(--font-display); font-size: 26px; line-height: 1.1; font-weight: 800; }
+.titre-section { font-family: var(--font-display); font-size: 21px; line-height: 1.2; font-weight: 800; }
+.titre-carte { font-family: var(--font-display); font-size: 20px; line-height: 1.2; font-weight: 800; }
+.bouton { font-family: var(--font-display); font-size: 18px; line-height: 1; font-weight: 800; }
+.bouton-s { font-family: var(--font-display); font-size: 16px; line-height: 1; font-weight: 800; }
+.menu { font-family: var(--font-display); font-size: 17px; line-height: 1; font-weight: 800; }
+.nom { font-family: var(--font-display); font-size: 15px; line-height: 1.3; font-weight: 800; }
+.label-nav { font-family: var(--font-display); font-size: 12px; line-height: 1.1; font-weight: 800; }
+.replique { font-family: var(--font-text); font-size: 16px; line-height: 1.45; font-weight: 800; }
+.texte { font-family: var(--font-text); font-size: 15px; line-height: 1.4; font-weight: 700; }
+.texte-s { font-family: var(--font-text); font-size: 14px; line-height: 1.4; font-weight: 800; }
+.note { font-family: var(--font-text); font-size: 13px; line-height: 1.4; font-weight: 800; }
+.pastille { font-family: var(--font-text); font-size: 13px; line-height: 1; font-weight: 900; }
+.surtitre { font-family: var(--font-text); font-size: 13px; line-height: 1.2; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; }

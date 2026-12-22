@@ -20,7 +20,7 @@ import {
 import { CATEGORIES, FR } from '../i18n/fr';
 import { resolveFilmGenres, resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
-import { Bouton, Etiquette, Feuille } from '../ui';
+import { Bouton, EnTeteAppli, Etiquette, Feuille } from '../ui';
 import d from './DioramaScreens.module.css';
 import t from './TapesCaddyPage.module.css';
 import s from './V0Screens.module.css';
@@ -209,44 +209,29 @@ export function ChoisirFilmPage() {
 
   return (
     <div className={t.vitrinePage}>
-      {/* En-tête boiserie noyer de sélection pour Salle X */}
-      <header className={t.vitrineHeader}>
-        <div className={t.vitrineTopRow}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+      {/* En-tête Île C sous-niveau : croix + flèche retour + icône Programme */}
+      <EnTeteAppli
+        appId="programme"
+        titre={FR.cadre(salle)}
+        sousTitre={`${filmsEligibles.length} cassette${filmsEligibles.length > 1 ? 's' : ''} programmable${filmsEligibles.length > 1 ? 's' : ''}`}
+        retourTo="/programme"
+        retourLabel="Revenir au Programme"
+        droite={
+          salleCourante?.slot ? (
             <button
               type="button"
-              className={t.woodPill}
-              style={{ padding: '0 10px' }}
-              aria-label={FR.retour}
-              onClick={() => {
-                sound.click(0.95);
-                navigate('/programme');
-              }}
-            >
-              <ChevronLeft size={16} aria-hidden="true" />
-            </button>
-            <div className={t.vitrineTitleWrap}>
-              <h1 className={t.vitrineTitle}>{FR.cadre(salle)}</h1>
-              <span className={t.vitrineSub}>
-                {filmsEligibles.length} cassette{filmsEligibles.length > 1 ? 's' : ''} programmable
-                {filmsEligibles.length > 1 ? 's' : ''}
-              </span>
-            </div>
-          </div>
-
-          {salleCourante?.slot && (
-            <button
-              type="button"
-              className={t.woodPill}
+              className="ilec-chip"
               onClick={() => void handleRetirerCourant()}
               disabled={prog.enregistrement}
               aria-label={`Vider la salle ${salle}`}
             >
-              <Trash2 size={13} aria-hidden="true" />
-              <span>Retirer</span>
+              <Trash2 size={14} aria-hidden="true" />
+              <span style={{ marginLeft: 6 }}>Retirer</span>
             </button>
-          )}
-        </div>
+          ) : undefined
+        }
+      />
+      <header className={t.vitrineHeader}>
 
         {/* Filtres neutres identiques à la Vidéothèque */}
         <div className={t.vitrineActionsRow}>

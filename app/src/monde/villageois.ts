@@ -1,0 +1,53 @@
+/** Villageois du monde : l'avatar d'un joueur, ses matériaux courbés comme le reste du décor. */
+import { getEspeceSpec, isEspeceLancement } from '../poc/scene/village/especes.js';
+import { createVillageois, type VillageoisInstance } from '../poc/scene/village/Villageois3D.js';
+import { accessoireValide, chapeauValide, tenueValide } from '../poc/scene/village/vestiaire.js';
+import { courberObjet } from './courbure';
+
+/**
+ * Taille des personnages dans le monde (22/12 : +25 %, ils paraissaient petits devant les portes).
+ * Le modèle garde ses mesures ; hauteurs, foulée et distances du monde se calculent d'ici.
+ */
+export const TAILLE = 1.25;
+
+/** L'assise du modèle est à 0,30 : agrandi, il descend d'autant, moins l'épaisseur des cuisses. */
+const BAISSE_ASSISE = (TAILLE - 1) * 0.24;
+export const hauteurAssise = (y = 0.02): number => y - BAISSE_ASSISE;
+
+/** Met un villageois à la taille du monde : sa foulée suit, pour que les pattes ne glissent pas. */
+export function agrandir<T extends VillageoisInstance>(v: T): T {
+  v.group.scale.setScalar(TAILLE);
+  const maj = v.update.bind(v);
+  v.update = ((dt: number, m?: { vitesse?: number; virage?: number }) =>
+    maj(dt, m && { ...m, vitesse: (m.vitesse ?? 0) / TAILLE })) as T['update'];
+  return v;
+}
+
+/** `repos` : l'animation au repos, objet en main ou non. */
+export type Villageois = VillageoisInstance & { repos: string };
+
+export function versVillageois(avatar: Record<string, unknown> | null): Villageois {
+  const a = (avatar && isEspeceLancement(String(avatar.espece)) ? avatar : { espece: 'lapin', fourrure: 0, tenue: 'ouvreur' }) as {
+    espece: string; fourrure?: number; tenue?: string; chapeau?: string | null; accessoire?: string | null;
+  };
+  const max = Math.max(0, (getEspeceSpec(a.espece).fourrures?.length ?? 1) - 1);
+  const objet = accessoireValide(a.accessoire);
+  const v = createVillageois({
+    espece: a.espece,
+    fourrure: Math.max(0, Math.min(max, Math.round(a.fourrure ?? 0))),
+    tenue: tenueValide(a.tenue),
+    chapeau: chapeauValide(a.chapeau),
+    expression: 'joyeux',
+    objet,
+  });
+  courberObjet(v.group);
+  const repos = objet ? 'tenir' : 'repos';
+  v.play(repos);
+  return Object.assign(agrandir(v), { repos });
+}
+
+/** Rapproche un angle d'un autre, par le plus court chemin. */
+export function tourner(de: number, vers: number, u: number): number {
+  const d = Math.atan2(Math.sin(vers - de), Math.cos(vers - de));
+  return de + d * Math.min(1, u);
+}

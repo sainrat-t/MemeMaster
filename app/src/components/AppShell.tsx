@@ -1,12 +1,19 @@
-import React from 'react';
-import { Bell, Settings } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useMemo, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
-import { APP_NAME, FR } from '../i18n/fr';
-import { sound } from '../poc/sound.js';
-import { CompteurBobines, NavLieux, Toast } from '../ui';
-import { GiftNoticeBanner } from './GiftNoticeBanner';
+import { usePacks } from '../hooks/usePacks';
+import { useProgrammation } from '../hooks/useProgrammation';
+import {
+  BoutonTelephone,
+  LancementAppli,
+  PhoneNavProvider,
+  Telephone,
+  Toast,
+  usePhoneNav,
+  type AppNotifState,
+  type IleCAppId,
+} from '../ui';
 
 export interface AppShellProps {
   children: React.ReactNode;
@@ -14,76 +21,107 @@ export interface AppShellProps {
   noScroll?: boolean;
 }
 
-const TAB_ROOTS: string[] = [];
-
-function hidesTabBar(pathname: string): boolean {
-  return (
-    pathname.startsWith('/programme/choisir/') ||
-    pathname === '/swap/new' ||
-    /^\/swap\/[^/]+$/.test(pathname) ||
-    pathname.startsWith('/t/')
-  );
-}
-
-export function AppShell({ children, hideChrome = false, noScroll = false }: AppShellProps) {
+function AppShellInner({ children, hideChrome = false, noScroll = false }: AppShellProps) {
   const { pathname } = useLocation();
   const { unreadCount, toastMessage } = useApp();
   const { solde } = useBobines();
+  const packs = usePacks();
+  const prog = useProgrammation();
+  const { isOpen, closePhone, closeToPlace, launchingApp, launchApp, skipLaunch } = usePhoneNav();
 
-  const onMeTab = pathname.startsWith('/me') || pathname.startsWith('/settings');
-  const showTopBar = !hideChrome && TAB_ROOTS.includes(pathname);
-  const showTabBar = !hideChrome && !hidesTabBar(pathname);
+  const onPlace = pathname === '/';
+  const showPhoneBtn = !hideChrome;
+
+  // Geste « glisser vers le bas » depuis le haut d'une appli pour revenir à La Place
+  const swipeStartYRef = useRef<number | null>(null);
+  const swipeActiveRef = useRef(false);
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (hideChrome || onPlace || isOpen || launchingApp) return;
+    const touch = e.touches[0];
+    if (!touch) return;
+    if (touch.clientY <= 76) {
+      swipeStartYRef.current = touch.clientY;
+      swipeActiveRef.current = true;
+    } else {
+      swipeStartYRef.current = null;
+      swipeActiveRef.current = false;
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!swipeActiveRef.current || swipeStartYRef.current === null) return;
+    const endY = e.changedTouches[0]?.clientY ?? swipeStartYRef.current;
+    const delta = endY - swipeStartYRef.current;
+    swipeStartYRef.current = null;
+    swipeActiveRef.current = false;
+    if (delta > 88) {
+      closeToPlace();
+    }
+  };
+
+  const notifs = useMemo<Partial<Record<IleCAppId, AppNotifState>>>(() => {
+    const out: Partial<Record<IleCAppId, AppNotifState>> = {};
+    const sallesVides = prog.semaineVerrouillee ? 0 : Math.max(0, 5 - prog.nbSallesRemplies);
+    if (sallesVides > 0) {
+      out.programme = {
+        dot: true,
+        statusLabel: `à faire : ${sallesVides} salle${sallesVides > 1 ? 's' : ''} vide${sallesVides > 1 ? 's' : ''}`,
+      };
+    }
+    if (packs.disponibles > 0) {
+      out.boutique = {
+        dot: true,
+        statusLabel: `${packs.disponibles} pack${packs.disponibles > 1 ? 's' : ''} prêt${packs.disponibles > 1 ? 's' : ''}`,
+      };
+    }
+    if (unreadCount > 0) {
+      out.courrier = {
+        badge: unreadCount,
+        statusLabel: `${unreadCount} non lu${unreadCount > 1 ? 's' : ''}`,
+      };
+    }
+    return out;
+  }, [packs.disponibles, prog.nbSallesRemplies, prog.semaineVerrouillee, unreadCount]);
+
+  const phoneHasNotif = Boolean(
+    notifs.programme?.dot ||
+      notifs.boutique?.dot ||
+      (notifs.courrier?.badge && notifs.courrier.badge > 0),
+  );
 
   return (
-    <div className="mm-shell">
-      {showTopBar && (
-        <header className="mm-topbar">
-          <div className="mm-brand">
-            <Link to="/" onClick={() => sound.click(1.0)}>
-              <span className="mm-brand-title">{APP_NAME}</span>
-            </Link>
-          </div>
-
-          <div className="mm-topbar-right">
-            <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
-
-            {onMeTab ? (
-              <Link
-                to="/settings"
-                className="mm-icon-btn"
-                aria-label={FR.a11y.reglages}
-                onClick={() => sound.click(0.95)}
-              >
-                <span className="mm-icon-btn-inner">
-                  <Settings size={16} aria-hidden="true" />
-                </span>
-              </Link>
-            ) : (
-              <Link
-                to="/notifications"
-                className="mm-icon-btn"
-                aria-label={FR.a11y.notifications(unreadCount)}
-                onClick={() => sound.click(0.95)}
-              >
-                <span className="mm-icon-btn-inner">
-                  <Bell size={16} aria-hidden="true" />
-                </span>
-                {unreadCount > 0 && (
-                  <span className="mm-badge-dot">{unreadCount > 9 ? '9+' : unreadCount}</span>
-                )}
-              </Link>
-            )}
-          </div>
-        </header>
-      )}
-
+    <div
+      className="mm-shell"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
       <main className={`mm-main${noScroll ? ' no-scroll' : ''}`}>{children}</main>
 
-      {showTabBar && <NavLieux pathname={pathname} />}
+      {showPhoneBtn && <BoutonTelephone hasNotif={phoneHasNotif} />}
 
-      {!hideChrome && <GiftNoticeBanner />}
+      {!hideChrome && (
+        <Telephone
+          open={isOpen}
+          soldeBobines={solde}
+          notifs={notifs}
+          onClose={closePhone}
+          onSelectApp={launchApp}
+        />
+      )}
+
+      {launchingApp && <LancementAppli app={launchingApp} onSkip={skipLaunch} />}
 
       <Toast message={toastMessage} />
     </div>
+  );
+}
+
+export function AppShell(props: AppShellProps) {
+  const { prefs } = useApp();
+  return (
+    <PhoneNavProvider reducedMotion={prefs.reduced_motion}>
+      <AppShellInner {...props} />
+    </PhoneNavProvider>
   );
 }

@@ -35,18 +35,37 @@ BOBY_RESERVED_SPECIES: frozenset[str] = frozenset(
 )
 
 ALLOWED_PLAYER_OUTFITS: frozenset[str] = frozenset(
-    {"aucune", "ouvreur", "projectionniste", "confiseur"}
+    {
+        "aucune", "ouvreur", "projectionniste", "confiseur",
+        # Tenues communes
+        "mariniere", "cire", "pull", "hawai", "teddy",
+        "robe", "pyjama", "carreaux", "trench", "survetement",
+    }
 )
 
 BOBY_RESERVED_OUTFITS: frozenset[str] = frozenset(
     {"groom", "directeur", "boby", "uniforme_groom"}
 )
 
-ALLOWED_PLAYER_HATS: frozenset[str] = frozenset({"casquette", "beret"})
+ALLOWED_PLAYER_HATS: frozenset[str] = frozenset(
+    {
+        "casquette", "beret",
+        # Chapeaux communs
+        "bob", "bonnet", "paille", "sport", "melon",
+        "feutre", "fleurs", "noeud", "suroit", "fete",
+    }
+)
 
 BOBY_RESERVED_HATS: frozenset[str] = frozenset({"calot", "calot_groom", "groom", "boby"})
 
-ALLOWED_PLAYER_ACCESSORIES: frozenset[str] = frozenset({"popcorn", "ticket", "cassette"})
+ALLOWED_PLAYER_ACCESSORIES: frozenset[str] = frozenset(
+    {
+        "popcorn", "ticket", "cassette",
+        # Accessoires communs, tenus ou portés
+        "soda", "ballon", "clap", "esquimau", "lampe",
+        "lunettes", "lunettes3d", "echarpe", "sac", "photo",
+    }
+)
 
 IDENTITY_LOCKED_DETAIL = (
     "Ton espèce et ta couleur sont définitives une fois choisies. "
@@ -162,7 +181,7 @@ def validate_and_normalize_avatar(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=(
                 f"Tenue « {raw_outfit} » non autorisée. "
-                "Tenues gratuites disponibles : aucune, ouvreur, projectionniste, confiseur."
+                f"Tenues gratuites disponibles : {', '.join(sorted(ALLOWED_PLAYER_OUTFITS))}."
             ),
         )
 
@@ -186,7 +205,7 @@ def validate_and_normalize_avatar(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=(
                     f"Chapeau « {hat} » non autorisé. "
-                    "Chapeaux gratuits disponibles : casquette, beret (ou aucun)."
+                    f"Chapeaux gratuits disponibles : {', '.join(sorted(ALLOWED_PLAYER_HATS))} (ou aucun)."
                 ),
             )
 
@@ -204,7 +223,7 @@ def validate_and_normalize_avatar(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=(
                 f"Accessoire « {accessoire} » non autorisé. "
-                "Accessoires gratuits disponibles : popcorn, ticket, cassette (ou aucun)."
+                f"Accessoires gratuits disponibles : {', '.join(sorted(ALLOWED_PLAYER_ACCESSORIES))} (ou aucun)."
             ),
         )
 

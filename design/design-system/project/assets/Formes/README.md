@@ -1,0 +1,1 @@
+Les formes des galets (crème `surface`, jaune `highlight`, nuit `night`) et le feston du bandeau (`app-accueil`), en SVG étirables (`preserveAspectRatio="none"`). Pour un outil de dessin ou une image : en CSS, utilise `ile-galet`, dont la couleur vient des jetons.

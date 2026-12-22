@@ -1,6 +1,7 @@
 export interface LogeVillagerOverlayOptions {
   avatar?: Record<string, unknown> | null;
   reducedMotion?: boolean;
+  shiftLeft?: boolean;
 }
 
 export class LogeVillagerOverlay3D {

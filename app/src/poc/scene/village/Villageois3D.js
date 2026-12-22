@@ -18,13 +18,26 @@ import {
   getFaceMaskTexture,
   getMouthMaskTexture,
 } from './visages.js';
-import { buildTenuePieces, createTorsoLatheGeometry } from './tenues.js';
+import { buildBas, buildTenuePieces, createTorsoLatheGeometry } from './tenues.js';
 import { buildChapeau } from './chapeaux.js';
 import { buildObjetTenu } from './objets.js';
+import { lieuObjet } from './objetsCommuns.js';
 import { applyVillageoisAnimation, createBlinkController } from './animations.js';
+import { creerDemarche } from './demarche.js';
+import { mergeGeometries, tour } from './fonte.js';
 import { createSculptMesh, createVillageMaterial } from './villageMaterials.js';
 
 const DEG = Math.PI / 180;
+
+/** Profil lissé : la silhouette perd ses facettes, les textures restent calées (v suit les points). */
+function lisse(pts, pas = 4) {
+  const c = new THREE.SplineCurve(pts);
+  const n = (pts.length - 1) * pas;
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const p = c.getPoint(i / n);
+    return new THREE.Vector2(Math.max(0, p.x), p.y);
+  });
+}
 const bellyTextureCache = new Map();
 const headGradientTexCache = new Map();
 const limbAoTexCache = new Map();
@@ -390,8 +403,8 @@ function applyOrganicCheekSculpt(geo) {
   return geo;
 }
 
-function createHeadLatheGeometry(radialSegments = 36) {
-  const pts = HEAD_PROFILE_POINTS.map(([r, y]) => new THREE.Vector2(r, y));
+function createHeadLatheGeometry(radialSegments = 52) {
+  const pts = lisse(HEAD_PROFILE_POINTS.map(([r, y]) => new THREE.Vector2(r, y)), 3);
   const geo = new THREE.LatheGeometry(pts, radialSegments, -Math.PI, Math.PI * 2);
   geo.scale(1.0, 1.0, 0.91);
   applyOrganicCheekSculpt(geo);
@@ -414,11 +427,12 @@ function createHeadLatheGeometry(radialSegments = 36) {
 }
 
 function createFaceMaskLatheGeometry() {
-  const innerPts = HEAD_PROFILE_POINTS.slice(2, -2).map(
-    ([r, y]) => new THREE.Vector2(r * 1.008, y),
-  );
+  // Mêmes points que le crâne, à un rien au-dessus
+  const innerPts = lisse(HEAD_PROFILE_POINTS.map(([r, y]) => new THREE.Vector2(r, y)), 3)
+    .slice(6, -6)
+    .map((p) => new THREE.Vector2(p.x * 1.008, p.y));
   const halfPhi = FACE_MASK_UV.phiLength * 0.5;
-  const geo = new THREE.LatheGeometry(innerPts, 24, -halfPhi, FACE_MASK_UV.phiLength);
+  const geo = new THREE.LatheGeometry(innerPts, 32, -halfPhi, FACE_MASK_UV.phiLength);
   geo.scale(1.0, 1.0, 0.91);
   return applyOrganicCheekSculpt(geo);
 }
@@ -437,46 +451,70 @@ function createLegLatheGeometry(bodyScale = null) {
     new THREE.Vector2(0.054 * sxz, 0.0),
     new THREE.Vector2(0.0, 0.0),
   ];
-  return new THREE.LatheGeometry(pts, 20);
-}
-
-function createBirdLegGeometry(isHeron = false, bodyScale = null) {
-  const sy = bodyScale?.y ?? 1.0;
-  const h = GABARIT.jambeHauteur * sy;
-  const r = isHeron ? 0.0105 : 0.012;
-  const pts = [
-    new THREE.Vector2(0.0, -h),
-    new THREE.Vector2(r * 0.82, -h), // cheville fine avant le pied
-    new THREE.Vector2(r * 0.88, -h * 0.65),
-    new THREE.Vector2(r * 1.02, -h * 0.32),
-    new THREE.Vector2(r * 1.48, -0.02 * sy),
-    new THREE.Vector2(r * 1.60, 0.0),
-    new THREE.Vector2(0.0, 0.0),
-  ];
-  return new THREE.LatheGeometry(pts, 14);
+  return new THREE.LatheGeometry(lisse(pts, 3), 22);
 }
 
 /**
- * Pied d'oiseau/héron plat stylisé à 3 doigts arrondis (base plate stable sur y = 0).
+ * Patte d'oiseau d'un seul tenant : genou, cheville, trois longs doigts palmés à la base, un doigt arrière.
+ * Le bas des doigts touche le sol (y = -bassinY).
  */
-function buildBirdFoot(mat) {
-  const group = new THREE.Group();
-  const toeGeo = new THREE.CapsuleGeometry(0.013, 0.044, 5, 10);
-  toeGeo.rotateX(Math.PI / 2);
-  toeGeo.scale(1.0, 0.56, 1.0);
-
-  const angles = [-0.46, 0, 0.46];
-  for (const ang of angles) {
-    const toe = createSculptMesh(toeGeo, mat, { outline: 0.0038 });
-    toe.rotation.y = ang;
-    toe.position.set(Math.sin(ang) * 0.022, 0.008, Math.cos(ang) * 0.026);
-    group.add(toe);
+function createBirdLegGeometry(isHeron = false, bodyScale = null) {
+  const g = GABARIT.bassinY * (bodyScale?.y ?? 1.0);
+  const k = isHeron ? 1 : 1.12;
+  const f = isHeron ? 1 : 0.86;
+  const geos = [
+    tour(
+      [[0, -g + 0.008], [0.021, -g + 0.012], [0.0165, -g + 0.04], [0.0145, -g * 0.66], [0.0215, -g * 0.5], [0.0155, -g * 0.36], [0.018, -0.02], [0, 0]]
+        .map(([x, y]) => [x * k, y]), 16, 3),
+  ];
+  const doigt = (l, angle, gros = 1) => {
+    const d = tour([[0, -0.012], [0.012, -0.006], [0.0135, l * 0.35], [0.0195, l * 0.78], [0.015, l * 0.95], [0, l]].map(([x, y]) => [x * gros, y]), 14, 3);
+    d.rotateX(Math.PI / 2);
+    d.scale(1, 0.78, 1);
+    d.rotateY(angle);
+    return d;
+  };
+  const pied = [doigt(0.1, 0), doigt(0.09, 0.5), doigt(0.09, -0.5), doigt(0.05, Math.PI, 0.8)];
+  // Palmure : un éventail plat entre les doigts
+  const palme = new THREE.SphereGeometry(1, 18, 10);
+  palme.scale(0.044, 0.0085, 0.05);
+  palme.translate(0, -0.003, 0.034);
+  pied.push(palme);
+  for (const d of pied) {
+    d.scale(f, f, f);
+    d.translate(0, -g + 0.0145 * f, -0.004);
   }
-  const heel = createSculptMesh(new THREE.SphereGeometry(0.018, 10, 8), mat, { outline: 0.0038 });
-  heel.scale.set(1.0, 0.58, 1.1);
-  heel.position.set(0, 0.009, -0.004);
-  group.add(heel);
-  return group;
+  geos.push(...pied);
+  const geo = mergeGeometries(geos);
+  geos.forEach((x) => x.dispose());
+  return geo;
+}
+
+/** Culotte de plumes en haut de la patte : elle relie la patte au ventre. */
+function createBirdThighGeometry(isHeron = false, bodyScale = null) {
+  const sy = bodyScale?.y ?? 1.0;
+  const l = isHeron ? 0.1 : 0.07;
+  return tour([[0, -l], [0.026, -l * 0.94], [0.043, -l * 0.62], [0.052, -l * 0.15], [0.048, 0.012], [0, 0.02]].map(([x, y]) => [x, y * sy]), 20, 3);
+}
+
+/** Plume souple : une goutte aplatie, courbée vers l'arrière puis vers le bas. */
+function createPlumeGeometry(longueur, rayon, depart, courbe) {
+  const geo = tour([[0, 0], [rayon * 0.6, longueur * 0.06], [rayon, longueur * 0.45], [rayon * 0.72, longueur * 0.8], [0, longueur]], 14, 5);
+  geo.scale(1, 1, 0.6);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const u = pos.getY(i);
+    const e = pos.getZ(i);
+    const k = courbe / longueur;
+    const a = depart + k * u;
+    // Arc de cercle d'angle `depart` (0 = vertical) à `depart + courbe`
+    const y = (Math.sin(a) - Math.sin(depart)) / k;
+    const z = (Math.cos(a) - Math.cos(depart)) / k;
+    pos.setY(i, y + Math.sin(a) * e);
+    pos.setZ(i, z + Math.cos(a) * e);
+  }
+  geo.computeVertexNormals();
+  return geo;
 }
 
 function createFootGeometry(bodyScale = null) {
@@ -560,7 +598,7 @@ function buildEars(spec, fur, headPivot) {
       new THREE.Vector2(r * 0.42, len * 0.98),
       new THREE.Vector2(0.0, len),
     ];
-    const earGeo = new THREE.LatheGeometry(pts, 24, -Math.PI, Math.PI * 2);
+    const earGeo = new THREE.LatheGeometry(lisse(pts, 3), 28, -Math.PI, Math.PI * 2);
     earGeo.scale(1.0, 1.0, 0.52);
 
     const pos = earGeo.attributes.position;
@@ -602,7 +640,7 @@ function buildEars(spec, fur, headPivot) {
       new THREE.Vector2(r * 0.10, h * 0.97),
       new THREE.Vector2(0.0, h),
     ];
-    const earGeo = new THREE.LatheGeometry(pts, 24, -Math.PI, Math.PI * 2);
+    const earGeo = new THREE.LatheGeometry(lisse(pts, 3), 28, -Math.PI, Math.PI * 2);
     earGeo.scale(1.0, 1.0, 0.52);
 
     const earMat = createVillageMaterial({
@@ -633,7 +671,7 @@ function buildEars(spec, fur, headPivot) {
       new THREE.Vector2(r * 0.12, h * 0.96),
       new THREE.Vector2(0.0, h),
     ];
-    const earGeo = new THREE.LatheGeometry(pts, 24, -Math.PI, Math.PI * 2);
+    const earGeo = new THREE.LatheGeometry(lisse(pts, 3), 28, -Math.PI, Math.PI * 2);
     earGeo.scale(1.0, 1.0, 0.52);
 
     const earMat = createVillageMaterial({
@@ -657,17 +695,17 @@ function buildEars(spec, fur, headPivot) {
     earGeo.dispose();
   } else if (earCfg.type === 'chien') {
     // Grandes oreilles larges, dodues et bien tombantes façon chiot (planche 2 #3)
-    const [rx, ry, rz] = earCfg.rayons || [0.092, 0.185, 0.040];
+    const [rx, ry, rz] = earCfg.rayons || [0.075, 0.2, 0.034];
     const pts = [
-      new THREE.Vector2(0.0, -ry * 1.48),
-      new THREE.Vector2(rx * 0.78, -ry * 1.38),
-      new THREE.Vector2(rx * 1.08, -ry * 1.06), // bas large et bien rond !
-      new THREE.Vector2(rx * 1.02, -ry * 0.62),
-      new THREE.Vector2(rx * 0.76, -ry * 0.20),
-      new THREE.Vector2(rx * 0.44, ry * 0.06),
-      new THREE.Vector2(0.0, ry * 0.12),
+      new THREE.Vector2(0.0, -ry * 1.3),
+      new THREE.Vector2(rx * 0.62, -ry * 1.24),
+      new THREE.Vector2(rx * 1.0, -ry * 1.0),
+      new THREE.Vector2(rx * 1.02, -ry * 0.68),
+      new THREE.Vector2(rx * 0.8, -ry * 0.3),
+      new THREE.Vector2(rx * 0.56, 0),
+      new THREE.Vector2(0.0, ry * 0.16),
     ];
-    const earGeo = new THREE.LatheGeometry(pts, 24, -Math.PI, Math.PI * 2);
+    const earGeo = new THREE.LatheGeometry(lisse(pts, 3), 28, -Math.PI, Math.PI * 2);
     earGeo.scale(1.0, 1.0, rz / rx);
 
     const earMat = createVillageMaterial({ color: fur.oreilles || shadeHex(fur.principal, 0.72) });
@@ -681,7 +719,9 @@ function buildEars(spec, fur, headPivot) {
     ]) {
       const ear = createSculptMesh(earGeo.clone(), earMat, { outline: 0.0058 });
       // Léger déport externe pour que le large lobe tombant encadre nettement les joues
-      ear.position.set(sx * 0.016, 0, 0.008);
+      ear.position.set(sx * 0.012, 0, 0.01);
+      // Posée contre la joue, l'avant légèrement ouvert
+      ear.rotation.y = sx * 0.95;
       pivot.add(ear);
     }
     earGeo.dispose();
@@ -689,7 +729,7 @@ function buildEars(spec, fur, headPivot) {
     // 2 petites oreilles rondes dodues orientées plein face (+Z), avec creux couleur museau
     const r = earCfg.rayon || 0.068;
     // phiStart = -PI/2 -> u = 0.5 tombe exactement sur +Z sans tourner le disque !
-    const earGeo = new THREE.SphereGeometry(r, 20, 14, -Math.PI / 2, Math.PI * 2);
+    const earGeo = new THREE.SphereGeometry(r, 32, 20, -Math.PI / 2, Math.PI * 2);
     earGeo.scale(1.0, 0.95, 0.56);
 
     const earMat = createVillageMaterial({
@@ -708,7 +748,7 @@ function buildEars(spec, fur, headPivot) {
   } else if (earCfg.type === 'souris') {
     // 2 très grands disques ronds plein face (+Z), intérieur rose #F4A6A0
     const r = earCfg.rayon || 0.122;
-    const earGeo = new THREE.SphereGeometry(r, 24, 16, -Math.PI / 2, Math.PI * 2);
+    const earGeo = new THREE.SphereGeometry(r, 40, 22, -Math.PI / 2, Math.PI * 2);
     earGeo.scale(1.0, 1.0, (earCfg.epaisseur || 0.026) / r);
 
     const earMat = createVillageMaterial({
@@ -805,7 +845,7 @@ function buildEars(spec, fur, headPivot) {
       new THREE.Vector2(r * 0.24, h * 0.96),
       new THREE.Vector2(0.0, h),
     ];
-    const earGeo = new THREE.LatheGeometry(pts, 24, -Math.PI, Math.PI * 2);
+    const earGeo = new THREE.LatheGeometry(lisse(pts, 3), 28, -Math.PI, Math.PI * 2);
     earGeo.scale(1.0, 1.0, 0.54);
 
     for (const pivot of [oreilleG, oreilleD]) {
@@ -868,30 +908,29 @@ function buildSheepWoolCrown(fur, headPivot) {
  */
 function buildCheekTufts(fur, headPivot, kind = 'boby') {
   const upperMat = createVillageMaterial({ color: fur.principal });
-  const lowerMat = createVillageMaterial({ color: kind === 'renard' ? fur.clair : fur.principal });
-  const mainGeo = new THREE.SphereGeometry(kind === 'renard' ? 0.048 : 0.044, 14, 10);
-  mainGeo.scale(1.42, 0.62, 0.60);
-
-  const subGeo = new THREE.SphereGeometry(kind === 'renard' ? 0.038 : 0.032, 12, 8);
-  subGeo.scale(1.36, 0.60, 0.56);
-
-  for (const sx of [-1, 1]) {
-    const t1 = createSculptMesh(mainGeo, upperMat, { outline: 0.005 });
-    t1.position.set(sx * 0.232, 0.138, 0.034);
-    t1.rotation.z = sx * -0.24;
-    t1.rotation.y = sx * 0.22;
-    headPivot.add(t1);
-
-    const t2 = createSculptMesh(subGeo, lowerMat, { outline: 0.0046 });
-    t2.position.set(sx * 0.218, 0.100, 0.044);
-    t2.rotation.z = sx * -0.44;
-    t2.rotation.y = sx * 0.24;
-    headPivot.add(t2);
+  const lowerMat = createVillageMaterial({ color: fur.clair });
+  // Trois mèches par joue, du haut vers le bas ; la plus basse est claire
+  const meches = [
+    [upperMat, 0.172, 0.036, 0.1, -1.42],
+    [upperMat, 0.134, 0.042, 0.112, -1.7],
+    [lowerMat, 0.094, 0.036, 0.096, -2.02],
+  ];
+  for (const [mat, y, r, l, a] of meches) {
+    const geos = [-1, 1].map((sx) => {
+      const g = tour([[0, 0], [r, 0.012], [r * 0.98, l * 0.42], [r * 0.6, l * 0.82], [0, l]], 14, 2);
+      g.scale(1, 1, 0.66);
+      g.rotateZ(sx * a);
+      g.rotateY(sx * -0.12);
+      g.translate(sx * 0.176, y, 0.05);
+      return g;
+    });
+    headPivot.add(createSculptMesh(mergeGeometries(geos), mat, { outline: 0.0046 }));
+    geos.forEach((g) => g.dispose());
   }
 
   return (nextFur) => {
     upperMat.color.set(nextFur.principal);
-    lowerMat.color.set(kind === 'renard' ? nextFur.clair : nextFur.principal);
+    lowerMat.color.set(nextFur.clair);
   };
 }
 
@@ -901,17 +940,19 @@ function buildCheekTufts(fur, headPivot, kind = 'boby') {
 function buildBirdCrest(fur, headPivot, kind = 'oiseau') {
   const mat = createVillageMaterial({ color: kind === 'heron' ? fur.ailes || '#8B98A8' : fur.principal });
   if (kind === 'heron') {
-    // 2 fines plumes élégantes qui filent vers l'arrière de la nuque (planche 1 #5)
-    const pGeo = new THREE.ConeGeometry(0.032, 0.22, 12);
-    pGeo.scale(0.62, 1.0, 0.55);
-    const p1 = createSculptMesh(pGeo, mat, { outline: 0.0046 });
-    p1.position.set(0, 0.39, -0.21);
-    p1.rotation.x = -1.22;
-    const p2 = createSculptMesh(pGeo, mat, { outline: 0.0042 });
-    p2.position.set(0, 0.33, -0.21);
-    p2.scale.setScalar(0.84);
-    p2.rotation.x = -1.46;
-    headPivot.add(p1, p2);
+    // Aigrette : trois plumes souples qui partent du haut du crâne et retombent sur la nuque
+    const plumes = [
+      [0.2, 0.024, 0, 0.42, -0.1, 0],
+      [0.16, 0.021, 0.034, 0.405, -0.115, 0.3],
+      [0.16, 0.021, -0.034, 0.405, -0.115, -0.3],
+    ].map(([l, ray, x, y, z, a]) => {
+      const g = createPlumeGeometry(l, ray, 0.95, 1.25);
+      g.rotateY(a);
+      g.translate(x, y, z);
+      return g;
+    });
+    headPivot.add(createSculptMesh(mergeGeometries(plumes), mat, { outline: 0.0046 }));
+    plumes.forEach((g) => g.dispose());
   } else {
     // Petite houppe douce de 2 plumettes au sommet du crâne
     const pGeo = new THREE.SphereGeometry(0.028, 12, 8);
@@ -941,27 +982,29 @@ function buildBirdBeak(fur, headPivot, isHeron = false) {
 
   if (isHeron) {
     // Long bec pointu mais doux au bout (planche 1 #5)
-    const upperGeo = new THREE.ConeGeometry(0.048, 0.21, 18);
+    const upperGeo = tour([[0, 0], [0.05, 0.006], [0.042, 0.08], [0.022, 0.18], [0.008, 0.235], [0, 0.24]], 20, 3);
+    upperGeo.translate(0, -0.105, 0);
     upperGeo.rotateX(Math.PI / 2);
-    upperGeo.scale(0.92, 0.64, 1.0);
+    upperGeo.scale(0.92, 0.7, 1.0);
     const upper = createSculptMesh(upperGeo, mat, { outline: 0.0048 });
     upper.position.set(0, 0.006, 0.092);
     upper.rotation.x = 0.06;
 
-    const lowerGeo = new THREE.ConeGeometry(0.036, 0.165, 16);
+    const lowerGeo = new THREE.ConeGeometry(0.03, 0.13, 16);
     lowerGeo.rotateX(Math.PI / 2);
     lowerGeo.scale(0.85, 0.45, 1.0);
     const lower = createSculptMesh(lowerGeo, lowerMat, { outline: 0.0042 });
-    lower.position.set(0, -0.012, 0.072);
-    lower.rotation.x = 0.12;
+    lower.position.set(0, -0.02, 0.05);
+    lower.rotation.x = 0.1;
 
     beakGroup.position.set(0, 0.710 - GABARIT.teteBaseY, 0.196);
     beakGroup.add(upper, lower);
   } else {
     // Petit bec d'oiseau rond et souriant (planche 2 #5)
-    const upperGeo = new THREE.ConeGeometry(0.056, 0.105, 18);
+    const upperGeo = tour([[0, 0], [0.064, 0.006], [0.056, 0.05], [0.03, 0.096], [0, 0.112]], 22, 3);
+    upperGeo.translate(0, -0.05, 0);
     upperGeo.rotateX(Math.PI / 2);
-    upperGeo.scale(1.12, 0.62, 1.0);
+    upperGeo.scale(1.12, 0.66, 1.0);
     const upper = createSculptMesh(upperGeo, mat, { outline: 0.0048 });
     upper.position.set(0, 0.008, 0.044);
     upper.rotation.x = 0.08;
@@ -1256,14 +1299,14 @@ function buildTail(spec, fur, bassin, bodyScale = null) {
     // Queue touffue annelée de Boby qui dépasse joliment sur le côté droit (+X)
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0.0, 0.0, 0.0),
-      new THREE.Vector3(0.08 * sxz, -0.004, -0.068 * sxz),
-      new THREE.Vector3(0.175 * sxz, 0.018, -0.105 * sxz),
-      new THREE.Vector3(0.235 * sxz, 0.065, -0.095 * sxz),
-      new THREE.Vector3(0.255 * sxz, 0.105, -0.068 * sxz),
+      new THREE.Vector3(0.1 * sxz, -0.02, -0.085 * sxz),
+      new THREE.Vector3(0.23 * sxz, 0.0, -0.13 * sxz),
+      new THREE.Vector3(0.32 * sxz, 0.085, -0.12 * sxz),
+      new THREE.Vector3(0.335 * sxz, 0.185, -0.085 * sxz),
     ]);
 
     const baseR = (qCfg.rayon || 0.060) * sxz;
-    const tubeGeo = new THREE.TubeGeometry(curve, 28, baseR, 16, false);
+    const tubeGeo = new THREE.TubeGeometry(curve, 40, baseR, 22, false);
     const pos = tubeGeo.attributes.position;
     const uv = tubeGeo.attributes.uv;
     const center = new THREE.Vector3();
@@ -1386,6 +1429,8 @@ export function createVillageois({
   // --- Jambes fuselées & Pattes stables (ou pattes fines d'oiseau/héron) ---
   const legGeo = isBird ? createBirdLegGeometry(isHeron, bodyScale) : createLegLatheGeometry(bodyScale);
   const footGeo = isBird ? null : createFootGeometry(bodyScale);
+  const thighGeo = isBird ? createBirdThighGeometry(isHeron, bodyScale) : null;
+  const thighMat = isBird ? createVillageMaterial({ color: currentFourrure.principal }) : null;
   const footSy = Math.max(0.75, bsy);
 
   function makeLeg(sideName, xPos) {
@@ -1394,14 +1439,12 @@ export function createVillageois({
     pivot.position.set(xPos * bsxz, 0, 0);
 
     const leg = createSculptMesh(legGeo, isBird ? pawFurMat : limbFurMat, {
-      outline: isBird ? 0.0032 : 0.0056,
+      outline: isBird ? 0.0042 : 0.0056,
     });
     pivot.add(leg);
 
     if (isBird) {
-      const birdFoot = buildBirdFoot(pawFurMat);
-      birdFoot.position.set(0, -GABARIT.bassinY * bsy, 0);
-      pivot.add(birdFoot);
+      pivot.add(createSculptMesh(thighGeo, thighMat, { outline: 0.0052 }));
     } else {
       const foot = createSculptMesh(footGeo, pawFurMat, { outline: 0.0056 });
       foot.position.set(0, -GABARIT.bassinY * bsy + 0.016 * footSy, GABARIT.piedCentreZ * bsxz);
@@ -1437,7 +1480,18 @@ export function createVillageois({
       new THREE.Vector3(0, 0.28 * bsy + neckH * 0.48, -0.015),
       new THREE.Vector3(0, (GABARIT.teteBaseY - GABARIT.bassinY) * bsy + neckH + 0.085, 0.008),
     ]);
-    const neckGeo = new THREE.TubeGeometry(neckCurve, 18, 0.045, 16, false);
+    const neckGeo = new THREE.TubeGeometry(neckCurve, 24, 0.046, 20, false);
+    // Évasé vers les épaules et vers la tête
+    const np = neckGeo.attributes.position;
+    const y0 = 0.24 * bsy;
+    const y1 = (GABARIT.teteBaseY - GABARIT.bassinY) * bsy + neckH + 0.085;
+    for (let i = 0; i < np.count; i++) {
+      const u = (np.getY(i) - y0) / (y1 - y0);
+      const k = 1 + 1.25 * Math.pow(Math.max(0, 1 - u), 3.2) + 0.5 * Math.pow(Math.max(0, u), 5);
+      np.setX(i, np.getX(i) * k);
+      np.setZ(i, np.getZ(i) * k);
+    }
+    neckGeo.computeVertexNormals();
     neckMat = createVillageMaterial({ color: currentFourrure.principal });
     const neckMesh = createSculptMesh(neckGeo, neckMat, { outline: 0.0056 });
     neckMesh.name = 'cou_heron';
@@ -1455,12 +1509,13 @@ export function createVillageois({
   const armCylLen = Math.max(0.015, armLen - armRadius * 2);
   const armGeo = new THREE.CapsuleGeometry(armRadius, armCylLen, 8, 16);
   const handGeo = isBird
-    ? new THREE.ConeGeometry(0.036, 0.095, 12)
+    ? new THREE.SphereGeometry(0.044, 18, 12)
     : new THREE.SphereGeometry(GABARIT.mainRayon * Math.max(0.86, bsxz), 16, 12);
   if (isBird) {
-    handGeo.rotateX(Math.PI);
-    handGeo.scale(0.85, 1.0, 0.58);
+    handGeo.scale(0.92, 1.5, 0.5);
   }
+
+  const gantMat = isBoby ? createVillageMaterial({ color: '#FFFBF1' }) : null;
 
   function makeArm(sideName, xPos) {
     const pivot = new THREE.Group();
@@ -1475,7 +1530,7 @@ export function createVillageois({
     sleeveSlot.name = `${sideName}_manche_slot`;
     pivot.add(sleeveSlot);
 
-    const hand = createSculptMesh(handGeo, armFurMat, { outline: 0.0052 });
+    const hand = createSculptMesh(handGeo, isBoby ? gantMat : armFurMat, { outline: 0.0052 });
     hand.position.y = isBird ? -armLen - 0.01 : -armLen;
     pivot.add(hand);
 
@@ -1491,16 +1546,29 @@ export function createVillageois({
   objetPivot.position.set(0, -armLen, 0.035);
   armRight.pivot.add(objetPivot);
 
+  // Ce qui se porte au lieu de se tenir : lunettes, écharpe, sac…
+  const porteTorse = new THREE.Group();
+  porteTorse.scale.set(bsxz, bsy, bsxz);
+  torse.add(porteTorse);
+  const porteTete = new THREE.Group();
+
+  // Pantalon : une jambe par pivot
+  const basG = new THREE.Group();
+  const basD = new THREE.Group();
+  jambeG.add(basG);
+  jambeD.add(basD);
+
   // --- Tête sculptée haute résolution ---
   const tete = new THREE.Group();
   tete.name = 'tete';
   tete.position.set(0, (GABARIT.teteBaseY - GABARIT.bassinY) * bsy + neckH, 0);
-  if (headScaleGlobal !== 1.0) {
-    tete.scale.setScalar(headScaleGlobal);
-  }
+  tete.scale.fromArray(spec.formeTete || [1, 1, 1]).multiplyScalar(headScaleGlobal);
   torse.add(tete);
+  const lun = spec.lunettes || {};
+  porteTete.position.set(0, lun.y ?? 0.196, lun.z ?? 0.226);
+  tete.add(porteTete);
 
-  const headMesh = createSculptMesh(createHeadLatheGeometry(36), headFurMat, { outline: 0.0074 });
+  const headMesh = createSculptMesh(createHeadLatheGeometry(), headFurMat, { outline: 0.0074 });
   headMesh.name = 'crane';
   tete.add(headMesh);
 
@@ -1573,7 +1641,7 @@ export function createVillageois({
 
     const isPointyOrLong = muzCfg.type === 'pointu' || mrz > 0.06;
     const museauMesh = createSculptMesh(museauGeo, lightFurMat, {
-      outline: isPointyOrLong ? 0.0042 : 0,
+      outline: isPointyOrLong ? 0.0034 : 0,
       castShadow: false,
     });
     museauGroup.add(museauMesh);
@@ -1603,7 +1671,7 @@ export function createVillageois({
 
     const truffeGeo = new THREE.SphereGeometry(GABARIT.truffeRayon, 16, 12);
     truffeGeo.scale(1.12, 0.72, 0.74);
-    const truffeMesh = createSculptMesh(truffeGeo, truffeMat, { outline: 0.0026, castShadow: false });
+    const truffeMesh = createSculptMesh(truffeGeo, truffeMat, { outline: 0, castShadow: false });
     truffeMesh.name = 'truffe';
     const [tx, ty, tz] = muzCfg.truffeOffset || [0, mry * 0.42, mrz * 0.88];
     truffeMesh.position.set(tx, ty, tz);
@@ -1654,6 +1722,12 @@ export function createVillageois({
     clearSlot(tenueTorsoSlot);
     clearSlot(armLeft.sleeveSlot);
     clearSlot(armRight.sleeveSlot);
+    clearSlot(basG);
+    clearSlot(basD);
+    for (const s of [basG, basD]) {
+      const bas = buildBas(nextTenueId, bodyScale);
+      if (bas) s.add(bas);
+    }
 
     const { torsoGroup, sleeveL, sleeveR, calot } = buildTenuePieces(nextTenueId, bodyScale);
     torsoMesh.visible = !torsoGroup;
@@ -1675,9 +1749,9 @@ export function createVillageois({
   }
 
   function applyObjetVisual(nextObjetId) {
-    clearSlot(objetPivot);
-    const propGroup = buildObjetTenu(nextObjetId);
-    if (propGroup) objetPivot.add(propGroup);
+    [objetPivot, porteTorse, porteTete].forEach(clearSlot);
+    const propGroup = buildObjetTenu(nextObjetId, lun);
+    if (propGroup) ({ main: objetPivot, torse: porteTorse, tete: porteTete })[lieuObjet(nextObjetId)].add(propGroup);
   }
 
   applyTenueVisual(currentTenue);
@@ -1705,6 +1779,8 @@ export function createVillageois({
   };
 
   applyVillageoisAnimation(rig, currentAnim, 0, currentExpression);
+  const demarche = creerDemarche(rig);
+  let anime = false;
 
   return {
     group,
@@ -1754,6 +1830,7 @@ export function createVillageois({
       pawFurMat.color.set(nextLimb);
       armFurMat.color.set(nextArm);
       if (neckMat) neckMat.color.set(currentFourrure.principal);
+      if (thighMat) thighMat.color.set(currentFourrure.principal);
       truffeMat.map = getNoseTexture(currentFourrure.truffe || '#4A2E20');
       truffeMat.needsUpdate = true;
 
@@ -1776,13 +1853,22 @@ export function createVillageois({
       applyObjetVisual(currentObjet);
     },
     play(animName) {
-      currentAnim = animName || 'repos';
-      applyVillageoisAnimation(rig, currentAnim, animTime, currentExpression);
+      // On ne tend pas la main pour un objet porté
+      const suivante = !animName || (animName === 'tenir' && currentObjet && lieuObjet(currentObjet) !== 'main') ? 'repos' : animName;
+      // Une fois animé, on fond la pose affichée dans la suivante ; une image fixe la prend d'un coup
+      if (anime && suivante !== currentAnim) demarche.changer();
+      currentAnim = suivante;
+      if (!anime) applyVillageoisAnimation(rig, currentAnim, animTime, currentExpression);
     },
-    update(dt = 0) {
+    /** `vitesse` (unités/s) fait trottiner le villageois par-dessus l'animation en cours. */
+    update(dt = 0, { vitesse = 0, virage = 0 } = {}) {
       const safeDt = Math.min(dt, 0.1);
+      if (safeDt > 0) anime = true;
       animTime += safeDt;
-      applyVillageoisAnimation(rig, currentAnim, animTime, currentExpression);
+      demarche.neutraliser();
+      const enMarche = currentAnim === 'marche';
+      applyVillageoisAnimation(rig, enMarche ? 'repos' : currentAnim, animTime, currentExpression);
+      demarche.appliquer(safeDt, enMarche ? vitesse || 1.6 : vitesse, virage, currentAnim === 'tenir');
 
       const canBlink = currentExpression !== 'joyeux' && currentExpression !== 'fier';
       if (canBlink) {

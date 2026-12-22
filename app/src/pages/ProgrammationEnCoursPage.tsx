@@ -13,7 +13,7 @@ import { CATEGORIES, FR } from '../i18n/fr';
 import { formatStickerRule, STICKER_CATALOG } from '../poc/catalog.js';
 import { getCaseRevealRuleText, STICKER_FAMILIES, type StickerFamilyMeta } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
-import { Carte, CompteurBobines, CompteurScore, Etiquette, Feuille, LigneCarte } from '../ui';
+import { Carte, CompteurScore, EnTeteAppli, Etiquette, Feuille, LigneCarte } from '../ui';
 import d from './DioramaScreens.module.css';
 
 function computeWeekProgress(lockedAt?: string | null, weekStartDate?: string | null, targetAt?: string | null) {
@@ -93,9 +93,30 @@ export function ProgrammationEnCoursPage() {
   );
 
   return (
-    <div className={d.dioramaViewport} data-moment={semaine.moment}>
-      {/* Scène 3D plein écran : Les 5 portes bois + cadenas laiton + boîtiers & liens */}
-      <div className={d.dioramaCanvasLayer}>
+    <div className={`${d.dioramaViewport} ilec-diorama-flex`} data-moment={semaine.moment}>
+      {/* En-tête Île C : pas de bandeau */}
+      <EnTeteAppli
+        appId="programme"
+        titre="Programme"
+        sousTitre={`Verrouillée · ${CATEGORIES.tapeReport} : ${semaine.compteAReboursTapeReport}`}
+        droite={
+          <button
+            type="button"
+            className="ilec-pill ilec-pill--multi"
+            style={{ border: 0, cursor: 'pointer' }}
+            onClick={() => {
+              sound.click(1.02);
+              setMultiOuvert(true);
+            }}
+            aria-label="Voir le multiplicateur connu de cette session"
+          >
+            ×{multiStr}
+          </button>
+        }
+      />
+
+      {/* Scène 3D sous l'en-tête : Les 5 portes bois + cadenas laiton + boîtiers & liens */}
+      <div className={`${d.dioramaCanvasLayer} ilec-diorama-stage-fill`}>
         <ProgrammeWallStage
           mode="en-cours"
           salles={prog.sallesEnCours}
@@ -104,35 +125,8 @@ export function ProgrammationEnCoursPage() {
         />
       </div>
 
-      {/* En-tête parchemin fin (programmation unique verrouillée) */}
-      <header className={d.parchmentHeader}>
-        <div>
-          <h1 className={d.parchmentTitle}>MA PROGRAMMATION · VERROUILLÉE</h1>
-          <span className={d.parchmentSub}>
-            {enCours?.week_key ? `${enCours.week_key} · ` : ''}
-            {CATEGORIES.tapeReport} : {semaine.compteAReboursTapeReport}
-          </span>
-        </div>
-
-        <div className={d.hudRight}>
-          <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
-          <button
-            type="button"
-            className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}`}
-            onClick={() => {
-              sound.click(1.02);
-              setMultiOuvert(true);
-            }}
-            aria-label="Voir le multiplicateur connu de cette session"
-          >
-            <Sparkles size={12} aria-hidden="true" />
-            <span>×{multiStr}</span>
-          </button>
-        </div>
-      </header>
-
       {/* Liste parchemin + barre d'avancement semaine + revêtements de cassettes (zéro score partiel, M§0.3 #2) */}
-      <div className={d.hudBottom}>
+      <div className={`${d.hudBottom} ilec-hud-above-phone`}>
         <div className={d.programmeSlotStrip}>
           <div className={d.weekProgressBlock}>
             <div className={d.weekProgressHead}>

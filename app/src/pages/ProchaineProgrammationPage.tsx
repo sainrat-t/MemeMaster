@@ -29,8 +29,8 @@ import { sound } from '../poc/sound.js';
 import {
   Bouton,
   Carte,
-  CompteurBobines,
   CompteurScore,
+  EnTeteAppli,
   Etiquette,
   Feuille,
   LigneCarte,
@@ -327,50 +327,29 @@ export function ProchaineProgrammationPage() {
         />
       </div>
 
-      {/* En-tête parchemin fin (programmation unique semaine en cours) */}
-      <header className={d.parchmentHeader}>
-        <div>
-          <h1 className={d.parchmentTitle}>MA PROGRAMMATION</h1>
-          <span className={d.parchmentSub}>
-            {prog.prochaineProgrammation?.week_key
-              ? `${prog.prochaineProgrammation.week_key} · `
-              : ''}
-            {prog.nbSallesRemplies}/5 salles · {semaine.compteAReboursVerrouillage}
-          </span>
-        </div>
-
-        <div className={d.hudRight}>
-          <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
+      {/* En-tête Île C : pas de bandeau */}
+      <EnTeteAppli
+        appId="programme"
+        titre="Programme"
+        sousTitre={`Verrouillage ${semaine.libelleVerrouillageCourt} · ${prog.nbSallesRemplies}/5`}
+        droite={
           <button
             type="button"
-            className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}${multiPop ? ` ${d.multiPop}` : ''}`}
+            className={`ilec-pill ilec-pill--multi${multiPop ? ` ${d.multiPop}` : ''}`}
+            style={{ border: 0, cursor: 'pointer' }}
             onClick={() => {
               sound.click(1.02);
               setCombosOuvert(true);
             }}
             aria-label="Voir le multiplicateur et les jauges de combos"
           >
-            <Sparkles size={12} aria-hidden="true" />
-            <span>×{multiStr}</span>
+            ×{multiStr}
           </button>
-          {forceNextDraft && prog.semaineVerrouillee && (
-            <button
-              type="button"
-              className={`${d.hudPill} ${d.hudPillCompact}`}
-              onClick={() => {
-                sound.click(1.0);
-                navigate('/programme');
-              }}
-            >
-              <Lock size={11} aria-hidden="true" />
-              <span>Verrouillée</span>
-            </button>
-          )}
-        </div>
-      </header>
+        }
+      />
 
       {/* Zone basse flottante : jauges Balatro + synergies actives + CTA programmation */}
-      <div className={d.hudBottom}>
+      <div className={`${d.hudBottom} ilec-hud-beside-phone`}>
         <div className={d.hudBottomCenter}>
           {celebrateCombo && (
             <div className={d.comboCelebrateBanner} role="status" aria-live="polite">
@@ -451,9 +430,9 @@ export function ProchaineProgrammationPage() {
           </span>
 
           {manquantes > 0 && (
-            <div className={d.hudBottomActions}>
-              <button type="button" className={d.programmeCta} onClick={handleProgrammerCta}>
-                Programmer un film
+            <div className={`${d.hudBottomActions} ilec-diorama-bottom-actions`}>
+              <button type="button" className={`${d.programmeCta} ilec-btn ilec-btn--block`} onClick={handleProgrammerCta}>
+                Programmer ({prog.nbSallesRemplies}/5)
               </button>
             </div>
           )}

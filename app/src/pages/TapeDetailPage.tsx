@@ -584,7 +584,7 @@ export function TapeDetailPage() {
   if (loadState !== 'ready' || !card) {
     return (
       <div className={s.page}>
-        <ScreenHeader title="CASSETTE" />
+        <ScreenHeader title="CASSETTE" backTo="/tapes" backLabel="Revenir à la Vidéothèque" />
         {loadState === 'missing' ? (
           <LcdPanel tone="dim" className={s.missing} role="alert">
             CASSETTE INTROUVABLE
@@ -640,7 +640,7 @@ export function TapeDetailPage() {
 
   return (
     <div className={s.page}>
-      <ScreenHeader title={card.short.clean_title} right={flipKey} />
+      <ScreenHeader title={card.short.clean_title} backTo="/tapes" backLabel="Revenir à la Vidéothèque" right={flipKey} />
 
       <section ref={stageSectionRef} tabIndex={-1} className={s.stage} aria-label={tapeA11y(card, copyCount)}>
         <StudioStage3D

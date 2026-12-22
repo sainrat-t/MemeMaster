@@ -212,12 +212,15 @@
   --rarity-common: #8a8e96;
   --rarity-common-fg: #ffffff;
   --rarity-common-bg: linear-gradient(90deg, #6f737b 0%, #8a8e96 45%, #6f737b 100%);
+  --rarity-common-grad: linear-gradient(90deg, #6f737b 0%, #8a8e96 45%, #6f737b 100%);
   --rarity-uncommon: #24b46a;
   --rarity-uncommon-fg: #ffffff;
   --rarity-uncommon-bg: linear-gradient(90deg, #1a8f52 0%, #24b46a 45%, #1a8f52 100%);
+  --rarity-uncommon-grad: linear-gradient(90deg, #1a8f52 0%, #24b46a 45%, #1a8f52 100%);
   --rarity-rare: #3d7bff;
   --rarity-rare-fg: #ffffff;
   --rarity-rare-bg: linear-gradient(90deg, #2c5bc9 0%, #3d7bff 45%, #2c5bc9 100%);
+  --rarity-rare-grad: linear-gradient(90deg, #2c5bc9 0%, #3d7bff 45%, #2c5bc9 100%);
   --rarity-epic: #9352ff;
   --rarity-epic-fg: #ffffff;
   --rarity-epic-bg: linear-gradient(90deg, #6e3fcb 0%, #9b5cff 45%, #6e3fcb 100%);

@@ -1,0 +1,716 @@
+/* Couche de mise en page Île C pour l'app joueur.
+   Utilise uniquement les jetons de app/src/styles/ile-c/tokens.css (zéro hex). */
+
+.ilec-apphead-safe {
+  flex: none;
+  padding-top: max(14px, env(safe-area-inset-top));
+  padding-bottom: var(--space-2);
+  background: var(--page);
+  color: var(--ink);
+  position: relative;
+  z-index: 12;
+}
+
+.ilec-diorama-bottom-pad {
+  padding-right: 84px !important;
+}
+
+.ilec-diorama-bottom-actions {
+  padding-right: 76px;
+  box-sizing: border-box;
+  margin-right: 0;
+}
+
+.ilec-diorama-bottom-actions > * {
+  pointer-events: auto;
+}
+
+.ilec-hud-beside-phone {
+  bottom: max(var(--space-6), calc(env(safe-area-inset-bottom) + var(--space-4))) !important;
+}
+
+.ilec-hud-above-phone {
+  bottom: max(92px, calc(env(safe-area-inset-bottom) + 84px)) !important;
+}
+
+.ilec-reels-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ilec-reels--header {
+  height: var(--size-touch);
+  padding: 0 12px 0 6px;
+  gap: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--on-dark);
+  text-decoration: none;
+  flex: none;
+}
+
+.ilec-reels--header img,
+.ilec-reels--header svg {
+  width: 26px;
+  height: 26px;
+}
+
+.ilec-diorama-btn-pill {
+  height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: 800 14px/1 var(--font-text);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.ilec-phone-btn-safe {
+  bottom: max(var(--space-6), calc(env(safe-area-inset-bottom) + var(--space-4)));
+  z-index: 30;
+  cursor: pointer;
+}
+
+.ilec-phone-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: auto;
+}
+
+.ilec-scrim-btn {
+  border: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.ilec-phone-sheet {
+  z-index: 61;
+  bottom: max(var(--space-5), calc(env(safe-area-inset-bottom) + var(--space-2)));
+  transition: transform 0.2s ease-out;
+  animation: ilec-sheet-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ilec-sheet-in {
+  from {
+    transform: translateY(108%);
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ilec-phone-sheet {
+    animation: none;
+  }
+}
+
+/* La nuit, le fond d'écran s'assombrit derrière les applis */
+:root[data-moment='nuit'] .ilec-phone__fond {
+  filter: brightness(0.72);
+}
+
+.ilec-app-btn {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: var(--radius-row);
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.ilec-app-btn:focus-visible {
+  outline: 3px solid var(--cocoa);
+  outline-offset: 3px;
+}
+
+.ilec-app-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--space-2));
+  transform: translateX(-50%);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--on-dark);
+  font: 800 13px/1.2 var(--font-text);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10;
+  box-shadow: var(--shadow-float);
+}
+
+.ilec-launch-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  z-index: 80;
+  cursor: pointer;
+}
+
+.ilec-place-top {
+  position: absolute;
+  top: max(var(--space-5), env(safe-area-inset-top));
+  left: var(--space-5);
+  right: var(--space-5);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  z-index: 10;
+  pointer-events: none;
+}
+
+.ilec-place-top > * {
+  pointer-events: auto;
+}
+
+.ilec-place-top-btn {
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  text-decoration: none;
+}
+
+.ilec-place-top-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.ilec-place-mini-links {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.ilec-place-mini-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--page);
+  color: var(--ink);
+  font: 800 13px/1 var(--font-text);
+  box-shadow: 0 2px 0 var(--scrim);
+  text-decoration: none;
+}
+
+.ilec-place-mini-link--gold {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.ilec-place-bottom {
+  position: absolute;
+  left: var(--space-5);
+  right: 88px;
+  bottom: max(var(--space-6), calc(env(safe-area-inset-bottom) + var(--space-4)));
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: var(--space-4);
+  z-index: 10;
+  pointer-events: none;
+}
+
+.ilec-place-bottom > * {
+  pointer-events: auto;
+}
+
+.ilec-place-open {
+  flex: none;
+}
+
+/* Scène peinte de secours : Boby parle sous le HUD */
+.ilec-place-dialogue {
+  position: absolute;
+  top: calc(max(var(--space-5), env(safe-area-inset-top)) + 60px);
+  left: var(--space-5);
+  right: var(--space-5);
+  z-index: 10;
+}
+
+/* Bulle de dialogue, la même partout : coussin crème un peu irrégulier + étiquette inclinée */
+.ilec-dialogue {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  margin: 14px 0 0;
+  padding: 20px 18px 14px;
+  /* Un trait et un fond plus clair que les pages : la bulle se détache aussi sur du crème */
+  border: 2px solid var(--line);
+  border-radius: 30px 26px 31px 27px / 27px 31px 26px 30px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  font-family: var(--font-text);
+  box-shadow: 0 4px 0 var(--line), 0 8px 18px rgba(76, 60, 51, 0.16);
+}
+
+button.ilec-dialogue {
+  cursor: pointer;
+}
+
+.ilec-dialogue:focus-visible {
+  outline: 3px solid var(--cocoa);
+  outline-offset: 3px;
+}
+
+.ilec-dialogue__tag {
+  position: absolute;
+  top: -14px;
+  left: 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 2px 11px 2px 3px;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  background: var(--num);
+  color: var(--on-dark);
+  transform: rotate(-4.5deg);
+  transform-origin: left center;
+}
+
+.ilec-dialogue__tag--nu {
+  padding-left: 11px;
+}
+
+.ilec-dialogue__avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  object-fit: cover;
+  background: var(--app-programme);
+  border: 2px solid var(--page);
+  box-sizing: border-box;
+  display: block;
+}
+
+.ilec-dialogue__name {
+  font: 600 13px/1 var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+.ilec-dialogue__titre {
+  margin: 0;
+  font: 600 18px/1.2 var(--font-display);
+  color: var(--ink);
+}
+
+.ilec-dialogue__text {
+  font: 700 14px/1.4 var(--font-text);
+  color: var(--ink);
+}
+
+.ilec-dialogue__text strong {
+  color: var(--lagoon);
+  font-weight: 800;
+}
+
+.ilec-dialogue__suite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.ilec-dialogue__pointe {
+  position: absolute;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  box-sizing: border-box;
+  background: var(--surface);
+  transform: rotate(45deg);
+}
+
+.ilec-dialogue__pointe--haut {
+  top: -10px;
+  border: solid var(--line);
+  border-width: 2px 0 0 2px;
+  border-radius: 5px 0 0 0;
+}
+
+.ilec-dialogue__pointe--bas {
+  bottom: -10px;
+  border: solid var(--line);
+  border-width: 0 2px 2px 0;
+  border-radius: 0 0 5px 0;
+  box-shadow: 2px 2px 0 var(--line);
+}
+
+.ilec-dialogue__next {
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  transform: translateX(-50%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Zone de dégagement en bas des applis pour le bouton téléphone flottant */
+.ilec-app-scroll-pad {
+  padding-bottom: 88px;
+}
+
+/* Barre d'action flottante en bas d'écran à gauche du bouton téléphone */
+.ilec-bottom-action {
+  position: sticky;
+  bottom: 0;
+  padding: var(--space-3) var(--space-5) max(var(--space-5), env(safe-area-inset-bottom));
+  pointer-events: none;
+  z-index: 4;
+}
+
+.ilec-bottom-action > * {
+  pointer-events: auto;
+}
+
+/* Courrier */
+.ilec-courrier-page {
+  flex: 1;
+  box-sizing: border-box;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+  color: var(--ink);
+}
+
+.ilec-courrier-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-5);
+  padding-bottom: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ilec-courrier-row-btn {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  color: inherit;
+}
+
+.ilec-courrier-empty {
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  font: 700 15px/1.35 var(--font-text);
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.ilec-courrier-avatar-boby {
+  background: var(--app-programme);
+  border-radius: var(--radius-pill);
+  object-fit: cover;
+}
+
+.ilec-courrier-thread {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-5) 96px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ilec-courrier-cta {
+  text-decoration: none;
+  align-self: flex-start;
+}
+
+/* Garde-robe (panneau latéral inventaire façon jeu vidéo · thème Île C) */
+.ilec-wardrobe {
+  position: absolute;
+  top: max(72px, calc(env(safe-area-inset-top) + 58px));
+  right: 0;
+  bottom: 0;
+  width: min(224px, 57%);
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3) max(92px, calc(env(safe-area-inset-bottom) + 84px));
+  background: var(--page);
+  color: var(--ink);
+  border-left: 2px solid var(--line);
+  border-top: 2px solid var(--line);
+  border-radius: var(--radius-tile) 0 0 0;
+  box-shadow: var(--shadow-float);
+  box-sizing: border-box;
+  animation: ilec-wardrobe-slide 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ilec-wardrobe-slide {
+  from {
+    transform: translateX(100%);
+    opacity: 0.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ilec-wardrobe {
+    animation: none;
+  }
+}
+
+.ilec-wardrobe__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ilec-wardrobe__emblem {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: block;
+}
+
+.ilec-wardrobe__emblem > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ilec-wardrobe__head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ilec-wardrobe__title {
+  margin: 0;
+  font: 600 19px/1.05 var(--font-display);
+  color: var(--ink);
+}
+
+.ilec-wardrobe__sub {
+  margin-top: 2px;
+  font: 700 13px/1.15 var(--font-text);
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ilec-wardrobe__tabs {
+  display: grid;
+  /* Chaque onglet a au moins la place de son mot */
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
+  gap: 4px;
+}
+
+.ilec-wardrobe__tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: 6px 2px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  color: var(--ink);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.ilec-wardrobe__tab--active {
+  background: var(--cocoa);
+  border-color: var(--cocoa);
+  color: var(--on-dark);
+}
+
+.ilec-wardrobe__tab-label {
+  font: 800 13px/1 var(--font-text);
+}
+
+.ilec-wardrobe__grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 2px 2px var(--space-2) 0;
+}
+
+.ilec-wardrobe__item {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 58px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: transform 90ms ease, border-color 120ms ease;
+}
+
+.ilec-wardrobe__item:active {
+  transform: translateY(1px);
+}
+
+.ilec-wardrobe__item--selected {
+  background: var(--surface);
+  border-color: var(--lagoon);
+  box-shadow: 0 3px 0 var(--line);
+}
+
+.ilec-wardrobe__badge {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.ilec-wardrobe__badge--model {
+  background: var(--page);
+  border: 2px solid var(--line);
+}
+
+.ilec-wardrobe__item--selected .ilec-wardrobe__badge--model {
+  background: var(--surface-sunk);
+  border-color: var(--lagoon);
+}
+
+.ilec-wardrobe__model-img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  display: block;
+}
+
+.ilec-wardrobe__badge--muted {
+  background: var(--surface-sunk);
+  color: var(--ink-muted);
+}
+
+.ilec-wardrobe__item-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ilec-wardrobe__item-name {
+  font: 800 14px/1.2 var(--font-text);
+  color: var(--ink);
+  white-space: normal;
+  word-break: break-word;
+}
+
+.ilec-wardrobe__item-hint {
+  font: 700 13px/1.15 var(--font-text);
+  color: var(--ink-muted);
+}
+
+.ilec-wardrobe__item-hint--on {
+  color: var(--lagoon);
+  font-weight: 800;
+}
+
+/* Sur le coin de la vignette, pour laisser sa largeur au nom */
+.ilec-wardrobe__check {
+  position: absolute;
+  left: 42px;
+  top: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--lagoon);
+  color: var(--on-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ilec-wardrobe__foot {
+  flex: none;
+  padding-top: var(--space-1);
+}
+
+.ilec-wardrobe__save {
+  width: 100%;
+  padding: 0 var(--space-4);
+}
+
+.ilec-wardrobe__save--dirty {
+  box-shadow: var(--shadow-gold);
+}
+
+.ilec-wardrobe__save:disabled {
+  background: var(--surface-sunk);
+  color: var(--ink-muted);
+  box-shadow: none;
+  cursor: default;
+}
+
+.ilec-loge-btn-icon {
+  margin-right: var(--space-2);
+}
+
+.ilec-diorama-flex {
+  display: flex;
+  flex-direction: column;
+}
+
+.ilec-diorama-flex > .ilec-diorama-stage-fill {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}

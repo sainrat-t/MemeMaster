@@ -1,0 +1,182 @@
+
+/* ---------- Base ---------- */
+.ilec-screen { position: relative; overflow: hidden; background: var(--page); color: var(--ink); font-family: var(--font-text); display: flex; flex-direction: column; }
+.ilec-screen a, .ilec-scene a { color: inherit; text-decoration: none; }
+.ilec-scene { position: relative; overflow: hidden; background: center 30% / cover no-repeat; color: var(--ink); font-family: var(--font-text); }
+.ilec-scrim { position: absolute; inset: 0; background: var(--scrim); }
+:where(.ilec-close, .ilec-back, .ilec-phone-btn, .ilec-tile, .ilec-open, .ilec-app, .ilec-chip, .ilec-btn, .ilec-row, .ilec-msg, .ilec-hud):focus-visible { outline: 3px solid var(--cocoa); outline-offset: 3px; }
+
+/* ---------- Boutons de navigation ---------- */
+/* Croix : ranger le téléphone, retour à La Place. Même sens partout. */
+.ilec-close {
+  flex: none; width: var(--size-touch); height: var(--size-touch); border: 0; padding: 0; border-radius: var(--radius-pill);
+  background: var(--cocoa); color: var(--on-dark); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.ilec-close--float { box-shadow: var(--shadow-float); }
+/* Flèche : remonter d'un niveau à l'intérieur d'une appli (conversation → liste). */
+.ilec-back {
+  flex: none; width: var(--size-touch); height: var(--size-touch); padding: 0; border-radius: var(--radius-pill);
+  background: var(--surface); border: 2px solid var(--line); box-sizing: border-box; color: var(--cocoa);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+/* Bouton téléphone flottant : la grille d'applis, depuis n'importe quelle appli. */
+.ilec-phone-btn {
+  position: absolute; right: var(--space-5); bottom: var(--space-6); z-index: 5;
+  width: var(--size-phone-btn); height: var(--size-phone-btn); border-radius: var(--radius-pill);
+  background: var(--lagoon); color: var(--on-dark); border: 3px solid var(--page); box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-float-lagoon);
+}
+.ilec-phone-btn--static { position: relative; right: auto; bottom: auto; }
+
+/* ---------- En-tête d'appli : pas de bandeau ---------- */
+.ilec-apphead { display: flex; align-items: center; gap: var(--space-4); padding: 14px var(--space-5) var(--space-1); }
+.ilec-apphead__nav { display: flex; gap: var(--space-2); flex: none; }
+.ilec-apphead__icon { flex: none; width: var(--size-app-icon-head); height: var(--size-app-icon-head); display: block; }
+.ilec-apphead__icon > * { width: 100%; height: 100%; display: block; }
+.ilec-apphead__text { flex: 1; min-width: 0; }
+.ilec-apphead__title { margin: 0; font: 600 26px/1.1 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ilec-apphead__sub { margin-top: 2px; font: 700 14px/1.3 var(--font-text); color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ilec-apphead--conversation .ilec-apphead__title { font-size: 22px; }
+.ilec-apphead--conversation { gap: var(--space-2); }
+
+/* ---------- Le téléphone ---------- */
+.ilec-phone {
+  position: absolute; left: var(--space-5); right: var(--space-5); bottom: var(--space-5); height: min(var(--size-phone-h), calc(100% - 120px));
+  max-width: 372px; margin: 0 auto; border-radius: var(--radius-phone); padding: 11px; box-sizing: border-box; display: flex;
+  /* Châssis métal lagon : une arête claire, une arête sombre, puis la bordure noire de la dalle */
+  background: linear-gradient(105deg, color-mix(in srgb, var(--lagoon) 62%, var(--on-dark)), var(--lagoon) 9%, var(--lagoon) 88%, var(--lagoon-deep));
+  box-shadow: var(--shadow-phone), inset 0 0 0 1.5px color-mix(in srgb, var(--lagoon) 55%, var(--on-dark)), inset 0 0 0 5px var(--lagoon-deep);
+}
+.ilec-phone--static { position: relative; left: auto; right: auto; bottom: auto; }
+/* Touches : volume à gauche, verrouillage à droite */
+.ilec-phone::before, .ilec-phone::after { content: ""; position: absolute; width: 4px; background: var(--lagoon-deep); }
+.ilec-phone::before { left: -3px; top: 104px; height: 44px; border-radius: 3px 0 0 3px; box-shadow: 0 56px 0 var(--lagoon-deep); }
+.ilec-phone::after { right: -3px; top: 126px; height: 68px; border-radius: 0 3px 3px 0; }
+.ilec-phone__screen {
+  position: relative; flex: 1; min-width: 0; border-radius: var(--radius-screen); background: var(--page); padding: 0 14px 8px; box-sizing: border-box;
+  display: flex; flex-direction: column; overflow: hidden; isolation: isolate; box-shadow: 0 0 0 5px var(--ink);
+}
+.ilec-phone__fond { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; }
+/* Reflet de la vitre, sans gêner le toucher */
+.ilec-phone__screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(118deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .05) 24%, transparent 24.3%); }
+.ilec-phone__statut { flex: none; display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 12px; font: 600 15px/1 var(--font-display); color: var(--on-dark); }
+.ilec-phone__ilot { width: 84px; height: 24px; border-radius: var(--radius-pill); background: var(--ink); display: flex; align-items: center; justify-content: flex-end; padding-right: 7px; box-sizing: border-box; }
+.ilec-phone__ilot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--app-videotheque), var(--lagoon-deep) 45%, var(--ink) 75%); }
+.ilec-phone__signaux { display: inline-flex; width: 42px; justify-content: flex-end; }
+.ilec-phone__signaux svg { display: block; }
+.ilec-phone__statut > :first-child { width: 42px; }
+/* Widgets : heure du jeu et Bobines */
+.ilec-phone__widgets { flex: none; display: grid; grid-template-columns: 1.25fr 1fr; gap: var(--space-3); margin-top: 6px; }
+.ilec-phone__widget { min-height: 78px; padding: 10px 14px; box-sizing: border-box; border-radius: var(--radius-tile); background: var(--surface); color: var(--ink); display: flex; flex-direction: column; justify-content: center; gap: 4px; text-decoration: none; }
+.ilec-phone__time { font: 600 32px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ilec-phone__date { font: 800 13px/1.2 var(--font-text); color: var(--ink-muted); }
+.ilec-phone__widget .ilec-reels { font-size: 22px; }
+.ilec-phone__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; column-gap: var(--space-2); }
+.ilec-phone__page { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+/* Dock : les trois applis du bas, sur leur socle */
+.ilec-phone__dock { flex: none; padding: 9px 0; border-radius: 30px; background: color-mix(in srgb, var(--surface) 20%, transparent); }
+.ilec-phone__barre { flex: none; align-self: center; width: 118px; height: 5px; margin-top: 9px; border-radius: var(--radius-pill); background: var(--on-dark); }
+.ilec-phone__fermer { position: absolute; top: -56px; right: 4px; }
+
+/* Icône d'appli : sans nom. Le nom est dans aria-label et s'affiche à l'appui long. */
+.ilec-app { display: flex; justify-content: center; }
+.ilec-app__icon { position: relative; width: var(--size-app-icon); height: var(--size-app-icon); display: block; }
+.ilec-app__icon > svg, .ilec-app__icon > img { width: 100%; height: 100%; display: block; }
+
+/* ---------- Signaux ---------- */
+.ilec-dot { position: absolute; top: -5px; left: -5px; width: var(--size-dot); height: var(--size-dot); border-radius: var(--radius-pill); background: var(--notif); border: 4px solid var(--page); box-sizing: border-box; }
+.ilec-dot--right { left: auto; right: -6px; top: -6px; }
+.ilec-dot--s { position: static; width: 12px; height: 12px; border: 0; }
+.ilec-badge {
+  position: absolute; top: -10px; right: -10px; min-width: 26px; height: 26px; padding: 0 7px; border-radius: var(--radius-pill);
+  background: var(--notif-badge); color: var(--on-dark); border: 3px solid var(--page); box-sizing: border-box;
+  font: 600 14px/1 var(--font-display); display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums;
+}
+.ilec-badge--count { background: var(--lagoon); }
+
+/* ---------- Compteurs ---------- */
+.ilec-reels { display: inline-flex; align-items: center; gap: 6px; font: 600 18px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ilec-reels img, .ilec-reels svg { width: 24px; height: 24px; display: block; }
+.ilec-reels--hud { height: var(--size-touch); padding: 0 16px 0 6px; gap: 8px; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-dark); box-shadow: 0 2px 0 rgba(0, 0, 0, .18); }
+.ilec-reels--hud img, .ilec-reels--hud svg { width: 32px; height: 32px; }
+.ilec-hud { display: inline-flex; flex-direction: column; justify-content: center; height: var(--size-touch); padding: 0 16px; border-radius: var(--radius-pill); background: var(--page); box-shadow: 0 2px 0 rgba(0, 0, 0, .18); line-height: 1.15; }
+.ilec-hud__main { font: 600 15px/1.15 var(--font-display); }
+.ilec-hud__sub { font: 700 13px/1.15 var(--font-text); color: var(--ink-muted); }
+.ilec-boby { display: inline-flex; align-items: center; gap: var(--space-2); padding: 6px 14px 6px 6px; border-radius: var(--radius-row); background: var(--page); box-shadow: 0 2px 0 rgba(0, 0, 0, .18); font: 700 14px/1.3 var(--font-text); }
+.ilec-boby img { width: 30px; height: 30px; border-radius: var(--radius-pill); object-fit: cover; }
+
+/* ---------- Tuiles de La Place ---------- */
+.ilec-tile {
+  position: relative; width: var(--size-tile); height: var(--size-tile); border: 0; padding: 0; border-radius: var(--radius-tile);
+  background: var(--page); color: var(--ink); box-shadow: var(--shadow-tile); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-text);
+}
+.ilec-tile__glyph { width: 40px; height: 40px; border-radius: 12px; background: var(--lagoon); color: var(--on-dark); display: flex; align-items: center; justify-content: center; }
+.ilec-tile__label { font: 800 13px/1 var(--font-text); }
+/* OPEN : l'anneau se remplit pendant la recharge du prochain pack. */
+.ilec-open { gap: 4px; }
+.ilec-open--ready { box-shadow: var(--shadow-tile), var(--shadow-glow); }
+.ilec-open__ring { position: absolute; inset: 0; overflow: visible; }
+.ilec-open__track { fill: none; stroke: var(--line); stroke-width: 5.5; }
+.ilec-open__fill { fill: none; stroke-width: 5.5; stroke-linecap: round; }
+.ilec-open__ticket { position: relative; width: 40px; height: 28px; border-radius: 8px; background: var(--ticket); border: 2px solid var(--ticket-brass); box-sizing: border-box; color: var(--ring-light); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 0 #4a141b; }
+.ilec-open__word { position: relative; font: 700 17px/1 var(--font-display); letter-spacing: .04em; }
+.ilec-open__timer { position: relative; font: 800 13px/1 var(--font-text); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- Écran de lancement ---------- */
+.ilec-launch { position: relative; overflow: hidden; background: var(--app); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+.ilec-launch::before, .ilec-launch::after { content: ""; position: absolute; border-radius: 50%; }
+.ilec-launch::before { width: 560px; height: 560px; background: rgba(255, 255, 255, .22); }
+.ilec-launch::after { width: 340px; height: 340px; background: rgba(255, 255, 255, .28); }
+.ilec-launch__icon { position: relative; z-index: 1; width: var(--size-launch-icon); height: var(--size-launch-icon); border-radius: 60px; box-shadow: 0 0 0 7px var(--icon-cream), 0 10px 24px rgba(76, 60, 51, .25); animation: ilec-pop .35s cubic-bezier(.3, 1.6, .5, 1) both; }
+.ilec-launch__icon > * { width: 100%; height: 100%; display: block; }
+.ilec-launch__name { position: relative; z-index: 1; font: 600 30px/1.1 var(--font-display); }
+@keyframes ilec-pop { from { transform: scale(.6); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .ilec-launch__icon { animation: none; } }
+
+/* ---------- Contenu des applis ---------- */
+.ilec-row {
+  display: flex; align-items: center; gap: var(--space-4); min-height: 72px; padding: 10px 14px; border-radius: var(--radius-row);
+  background: var(--surface); border: 2px solid var(--line); box-sizing: border-box; color: var(--ink); font-family: var(--font-text); text-align: left; width: 100%;
+}
+.ilec-row--empty { border-style: dashed; background: transparent; cursor: pointer; }
+.ilec-row__num { flex: none; width: 36px; height: 36px; border-radius: var(--radius-pill); background: var(--num); color: var(--on-dark); font: 600 18px/1 var(--font-display); display: flex; align-items: center; justify-content: center; }
+.ilec-row--empty .ilec-row__num { background: var(--line); color: var(--ink); }
+.ilec-row__spine { flex: none; width: 12px; align-self: stretch; border-radius: 6px; }
+.ilec-row__text { flex: 1; min-width: 0; }
+.ilec-row__title { font: 800 16px/1.2 var(--font-text); }
+.ilec-row__meta { font: 700 14px/1.3 var(--font-text); color: var(--ink-muted); }
+.ilec-section { display: flex; justify-content: space-between; align-items: center; font: 600 18px/1.2 var(--font-display); }
+.ilec-section__count { font: 800 15px/1 var(--font-text); color: var(--ink-muted); }
+
+.ilec-chip { height: var(--size-touch); padding: 0 16px; border-radius: var(--radius-pill); border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: 800 15px/1 var(--font-text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.ilec-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-dark); }
+.ilec-chip--icon { width: var(--size-touch); padding: 0; }
+
+.ilec-pill { flex: none; display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 12px; font: 800 13px/1.2 var(--font-text); }
+.ilec-pill--multi { padding: 6px 10px; border-radius: 14px; background: var(--app-programme); color: var(--ink); font: 600 16px/1 var(--font-display); }
+
+.ilec-btn {
+  height: var(--size-phone-btn); padding: 0 24px; border: 0; border-radius: var(--radius-pill); background: var(--gold); color: var(--ink);
+  font: 600 20px/1 var(--font-display); box-shadow: var(--shadow-gold); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+.ilec-btn--s { height: var(--size-touch); font-size: 17px; box-shadow: none; }
+.ilec-btn--lagoon { background: var(--lagoon); color: var(--on-dark); }
+.ilec-btn--block { width: 100%; }
+/* À côté du bouton téléphone flottant : laisse-lui sa place. */
+.ilec-btn--beside-phone { margin-right: 72px; }
+
+/* ---------- Courrier ---------- */
+.ilec-msg { display: flex; align-items: center; gap: var(--space-4); min-height: 80px; padding: 12px 14px; border-radius: var(--radius-row); background: var(--surface); border: 2px solid var(--line); box-sizing: border-box; }
+.ilec-msg__avatar { flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-pill); object-fit: cover; display: block; }
+.ilec-msg__avatar > * { width: 100%; height: 100%; display: block; }
+.ilec-msg__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ilec-msg__name { font: 800 16px/1.2 var(--font-text); }
+.ilec-msg__preview { font: 700 14px/1.3 var(--font-text); color: var(--ink-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ilec-msg--unread .ilec-msg__preview { color: var(--ink); }
+.ilec-msg__side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); }
+.ilec-msg__time { font: 800 13px/1 var(--font-text); color: var(--ink-muted); }
+.ilec-day { align-self: center; padding: 4px 12px; border-radius: 12px; background: var(--chip-day); color: var(--ink-day); font: 800 13px/1.2 var(--font-text); }
+.ilec-bubble { align-self: flex-start; max-width: 280px; padding: 12px 14px; border-radius: var(--radius-row) var(--radius-row) var(--radius-row) var(--radius-tail); background: var(--on-dark); border: 2px solid var(--line); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; }
+.ilec-bubble__text { font: 700 16px/1.35 var(--font-text); }
+.ilec-bubble__time { font: 800 13px/1 var(--font-text); color: var(--ink-muted); }

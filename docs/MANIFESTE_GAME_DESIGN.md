@@ -763,9 +763,10 @@ La **v0** de l'app se construit dans la DA actuelle (VHS), mais prête pour l'ha
 
 - Le joueur est un **villageois animal** : il choisit une espèce, puis l'habille (tête, tenue, accessoire). ✅ 06/12
 - **Toutes les espèces sont gratuites dès le départ.** ✅ 06/12
-- **Espèces au lancement** 📝 08/12 : lapin, chat, chien, ours, mouton, souris, crocodile. Chacune se reconnaît de dos, rien qu'à la tête. Écartés : le renard (trop proche de Boby), l'oiseau et le héron (pas de mains, cou hors gabarit). Le panda roux est réservé à Boby.
+- **Espèces au lancement** 📝 08/12 : lapin, chat, chien, ours, mouton, souris, crocodile. Chacune se reconnaît de dos, rien qu'à la tête. Écartés : le renard (trop proche de Boby), l'oiseau et le héron (pas de mains, cou hors gabarit). Le panda roux est réservé à Boby. **À trancher** : le renard, l'oiseau et le héron existent pourtant dans le jeu (22/12), et le héron a été retravaillé à la demande de l'utilisateur.
 - **Un seul gabarit pour tous** ✅ 08/12 : 2,2 têtes de haut, même torse pour toutes les espèces (les tenues se partagent), mains en boule, pas de nez en triangle ni rien qui recopie un autre jeu. Mesures, points d'accroche, rendu et prompts de génération : [`design/cinema-da/GABARIT_AVATAR.md`](../design/cinema-da/GABARIT_AVATAR.md).
 - Les tenues du personnel du cinéma (ouvreuse, projectionniste, confiseur) sont les premières de la garde-robe. 📝 Pas de tenue de réalisateur : on programme des films, on ne les tourne pas. ✅ 08/12
+- **La garde-robe commune** 22/12 : 10 tenues, 10 chapeaux et 10 accessoires de rareté « commun ». Cinq accessoires se tiennent (soda, ballon, clap, esquimau, lampe), cinq se portent (lunettes, lunettes 3D, écharpe, sac, appareil photo). ✅ Gratuits et disponibles dès le départ, comme les premiers. 📝
 - **L'uniforme de groom** (veste de velours rouge, calot, badge « Directeur ») **est réservé à Boby** et n'est jamais proposé au joueur. ✅ 08/12
 - Une tenue « Champion » pourrait s'ajouter aux récompenses de saison du Ciné-Club (§11.3). 📝
 
@@ -786,12 +787,48 @@ La **v0** de l'app se construit dans la DA actuelle (VHS), mais prête pour l'ha
   - il guide l'**onboarding** (§16) ;
   - il parle dans les **boîtes de dialogue**, son nom sur l'étiquette ;
   - il tient le **guichet** (packs) et le **catalogue de décor**, là où passent les Bobines.
+- **Une seule bulle de dialogue** dans toute l'app : portrait et nom sur l'étiquette, texte, et une pointe vers celui qui parle. Dans le village, la bulle se place au-dessus de Boby quand on le touche, 5 secondes, et rien ne reste en bas de l'écran. ✅ 22/12
 - Expressions à prévoir : accueil, calcul (prix en Bobines), émerveillé, surpris, fatigué (fin de séance), fier. 📝
 - Même gabarit que les villageois des joueurs ([`GABARIT_AVATAR.md`](../design/cinema-da/GABARIT_AVATAR.md)). ✅ 08/12
 - Il ne reprend ni le nom, ni le rôle, ni l'allure d'un personnage existant d'un autre jeu. ✅ 08/12
 
-### 22.7 Encore ouvert 📝
+### 22.7 Le village explorable ✅ 22/12 (style validé)
 
-- Une maison pour le villageois, en plus du cinéma.
+La Place devient un village en 3D où le joueur déplace son villageois. Choix de l'utilisateur, le 22/12 :
+
+- **Même écran, deux chemins.** Marcher jusqu'à un lieu ouvre la même appli que le téléphone. Marcher n'est jamais obligatoire. ✅
+- **Se déplacer** : toucher un endroit pour y aller, ou glisser le doigt pour se diriger. Aucun bouton affiché. ✅
+- **Caméra** : vue plongeante, sol courbé. ✅
+- **Taille des personnages** : 1,25 fois le gabarit, pour rester à l'échelle des portes et des meubles. ✅ 22/12
+- **Six lieux**, dont cinq où l'on entre : ✅
+
+| Lieu | À l'intérieur | Ouvre |
+| --- | --- | --- |
+| Cinéma | le hall, puis les 5 salles | le mur Prochainement, les salles, le Box Office |
+| Vidéoclub | rayons de cassettes, comptoir d'échanges | la Vidéothèque, les échanges |
+| Maison du Ciné-Club | tableau des duels, canapés | le Ciné-Club |
+| Poste | casiers, comptoir | le Courrier |
+| Maison du joueur | une pièce vide, avec l'armoire dans un coin | la garde-robe (armoire) |
+| Guichet | pas d'intérieur : on parle à Boby par la fenêtre | les packs prêts, sinon la Boutique |
+
+- **La maison est vide au départ** : le joueur la meuble en achetant ses meubles avec des Bobines. L'armoire est la seule exception, sinon on ne pourrait plus se changer. ✅ (catalogue, prix et placement 📝)
+- **L'armoire** ouvre la garde-robe. La fermer ramène dans la chambre, devant l'armoire. ✅
+- **S'asseoir** : on arrive toujours par devant le siège, y compris entre les rangs des salles. ✅ Un siège occupé ne se partage pas. 22/12
+- **La bande-annonce** du film programmé passe en boucle sur l'écran de sa salle, sans le son. Un bouton l'active ; chaque entrée en salle repart en muet. Sans bande-annonce connue, l'affiche reste à l'écran. ✅
+- **S'asseoir dans la salle** met la bande-annonce en plein écran ; tourner le téléphone la passe en paysage. « Se lever » ramène dans la salle, et la fin du film aussi. ✅
+- **La vie du village** : 📝
+  - Les amis du joueur (3 au plus) et des passants se promènent, s'assoient, bavardent et entrent dans les bâtiments. Toucher l'un d'eux échange un salut.
+  - Le pseudo d'un ami s'affiche au-dessus de lui quand on le touche ou qu'on s'en approche ; le toucher ouvre son profil. ✅
+  - Les cinq passants changent à chaque ouverture du jeu : espèce, tenue, chapeau et accessoire sont tirés au sort dans la garde-robe, sans doublon. ✅
+  - Les passants n'ont ni nom ni pseudo : seuls les vrais amis en portent un, pour ne jamais faire passer un figurant pour un joueur.
+  - Canards, moineaux, papillons, poissons et crabe ; fumée des cheminées ; projecteurs du cinéma le soir et la nuit.
+  - Rien de tout cela ne rapporte ni ne coûte quoi que ce soit.
+
+### 22.8 Encore ouvert 📝
+
+- Les 30 pièces communes de la garde-robe restent-elles gratuites (§22.4) ?
+- Le guichet reste-t-il sans intérieur (§22.7) ?
+- Le catalogue de meubles de la maison : objets, prix, placement (§22.7).
+- Les espèces du lancement (§22.4).
 - L'onboarding : choisir son villageois avant ou après le premier pack (§16).
 - Les événements qui débloquent du décor : rythme et contenu.
