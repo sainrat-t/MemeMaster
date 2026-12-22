@@ -29,7 +29,7 @@ function lisse(a: number, b: number, v: number): number {
   return t * t * (3 - 2 * t);
 }
 
-function bordMer(x: number): number {
+export function bordMer(x: number): number {
   return 18.6 + Math.sin(x * 0.32) * 0.55 + Math.sin(x * 0.81 + 1.3) * 0.22;
 }
 

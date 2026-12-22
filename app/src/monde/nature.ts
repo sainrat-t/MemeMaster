@@ -332,3 +332,79 @@ export function semer(fleurs: { x: number; y?: number; z: number; c: string }[],
   poser(l, brins);
   return g;
 }
+
+export type TypeCoquillage = 'coquille' | 'conque' | 'palourde' | 'etoile';
+
+export interface Coquillage {
+  t: TypeCoquillage;
+  x: number;
+  y: number;
+  z: number;
+  ry: number;
+  s?: number;
+  tons: [string, string];
+}
+
+/** Coquillages et étoiles de mer posés sur le sable : un seul Lot, sans collision. */
+export function coquillages(liste: Coquillage[]): THREE.Group {
+  const lot = new Lot();
+  for (const q of liste) {
+    const k = q.s ?? 1;
+    const l = lot.repere({ x: q.x, y: q.y, z: q.z, rx: 0.07, ry: q.ry, s: k });
+    if (q.t === 'coquille') {
+      // Coquille Saint-Jacques côtelée en éventail + petite charnière
+      l.ajoute(forme.boite(0.11, 0.032, 0.055, 0.014, 1), q.tons[0], { y: 0.016, z: -0.09 });
+      for (let i = -2; i <= 2; i++) {
+        const a = i * 0.26;
+        const long = 1.0 - Math.abs(i) * 0.11;
+        l.ajoute(forme.sphere(0.055, 8), i % 2 === 0 ? q.tons : [q.tons[0], '#fff8f0'], {
+          x: Math.sin(a) * 0.068,
+          y: 0.024 + (2 - Math.abs(i)) * 0.004,
+          z: Math.cos(a) * 0.03 - 0.02,
+          rx: 0.08,
+          ry: a,
+          sx: 0.62,
+          sy: 0.48,
+          sz: 1.95 * long,
+        });
+      }
+    } else if (q.t === 'conque') {
+      // Coquillage spiralé allongé (conque / turritelle)
+      const spires: [number, number, number][] = [
+        [-0.075, 0.058, 1.3],
+        [-0.01, 0.048, 1.15],
+        [0.046, 0.037, 1.05],
+        [0.092, 0.025, 1.0],
+        [0.126, 0.015, 0.9],
+      ];
+      spires.forEach(([x, r, sx], idx) => {
+        l.ajoute(forme.sphere(r, 9), idx % 2 === 0 ? q.tons : [q.tons[0], '#fff4e4'], {
+          x,
+          y: r * 0.72,
+          sx,
+          sy: 0.88,
+          sz: 0.92,
+        });
+      });
+      // Petite lèvre nacrée à l'ouverture
+      l.ajoute(forme.sphere(0.044, 8), '#fff3e2', { x: -0.092, y: 0.034, z: 0.026, sx: 1.15, sy: 0.65, sz: 0.72 });
+    } else if (q.t === 'palourde') {
+      // Palourde bombée nacrée avec crête douce
+      l.ajoute(forme.sphere(0.105, 11), q.tons, { y: 0.03, sx: 1.18, sy: 0.56, sz: 0.96 });
+      l.ajoute(forme.sphere(0.068, 9), [q.tons[1], '#fffaf5'], { y: 0.052, z: -0.02, sx: 1.08, sy: 0.42, sz: 0.85 });
+      l.ajoute(forme.sphere(0.042, 8), q.tons[0], { y: 0.022, z: -0.088, sx: 1.15, sy: 0.65, sz: 0.7 });
+    } else {
+      // Étoile de mer potelée à 5 branches
+      l.ajoute(forme.sphere(0.068, 10), q.tons, { y: 0.028, sy: 0.58 });
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const dx = Math.sin(a);
+        const dz = Math.cos(a);
+        l.ajoute(forme.sphere(0.044, 8), q.tons, { x: dx * 0.075, y: 0.024, z: dz * 0.075, ry: a, sx: 0.76, sy: 0.54, sz: 1.55 });
+        l.ajoute(forme.sphere(0.026, 7), q.tons[1], { x: dx * 0.132, y: 0.018, z: dz * 0.132, ry: a, sx: 0.72, sy: 0.48, sz: 1.2 });
+        l.ajoute(forme.sphere(0.012, 6), '#fff4dc', { x: dx * 0.068, y: 0.046, z: dz * 0.068, sy: 0.6 });
+      }
+    }
+  }
+  return lot.mesh(materiauLot(), { contour: 0.006, ombre: true, recoit: true });
+}

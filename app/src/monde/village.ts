@@ -6,12 +6,12 @@ import { Navigateur, type Obstacle, type Terrain } from './chemin';
 import { COULEUR_BRUME, creerCiel } from './ciel';
 import { courber } from './courbure';
 import { Lot, hasard, materiauLot } from './lot';
-import { RAYON, planter, semer, type Plant } from './nature';
+import { RAYON, coquillages, planter, semer, type Coquillage, type Plant } from './nature';
 import { creerFaune } from './faune';
 import { libererScene } from './nettoyage';
 import {
-  HAUT_FALAISE, LIMITES, PONTS, axeRiviere, construirePonts, creerCascade, creerEau, creerFalaises, creerSol,
-  dansCanalPlateau, dansLeau, hauteurPlateau, sol, uniformsEau, type Tracés,
+  HAUT_FALAISE, LIMITES, PONTS, axeRiviere, bordMer, construirePonts, creerCascade, creerEau, creerFalaises, creerSol,
+  dansCanalPlateau, dansLeau, hauteurPlateau, relief, sol, uniformsEau, type Tracés,
 } from './terrain';
 import type { Humeur } from './humeurs';
 import type { Etape, Lieu, PointAction } from './types';
@@ -327,6 +327,54 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
     if (!dansCanalPlateau(x, z, 0.25)) brins.push({ x, y: hauteurPlateau(z) - 0.02, z });
   }
   scene.add(semer(fleurs, brins));
+
+  // Coquillages et quelques étoiles de mer éparpillés sur le sable de la plage
+  const rc = hasard(904);
+  const tonsCoq: Record<Coquillage['t'], [string, string][]> = {
+    coquille: [['#e08da6', '#ffdbe7'], ['#e68b70', '#ffd4be'], ['#d9ba8a', '#fff4dc'], ['#b198dc', '#eadeff']],
+    conque: [['#d6885e', '#ffd0a8'], ['#d47d8c', '#ffc8d1'], ['#d2bb98', '#fff4e0']],
+    palourde: [['#88c2ba', '#d8f7f2'], ['#b09cd6', '#ede3ff'], ['#dfad9a', '#fff0e6']],
+    etoile: [['#df6850', '#ff9d7e'], ['#e29d4b', '#ffd580']],
+  };
+  const typesCoq: Coquillage['t'][] = ['coquille', 'conque', 'palourde', 'coquille', 'palourde', 'conque'];
+  const plageLibre = (x: number, z: number) => {
+    const bm = bordMer(x);
+    if (z < bm - 3.55 || z > bm - 0.55 || dansLeau(x, z) || distChemin(x, z) < 0.35) return false;
+    return PLANTS.every((p) => Math.hypot(x - p.x, z - p.z) > RAYON[p.t] * (p.s ?? 1) + 0.5);
+  };
+  const listeCoq: Coquillage[] = [];
+  for (let i = 0; i < 120 && listeCoq.length < 30; i++) {
+    const x = -17.2 + rc() * 34.4;
+    const bm = bordMer(x);
+    const z = bm - 3.45 + rc() * 2.8;
+    if (!plageLibre(x, z) || listeCoq.some((q) => Math.hypot(q.x - x, q.z - z) < 0.72)) continue;
+    const t: Coquillage['t'] = listeCoq.length % 9 === 4 && z > bm - 1.9 ? 'etoile' : typesCoq[Math.floor(rc() * typesCoq.length)];
+    const pal = tonsCoq[t];
+    listeCoq.push({
+      t,
+      x,
+      y: relief(x, z),
+      z,
+      ry: rc() * Math.PI * 2,
+      s: 0.88 + rc() * 0.34,
+      tons: pal[Math.floor(rc() * pal.length)],
+    });
+  }
+  // Quelques coquillages choisis près de la plage centrale/est pour un joli premier regard
+  for (const [t, x, dz, s, palIdx] of [
+    ['coquille', 7.3, 2.2, 1.12, 0],
+    ['conque', 10.6, 1.5, 1.08, 0],
+    ['etoile', 6.3, 1.15, 1.05, 0],
+    ['palourde', 12.2, 2.0, 1.05, 0],
+    ['coquille', 2.6, 1.65, 1.1, 1],
+    ['etoile', -8.8, 1.25, 1.05, 1],
+  ] as const) {
+    const z = bordMer(x) - dz;
+    if (plageLibre(x, z) && !listeCoq.some((q) => Math.hypot(q.x - x, q.z - z) < 0.6)) {
+      listeCoq.push({ t, x, y: relief(x, z), z, ry: rc() * Math.PI * 2, s, tons: tonsCoq[t][palIdx] });
+    }
+  }
+  scene.add(coquillages(listeCoq));
 
   const faune = creerFaune({
     cheminees: [[P.maison.x + 1.25, 5.2, P.maison.z - 2.3]],

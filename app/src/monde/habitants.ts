@@ -9,7 +9,7 @@ import { ACCESSOIRES, CHAPEAUX, TENUES } from '../poc/scene/village/vestiaire.js
 import { bloque, type Point2 } from './chemin';
 import { creerHumeurs, type Humeur } from './humeurs';
 import { hasard } from './lot';
-import type { Etape, Lieu, Personnage } from './types';
+import type { Etape, Lieu, LieuId, Personnage } from './types';
 import { TAILLE, hauteurAssise, tourner, versPnj, versVillageois, type Pnj, type Villageois } from './villageois';
 
 type Etat = 'attend' | 'marche' | 'assis' | 'sort' | 'entre' | 'dedans' | 'bavarde' | 'salue';
@@ -40,6 +40,7 @@ interface Habitant {
 }
 
 const HUMEUR_METIER: Record<Pnj, Humeur> = { facteur: 'lettre', gerant: 'film' };
+const auCinema = (id?: LieuId): boolean => id === 'hall' || id === 'bureau' || Boolean(id?.startsWith('salle-'));
 const HUMEURS_BAVARDES: Humeur[] = ['note', 'coeur', 'film', 'popcorn', 'rire'];
 
 export class Habitants {
@@ -50,6 +51,8 @@ export class Habitants {
   private presents: Habitant[] = [];
   private cleAmis = '';
   private lieu: Lieu | null = null;
+  /** Où le gérant du vidéoclub passe sa séance : tiré au sort quand le joueur arrive au cinéma. */
+  private seance: LieuId = 'hall';
   private readonly humeurs = creerHumeurs();
   private readonly r = hasard(Date.now() % 100000);
 
@@ -113,15 +116,21 @@ export class Habitants {
     return [...this.amis, ...this.passants, ...this.metiers.values()];
   }
 
-  /** Répartit les habitants dans le lieu où le joueur arrive. */
-  entrer(lieu: Lieu): void {
+  /** Répartit les habitants dans le lieu où le joueur arrive. `salles` : celles qui ont un film. */
+  entrer(lieu: Lieu, salles: number[] = []): void {
+    if (auCinema(lieu.id) && !auCinema(this.lieu?.id)) {
+      const n = salles[Math.floor(this.r() * salles.length)];
+      this.seance = n && this.r() < 0.5 ? (`salle-${n}` as LieuId) : 'hall';
+    }
     for (const h of this.tous()) h.v.group.removeFromParent();
     this.humeurs.groupe.removeFromParent();
     this.lieu = lieu;
     this.presents = [];
     if (!lieu.vie) return;
-    const metier = lieu.vie.tenancier?.qui ?? (lieu.vie.tournee ? 'facteur' : null);
-    this.presents = [...(lieu.vie.amis ? this.amis : []), ...this.passants.slice(0, lieu.vie.passants), ...(metier ? [this.metier(metier)] : [])];
+    const metier = lieu.vie.tenancier?.qui ?? (lieu.vie.tournee ? 'facteur' : lieu.id === this.seance ? 'gerant' : null);
+    // Venu en spectateur, il prend la place d'un passant
+    const passants = lieu.vie.passants - (lieu.id === this.seance ? 1 : 0);
+    this.presents = [...(lieu.vie.amis ? this.amis : []), ...this.passants.slice(0, passants), ...(metier ? [this.metier(metier)] : [])];
     lieu.scene.add(this.humeurs.groupe);
     this.presents.forEach((h) => {
       Object.assign(h, { etat: 'attend', pas: [], but: null, avec: null, bond: null, vit: 0, repit: 2 + this.r() * 3, t: this.r() * 4 });
@@ -143,10 +152,12 @@ export class Habitants {
       h.v.play(h.v.repos);
       lieu.scene.add(h.v.group);
       // Beaucoup sont déjà installés quand on arrive
-      if (e?.genre === 'siege' && this.r() < 0.7) {
+      const seance = h.metier === 'gerant' && lieu.id !== 'hall';
+      if (e?.genre === 'siege' && (seance || this.r() < 0.7)) {
         h.but = e;
         h.etat = 'assis';
-        h.t = 5 + this.r() * 12;
+        // En salle, il regarde le film sans bouger
+        h.t = seance ? 1e9 : 5 + this.r() * 12;
         h.dir = e.dir;
         h.v.group.position.set(e.x, lieu.sol(e.x, e.z) + hauteurAssise(e.y), e.z);
         h.v.play('assis');
@@ -156,8 +167,9 @@ export class Habitants {
 
   /** Une destination libre, tirée au sort. */
   private choisir(h: Habitant): Etape | null {
-    // En tournée, le facteur ne va que de porte en porte
-    const l = (this.lieu?.vie?.etapes ?? []).filter((e) => !h.metier || e.genre === 'porte');
+    // En tournée, le facteur ne va que de porte en porte ; en salle, le gérant se met aux deux premiers rangs, près de l'allée
+    const enSalle = this.lieu?.id.startsWith('salle-');
+    const l = (this.lieu?.vie?.etapes ?? []).filter((e) => (h.metier === 'facteur' ? e.genre === 'porte' : h.metier && enSalle ? e.z < 5.5 && Math.abs(e.x) < 2.6 : true));
     for (let i = 0; i < 10; i++) {
       const e = l[Math.floor(this.r() * l.length)];
       if (!e || e === h.but) continue;

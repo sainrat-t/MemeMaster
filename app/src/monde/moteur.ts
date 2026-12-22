@@ -12,7 +12,7 @@ import { BobyBureau } from './bobyBureau';
 import { Habitants } from './habitants';
 import { creerHall, creerSalle } from './interieurs';
 import { creerBureau, creerCineclub, creerMaison, creerPoste, creerVideoclub } from './maisons';
-import type { ActionId, Depart, FilmSalle, Lieu, LieuId, Personnage, Siege } from './types';
+import { aLaffiche, type ActionId, type Depart, type FilmSalle, type Lieu, type LieuId, type Personnage, type Siege } from './types';
 import { BOBY, creerVillage } from './village';
 import { TAILLE, agrandir, hauteurAssise, tourner, versVillageois, type Villageois } from './villageois';
 import { libererRendu } from '../poc/scene/rendu3d.js';
@@ -281,7 +281,8 @@ export class Monde {
       this.boby.group.rotation.y = -0.15;
       this.lieu.scene.add(this.boby.group);
     } else if (id === 'bureau') this.bobyBureau.entrer(this.lieu, this.joueur.group.position);
-    this.habitants.entrer(this.lieu);
+    const films = aLaffiche(this.r.enCours, this.r.prochaines);
+    this.habitants.entrer(this.lieu, films.flatMap((f, i) => (f.titre ? [i + 1] : [])));
     this.lieu.ambiance(this.r.moment);
     this.arreter();
     this.proche = null;

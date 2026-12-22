@@ -132,12 +132,12 @@ function creerCrabe(mat: THREE.Material): {
     for (const c of [-1, 1]) {
       d.ajoute(forme.sphere(0.095, 12), ['#c84035', '#f26b56'], { x: c * 0.155, y: 0.145, z: 0.055, sx: 1.1, sy: 0.56, sz: 0.85 });
       d.ajoute(forme.sphere(0.055, 8), '#e05545', { x: c * 0.225, y: 0.148, z: -0.02, sx: 0.9, sy: 0.52, sz: 0.9 });
-      // Pédoncules oculaires légèrement inclinés vers l'extérieur + yeux brillants
+      // Pédoncules oculaires légèrement inclinés vers l'extérieur + grands yeux brillants
       d.ajoute(forme.sphere(0.036, 8), '#e85f4d', { x: c * 0.068, y: 0.222, z: 0.105, sy: 0.72 });
-      d.ajoute(forme.cylindre(0.017, 0.022, 0.09, 8), ['#dc5040', '#f67862'], { x: c * 0.078, y: 0.266, z: 0.122, rz: -c * 0.22, rx: 0.2 });
-      d.ajoute(forme.sphere(0.044, 12), '#fffaf2', { x: c * 0.09, y: 0.312, z: 0.135 });
-      f.ajoute(forme.sphere(0.027, 10), '#2a1b16', { x: c * 0.092, y: 0.312, z: 0.163 });
-      f.ajoute(forme.sphere(0.01, 6), '#ffffff', { x: c * 0.092 + 0.011, y: 0.324, z: 0.183 });
+      d.ajoute(forme.cylindre(0.017, 0.022, 0.115, 8), ['#dc5040', '#f67862'], { x: c * 0.082, y: 0.278, z: 0.125, rz: -c * 0.24, rx: 0.2 });
+      d.ajoute(forme.sphere(0.046, 12), '#fffaf2', { x: c * 0.096, y: 0.335, z: 0.14 });
+      f.ajoute(forme.sphere(0.028, 10), '#2a1b16', { x: c * 0.098, y: 0.335, z: 0.169 });
+      f.ajoute(forme.sphere(0.011, 6), '#ffffff', { x: c * 0.098 + 0.011, y: 0.348, z: 0.189 });
       // Joues et petites taches sur le dos
       f.ajoute(forme.sphere(0.026, 8), '#ff9a8a', { x: c * 0.105, y: 0.142, z: 0.158, sy: 0.65, sz: 0.4 });
       f.ajoute(forme.sphere(0.032, 8), '#ffa089', { x: c * 0.095, y: 0.226, z: -0.025, sx: 1.1, sy: 0.35, sz: 0.9 });
@@ -146,22 +146,22 @@ function creerCrabe(mat: THREE.Material): {
     f.ajoute(forme.tore(0.032, 0.008, 10, Math.PI), '#4a241c', { y: 0.148, z: 0.175, rz: Math.PI });
   }, 0.01);
 
-  // Bras articulés et vraies pinces en croissant avec mors mobile qui claque
+  // Bras articulés et vraies pinces en croissant bien lisibles, avec mors mobile qui claque
   const pinces = ([-1, 1] as const).map((c) => {
     const bras = bete(mat, (d) => {
-      d.ajoute(forme.cylindre(0.024, 0.028, 0.11, 8), ['#c23c31', '#e85e4c'], { x: c * 0.045, y: 0.01, z: 0.03, rz: -c * 1.15, rx: 0.4 });
-      d.ajoute(forme.sphere(0.034, 8), '#df5343', { x: c * 0.095, y: 0.025, z: 0.065 });
-      d.ajoute(forme.cylindre(0.032, 0.024, 0.09, 8), ['#d64a3c', '#f26d58'], { x: c * 0.108, y: 0.055, z: 0.105, rx: 0.85, rz: c * 0.25 });
-      // Paume charnue + doigt externe recourbé à pointe claire
-      d.ajoute(forme.sphere(0.072, 12), ['#cf4236', '#f77862'], { x: c * 0.105, y: 0.092, z: 0.165, sx: 0.92, sy: 0.86, sz: 1.25, ry: -c * 0.32 });
-      d.ajoute(forme.sphere(0.046, 10), ['#ee6a56', '#ffd2a6'], { x: c * 0.066, y: 0.114, z: 0.234, sx: 0.72, sy: 0.65, sz: 1.38, ry: -c * 0.72, rx: -0.18 });
+      d.ajoute(forme.cylindre(0.026, 0.03, 0.12, 8), ['#c23c31', '#e85e4c'], { x: c * 0.048, y: 0.02, z: 0.032, rz: -c * 1.05, rx: 0.35 });
+      d.ajoute(forme.sphere(0.038, 8), '#df5343', { x: c * 0.1, y: 0.048, z: 0.068 });
+      d.ajoute(forme.cylindre(0.038, 0.028, 0.095, 8), ['#d64a3c', '#f26d58'], { x: c * 0.118, y: 0.088, z: 0.108, rx: 0.72, rz: c * 0.2 });
+      // Paume charnue + grand doigt externe recourbé en croissant à pointe claire
+      d.ajoute(forme.sphere(0.086, 12), ['#cf4236', '#f77862'], { x: c * 0.116, y: 0.132, z: 0.168, sx: 0.95, sy: 0.88, sz: 1.24, ry: -c * 0.35 });
+      d.ajoute(forme.sphere(0.056, 10), ['#ee6a56', '#ffd2a6'], { x: c * 0.072, y: 0.168, z: 0.246, sx: 0.72, sy: 0.66, sz: 1.4, ry: -c * 0.75, rx: -0.25 });
     }, 0.009);
-    bras.position.set(c * 0.165, 0.135, 0.095);
+    bras.position.set(c * 0.168, 0.135, 0.095);
 
     const mors = bete(mat, (d) => {
-      d.ajoute(forme.sphere(0.034, 10), ['#e35d4b', '#ffcca0'], { x: -c * 0.026, y: -0.008, z: 0.036, sx: 0.68, sy: 0.58, sz: 1.25, ry: -c * 0.45 });
+      d.ajoute(forme.sphere(0.042, 10), ['#e35d4b', '#ffcca0'], { x: -c * 0.03, y: -0.014, z: 0.044, sx: 0.68, sy: 0.56, sz: 1.32, ry: -c * 0.42, rx: 0.14 });
     }, 0.008);
-    mors.position.set(c * 0.082, 0.082, 0.195);
+    mors.position.set(c * 0.094, 0.112, 0.205);
     bras.add(mors);
     g.add(bras);
     return { bras, mors, c };
@@ -176,9 +176,9 @@ function creerCrabe(mat: THREE.Material): {
         for (let i = 0; i < 3; i++) {
           if ((i + (c > 0 ? 1 : 0)) % 2 !== groupeIdx) continue;
           const l = d.repere({ x: c * 0.185, y: 0.105, z: zPattes[i], ry: -c * evase[i] });
-          l.ajoute(forme.cylindre(0.022, 0.026, 0.125, 7), ['#b8352b', '#de5242'], { x: c * 0.052, y: 0.025, rz: -c * 1.15 });
-          l.ajoute(forme.sphere(0.026, 7), '#e85f4d', { x: c * 0.105, y: 0.048 });
-          l.ajoute(forme.cylindre(0.021, 0.01, 0.155, 7), ['#f0b384', '#c93f33'], { x: c * 0.132, y: -0.022, rz: c * 0.34 });
+          l.ajoute(forme.cylindre(0.023, 0.027, 0.125, 7), ['#b8352b', '#de5242'], { x: c * 0.052, y: 0.025, rz: -c * 1.15 });
+          l.ajoute(forme.sphere(0.028, 7), '#e85f4d', { x: c * 0.105, y: 0.048 });
+          l.ajoute(forme.cylindre(0.022, 0.011, 0.175, 7), ['#f0b384', '#c93f33'], { x: c * 0.134, y: -0.032, rz: c * 0.3 });
         }
       }
     }, 0.008),
