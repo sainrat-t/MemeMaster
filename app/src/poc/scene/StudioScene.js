@@ -26,6 +26,7 @@ import {
   VCR_FRONT_Z,
   VcrTvRig3D,
 } from './VcrTvRig3D.js';
+import { libererRendu } from './rendu3d.js';
 
 /**
  * Soft-edged 3D volumetric stadium spotlight cone shader (zero hard polygon silhouettes).
@@ -5036,6 +5037,6 @@ export class StudioScene {
       this.vcrRig.dispose();
       this.vcrRig = null;
     }
-    this.renderer.dispose();
+    libererRendu(this.renderer);
   }
 }

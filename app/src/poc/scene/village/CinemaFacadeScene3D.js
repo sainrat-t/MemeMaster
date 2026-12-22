@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { ACCESSOIRES, CHAPEAUX, TENUES } from './vestiaire.js';
 import { createVillageois } from './Villageois3D.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
+import { libererRendu } from '../rendu3d.js';
 
 const ROOM_ACCENT_HEX = ['#C67D56', '#567EA8', '#7D679E', '#D17888', '#DCA242'];
 
@@ -1307,6 +1308,6 @@ export class CinemaFacadeScene3D {
       this._glowTex = null;
     }
     disposeTree(this.scene);
-    this.renderer.dispose();
+    libererRendu(this.renderer);
   }
 }

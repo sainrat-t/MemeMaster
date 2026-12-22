@@ -3,6 +3,7 @@
  * Les poses sont dans `poc/scene/village/animations.js`, les emplacements dans `bazar.ts`.
  */
 import * as THREE from 'three';
+import { BOBY_SPEC, GABARIT } from '../poc/scene/village/especes.js';
 import type { BobyReaction } from '../poc/scene/village/bobyReactions.js';
 import { COINS } from './bazar';
 import { bloque, type Point2 } from './chemin';
@@ -40,7 +41,7 @@ export const OCCUPATIONS = Object.keys(FICHES) as Occupation[];
 
 const HAUT_CANAPE = 0.62;
 /** Le modèle de Boby : hauteur du bassin, d'où partent les accessoires tenus. */
-const BASSIN = 0.149;
+const BASSIN = GABARIT.bassinY * BOBY_SPEC.corpsEchelle.y;
 
 function assembler(f: (l: Lot) => void): THREE.Group {
   const l = new Lot();
@@ -83,7 +84,7 @@ function creerAccessoires(v: Villageois): Record<Accessoire, THREE.Group> {
       l.ajoute(forme.cylindre(0.034, 0.018, 0.03, 12), '#f0c05c', { y: 0.155, z: 0.46, rx: 1.03 });
       l.ajoute(forme.tore(0.055, 0.011, 16, Math.PI), '#4f7f94', { y: 0.15, z: 0.24, ry: Math.PI / 2 });
     }),
-    // L'arceau passe derrière le calot
+    // L'arceau passe derrière le képi
     casque: assembler((l) => {
       l.ajoute(forme.tore(0.285, 0.017, 26, Math.PI), '#3b2f33', { y: 0.22, z: -0.06 });
       for (const c of [-1, 1]) {
@@ -165,6 +166,7 @@ export class BobyBureau {
     this.choisir(q, joueur);
     this.pas = [];
     this.bond = null;
+    this.couche = 0;
     const a = this.arrivee();
     this.dir = a.dir;
     this.v.group.position.set(a.x, 0, a.z);

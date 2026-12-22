@@ -14,3 +14,4 @@ export function createSculptMesh(
   material: THREE.Material,
   options?: { outline?: number; outlineColor?: string; castShadow?: boolean; receiveShadow?: boolean },
 ): THREE.Mesh;
+export function renforcerContour(objet: THREE.Object3D, options?: { epaisseur?: number; couleur?: string }): void;

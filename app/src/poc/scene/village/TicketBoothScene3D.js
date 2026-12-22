@@ -11,6 +11,7 @@
 
 import * as THREE from 'three';
 import { createVillageois } from './Villageois3D.js';
+import { libererRendu } from '../rendu3d.js';
 
 function softMat(params = {}) {
   return new THREE.MeshStandardMaterial({
@@ -469,6 +470,6 @@ export class TicketBoothScene3D {
       this._glowTex = null;
     }
     disposeTree(this.scene);
-    this.renderer.dispose();
+    libererRendu(this.renderer);
   }
 }

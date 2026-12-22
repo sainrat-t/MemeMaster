@@ -97,9 +97,9 @@ Pour qu'**un seul objet** aille à **toutes les espèces** :
 | **Projectionniste** | salopette bleue, chemise | Joueur |
 | **Confiseur·se** | tablier rayé rose et blanc | Joueur |
 | **Champion** | à dessiner (récompense de saison du Ciné-Club, §22.4) | Joueur |
-| **Groom** | veste de velours rouge à boutons dorés, calot rouge au petit projecteur, nœud noir, badge « Directeur » | **Boby uniquement** |
+| **Groom** | veste croisée bordeaux à revers gansés d'or, képi à visière, pantalon sombre, nœud noir, badge « Directeur » | **Boby uniquement** |
 
-- La veste rouge de groom, le calot et le badge « Directeur » **ne sont jamais** proposés au joueur : c'est la signature de Boby (§22.6). ✅
+- La veste de groom, le képi et le badge « Directeur » **ne sont jamais** proposés au joueur : c'est la signature de Boby (§22.6). ✅
 - Pas de tenue **Réalisateur** : dans filmarena, on programme des films, on ne les tourne pas. ✅
 
 ## 7. Les expressions 📝

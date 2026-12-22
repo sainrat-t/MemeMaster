@@ -14,6 +14,7 @@ import { ACCESSOIRES, CHAPEAUX, TENUES } from './vestiaire.js';
 import { createStandardMaterial } from '../materialFactory.js';
 import { createVillageois } from './Villageois3D.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
+import { libererRendu } from '../rendu3d.js';
 
 function toonMat(params) {
   return createStandardMaterial(params, { mode: 'toon' });
@@ -530,6 +531,6 @@ export class CinemaHallScene3D {
     }
     this.villagerEntries = [];
     disposeTree(this.scene);
-    this.renderer.dispose();
+    libererRendu(this.renderer);
   }
 }

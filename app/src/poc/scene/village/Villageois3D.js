@@ -6,7 +6,7 @@
  *
  * Gabarit :
  * - Espèces joueur : 1,00 H (sol à y = 0, bas du crâne 0,55 H, sommet 1,00 H)
- * - Boby           : 7/9 H ≈ 0,778 H (même taille de tête 0,45 H, buste et jambes plus petits)
+ * - Boby           : 7/9 H ≈ 0,778 H (tête, képi et costume propres dans boby.js)
  */
 
 import * as THREE from 'three';
@@ -26,6 +26,7 @@ import { applyVillageoisAnimation, createBlinkController } from './animations.js
 import { creerDemarche } from './demarche.js';
 import { mergeGeometries, tour } from './fonte.js';
 import { creerCorne, creerSabot, creerToison, sansManches } from './laine.js';
+import { creerOreille, creerTouffes, sculpterTete } from './boby.js';
 import { createSculptMesh, createVillageMaterial } from './villageMaterials.js';
 
 const DEG = Math.PI / 180;
@@ -160,24 +161,7 @@ function getEarFrontBackTexture(kind, outerHex, innerHex, rimHex = null) {
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  if (kind === 'panda_roux') {
-    ctx.fillStyle = rimHex || '#FFF4DC';
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = outerHex;
-    ctx.beginPath();
-    ctx.ellipse(0, H * 0.72, 114, 102, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(W, H * 0.72, 114, 102, 0, 0, Math.PI * 2);
-    ctx.fill();
-    const innerGrad = ctx.createRadialGradient(W / 2, H * 0.76, 14, W / 2, H * 0.72, 100);
-    innerGrad.addColorStop(0, '#361E13');
-    innerGrad.addColorStop(1, innerHex || '#4A2E20');
-    ctx.fillStyle = innerGrad;
-    ctx.beginPath();
-    ctx.ellipse(W / 2, H * 0.72, 92, 82, 0, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (kind === 'lapin') {
+  if (kind === 'lapin') {
     const baseGrad = ctx.createLinearGradient(0, 0, 0, H);
     baseGrad.addColorStop(0.0, shadeHex(outerHex, 1.03));
     baseGrad.addColorStop(0.75, outerHex);
@@ -404,10 +388,11 @@ function applyOrganicCheekSculpt(geo) {
   return geo;
 }
 
-function createHeadLatheGeometry(radialSegments = 52) {
+function createHeadLatheGeometry(sculpter = null, radialSegments = 52) {
   const pts = lisse(HEAD_PROFILE_POINTS.map(([r, y]) => new THREE.Vector2(r, y)), 3);
   const geo = new THREE.LatheGeometry(pts, radialSegments, -Math.PI, Math.PI * 2);
   geo.scale(1.0, 1.0, 0.91);
+  sculpter?.(geo);
   applyOrganicCheekSculpt(geo);
 
   const norm = geo.attributes.normal;
@@ -427,7 +412,7 @@ function createHeadLatheGeometry(radialSegments = 52) {
   return geo;
 }
 
-function createFaceMaskLatheGeometry() {
+function createFaceMaskLatheGeometry(sculpter = null) {
   // Mêmes points que le crâne, à un rien au-dessus
   const innerPts = lisse(HEAD_PROFILE_POINTS.map(([r, y]) => new THREE.Vector2(r, y)), 3)
     .slice(6, -6)
@@ -435,6 +420,7 @@ function createFaceMaskLatheGeometry() {
   const halfPhi = FACE_MASK_UV.phiLength * 0.5;
   const geo = new THREE.LatheGeometry(innerPts, 32, -halfPhi, FACE_MASK_UV.phiLength);
   geo.scale(1.0, 1.0, 0.91);
+  sculpter?.(geo);
   return applyOrganicCheekSculpt(geo);
 }
 
@@ -781,35 +767,7 @@ function buildEars(spec, fur, headPivot) {
       headPivot.add(hornMesh);
     }
   } else if (earCfg.type === 'panda_roux') {
-    const r = earCfg.rayon || 0.086;
-    const h = earCfg.hauteur || 0.132;
-    const earMat = createVillageMaterial({
-      map: getEarFrontBackTexture(
-        'panda_roux',
-        fur.principal,
-        earCfg.interieurCouleur || fur.membres || '#4A2E20',
-        earCfg.bordureCouleur || fur.clair,
-      ),
-    });
-
-    const pts = [
-      new THREE.Vector2(0.0, 0.0),
-      new THREE.Vector2(r * 0.96, h * 0.12),
-      new THREE.Vector2(r * 0.94, h * 0.36),
-      new THREE.Vector2(r * 0.78, h * 0.62),
-      new THREE.Vector2(r * 0.52, h * 0.84),
-      new THREE.Vector2(r * 0.24, h * 0.96),
-      new THREE.Vector2(0.0, h),
-    ];
-    const earGeo = new THREE.LatheGeometry(lisse(pts, 3), 28, -Math.PI, Math.PI * 2);
-    earGeo.scale(1.0, 1.0, 0.54);
-
-    for (const pivot of [oreilleG, oreilleD]) {
-      const ear = createSculptMesh(earGeo.clone(), earMat, { outline: 0.0058 });
-      ear.position.y = -0.018;
-      pivot.add(ear);
-    }
-    earGeo.dispose();
+    for (const pivot of [oreilleG, oreilleD]) pivot.add(creerOreille(fur, earCfg));
   }
 
   headPivot.add(oreilleG, oreilleD);
@@ -817,9 +775,9 @@ function buildEars(spec, fur, headPivot) {
 }
 
 /**
- * Touffes de fourrure douces sur les joues (Boby panda roux ou Renard bicolore).
+ * Touffes de fourrure douces sur les joues (Renard bicolore ; celles de Boby sont dans boby.js).
  */
-function buildCheekTufts(fur, headPivot, kind = 'boby') {
+function buildCheekTufts(fur, headPivot) {
   const upperMat = createVillageMaterial({ color: fur.principal });
   const lowerMat = createVillageMaterial({ color: fur.clair });
   // Trois mèches par joue, du haut vers le bas ; la plus basse est claire
@@ -1308,6 +1266,8 @@ export function createVillageois({
   let currentTenue = resolveTenueForSpecies(spec.id, tenue);
   let currentChapeau = isBoby ? null : chapeau || null;
   let currentExpression = expression || 'neutre';
+  // Boby sourit bouche fermée
+  const bouche = () => (isBoby && currentExpression === 'joyeux' ? 'neutre' : currentExpression);
   let currentAnim = 'repos';
   let currentObjet = objet || null;
   let animTime = 0;
@@ -1433,8 +1393,6 @@ export function createVillageois({
     handGeo.scale(0.92, 1.5, 0.5);
   }
 
-  const gantMat = isBoby ? createVillageMaterial({ color: '#FFFBF1' }) : null;
-
   function makeArm(sideName, xPos) {
     const pivot = new THREE.Group();
     pivot.name = sideName;
@@ -1448,7 +1406,7 @@ export function createVillageois({
     sleeveSlot.name = `${sideName}_manche_slot`;
     pivot.add(sleeveSlot);
 
-    const hand = createSculptMesh(handGeo, isBoby ? gantMat : estMouton ? pawFurMat : armFurMat, { outline: 0.0052 });
+    const hand = createSculptMesh(handGeo, estMouton ? pawFurMat : armFurMat, { outline: 0.0052 });
     hand.position.y = isBird ? -armLen - 0.01 : -armLen;
     pivot.add(hand);
 
@@ -1486,7 +1444,7 @@ export function createVillageois({
   porteTete.position.set(0, lun.y ?? 0.196, lun.z ?? 0.226);
   tete.add(porteTete);
 
-  const headMesh = createSculptMesh(createHeadLatheGeometry(), headFurMat, { outline: 0.0074 });
+  const headMesh = createSculptMesh(createHeadLatheGeometry(isBoby ? sculpterTete : null), headFurMat, { outline: 0.0074 });
   headMesh.name = 'crane';
   tete.add(headMesh);
 
@@ -1504,7 +1462,7 @@ export function createVillageois({
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
-  const faceMaskMesh = new THREE.Mesh(createFaceMaskLatheGeometry(), faceMaskMat);
+  const faceMaskMesh = new THREE.Mesh(createFaceMaskLatheGeometry(isBoby ? sculpterTete : null), faceMaskMat);
   faceMaskMesh.name = 'masque_visage';
   faceMaskMesh.renderOrder = 2;
   faceMaskMesh.receiveShadow = true;
@@ -1512,8 +1470,9 @@ export function createVillageois({
 
   // Particularités de tête selon l'espèce
   const updateCheekTufts = spec.visage?.touffesJoues
-    ? buildCheekTufts(currentFourrure, tete, spec.visage.touffesJoues === 'renard' ? 'renard' : 'boby')
+    ? buildCheekTufts(currentFourrure, tete)
     : null;
+  if (isBoby) tete.add(creerTouffes(currentFourrure));
   const updateBirdCrest = spec.visage?.houppe
     ? buildBirdCrest(currentFourrure, tete, spec.visage.houppe)
     : null;
@@ -1574,7 +1533,7 @@ export function createVillageois({
     );
     mouthMaskGeo.scale(mrx, mry, mrz);
     mouthMaskMat = createVillageMaterial({
-      map: getMouthMaskTexture(currentExpression),
+      map: getMouthMaskTexture(bouche()),
       transparent: true,
       depthWrite: false,
       polygonOffset: true,
@@ -1587,7 +1546,8 @@ export function createVillageois({
     museauGroup.add(mouthMaskMesh);
 
     const truffeGeo = new THREE.SphereGeometry(GABARIT.truffeRayon, 16, 12);
-    truffeGeo.scale(1.12, 0.72, 0.74);
+    const te = muzCfg.truffeEchelle ?? 1;
+    truffeGeo.scale(1.12 * te, 0.72 * te, 0.74 * te);
     const truffeMesh = createSculptMesh(truffeGeo, truffeMat, { outline: 0, castShadow: false });
     truffeMesh.name = 'truffe';
     const [tx, ty, tz] = muzCfg.truffeOffset || [0, mry * 0.42, mrz * 0.88];
@@ -1631,7 +1591,7 @@ export function createVillageois({
     faceMaskMat.needsUpdate = true;
 
     if (mouthMaskMat) {
-      mouthMaskMat.map = getMouthMaskTexture(currentExpression);
+      mouthMaskMat.map = getMouthMaskTexture(bouche());
       mouthMaskMat.needsUpdate = true;
     }
     if (crocEyesCtrl) {
@@ -1700,6 +1660,7 @@ export function createVillageois({
     chapeauPivot,
     objetPivot,
     bodyScaleY: bsy,
+    angleSalut: isBoby ? -112 : undefined,
     neckHeight: neckH,
   };
 
@@ -1716,7 +1677,7 @@ export function createVillageois({
         espece: spec.id,
         fourrure: currentFourrureIdx,
         tenue: currentTenue,
-        chapeau: isBoby ? 'calot_groom' : currentChapeau,
+        chapeau: isBoby ? 'kepi_directeur' : currentChapeau,
         expression: currentExpression,
         animation: currentAnim,
         objet: currentObjet,

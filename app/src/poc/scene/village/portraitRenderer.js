@@ -11,13 +11,11 @@ import * as THREE from 'three';
 import { CHAPEAUX, TENUES } from './vestiaire.js';
 import { createVillageois } from './Villageois3D.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
+import { creerRenduPartage } from '../rendu3d.js';
 
 const PORTRAIT_SIZE = 192;
 const portraitCache = new Map();
 
-let sharedRenderer = null;
-let sharedScene = null;
-let sharedCamera = null;
 let webglBroken = false;
 
 const BOBY_EXPRESSION_MAP = {
@@ -31,11 +29,8 @@ const BOBY_EXPRESSION_MAP = {
   joyeux: 'joyeux',
 };
 
-function ensureSharedStage() {
+const ensureSharedStage = creerRenduPartage(() => {
   if (webglBroken || typeof document === 'undefined') return null;
-  if (sharedRenderer && sharedScene && sharedCamera) {
-    return { renderer: sharedRenderer, scene: sharedScene, camera: sharedCamera };
-  }
   try {
     const canvas = document.createElement('canvas');
     canvas.width = PORTRAIT_SIZE;
@@ -72,15 +67,12 @@ function ensureSharedStage() {
 
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
 
-    sharedRenderer = renderer;
-    sharedScene = scene;
-    sharedCamera = camera;
     return { renderer, scene, camera };
   } catch {
     webglBroken = true;
     return null;
   }
-}
+});
 
 function renderPortraitDataUrl(config, { isBoby = false } = {}) {
   const stage = ensureSharedStage();

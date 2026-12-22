@@ -10,9 +10,11 @@
 
 import * as THREE from 'three';
 import { creerEclairageStudio } from './eclairageStudio.js';
+import { renforcerContour } from './villageMaterials.js';
 import { createVillageois } from './Villageois3D.js';
 import { createBobyBehavior } from './bobyReactions.js';
 import { BoosterCase3D } from '../BoosterCase3D.js';
+import { libererRendu } from '../rendu3d.js';
 
 function createContactShadowTexture() {
   const S = 128;
@@ -142,6 +144,7 @@ export class TicketBoothOverlay3D {
     this.boby.group.traverse((n) => {
       if (n.isMesh) n.renderOrder = 1;
     });
+    renforcerContour(this.boby.group);
     this.scene.add(this.boby.group);
     this._bobyBehavior = createBobyBehavior(this.boby, {
       idleAnim: 'repos',
@@ -328,6 +331,6 @@ export class TicketBoothOverlay3D {
     this._shadowTex?.dispose();
     this._glowTex?.dispose();
     disposeTree(this.scene);
-    this.renderer.dispose();
+    libererRendu(this.renderer);
   }
 }

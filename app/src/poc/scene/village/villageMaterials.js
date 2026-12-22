@@ -110,6 +110,20 @@ export function createOutlineMaterial(thickness = 0.0072, colorHex = OUTLINE_COL
 }
 
 /**
+ * Contour plus épais et plus sombre, pour un personnage posé devant un décor foncé :
+ * le brun cacao d'origine s'y perd. Les petits détails (boutons, nœud) gardent un trait fin.
+ */
+export function renforcerContour(objet, { epaisseur = 1.7, couleur = '#24140f' } = {}) {
+  const c = new THREE.Color(couleur);
+  objet.traverse((n) => {
+    if (!n.userData?.isOutline) return;
+    const u = n.material.uniforms;
+    if (u.uThickness.value >= 0.0045) u.uThickness.value *= epaisseur;
+    u.uColor.value.lerp(c, 0.85);
+  });
+}
+
+/**
  * Crée un Mesh qui projette/reçoit des ombres douces et porte automatiquement
  * son contour brun chaud si `outlinesEnabled` est actif et `outline > 0`.
  */

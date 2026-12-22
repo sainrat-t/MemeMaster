@@ -13,20 +13,15 @@ import { BoosterCase3D } from '../BoosterCase3D.js';
 import { RoundedBoxGeometry } from '../cassetteToyBuilder.js';
 import { buildChapeau } from './chapeaux.js';
 import { createSculptMesh, createVillageMaterial } from './villageMaterials.js';
+import { creerRenduPartage } from '../rendu3d.js';
 
 const RENDER_SIZE = 320;
 const assetCache = new Map();
 
-let sharedRenderer = null;
-let sharedScene = null;
-let sharedCamera = null;
 let webglBroken = false;
 
-function ensureStage() {
+const ensureStage = creerRenduPartage(() => {
   if (webglBroken || typeof document === 'undefined') return null;
-  if (sharedRenderer && sharedScene && sharedCamera) {
-    return { renderer: sharedRenderer, scene: sharedScene, camera: sharedCamera };
-  }
   try {
     const canvas = document.createElement('canvas');
     canvas.width = RENDER_SIZE;
@@ -65,15 +60,12 @@ function ensureStage() {
 
     const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 40);
 
-    sharedRenderer = renderer;
-    sharedScene = scene;
-    sharedCamera = camera;
     return { renderer, scene, camera };
   } catch {
     webglBroken = true;
     return null;
   }
-}
+});
 
 function disposeObjectTree(obj) {
   if (!obj) return;

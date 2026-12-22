@@ -58,32 +58,41 @@ function drawRedPandaMarkings(ctx, cx, eyeY, eyeOffset, lightHex) {
   ctx.save();
   ctx.fillStyle = lightHex || '#FFF4DC';
 
-  // Masque crème généreux englobant tout le bas des joues façon illustration panda roux
+  // Bandes sombres, de l'œil à la mâchoire, de part et d'autre du museau
+  ctx.fillStyle = '#A3431F';
   for (const sx of [-1, 1]) {
+    const x = (d) => cx + sx * d;
     ctx.beginPath();
-    ctx.ellipse(cx + sx * 238, eyeY + 114, 160, 112, sx * -0.14, 0, Math.PI * 2);
+    ctx.moveTo(x(150), eyeY + 40);
+    ctx.bezierCurveTo(x(210), eyeY + 14, x(262), eyeY + 30, x(286), eyeY + 78);
+    ctx.bezierCurveTo(x(312), eyeY + 150, x(318), eyeY + 206, x(262), eyeY + 262);
+    ctx.quadraticCurveTo(x(170), eyeY + 296, x(60), eyeY + 268);
+    ctx.lineTo(x(90), eyeY + 120);
+    ctx.closePath();
     ctx.fill();
   }
-  ctx.beginPath();
-  ctx.ellipse(cx, eyeY + 178, 252, 118, 0, 0, Math.PI * 2);
-  ctx.fill();
 
-  // Larmes rousses, de l'œil vers la mâchoire : la marque du panda roux
-  ctx.fillStyle = '#B5482A';
-  for (const sx of [-1, 1]) {
-    const x = (d) => cx + sx * (eyeOffset + d);
-    ctx.beginPath();
-    ctx.moveTo(x(18), eyeY + 56);
-    ctx.quadraticCurveTo(x(28), eyeY + 128, x(96), eyeY + 196);
-    ctx.quadraticCurveTo(x(74), eyeY + 122, x(58), eyeY + 44);
-    ctx.fill();
-  }
+  // Joues crème : bord intérieur en mèches
   ctx.fillStyle = lightHex || '#FFF4DC';
+  for (const sx of [-1, 1]) {
+    const x = (d) => cx + sx * d;
+    ctx.beginPath();
+    ctx.moveTo(x(330), eyeY + 34);
+    ctx.quadraticCurveTo(x(300), eyeY + 84, x(262), eyeY + 104);
+    ctx.quadraticCurveTo(x(292), eyeY + 122, x(300), eyeY + 142);
+    ctx.quadraticCurveTo(x(274), eyeY + 170, x(244), eyeY + 178);
+    ctx.quadraticCurveTo(x(280), eyeY + 200, x(292), eyeY + 218);
+    ctx.quadraticCurveTo(x(268), eyeY + 250, x(238), eyeY + 262);
+    ctx.quadraticCurveTo(x(330), eyeY + 306, x(420), eyeY + 236);
+    ctx.quadraticCurveTo(x(470), eyeY + 150, x(420), eyeY + 74);
+    ctx.quadraticCurveTo(x(380), eyeY + 36, x(330), eyeY + 34);
+    ctx.fill();
+  }
 
-  // Sourcils crème ovales doux au-dessus des yeux (signature panda roux)
+  // Sourcils crème, ovales
   for (const sx of [-1, 1]) {
     ctx.beginPath();
-    ctx.ellipse(cx + sx * (eyeOffset - 10), eyeY - 148, 62, 38, sx * -0.2, 0, Math.PI * 2);
+    ctx.ellipse(cx + sx * (eyeOffset - 24), eyeY - 136, 58, 38, sx * 0.2, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

@@ -771,7 +771,7 @@ La **v0** de l'app se construit dans la DA actuelle (VHS), mais prête pour l'ha
 - **Un seul gabarit pour tous** ✅ 08/12 : 2,2 têtes de haut, même torse pour toutes les espèces (les tenues se partagent), mains en boule, pas de nez en triangle ni rien qui recopie un autre jeu. Mesures, points d'accroche, rendu et prompts de génération : [`design/cinema-da/GABARIT_AVATAR.md`](../design/cinema-da/GABARIT_AVATAR.md).
 - Les tenues du personnel du cinéma (ouvreuse, projectionniste, confiseur) sont les premières de la garde-robe. 📝 Pas de tenue de réalisateur : on programme des films, on ne les tourne pas. ✅ 08/12
 - **La garde-robe commune** 22/12 : 10 tenues, 10 chapeaux et 10 accessoires de rareté « commun ». Cinq accessoires se tiennent (soda, ballon, clap, esquimau, lampe), cinq se portent (lunettes, lunettes 3D, écharpe, sac, appareil photo). ✅ Gratuits et disponibles dès le départ, comme les premiers. 📝
-- **L'uniforme de groom** (veste de velours rouge, calot, badge « Directeur ») **est réservé à Boby** et n'est jamais proposé au joueur. ✅ 08/12
+- **L'uniforme de groom** (veste bordeaux, képi, badge « Directeur ») **est réservé à Boby** et n'est jamais proposé au joueur. ✅ 08/12
 - Une tenue « Champion » pourrait s'ajouter aux récompenses de saison du Ciné-Club (§11.3). 📝
 
 ### 22.5 Les visites
@@ -784,7 +784,7 @@ La **v0** de l'app se construit dans la DA actuelle (VHS), mais prête pour l'ha
 
 ### 22.6 Boby, le groom du cinéma ✅ 08/12 (personnage et nom), 📝 (rôles)
 
-**Boby** est un panda roux en uniforme de groom : veste de velours rouge à boutons dorés, calot rouge brodé d'un petit projecteur, nœud papillon noir, badge « Directeur ». Son nom vient des **Bobines**. Image de référence : la planche d'inspiration du 08/12 (Nano Banana), où il s'appelait Rémi.
+**Boby** est un panda roux en uniforme de groom : veste croisée bordeaux à revers gansés d'or, képi bordeaux à galon doré et petite visière, pantalon sombre, nœud papillon noir, badge « Directeur » (modèle refait le 22/12). Il est un peu plus petit que les autres villageois. Son nom vient des **Bobines**. Image de référence : la planche d'inspiration du 08/12 (Nano Banana), où il s'appelait Rémi.
 
 - Ce n'est **pas l'avatar du joueur** : le joueur reste son propre villageois (§22.4). Boby est le personnage qui habite tous les cinémas. ✅ 08/12
 - Rôles proposés 📝 :

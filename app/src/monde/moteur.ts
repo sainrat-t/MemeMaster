@@ -15,6 +15,7 @@ import { creerBureau, creerCineclub, creerMaison, creerPoste, creerVideoclub } f
 import type { ActionId, Depart, FilmSalle, Lieu, LieuId, Personnage, Siege } from './types';
 import { BOBY, creerVillage } from './village';
 import { TAILLE, agrandir, hauteurAssise, tourner, versVillageois, type Villageois } from './villageois';
+import { libererRendu } from '../poc/scene/rendu3d.js';
 
 const VITESSE = 4.3;
 const SEUIL_GLISSE = 14;
@@ -42,6 +43,8 @@ export interface Evenements {
   assis: (oui: boolean) => void;
   /** Volet de transition : fermé pendant qu'on change de lieu. */
   volet: (ferme: boolean) => void;
+  /** Le téléphone a coupé la 3D et ne l'a pas rendue : il faut refaire le monde. */
+  perdu?: () => void;
 }
 
 const VIDE: Evenements = { proche() {}, action() {}, boby() {}, ami() {}, lieu() {}, assis() {}, volet() {} };
@@ -169,7 +172,8 @@ export class Monde {
     this.canvas.addEventListener('pointermove', this.surGlisse);
     this.canvas.addEventListener('pointerup', this.surRelache);
     this.canvas.addEventListener('pointercancel', this.surRelache);
-    this.canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
+    this.canvas.addEventListener('webglcontextlost', this.surPerte);
+    this.canvas.addEventListener('webglcontextrestored', this.surRetour);
   }
 
   // ------------------------------------------------------------------ montage
@@ -219,7 +223,7 @@ export class Monde {
     }
     this.joueur.dispose();
     this.boby.dispose();
-    this.rendu.dispose();
+    libererRendu(this.rendu);
   }
 
   regler(r: Reglages): void {
@@ -829,7 +833,23 @@ export class Monde {
     uniformsCourbure.uRayonTrou.value = this.lieu.id === 'village' ? ((1.05 * TAILLE) / (2 * tan * prof)) * H : 0;
   }
 
+  /** Le téléphone a coupé la 3D : l'image est perdue, pas la partie. */
+  perdu = false;
+  private readonly surPerte = (e: Event) => {
+    e.preventDefault();
+    this.perdu = true;
+    // Sans cela, le navigateur affiche son icône d'erreur sur fond blanc
+    this.canvas.style.visibility = 'hidden';
+    // Il la rend souvent de lui-même ; sinon, le monde est à reconstruire
+    window.setTimeout(() => this.perdu && this.actif && this.ev.perdu?.(), 1200);
+  };
+  private readonly surRetour = () => {
+    this.perdu = false;
+    this.canvas.style.visibility = '';
+  };
+
   private rendre(): void {
+    if (this.perdu) return;
     this.rendu.render(this.lieu.scene, this.camera);
   }
 

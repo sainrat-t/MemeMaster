@@ -105,8 +105,9 @@ export function applyVillageoisAnimation(rig, animName, t, expression) {
     tete.rotation.x = headPitchOffset;
 
     // Lever le bras droit vers le haut et l'extérieur, puis osciller
-    brasD.rotation.z = -142 * DEG + wave * 18 * DEG;
-    brasD.rotation.x = -14 * DEG;
+    // Grosse tête sur petit corps : Boby lève le bras moins haut et vers l'avant, sinon sa main passe derrière
+    brasD.rotation.z = (rig.angleSalut ?? -142) * DEG + wave * 18 * DEG;
+    brasD.rotation.x = (rig.angleSalut ? 40 : -14) * DEG;
 
     // Léger équilibre du bras gauche
     brasG.rotation.z = BASE_ARM_Z + 4 * DEG;
@@ -148,7 +149,9 @@ export function applyVillageoisAnimation(rig, animName, t, expression) {
 
     // Queue repliée doucement vers l'avant (+Z local) le long de la cuisse pour ne jamais traverser le dossier
     if (queue) {
-      queue.rotation.set(-14 * DEG, -82 * DEG, 0);
+      // La grosse queue de Boby reste sur le côté, sous la joue
+      if (rig.angleSalut) queue.rotation.set(0, -56 * DEG, -10 * DEG);
+      else queue.rotation.set(-14 * DEG, -82 * DEG, 0);
     }
 
     const earLag = Math.sin(t * Math.PI - 0.4) * 2 * DEG;

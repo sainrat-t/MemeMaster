@@ -17,6 +17,8 @@ let clePseudo = '';
 let minuterie = 0;
 const GARDE_MS = 90_000;
 const PAROLE_MS = 5000;
+/** Coupures de la 3D tolérées en une minute ; au-delà, l'image de secours. */
+const REPRISES_MAX = 3;
 
 export function libererMonde(): void {
   window.clearTimeout(minuterie);
@@ -64,6 +66,10 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
   const [volet, setVolet] = useState(false);
   const [pret, setPret] = useState(Boolean(monde));
   const [echec, setEchec] = useState(false);
+  /** Change quand le téléphone a coupé la 3D pour de bon : le monde est refait, au même endroit. */
+  const [reprise, setReprise] = useState(0);
+  const [generation, setGeneration] = useState(0);
+  const coupures = useRef<number[]>([]);
   const rappels = useRef({ onAction, onBoby, onAmi, onLieu, bandeAnnonce });
   rappels.current = { onAction, onBoby, onAmi, onLieu, bandeAnnonce };
   const courant = useRef(reglages);
@@ -75,13 +81,24 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
   useEffect(() => {
     let annule = false;
     window.clearTimeout(minuterie);
+    const reprendre = () => {
+      document.removeEventListener('visibilitychange', reprendre);
+      if (annule || !monde?.perdu) return;
+      // En arrière-plan, la 3D serait recoupée aussitôt
+      if (document.hidden) return document.addEventListener('visibilitychange', reprendre);
+      const t = performance.now();
+      coupures.current = [...coupures.current.filter((q) => t - q < 60_000), t];
+      if (coupures.current.length > REPRISES_MAX) setEchec(true);
+      else setReprise((n) => n + 1);
+    };
     void chargerPolice().then(() => {
       if (annule || !hote.current) return;
       try {
-        if (monde && clePseudo !== pseudo) libererMonde();
+        if (monde && (clePseudo !== pseudo || monde.perdu)) libererMonde();
         if (!monde) {
           monde = new Monde(courant.current);
           clePseudo = pseudo;
+          setGeneration((g) => g + 1);
         }
         monde.regler(courant.current);
         monde.attacher(hote.current, bulle.current, {
@@ -101,6 +118,7 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
           },
           assis: setAssis,
           volet: setVolet,
+          perdu: reprendre,
         });
         if (import.meta.env.DEV) (window as unknown as { __monde: Monde }).__monde = monde;
         setPret(true);
@@ -111,11 +129,12 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
     });
     return () => {
       annule = true;
+      document.removeEventListener('visibilitychange', reprendre);
       monde?.detacher();
       minuterie = window.setTimeout(libererMonde, GARDE_MS);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pseudo]);
+  }, [pseudo, reprise]);
 
   useEffect(() => {
     monde?.regler({ moment, avatar, pseudo, enCours, prochaines, amis, mouvementReduit });
@@ -127,7 +146,7 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
     return () => {
       if (monde) monde.couvert = false;
     };
-  }, [couvert, pret]);
+  }, [couvert, pret, generation]);
 
   const bobyPresent = lieu === 'village' || lieu === 'bureau';
   // Boby parle le temps d'être lu, puis la vue se dégage
@@ -180,7 +199,7 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
   return (
     <div className={s.monde} data-moment={moment}>
       <div ref={hote} className={s.hote} role="application" aria-label="Le village. Touche un endroit pour t'y rendre, ou passe par le téléphone." />
-      {monde && film && film.carte === carte && <BandeAnnonce key={film.cle} monde={monde} cle={film.cle} assis={assis} />}
+      {monde && film && film.carte === carte && <BandeAnnonce key={`${film.cle}-${generation}`} monde={monde} cle={film.cle} assis={assis} />}
       <button
         ref={bulle}
         type="button"

@@ -16,6 +16,7 @@ import { libererScene } from './nettoyage';
 import { chargerPolice, enseigne } from './panneaux';
 import { applique, boiseries, chantier, eclairer, finir, guirlande, papierPeint, parquet, piece } from './piece';
 import { creerVillage } from './village';
+import { libererRendu } from '../poc/scene/rendu3d.js';
 
 export type VueId = 'loge' | 'guichet' | 'contrat' | 'club' | 'mur' | 'portes' | 'ouverture' | 'salle' | 'gala';
 
@@ -417,8 +418,7 @@ async function photographier(vue: VueId, moment: MomentDuJour): Promise<string> 
   const image = await new Promise<Blob | null>((f) => rendu!.domElement.toBlob(f, 'image/jpeg', 0.92));
   // Contexte rendu après usage : un téléphone n'en accepte que quelques-uns à la fois
   repos = window.setTimeout(() => {
-    rendu?.dispose();
-    rendu?.forceContextLoss();
+    if (rendu) libererRendu(rendu);
     rendu = null;
   }, 3000);
   if (!image) throw new Error(`Décor « ${vue} » illisible`);

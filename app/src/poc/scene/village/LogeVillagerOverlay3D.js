@@ -12,6 +12,7 @@ import { ACCESSOIRES, CHAPEAUX, TENUES } from './vestiaire.js';
 import { creerEclairageStudio } from './eclairageStudio.js';
 import { createVillageois } from './Villageois3D.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
+import { libererRendu } from '../rendu3d.js';
 
 function createContactShadowTexture() {
   const S = 128;
@@ -235,6 +236,6 @@ export class LogeVillagerOverlay3D {
     this.shadow?.geometry?.dispose();
     this._shadowMat?.dispose();
     this._shadowTex?.dispose();
-    this.renderer.dispose();
+    libererRendu(this.renderer);
   }
 }

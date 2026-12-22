@@ -11,20 +11,15 @@ import { buildChapeau } from './chapeaux.js';
 import { buildObjetTenu } from './objets.js';
 import { buildTenuePieces, createTorsoLatheGeometry } from './tenues.js';
 import { createVillageMaterial } from './villageMaterials.js';
+import { creerRenduPartage } from '../rendu3d.js';
 
 const THUMB_SIZE = 128;
 const thumbCache = new Map();
 
-let sharedRenderer = null;
-let sharedScene = null;
-let sharedCamera = null;
 let webglBroken = false;
 
-function ensureSharedStage() {
+const ensureSharedStage = creerRenduPartage(() => {
   if (webglBroken || typeof document === 'undefined') return null;
-  if (sharedRenderer && sharedScene && sharedCamera) {
-    return { renderer: sharedRenderer, scene: sharedScene, camera: sharedCamera };
-  }
   try {
     const canvas = document.createElement('canvas');
     canvas.width = THUMB_SIZE;
@@ -61,15 +56,12 @@ function ensureSharedStage() {
 
     const camera = new THREE.PerspectiveCamera(28, 1, 0.02, 20);
 
-    sharedRenderer = renderer;
-    sharedScene = scene;
-    sharedCamera = camera;
     return { renderer, scene, camera };
   } catch {
     webglBroken = true;
     return null;
   }
-}
+});
 
 function disposeObjectTree(root) {
   if (!root) return;

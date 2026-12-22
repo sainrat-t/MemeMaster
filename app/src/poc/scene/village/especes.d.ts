@@ -49,9 +49,9 @@ export interface EspeceSpec {
   };
 }
 
-export const GABARIT: Record<string, unknown>;
+export const GABARIT: Record<string, unknown> & { bassinY: number };
 export const ESPECES_JOUEUR: Record<string, EspeceSpec>;
-export const BOBY_SPEC: EspeceSpec;
+export const BOBY_SPEC: EspeceSpec & { corpsEchelle: { y: number; xz: number } };
 export const TOUTES_ESPECES: Record<string, EspeceSpec>;
 
 export const ESPECES_LANCEMENT_IDS: readonly string[];

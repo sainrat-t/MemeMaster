@@ -14,6 +14,7 @@ import { creerEclairageStudio } from './eclairageStudio.js';
 import { createVillageois } from './Villageois3D.js';
 import { createBobyBehavior } from './bobyReactions.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
+import { libererRendu } from '../rendu3d.js';
 
 const FALLBACK_SPECIES = [
   'lapin',
@@ -342,6 +343,6 @@ export class HallVillagersOverlay3D {
     this.villagerEntries = [];
     this._shadowMat?.dispose();
     this._shadowTex?.dispose();
-    this.renderer.dispose();
+    libererRendu(this.renderer);
   }
 }

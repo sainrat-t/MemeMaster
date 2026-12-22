@@ -19,6 +19,7 @@ import { TENUES_JOUEUR } from '../poc/scene/village/tenues.js';
 import { sound } from '../poc/sound.js';
 import { Bouton, Etiquette } from '../ui';
 import s from './LogeVillageois3D.module.css';
+import { libererRendu } from '../poc/scene/rendu3d.js';
 
 export interface LogeVillageois3DProps {
   initialAvatar: AvatarConfig | null;
@@ -217,7 +218,7 @@ export function LogeVillageois3D({
       }
       padGeo.dispose();
       padMat.dispose();
-      renderer.dispose();
+      libererRendu(renderer);
       sceneRef.current = null;
     };
   }, [webglFailed, reducedMotion]);
