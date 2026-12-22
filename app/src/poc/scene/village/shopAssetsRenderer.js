@@ -8,7 +8,7 @@
  */
 
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { creerEclairageStudio } from './eclairageStudio.js';
 import { BoosterCase3D } from '../BoosterCase3D.js';
 import { RoundedBoxGeometry } from '../cassetteToyBuilder.js';
 import { buildChapeau } from './chapeaux.js';
@@ -20,7 +20,6 @@ const assetCache = new Map();
 let sharedRenderer = null;
 let sharedScene = null;
 let sharedCamera = null;
-let sharedEnvRT = null;
 let webglBroken = false;
 
 function ensureStage() {
@@ -46,11 +45,7 @@ function ensureStage() {
     renderer.setClearColor(0x000000, 0);
 
     const scene = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    sharedEnvRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = sharedEnvRT.texture;
-    scene.environmentIntensity = 0.32;
-    pmrem.dispose();
+    creerEclairageStudio(scene, 0.32);
 
     // Même studio d'éclairage chaud que portraitRenderer.js (DA Villageois 3D)
     const hemi = new THREE.HemisphereLight(0xfffef8, 0xc9b89e, 1.48);

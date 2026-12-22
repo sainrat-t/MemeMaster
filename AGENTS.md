@@ -31,6 +31,7 @@ La Place n'est plus une scène peinte : c'est un village en Three.js où le joue
 - Toute réplique passe par `ui/BulleBoby.tsx` (`Replique` et `Coach` l'utilisent) : n'écris pas une autre bulle. Donne-lui une `pointe` quand Boby est à l'écran. Exceptions : le fil du Courrier (`ilec-bubble`) et la bulle d'action ci-dessous.
 - Garde-robe : `poc/scene/village/vestiaire.js` est la seule liste des tenues, chapeaux et accessoires. Une nouvelle pièce s'ajoute dans `tenuesCommunes.js`, `chapeauxCommuns.js` ou `objetsCommuns.js`, dans `api/types.ts`, et dans `backend/app/services/avatar_service.py`, sinon elle ne s'enregistre pas.
 - Mouton : toison, cornes et sabots sont dans `poc/scene/village/laine.js`. Il ne porte jamais de pantalon : seul le haut de la tenue s'affiche. Une nouvelle tenue évasée s'ajoute à `EVASEES`, un chapeau à bords larges à `BORDS`, un chapeau qui ne couvre pas le crâne à `POSES`, sinon la laine passe au travers.
+- Lumière des personnages posés sur un décor : `eclairageStudio.js`. N'utilise pas `RoomEnvironment` : il est soupçonné de rendre les personnages noirs sur le Google Pixel 10.
 - Sièges : `Habitants.occupe()` dit si une place est prise. Joueur et passants passent par là avant de s'asseoir.
 - Thème : `village` est le seul proposé au joueur, sans réglage. `vhs` ne sert qu'aux essais (`?theme=vhs`, `/lab`).
 - Serveurs Vite : deux serveurs lancés sur `app/` partagent `node_modules/.vite`. Si une page devient blanche (React chargé deux fois), donne au second son propre `cacheDir`.

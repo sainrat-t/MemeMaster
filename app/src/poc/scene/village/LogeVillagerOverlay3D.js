@@ -4,12 +4,12 @@
  * Superposé sur `/scenes/la-loge.jpg` (conteneur 9:16 synchronisé) :
  *  - Villageois 3D du joueur centré debout sur le tapis rond tressé
  *  - Orientable à 360° au glisser + micro-rotation douce au repos
- *  - Éclairage chaud venant du miroir à ampoules à gauche + `RoomEnvironment` PMREM + ombre de contact
+ *  - Éclairage chaud venant du miroir à ampoules à gauche + `eclairageStudio` + ombre de contact
  */
 
 import * as THREE from 'three';
 import { ACCESSOIRES, CHAPEAUX, TENUES } from './vestiaire.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { creerEclairageStudio } from './eclairageStudio.js';
 import { createVillageois } from './Villageois3D.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
 
@@ -56,11 +56,7 @@ export class LogeVillagerOverlay3D {
 
     this.scene = new THREE.Scene();
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this._envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    this.scene.environment = this._envRT.texture;
-    this.scene.environmentIntensity = 0.36;
-    pmrem.dispose();
+    creerEclairageStudio(this.scene, 0.36);
 
     // Caméra synchronisée sur le tapis rond centré de la-loge.jpg
     this.camera = new THREE.PerspectiveCamera(32, 9 / 16, 0.1, 25);
@@ -239,7 +235,6 @@ export class LogeVillagerOverlay3D {
     this.shadow?.geometry?.dispose();
     this._shadowMat?.dispose();
     this._shadowTex?.dispose();
-    this._envRT?.dispose();
     this.renderer.dispose();
   }
 }

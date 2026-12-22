@@ -3,14 +3,14 @@
  *
  * Superposé sur `/scenes/le-hall.jpg` (conteneur 9:16 synchronisé) :
  *  - Jusqu'à 3 villageois 3D debout sur le tapis ovale tressé
- *  - Ombres de contact douces + éclairage chaleureux d'appliques + `RoomEnvironment` PMREM
+ *  - Ombres de contact douces + éclairage chaleureux d'appliques + `eclairageStudio`
  *  - Projection 3D→2D des étiquettes de pseudo flottantes au-dessus des têtes
  *  - Raycast clic sur chaque villageois
  */
 
 import * as THREE from 'three';
 import { ACCESSOIRES, CHAPEAUX, TENUES } from './vestiaire.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { creerEclairageStudio } from './eclairageStudio.js';
 import { createVillageois } from './Villageois3D.js';
 import { createBobyBehavior } from './bobyReactions.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
@@ -76,11 +76,7 @@ export class HallVillagersOverlay3D {
 
     this.scene = new THREE.Scene();
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this._envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    this.scene.environment = this._envRT.texture;
-    this.scene.environmentIntensity = 0.34;
-    pmrem.dispose();
+    creerEclairageStudio(this.scene, 0.34);
 
     // Caméra synchronisée sur le tapis ovale de le-hall.jpg (proportions fidèles à la planche Hall)
     this.camera = new THREE.PerspectiveCamera(33, 9 / 16, 0.1, 30);
@@ -346,7 +342,6 @@ export class HallVillagersOverlay3D {
     this.villagerEntries = [];
     this._shadowMat?.dispose();
     this._shadowTex?.dispose();
-    this._envRT?.dispose();
     this.renderer.dispose();
   }
 }

@@ -9,7 +9,7 @@
  */
 
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { creerEclairageStudio } from './eclairageStudio.js';
 import { createVillageois } from './Villageois3D.js';
 import { createBobyBehavior } from './bobyReactions.js';
 import { BoosterCase3D } from '../BoosterCase3D.js';
@@ -90,11 +90,7 @@ export class TicketBoothOverlay3D {
 
     this.scene = new THREE.Scene();
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this._envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    this.scene.environment = this._envRT.texture;
-    this.scene.environmentIntensity = 0.34;
-    pmrem.dispose();
+    creerEclairageStudio(this.scene, 0.34);
 
     // Caméra alignée sur le-guichet.jpg (proportions exactes Planche #6 :
     // fenêtre Boby ~26–53%, boiserie comptoir ~54–78%, coffret lumineux ~56–84%)
@@ -331,7 +327,6 @@ export class TicketBoothOverlay3D {
     }
     this._shadowTex?.dispose();
     this._glowTex?.dispose();
-    this._envRT?.dispose();
     disposeTree(this.scene);
     this.renderer.dispose();
   }
