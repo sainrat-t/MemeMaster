@@ -889,8 +889,8 @@ async def test_phase1_and_phase2_audit_regressions(
     # Calling sync_film_to_short_catalog WITHOUT career / latest_published_stat args MUST preserve them!
     short_f0 = await db_session.get(ShortCatalog, films[0].video_id)
     assert short_f0 is not None
-    assert short_f0.extra_json["film"]["last_week_entrees"] == 150_000
-    assert short_f0.extra_json["film"]["career_best_rank"] == 4
+    assert short_f0.ai_verdict_json["film"]["last_week_entrees"] == 150_000
+    assert short_f0.ai_verdict_json["film"]["career_best_rank"] == 4
 
     # 2. Empty-week archival guard: 2026-W99 has zero FilmWeeklyStat rows -> MUST skip archival!
     empty_arch = await apply_auto_archival_for_week(
@@ -957,7 +957,7 @@ async def test_phase1_and_phase2_audit_regressions(
     bf_res = await backfill_missing_week_showtimes(
         db_session,
         week_key="2026-W51",
-        fetch_day_fn=mock_fetch_day,
+        showtimes_fetch_fn=mock_fetch_day,
         now=datetime(2026, 12, 18, 9, 0, tzinfo=PARIS_TZ),
     )
     assert "2026-12-17" in bf_res["backfilled_dates"]
