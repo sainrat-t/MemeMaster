@@ -19,14 +19,18 @@ La Place n'est plus une scène peinte : c'est un village en Three.js où le joue
 - Le sol courbé n'existe qu'à l'affichage (`courbure.ts`) : collisions, chemins et lumières se calculent à plat. Tout matériau ajouté au monde passe par `courber()`.
 - Un obstacle se déclare dans le `terrain` du lieu, **avant** la création du `Navigateur`.
 - `/lab/monde?moment=jour|soir|nuit` montre le village avec des données fictives, sans compte.
-- On entre dans tous les bâtiments sauf le guichet : `interieurs.ts` (hall, salles), `maisons.ts` (maison, vidéoclub, Ciné-Club, poste), avec les murs de `piece.ts` et les meubles de `meubles.ts`.
+- On entre dans tous les bâtiments sauf le guichet : `interieurs.ts` (hall, salles), `maisons.ts` (maison, vidéoclub, Ciné-Club, poste, bureau du cinéma), avec les murs de `piece.ts` et les meubles de `meubles.ts`. Le fouillis du bureau est dans `bazar.ts`, avec les emplacements de Boby (`COINS`) ; ses occupations sont dans `bobyBureau.ts` et ses poses dans `animations.js`.
 - Les décors derrière les applis sont des vues du même monde : `vues.ts` les calcule une fois par session, `<DecorMonde vue="…" secours="…"/>` les affiche. Leur caméra est celle du personnage 3D posé dessus : change les deux ensemble. Les emplacements d'affiches viennent de `CASES_MUR` et `CASES_PORTES`.
 - Les images de `app/public/scenes` ne servent plus que de secours sans WebGL. N'en génère pas de nouvelles.
+- L'ordinateur du bureau est `components/OrdinateurRetro.tsx`, un composant hors d'Île C dessiné avec ses jetons. Une appli de plus s'ajoute dans son tableau `APPLIS`. Il reste allumé quand on passe par une appli (`session`), jusqu'à « Éteindre ». Son logo en pixels vient de `design/ile-c/icons/generer_bobyos.py`.
+- Un point d'action de portée `r = 0` n'a pas de bulle et ne répond qu'au toucher (les affiches du hall). `onAction` peut renvoyer une phrase : Boby la dit.
+- `s.pose(objet, x, y, z, rx)` écrase la rotation en x : passe-la en argument.
 - Bande-annonce des salles : `BandeAnnonce.tsx` pose le lecteur YouTube **sous** le canvas, et `Lieu.projection` perce l'image à l'endroit de l'écran. Le lecteur (web et relais natif) est dans `components/lecteurYoutube.ts`.
 - Taille des personnages : `TAILLE` dans `villageois.ts` (1,25). Hauteurs de bulles, assises, foulée et distances en découlent : n'écris pas de hauteur de personnage en dur.
 - Passants et amis : `habitants.ts`. Animaux et ambiance : `faune.ts`. Marche : `app/src/poc/scene/village/demarche.js`, calée sur la distance parcourue. Un passant n'a jamais de nom ni de pseudo.
 - Toute réplique passe par `ui/BulleBoby.tsx` (`Replique` et `Coach` l'utilisent) : n'écris pas une autre bulle. Donne-lui une `pointe` quand Boby est à l'écran. Exceptions : le fil du Courrier (`ilec-bubble`) et la bulle d'action ci-dessous.
 - Garde-robe : `poc/scene/village/vestiaire.js` est la seule liste des tenues, chapeaux et accessoires. Une nouvelle pièce s'ajoute dans `tenuesCommunes.js`, `chapeauxCommuns.js` ou `objetsCommuns.js`, dans `api/types.ts`, et dans `backend/app/services/avatar_service.py`, sinon elle ne s'enregistre pas.
+- Mouton : toison, cornes et sabots sont dans `poc/scene/village/laine.js`. Il ne porte jamais de pantalon : seul le haut de la tenue s'affiche. Une nouvelle tenue évasée s'ajoute à `EVASEES`, un chapeau à bords larges à `BORDS`, un chapeau qui ne couvre pas le crâne à `POSES`, sinon la laine passe au travers.
 - Sièges : `Habitants.occupe()` dit si une place est prise. Joueur et passants passent par là avant de s'asseoir.
 - Thème : `village` est le seul proposé au joueur, sans réglage. `vhs` ne sert qu'aux essais (`?theme=vhs`, `/lab`).
 - Serveurs Vite : deux serveurs lancés sur `app/` partagent `node_modules/.vite`. Si une page devient blanche (React chargé deux fois), donne au second son propre `cacheDir`.

@@ -1,12 +1,12 @@
 /**
- * Procedural 2D Canvas & 3D Asset Renderers for the 21 Fantasy Box-Office Game Stickers,
+ * Procedural 2D Canvas & 3D Asset Renderers for the 23 Fantasy Box-Office Game Stickers,
  * Lama Copieur velvet 3D assets, DERNIÈRE SÉANCE stamp, and film status lid marks.
  *
  * Drawing reference: `design/stickers/build-stickers-jeu.mjs` (viewBox -130 -100 260 200,
  * mapping 1:1 to the 320x240 centered sticker frame in CassetteTextures.js) and
  * `design/cassette-affiche/PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md` §7.
  *
- * Golden visual rule: ZERO numbers, percentages, or rule text on any of the 21 stickers.
+ * Golden visual rule: ZERO numbers, percentages, or rule text on any of the 23 stickers.
  */
 
 import * as THREE from 'three';
@@ -82,6 +82,77 @@ export function traceLlamaSilhouette(ctx) {
   ctx.lineTo(X(3), Y(9));
   ctx.lineTo(X(7), Y(9));
   ctx.closePath();
+}
+
+function drawSpacedText(ctx, str, x, y, font, fill, letterSpacing = 0) {
+  ctx.save();
+  ctx.font = font;
+  ctx.fillStyle = fill;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (!letterSpacing || str.length <= 1) {
+    ctx.fillText(str, x, y);
+    ctx.restore();
+    return;
+  }
+  const widths = [...str].map((ch) => ctx.measureText(ch).width);
+  const totalW = widths.reduce((a, b) => a + b, 0) + letterSpacing * (str.length - 1);
+  let cursor = x - totalW / 2;
+  for (let i = 0; i < str.length; i++) {
+    ctx.fillText(str[i], cursor + widths[i] / 2, y);
+    cursor += widths[i] + letterSpacing;
+  }
+  ctx.restore();
+}
+
+function drawQuadraticCurveText(ctx, str, p0, p1, p2, font, fill, letterSpacing = 2.6) {
+  ctx.save();
+  ctx.font = font;
+  ctx.fillStyle = fill;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const N = 120;
+  const pts = [];
+  let accLen = 0;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const mt = 1 - t;
+    const x = mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0];
+    const y = mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1];
+    const dx = 2 * mt * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
+    const dy = 2 * mt * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
+    if (i > 0) accLen += Math.hypot(x - pts[i - 1].x, y - pts[i - 1].y);
+    pts.push({ x, y, angle: Math.atan2(dy, dx), s: accLen });
+  }
+  const totalCurveLen = accLen;
+  const sampleAt = (sTarget) => {
+    const clamped = Math.max(0, Math.min(totalCurveLen, sTarget));
+    let lo = 0;
+    let hi = N;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (pts[mid].s < clamped) lo = mid + 1;
+      else hi = mid;
+    }
+    return pts[lo];
+  };
+
+  const chars = [...str];
+  const widths = chars.map((ch) => ctx.measureText(ch).width);
+  const textLen = widths.reduce((a, b) => a + b, 0) + letterSpacing * Math.max(0, chars.length - 1);
+  let cursor = (totalCurveLen - textLen) / 2;
+
+  for (let i = 0; i < chars.length; i++) {
+    const pt = sampleAt(cursor + widths[i] / 2);
+    ctx.save();
+    ctx.translate(pt.x, pt.y);
+    ctx.rotate(pt.angle);
+    ctx.fillText(chars[i], 0, 0);
+    ctx.restore();
+    cursor += widths[i] + letterSpacing;
+  }
+  ctx.restore();
 }
 
 function drawCurvedArcText(ctx, str, radius, top, font, fill, spreadPerChar = 0.145) {
@@ -377,8 +448,7 @@ export function traceGameStickerFxSilhouette(ctx, id) {
       traceBand(ctx, 122, 38, 14);
       return true;
     case 'prime_time':
-      ctx.beginPath();
-      ctx.arc(0, 0, 68, 0, Math.PI * 2);
+      traceBand(ctx, 98, 32, 12);
       return true;
     case 'prolongation':
       ctx.beginPath();
@@ -386,6 +456,18 @@ export function traceGameStickerFxSilhouette(ctx, id) {
       return true;
     case 'version_us':
       traceBand(ctx, 116, 32, 12);
+      return true;
+    case 'seance_privee':
+      ctx.beginPath();
+      ctx.arc(0, 0, 68, 0, Math.PI * 2);
+      return true;
+    case 'file_attente':
+      ctx.beginPath();
+      ctx.arc(0, 0, 70, 0, Math.PI * 2);
+      return true;
+    case 'ventre_mou':
+      ctx.beginPath();
+      ctx.arc(0, 0, 67, 0, Math.PI * 2);
       return true;
     case 'sceau_critique':
       ctx.beginPath();
@@ -624,74 +706,94 @@ export function drawGameSticker(ctx, stickerId, animState = null, meta = null) {
       const step = typeof animState === 'number' ? animState : 0;
       const secondAngle = (step / 48) * Math.PI * 2;
 
+      // Shortest cut-corner orange fluo strip of the collection
+      traceBand(ctx, 98, 32, 12);
       ctx.fillStyle = '#FF6A1A';
-      ctx.beginPath();
-      ctx.arc(0, 0, 68, 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
 
+      // Subtle paper grain clipped to the strip
+      ctx.save();
+      traceBand(ctx, 98, 32, 12);
+      ctx.clip();
+      const rng = createRng(2212);
+      ctx.fillStyle = 'rgba(26, 14, 8, 0.06)';
+      for (let i = 0; i < 65; i++) {
+        ctx.fillRect(-98 + rng() * 196, -32 + rng() * 64, 1.5, 1.5);
+      }
+      ctx.restore();
+
+      // Inner dark outline
+      traceBand(ctx, 93, 27, 10);
       ctx.strokeStyle = '#1A0E08';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, 62, 0, Math.PI * 2);
+      ctx.lineWidth = 2;
       ctx.stroke();
 
+      // Clock with missing top-right quarter, centered at (-61, 1)
+      ctx.save();
+      ctx.translate(-61, 1);
+
+      // 3/4 dial (12 o'clock CCW to 3 o'clock)
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -24);
+      ctx.arc(0, 0, 24, -Math.PI / 2, 0, true);
+      ctx.closePath();
       ctx.fillStyle = '#FFF3E0';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, 0, 40, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = '#1A0E08';
+      ctx.lineWidth = 2.6;
+      ctx.lineJoin = 'round';
       ctx.stroke();
 
-      // 12 clock ticks + static hour/minute hands
+      // Cut-out dashed quarter slice offset to (4, -4)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(4, -4);
+      ctx.lineTo(4, -24);
+      ctx.arc(4, -4, 20, -Math.PI / 2, 0, false);
+      ctx.closePath();
       ctx.strokeStyle = '#1A0E08';
+      ctx.lineWidth = 1.7;
+      ctx.lineJoin = 'round';
+      ctx.setLineDash([3.4, 2.6]);
+      ctx.stroke();
+      ctx.restore();
+
+      // Clock ticks for hours 3..12
+      ctx.strokeStyle = '#1A0E08';
+      ctx.lineWidth = 1.8;
       ctx.lineCap = 'round';
-      for (let i = 0; i < 12; i++) {
-        const a = (i * Math.PI) / 6;
-        const q = i % 3 === 0;
-        const r1 = q ? 29 : 32.5;
-        ctx.lineWidth = q ? 3.2 : 1.8;
+      for (let i = 3; i <= 12; i++) {
+        const a = (i * Math.PI) / 6 - Math.PI / 2;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
-        ctx.lineTo(Math.cos(a) * 37, Math.sin(a) * 37);
+        ctx.moveTo(Math.cos(a) * 18.5, Math.sin(a) * 18.5);
+        ctx.lineTo(Math.cos(a) * 21.5, Math.sin(a) * 21.5);
         ctx.stroke();
       }
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(-15, -10);
-      ctx.stroke();
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0, -28);
-      ctx.stroke();
 
       // Animated red sweeping second hand (8s/turn)
       ctx.save();
       ctx.rotate(secondAngle);
       ctx.strokeStyle = '#E0242F';
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(0, 7);
-      ctx.lineTo(0, -32);
+      ctx.moveTo(0, 5);
+      ctx.lineTo(0, -17);
       ctx.stroke();
       ctx.restore();
 
       ctx.fillStyle = '#1A0E08';
       ctx.beginPath();
-      ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+      ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
-      drawCurvedArcText(ctx, 'SÉANCES', 50.5, true, '700 11.5px "DM Sans", sans-serif', '#1A0E08', 0.175);
-      drawCurvedArcText(ctx, 'NON-STOP', 50.5, false, '700 11.5px "DM Sans", sans-serif', '#1A0E08', 0.17);
-
-      ctx.fillStyle = '#1A0E08';
-      ctx.beginPath();
-      ctx.arc(-50.5, 0, 2.6, 0, Math.PI * 2);
-      ctx.arc(50.5, 0, 2.6, 0, Math.PI * 2);
-      ctx.fill();
+      // Strip typography
+      drawSpacedText(ctx, 'NON-STOP', 27, -4, '400 36px "Bebas Neue", sans-serif', '#1A0E08', 1.2);
+      drawSpacedText(ctx, 'SANS ENTRACTE', 27, 16, '700 9px "DM Sans", sans-serif', '#1A0E08', 2.4);
       return true;
     }
 
@@ -742,7 +844,452 @@ export function drawGameSticker(ctx, stickerId, animState = null, meta = null) {
       return true;
     }
 
-    /* -------------------- UNCOMMON (5) -------------------- */
+    /* -------------------- UNCOMMON (7) -------------------- */
+    case 'seance_privee': {
+      // Aubergine & gold vinyl round seal: single armchair under spotlight behind red velvet rope
+      ctx.fillStyle = '#33194A';
+      ctx.beginPath();
+      ctx.arc(0, 0, 68, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+
+      ctx.strokeStyle = '#E2B65A';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 64.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#1D0E2C';
+      ctx.beginPath();
+      ctx.arc(0, 0, 45, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Inner scene clipped to r=45
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, 45, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Spotlight cone + floor pool
+      ctx.fillStyle = 'rgba(255, 233, 176, 0.24)';
+      ctx.beginPath();
+      ctx.moveTo(-7, -46);
+      ctx.lineTo(7, -46);
+      ctx.lineTo(34, 40);
+      ctx.lineTo(-34, 40);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 233, 176, 0.30)';
+      ctx.beginPath();
+      ctx.ellipse(0, 31, 30, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Single gold cinema armchair
+      ctx.save();
+      ctx.translate(0, -3);
+      ctx.fillStyle = '#F4C95D';
+      ctx.beginPath();
+      ctx.moveTo(-14, -23);
+      ctx.quadraticCurveTo(-14, -30, -7, -30);
+      ctx.lineTo(7, -30);
+      ctx.quadraticCurveTo(14, -30, 14, -23);
+      ctx.lineTo(14, 8);
+      ctx.lineTo(-14, 8);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#FFDC86';
+      ctx.beginPath();
+      ctx.moveTo(-9, -22);
+      ctx.quadraticCurveTo(-9, -25, -6, -25);
+      ctx.lineTo(6, -25);
+      ctx.quadraticCurveTo(9, -25, 9, -22);
+      ctx.lineTo(9, 4);
+      ctx.lineTo(-9, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#F4C95D';
+      ctx.beginPath();
+      ctx.roundRect(-15, 4, 30, 13, 4);
+      ctx.fill();
+
+      ctx.fillStyle = '#D9A336';
+      ctx.beginPath();
+      ctx.roundRect(-22, -5, 9, 25, 4);
+      ctx.roundRect(13, -5, 9, 25, 4);
+      ctx.fill();
+
+      ctx.fillStyle = '#7A5518';
+      ctx.fillRect(-18, 20, 4, 9);
+      ctx.fillRect(14, 20, 4, 9);
+      ctx.restore();
+      ctx.restore();
+
+      // Gold inner border
+      ctx.strokeStyle = '#E2B65A';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 45, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Red velvet rope (shadow + main cord)
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#7D0F20';
+      ctx.lineWidth = 9.5;
+      ctx.beginPath();
+      ctx.moveTo(-37, 0);
+      ctx.bezierCurveTo(-24, 30, 24, 30, 37, 0);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#DB2A40';
+      ctx.lineWidth = 6.4;
+      ctx.beginPath();
+      ctx.moveTo(-37, -0.6);
+      ctx.bezierCurveTo(-24, 28.6, 24, 28.6, 37, -0.6);
+      ctx.stroke();
+
+      // Two gold stanchion posts
+      for (const px of [-38, 38]) {
+        ctx.save();
+        ctx.translate(px, 0);
+        ctx.fillStyle = '#A8782A';
+        ctx.beginPath();
+        ctx.ellipse(0, 35, 10, 3.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#E2B65A';
+        ctx.fillRect(-2.6, -4, 5.2, 38);
+        ctx.fillStyle = '#FFE6A6';
+        ctx.fillRect(-2.6, -4, 1.8, 38);
+        ctx.fillStyle = '#E2B65A';
+        ctx.beginPath();
+        ctx.arc(0, -8, 5.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFF3CF';
+        ctx.beginPath();
+        ctx.arc(-1.6, -9.8, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawCurvedArcText(ctx, 'SÉANCE', 55.5, true, '700 12px "DM Sans", sans-serif', '#F7E3B2', 0.21);
+      drawCurvedArcText(ctx, 'PRIVÉE', 55.5, false, '700 12px "DM Sans", sans-serif', '#F7E3B2', 0.21);
+
+      // Soft satin vinyl sheen clipped to r=68
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, 68, 0, Math.PI * 2);
+      ctx.clip();
+      const spGrad = ctx.createLinearGradient(0, -68, 0, 68);
+      spGrad.addColorStop(0, 'rgba(255,255,255,0.18)');
+      spGrad.addColorStop(0.45, 'rgba(255,255,255,0)');
+      spGrad.addColorStop(1, 'rgba(0,0,0,0.14)');
+      ctx.fillStyle = spGrad;
+      ctx.fillRect(-70, -70, 140, 140);
+      ctx.restore();
+      return true;
+    }
+
+    case 'file_attente': {
+      // Diecut white-bordered turquoise seal: cinema queue wrapping around a ticket booth
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(0, 0, 73, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+
+      ctx.fillStyle = '#27A398';
+      ctx.beginPath();
+      ctx.arc(0, 0, 67, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#12312F';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      const coats = [
+        '#E0475B', '#F5C542', '#2C4A8C', '#F2EEE2', '#E9803A',
+        '#6B3F8F', '#F2A7B8', '#E0475B', '#2C4A8C', '#F5C542', '#F2EEE2',
+      ];
+      const skins = ['#F3C9A3', '#8A5A3C', '#E0A878', '#5C3A28'];
+      const hairs = ['#3A2418', '#1A1412', '#C9772E', '#2A1D3D'];
+      const N = coats.length;
+
+      coats.forEach((coat, i) => {
+        const deg = 38 + (i * 284) / (N - 1);
+        const hat = i % 4 === 2;
+        const tall = [0, 2, -2][i % 3];
+        ctx.save();
+        ctx.rotate((deg * Math.PI) / 180);
+        ctx.translate(0, -38);
+
+        // Shoulders & coat
+        ctx.fillStyle = coat;
+        ctx.strokeStyle = '#12312F';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-8.2, 1);
+        ctx.lineTo(-8.2, -8 - tall);
+        ctx.quadraticCurveTo(-8.2, -14 - tall, 0, -14 - tall);
+        ctx.quadraticCurveTo(8.2, -14 - tall, 8.2, -8 - tall);
+        ctx.lineTo(8.2, 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Head
+        ctx.fillStyle = skins[i % 4];
+        ctx.beginPath();
+        ctx.arc(0, -18.6 - tall, 5.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Hat or hair cap
+        if (hat) {
+          ctx.strokeStyle = '#12312F';
+          ctx.fillStyle = '#12312F';
+          ctx.lineWidth = 2.2;
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-7.5, -20 - tall);
+          ctx.lineTo(7.5, -20 - tall);
+          ctx.stroke();
+          ctx.fillRect(-4.5, -24 - tall, 9, 3.8);
+          ctx.strokeRect(-4.5, -24 - tall, 9, 3.8);
+        } else {
+          ctx.fillStyle = hairs[(i + 1) % 4];
+          ctx.beginPath();
+          ctx.arc(0, -18.8 - tall, 5.6, Math.PI, 0, false);
+          ctx.quadraticCurveTo(0, -22 - tall, -5.6, -18.8 - tall);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      // Ticket booth at top (12 o'clock)
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.fillStyle = '#B5702F';
+      ctx.strokeStyle = '#12312F';
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(-14, -58, 28, 22);
+      ctx.strokeRect(-14, -58, 28, 22);
+
+      // Arched yellow ticket window
+      ctx.fillStyle = '#FFE9A8';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-8, -41);
+      ctx.lineTo(-8, -47);
+      ctx.ellipse(0, -47, 8, 6, 0, Math.PI, 0, false);
+      ctx.lineTo(8, -41);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 5 scalloped awning stripes
+      for (let i = 0; i < 5; i++) {
+        const ax = -17 + i * 6.8;
+        ctx.fillStyle = i % 2 ? '#FFFFFF' : '#E0242F';
+        ctx.beginPath();
+        ctx.moveTo(ax, -61);
+        ctx.lineTo(ax + 6.8, -61);
+        ctx.lineTo(ax + 6.8, -54);
+        ctx.arc(ax + 3.4, -54, 3.4, 0, Math.PI, false);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.strokeStyle = '#12312F';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-17, -61);
+      ctx.lineTo(17, -61);
+      ctx.lineTo(17, -54);
+      for (let i = 4; i >= 0; i--) {
+        const cx = -17 + i * 6.8 + 3.4;
+        ctx.arc(cx, -54, 3.4, 0, Math.PI, false);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+
+      // Center cream badge
+      ctx.fillStyle = '#FFF3E0';
+      ctx.strokeStyle = '#12312F';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 37, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      drawSpacedText(ctx, 'CE SOIR', 0, -15, '700 7.5px "DM Sans", sans-serif', '#12312F', 2.0);
+      drawSpacedText(ctx, 'COMPLET', 0, 3, '400 21.5px "Bebas Neue", sans-serif', '#E0242F', 0.6);
+
+      ctx.strokeStyle = '#12312F';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-20, 18);
+      ctx.lineTo(20, 18);
+      ctx.stroke();
+      return true;
+    }
+
+    case 'ventre_mou': {
+      // Puffy round belly seal: cropped mariniere, belly button, numberless yellow tape measure
+      ctx.fillStyle = '#F4C096';
+      ctx.beginPath();
+      ctx.arc(0, 0, 67, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, 67, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Shirt shadow
+      ctx.save();
+      ctx.translate(0, 5);
+      ctx.fillStyle = 'rgba(201, 143, 104, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(-70, -70);
+      ctx.lineTo(70, -70);
+      ctx.lineTo(70, -20);
+      ctx.quadraticCurveTo(0, -2, -70, -20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Cream mariniere shirt
+      ctx.fillStyle = '#FBF6EA';
+      ctx.beginPath();
+      ctx.moveTo(-70, -70);
+      ctx.lineTo(70, -70);
+      ctx.lineTo(70, -20);
+      ctx.quadraticCurveTo(0, -2, -70, -20);
+      ctx.closePath();
+      ctx.fill();
+
+      // 4 curved navy stripes
+      ctx.strokeStyle = '#24407A';
+      ctx.lineWidth = 5;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-72, -62 + i * 12);
+        ctx.quadraticCurveTo(0, -49 + i * 12, 72, -62 + i * 12);
+        ctx.stroke();
+      }
+
+      // Shirt hem line
+      ctx.strokeStyle = '#3B2416';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-70, -20);
+      ctx.quadraticCurveTo(0, -2, 70, -20);
+      ctx.stroke();
+
+      // Denim waistband at bottom
+      ctx.fillStyle = '#35588F';
+      ctx.beginPath();
+      ctx.moveTo(-70, 44);
+      ctx.quadraticCurveTo(0, 62, 70, 44);
+      ctx.lineTo(70, 72);
+      ctx.lineTo(-70, 72);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#3B2416';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-70, 44);
+      ctx.quadraticCurveTo(0, 62, 70, 44);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.strokeStyle = '#F5C542';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(-70, 49.5);
+      ctx.quadraticCurveTo(0, 67.5, 70, 49.5);
+      ctx.stroke();
+      ctx.restore();
+
+      // Belly button
+      ctx.strokeStyle = '#8A4B2A';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-5, 1.5);
+      ctx.quadraticCurveTo(0, 7, 5, 1.5);
+      ctx.stroke();
+
+      // Yellow measuring tape (no numbers!)
+      ctx.fillStyle = '#FFD43B';
+      ctx.strokeStyle = '#3B2416';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-70, 8);
+      ctx.quadraticCurveTo(0, 30, 70, 8);
+      ctx.lineTo(70, 31);
+      ctx.quadraticCurveTo(0, 53, -70, 31);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Measuring tape tick marks
+      ctx.strokeStyle = '#3B2416';
+      ctx.lineWidth = 1.5;
+      for (let i = -10; i <= 10; i++) {
+        const tx = i * 6.4;
+        const yAt = (k) => k + 11 * (1 - (tx / 68) ** 2);
+        ctx.beginPath();
+        ctx.moveTo(tx, yAt(8));
+        ctx.lineTo(tx, yAt(i % 5 === 0 ? 14 : 11.5));
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Curved title along the measuring tape
+      drawQuadraticCurveText(
+        ctx,
+        'VENTRE MOU',
+        [-68, 21],
+        [0, 43],
+        [68, 21],
+        '400 18.5px "Bebas Neue", sans-serif',
+        '#3B2416',
+        2.6,
+      );
+
+      // Puffy dome relief over the ENTIRE belly circle (not just the measuring tape)
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, 67, 0, Math.PI * 2);
+      ctx.clip();
+      const vmPuffy = ctx.createRadialGradient(-21, -23, 4, 0, 0, 68);
+      vmPuffy.addColorStop(0, 'rgba(255,255,255,0.44)');
+      vmPuffy.addColorStop(0.42, 'rgba(255,255,255,0)');
+      vmPuffy.addColorStop(0.80, 'rgba(0,0,0,0.12)');
+      vmPuffy.addColorStop(1, 'rgba(0,0,0,0.28)');
+      ctx.fillStyle = vmPuffy;
+      ctx.fillRect(-70, -70, 140, 140);
+      ctx.restore();
+
+      // Outer seal outline
+      ctx.strokeStyle = '#3B2416';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, 67, 0, Math.PI * 2);
+      ctx.stroke();
+      return true;
+    }
+
     case 'version_us': {
       traceBand(ctx, 116, 32, 12);
       ctx.fillStyle = '#F5F2EA';

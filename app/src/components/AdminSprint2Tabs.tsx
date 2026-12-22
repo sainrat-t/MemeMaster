@@ -345,7 +345,7 @@ export function AdminTapeReportTab({
                 )
               }
             >
-              🎬 Ingérer vague auto (TMDB+YT+MDBList)
+              🎬 Ingérer vague auto (TMDB+YT)
             </button>
             <button
               type="button"
@@ -358,6 +358,18 @@ export function AdminTapeReportTab({
               }
             >
               📽 Relevé séances du jour (api-cinema)
+            </button>
+            <button
+              type="button"
+              className={styles.btn}
+              disabled={busy}
+              onClick={() =>
+                void handleAutoJob('Séances premier jour (api-cinema)', () =>
+                  adminPoolApi.triggerAutoFirstDaySeances({}),
+                )
+              }
+            >
+              🎟 Séances J1 nouvelles sorties
             </button>
             <button
               type="button"
@@ -481,6 +493,12 @@ export function AdminTapeReportTab({
               </div>
             </div>
           </div>
+
+          {preview.alignment_stats_warning && (
+            <div className={`${styles.notice} ${styles.noticeError}`}>
+              <strong>Alignement manquant :</strong> {preview.alignment_stats_warning}
+            </div>
+          )}
 
           {preview.missing_stats_films.length > 0 && (
             <div className={`${styles.notice} ${styles.noticeError}`}>

@@ -309,9 +309,9 @@ STICKER_PARAM_SAMPLE_NAMES: dict[str, tuple[str, ...]] = {
     ),
 }
 
-# Default sticker catalog seeded into `stickers` table (Fantasy Box-Office V1 — 21 game stickers).
+# Default sticker catalog seeded into `stickers` table (Fantasy Box-Office V2 — 23 game stickers, 22/12).
 # Mirrors `design/stickers/collection-jeu.html` & `app/src/poc/catalog.js`:
-#   - 21 permanent gameplay stickers, exact sum(drop_rate) = 0.1000 (10.00% per card)
+#   - 23 permanent gameplay stickers, exact sum(drop_rate) = 0.1000 (10.00% per card)
 #   - 1 conditional God Pack stamp (`god_pull`)
 DEFAULT_STICKERS: list[dict] = [
     # --- Permanent pool: Common (5 stickers · 5.40% total) ---
@@ -370,12 +370,12 @@ DEFAULT_STICKERS: list[dict] = [
         "recycle_bonus": 0.0,
         "is_active": True,
     },
-    # --- Permanent pool: Uncommon (5 stickers · 2.60% total) ---
+    # --- Permanent pool: Uncommon (7 stickers · 2.60% total) ---
     {
         "code": "version_us",
         "name": "Import US",
         "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.0062,
+        "drop_rate": 0.0046,
         "condition_code": None,
         "starts_at": None,
         "ends_at": None,
@@ -383,10 +383,10 @@ DEFAULT_STICKERS: list[dict] = [
         "is_active": True,
     },
     {
-        "code": "sceau_critique",
-        "name": "Presse unanime",
+        "code": "seance_privee",
+        "name": "Séance privée",
         "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.0056,
+        "drop_rate": 0.004,
         "condition_code": None,
         "starts_at": None,
         "ends_at": None,
@@ -397,7 +397,18 @@ DEFAULT_STICKERS: list[dict] = [
         "code": "frisson",
         "name": "Âmes sensibles",
         "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.0052,
+        "drop_rate": 0.004,
+        "condition_code": None,
+        "starts_at": None,
+        "ends_at": None,
+        "recycle_bonus": 0.0,
+        "is_active": True,
+    },
+    {
+        "code": "file_attente",
+        "name": "File d'attente",
+        "pool_type": StickerPoolType.PERMANENT.value,
+        "drop_rate": 0.0036,
         "condition_code": None,
         "starts_at": None,
         "ends_at": None,
@@ -408,7 +419,18 @@ DEFAULT_STICKERS: list[dict] = [
         "code": "director_cut",
         "name": "Version longue",
         "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.0048,
+        "drop_rate": 0.0036,
+        "condition_code": None,
+        "starts_at": None,
+        "ends_at": None,
+        "recycle_bonus": 0.0,
+        "is_active": True,
+    },
+    {
+        "code": "ventre_mou",
+        "name": "Ventre mou",
+        "pool_type": StickerPoolType.PERMANENT.value,
+        "drop_rate": 0.0032,
         "condition_code": None,
         "starts_at": None,
         "ends_at": None,
@@ -419,7 +441,7 @@ DEFAULT_STICKERS: list[dict] = [
         "code": "echo",
         "name": "Bouche-à-oreille",
         "pool_type": StickerPoolType.PERMANENT.value,
-        "drop_rate": 0.0042,
+        "drop_rate": 0.003,
         "condition_code": None,
         "starts_at": None,
         "ends_at": None,
@@ -572,13 +594,15 @@ STICKER_METADATA_BY_CODE: dict[str, dict[str, str | None]] = {
     "ticket_stub": {"collection": "permanent", "rarity": Rarity.COMMON.value, "family": "acquis"},
     "premiere_seance": {"collection": "permanent", "rarity": Rarity.COMMON.value, "family": "pari"},
     "visa_cnc": {"collection": "permanent", "rarity": Rarity.COMMON.value, "family": "surcharge"},
-    "prime_time": {"collection": "permanent", "rarity": Rarity.COMMON.value, "family": "pari"},
+    "prime_time": {"collection": "permanent", "rarity": Rarity.COMMON.value, "family": "surcharge"},
     "prolongation": {"collection": "permanent", "rarity": Rarity.COMMON.value, "family": "pari"},
-    # Uncommon (5)
+    # Uncommon (7)
     "version_us": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value, "family": "surcharge"},
-    "sceau_critique": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value, "family": "pari"},
+    "seance_privee": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value, "family": "pari"},
     "frisson": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value, "family": "surcharge"},
+    "file_attente": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value, "family": "pari"},
     "director_cut": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value, "family": "surcharge"},
+    "ventre_mou": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value, "family": "pari"},
     "echo": {"collection": "permanent", "rarity": Rarity.UNCOMMON.value, "family": "pari"},
     # Rare (4)
     "increvable": {"collection": "permanent", "rarity": Rarity.RARE.value, "family": "pari"},
@@ -599,27 +623,24 @@ STICKER_METADATA_BY_CODE: dict[str, dict[str, str | None]] = {
     "god_pull": {"collection": "conditional", "rarity": Rarity.LEGENDARY.value, "family": "acquis"},
 }
 
-# Configurable gameplay parameters for all 21 bonus stickers (M§2.5 & M§5.3).
+# Configurable gameplay parameters for all 23 bonus stickers (M§2.5 & M§5.3, 22/12).
 # Rules text shown in the app is generated dynamically from these params and `weekly_metric`.
 DEFAULT_STICKER_EFFECT_PARAMS: dict[str, dict] = {
     "ticket_stub": {"kind": "multi_add", "multi_add": 0.1},
     "premiere_seance": {"kind": "pari_week", "multi_add": 0.2, "target_week": 1},
     "visa_cnc": {"kind": "surcharge_country", "country": "FR"},
-    "prime_time": {
-        "kind": "pari_density",
-        "multi_add": 0.2,
-        "entrees_per_salle_min": 800,
-        "seances_per_salle_day_min": 4.5,
-    },
+    "prime_time": {"kind": "surcharge_runtime_short", "sub_minutes": 45},
     "prolongation": {
         "kind": "pari_growth",
         "multi_add": 0.3,
         "metric_modes": ["entrees", "seances"],
     },
     "version_us": {"kind": "surcharge_country", "country": "US"},
-    "sceau_critique": {"kind": "pari_critic", "multi_add": 0.3, "min_critic_score": 75},
+    "seance_privee": {"kind": "pari_seance_privee", "multi_add": 0.3, "max_pct": 10.0},
     "frisson": {"kind": "surcharge_genre", "genre": "HOR"},
+    "file_attente": {"kind": "pari_file_attente", "multi_add": 0.3, "top_n": 3, "min_count": 2},
     "director_cut": {"kind": "surcharge_runtime", "add_minutes": 45},
+    "ventre_mou": {"kind": "pari_ventre_mou", "multi_add": 0.3, "rank_min": 11, "rank_max": 20},
     "echo": {"kind": "pari_echo", "prev_week_chips_pct": 20},
     "increvable": {
         "kind": "pari_longevity",
@@ -629,8 +650,9 @@ DEFAULT_STICKER_EFFECT_PARAMS: dict[str, dict] = {
     "plaisir_coupable": {
         "kind": "pari_guilty_pleasure",
         "multi_add": 0.5,
-        "max_critic_score": 50,
-        "top_rank_max": 20,
+        "eligible_pull_rarities": ["epic", "legendary", "mythic", "iconic"],
+        "max_week": 2,
+        "outside_top_rank": 10,
     },
     "outsider": {
         "kind": "pari_outsider",
@@ -641,10 +663,14 @@ DEFAULT_STICKER_EFFECT_PARAMS: dict[str, dict] = {
     "passeport": {"kind": "surcharge_unique_country"},
     "immunite_cut": {"kind": "acquis_floor", "multi_add": 0.3, "min_top20_chips": 50},
     "marquee_cameo": {"kind": "surcharge_actor", "param_key": "actor_name"},
-    "label_art_essai": {"kind": "surcharge_indie", "max_release_copies": 300},
+    "label_art_essai": {
+        "kind": "surcharge_indie",
+        "max_first_day_seances": 500,
+        "max_release_copies": 300,
+    },
     "llama": {"kind": "joker_copy"},
     "cyanotype_auteur": {"kind": "surcharge_director", "param_key": "director_name"},
-    "copie_zero": {"kind": "multi_times", "multi_times": 1.5},
+    "copie_zero": {"kind": "multi_add", "multi_add": 0.6},
     "carte_blanche": {"kind": "joker_wildcard", "multi_times": 1.5},
     "god_pull": {"kind": "decorative"},
 }
@@ -878,12 +904,14 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         ],
         "top20_bonus": {"1": 200, "2-3": 150, "4-10": 100, "11-20": 50},
     },
-    # Manifeste §9.3 — 10 Top 5 combos across 4 families (1 max/family, 2 surcharges max/combo)
+    # Manifeste §9.3 — 11 Top 5 combos across 4 families (1 max/family, 2 surcharges max/combo)
     "combos": {
         "max_surcharges_per_combo": 2,
         "max_combos_per_family": 1,
+        "indie_max_first_day_seances": 500,
         "indie_max_release_copies": 300,
         "marathon_min_minutes": 660,
+        "seance_express_max_minutes": 480,
         "increvables_min_week": 4,
         "increvables_min_films": 3,
         "items": {
@@ -914,7 +942,7 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
             "circuit_inde": {
                 "family": "programme",
                 "display_name": "Circuit Indé",
-                "condition": "5 films sortis sur moins de 300 copies",
+                "condition": "5 films sortis avec moins de 500 séances le premier jour",
                 "multi_add": 0.6,
             },
             "trio_de_genre": {
@@ -928,6 +956,12 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
                 "display_name": "Marathon",
                 "condition": "Durée cumulée ≥ 11 h (660 min)",
                 "multi_add": 0.3,
+            },
+            "seance_express": {
+                "family": "programme",
+                "display_name": "Séance Express",
+                "condition": "Durée cumulée ≤ 8 h (480 min)",
+                "multi_add": 0.5,
             },
             "les_increvables": {
                 "family": "calendrier",

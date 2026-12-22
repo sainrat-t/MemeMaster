@@ -14,6 +14,15 @@ export const ANIMATIONS_CATALOG = [
   { id: 'assis', nom: 'Assis' },
   { id: 'applaudir', nom: 'Applaudir' },
   { id: 'tenir', nom: 'Tenir' },
+  { id: 'assis_lit', nom: 'Lire assis' },
+  { id: 'assis_grignote', nom: 'Grignoter assis' },
+  { id: 'allonge', nom: 'Dormir' },
+  { id: 'balayer', nom: 'Balayer' },
+  { id: 'fouiller', nom: 'Fouiller' },
+  { id: 'porter', nom: 'Porter' },
+  { id: 'contempler', nom: 'Regarder au loin' },
+  { id: 'danser', nom: 'Danser' },
+  { id: 'arroser', nom: 'Arroser' },
 ];
 
 const DEG = Math.PI / 180;
@@ -109,7 +118,7 @@ export function applyVillageoisAnimation(rig, animName, t, expression) {
     return;
   }
 
-  if (animName === 'assis') {
+  if (animName.startsWith('assis')) {
     // Jambes à 90° vers l'avant, posé sur une assise à 0,30 H (Boby plus petit reste bien assis sur le coussin)
     bassin.position.y = 0.30;
     jambeG.rotation.x = -Math.PI / 2;
@@ -121,6 +130,21 @@ export function applyVillageoisAnimation(rig, animName, t, expression) {
     tete.rotation.x = headPitchOffset;
     brasG.rotation.x = -24 * DEG;
     brasD.rotation.x = -24 * DEG;
+    if (animName === 'assis_lit') {
+      // Les deux mains sur le scénario, les yeux qui suivent les lignes
+      brasG.rotation.set(-72 * DEG, 0, -6 * DEG);
+      brasD.rotation.set(-72 * DEG, 0, 6 * DEG);
+      tete.rotation.x = 9 * DEG;
+      tete.rotation.y = Math.sin(t * 1.7) * 7 * DEG;
+    } else if (animName === 'assis_grignote') {
+      // Une main tient le pot, l'autre fait l'aller-retour jusqu'à la bouche
+      const u = Math.max(0, Math.sin(t * 2.4));
+      const leve = u * u * (3 - 2 * u);
+      brasG.rotation.set(-66 * DEG, 0, -14 * DEG);
+      brasD.rotation.set((-62 - leve * 62) * DEG, 0, (10 + leve * 16) * DEG);
+      tete.rotation.x = -leve * 4 * DEG;
+      tete.rotation.z = Math.sin(t * 0.8) * 4 * DEG;
+    }
 
     // Queue repliée doucement vers l'avant (+Z local) le long de la cuisse pour ne jamais traverser le dossier
     if (queue) {
@@ -167,6 +191,92 @@ export function applyVillageoisAnimation(rig, animName, t, expression) {
     const earLag = Math.sin(t * Math.PI - 0.35) * 2.2 * DEG;
     if (oreilleG) oreilleG.rotation.x = earBaseRotL.x + earLag;
     if (oreilleD) oreilleD.rotation.x = earBaseRotR.x + earLag;
+    return;
+  }
+
+  if (animName === 'allonge') {
+    // Couché sur le dos (le lieu couche le groupe) : pattes molles, ventre qui se soulève
+    const souffle = Math.sin(t * 1.5);
+    bassin.scale.set(1 + souffle * 0.012, 1, 1 + souffle * 0.045);
+    brasG.rotation.set(-34 * DEG - souffle * 3 * DEG, 0, -16 * DEG);
+    brasD.rotation.set(-8 * DEG, 0, -58 * DEG);
+    jambeG.rotation.set(-10 * DEG, 0, 10 * DEG);
+    jambeD.rotation.set(-4 * DEG, 0, -12 * DEG);
+    tete.rotation.set(4 * DEG, 0, 7 * DEG);
+    return;
+  }
+
+  if (animName === 'balayer') {
+    // Le balai suit le torse : c'est lui qui pivote
+    const s = Math.sin(t * 3.4);
+    bassin.rotation.x = 6 * DEG;
+    bassin.position.x = s * 0.014;
+    torse.rotation.y = s * 21 * DEG;
+    brasG.rotation.set(-74 * DEG, 0, -26 * DEG);
+    brasD.rotation.set(-58 * DEG, 0, 4 * DEG);
+    tete.rotation.set(7 * DEG, -s * 12 * DEG, -s * 3 * DEG);
+    if (queue) queue.rotation.y = -s * 16 * DEG;
+    return;
+  }
+
+  if (animName === 'fouiller') {
+    // Penché dans le tiroir, une patte après l'autre
+    const s = Math.sin(t * 8.5);
+    bassin.rotation.x = 13 * DEG;
+    bassin.position.y = baseBassinY + Math.abs(s) * 0.012;
+    brasG.rotation.set((-112 - s * 30) * DEG, 0, 4 * DEG);
+    brasD.rotation.set((-112 + s * 30) * DEG, 0, -4 * DEG);
+    tete.rotation.set(2 * DEG, Math.sin(t * 2.1) * 15 * DEG, s * 4 * DEG);
+    if (queue) queue.rotation.y = Math.sin(t * 6) * 22 * DEG;
+    return;
+  }
+
+  if (animName === 'porter') {
+    // Les deux bras devant, un peu cambré sous le poids
+    bassin.rotation.x = -5 * DEG;
+    brasG.rotation.set(-82 * DEG, 0, 10 * DEG);
+    brasD.rotation.set(-82 * DEG, 0, -10 * DEG);
+    tete.rotation.set(-6 * DEG, 0, Math.sin(t * 2) * 3 * DEG);
+    return;
+  }
+
+  if (animName === 'contempler') {
+    // Sur la pointe des pieds, les pattes vers la vitre
+    const hisse = (0.5 + 0.5 * Math.sin(t * 0.9)) * 0.022;
+    bassin.position.y = baseBassinY + hisse;
+    brasG.rotation.set(-118 * DEG, 0, 16 * DEG);
+    brasD.rotation.set(-118 * DEG, 0, -16 * DEG);
+    tete.rotation.set(-9 * DEG, Math.sin(t * 0.55) * 22 * DEG, Math.sin(t * 0.8) * 5 * DEG);
+    if (queue) queue.rotation.y = Math.sin(t * 2.2) * 24 * DEG;
+    return;
+  }
+
+  if (animName === 'danser') {
+    const w = t * Math.PI * 1.9;
+    const s = Math.sin(w);
+    const temps = Math.abs(s);
+    bassin.position.set(s * 0.028, baseBassinY + temps * 0.03, 0);
+    bassin.rotation.set(0, Math.sin(w * 0.5) * 16 * DEG, s * 9 * DEG);
+    const etire = (temps - 0.5) * 0.07;
+    bassin.scale.set(1 - etire * 0.6, 1 + etire, 1 - etire * 0.6);
+    brasG.rotation.set((-50 - s * 40) * DEG, 0, 34 * DEG);
+    brasD.rotation.set((-50 + s * 40) * DEG, 0, -34 * DEG);
+    jambeG.rotation.x = Math.max(0, s) * -26 * DEG;
+    jambeD.rotation.x = Math.max(0, -s) * -26 * DEG;
+    tete.rotation.set(temps * 6 * DEG, 0, -s * 11 * DEG);
+    if (queue) queue.rotation.y = s * 24 * DEG;
+    return;
+  }
+
+  if (animName === 'arroser') {
+    // L'arrosoir suit le torse, qui se penche pour verser
+    const verse = 0.5 + 0.5 * Math.sin(t * 1.3);
+    torse.rotation.x = (5 + verse * 13) * DEG;
+    torse.rotation.y = Math.sin(t * 0.8) * 9 * DEG;
+    brasG.rotation.set(-76 * DEG, 0, -4 * DEG);
+    brasD.rotation.set(-76 * DEG, 0, 4 * DEG);
+    tete.rotation.set((-4 - verse * 5) * DEG, 0, Math.sin(t * 1.3) * 5 * DEG);
+    if (queue) queue.rotation.y = Math.sin(t * 2.4) * 16 * DEG;
     return;
   }
 

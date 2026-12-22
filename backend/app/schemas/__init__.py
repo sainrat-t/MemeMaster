@@ -197,12 +197,12 @@ class ShortMetaOut(BaseModel):
     runtime_minutes: int | None = None
     release_year: int | None = None
     release_copies: int | None = None
+    first_day_seances: int | None = None
     week_number: int | None = None
     last_week_entrees: int | None = None
     last_week_screenings: int | None = None
     last_week_salles: int | None = None
     last_week_rank: int | None = None
-    critic_score: int | None = None
     film_status: str | None = None
     release_date: str | None = None
     new_release_date: str | None = None

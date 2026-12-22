@@ -234,6 +234,29 @@ async def seed_core_config(session: AsyncSession) -> None:
             if "allow_mid_season_join" not in merged and "allow_mid_season_join" in value:
                 merged["allow_mid_season_join"] = value["allow_mid_season_join"]
                 existing.value_json = merged
+        elif key == "combos" and isinstance(existing.value_json, dict):
+            merged = dict(existing.value_json)
+            changed = False
+            for sub_key in ("indie_max_first_day_seances", "seance_express_max_minutes"):
+                if sub_key not in merged and sub_key in value:
+                    merged[sub_key] = value[sub_key]
+                    changed = True
+            items = dict(merged.get("items") or {})
+            if "seance_express" not in items and "seance_express" in (value.get("items") or {}):
+                items["seance_express"] = dict(value["items"]["seance_express"])
+                merged["items"] = items
+                changed = True
+            if (
+                isinstance(items.get("circuit_inde"), dict)
+                and "300 copies" in str(items["circuit_inde"].get("condition") or "")
+            ):
+                ci = dict(items["circuit_inde"])
+                ci["condition"] = value["items"]["circuit_inde"]["condition"]
+                items["circuit_inde"] = ci
+                merged["items"] = items
+                changed = True
+            if changed:
+                existing.value_json = merged
         elif key == "feature_flags" and isinstance(existing.value_json, dict):
             merged = dict(existing.value_json)
             if "daily_quests_enabled" not in merged and "daily_quests_enabled" in value:
@@ -283,18 +306,31 @@ async def seed_core_config(session: AsyncSession) -> None:
             existing.ends_at = sticker_data["ends_at"]
             existing.recycle_bonus = sticker_data["recycle_bonus"]
             existing.is_active = sticker_data["is_active"]
-            if existing.family is None:
-                existing.family = meta.get("family")
-            if existing.rarity is None:
-                existing.rarity = meta.get("rarity")
-            if existing.effect_params_json is None:
+            existing.family = meta.get("family") or existing.family
+            existing.rarity = meta.get("rarity") or existing.rarity
+            cur_params = existing.effect_params_json if isinstance(existing.effect_params_json, dict) else None
+            if (
+                cur_params is None
+                or cur_params.get("kind") != effect_params.get("kind")
+                or (
+                    sticker_data["code"] == "plaisir_coupable"
+                    and "max_critic_score" in cur_params
+                )
+                or (
+                    sticker_data["code"] == "label_art_essai"
+                    and "max_first_day_seances" not in cur_params
+                )
+            ):
                 existing.effect_params_json = effect_params
 
-    # Deactivate any legacy Shorts / Founder sticker rows instead of deleting them (brief §6)
+    # Deactivate any legacy Shorts / Founder / retired sticker rows instead of deleting them (brief §6)
     all_stickers = (await session.execute(select(StickerDefinition))).scalars().all()
     for row in all_stickers:
-        if row.code not in active_sticker_codes and row.is_active:
-            row.is_active = False
+        if row.code not in active_sticker_codes:
+            if row.is_active:
+                row.is_active = False
+            if row.code == "sceau_critique" and float(row.drop_rate or 0.0) != 0.0:
+                row.drop_rate = 0.0
 
     active_quest_codes = {q["code"] for q in DEFAULT_QUESTS}
     for quest_data in DEFAULT_QUESTS:

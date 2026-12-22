@@ -65,7 +65,7 @@ export const REPLIQUES = {
     id: 'report_pret',
     qui: 'boby' as const,
     expression: 'fier' as const,
-    texte: 'La grande salle est prête : découvre ton Tape Report de la semaine.',
+    texte: 'Ton Tape Report de la semaine est prêt.',
   },
   tapeReportRecord: {
     id: 'report_record',
@@ -79,6 +79,30 @@ export const REPLIQUES = {
     expression: 'surpris' as const,
     texte: 'Ta vidéothèque est encore vide. Ouvre un premier pack pour remplir tes rayons.',
   },
+  vitrineVide: {
+    id: 'vitrine_vide',
+    qui: 'boby' as const,
+    expression: 'fier' as const,
+    texte: 'Je prépare encore cette vitrine : tes trophées arriveront dans une prochaine mise à jour.',
+  },
+  guichetPrets: (packs: number): RepliqueMessage => ({
+    id: 'guichet_prets',
+    qui: 'boby',
+    expression: 'fier',
+    texte: `Tu as ${packs} pack${packs > 1 ? 's' : ''} à ouvrir. Touche la mallette !`,
+  }),
+  guichetOuvert: {
+    id: 'guichet_ouvert',
+    qui: 'boby' as const,
+    expression: 'fier' as const,
+    texte: 'Ta mallette est prête. Touche-la pour l’ouvrir !',
+  },
+  guichetVide: (attente: string): RepliqueMessage => ({
+    id: 'guichet_vide',
+    qui: 'boby',
+    expression: 'accueil',
+    texte: `Plus de mallette pour l’instant. Prochain pack gratuit dans ${attente}.`,
+  }),
   cineClubAccueil: {
     id: 'cineclub_accueil',
     qui: 'boby' as const,

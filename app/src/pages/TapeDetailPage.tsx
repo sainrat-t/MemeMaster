@@ -773,9 +773,15 @@ export function TapeDetailPage() {
           {card.short.cast && card.short.cast.length > 0 && (
             <LigneCarte dim libelle={`Avec ${card.short.cast.slice(0, 3).join(', ')}`} />
           )}
-          {card.short.release_copies != null && (
+          {card.short.first_day_seances != null ? (
+            <LigneCarte
+              dim
+              libelle="Premier jour"
+              valeur={`${formatFrenchInt(card.short.first_day_seances)} séances`}
+            />
+          ) : card.short.release_copies != null ? (
             <LigneCarte dim libelle="Combinaison S1" valeur={`${card.short.release_copies} salles`} />
-          )}
+          ) : null}
           {tradedFrom && (
             <LigneCarte
               dim
@@ -820,9 +826,6 @@ export function TapeDetailPage() {
               />
               {card.short.last_week_rank != null && (
                 <LigneCarte dim libelle="Top 20 du box-office" valeur={`#${card.short.last_week_rank}`} />
-              )}
-              {card.short.critic_score != null && (
-                <LigneCarte dim libelle="Score Critique" valeur={`${card.short.critic_score}/100`} />
               )}
             </>
           )}

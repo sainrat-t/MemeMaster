@@ -54,32 +54,32 @@ const DEMO_CASES: Array<{ code: string; tier: number; name: string; add: number;
 
 const DEMO_STICKERS = [
   {
-    code: 'talon_ticket',
+    code: 'ticket_stub',
     name: 'Talon de ticket',
     family: 'acquis',
     rarity: 'common',
     rule_text: '+0,1 multi sur toute ta programmation.',
   },
   {
-    code: 'toujours_affiche',
+    code: 'increvable',
     name: "Toujours à l'affiche",
     family: 'pari',
-    rarity: 'uncommon',
-    rule_text: '+0,3 multi si ce film est en S3 ou S4.',
+    rarity: 'rare',
+    rule_text: '+0,3 multi si ce film est en semaine 3 ou 4, +0,5 à partir de la semaine 5.',
   },
   {
-    code: 'sceau_critique',
-    name: 'Sceau critique',
+    code: 'seance_privee',
+    name: 'Séance privée',
     family: 'pari',
-    rarity: 'rare',
-    rule_text: '+0,4 multi si le Score Critique est ≥ 75.',
+    rarity: 'uncommon',
+    rule_text: '+0,3 multi si moins de 10 % des joueurs ont programmé ce film, ou si tu es le seul.',
   },
   {
     code: 'copie_zero',
     name: 'Copie zéro',
-    family: 'joker',
+    family: 'acquis',
     rarity: 'legendary',
-    rule_text: '×1,5 multi sur toute ta programmation.',
+    rule_text: '+0,6 multi sur toute ta programmation.',
   },
 ];
 
@@ -309,6 +309,7 @@ function buildDemoInventory(): UserCard[] {
         trailer_youtube_key: film.youtube_trailer_id || null,
         youtube_trailer_id: film.youtube_trailer_id || null,
         release_copies: releaseCopies,
+        first_day_seances: releaseCopies ? releaseCopies * 2 : null,
         week_number: weekNumber,
         last_week_entrees: lastWeekEntrees,
         last_week_screenings: st === 'UPCOMING' ? null : 1450 - idx * 70,
@@ -319,7 +320,6 @@ function buildDemoInventory(): UserCard[] {
         career_total_entrees: st === 'ARCHIVED' ? 482_000 : null,
         career_total_screenings: st === 'ARCHIVED' ? 14_200 : null,
         career_weeks: st === 'ARCHIVED' ? 7 : null,
-        critic_score: 68 + (idx % 24),
         embed_url: film.youtube_trailer_id
           ? `https://www.youtube.com/embed/${film.youtube_trailer_id}?autoplay=1&playsinline=1&controls=0&rel=0`
           : '',
@@ -397,10 +397,10 @@ function cardToSlotSnapshot(card: UserCard, roomNumber: RoomNumber): LineupSlotS
     directors: card.short.directors || (card.short.director ? [card.short.director] : []),
     runtime_minutes: card.short.runtime_minutes || 100,
     release_copies: card.short.release_copies ?? null,
+    first_day_seances: card.short.first_day_seances ?? null,
     week_number: card.short.week_number ?? 1,
     current_rarity: card.current_rarity,
     rarity_at_pull: card.rarity_at_pull,
-    critic_score: card.short.critic_score ?? null,
     case_finish_code: card.case_finish_code || card.holo_variant || 'none',
     case_tier: card.case_tier ?? 0,
     case_display_name: card.case_impact?.display_name || 'Standard',
@@ -545,7 +545,20 @@ function computeDemoPreview(rooms: LineupRoom[]) {
   const comboMultiAdd = combos.reduce((acc, c) => acc + c.multi_add, 0);
   const caseMultiAdd = filled.reduce((acc, s) => acc + (s.case_multi_add || 0), 0);
   const staticStickerMultiAdd = filled.reduce(
-    (acc, s) => acc + s.stickers.filter((st) => st.family === 'acquis').length * 0.1,
+    (acc, s) =>
+      acc +
+      s.stickers.reduce(
+        (sa, st) =>
+          sa +
+          (st.code === 'copie_zero'
+            ? 0.6
+            : st.code === 'immunite_cut'
+              ? 0.3
+              : st.code === 'ticket_stub'
+                ? 0.1
+                : 0),
+        0,
+      ),
     0,
   );
   const staticBaseMulti = Number((1 + comboMultiAdd + caseMultiAdd + staticStickerMultiAdd).toFixed(2));
@@ -553,7 +566,7 @@ function computeDemoPreview(rooms: LineupRoom[]) {
     (acc, s) =>
       acc *
       (s.case_multi_times > 1 ? s.case_multi_times : 1) *
-      (s.stickers.some((st) => st.code === 'copie_zero') ? 1.5 : 1),
+      (s.stickers.some((st) => st.code === 'carte_blanche') ? 1.5 : 1),
     1,
   );
   const staticTotalMulti = Number((staticBaseMulti * staticTimesMulti).toFixed(2));
@@ -674,9 +687,10 @@ export const FALLBACK_COMBO_RULEBOOK: ComboRulebookOut = {
     { code: 'tour_du_monde', family: 'Origine', display_name: 'Tour du Monde', condition: '5 pays différents', multi_add: 0.8 },
     { code: 'nuit_us', family: 'Origine', display_name: 'Nuit US', condition: '5/5 films américains (US)', multi_add: 0.3 },
     { code: 'quinte_genre', family: 'Programme', display_name: 'Quinte de genre', condition: '5 films partageant un même genre', multi_add: 1.0 },
-    { code: 'circuit_inde', family: 'Programme', display_name: 'Circuit Indé', condition: '5 films sortis sur moins de 300 copies', multi_add: 0.6 },
+    { code: 'circuit_inde', family: 'Programme', display_name: 'Circuit Indé', condition: '5 films sortis avec moins de 500 séances le premier jour', multi_add: 0.6 },
     { code: 'trio_genre', family: 'Programme', display_name: 'Trio de genre', condition: '3 films partageant un même genre', multi_add: 0.3 },
     { code: 'marathon', family: 'Programme', display_name: 'Marathon', condition: 'Durée cumulée ≥ 11 h (660 min)', multi_add: 0.3 },
+    { code: 'seance_express', family: 'Programme', display_name: 'Séance Express', condition: 'Durée cumulée ≤ 8 h (480 min)', multi_add: 0.5 },
     { code: 'les_increvables', family: 'Calendrier', display_name: 'Les Increvables', condition: 'Au moins 3 films en semaine 4 ou plus', multi_add: 0.5 },
     { code: 'cycle_acteur', family: 'Lien', display_name: 'Cycle Acteur', condition: 'Même acteur parmi les 3 premiers rôles de 2 films (+1,0 pour 3)', multi_add: 0.6 },
     { code: 'double_real', family: 'Lien', display_name: 'Double Réal', condition: 'Même réalisateur sur 2 films', multi_add: 0.6 },
@@ -720,10 +734,10 @@ export function getDemoWeeklyTapeReport(weekKey = '2026-W48'): WeeklyTapeReportR
       metric_used: 'entrees',
       config_version: 'v1.2-playtest',
       total_chips: 1170,
-      base_multi: 2.13,
-      times_multi: 1.5,
-      total_multi: 3.2,
-      final_score: 3744,
+      base_multi: 3.3,
+      times_multi: 1,
+      total_multi: 3.3,
+      final_score: 3861,
       percentile_rank: 15,
       rank_position: 18,
       active_players_count: 124,
@@ -751,12 +765,12 @@ export function getDemoWeeklyTapeReport(weekKey = '2026-W48'): WeeklyTapeReportR
       breakdown: {
         combo_multi_add: 0.9,
         case_multi_add: 0.7,
-        sticker_multi_add: 0.5,
-        base_multi: 2.13,
-        times_multi: 1.5,
-        total_multi: 3.2,
+        sticker_multi_add: 0.7,
+        base_multi: 3.3,
+        times_multi: 1,
+        total_multi: 3.3,
         total_chips: 1170,
-        final_score: 3744,
+        final_score: 3861,
         slots: sample.map((card, i) => {
           const metricChips = [300, 250, 200, 160, 120][i] ?? 120;
           const top20Chips = [60, 40, 20, 20, 0][i] ?? 0;
@@ -776,7 +790,6 @@ export function getDemoWeeklyTapeReport(weekKey = '2026-W48'): WeeklyTapeReportR
             metric_value: [318_420, 224_100, 148_500, 96_300, 58_400][i] ?? 60_000,
             salles: [540, 412, 285, 190, 112][i] ?? 150,
             rank,
-            critic_score: 78 - i * 4,
             metric_chips: metricChips,
             top20_chips: top20Chips,
             immunite_floor_applied: false,
@@ -791,7 +804,7 @@ export function getDemoWeeklyTapeReport(weekKey = '2026-W48'): WeeklyTapeReportR
               i === 0
                 ? [
                     {
-                      code: 'talon_ticket',
+                      code: 'ticket_stub',
                       name: 'Talon de ticket',
                       family: 'acquis',
                       triggered: true,
@@ -804,14 +817,14 @@ export function getDemoWeeklyTapeReport(weekKey = '2026-W48'): WeeklyTapeReportR
                 : i === 2
                   ? [
                       {
-                        code: 'sceau_critique',
-                        name: 'Sceau critique',
+                        code: 'seance_privee',
+                        name: 'Séance privée',
                         family: 'pari',
                         triggered: false,
                         multi_add: 0,
                         multi_times: 1,
                         chips_add: 0,
-                        reason: 'Score Critique 70/100 (< 75) · raté',
+                        reason: '18,5 % des joueurs (seuil < 10 %) · raté',
                       },
                     ]
                   : i === 3
@@ -819,12 +832,12 @@ export function getDemoWeeklyTapeReport(weekKey = '2026-W48'): WeeklyTapeReportR
                         {
                           code: 'copie_zero',
                           name: 'Copie zéro',
-                          family: 'joker',
+                          family: 'acquis',
                           triggered: true,
-                          multi_add: 0,
-                          multi_times: 1.5,
+                          multi_add: 0.6,
+                          multi_times: 1,
                           chips_add: 0,
-                          reason: '×1,5 multi sur toute ta programmation.',
+                          reason: '+0,6 multi sur toute ta programmation.',
                         },
                       ]
                     : [],

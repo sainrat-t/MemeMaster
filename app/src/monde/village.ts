@@ -11,7 +11,7 @@ import { creerFaune } from './faune';
 import { libererScene } from './nettoyage';
 import {
   HAUT_FALAISE, LIMITES, PONTS, axeRiviere, construirePonts, creerCascade, creerEau, creerFalaises, creerSol,
-  dansLeau, sol, uniformsEau, type Tracés,
+  dansCanalPlateau, dansLeau, hauteurPlateau, sol, uniformsEau, type Tracés,
 } from './terrain';
 import type { Humeur } from './humeurs';
 import type { Etape, Lieu, PointAction } from './types';
@@ -80,27 +80,85 @@ const PLANTS: Plant[] = [
   // Buissons
   { t: 'hortensia', x: -4.7, z: 1.9 }, { t: 'hortensia', x: 4.75, z: 0.6 }, { t: 'azalee', x: 4.6, z: -1.0, s: 0.95 },
   { t: 'azalee', x: -15.4, z: -4.6 }, { t: 'azalee', x: -9.8, z: -4.9 }, { t: 'hortensia', x: 9.2, z: -5.0 }, { t: 'hortensia', x: 15.7, z: -5.0 },
-  { t: 'azalee', x: 8.9, z: 9.5 }, { t: 'hortensia', x: 14.1, z: 9.4 }, { t: 'hortensia', x: -15.4, z: 8.6 }, { t: 'azalee', x: 2.4, z: 7.0 },
+  { t: 'azalee', x: 8.55, z: 7.55 }, { t: 'hortensia', x: 14.1, z: 9.4 }, { t: 'hortensia', x: -15.4, z: 8.6 }, { t: 'azalee', x: 2.4, z: 7.0 },
   { t: 'buisson', x: -1.4, z: 7.6 }, { t: 'buisson', x: 7.6, z: 5.0 }, { t: 'buisson', x: -10.4, z: 14.2 }, { t: 'buisson', x: 3.4, z: 11.4 },
   { t: 'rocher', x: -4.6, z: 14.6 }, { t: 'rocher', x: 9.4, z: 16.9, s: 1.15 }, { t: 'rocher', x: 15.9, z: 6.6 }, { t: 'rocher', x: -8.6, z: -7.4, s: 0.85 },
 ];
 
-/** Forêt posée sur la falaise, hors d'atteinte. */
-function foret(): Plant[] {
+/** Forêt variée et sous-bois posés sur la falaise, hors d'atteinte. */
+function foret(): { plants: Plant[]; arbresFleuris: [number, number, number][] } {
   const r = hasard(77);
   const out: Plant[] = [];
-  const essences = ['sapin', 'chene', 'clair', 'sapin', 'chene'] as const;
-  for (let i = 0; i < 46; i++) {
-    const x = -24 + (i / 45) * 48 + (r() - 0.5) * 0.7;
-    const rang = i % 2;
-    if (Math.abs(x - axeRiviere(-14)) < 1.7 && rang === 0) continue;
-    const z = -15.7 - rang * 1.9 - r() * 0.6;
-    out.push({ t: essences[Math.floor(r() * 5)], x, z, y: HAUT_FALAISE + 0.05 + rang * 0.25, s: 0.92 + r() * 0.35 });
+  const arbresFleuris: [number, number, number][] = [];
+  const poserArbre = (t: Plant['t'], x: number, z: number, s: number) => {
+    const y = hauteurPlateau(z) - 0.04;
+    out.push({ t, x, z, y, s });
+    if (t === 'fleuri') arbresFleuris.push([x, y, z]);
+  };
+
+  // Bosquets composés sur toute la crête nord : 7 essences variées (bouleau, érable, cyprès, sapin, chêne, clair, fleuri)
+  const palette: Plant['t'][] = ['chene', 'bouleau', 'sapin', 'erable', 'clair', 'cypres', 'bouleau', 'chene', 'sapin', 'erable', 'clair'];
+  for (let i = 0; i < 66; i++) {
+    const x = -23.5 + (i / 65) * 47 + (r() - 0.5) * 0.85;
+    const rang = i % 3;
+    const z = -15.45 - rang * 2.15 - r() * 0.85;
+    if (dansCanalPlateau(x, z, rang === 0 ? 0.55 : 0.4)) continue;
+    let t = palette[(i * 3 + Math.floor(r() * 3)) % palette.length];
+    // Quelques cerisiers fleuris disséminés avec parcimonie pour animer la crête
+    if (i % 13 === 4 || i % 19 === 11) t = 'fleuri';
+    // Cyprès élancés un peu en retrait pour varier la silhouette sans masquer la lisière
+    if (t === 'cypres' && rang === 0) t = i % 2 ? 'bouleau' : 'erable';
+    const s = (rang === 0 ? 0.82 : 0.94) + r() * 0.34;
+    poserArbre(t, x, z, s);
   }
+
+  // Touches choisies autour de la cascade et au-dessus des bâtiments clés pour équilibrer la composition
+  const xc = axeRiviere(-13.6);
+  const touches: [Plant['t'], number, number, number][] = [
+    ['bouleau', xc - 2.65, -15.8, 0.96],
+    ['erable', xc - 4.2, -16.7, 1.05],
+    ['sapin', xc - 2.25, -19.2, 1.12],
+    ['cypres', xc - 3.6, -20.6, 1.15],
+    ['fleuri', xc + 2.85, -16.1, 0.98],
+    ['bouleau', xc + 4.3, -17.4, 1.04],
+    ['sapin', xc - 1.9, -22.2, 1.16],
+    ['clair', xc + 2.45, -22.0, 1.12],
+    ['cypres', -1.8, -17.8, 1.2],
+    ['erable', 5.2, -16.1, 1.02],
+    ['bouleau', 7.9, -15.9, 0.95],
+    ['fleuri', 10.6, -16.6, 1.02],
+    ['cypres', 14.4, -17.6, 1.16],
+  ];
+  for (const [t, x, z, s] of touches) {
+    if (!dansCanalPlateau(x, z, 0.3)) poserArbre(t, x, z, s);
+  }
+
+  // Sous-bois en lisière : buissons fleuris, rochers bas et souches à champignons
+  const arbustes: Plant['t'][] = ['buisson', 'azalee', 'buisson', 'hortensia'];
+  for (let i = 0; i < 24; i++) {
+    const x = -21 + (i / 23) * 42 + (r() - 0.5) * 1.1;
+    const z = -15.05 - r() * 2.4;
+    if (dansCanalPlateau(x, z, 0.45)) continue;
+    out.push({ t: arbustes[i % arbustes.length], x, z, y: hauteurPlateau(z) - 0.03, s: 0.72 + r() * 0.34 });
+  }
+  for (const [x, z, s] of [
+    [-14.8, -15.3, 0.75], [-10.2, -15.5, 0.7], [-3.8, -15.4, 0.68], [4.6, -15.3, 0.78], [9.4, -15.6, 0.72], [15.2, -15.4, 0.8],
+  ] as const) {
+    out.push({ t: 'rocher', x, z, y: hauteurPlateau(z) - 0.06, s });
+  }
+  for (const [x, z, s] of [
+    [-11.9, -15.6, 0.95], [-4.5, -15.8, 0.9], [6.4, -15.5, 0.95], [12.1, -15.7, 0.9],
+  ] as const) {
+    out.push({ t: 'souche', x, z, y: hauteurPlateau(z) - 0.03, s });
+  }
+
+  // Falaises est et ouest
+  const bord: Plant['t'][] = ['sapin', 'chene', 'bouleau', 'erable', 'clair', 'cypres'];
   for (const c of [-1, 1])
-    for (let i = 0; i < 15; i++)
-      out.push({ t: essences[Math.floor(r() * 5)], x: c * (21 + r() * 1.6), z: -11 + i * 2.1 + r(), y: HAUT_FALAISE, s: 0.9 + r() * 0.3 });
-  return out;
+    for (let i = 0; i < 16; i++)
+      out.push({ t: bord[Math.floor(r() * bord.length)], x: c * (21 + r() * 1.6), z: -11 + i * 2.1 + r(), y: HAUT_FALAISE, s: 0.88 + r() * 0.32 });
+
+  return { plants: out, arbresFleuris };
 }
 
 const AMBIANCE: Record<
@@ -214,7 +272,8 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
   for (const b of [P.videoclub, P.cineclub, P.poste, P.maison, P.guichet]) halo(b.x, b.z + 0.8, 5.6, 3.6);
   scene.add(halos);
 
-  scene.add(planter(PLANTS), planter(foret(), false));
+  const bois = foret();
+  scene.add(planter(PLANTS), planter(bois.plants, false));
 
   // Fleurs en massifs, brins d'herbe, tous hors des chemins et de l'eau
   const r = hasard(2026);
@@ -222,7 +281,7 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
     distChemin(x, z) > m && !dansLeau(x, z) && z < 14.4 && z > -12.6 && Math.abs(x) < 18 &&
     Object.values(P).every((b) => !(Math.abs(x - b.x) < 3.4 && z < b.z + 0.35 && z > b.z - 4.4)) &&
     !(Math.abs(x) < 4.6 && z < -5.6 && z > -11.4);
-  const fleurs: { x: number; z: number; c: string }[] = [];
+  const fleurs: { x: number; y?: number; z: number; c: string }[] = [];
   const teintes = ['#ff8a80', '#fff7ea', '#ffd257', '#c9a4f2', '#ff9fc0', '#ff9d4d'];
   for (let i = 0; i < 420 && fleurs.length < 250; i++) {
     const cx = -17 + r() * 34;
@@ -236,24 +295,54 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
       if (libre(x, z, 0.22)) fleurs.push({ x, z, c });
     }
   }
-  const brins: { x: number; z: number }[] = [];
+  const fleursVillage = fleurs.map((f) => [f.x, f.z] as const);
+
+  // Petits massifs de fleurs sauvages et brins d'herbe sur la lisière de la falaise nord
+  const fleursFalaise: [number, number, number][] = [];
+  for (let i = 0; i < 26 && fleursFalaise.length < 72; i++) {
+    const cx = -19 + r() * 38;
+    const cz = -15.05 - r() * 3.0;
+    if (dansCanalPlateau(cx, cz, 0.4)) continue;
+    const c = teintes[Math.floor(r() * teintes.length)];
+    const n = 2 + Math.floor(r() * 4);
+    for (let k = 0; k < n; k++) {
+      const x = cx + (r() - 0.5) * 1.2;
+      const z = Math.min(-14.9, cz + (r() - 0.5) * 0.8);
+      if (dansCanalPlateau(x, z, 0.3)) continue;
+      const y = hauteurPlateau(z) - 0.02;
+      fleurs.push({ x, y, z, c });
+      fleursFalaise.push([x, y, z]);
+    }
+  }
+
+  const brins: { x: number; y?: number; z: number }[] = [];
   for (let i = 0; i < 1100; i++) {
     const x = -18 + r() * 36;
     const z = -12.6 + r() * 27;
     if (libre(x, z, 0.12)) brins.push({ x, z });
+  }
+  for (let i = 0; i < 240; i++) {
+    const x = -21 + r() * 42;
+    const z = -14.85 - r() * 3.8;
+    if (!dansCanalPlateau(x, z, 0.25)) brins.push({ x, y: hauteurPlateau(z) - 0.02, z });
   }
   scene.add(semer(fleurs, brins));
 
   const faune = creerFaune({
     cheminees: [[P.maison.x + 1.25, 5.2, P.maison.z - 2.3]],
     arbres: PLANTS.filter((p) => p.t === 'fleuri').map((p) => [p.x, p.z] as const),
-    fleurs: fleurs.map((f) => [f.x, f.z] as const),
+    fleurs: fleursVillage,
     toitCinema: [P.cinema.x, 4.9, P.cinema.z - 2.2],
+    falaise: {
+      arbresFleuris: bois.arbresFleuris,
+      fleurs: fleursFalaise,
+      hauteur: hauteurPlateau,
+    },
   });
   scene.add(faune.groupe);
 
-  // Lucioles le soir et la nuit
-  const nb = 26;
+  // Lucioles le soir et la nuit (dont quelques-unes discrètes sur la crête de la falaise)
+  const nb = 32;
   const vol = new Float32Array(nb * 3);
   const volGeo = new THREE.BufferGeometry();
   volGeo.setAttribute('position', new THREE.BufferAttribute(vol, 3));
@@ -373,11 +462,20 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
       jets.rotation.y = t * 0.25;
       jets.scale.y = 1 + Math.sin(t * 6) * 0.03;
       for (let i = 0; i < nb; i++) {
-        const bx = ((i * 7.7) % 34) - 17;
-        const bz = ((i * 5.3) % 25) - 11;
-        vol[i * 3] = bx + Math.sin(t * 0.5 + i * 1.7) * 1.3;
-        vol[i * 3 + 1] = 0.7 + Math.sin(t * 1.3 + i) * 0.3 + (i % 3) * 0.25;
-        vol[i * 3 + 2] = bz + Math.cos(t * 0.43 + i * 2.1) * 1.1;
+        if (i >= 26) {
+          const k = i - 26;
+          const bx = -14.5 + k * 5.6;
+          const bz = -15.6 - (k % 2) * 1.5;
+          vol[i * 3] = bx + Math.sin(t * 0.42 + i * 1.7) * 1.1;
+          vol[i * 3 + 1] = hauteurPlateau(bz) + 0.65 + Math.sin(t * 1.1 + i) * 0.28 + (k % 2) * 0.25;
+          vol[i * 3 + 2] = bz + Math.cos(t * 0.36 + i * 2.1) * 0.8;
+        } else {
+          const bx = ((i * 7.7) % 34) - 17;
+          const bz = ((i * 5.3) % 25) - 11;
+          vol[i * 3] = bx + Math.sin(t * 0.5 + i * 1.7) * 1.3;
+          vol[i * 3 + 1] = 0.7 + Math.sin(t * 1.3 + i) * 0.3 + (i % 3) * 0.25;
+          vol[i * 3 + 2] = bz + Math.cos(t * 0.43 + i * 2.1) * 1.1;
+        }
       }
       volGeo.attributes.position.needsUpdate = true;
     },

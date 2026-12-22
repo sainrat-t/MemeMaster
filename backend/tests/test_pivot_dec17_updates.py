@@ -69,7 +69,6 @@ def _slot(
         week_number=2,
         current_rarity="common",
         rarity_at_pull="common",
-        critic_score=75,
         case_finish_code="none",
         case_tier=0,
         case_display_name="none",

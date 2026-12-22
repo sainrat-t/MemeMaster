@@ -43,6 +43,7 @@ import {
 type StickerFamilyId = StickerFamilyMeta['id'];
 import { resolvePackSkin } from '../poc/boosterSkin.js';
 import { getBobyPortraitUrl } from '../poc/scene/village/portraitRenderer.js';
+import { REPLIQUES } from '../i18n/repliques';
 import { sound } from '../poc/sound.js';
 import { Feuille } from '../ui';
 import { trackEvent } from '../utils/analytics';
@@ -1142,6 +1143,13 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
           reducedMotion={prefs.reduced_motion}
           hasPack={canOpenCurrentMode}
           onTapPack={canOpenCurrentMode ? () => void startOpen() : undefined}
+          replique={
+            !canOpenCurrentMode
+              ? REPLIQUES.guichetVide(packs.countdownLibelle)
+              : boosterType === 'global' && packs.disponibles > 0
+                ? REPLIQUES.guichetPrets(packs.disponibles)
+                : REPLIQUES.guichetOuvert
+          }
           popcornGauge={{
             progression: packs.progression,
             charges: packs.charges,

@@ -8,9 +8,10 @@ import { createBobyBehavior, type BobyReaction } from '../poc/scene/village/boby
 import { createVillageois } from '../poc/scene/village/Villageois3D.js';
 import { bloque, type Point2 } from './chemin';
 import { courber, courberObjet, uniformsCourbure } from './courbure';
+import { BobyBureau } from './bobyBureau';
 import { Habitants } from './habitants';
 import { creerHall, creerSalle } from './interieurs';
-import { creerCineclub, creerMaison, creerPoste, creerVideoclub } from './maisons';
+import { creerBureau, creerCineclub, creerMaison, creerPoste, creerVideoclub } from './maisons';
 import type { ActionId, Depart, FilmSalle, Lieu, LieuId, Personnage, Siege } from './types';
 import { BOBY, creerVillage } from './village';
 import { TAILLE, agrandir, hauteurAssise, tourner, versVillageois, type Villageois } from './villageois';
@@ -50,7 +51,7 @@ const CLE = 'filmarena_monde_v1';
 function lirePosition(): { lieu: LieuId; x: number; z: number; dir: number } | null {
   try {
     const p = JSON.parse(sessionStorage.getItem(CLE) ?? 'null');
-    return p && typeof p.x === 'number' && typeof p.z === 'number' && /^(village|hall|maison|videoclub|cineclub|poste|salle-[1-5])$/.test(p.lieu) ? p : null;
+    return p && typeof p.x === 'number' && typeof p.z === 'number' && /^(village|hall|maison|videoclub|cineclub|poste|bureau|salle-[1-5])$/.test(p.lieu) ? p : null;
   } catch {
     return null;
   }
@@ -90,6 +91,8 @@ export class Monde {
   private readonly boby: Villageois;
   private readonly comportement: ReturnType<typeof createBobyBehavior>;
   private readonly habitants: Habitants;
+  /** Le même Boby, quand il range (ou pas) son bureau. */
+  readonly bobyBureau: BobyBureau;
 
   private readonly vise = new THREE.Vector3();
   private distance = 18;
@@ -100,6 +103,8 @@ export class Monde {
   private boutonSon: HTMLElement | null = null;
   /** Film en plein écran : la salle n'est plus dessinée. */
   seance = false;
+  /** Un écran opaque est posé devant. */
+  couvert = false;
   private readonly anneau: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private vieAnneau = 0;
   private readonly poussieres: { m: THREE.Mesh; vie: number }[] = [];
@@ -148,9 +153,9 @@ export class Monde {
     );
     courberObjet(this.boby.group);
     agrandir(this.boby);
-    this.boby.group.position.set(BOBY.x, 0, BOBY.z);
-    this.boby.group.rotation.y = -0.15;
     this.comportement = createBobyBehavior(this.boby, { idleAnim: 'tenir' });
+
+    this.bobyBureau = new BobyBureau(this.boby);
 
     this.joueur = versVillageois(reglages.avatar);
     this.cleAvatar = JSON.stringify(reglages.avatar);
@@ -207,6 +212,7 @@ export class Monde {
   detruire(): void {
     if (this.actif) this.detacher();
     this.habitants.detruire();
+    this.bobyBureau.detruire();
     for (const l of this.lieux.values()) {
       l.scene.remove(this.joueur.group, this.boby.group);
       l.detruire();
@@ -245,6 +251,7 @@ export class Monde {
       else if (id === 'videoclub') l = creerVideoclub();
       else if (id === 'cineclub') l = creerCineclub();
       else if (id === 'poste') l = creerPoste();
+      else if (id === 'bureau') l = creerBureau();
       else l = creerSalle(Number(id.slice(6)) as 1 | 2 | 3 | 4 | 5);
       l.ambiance(this.r.moment);
       l.affiches(this.r.enCours, this.r.prochaines);
@@ -264,7 +271,12 @@ export class Monde {
     this.joueur.group.position.set(d.x, this.lieu.sol(d.x, d.z), d.z);
     this.joueur.group.rotation.y = d.dir;
     this.lieu.scene.add(this.joueur.group, this.anneau, ...this.poussieres.map((p) => p.m));
-    if (id === 'village') this.lieu.scene.add(this.boby.group);
+    this.bobyBureau.quitter();
+    if (id === 'village') {
+      this.boby.group.position.set(BOBY.x, 0, BOBY.z);
+      this.boby.group.rotation.y = -0.15;
+      this.lieu.scene.add(this.boby.group);
+    } else if (id === 'bureau') this.bobyBureau.entrer(this.lieu, this.joueur.group.position);
     this.habitants.entrer(this.lieu);
     this.lieu.ambiance(this.r.moment);
     this.arreter();
@@ -289,9 +301,9 @@ export class Monde {
     this.occupe = false;
   }
 
-  /** Position devant la porte d'une salle, côté hall. */
-  devantPorte(n: number): Depart | undefined {
-    const p = this.lieuDe('hall').points.find((q) => q.id === `porte-${n}`);
+  /** Position devant une porte intérieure, côté hall. */
+  devantPorte(id: ActionId): Depart | undefined {
+    const p = this.lieuDe('hall').points.find((q) => q.id === id);
     return p ? { x: p.x, z: p.z + 0.5, dir: 0 } : undefined;
   }
 
@@ -321,6 +333,7 @@ export class Monde {
       this.comportement.update(dt);
       if (Math.abs(this.boby.group.position.z - j.z) < 16) this.boby.update(dt);
     }
+    this.bobyBureau.maj(dt, j, this.r.mouvementReduit);
     this.habitants.maj(dt, j, this.demi, this.r.mouvementReduit);
   }
 
@@ -396,7 +409,7 @@ export class Monde {
     const o = this.camera.position;
     const d = v.sub(o).normalize();
     const p = new THREE.Vector3();
-    const perso = (q: THREE.Vector3, r = 0.42 * TAILLE) => Math.hypot(p.x - q.x, p.z - q.z) < r && p.y > 0 && p.y < 1.35 * TAILLE;
+    const perso = (q: Point2, r = 0.42 * TAILLE) => Math.hypot(p.x - q.x, p.z - q.z) < r && p.y > 0 && p.y < 1.35 * TAILLE;
     // Avance le long du rayon en « redressant » la courbure du monde
     for (let t = 2; t < 70; t += 0.12) {
       p.copy(o).addScaledVector(d, t);
@@ -407,6 +420,9 @@ export class Monde {
           this.ev.boby(this.comportement.triggerNextReaction());
           return;
         }
+      } else if (this.lieu.id === 'bureau' && perso(this.bobyBureau.centre)) {
+        this.ev.boby(this.bobyBureau.toucher());
+        return;
       }
       const h = this.habitants.trouver(perso);
       if (h) {
@@ -432,7 +448,7 @@ export class Monde {
         this.signaler(pt.x, pt.z);
         return;
       }
-      const siege = p.y < 0.75 && this.lieu.sieges.find((q) => Math.abs(p.x - q.x) < 0.38 && Math.abs(p.z - q.z) < 0.36 && !this.habitants.occupe(q));
+      const siege = p.y < 0.75 && this.lieu.sieges.find((q) => Math.abs(p.x - q.x) < 0.38 && Math.abs(p.z - q.z) < 0.36 && !this.siegePris(q));
       if (siege) {
         this.vers(this.lieu.nav.devant(siege));
         if (this.etapes.length) this.butSiege = siege;
@@ -445,6 +461,10 @@ export class Monde {
         return;
       }
     }
+  }
+
+  private siegePris(q: Point2): boolean {
+    return this.habitants.occupe(q) || this.bobyBureau.occupe(q);
   }
 
   private vers(p: Point2): void {
@@ -484,7 +504,7 @@ export class Monde {
     this.majEffets(dt);
     this.placerCamera(1 - Math.exp(-dt * 5.5));
     this.majProche();
-    if (this.seance) return;
+    if (this.seance || this.couvert) return;
     this.majProjection();
     this.rendre();
   };
@@ -634,7 +654,7 @@ export class Monde {
     this.arreter();
     this.amiVise = amiVise;
     if (butSiege) {
-      if (!this.habitants.occupe(butSiege)) this.asseoir(butSiege);
+      if (!this.siegePris(butSiege)) this.asseoir(butSiege);
     } else if (butHabitant) {
       this.habitants.saluer(butHabitant.id);
       const p = this.joueur.group.position;
@@ -703,7 +723,7 @@ export class Monde {
     const pt = id ? this.lieu.points.find((q) => q.id === id) : null;
     if (this.parole) {
       const b = this.boby.group.position;
-      this.placerBulle(this.parole, [b.x, 1.12 * TAILLE, b.z]);
+      this.placerBulle(this.parole, this.lieu.id === 'bureau' ? this.bobyBureau.ancre : [b.x, 1.12 * TAILLE, b.z]);
       // Boby sorti de l'image : sa bulle, retenue au bord, désignerait quelqu'un d'autre
       this.parole.style.visibility = Math.abs(b.x - this.vise.x) < this.demi ? '' : 'hidden';
     }

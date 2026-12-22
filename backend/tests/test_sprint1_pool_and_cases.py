@@ -23,7 +23,8 @@ from app.services.case_service import (
     load_case_tiers,
 )
 from app.services.film_pool_service import import_csv_or_tsv, import_film_from_tmdb
-from app.services.tmdb_service import compute_mdblist_critic_score, extract_tmdb_traits
+from app.services import tmdb_service as tmdb_service_mod
+from app.services.tmdb_service import extract_tmdb_traits
 
 
 def _sample_tmdb_payload(tmdb_id: int, title: str, *, release_date: str = "2026-12-09", cert: str | None = "12") -> dict:
@@ -101,17 +102,9 @@ def test_tmdb_trait_extraction_strictly_enforces_m2_3() -> None:
     traits_12 = extract_tmdb_traits(_sample_tmdb_payload(693135, "Film -12", cert="12"))
     assert traits_12.certification_fr == "-12"
 
-    # MDBList critic score averaged ONLY over present sources (M§2.4)
-    score = compute_mdblist_critic_score(
-        {
-            "ratings": [
-                {"source": "letterboxd", "value": 4.0},  # 80
-                {"source": "tmdb", "value": 7.6},  # 76
-                # Rotten Tomatoes absent -> must NOT penalize!
-            ]
-        }
-    )
-    assert score == 78
+    # MDBList / Critic Score completely removed (22/12)
+    assert not hasattr(tmdb_service_mod, "fetch_mdblist_critic_score")
+    assert not hasattr(tmdb_service_mod, "compute_mdblist_critic_score")
 
 
 def test_holo_eligible_rarities_removed() -> None:
@@ -133,10 +126,9 @@ async def test_admin_pool_workflow_frozen_traits_csv_audit_and_post_pub(
             actor="thibaut",
             rarity="epic",
             release_copies=420,
-            critic_score=82,
+            first_day_seances=380,
             film_status="UPCOMING",
             tmdb_payload=_sample_tmdb_payload(900101, "Le Grand Test", release_date="2026-12-16"),
-            fetch_mdblist=False,
         )
         assert created is True
         film_id = str(film.id)
@@ -177,7 +169,7 @@ async def test_admin_pool_workflow_frozen_traits_csv_audit_and_post_pub(
             "week_start_date": "2026-12-09",
             "session_duration_seconds": 95,
             "rows": [
-                {"tmdb_id": 900101, "entrees": 210000, "rank": 2, "salles": 420, "critic_score": 84}
+                {"tmdb_id": 900101, "entrees": 210000, "rank": 2, "salles": 420}
             ],
         },
     )
@@ -226,7 +218,6 @@ async def test_admin_pool_workflow_frozen_traits_csv_audit_and_post_pub(
             actor="thibaut",
             rarity="common",
             tmdb_payload=short_payload,
-            fetch_mdblist=False,
         )
         await db.commit()
 
@@ -298,12 +289,17 @@ async def test_dynamic_rules_entrees_vs_seances_top5_lock_and_shard_ledger(
     admin_headers: dict[str, str],
 ) -> None:
     """E2-S6 & PLAN_FRONT §6: rules switch dynamically entrees<->seances, Top 5 lock blocks recycle, shard_ledger logs pack & recyclage."""
-    # Default weekly_metric = "entrees" -> prime_time & prolongation mention "entrées"
+    # Default weekly_metric = "entrees" -> prolongation mentions "entrées"; prime_time is −45 min (Séance Express)
     st_entrees = await client.get("/api/boosters/stickers")
     assert st_entrees.status_code == 200
     by_code_e = {s["code"]: s for s in st_entrees.json()}
-    assert "800 entrées par salle" in by_code_e["prime_time"]["rule_text"]
+    assert "−45 min" in by_code_e["prime_time"]["rule_text"]
     assert "plus d'entrées" in by_code_e["prolongation"]["rule_text"]
+    assert "+0,6 multi" in by_code_e["copie_zero"]["rule_text"]
+    assert "seance_privee" in by_code_e
+    assert "file_attente" in by_code_e
+    assert "ventre_mou" in by_code_e
+    assert "sceau_critique" not in by_code_e
 
     # Switch weekly_metric in game_config to "seances" (zero code change!)
     upd = await client.put(
@@ -316,7 +312,7 @@ async def test_dynamic_rules_entrees_vs_seances_top5_lock_and_shard_ledger(
     st_seances = await client.get("/api/boosters/stickers")
     assert st_seances.status_code == 200
     by_code_s = {s["code"]: s for s in st_seances.json()}
-    assert "4,5 séances par salle et par jour" in by_code_s["prime_time"]["rule_text"]
+    assert "−45 min" in by_code_s["prime_time"]["rule_text"]
     assert "plus de séances" in by_code_s["prolongation"]["rule_text"]
 
     # Test shard_ledger on pack purchase in Bobines + recycle + Top 5 lock protection

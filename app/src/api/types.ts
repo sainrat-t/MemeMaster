@@ -184,6 +184,7 @@ export interface ShortMeta {
   runtime_minutes?: number | null;
   release_year?: number | null;
   release_copies?: number | null;
+  first_day_seances?: number | null;
   week_number?: number | null;
   last_week_entrees?: number | null;
   last_week_screenings?: number | null;
@@ -197,7 +198,6 @@ export interface ShortMeta {
   career_total_entrees?: number | null;
   career_total_screenings?: number | null;
   career_weeks?: number | null;
-  critic_score?: number | null;
 }
 
 export interface CaseSticker {

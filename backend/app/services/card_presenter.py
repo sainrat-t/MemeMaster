@@ -128,12 +128,12 @@ def serialize_short(
             "runtime_minutes": film.get("runtime_minutes"),
             "release_year": film.get("release_year"),
             "release_copies": film.get("release_copies"),
+            "first_day_seances": film.get("first_day_seances"),
             "week_number": film.get("week_number"),
             "last_week_entrees": film.get("last_week_entrees"),
             "last_week_screenings": film.get("last_week_screenings"),
             "last_week_salles": film.get("last_week_salles"),
             "last_week_rank": film.get("last_week_rank"),
-            "critic_score": film.get("critic_score"),
             "film_status": film.get("film_status"),
             "release_date": film.get("release_date"),
             "new_release_date": film.get("new_release_date"),
@@ -330,7 +330,6 @@ def serialize_user_card(
         )
         current_data_line = build_pari_current_data_line(
             sid,
-            critic_score=short_out.critic_score,
             week_number=short_out.week_number,
             last_week_entrees=short_out.last_week_entrees,
             last_week_seances=short_out.last_week_screenings,

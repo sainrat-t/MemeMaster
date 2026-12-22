@@ -48,6 +48,10 @@ class Film(Base, TimestampMixin):
         ),
         CheckConstraint("week_number >= 0", name="film_week_number_non_negative"),
         CheckConstraint(
+            "first_day_seances IS NULL OR first_day_seances >= 0",
+            name="film_first_day_seances_non_negative",
+        ),
+        CheckConstraint(
             "critic_score IS NULL OR (critic_score >= 0 AND critic_score <= 100)",
             name="film_critic_score_range",
         ),
@@ -93,6 +97,7 @@ class Film(Base, TimestampMixin):
     release_date: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
     effective_release_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     release_copies: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    first_day_seances: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(
         String(32), nullable=False, default=FilmStatus.IN_THEATERS.value, index=True
     )

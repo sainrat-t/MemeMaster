@@ -27,6 +27,7 @@ from app.services.auto_pipeline_service import (
     compute_film_yt_fr_views,
     compute_wave_hype_and_rarities,
     detect_postponed_and_activate_releases,
+    freeze_first_day_seances_for_releases,
     ingest_daily_showtimes_for_date,
     ingest_french_release_wave,
     resolve_target_wave_wednesday,
@@ -36,7 +37,7 @@ from app.services.auto_pipeline_service import (
 )
 from app.services.film_pool_service import sync_film_to_short_catalog, update_film_pool_fields
 from app.services.lineup_service import compute_film_week_number_for_target_week, lock_week_lineups
-from app.services.tmdb_service import compute_mdblist_critic_score, evaluate_non_film_filter
+from app.services.tmdb_service import evaluate_non_film_filter
 
 PARIS_TZ = ZoneInfo("Europe/Paris")
 
@@ -141,25 +142,57 @@ def test_non_film_filter_rules_r1_to_r7() -> None:
     assert ok_tv is False and any(r.startswith("R6:") for r in r_tv)
 
 
-def test_mdblist_critic_score_min_votes_guard() -> None:
-    # 1-vote TMDB 100/100 must be ignored when votes < 5
-    payload_low = {
-        "ratings": [
-            {"source": "tmdb", "value": 10.0, "score": 100, "votes": 1},
-            {"source": "letterboxd", "value": 3.4, "score": 68, "votes": 120},
-            {"source": "tomatoes", "value": None, "score": None, "votes": 0},
-        ]
-    }
-    assert compute_mdblist_critic_score(payload_low) == 68
+@pytest.mark.asyncio
+async def test_freeze_first_day_seances_for_releases_one_req_per_new_film(
+    db_session: AsyncSession,
+) -> None:
+    """Circuit Indé J1: 1 api-cinema request per new film on day after release, frozen once."""
+    f_new = Film(
+        tmdb_id=97001,
+        video_id="film_97001",
+        title="Nouvelle Sortie Mercredi",
+        release_date=date(2026, 12, 16),
+        effective_release_date=date(2026, 12, 16),
+        status=FilmStatus.IN_THEATERS.value,
+        week_number=1,
+        current_rarity=Rarity.COMMON.value,
+        initial_rarity=Rarity.COMMON.value,
+    )
+    f_already_frozen = Film(
+        tmdb_id=97002,
+        video_id="film_97002",
+        title="Déjà Figé",
+        release_date=date(2026, 12, 16),
+        effective_release_date=date(2026, 12, 16),
+        first_day_seances=320,
+        status=FilmStatus.IN_THEATERS.value,
+        week_number=1,
+        current_rarity=Rarity.COMMON.value,
+        initial_rarity=Rarity.COMMON.value,
+    )
+    db_session.add_all([f_new, f_already_frozen])
+    await db_session.commit()
 
-    # Backward compatible when `votes` field is absent
-    payload_no_votes = {
-        "ratings": [
-            {"source": "tmdb", "score": 80},
-            {"source": "letterboxd", "score": 70},
-        ]
-    }
-    assert compute_mdblist_critic_score(payload_no_votes) == 75
+    calls: list[tuple[int, date]] = []
+
+    async def mock_fetch_count(tid: int, rel: date) -> int | None:
+        calls.append((tid, rel))
+        return 412
+
+    # Run on Thursday 2026-12-17 (day after release)
+    res = await freeze_first_day_seances_for_releases(
+        db_session,
+        fetch_count_fn=mock_fetch_count,
+        now=datetime(2026, 12, 17, 10, 0, tzinfo=PARIS_TZ),
+    )
+    await db_session.commit()
+
+    assert res["frozen_count"] == 1
+    assert calls == [(97001, date(2026, 12, 16))]
+    await db_session.refresh(f_new)
+    await db_session.refresh(f_already_frozen)
+    assert f_new.first_day_seances == 412
+    assert f_already_frozen.first_day_seances == 320
 
 
 def test_resolve_target_wave_wednesday_paris_timing() -> None:
@@ -272,9 +305,6 @@ async def test_e1_a3_auto_ingest_wave_end_to_end(db_session: AsyncSession) -> No
     async def mock_movie(tid: int) -> dict:
         return movies[tid]
 
-    async def mock_mdblist(tid: int) -> int | None:
-        return {90001: 82, 90002: 91, 90003: 74}.get(tid)
-
     async def mock_yt(ids: list[str]) -> dict[str, dict]:
         data = {
             "YT_AV1": {"title": "BA VF", "channel_title": "Marvel FR", "duration_sec": 180, "view_count": 6_400_000, "privacy_status": "public"},
@@ -288,7 +318,6 @@ async def test_e1_a3_auto_ingest_wave_end_to_end(db_session: AsyncSession) -> No
         now=datetime(2026, 12, 8, 17, 5, tzinfo=PARIS_TZ),
         tmdb_discover_fn=mock_discover,
         tmdb_movie_fn=mock_movie,
-        mdblist_fn=mock_mdblist,
         yt_stats_fn=mock_yt,
     )
     await db_session.commit()
@@ -304,7 +333,7 @@ async def test_e1_a3_auto_ingest_wave_end_to_end(db_session: AsyncSession) -> No
     assert f1.current_rarity == Rarity.ICONIC.value
     assert f1.wave_rank == 1
     assert f1.status == FilmStatus.UPCOMING.value
-    assert f1.critic_score == 82
+    assert f1.critic_score is None
     assert f1.hype_signal_json["yt_fr_views"] == 6_400_000
     assert f2.current_rarity == Rarity.MYTHIC.value
     assert f2.wave_rank == 2
@@ -318,7 +347,6 @@ async def test_e1_a3_auto_ingest_wave_end_to_end(db_session: AsyncSession) -> No
         now=datetime(2026, 12, 8, 17, 10, tzinfo=PARIS_TZ),
         tmdb_discover_fn=mock_discover,
         tmdb_movie_fn=mock_movie,
-        mdblist_fn=mock_mdblist,
         yt_stats_fn=mock_yt,
     )
     assert res2["imported_count"] == 0
@@ -935,24 +963,16 @@ async def test_phase1_and_phase2_audit_regressions(
     assert "2026-12-17" in bf_res["backfilled_dates"]
     assert "2026-12-16" not in bf_res["backfilled_dates"]  # already had rows
 
-    # Updating critic_score on films[0] propagates into unpublished 2026-W51 FilmWeeklyStat!
+    # Updating first_day_seances on films[0] succeeds and is synced
     await update_film_pool_fields(
         db_session,
         film_id=films[0].id,
-        patch={"critic_score": 84},
+        updates={"first_day_seances": 480},
         actor="test_admin",
     )
     await db_session.commit()
-    staged_w51 = (
-        await db_session.execute(
-            select(FilmWeeklyStat).where(
-                FilmWeeklyStat.film_id == films[0].id,
-                FilmWeeklyStat.week_key == "2026-W51",
-            )
-        )
-    ).scalar_one()
-    assert staged_w51.is_published is False
-    assert staged_w51.critic_score_snapshot == 84
+    await db_session.refresh(films[0])
+    assert films[0].first_day_seances == 480
 
     # 4. Register player, test far-UPCOMING draft rejection, lock 2026-W51 on Tue 2026-12-15, and publish Tape Report
     r_reg = await client.post(

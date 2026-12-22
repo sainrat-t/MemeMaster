@@ -57,12 +57,78 @@ function tronc(lot: Lot, h: number, r: number) {
   }
 }
 
-export type Essence = 'chene' | 'clair' | 'fleuri' | 'sapin' | 'palmier' | 'buisson' | 'hortensia' | 'azalee' | 'rocher';
+export type Essence =
+  | 'chene'
+  | 'clair'
+  | 'fleuri'
+  | 'bouleau'
+  | 'erable'
+  | 'sapin'
+  | 'cypres'
+  | 'palmier'
+  | 'buisson'
+  | 'hortensia'
+  | 'azalee'
+  | 'rocher'
+  | 'souche';
 
 const FABRIQUES: Record<Essence, (loin?: boolean) => Lot> = {
   chene: (loin) => arbreRond('#3f8f3f', '#93d659', 5, loin),
   clair: (loin) => arbreRond('#5aa03c', '#bfe35f', 9, loin),
   fleuri: (loin) => arbreRond('#dd7d9f', '#ffd3df', 13, loin),
+  bouleau: (loin) => {
+    const l = new Lot();
+    // Tronc fin et clair, strié de quelques anneaux d'écorce sombre
+    l.ajoute(forme.cylindre(0.11, 0.145, 1.32, 10), ['#dcd5c6', '#f5f1e7'], { y: 0.66 });
+    for (const [y, r] of [[0.34, 0.142], [0.68, 0.132], [0.98, 0.122]])
+      l.ajoute(forme.cylindre(r, r * 1.02, 0.055, 10), '#6a5d52', { y });
+    for (let i = 0; i < 3; i++) {
+      const a = i * 2.1 + 0.4;
+      l.ajoute(forme.sphere(0.085, 7), '#d3cbb9', { x: Math.cos(a) * 0.11, y: 0.03, z: Math.sin(a) * 0.11, sy: 0.65 });
+    }
+    feuillage(
+      l,
+      [
+        [[0, 1.82, 0], 0.68],
+        [[0.44, 1.66, 0.18], 0.46],
+        [[-0.44, 1.72, 0.14], 0.48],
+        [[0.06, 1.62, 0.44], 0.42],
+        [[-0.04, 1.66, -0.42], 0.44],
+        [[0.08, 2.32, 0.02], 0.48],
+      ],
+      '#6cb23f',
+      '#dbe768',
+      loin ? 42 : 102,
+      19,
+      loin ? 8 : 11,
+    );
+    return l;
+  },
+  erable: (loin) => {
+    const l = new Lot();
+    l.ajoute(forme.cylindre(0.15, 0.2, 1.12, 10), ['#6c4230', '#8d5a42'], { y: 0.56 });
+    for (let i = 0; i < 4; i++) {
+      const a = i * 1.57 + 0.3;
+      l.ajoute(forme.sphere(0.12, 8), '#6c4230', { x: Math.cos(a) * 0.15, y: 0.04, z: Math.sin(a) * 0.15, sy: 0.68 });
+    }
+    feuillage(
+      l,
+      [
+        [[0, 1.62, 0], 0.76],
+        [[0.54, 1.44, 0.2], 0.54],
+        [[-0.5, 1.48, 0.16], 0.52],
+        [[0.08, 1.38, 0.52], 0.48],
+        [[-0.06, 1.42, -0.48], 0.5],
+        [[0.1, 2.12, 0.05], 0.54],
+      ],
+      '#cb6336',
+      '#f7be57',
+      loin ? 44 : 110,
+      27,
+      loin ? 8 : 11,
+    );
+    return l;
+  },
   sapin: (loin) => {
     const l = new Lot();
     tronc(l, 0.6, 0.17);
@@ -76,6 +142,21 @@ const FABRIQUES: Record<Essence, (loin?: boolean) => Lot> = {
       }
     });
     l.ajoute(forme.sphere(0.09, 8), '#7cc77d', { y: 2.72 });
+    return l;
+  },
+  cypres: () => {
+    const l = new Lot();
+    l.ajoute(forme.cylindre(0.11, 0.145, 0.5, 9), ['#6a4732', '#865b3e'], { y: 0.25 });
+    const etages: [number, number, number][] = [
+      [0.82, 0.58, 1.05],
+      [1.48, 0.52, 1.0],
+      [2.12, 0.42, 0.95],
+      [2.68, 0.28, 0.82],
+    ];
+    for (const [y, r, h] of etages) {
+      l.ajoute(forme.sphere(r, 10), ['#265c50', '#58a17b'], { y, sy: h / (r * 1.65) });
+    }
+    l.ajoute(forme.sphere(0.13, 8), '#69b489', { y: 3.08, sy: 1.4 });
     return l;
   },
   palmier: () => {
@@ -115,6 +196,21 @@ const FABRIQUES: Record<Essence, (loin?: boolean) => Lot> = {
     const l = new Lot();
     l.ajoute(forme.boite(0.95, 0.62, 0.75, 0.26, 3), ['#8b8f97', '#bcc1c7'], { y: 0.26, ry: 0.3 });
     l.ajoute(forme.boite(0.55, 0.4, 0.5, 0.17, 3), ['#83878f', '#aeb3ba'], { x: 0.5, y: 0.15, z: 0.2, ry: -0.4 });
+    return l;
+  },
+  souche: () => {
+    const l = new Lot();
+    l.ajoute(forme.cylindre(0.24, 0.3, 0.36, 10), ['#754d32', '#956744'], { y: 0.18 });
+    l.ajoute(forme.cylindre(0.21, 0.21, 0.03, 10), '#e2c598', { y: 0.365 });
+    for (let i = 0; i < 4; i++) {
+      const a = i * 1.57 + 0.4;
+      l.ajoute(forme.sphere(0.11, 7), '#754d32', { x: Math.cos(a) * 0.24, y: 0.04, z: Math.sin(a) * 0.24, sy: 0.65 });
+    }
+    // Deux petits champignons discrets au pied de la souche
+    l.ajoute(forme.cylindre(0.028, 0.036, 0.12, 6), '#f5ead6', { x: 0.3, y: 0.06, z: 0.12 });
+    l.ajoute(forme.sphere(0.085, 8), ['#c94d42', '#e86f5e'], { x: 0.3, y: 0.13, z: 0.12, sy: 0.65 });
+    l.ajoute(forme.cylindre(0.02, 0.026, 0.08, 6), '#f5ead6', { x: 0.21, y: 0.04, z: 0.23 });
+    l.ajoute(forme.sphere(0.058, 7), ['#d89548', '#f5c26b'], { x: 0.21, y: 0.09, z: 0.23, sy: 0.65 });
     return l;
   },
 };
@@ -166,7 +262,7 @@ export interface Plant {
 
 /** Rayon de collision par essence, à l'échelle 1. */
 export const RAYON: Record<Essence, number> = {
-  chene: 0.34, clair: 0.34, fleuri: 0.34, sapin: 0.4, palmier: 0.24, buisson: 0.46, hortensia: 0.46, azalee: 0.46, rocher: 0.52,
+  chene: 0.34, clair: 0.34, fleuri: 0.34, bouleau: 0.3, erable: 0.34, sapin: 0.4, cypres: 0.32, palmier: 0.24, buisson: 0.46, hortensia: 0.46, azalee: 0.46, rocher: 0.52, souche: 0.34,
 };
 
 /** Sans ombre : arbres hors d'atteinte, en version allégée. */
@@ -179,7 +275,8 @@ export function planter(plants: Plant[], ombre = true): THREE.Group {
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   for (const [t, liste] of parType) {
-    const im = new THREE.InstancedMesh(FABRIQUES[t](!ombre).geometrie(), t === 'rocher' ? dur : mat, liste.length);
+    const fixe = t === 'rocher' || t === 'souche';
+    const im = new THREE.InstancedMesh(FABRIQUES[t](!ombre).geometrie(), fixe ? dur : mat, liste.length);
     liste.forEach((p, i) => {
       const s = p.s ?? 1;
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (p.x * 12.9 + p.z * 7.3) % 6.28);
@@ -195,20 +292,20 @@ export function planter(plants: Plant[], ombre = true): THREE.Group {
 }
 
 /** Fleurs et brins d'herbe : petits, nombreux, sans ombre portée ni collision. */
-export function semer(fleurs: { x: number; z: number; c: string }[], brins: { x: number; z: number }[]): THREE.Group {
+export function semer(fleurs: { x: number; y?: number; z: number; c: string }[], brins: { x: number; y?: number; z: number }[]): THREE.Group {
   const g = new THREE.Group();
   const vent = materiauLot(0.12);
-  const parCouleur = new Map<string, { x: number; z: number }[]>();
+  const parCouleur = new Map<string, { x: number; y?: number; z: number }[]>();
   for (const f of fleurs) parCouleur.set(f.c, [...(parCouleur.get(f.c) ?? []), f]);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const haut = new THREE.Vector3(0, 1, 0);
-  const poser = (lot: Lot, liste: { x: number; z: number }[]) => {
+  const poser = (lot: Lot, liste: { x: number; y?: number; z: number }[]) => {
     const im = new THREE.InstancedMesh(lot.geometrie(), vent, liste.length);
     liste.forEach((p, i) => {
       const s = 0.85 + ((p.x * 31.7 + p.z * 17.1) % 1 + 1) % 1 * 0.4;
       q.setFromAxisAngle(haut, p.x * 9.1);
-      m.compose(new THREE.Vector3(p.x, 0, p.z), q, new THREE.Vector3(s, s, s));
+      m.compose(new THREE.Vector3(p.x, p.y ?? 0, p.z), q, new THREE.Vector3(s, s, s));
       im.setMatrixAt(i, m);
     });
     im.receiveShadow = true;

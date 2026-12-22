@@ -33,12 +33,14 @@ export function libelleAction(id: ActionId, d: DonneesLibelles): string {
       return d.nonLus > 0 ? `Entrer · ${d.nonLus} non lu${d.nonLus > 1 ? 's' : ''}` : 'Entrer';
     case 'courrier':
       return d.nonLus > 0 ? `Courrier · ${d.nonLus} non lu${d.nonLus > 1 ? 's' : ''}` : 'Courrier';
-    case 'mur':
-      return `Programmer (${d.sallesRemplies}/5)`;
+    case 'bureaux':
+      return 'Bureaux';
+    case 'ordinateur':
+      return "Allumer l'ordinateur";
+    case 'vitrine':
+      return 'Trophées';
     case 'boxoffice':
       return 'Box Office';
-    case 'grande-salle':
-      return 'Tape Report';
     default: {
       const n = id.slice(-1);
       if (id.startsWith('porte-')) return `Salle ${n}`;

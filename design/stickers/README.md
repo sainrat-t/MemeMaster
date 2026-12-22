@@ -4,10 +4,40 @@ Planches de design des stickers posés sur la case des cassettes. Chaque planche
 
 | Planche | Script | Statut |
 |---|---|---|
-| [`collection-jeu.html`](collection-jeu.html) | [`build-stickers-jeu.mjs`](build-stickers-jeu.mjs) | **Validée par Thibaut le 02/12** (pivot Fantasy Box-Office), 21 stickers avec le Lama copieur. Reste à trancher : tampon UPGRADED |
+| [`collection-jeu.html`](collection-jeu.html) | [`build-stickers-jeu.mjs`](build-stickers-jeu.mjs) | **Validée par Thibaut le 02/12** (pivot Fantasy Box-Office), 23 stickers depuis le 22/12, dont 4 nouveaux dessins validés le même jour. Reste à trancher : tampon UPGRADED |
 | [`collection-permanente.html`](collection-permanente.html) | [`build-stickers.mjs`](build-stickers.mjs) | Version Shorts, cosmétique. Retirée du catalogue, sauf le lama (devenu Lama copieur) |
 | `PROMPT_ANTIGRAVITY_STICKERS_JEU.md` | — | Brief Antigravity des 21 stickers de jeu (dessin 3D, Lama copieur, animations, gabarits, DERNIÈRE SÉANCE, catalogue) |
+| `PROMPT_ANTIGRAVITY_STICKERS_V2.md` | — | Brief du 22/12 : catalogue à 23, sans Score Critique. Prime sur le brief précédent |
 | [`collection-founder.html`](collection-founder.html) | [`build-founders.mjs`](build-founders.mjs) | Version Shorts. Retirée le 02/12, avec `first_tape` et `day_one` |
+
+---
+
+## Catalogue du 22/12 : 23 stickers (fait foi)
+
+Décisions de Thibaut. Le tableau « Les 21 stickers » plus bas décrit la planche du 02/12 ; ce qui suit le remplace pour les stickers cités. La planche HTML est à jour, dessins validés par Thibaut le 22/12. Brief : [`PROMPT_ANTIGRAVITY_STICKERS_V2.md`](PROMPT_ANTIGRAVITY_STICKERS_V2.md).
+
+| Rareté | Code | Nom affiché | Famille | Changement | Ligne de règle dans l'app |
+|---|---|---|---|---|---|
+| C | `prime_time` | Non-stop | Surcharge (était Pari) | Condition | −45 min à la durée de ce film. *Séance Express* |
+| U | `seance_privee` | Séance privée | Pari | Remplace `sceau_critique` | +0,3 multi si moins de 10 % des joueurs ont programmé ce film, ou si tu es le seul. |
+| U | `file_attente` | File d'attente | Pari | Nouveau | +0,3 multi si ce film est l'un des 3 plus programmés par les joueurs. |
+| U | `ventre_mou` | Ventre mou | Pari | Nouveau | +0,3 multi si ce film finit entre la 11e et la 20e place du box-office. |
+| R | `plaisir_coupable` | Navet d'or | Pari | Condition | +0,5 multi si ce film, tiré Epic ou plus, est hors du Top 10 du box-office pendant ses 2 premières semaines. |
+| E | `label_art_essai` | Art et Essai | Surcharge | Seuil | Ce film compte aussi comme petite sortie (moins de 500 séances le premier jour). *Circuit Indé* |
+| L | `copie_zero` | Copie zéro | Acquis | Valeur | +0,6 multi sur toute ta programmation. |
+
+**Taux Uncommon** 🧪, total inchangé à 2,60 % par cassette : `version_us` 0,46 · `seance_privee` 0,40 · `frisson` 0,40 · `file_attente` 0,36 · `director_cut` 0,36 · `ventre_mou` 0,32 · `echo` 0,30. Les autres raretés ne bougent pas.
+
+**Familles** : Acquis 3, Paris 9, Surcharges 9, Jokers 2.
+
+**Les 4 dessins du 22/12** ✅
+
+| Code | Objet | Finition (`fx`) | Animation |
+|---|---|---|---|
+| `prime_time` | Bandeau orange, le plus court de la collection. Horloge dont une part est coupée, « Sans entracte » | Papier fluo (`fluo`) | Trotteuse qui tourne, comme avant |
+| `seance_privee` | Sceau aubergine et or : un seul fauteuil sous le projecteur, derrière un cordon rouge | Vinyle (`vinyl`) | — |
+| `file_attente` | Sceau turquoise à contour blanc : la queue fait le tour du guichet, « Ce soir, complet » | Vinyle découpé (`diecut`) | — |
+| `ventre_mou` | Le sceau est un ventre : marinière trop courte, nombril, mètre ruban sans chiffres | Bombé (`puffy`) | — |
 
 ---
 
@@ -79,7 +109,7 @@ Les 20 codes du §5.3 sont gardés tels quels, plus `llama` repris de la collect
 
 Ce que donnent ces taux avec le sticker garanti, à 3 packs par jour (avant le 07/12 entre parenthèses) : environ 31 stickers par semaine (10), 90 % de chances d'un Epic ou mieux dans la semaine (52 %), un ×1,5 (Copie zéro ou Carte blanche) tous les 32 jours environ (14 semaines), une Carte blanche tous les 7 mois environ (22 mois). À 2 packs par jour : 21 stickers par semaine, un Epic ou mieux tous les 5 jours, un ×1,5 tous les 48 jours.
 
-La colonne « 1 booster sur N » et la chance par semaine de la planche [`collection-jeu.html`](collection-jeu.html) comptent encore sans le sticker garanti : à recalculer au prochain passage sur la planche.
+La planche [`collection-jeu.html`](collection-jeu.html) compte le sticker garanti dans toutes ses fréquences depuis le 22/12.
 
 ### Le lama, deuxième Joker : Lama copieur
 
@@ -92,7 +122,7 @@ Comment il se calcule (pour le manifeste et Antigravity) :
 - Au Tape Report, on essaie chaque sticker posé sur les 4 autres films de l'affiche, en l'appliquant **au film du lama** : un pari juge sa condition sur ce film, une surcharge donne son trait à ce film. On garde celui qui fait monter le plus le score de l'affiche.
 - Exclus : un autre `llama` et `carte_blanche`.
 - Rien à copier (aucun sticker sur les autres films) : aucun effet.
-- Exemple : à côté d'une Copie zéro, le lama donne un deuxième ×1,5. Avec un Caméo « Omar Sy » ailleurs, il met aussi Omar Sy au casting de son film.
+- Exemple : à côté d'une Copie zéro, le lama donne un deuxième +0,6 (×1,5 avant le 22/12). Avec un Caméo « Omar Sy » ailleurs, il met aussi Omar Sy au casting de son film.
 
 **Visuel** : le lama noir en flocage velours (`flock`, déjà dans le shader) avec son contour blanc, et derrière lui sa copie carbone en velours gris, décalée en haut à gauche. Le pouvoir se lit sans un mot. La découpe suit les deux silhouettes.
 

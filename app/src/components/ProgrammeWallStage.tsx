@@ -1,5 +1,6 @@
 import React, { useMemo, useRef } from 'react';
 import type { TriggeredComboOut } from '../api/playtestApi';
+import { resolveCaseTone, type TonBoitier } from '../domain/boitier';
 import type { SalleFixe } from '../hooks/useProgrammation';
 import { useStageLock } from '../hooks/useStageLock';
 import { DecorMonde } from '../monde/DecorMonde';
@@ -18,28 +19,18 @@ export interface ProgrammeWallStageProps {
   onSelectRoom?: (salle: number) => void;
 }
 
-type CaseVisualTone = 'standard' | 'foil' | 'prisme' | 'gold' | 'diamant' | 'noir';
+const RUBAN: Record<TonBoitier, string | null> = {
+  standard: null,
+  foil: 'FOIL',
+  prisme: 'PRISME',
+  gold: 'OR',
+  diamant: 'GLITCH',
+  noir: 'NOIR',
+};
 
-function resolveCaseVisual(
-  code?: string | null,
-  tier?: number | null,
-  displayName?: string | null,
-): { tone: CaseVisualTone; shortLabel: string | null } {
-  const c = String(code || '').toLowerCase();
-  const n = String(displayName || '').toLowerCase();
-  const t = Number(tier ?? 0);
-  if ((!c || c === 'none') && t <= 0) return { tone: 'standard', shortLabel: null };
-  if (c.includes('noir') || n.includes('noir')) return { tone: 'noir', shortLabel: 'NOIR' };
-  if (c.includes('glitch') || c.includes('diam') || n.includes('diam') || n.includes('glitch') || t >= 4) {
-    return { tone: 'diamant', shortLabel: c.includes('glitch') ? 'GLITCH' : 'DIAM' };
-  }
-  if (c.includes('gold') || n.includes('gold') || n.includes('or') || t === 3) {
-    return { tone: 'gold', shortLabel: 'OR' };
-  }
-  if (c.includes('prism') || c.includes('holo') || n.includes('prism') || t === 2) {
-    return { tone: 'prisme', shortLabel: 'PRISME' };
-  }
-  return { tone: 'foil', shortLabel: 'FOIL' };
+function resolveCaseVisual(code?: string | null, tier?: number | null, displayName?: string | null) {
+  const tone = resolveCaseTone(code, tier, displayName);
+  return { tone, shortLabel: RUBAN[tone] };
 }
 
 function comboFamilyTone(family?: string | null): string {
@@ -141,7 +132,7 @@ export function ProgrammeWallStage({
         const slotData = found?.slot ?? null;
         const caseVis = slotData
           ? resolveCaseVisual(slotData.case_finish_code, slotData.case_tier, slotData.case_display_name)
-          : { tone: 'standard' as CaseVisualTone, shortLabel: null };
+          : { tone: 'standard' as TonBoitier, shortLabel: null };
         const stickers = (slotData?.stickers || []).slice(0, 3);
         return {
           ...def,

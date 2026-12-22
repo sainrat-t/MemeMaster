@@ -2,6 +2,14 @@
 
 Historique chronologique des évolutions du bundle de documentation **ShortMasters** (du plus récent au plus ancien).
 
+## 2026-12-22 (game design — stickers sans Score Critique, Séance Express)
+- **Thibaut retire le Score Critique du jeu** : Presse unanime devient **Séance privée**, **Navet d'or** change de condition. **File d'attente** et **Ventre mou** entrent au catalogue, qui passe à 23. Coude à coude et Petit Poucet sont écartés.
+- **Copie zéro** passe de ×1,5 à **+0,6 multi** (addition demandée par Thibaut, valeur 🧪).
+- **Non-stop** devient une surcharge de −45 min, au service d'un combo inverse de Marathon : **Séance Express** (≤ 8 h, +0,5, valeurs 🧪 calées sur le modèle).
+- **Circuit Indé** se lit sur les séances du premier jour (moins de 500, seuil à calibrer), plus sur le nombre de salles.
+- **4 dessins validés** : Non-stop, Séance privée, File d'attente, Ventre mou (planche `design/stickers/collection-jeu.html`).
+- Manifeste §2.3 à §2.5, §5, §9 ; SPEC_V1 ; [`design/stickers/README.md`](../design/stickers/README.md). Brief : [`PROMPT_ANTIGRAVITY_STICKERS_V2.md`](../design/stickers/PROMPT_ANTIGRAVITY_STICKERS_V2.md).
+
 ## 2026-12-07 (lexique — « Mon Top 5 » devient « Ma programmation »)
 - **Constat de Thibaut** : même hors des effets, l'onglet TOP 5 se confond avec le vrai Top 20 du box-office. Il veut un nom tiré du métier de gérant de cinéma.
 - **Décision** : **Ma programmation** ; **Programmation en cours** (verrouillée) et **Prochaine programmation** (à composer) ; onglet **PROGRAMME** ; verbe **programmer** ; effets « sur toute ta programmation ». Écartés : À l'affiche (« affiche » = l'affiche du film), Mes séances et Mes 5 salles (données réelles), la marquise (peu connu). Manifeste (§1.1, §8, §22 et toutes les mentions), SPEC_V1, wireframes v3 et leur README, brief lexique mis à jour.

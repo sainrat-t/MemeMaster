@@ -25,6 +25,7 @@ import { lieuObjet } from './objetsCommuns.js';
 import { applyVillageoisAnimation, createBlinkController } from './animations.js';
 import { creerDemarche } from './demarche.js';
 import { mergeGeometries, tour } from './fonte.js';
+import { creerCorne, creerSabot, creerToison, sansManches } from './laine.js';
 import { createSculptMesh, createVillageMaterial } from './villageMaterials.js';
 
 const DEG = Math.PI / 180;
@@ -765,26 +766,7 @@ function buildEars(spec, fur, headPivot) {
     }
     earGeo.dispose();
   } else if (earCfg.type === 'mouton') {
-    // Petites oreilles ovales sur les côtés + grandes cornes de bélier en spirale (#D8C29A)
-    const earGeo = new THREE.SphereGeometry(1, 14, 10);
-    earGeo.scale(0.056, 0.032, 0.024);
-    const earMat = createVillageMaterial({ color: fur.visage || '#F4D2C4' });
-    dynamicEarUpdaters.push((nextFur) => {
-      earMat.color.set(nextFur.visage || '#F4D2C4');
-    });
-
-    for (const [sx, pivot] of [
-      [1, oreilleG],
-      [-1, oreilleD],
-    ]) {
-      const ear = createSculptMesh(earGeo.clone(), earMat, { outline: 0.0046 });
-      ear.position.set(sx * 0.026, -0.022, 0.0);
-      ear.rotation.z = sx * -0.45;
-      pivot.add(ear);
-    }
-    earGeo.dispose();
-
-    // Cornes enroulées en spirale 3D (TubeGeometry) de chaque côté de la tête
+    // Ses oreilles sont sous la laine : seules les cornes dépassent
     const hornMat = createVillageMaterial({ map: getHornTexture(fur.cornes || '#D8C29A') });
     dynamicEarUpdaters.push((nextFur) => {
       hornMat.map = getHornTexture(nextFur.cornes || '#D8C29A');
@@ -793,34 +775,8 @@ function buildEars(spec, fur, headPivot) {
 
     const [hx, hy, hz] = earCfg.cornesPos || [0.21, 0.835, 0.0];
     for (const sx of [-1, 1]) {
-      const pts = [];
-      const steps = 18;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const angle = t * Math.PI * 1.55;
-        const spiralR = 0.088 * (1 - t * 0.42);
-        const x = sx * (0.0 + t * 0.068 + Math.sin(t * Math.PI) * 0.025);
-        const y = Math.sin(angle) * spiralR;
-        const z = -Math.cos(angle) * spiralR * 0.92 + 0.025;
-        pts.push(new THREE.Vector3(x, y, z));
-      }
-      const curve = new THREE.CatmullRomCurve3(pts);
-      const tubeGeo = new THREE.TubeGeometry(curve, 26, 0.036, 14, false);
-      // Effile la corne vers la pointe
-      const pos = tubeGeo.attributes.position;
-      const uv = tubeGeo.attributes.uv;
-      const c = new THREE.Vector3();
-      const v = new THREE.Vector3();
-      for (let i = 0; i < pos.count; i++) {
-        const u = Math.min(1, Math.max(0, uv.getX(i)));
-        curve.getPointAt(u, c);
-        v.fromBufferAttribute(pos, i).sub(c);
-        v.multiplyScalar(1.0 - u * 0.62);
-        pos.setXYZ(i, c.x + v.x, c.y + v.y, c.z + v.z);
-      }
-      tubeGeo.computeVertexNormals();
-
-      const hornMesh = createSculptMesh(tubeGeo, hornMat, { outline: 0.0052 });
+      const hornMesh = createSculptMesh(creerCorne(sx), hornMat, { outline: 0.0052 });
+      hornMesh.rotation.y = sx * -0.42;
       hornMesh.position.set(sx * hx, hy - GABARIT.teteBaseY, hz);
       headPivot.add(hornMesh);
     }
@@ -858,49 +814,6 @@ function buildEars(spec, fur, headPivot) {
 
   headPivot.add(oreilleG, oreilleD);
   return { oreilleG, oreilleD, oreilleBase, dynamicEarUpdaters };
-}
-
-/**
- * Couronne de laine bouclée sur le crâne du Mouton (dessus, front et tout l'arrière pour la vue de dos).
- * Ne couvre jamais le torse pour laisser toutes les tenues se poser librement (§2).
- */
-function buildSheepWoolCrown(fur, headPivot) {
-  const mat = createVillageMaterial({ color: fur.principal });
-  const puffPositions = [
-    // Frange frontale douce
-    [0.0, 0.395, 0.145, 0.078],
-    [-0.088, 0.382, 0.132, 0.074],
-    [0.088, 0.382, 0.132, 0.074],
-    // Couronne haute
-    [0.0, 0.425, 0.035, 0.086],
-    [-0.105, 0.402, 0.025, 0.082],
-    [0.105, 0.402, 0.025, 0.082],
-    // Côtés hauts autour des joues
-    [-0.175, 0.338, 0.048, 0.074],
-    [0.175, 0.338, 0.048, 0.074],
-    // Arrière du crâne bouclé (reconnaissance de dos instantanée !)
-    [0.0, 0.382, -0.105, 0.088],
-    [-0.105, 0.352, -0.105, 0.084],
-    [0.105, 0.352, -0.105, 0.084],
-    [0.0, 0.255, -0.165, 0.086],
-    [-0.112, 0.238, -0.145, 0.080],
-    [0.112, 0.238, -0.145, 0.080],
-    [0.0, 0.135, -0.155, 0.076],
-  ];
-
-  const baseGeo = new THREE.SphereGeometry(1, 14, 10);
-  for (const [x, y, z, r] of puffPositions) {
-    const g = baseGeo.clone();
-    g.scale(r, r * 0.92, r * 0.94);
-    const puff = createSculptMesh(g, mat, { outline: 0.005 });
-    puff.position.set(x, y, z);
-    headPivot.add(puff);
-  }
-  baseGeo.dispose();
-
-  return (nextFur) => {
-    mat.color.set(nextFur.principal);
-  };
 }
 
 /**
@@ -1148,7 +1061,9 @@ function buildTail(spec, fur, bassin, bodyScale = null) {
   const [qx, qy, qz] = qCfg.pos || GABARIT.queuePos;
   queue.position.set(qx * sxz, (qy - GABARIT.bassinY) * sy, qz * sxz);
 
-  if (qCfg.type === 'pompon') {
+  if (qCfg.type === 'laine') {
+    // Posée avec la toison (laine.js)
+  } else if (qCfg.type === 'pompon') {
     const r = qCfg.rayon || 0.054;
     const mat = createVillageMaterial({ color: qCfg.useMainFur ? fur.principal : fur.clair });
     const mesh = createSculptMesh(new THREE.SphereGeometry(r, 16, 12), mat, { outline: 0.0055 });
@@ -1416,7 +1331,8 @@ export function createVillageois({
   const headFurMat = createVillageMaterial({ map: getHeadVinylTexture(headBaseColor) });
   const lightFurMat = createVillageMaterial({ color: currentFourrure.clair });
   const limbFurMat = createVillageMaterial({ map: getLimbAoTexture(limbColor) });
-  const pawFurMat = createVillageMaterial({ color: limbColor });
+  const estMouton = spec.id === 'mouton';
+  const pawFurMat = createVillageMaterial({ color: currentFourrure.sabots || limbColor });
   const armFurMat = createVillageMaterial({ color: armColor });
   const truffeMat = createVillageMaterial({
     map: getNoseTexture(currentFourrure.truffe || '#4A2E20'),
@@ -1428,7 +1344,7 @@ export function createVillageois({
 
   // --- Jambes fuselées & Pattes stables (ou pattes fines d'oiseau/héron) ---
   const legGeo = isBird ? createBirdLegGeometry(isHeron, bodyScale) : createLegLatheGeometry(bodyScale);
-  const footGeo = isBird ? null : createFootGeometry(bodyScale);
+  const footGeo = isBird ? null : estMouton ? creerSabot() : createFootGeometry(bodyScale);
   const thighGeo = isBird ? createBirdThighGeometry(isHeron, bodyScale) : null;
   const thighMat = isBird ? createVillageMaterial({ color: currentFourrure.principal }) : null;
   const footSy = Math.max(0.75, bsy);
@@ -1510,6 +1426,8 @@ export function createVillageois({
   const armGeo = new THREE.CapsuleGeometry(armRadius, armCylLen, 8, 16);
   const handGeo = isBird
     ? new THREE.SphereGeometry(0.044, 18, 12)
+    : estMouton
+    ? creerSabot(true)
     : new THREE.SphereGeometry(GABARIT.mainRayon * Math.max(0.86, bsxz), 16, 12);
   if (isBird) {
     handGeo.scale(0.92, 1.5, 0.5);
@@ -1530,7 +1448,7 @@ export function createVillageois({
     sleeveSlot.name = `${sideName}_manche_slot`;
     pivot.add(sleeveSlot);
 
-    const hand = createSculptMesh(handGeo, isBoby ? gantMat : armFurMat, { outline: 0.0052 });
+    const hand = createSculptMesh(handGeo, isBoby ? gantMat : estMouton ? pawFurMat : armFurMat, { outline: 0.0052 });
     hand.position.y = isBird ? -armLen - 0.01 : -armLen;
     pivot.add(hand);
 
@@ -1596,7 +1514,6 @@ export function createVillageois({
   const updateCheekTufts = spec.visage?.touffesJoues
     ? buildCheekTufts(currentFourrure, tete, spec.visage.touffesJoues === 'renard' ? 'renard' : 'boby')
     : null;
-  const updateSheepWool = spec.visage?.laineTete ? buildSheepWoolCrown(currentFourrure, tete) : null;
   const updateBirdCrest = spec.visage?.houppe
     ? buildBirdCrest(currentFourrure, tete, spec.visage.houppe)
     : null;
@@ -1698,6 +1615,10 @@ export function createVillageois({
   );
   tete.add(chapeauPivot);
 
+  const laine = estMouton
+    ? creerToison(currentFourrure, { tete, torse, brasG: armLeft.pivot, brasD: armRight.pivot, queue })
+    : null;
+
   function refreshFaceTextures(useBlink = false) {
     const faceExpr = useBlink ? 'cligne' : currentExpression;
     faceMaskMat.map = getFaceMaskTexture({
@@ -1724,16 +1645,19 @@ export function createVillageois({
     clearSlot(armRight.sleeveSlot);
     clearSlot(basG);
     clearSlot(basD);
-    for (const s of [basG, basD]) {
+    laine?.tenue(nextTenueId);
+    // Le mouton ne porte que le haut : sa laine traverserait le pantalon
+    for (const s of laine ? [] : [basG, basD]) {
       const bas = buildBas(nextTenueId, bodyScale);
       if (bas) s.add(bas);
     }
 
     const { torsoGroup, sleeveL, sleeveR, calot } = buildTenuePieces(nextTenueId, bodyScale);
     torsoMesh.visible = !torsoGroup;
+    const manches = !(laine && sansManches(nextTenueId));
     if (torsoGroup) tenueTorsoSlot.add(torsoGroup);
-    if (sleeveL) armLeft.sleeveSlot.add(sleeveL);
-    if (sleeveR) armRight.sleeveSlot.add(sleeveR);
+    if (manches && sleeveL) armLeft.sleeveSlot.add(sleeveL);
+    if (manches && sleeveR) armRight.sleeveSlot.add(sleeveR);
 
     if (isBoby) {
       clearSlot(chapeauPivot);
@@ -1744,6 +1668,7 @@ export function createVillageois({
   function applyChapeauVisual(nextChapeauId) {
     if (isBoby) return;
     clearSlot(chapeauPivot);
+    if (laine) chapeauPivot.position.y = laine.chapeau(nextChapeauId, hatCfg.offset[1]);
     const hatGroup = buildChapeau(nextChapeauId);
     if (hatGroup) chapeauPivot.add(hatGroup);
   }
@@ -1827,7 +1752,7 @@ export function createVillageois({
       lightFurMat.color.set(currentFourrure.clair);
       limbFurMat.map = getLimbAoTexture(nextLimb);
       limbFurMat.needsUpdate = true;
-      pawFurMat.color.set(nextLimb);
+      pawFurMat.color.set(currentFourrure.sabots || nextLimb);
       armFurMat.color.set(nextArm);
       if (neckMat) neckMat.color.set(currentFourrure.principal);
       if (thighMat) thighMat.color.set(currentFourrure.principal);
@@ -1840,7 +1765,7 @@ export function createVillageois({
       for (const fn of dynamicEarUpdaters) fn(currentFourrure);
       for (const fn of tailUpdaters) fn(currentFourrure);
       if (updateCheekTufts) updateCheekTufts(currentFourrure);
-      if (updateSheepWool) updateSheepWool(currentFourrure);
+      laine?.couleur(currentFourrure);
       if (updateBirdCrest) updateBirdCrest(currentFourrure);
       if (crocEyesCtrl) crocEyesCtrl.updateFur(currentFourrure);
       if (updateCrocSnout) updateCrocSnout(currentFourrure);
@@ -1868,7 +1793,7 @@ export function createVillageois({
       demarche.neutraliser();
       const enMarche = currentAnim === 'marche';
       applyVillageoisAnimation(rig, enMarche ? 'repos' : currentAnim, animTime, currentExpression);
-      demarche.appliquer(safeDt, enMarche ? vitesse || 1.6 : vitesse, virage, currentAnim === 'tenir');
+      demarche.appliquer(safeDt, enMarche ? vitesse || 1.6 : vitesse, virage, currentAnim === 'tenir' ? 'droite' : currentAnim === 'porter' || currentAnim === 'balayer' ? 'deux' : '');
 
       const canBlink = currentExpression !== 'joyeux' && currentExpression !== 'fier';
       if (canBlink) {

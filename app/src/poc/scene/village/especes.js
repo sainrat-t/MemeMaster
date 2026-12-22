@@ -258,9 +258,9 @@ export const ESPECES_JOUEUR = {
     formeTete: [0.98, 1, 1],
     jouable: true,
     fourrures: [
-      { id: 'blanc', nom: 'Blanc', principal: '#FFFBEF', clair: '#F4D2C4', visage: '#F4D2C4', cornes: '#D8C29A', truffe: '#B06A5E' },
-      { id: 'beige', nom: 'Beige', principal: '#E9D9C0', clair: '#F4D2C4', visage: '#F4D2C4', cornes: '#C8AF82', truffe: '#9A5B50' },
-      { id: 'noir', nom: 'Noir', principal: '#3B342F', clair: '#DFC0B2', visage: '#DFC0B2', cornes: '#C8B088', truffe: '#5A3A34' },
+      { id: 'blanc', nom: 'Blanc', principal: '#FFFBEF', clair: '#F4D2C4', visage: '#F4D2C4', cornes: '#D8C29A', truffe: '#B06A5E', sabots: '#7A5A43' },
+      { id: 'beige', nom: 'Beige', principal: '#E9D9C0', clair: '#F4D2C4', visage: '#F4D2C4', cornes: '#C8AF82', truffe: '#9A5B50', sabots: '#6E503B' },
+      { id: 'noir', nom: 'Noir', principal: '#3B342F', clair: '#DFC0B2', visage: '#DFC0B2', cornes: '#C8B088', truffe: '#5A3A34', sabots: '#4B382E' },
     ],
     oreilles: {
       type: 'mouton',
@@ -268,7 +268,7 @@ export const ESPECES_JOUEUR = {
       y: 0.805,
       z: 0.005,
       inclinaisonZDeg: 22,
-      cornesPos: [0.21, 0.835, 0.0],
+      cornesPos: [0.29, 0.812, 0.02],
     },
     museau: {
       rayons: [0.068, 0.046, 0.036],
@@ -276,19 +276,16 @@ export const ESPECES_JOUEUR = {
       truffeOffset: [0, 0.016, 0.032],
     },
     queue: {
-      type: 'pompon',
-      rayon: 0.052,
-      useMainFur: true,
+      type: 'laine',
       pos: [0, 0.285, -0.135],
     },
     visage: {
       type: 'mouton',
-      laineTete: true,
       moustaches: false,
     },
     chapeau: {
-      offset: [0, 0.448, 0.012],
-      echelle: 0.94,
+      offset: [0, 0.446, 0.012],
+      echelle: 1.14,
       inclinaisonXDeg: -4,
     },
   },

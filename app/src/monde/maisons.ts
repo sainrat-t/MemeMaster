@@ -1,10 +1,11 @@
-/** Intérieurs du village : la maison du joueur, le vidéoclub, le Ciné-Club et la poste. */
+/** Intérieurs du village : la maison du joueur, le vidéoclub, le Ciné-Club, la poste et le bureau du cinéma. */
 import * as THREE from 'three';
 import type { MomentDuJour } from '../domain/semaine';
-import { BOIS, BOIS_CLAIR, site, topiaire, type Chantier } from './batiments';
+import { bazarBureau } from './bazar';
+import { BOIS, BOIS_CLAIR, ampoules, site, topiaire, type Chantier } from './batiments';
 import { Navigateur, type Obstacle, type Terrain } from './chemin';
 import { forme, hasard } from './lot';
-import { CASSETTES, amorce, armoire, cadreAffiche, etagere, fauteuil, fenetre, lampadaire, plante, rangee, tele, tourne } from './meubles';
+import { CASSETTES, amorce, armoire, cadreAffiche, etagere, fauteuil, fenetre, lampadaire, ordinateur, plante, rangee, tapisRond, tele, tourne, verre } from './meubles';
 import { libererScene } from './nettoyage';
 import { enseigne, type Affiche } from './panneaux';
 import { applique, boiseries, chantier, eclairer, finir, guirlande, paillasson, papierPeint, parquet, piece, point, sortie, toile } from './piece';
@@ -18,7 +19,7 @@ export const LUMIERE: Record<MomentDuJour, { ciel: string; hemi: string; k: numb
 
 type Piece = ReturnType<typeof piece>;
 
-/** Ce que les quatre lieux ont en commun une fois meublés. */
+/** Ce que ces lieux ont en commun une fois meublés. */
 function lieu(o: {
   id: Lieu['id']; p: Piece; ch: Chantier; L: number; PROF: number; obstacles: Obstacle[]; points: PointAction[]; sieges: Siege[];
   vitres: THREE.MeshBasicMaterial[]; largeur: number; etapes?: Etape[]; amis?: boolean; passants?: number; tenancier?: Vie['tenancier'];
@@ -276,20 +277,23 @@ export function creerCineclub(): Lieu {
   s.dur.ajoute(forme.boite(0.36, 0.08, 0.22, 0.02, 1), '#4a4668', { x: xe + 0.42, y: 0.51, z: 3.6, ry: 0.4 });
   obstacles.push({ type: 'boite', x0: xe - 0.75, x1: xe + 0.75, z0: 3.15, z1: 3.95 });
 
-  // Vitrine à trophées
+  // Vitrine à trophées, fermée et vide : les trophées viendront plus tard
   const v = tourne(s, { x: 4.6, z: 0.42 });
-  v.dur.ajoute(forme.boite(1.6, 2.5, 0.1, 0.05), '#5b3a28', { y: 1.3, z: -0.24 });
-  for (const c of [-1, 1]) v.dur.ajoute(forme.boite(0.1, 2.5, 0.56, 0.04), BOIS_CLAIR, { x: c * 0.8, y: 1.3 });
-  for (let i = 0; i < 4; i++) v.dur.ajoute(forme.boite(1.66, 0.1, 0.58, 0.04), BOIS_CLAIR, { y: 0.14 + i * 0.8 });
-  for (let i = 0; i < 6; i++) {
-    const x = (i % 2 ? 1 : -1) * 0.36;
-    const y = 0.2 + Math.floor(i / 2) * 0.8;
-    const t = i % 3 ? '#f0c05c' : '#d3d8e2';
-    v.dur.ajoute(forme.cylindre(0.13, 0.15, 0.1, 14), BOIS, { x, y: y + 0.05 });
-    v.dur.ajoute(forme.cylindre(0.03, 0.05, 0.16, 8), t, { x, y: y + 0.17 });
-    v.dur.ajoute(forme.cylindre(0.16, 0.07, 0.26, 16), t, { x, y: y + 0.37 });
-    for (const c of [-1, 1]) v.fin.ajoute(forme.tore(0.07, 0.02, 12), t, { x: x + c * 0.17, y: y + 0.4 });
+  v.dur.ajoute(forme.boite(1.6, 2.5, 0.1, 0.05), '#7a4a33', { y: 1.4, z: -0.24 });
+  for (const c of [-1, 1]) {
+    v.dur.ajoute(forme.boite(0.12, 2.6, 0.6, 0.04), BOIS_CLAIR, { x: c * 0.82, y: 1.4 });
+    // Portes vitrées, avec leur reflet et leur bouton
+    s.pose(verre(0.68, 2.04), 4.6 + c * 0.38, 1.5, 0.7);
+    for (const [h, y] of [[0.08, 0.46], [0.08, 2.54]] as const) v.fin.ajoute(forme.boite(0.76, h, 0.07, 0.02, 1), '#e4b65b', { x: c * 0.38, y, z: 0.28 });
+    for (const d of [-0.36, 0.36]) v.fin.ajoute(forme.boite(0.06, 2.14, 0.07, 0.02, 1), '#e4b65b', { x: c * 0.38 + d, y: 1.5, z: 0.28 });
+    v.fin.ajoute(forme.sphere(0.05, 10), '#fff0c4', { x: c * 0.09, y: 1.45, z: 0.34 });
   }
+  v.dur.ajoute(forme.boite(1.82, 0.36, 0.66, 0.06), BOIS, { y: 0.24 });
+  v.dur.ajoute(forme.boite(1.9, 0.2, 0.74, 0.07), BOIS_CLAIR, { y: 2.74 });
+  v.dur.ajoute(forme.arche(0.9, 0.06, 0.14, 0.24), BOIS_CLAIR, { y: 2.8, z: 0.2 });
+  for (const y of [1.14, 1.82]) v.dur.ajoute(forme.boite(1.52, 0.05, 0.42, 0.02, 1), '#e9d3a6', { y, z: -0.02 });
+  for (const y of [0.46, 1.18, 1.86]) for (const c of [-1, 1]) v.fin.ajoute(forme.cylindre(0.17, 0.19, 0.06, 18), '#a93b45', { x: c * 0.38, y: y + 0.02, z: 0 });
+  ampoules(v, [[-0.4, 2.56, 0.05], [0.4, 2.56, 0.05]], 0.05);
   obstacles.push({ type: 'boite', x0: 3.7, x1: 5.6, z0: 0, z1: 0.85 });
 
   lampadaire(s, -5.1, 3.2);
@@ -301,9 +305,12 @@ export function creerCineclub(): Lieu {
   paillasson(s, PROF - 0.75);
   for (const x of [-1.35, 3.62]) applique(s, x, 2.7);
 
+  const pv = point('vitrine', 4.6, 1.4, 0.95, 3.0, 1.1);
+  pv.boite.max.z = 0.8;
+
   return lieu({
     id: 'cineclub', p, ch, L, PROF, obstacles, sieges, vitres: [], largeur: 6.4, maj: film.maj,
-    points: [point('club', xt, 1.35, 1.5, 3.8, 1.5)],
+    points: [point('club', xt, 1.35, 1.5, 3.8, 1.5), pv],
     amis: true,
     passants: 1,
     etapes: [
@@ -417,5 +424,78 @@ export function creerPoste(): Lieu {
       { genre: 'regard', x: 1.7, z: 3.3, dir: Math.PI, humeur: 'coeur' },
       { genre: 'regard', x: -3.5, z: 1.9, dir: Math.PI, humeur: 'note' },
     ],
+  });
+}
+
+// ---------------------------------------------------------------------------
+/** Le bureau du gérant, derrière le hall. Tout se joue sur l'ordinateur. */
+export function creerBureau(): Lieu {
+  const L = 8.6;
+  const PROF = 7.6;
+  const p = piece(L, PROF, 6, {
+    mur: papierPeint('#cfe0cf', '#c5d9c6', '#a9c6ae', L / 2.4, 6 / 2.4),
+    cote: papierPeint('#c4d7c5', '#bad0bc', '#9fbda5', PROF / 2.4, 6 / 2.4),
+    sol: parquet(L / 5, PROF / 5, ['#b87f50', '#af7647', '#c28a5a', '#aa7143']),
+    fond: '#33463d',
+  });
+  const ch = chantier();
+  const s = site(ch, 0, 0);
+  boiseries(s, L, PROF, 6, 4.5, ['#6b4229', '#8a5a38']);
+  const obstacles: Obstacle[] = [];
+  const sieges: Siege[] = [];
+
+  // Le bureau et son ordinateur
+  const d = { x: 0.2, z: 1.15 };
+  s.dur.ajoute(forme.boite(3.5, 0.12, 1.3, 0.05), BOIS_CLAIR, { x: d.x, y: 0.88, z: d.z });
+  for (const c of [-1, 1]) {
+    s.dur.ajoute(forme.boite(0.86, 0.82, 1.1, 0.06), BOIS, { x: d.x + c * 1.25, y: 0.42, z: d.z });
+    for (let i = 0; i < 2; i++) {
+      s.fin.ajoute(forme.boite(0.7, 0.3, 0.06, 0.03), '#a9744a', { x: d.x + c * 1.25, y: 0.25 + i * 0.36, z: d.z + 0.55 });
+      s.fin.ajoute(forme.sphere(0.045, 10), '#f0c05c', { x: d.x + c * 1.25, y: 0.25 + i * 0.36, z: d.z + 0.6 });
+    }
+  }
+  ordinateur(s, d.x, 0.94, d.z - 0.2);
+  // Lampe, tasse, papiers
+  s.dur.ajoute(forme.cylindre(0.15, 0.17, 0.05, 16), '#d9a441', { x: d.x - 1.42, y: 0.97, z: d.z - 0.2 });
+  s.dur.ajoute(forme.cylindre(0.025, 0.025, 0.5, 8), '#d9a441', { x: d.x - 1.42, y: 1.22, z: d.z - 0.2 });
+  s.ampoule.ajoute(forme.cylindre(0.13, 0.24, 0.26, 16), ['#ffe2a0', '#fff6da'], { x: d.x - 1.42, y: 1.54, z: d.z - 0.2 });
+  s.dur.ajoute(forme.cylindre(0.09, 0.08, 0.18, 14), ['#e0544e', '#fc736d'], { x: d.x + 1.18, y: 1.03, z: d.z + 0.36 });
+  for (let i = 0; i < 3; i++) s.fin.ajoute(forme.boite(0.34, 0.02, 0.44, 0.005, 1), ['#fffdf4', '#ffe08a', '#fffdf4'][i], { x: d.x + 1.42, y: 0.955 + i * 0.022, z: d.z - 0.1, ry: i * 0.2 - 0.15 });
+  obstacles.push({ type: 'boite', x0: d.x - 1.85, x1: d.x + 1.85, z0: 0, z1: d.z + 0.75 });
+
+  // Classeurs, bobines et fenêtre
+  for (let i = 0; i < 2; i++) {
+    const x = 2.75 + i * 0.86;
+    s.dur.ajoute(forme.boite(0.8, 1.7, 0.7, 0.06), ['#4f8f83', '#6fb0a2'], { x, y: 0.88, z: 0.48 });
+    for (let j = 0; j < 3; j++) {
+      s.fin.ajoute(forme.boite(0.66, 0.46, 0.05, 0.03), '#8cc6b9', { x, y: 0.36 + j * 0.53, z: 0.83 });
+      s.fin.ajoute(forme.boite(0.24, 0.05, 0.05, 0.02, 1), '#f0c05c', { x, y: 0.42 + j * 0.53, z: 0.87 });
+    }
+  }
+  for (let i = 0; i < 3; i++) s.dur.ajoute(forme.cylindre(0.3, 0.3, 0.09, 22), i % 2 ? '#f0c05c' : '#9aa3b5', { x: 2.8 + (i % 2) * 0.05, y: 1.78 + i * 0.1, z: 0.46 });
+  plante(tourne(s, { x: 3.65, y: 1.73, z: 0.46, s: 0.62 }), 0, 0);
+  obstacles.push({ type: 'boite', x0: 2.25, x1: L / 2, z0: 0, z1: 0.95 });
+  const v1 = fenetre(s, -2.6, 2.1, 1.2, 1.2, ['#e2a63a', '#f4c766']);
+  const affiches = [0, 1, 2, 3, 4].map((i) => cadreAffiche(s, i + 1, -0.85 + i * 0.8, 3.1 + (i % 2) * 0.05, 0.6, [-0.03, 0.05, 0.04, -0.05, 0.06][i]));
+
+  bazarBureau(s, d, obstacles);
+
+  // Coin salon et tapis
+  tapisRond(s, 0.2, 4.4, 1.7, ['#2f6f68', '#f3dcae', '#4fa396', '#6fb8aa']);
+  fauteuil(s, -2.45, 4.3, Math.PI / 2, 2, ['#b95e70', '#e08f9d'], obstacles, sieges);
+  lampadaire(s, -3.3, 2.75);
+  plante(s, 3.05, 6.0, 1.15);
+  plante(s, -3.75, 6.2, 1.0);
+  obstacles.push({ type: 'rond', x: -3.3, z: 2.75, r: 0.24 }, { type: 'rond', x: 3.05, z: 6.0, r: 0.3 }, { type: 'rond', x: -3.75, z: 6.2, r: 0.3 });
+  paillasson(s, PROF - 0.75);
+
+  // Un peu à gauche, pour ne pas cacher l'écran
+  const po = point('ordinateur', d.x - 0.95, 2.4, 0, 0, 1.6);
+  po.boite = new THREE.Box3(new THREE.Vector3(d.x - 1.75, 0, -0.2), new THREE.Vector3(d.x + 1.75, 2.8, 1.85));
+  po.ancre = [d.x, 2.5, d.z];
+  po.regard = Math.atan2(d.x - po.x, d.z - po.z);
+  return lieu({
+    id: 'bureau', p, ch, L, PROF, obstacles, sieges, vitres: [v1], largeur: 6.3, affiches,
+    points: [po],
   });
 }

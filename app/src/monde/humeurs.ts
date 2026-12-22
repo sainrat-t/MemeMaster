@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { TAILLE } from './villageois';
 import { uniformsCourbure } from './courbure';
 
-export type Humeur = 'note' | 'coeur' | 'film' | 'popcorn' | 'rire' | 'fleur' | 'goutte';
+export type Humeur = 'note' | 'coeur' | 'film' | 'popcorn' | 'rire' | 'fleur' | 'goutte' | 'dodo';
 
 const ENCRE = '#4c3c33';
 
@@ -81,6 +81,16 @@ function dessiner(h: Humeur): THREE.CanvasTexture {
     c.closePath();
     c.fill();
     c.stroke();
+  } else if (h === 'dodo') {
+    c.strokeStyle = '#5b4a7d';
+    for (const [x, y, t] of [[34, 60, 20], [62, 40, 26]]) {
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + t, y);
+      c.lineTo(x, y + t);
+      c.lineTo(x + t, y + t);
+      c.stroke();
+    }
   } else if (h === 'fleur') {
     for (let i = 0; i < 5; i++) rond(64 + Math.cos(i * 1.257 - 1.57) * 17, 58 + Math.sin(i * 1.257 - 1.57) * 17, 12, '#ff9fc0');
     rond(64, 58, 10, '#ffd257');

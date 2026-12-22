@@ -6,6 +6,7 @@ import { Lot, forme, hasard, materiauLot } from './lot';
 import { NIVEAU_EAU, axeRiviere } from './terrain';
 
 type V2 = readonly [number, number];
+type V3 = readonly [number, number, number];
 
 export interface Faune {
   groupe: THREE.Group;
@@ -74,7 +75,62 @@ function instances(geo: THREE.BufferGeometry, mat: THREE.Material, n: number, te
   return m;
 }
 
-export function creerFaune(o: { cheminees: [number, number, number][]; arbres: V2[]; fleurs: V2[]; toitCinema: [number, number, number] }): Faune {
+function ecureuil(mat: THREE.Material): { g: THREE.Group; queue: THREE.Group } {
+  const g = bete(mat, (d, f) => {
+    d.ajoute(forme.sphere(0.13, 12), ['#b65c32', '#df854e'], { y: 0.14, sx: 0.88, sy: 0.95, sz: 1.15 });
+    d.ajoute(forme.sphere(0.1, 10), '#f6dfc3', { y: 0.13, z: 0.06, sx: 0.72, sy: 0.82, sz: 0.75 });
+    d.ajoute(forme.sphere(0.095, 12), ['#be6438', '#e69058'], { y: 0.27, z: 0.09 });
+    for (const c of [-1, 1]) {
+      d.ajoute(forme.sphere(0.036, 8), '#c76c3d', { x: c * 0.062, y: 0.355, z: 0.075, sy: 1.25 });
+      f.ajoute(forme.sphere(0.014, 6), '#2b1d17', { x: c * 0.055, y: 0.285, z: 0.165 });
+    }
+    f.ajoute(forme.sphere(0.015, 6), '#3d2820', { y: 0.26, z: 0.19 });
+  }, 0.008);
+  const queue = bete(mat, (d) => {
+    d.ajoute(forme.sphere(0.095, 10), ['#b0552c', '#df844c'], { y: 0.08, z: -0.05, sy: 1.35, sz: 1.05 });
+    d.ajoute(forme.sphere(0.11, 10), ['#c76b3d', '#f0a268'], { y: 0.22, z: -0.1, sy: 1.2, sz: 1.1 });
+  }, 0.008);
+  queue.position.set(0, 0.12, -0.11);
+  g.add(queue);
+  return { g, queue };
+}
+
+function lapereau(mat: THREE.Material): THREE.Group {
+  return bete(mat, (d, f) => {
+    d.ajoute(forme.sphere(0.15, 12), ['#8f6f54', '#c5a584'], { y: 0.13, sx: 0.9, sy: 0.86, sz: 1.2 });
+    d.ajoute(forme.sphere(0.105, 12), ['#9e7d60', '#cfb08f'], { y: 0.24, z: 0.12 });
+    d.ajoute(forme.sphere(0.055, 8), '#faf3e6', { y: 0.13, z: -0.18 });
+    for (const c of [-1, 1]) {
+      d.ajoute(forme.sphere(0.032, 8), ['#9b795c', '#d4b493'], { x: c * 0.045, y: 0.37, z: 0.1, sy: 2.3, sz: 0.72, rz: c * 0.12 });
+      f.ajoute(forme.sphere(0.014, 6), '#2b1d17', { x: c * 0.06, y: 0.255, z: 0.2 });
+    }
+  }, 0.008);
+}
+
+function oiseauLoin(mat: THREE.Material): { g: THREE.Group; ailes: THREE.Group[] } {
+  const g = bete(mat, (d) => {
+    d.ajoute(forme.sphere(0.085, 8), ['#5c6878', '#d9dde2'], { sx: 0.75, sy: 0.68, sz: 1.65 });
+  }, 0);
+  const ailes = [-1, 1].map((c) => {
+    const a = bete(mat, (d) => d.ajoute(forme.boite(0.32, 0.024, 0.12, 0.01, 1), '#5c6878', { x: c * 0.15 }), 0);
+    a.position.set(c * 0.03, 0.02, 0.02);
+    g.add(a);
+    return a;
+  });
+  return { g, ailes };
+}
+
+export function creerFaune(o: {
+  cheminees: [number, number, number][];
+  arbres: V2[];
+  fleurs: V2[];
+  toitCinema: [number, number, number];
+  falaise?: {
+    arbresFleuris: V3[];
+    fleurs: V3[];
+    hauteur: (z: number) => number;
+  };
+}): Faune {
   const groupe = new THREE.Group();
   const mat = materiauLot();
   const r = hasard(808);
@@ -116,8 +172,10 @@ export function creerFaune(o: { cheminees: [number, number, number][]; arbres: V
   };
   poserMoineaux();
 
-  // --- Papillons autour des fleurs
-  const NP = 9;
+  // --- Papillons autour des fleurs (village + quelques-uns très calmes sur la falaise)
+  const fleursFalaise = o.falaise?.fleurs ?? [];
+  const NFalPap = fleursFalaise.length ? 4 : 0;
+  const NP = 9 + NFalPap;
   const aile = new THREE.CircleGeometry(0.1, 10);
   aile.scale(0.8, 1.15, 1);
   aile.translate(0.075, 0, 0);
@@ -126,10 +184,16 @@ export function creerFaune(o: { cheminees: [number, number, number][]; arbres: V
   const teintesAiles = ['#ffd257', '#ff9fc0', '#fffaf0', '#8fb4ff', '#ff9d4d'];
   const ailes = [-1, 1].map(() => instances(aile, matAile, NP, teintesAiles));
   groupe.add(...ailes);
-  const papillons = Array.from({ length: NP }, (_, i) => {
-    const f = o.fleurs[Math.floor(((i + 0.5) / NP) * o.fleurs.length)] ?? [0, 5];
-    return { x: f[0], z: f[1], a: r() * 6, k: 0.7 + r() * 0.6 };
-  });
+  const papillons = [
+    ...Array.from({ length: 9 }, (_, i) => {
+      const f = o.fleurs[Math.floor(((i + 0.5) / 9) * o.fleurs.length)] ?? [0, 5];
+      return { x: f[0], y: 0, z: f[1], a: r() * 6, k: 0.7 + r() * 0.6, amp: 1 };
+    }),
+    ...Array.from({ length: NFalPap }, (_, i) => {
+      const f = fleursFalaise[Math.floor(((i + 0.5) / NFalPap) * fleursFalaise.length)];
+      return { x: f[0], y: f[1], z: f[2], a: r() * 6, k: 0.45 + r() * 0.3, amp: 0.7 };
+    }),
+  ];
 
   // --- Ombres de poissons, et de temps en temps un saut
   const matOmbre = courber(new THREE.MeshBasicMaterial({ color: '#1f5d78', transparent: true, opacity: 0.4, depthWrite: false }));
@@ -173,13 +237,39 @@ export function creerFaune(o: { cheminees: [number, number, number][]; arbres: V
   const fumee = instances(new THREE.SphereGeometry(0.2, 10, 8), matFumee, NF * o.cheminees.length);
   groupe.add(fumee);
 
-  // --- Pétales des arbres roses, portés par le vent
-  const NT = 54;
+  // --- Pétales des arbres roses (village + quelques pétales qui glissent du haut de la falaise)
+  const arbresFalaise = o.falaise?.arbresFleuris ?? [];
+  const NTFal = arbresFalaise.length ? 16 : 0;
+  const NT = 54 + NTFal;
   const petale = new THREE.CircleGeometry(0.055, 6);
   petale.scale(0.75, 1.2, 1);
   const petales = instances(petale, courber(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })), NT, ['#ffc4d8', '#ffdce8', '#ffb0cb']);
   groupe.add(petales);
-  const graines = Array.from({ length: NT }, (_, i) => ({ a: o.arbres[i % o.arbres.length], p: r(), k: 0.75 + r() * 0.5, x: r() - 0.5, z: r() - 0.5 }));
+  const graines = [
+    ...Array.from({ length: 54 }, (_, i) => ({ a: o.arbres[i % o.arbres.length], y0: 0, p: r(), k: 0.75 + r() * 0.5, x: r() - 0.5, z: r() - 0.5 })),
+    ...Array.from({ length: NTFal }, (_, i) => {
+      const ar = arbresFalaise[i % arbresFalaise.length];
+      return { a: [ar[0], ar[2]] as V2, y0: ar[1], p: r(), k: 0.55 + r() * 0.35, x: r() - 0.5, z: r() - 0.5 };
+    }),
+  ];
+
+  // --- Vie calme sur la falaise nord : 3 oiseaux qui planent au loin + 1 écureuil et 1 lapereau discrets
+  const oiseaux = o.falaise
+    ? Array.from({ length: 3 }, (_, i) => {
+        const oi = oiseauLoin(mat);
+        groupe.add(oi.g);
+        return { ...oi, cx: -6 + i * 7, cz: -17.5 - i * 1.4, rx: 6.5 + i * 1.4, rz: 2.2 + i * 0.5, y: 6.1 + i * 0.65, vit: 0.14 + i * 0.025, ph: i * 2.15 };
+      })
+    : [];
+
+  const ec = o.falaise ? ecureuil(mat) : null;
+  const lap = o.falaise ? lapereau(mat) : null;
+  if (ec) groupe.add(ec.g);
+  if (lap) groupe.add(lap);
+  const etatsFalaise = {
+    ec: { x: -11.4, z: -15.5, dir: 0.7, pause: 3.2, sauts: 0, cap: 0.7 },
+    lap: { x: 6.1, z: -15.4, dir: -0.5, pause: 4.5, sauts: 0, cap: -0.5 },
+  };
 
   // --- Projecteurs de gala au-dessus du cinéma, à la nuit tombée
   const matFaisceau = new THREE.MeshBasicMaterial({ color: '#fff1c4', transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -202,6 +292,9 @@ export function creerFaune(o: { cheminees: [number, number, number][]; arbres: V
       for (const f of faisceaux) f.visible = m !== 'jour';
       matFaisceau.opacity = m === 'nuit' ? 0.15 : 0.07;
       for (const a of ailes) a.visible = m !== 'nuit';
+      for (const oi of oiseaux) oi.g.visible = m !== 'nuit';
+      if (ec) ec.g.visible = m !== 'nuit';
+      if (lap) lap.visible = m !== 'nuit';
       matFumee.color.set(m === 'nuit' ? '#a9b4dc' : m === 'soir' ? '#ffe0cc' : '#fffaf2');
       matOmbre.opacity = m === 'nuit' ? 0.25 : 0.4;
     },
@@ -270,9 +363,9 @@ export function creerFaune(o: { cheminees: [number, number, number][]; arbres: V
       // Papillons
       papillons.forEach((p, i) => {
         const a = t * 0.5 * p.k + p.a;
-        const x = p.x + Math.sin(a) * 1.0 + Math.sin(a * 2.3) * 0.3;
-        const z = p.z + Math.cos(a * 0.8) * 0.8;
-        const y = 0.62 + Math.sin(a * 3.1) * 0.22 + Math.sin(t * 7 * p.k) * 0.04;
+        const x = p.x + (Math.sin(a) * 1.0 + Math.sin(a * 2.3) * 0.3) * p.amp;
+        const z = p.z + Math.cos(a * 0.8) * 0.8 * p.amp;
+        const y = p.y + 0.62 + Math.sin(a * 3.1) * 0.22 + Math.sin(t * 7 * p.k) * 0.04;
         const cap = Math.atan2(Math.cos(a), -Math.sin(a * 0.8));
         const bat = Math.sin(t * 15 * p.k + i) * 0.95 + 0.25;
         ailes[0].setMatrixAt(i, matrice(x, y, z, 0, cap + Math.PI, -bat, 1));
@@ -336,11 +429,69 @@ export function creerFaune(o: { cheminees: [number, number, number][]; arbres: V
         const x = g.a[0] + g.x * 1.7 + u * 2.6 + Math.sin(u * 11 + i) * 0.22;
         const z = g.a[1] + g.z * 1.4 + 0.5 + u * 0.8;
         // Il se pose, reste un instant, puis disparaît
-        const y = Math.max(0.03, 2.1 * (1 - u * 1.25));
-        const pose = y <= 0.03;
+        const y = Math.max(g.y0 + 0.03, g.y0 + 2.1 * (1 - u * 1.25));
+        const pose = y <= g.y0 + 0.03;
         petales.setMatrixAt(i, matrice(x, y, z, pose ? -Math.PI / 2 : t * 2.1 + i, i, pose ? 0 : t * 1.7 + i * 2, u > 0.95 ? (1 - u) * 20 : 1));
       });
       petales.instanceMatrix.needsUpdate = true;
+
+      // Oiseaux planant calmement au-dessus de la forêt nord
+      if (moment !== 'nuit') {
+        for (const oi of oiseaux) {
+          const a = t * oi.vit + oi.ph;
+          const x = oi.cx + Math.sin(a) * oi.rx;
+          const z = oi.cz + Math.sin(a * 2) * oi.rz * 0.5;
+          const vx = Math.cos(a) * oi.rx * oi.vit;
+          const vz = Math.cos(a * 2) * oi.rz * oi.vit;
+          const y = oi.y + Math.sin(a * 1.5) * 0.35;
+          oi.g.position.set(x, y, z);
+          oi.g.rotation.set(0, Math.atan2(vx, vz), -Math.sin(a) * 0.22);
+          // Quelques battements doux suivis d'une glissade
+          const cycle = (t * 0.45 + oi.ph) % 4;
+          const bat = cycle < 1.1 ? Math.sin(cycle * Math.PI * 4) * 0.55 : Math.sin(t * 1.2 + oi.ph) * 0.08 + 0.12;
+          oi.ailes[0].rotation.z = -bat;
+          oi.ailes[1].rotation.z = bat;
+        }
+      }
+
+      // Écureuil & lapereau sur la lisière de la falaise : très calmes, longues pauses puis 2 petits bonds
+      if (o.falaise && moment !== 'nuit') {
+        const animer = (
+          st: typeof etatsFalaise.ec,
+          xMin: number,
+          xMax: number,
+          zMin: number,
+          zMax: number,
+          mesh: THREE.Group,
+          queue?: THREE.Group,
+        ) => {
+          if (st.sauts > 0) {
+            st.sauts = Math.max(0, st.sauts - dt);
+            const phase = (st.sauts * 2.8) % 1;
+            const bond = Math.sin(phase * Math.PI);
+            st.x = Math.min(xMax, Math.max(xMin, st.x + Math.sin(st.cap) * dt * 0.55));
+            st.z = Math.min(zMax, Math.max(zMin, st.z + Math.cos(st.cap) * dt * 0.55));
+            st.dir += (st.cap - st.dir) * Math.min(1, dt * 6);
+            mesh.position.set(st.x, o.falaise!.hauteur(st.z) + bond * 0.16, st.z);
+            mesh.rotation.set(-bond * 0.22, st.dir, 0);
+          } else {
+            st.pause -= dt;
+            if (st.pause <= 0) {
+              st.sauts = 0.72 + r() * 0.36;
+              st.pause = 4.5 + r() * 5.0;
+              // Reste dans sa petite clairière
+              const cx = (xMin + xMax) / 2;
+              const cz = (zMin + zMax) / 2;
+              st.cap = Math.atan2(cx - st.x + (r() - 0.5) * 2.4, cz - st.z + (r() - 0.5) * 1.1);
+            }
+            mesh.position.set(st.x, o.falaise!.hauteur(st.z), st.z);
+            mesh.rotation.set(0, st.dir + Math.sin(t * 0.9 + xMin) * 0.12, 0);
+          }
+          if (queue) queue.rotation.x = Math.sin(t * 2.6) * 0.14;
+        };
+        if (ec) animer(etatsFalaise.ec, -12.6, -9.6, -16.4, -15.2, ec.g, ec.queue);
+        if (lap) animer(etatsFalaise.lap, 4.6, 8.6, -16.4, -15.2, lap);
+      }
 
       faisceaux.forEach((f, i) => {
         f.rotation.z = Math.sin(t * 0.42 + i * 2.2) * 0.42 + (i ? -0.12 : 0.12);

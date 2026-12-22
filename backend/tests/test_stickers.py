@@ -1,4 +1,4 @@
-"""Unit & statistical tests for the 21 game stickers (Fantasy Box-Office V1) and God Pack conditional stamp."""
+"""Unit & statistical tests for the 23 game stickers (Fantasy Box-Office V2, 22/12) and God Pack conditional stamp."""
 
 from __future__ import annotations
 
@@ -32,12 +32,14 @@ EXPECTED_GAME_STICKER_RATES: dict[str, float] = {
     "visa_cnc": 0.0105,
     "prime_time": 0.01,
     "prolongation": 0.009,
-    # Uncommon (5 · 2.60%)
-    "version_us": 0.0062,
-    "sceau_critique": 0.0056,
-    "frisson": 0.0052,
-    "director_cut": 0.0048,
-    "echo": 0.0042,
+    # Uncommon (7 · 2.60%)
+    "version_us": 0.0046,
+    "seance_privee": 0.004,
+    "frisson": 0.004,
+    "file_attente": 0.0036,
+    "director_cut": 0.0036,
+    "ventre_mou": 0.0032,
+    "echo": 0.003,
     # Rare (4 · 1.30%)
     "increvable": 0.004,
     "plaisir_coupable": 0.0034,
@@ -56,10 +58,10 @@ EXPECTED_GAME_STICKER_RATES: dict[str, float] = {
 }
 
 
-def test_default_21_game_stickers_catalog_and_rates() -> None:
+def test_default_23_game_stickers_catalog_and_rates() -> None:
     specs = default_sticker_specs()
     permanent = [s for s in specs if s.pool_type == StickerPoolType.PERMANENT.value]
-    assert len(permanent) == 21
+    assert len(permanent) == 23
     assert {s.code for s in permanent} == set(EXPECTED_GAME_STICKER_RATES.keys())
 
     # Exact sum = 10.00%
@@ -72,13 +74,14 @@ def test_default_21_game_stickers_catalog_and_rates() -> None:
         assert s.recycle_bonus == 0.0
         assert s.code in STICKER_METADATA_BY_CODE
 
-    # Llama copieur is Epic (0.0011), family joker
+    # Llama copieur is Epic (0.0011), family joker; prime_time is now Surcharge
     assert STICKER_METADATA_BY_CODE["llama"]["rarity"] == "epic"
     assert STICKER_METADATA_BY_CODE["llama"]["family"] == "joker"
+    assert STICKER_METADATA_BY_CODE["prime_time"]["family"] == "surcharge"
 
-    # Legacy cosmetic / Founder / First Tape / Day One stickers are removed from active defaults
+    # Legacy cosmetic / Founder / First Tape / Day One / sceau_critique stickers are removed from active defaults
     codes = {s.code for s in specs}
-    for removed in ("rewind", "price_tag", "first_tape", "day_one", "og", "founders_seal"):
+    for removed in ("rewind", "price_tag", "first_tape", "day_one", "og", "founders_seal", "sceau_critique"):
         assert removed not in codes
 
     # Conditional god_pull remains active for God Packs

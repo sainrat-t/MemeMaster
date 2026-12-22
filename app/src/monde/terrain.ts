@@ -5,10 +5,18 @@ import { Lot, forme, hasard, materiauLot } from './lot';
 
 export const LIMITES = { x0: -18.4, x1: 18.4, z0: -13.2, z1: 19.6 };
 const DEMI_RIVIERE = 1.05;
+const CASCADE_Z = -14.0;
 
 /** Axe de la rivière : elle tombe de la falaise nord et rejoint la mer. */
 export function axeRiviere(z: number): number {
   return -6.5 + Math.sin(z * 0.21 + 0.6) * 0.75 + Math.max(0, z - 12) * 0.16;
+}
+
+const CASCADE_X = axeRiviere(-13.6);
+
+/** Légère sinuosité du ruisseau sur le plateau au-dessus de la cascade (`rec` = distance au nord de la falaise). */
+function axeCascade(rec: number): number {
+  return CASCADE_X + Math.sin(Math.max(0, rec - 1.2) * 0.22) * 0.6;
 }
 
 export const PONTS = [
@@ -29,9 +37,11 @@ function bordMer(x: number): number {
 export function relief(x: number, z: number): number {
   const dr = Math.abs(x - axeRiviere(z));
   const riv = -0.75 * (1 - lisse(DEMI_RIVIERE * 0.55, DEMI_RIVIERE * 1.3, dr));
+  const db = Math.hypot((x - CASCADE_X) * 0.92, (z + 13.6) * 0.95);
+  const bassin = -0.82 * (1 - lisse(0.85, 1.65, db));
   const bm = bordMer(x);
   const mer = -0.12 * lisse(bm - 4.4, bm - 0.6, z) - 0.9 * lisse(bm - 0.4, bm + 3.5, z);
-  return Math.min(riv, mer);
+  return Math.min(riv, bassin, mer);
 }
 
 function surPont(x: number, z: number): (typeof PONTS)[number] | null {
@@ -53,6 +63,7 @@ export function sol(x: number, z: number): number {
 export function dansLeau(x: number, z: number): boolean {
   if (surPont(x, z)) return Math.abs(z - surPont(x, z)!.z) > surPont(x, z)!.larg / 2 - 0.28;
   if (Math.abs(x - axeRiviere(z)) < DEMI_RIVIERE + 0.22) return true;
+  if (Math.hypot((x - CASCADE_X) * 0.92, (z + 13.6) * 0.95) < 1.56) return true;
   return z > bordMer(x) - 0.25;
 }
 
@@ -403,113 +414,547 @@ export function creerEau(): THREE.Mesh {
   return m;
 }
 
-/** Cascade : ruban animé devant la falaise nord. */
-export function creerCascade(): THREE.Mesh {
-  // Du ruisseau qui court sur le plateau jusqu'au pied de la chute
-  const profil: [number, number][] = [[5.0, -12], [4.0, -6], [3.35, -2.6], [3.12, -1.2], [2.98, -0.62], [2.72, -0.2], [2.2, 0], [1.4, 0.12], [0.6, 0.24], [-0.4, 0.4]];
-  const geo = new THREE.PlaneGeometry(2.1, 1, 8, profil.length - 1);
-  const P = geo.getAttribute('position');
-  const U = geo.getAttribute('uv');
-  let cumul = 0;
-  const cote = profil.map(([y, z], i) => (i ? (cumul += Math.hypot(y - profil[i - 1][0], z - profil[i - 1][1])) : 0));
-  for (let i = 0; i < P.count; i++) {
-    const j = Math.floor(i / 9);
-    P.setY(i, profil[j][0]);
-    P.setZ(i, profil[j][1]);
-    U.setY(i, (cumul - cote[j]) / 3.1);
+// ---------------------------------------------------------------------------
+// Falaises, cascade, ponts
+// ---------------------------------------------------------------------------
+export const HAUT_FALAISE = 2.7;
+
+/** Profil de la falaise : [recul, hauteur, couleur, facteur d'alcôve, facteur d'entaille du lit]. */
+const PROFIL_FALAISE: [number, number, string, number, number][] = [
+  [0.0, -0.9, '#8f7458', 1.0, 0.0],
+  [0.05, 0.0, '#8f7458', 1.0, 0.0],
+  [0.12, 0.55, '#a5876a', 1.0, 0.0],
+  [0.3, 0.72, '#b59879', 1.0, 0.0],
+  [0.34, 1.3, '#a98b6c', 1.0, 0.0],
+  [0.52, 1.48, '#bfa384', 1.0, 0.0],
+  [0.56, 2.05, '#b59879', 1.0, 0.65],
+  [0.5, 2.2, '#5f9f42', 1.0, 0.8],
+  [0.42, 2.42, '#74b84c', 1.0, 0.9],
+  [0.62, 2.64, '#86c65a', 1.0, 1.0],
+  [1.0, HAUT_FALAISE, '#8acb5e', 1.0, 1.0],
+  [3.0, HAUT_FALAISE + 0.1, '#86c65a', 0.45, 1.0],
+  [7.0, HAUT_FALAISE + 0.6, '#7fbf55', 0.0, 1.0],
+  [13.0, HAUT_FALAISE + 1.6, '#78b851', 0.0, 1.0],
+  [22.0, HAUT_FALAISE + 2.4, '#72b14f', 0.0, 1.0],
+];
+
+const RECUL_ALCOVE = 0.22;
+const PROF_LIT = 0.54;
+
+/** Hauteur exacte du plateau au nord de la falaise (hors entaille du ruisseau), calée sur `PROFIL_FALAISE`. */
+export function hauteurPlateau(z: number): number {
+  const noeuds = PROFIL_FALAISE.slice(10).map(([rec, h]) => [CASCADE_Z - rec, h] as const);
+  if (z >= noeuds[0][0]) return noeuds[0][1];
+  for (let i = 1; i < noeuds.length; i++) {
+    const [z0, h0] = noeuds[i - 1];
+    const [z1, h1] = noeuds[i];
+    if (z >= z1) return h0 + ((z - z0) / (z1 - z0)) * (h1 - h0);
   }
+  return noeuds[noeuds.length - 1][1];
+}
+
+/** Indique si un point du plateau nord tombe dans le lit du ruisseau en amont de la cascade. */
+export function dansCanalPlateau(x: number, z: number, marge = 0): boolean {
+  const rec = Math.max(0, CASCADE_Z - z);
+  return Math.abs(x - axeCascade(rec)) < 1.65 + marge;
+}
+
+/** Hauteur exacte du plateau au centre du canal (`z <= CASCADE_Z - 1.22`), calée sur `PROFIL_FALAISE`. */
+function hauteurPlateauCascade(z: number): number {
+  const noeuds = PROFIL_FALAISE.slice(10).map(([rec, h, , alc]) => [CASCADE_Z - (rec + alc * RECUL_ALCOVE), h] as const);
+  if (z >= noeuds[0][0]) return noeuds[0][1];
+  for (let i = 1; i < noeuds.length; i++) {
+    const [z0, h0] = noeuds[i - 1];
+    const [z1, h1] = noeuds[i];
+    if (z >= z1) return h0 + ((z - z0) / (z1 - z0)) * (h1 - h0);
+  }
+  return noeuds[noeuds.length - 1][1];
+}
+
+/** Nuages d'écume 3D animés au pied de la cascade (1 seul appel de rendu). */
+function creerEcumeCascade(): THREE.Mesh {
+  const r = hasard(317);
+  const boules: { x: number; y: number; z: number; rx: number; ry: number; rz: number; phase: number; amp: number }[] = [];
+  // Couronne bouillonnante au pied de la chute, organique et asymétrique
+  const nbPied = 16;
+  for (let i = 0; i < nbPied; i++) {
+    const u = (i / (nbPied - 1)) * 2 - 1;
+    const centre = 1 - u * u;
+    const rad = 0.16 + centre * 0.15 + r() * 0.06;
+    boules.push({
+      x: CASCADE_X + u * 1.08 + (r() - 0.5) * 0.08,
+      y: NIVEAU_EAU + 0.01 + centre * 0.06 + r() * 0.03,
+      z: -14.02 + Math.cos(u * Math.PI * 0.5) * 0.24 + (r() - 0.5) * 0.12,
+      rx: rad * (1.1 + r() * 0.2),
+      ry: rad * (0.58 + r() * 0.12),
+      rz: rad * (1.0 + r() * 0.2),
+      phase: r() * Math.PI * 2,
+      amp: 0.85 + r() * 0.3,
+    });
+  }
+  // Quelques bouillons bas qui avancent doucement dans le bassin
+  for (let i = 0; i < 9; i++) {
+    const u = (i / 8) * 2 - 1;
+    const centre = 1 - u * u;
+    const rad = 0.11 + centre * 0.10 + r() * 0.04;
+    boules.push({
+      x: CASCADE_X + u * 0.94 + (r() - 0.5) * 0.12,
+      y: NIVEAU_EAU - 0.01 + r() * 0.02,
+      z: -13.74 + Math.cos(u * Math.PI * 0.5) * 0.26 + (r() - 0.5) * 0.14,
+      rx: rad * 1.3,
+      ry: rad * 0.42,
+      rz: rad * 1.15,
+      phase: r() * Math.PI * 2,
+      amp: 0.75,
+    });
+  }
+
+  const sphere = new THREE.SphereGeometry(1, 10, 8);
+  const P = sphere.getAttribute('position');
+  const N = sphere.getAttribute('normal');
+  const I = sphere.getIndex()!;
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const cen: number[] = [];
+  const pha: number[] = [];
+  const amp: number[] = [];
+  const idx: number[] = [];
+  let base = 0;
+  for (const b of boules) {
+    for (let i = 0; i < P.count; i++) {
+      pos.push(b.x + P.getX(i) * b.rx, b.y + P.getY(i) * b.ry, b.z + P.getZ(i) * b.rz);
+      nor.push(N.getX(i), N.getY(i), N.getZ(i));
+      cen.push(b.x, b.y, b.z);
+      pha.push(b.phase);
+      amp.push(b.amp);
+    }
+    for (let i = 0; i < I.count; i++) idx.push(base + I.getX(i));
+    base += P.count;
+  }
+  sphere.dispose();
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('aCentre', new THREE.Float32BufferAttribute(cen, 3));
+  geo.setAttribute('aPhase', new THREE.Float32BufferAttribute(pha, 1));
+  geo.setAttribute('aAmp', new THREE.Float32BufferAttribute(amp, 1));
+  geo.setIndex(idx);
+
   const mat = new THREE.ShaderMaterial({
-    uniforms: { ...uniformsCourbure, ...uniformsEau },
+    uniforms: { ...uniformsCourbure, ...uniformsEau, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) },
+    fog: true,
     vertexShader: /* glsl */ `
-      uniform float uCourbure; uniform float uCentreZ; varying vec2 vU;
+      uniform float uCourbure; uniform float uCentreZ; uniform float uTemps;
+      attribute vec3 aCentre; attribute float aPhase; attribute float aAmp;
+      varying vec3 vN;
+      #include <fog_pars_vertex>
       void main() {
-        vU = uv;
-        vec4 p = modelMatrix * vec4(position, 1.0);
+        vN = normal;
+        float k = 1.0 + sin(uTemps * 4.0 + aPhase) * 0.13 * aAmp;
+        vec3 loc = (position - aCentre) * k;
+        vec3 pos = aCentre + loc;
+        pos.y += sin(uTemps * 3.3 + aPhase * 1.7) * 0.035 * aAmp;
+        vec4 p = modelMatrix * vec4(pos, 1.0);
         float dz = p.z - uCentreZ;
         p.y -= uCourbure * dz * dz;
-        gl_Position = projectionMatrix * viewMatrix * p;
+        vec4 mvPosition = viewMatrix * p;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uTemps; uniform vec3 uClair; uniform vec3 uFonce; uniform vec3 uEcume; varying vec2 vU;
+      uniform vec3 uClair; uniform vec3 uEcume;
+      varying vec3 vN;
+      #include <fog_pars_fragment>
       void main() {
-        float f = sin(vU.x * 26.0 + sin(vU.x * 9.0) * 2.0) * .5 + .5;
-        float g = sin(vU.y * 9.0 + uTemps * 5.5 + f * 5.0) * .5 + .5;
-        vec3 c = mix(uFonce, uClair, .45 + f * .4);
-        c = mix(c, uEcume, smoothstep(.62, .7, g * f) * .8);
-        float pied = smoothstep(.2, .0, vU.y + sin(vU.x * 20.0 + uTemps * 6.0) * .03);
-        c = mix(c, uEcume, pied);
+        vec3 ombre = mix(uClair, uEcume, 0.65);
+        vec3 c = mix(ombre, uEcume, smoothstep(-0.35, 0.42, vN.y));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
+        #include <fog_fragment>
       }`,
   });
   mat.userData.courbe = true;
   const m = new THREE.Mesh(geo, mat);
-  m.position.set(axeRiviere(-13.4), 0, -13.6);
   m.frustumCulled = false;
   return m;
 }
 
-// ---------------------------------------------------------------------------
-// Falaises, ponts
-// ---------------------------------------------------------------------------
+/** Ondes concentriques et mousse flottante à la surface du bassin. */
+function creerOndesBassin(): THREE.Mesh {
+  const geo = new THREE.PlaneGeometry(3.5, 3.0, 12, 10);
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(CASCADE_X, NIVEAU_EAU + 0.018, -13.1);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { ...uniformsCourbure, ...uniformsEau, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) },
+    transparent: true,
+    depthWrite: false,
+    fog: true,
+    vertexShader: /* glsl */ `
+      uniform float uCourbure; uniform float uCentreZ;
+      varying vec2 vUv;
+      #include <fog_pars_vertex>
+      void main() {
+        vUv = uv;
+        vec4 p = modelMatrix * vec4(position, 1.0);
+        float dz = p.z - uCentreZ;
+        p.y -= uCourbure * dz * dz;
+        vec4 mvPosition = viewMatrix * p;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTemps; uniform vec3 uClair; uniform vec3 uEcume;
+      varying vec2 vUv;
+      #include <fog_pars_fragment>
+      void main() {
+        // Origine au point de chute (haut du plan, z ≈ -14.05)
+        vec2 q = vec2((vUv.x - 0.5) * 2.0, (1.0 - vUv.y) * 1.5 - 0.14);
+        float r = length(vec2(q.x * 1.08, q.y * 1.08));
+        float ang = atan(q.y, q.x);
+        float ond = sin(ang * 5.0 + uTemps * 1.8) * 0.024 + sin(ang * 9.0 - uTemps * 2.2) * 0.012;
+        // Nappe mousseuse douce autour des boules d'écume
+        float nappe = (1.0 - smoothstep(0.24, 0.56, r + ond)) * smoothstep(-0.16, 0.05, q.y);
+        // Deux arcs d'ondes nets et doux qui dérivent vers l'aval
+        float cycle = fract(r * 2.4 - uTemps * 0.65);
+        float anneau = smoothstep(0.05, 0.14, cycle) * (1.0 - smoothstep(0.18, 0.30, cycle));
+        float masque = smoothstep(0.32, 0.48, r) * (1.0 - smoothstep(0.74, 1.08, r)) * smoothstep(0.06, 0.28, q.y);
+        float a = clamp(nappe * 0.78 + anneau * masque * 0.85, 0.0, 0.9);
+        if (a < 0.01) discard;
+        vec3 c = mix(mix(uClair, uEcume, 0.78), uEcume, nappe);
+        gl_FragColor = vec4(c, a);
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+  });
+  mat.userData.courbe = true;
+  const m = new THREE.Mesh(geo, mat);
+  m.frustumCulled = false;
+  m.renderOrder = 1;
+  return m;
+}
+
+/** Fins embruns qui s'élèvent doucement au pied de la cascade. */
+function creerEmbruns(): THREE.Mesh {
+  const r = hasard(409);
+  const nb = 14;
+  const sphere = new THREE.SphereGeometry(1, 7, 6);
+  const P = sphere.getAttribute('position');
+  const I = sphere.getIndex()!;
+  const pos: number[] = [];
+  const org: number[] = [];
+  const pha: number[] = [];
+  const dir: number[] = [];
+  const idx: number[] = [];
+  let base = 0;
+  for (let k = 0; k < nb; k++) {
+    const u = (k / (nb - 1)) * 2 - 1;
+    const ox = CASCADE_X + u * 0.98 + (r() - 0.5) * 0.18;
+    const oy = NIVEAU_EAU + 0.08;
+    const oz = -13.86 + (1 - u * u) * 0.2 + (r() - 0.5) * 0.14;
+    const rad = 0.06 + r() * 0.045;
+    const ph = r();
+    const dx = u * 0.24 + (r() - 0.5) * 0.14;
+    const dy = 0.5 + r() * 0.36;
+    const dz = 0.22 + r() * 0.24;
+    for (let i = 0; i < P.count; i++) {
+      pos.push(P.getX(i) * rad, P.getY(i) * rad, P.getZ(i) * rad);
+      org.push(ox, oy, oz);
+      pha.push(ph);
+      dir.push(dx, dy, dz);
+    }
+    for (let i = 0; i < I.count; i++) idx.push(base + I.getX(i));
+    base += P.count;
+  }
+  sphere.dispose();
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('aOrg', new THREE.Float32BufferAttribute(org, 3));
+  geo.setAttribute('aPhase', new THREE.Float32BufferAttribute(pha, 1));
+  geo.setAttribute('aDir', new THREE.Float32BufferAttribute(dir, 3));
+  geo.setIndex(idx);
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { ...uniformsCourbure, ...uniformsEau, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) },
+    transparent: true,
+    depthWrite: false,
+    fog: true,
+    vertexShader: /* glsl */ `
+      uniform float uCourbure; uniform float uCentreZ; uniform float uTemps;
+      attribute vec3 aOrg; attribute float aPhase; attribute vec3 aDir;
+      varying float vVie;
+      #include <fog_pars_vertex>
+      void main() {
+        float u = fract(uTemps * 0.5 + aPhase);
+        vVie = sin(u * 3.14159265);
+        float taille = 0.5 + vVie * 0.85;
+        vec3 centre = aOrg + aDir * u;
+        centre.x += sin(uTemps * 2.4 + aPhase * 12.0) * 0.06 * u;
+        vec4 p = modelMatrix * vec4(centre + position * taille, 1.0);
+        float dz = p.z - uCentreZ;
+        p.y -= uCourbure * dz * dz;
+        vec4 mvPosition = viewMatrix * p;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uEcume;
+      varying float vVie;
+      #include <fog_pars_fragment>
+      void main() {
+        gl_FragColor = vec4(uEcume, vVie * 0.45);
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+  });
+  mat.userData.courbe = true;
+  const m = new THREE.Mesh(geo, mat);
+  m.frustumCulled = false;
+  m.renderOrder = 2;
+  return m;
+}
+
+/** Rochers bas et galets naturels autour du bassin et sur une rive de la crête (asymétriques). */
+function creerRochersCascade(): THREE.Group {
+  const lot = new Lot();
+  const l = lot.repere({ x: CASCADE_X });
+  const pierreHumide: [string, string] = ['#737982', '#a8aeb7'];
+  const pierreClair: [string, string] = ['#898e96', '#c0c5cb'];
+
+  // --- Un rocher discret niché dans la berge ouest du déversoir (sans symétrie artificielle)
+  l.ajoute(forme.boite(0.76, 0.48, 0.7, 0.24, 3), pierreClair, { x: -1.34, y: 2.44, z: -15.04, ry: 0.42, rz: -0.06 });
+  l.ajoute(forme.boite(0.46, 0.3, 0.44, 0.14, 3), pierreHumide, { x: -1.06, y: 2.32, z: -14.86, ry: -0.35 });
+  // Petit galet côté est en haut, bien plus bas et discret
+  l.ajoute(forme.boite(0.54, 0.34, 0.5, 0.16, 3), pierreClair, { x: 1.34, y: 2.46, z: -15.16, ry: -0.5 });
+
+  // --- Galets et rochers bas au pied de la chute (ancrés dans la berge et demi-immergés)
+  // Côté ouest : un gros rocher large et bas + un galet plat dans l'eau
+  l.ajoute(forme.boite(1.06, 0.62, 0.88, 0.28, 3), pierreHumide, { x: -1.46, y: -0.02, z: -13.86, ry: 0.36 });
+  l.ajoute(forme.boite(0.64, 0.38, 0.56, 0.18, 3), pierreClair, { x: -1.12, y: -0.16, z: -13.44, ry: -0.48 });
+  l.ajoute(forme.boite(0.4, 0.22, 0.36, 0.1, 2), pierreHumide, { x: -1.34, y: -0.21, z: -13.08, ry: 0.62 });
+
+  // Côté est : composition plus basse et étirée vers l'avant (asymétrique)
+  l.ajoute(forme.boite(0.86, 0.48, 0.78, 0.22, 3), pierreHumide, { x: 1.38, y: -0.06, z: -13.94, ry: -0.28 });
+  l.ajoute(forme.boite(0.56, 0.3, 0.52, 0.14, 3), pierreClair, { x: 1.16, y: -0.19, z: -13.42, ry: 0.52 });
+  l.ajoute(forme.boite(0.38, 0.18, 0.34, 0.08, 2), pierreHumide, { x: 0.88, y: -0.23, z: -13.22, ry: -0.35 });
+
+  return lot.mesh(materiauLot(), { ombre: true, recoit: true });
+}
+
+/** Cascade : ruisseau encaissé dans le plateau, nappe bombée animée, rochers bas, écume 3D et embruns. */
+export function creerCascade(): THREE.Group {
+  const groupe = new THREE.Group();
+
+  // Profil de l'écoulement : [y, z, demiLarg, bombé, chute, crête, pied]
+  const eauPlateau = (z: number) => hauteurPlateauCascade(z) - 0.24;
+  const profil: [number, number, number, number, number, number, number][] = [
+    [eauPlateau(-35.5), -35.5, 1.34, 0.0, 0.0, 0.0, 0.0],
+    [eauPlateau(-31.0), -31.0, 1.34, 0.0, 0.0, 0.0, 0.0],
+    [eauPlateau(-27.0), -27.0, 1.34, 0.0, 0.0, 0.0, 0.0],
+    [eauPlateau(-24.0), -24.0, 1.34, 0.0, 0.0, 0.0, 0.0],
+    [eauPlateau(-21.0), -21.0, 1.34, 0.0, 0.0, 0.0, 0.0],
+    [eauPlateau(-19.0), -19.0, 1.34, 0.0, 0.0, 0.0, 0.0],
+    [eauPlateau(-17.1), -17.1, 1.34, 0.0, 0.0, 0.0, 0.0],
+    [eauPlateau(-15.9), -15.9, 1.30, 0.02, 0.06, 0.14, 0.0],
+    [eauPlateau(-15.22), -15.22, 1.24, 0.05, 0.18, 0.48, 0.0],
+    [2.39, -14.86, 1.18, 0.08, 0.45, 0.92, 0.0],
+    [2.24, -14.62, 1.14, 0.11, 0.76, 1.0, 0.0],
+    [1.96, -14.44, 1.13, 0.13, 0.96, 0.6, 0.0],
+    [1.54, -14.32, 1.14, 0.14, 1.0, 0.16, 0.0],
+    [1.04, -14.21, 1.16, 0.14, 1.0, 0.0, 0.06],
+    [0.50, -14.12, 1.19, 0.14, 1.0, 0.0, 0.30],
+    [0.02, -14.04, 1.22, 0.12, 1.0, 0.0, 0.72],
+    [-0.36, -13.98, 1.26, 0.10, 1.0, 0.0, 1.0],
+  ];
+
+  const segX = 24;
+  const cols = segX + 1;
+  const geo = new THREE.PlaneGeometry(1, 1, segX, profil.length - 1);
+  const P = geo.getAttribute('position');
+  const U = geo.getAttribute('uv');
+  const zones = new Float32Array(P.count * 3);
+
+  let cumul = 0;
+  const cote = profil.map(([y, z], i) => (i ? (cumul += Math.hypot(y - profil[i - 1][0], z - profil[i - 1][1])) : 0));
+
+  for (let i = 0; i < P.count; i++) {
+    const j = Math.floor(i / cols);
+    const ix = i % cols;
+    const u = ix / segX;
+    const s = u * 2 - 1;
+    const [y, z, demi, bombe, chute, crete, pied] = profil[j];
+    const rec = Math.max(0, CASCADE_Z - z);
+    const cx = axeCascade(rec);
+    // Courbe bombée en façade qui s'ancre franchement dans la paroi sur les bords (zéro fente latérale)
+    const dz = chute > 0.01 ? bombe - (bombe + 0.26 * chute) * s * s : 0;
+    P.setXYZ(i, cx + s * demi, y, z + dz);
+    U.setXY(i, u, (cumul - cote[j]) / 3.0);
+    zones[i * 3] = chute;
+    zones[i * 3 + 1] = crete;
+    zones[i * 3 + 2] = pied;
+  }
+  geo.setAttribute('aZone', new THREE.BufferAttribute(zones, 3));
+  geo.computeVertexNormals();
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { ...uniformsCourbure, ...uniformsEau, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) },
+    fog: true,
+    vertexShader: /* glsl */ `
+      uniform float uCourbure; uniform float uCentreZ; uniform float uTemps;
+      attribute vec3 aZone;
+      varying vec2 vU;
+      varying vec3 vZone;
+      #include <fog_pars_vertex>
+      void main() {
+        vU = uv;
+        vZone = aZone;
+        vec3 pos = position;
+        // Légère respiration de la nappe qui tombe
+        float s = abs(uv.x * 2.0 - 1.0);
+        pos.z += sin(uv.y * 7.0 + uTemps * 5.2 + uv.x * 9.0) * 0.016 * aZone.x * (1.0 - s * s);
+        vec4 p = modelMatrix * vec4(pos, 1.0);
+        float dz = p.z - uCentreZ;
+        p.y -= uCourbure * dz * dz;
+        vec4 mvPosition = viewMatrix * p;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTemps; uniform vec3 uClair; uniform vec3 uFonce; uniform vec3 uEcume;
+      varying vec2 vU;
+      varying vec3 vZone;
+      #include <fog_pars_fragment>
+
+      float h2(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float bruit(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x),
+          mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+
+      void main() {
+        float chute = vZone.x;
+        float crete = vZone.y;
+        float pied = vZone.z;
+        float s = abs(vU.x * 2.0 - 1.0);
+
+        // --- Ruisseau du plateau : mêmes tons et rives moussues que la rivière en bas
+        vec3 colRuisseau = mix(uFonce, uClair, smoothstep(0.18, 0.82, s));
+        float courant = bruit(vec2(vU.x * 6.5, vU.y * 2.8 + uTemps * 1.15));
+        float reflet = smoothstep(0.68, 0.80, courant) * (1.0 - s * 0.7);
+        colRuisseau = mix(colRuisseau, uEcume, reflet * 0.42);
+        float ondeBord = sin(vU.y * 8.0 + uTemps * 2.0) * 0.025;
+        float rive = smoothstep(0.75, 0.86, s + ondeBord);
+        colRuisseau = mix(colRuisseau, uEcume, rive * 0.9);
+
+        // --- Nappe tombante : profondeur sur les côtés, cœur lumineux, filets soyeux
+        float bordOmbre = smoothstep(0.55, 0.96, s);
+        vec3 colChute = mix(uClair, uFonce, 0.22 + bordOmbre * 0.45);
+        // Deux couches de filets organiques qui descendent à des vitesses différentes
+        float n1 = bruit(vec2(vU.x * 13.0, vU.y * 3.2 + uTemps * 2.6));
+        float n2 = bruit(vec2(vU.x * 22.0 + 3.7, vU.y * 4.5 + uTemps * 3.9));
+        float ruban = n1 * 0.62 + n2 * 0.38;
+        float filet = smoothstep(0.56, 0.72, ruban);
+        float brillant = smoothstep(0.70, 0.82, ruban);
+        colChute = mix(colChute, mix(uClair, uEcume, 0.65), filet * 0.65);
+        colChute = mix(colChute, uEcume, brillant * 0.78);
+        // Légère écume le long des parois rocheuses
+        float lisiere = smoothstep(0.76, 0.92, s + (n2 - 0.5) * 0.14);
+        colChute = mix(colChute, uEcume, lisiere * 0.48);
+
+        vec3 c = mix(colRuisseau, colChute, smoothstep(0.05, 0.85, chute));
+
+        // --- Crête lumineuse et bouillonnante au passage du déversoir
+        float crBruit = bruit(vec2(vU.x * 12.0, vU.y * 4.0 + uTemps * 2.8));
+        float ecumeCrete = crete * smoothstep(0.24, 0.66, crBruit + crete * 0.28);
+        c = mix(c, mix(uClair, uEcume, 0.88), ecumeCrete * 0.78);
+
+        // --- Pied bouillonnant qui rejoint les nuages d'écume 3D
+        float pOnde = (bruit(vec2(vU.x * 10.0, uTemps * 2.6)) - 0.5) * 0.35;
+        float ecumePied = smoothstep(0.22, 0.82, pied + pOnde);
+        c = mix(c, uEcume, ecumePied * 0.95);
+
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+  });
+  mat.userData.courbe = true;
+  const nappe = new THREE.Mesh(geo, mat);
+  nappe.frustumCulled = false;
+
+  groupe.add(nappe, creerRochersCascade(), creerEcumeCascade(), creerOndesBassin(), creerEmbruns());
+  return groupe;
+}
+
 export function pointsFalaise(): { x: number; z: number; nx: number; nz: number }[] {
   const pts: { x: number; z: number; nx: number; nz: number }[] = [];
   const X = 19.2;
-  const Zn = -14;
+  const Zn = CASCADE_Z;
   const R = 5;
   for (let z = 27; z > Zn + R; z -= 0.5) pts.push({ x: -X, z, nx: 1, nz: 0 });
   for (let i = 0; i <= 14; i++) {
     const a = (i / 14) * (Math.PI / 2);
     pts.push({ x: -X + R - Math.cos(a) * R, z: Zn + R - Math.sin(a) * R, nx: Math.cos(a), nz: Math.sin(a) });
   }
-  for (let x = -X + R + 0.5; x < X - R; x += 0.5) pts.push({ x, z: Zn, nx: 0, nz: 1 });
+  // Pas plus fin autour de la cascade pour tailler proprement l'entaille et l'alcôve
+  for (let x = -X + R + 0.5; x < X - R; ) {
+    pts.push({ x, z: Zn, nx: 0, nz: 1 });
+    x += Math.abs(x - CASCADE_X) < 3.6 ? 0.2 : 0.5;
+  }
   for (let i = 0; i <= 14; i++) {
     const a = (1 - i / 14) * (Math.PI / 2);
     pts.push({ x: X - R + Math.cos(a) * R, z: Zn + R - Math.sin(a) * R, nx: -Math.cos(a), nz: Math.sin(a) });
   }
   for (let z = Zn + R + 0.5; z < 27; z += 0.5) pts.push({ x: X, z, nx: -1, nz: 0 });
-  // Ondulation de la paroi
+  // Ondulation de la paroi indexée sur la distance parcourue, amortie dans l'alcôve de la cascade
+  let dist = 0;
   return pts.map((p, i) => {
-    const o = Math.sin(i * 0.55) * 0.16 + Math.sin(i * 0.23 + 2) * 0.24;
+    if (i > 0) dist += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z);
+    const calme = p.nz > 0.5 ? 1 - lisse(1.5, 3.0, Math.abs(p.x - CASCADE_X)) : 0;
+    const o = (Math.sin(dist * 1.1) * 0.16 + Math.sin(dist * 0.46 + 2) * 0.24) * (1 - calme);
     return { ...p, x: p.x + p.nx * o, z: p.z + p.nz * o };
   });
 }
 
-export const HAUT_FALAISE = 2.7;
-
 export function creerFalaises(): THREE.Mesh {
   const pts = pointsFalaise();
-  // Profil : recul vers l'extérieur, hauteur, couleur
-  const roc = ['#8f7458', '#a5876a', '#b59879', '#a98b6c', '#bfa384'];
-  const profil: [number, number, string][] = [
-    [0.0, -0.9, roc[0]],
-    [0.05, 0.0, roc[0]],
-    [0.12, 0.55, roc[1]],
-    [0.3, 0.72, roc[2]],
-    [0.34, 1.3, roc[3]],
-    [0.52, 1.48, roc[4]],
-    [0.56, 2.05, roc[2]],
-    [0.5, 2.2, '#5f9f42'],
-    [0.42, 2.42, '#74b84c'],
-    [0.62, 2.64, '#86c65a'],
-    [1.0, HAUT_FALAISE, '#8acb5e'],
-    [3, HAUT_FALAISE + 0.1, '#86c65a'],
-    [7, HAUT_FALAISE + 0.6, '#7fbf55'],
-    [13, HAUT_FALAISE + 1.6, '#78b851'],
-    [22, HAUT_FALAISE + 2.4, '#72b14f'],
-  ];
-  const n = profil.length;
+  const n = PROFIL_FALAISE.length;
   const pos: number[] = [];
   const col: number[] = [];
   const idx: number[] = [];
   const c = new THREE.Color();
+  const cBerge = new THREE.Color('#7a5b3e');
+  const cLit = new THREE.Color('#544638');
+  let dist = 0;
   pts.forEach((p, i) => {
-    profil.forEach(([rec, h, coul], j) => {
-      const bruit = j > 1 && j < 7 ? Math.sin(i * 1.9 + j * 2.4) * 0.07 : 0;
-      const lang = j === 7 ? Math.sin(i * 1.7) * 0.12 : 0;
-      pos.push(p.x - p.nx * (rec + bruit), h + lang, p.z - p.nz * (rec + bruit));
+    if (i > 0) dist += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z);
+    const nord = p.nz > 0.5;
+    const gorge = nord ? 1 - lisse(0.75, 1.55, Math.abs(p.x - CASCADE_X)) : 0;
+    PROFIL_FALAISE.forEach(([rec, h, coul, alc, ent], j) => {
+      const recEff = rec + gorge * alc * RECUL_ALCOVE;
+      const dxCanal = nord ? Math.abs(p.x - axeCascade(recEff)) : 99;
+      const lit = nord ? 1 - lisse(0.75, 1.62, dxCanal) : 0;
+      const bruit = j > 1 && j < 7 ? Math.sin(dist * 3.8 + j * 2.4) * 0.07 * (1 - gorge) : 0;
+      const lang = j === 7 ? Math.sin(dist * 3.4) * 0.12 * (1 - gorge) : 0;
+      const hEff = h + lang - lit * ent * PROF_LIT;
+      pos.push(p.x - p.nx * (recEff + bruit), hEff, p.z - p.nz * (recEff + bruit));
       c.set(coul);
-      if (j < 7) c.multiplyScalar(0.94 + 0.1 * Math.sin(i * 0.9 + j));
+      if (j < 7) {
+        c.multiplyScalar((0.94 + 0.1 * Math.sin(dist * 1.8 + j)) * (1 - gorge * 0.2));
+      } else if (lit > 0.02) {
+        // Transition herbe -> berge terreuse -> lit humide dans le canal du plateau
+        c.lerp(cBerge, lisse(0.08, 0.52, lit));
+        c.lerp(cLit, lisse(0.55, 0.92, lit));
+      }
       col.push(c.r, c.g, c.b);
     });
     if (i === 0) return;

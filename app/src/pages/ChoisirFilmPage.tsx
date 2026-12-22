@@ -1,7 +1,7 @@
 // Lieu village : Choisir un film pour une salle 1..5 — vue Vidéothèque bois (CaddyShelf3D + HoverCassette3D)
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, Search, Sparkles, Trash2, X } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { RoomNumber, UserCard } from '../api/types';
 import {
   CaddyHoverOverlay3D,
@@ -48,6 +48,9 @@ export function ChoisirFilmPage() {
   const { salle: salleParam } = useParams<{ salle: string }>();
   const salle = parseSalleParam(salleParam);
   const navigate = useNavigate();
+  // Ouvert depuis une affiche du cinéma ou l'ordinateur du bureau : on y revient, film changé
+  const { retour = '/programme', retourLabel = 'Revenir au Programme' } =
+    (useLocation().state as { retour?: string; retourLabel?: string } | null) ?? {};
   const { prefs } = useApp();
 
   const prog = useProgrammation();
@@ -163,7 +166,7 @@ export function ChoisirFilmPage() {
     const ok = await prog.assignerSalle(salle, card.id, undefined, card);
     if (ok) {
       setCarteSelectionnee(null);
-      navigate('/programme');
+      navigate(retour);
     }
   };
 
@@ -171,7 +174,7 @@ export function ChoisirFilmPage() {
     sound.click(0.92);
     const ok = await prog.retirerSalle(salle);
     if (ok) {
-      navigate('/programme');
+      navigate(retour);
     }
   };
 
@@ -214,8 +217,8 @@ export function ChoisirFilmPage() {
         appId="programme"
         titre={FR.cadre(salle)}
         sousTitre={`${filmsEligibles.length} cassette${filmsEligibles.length > 1 ? 's' : ''} programmable${filmsEligibles.length > 1 ? 's' : ''}`}
-        retourTo="/programme"
-        retourLabel="Revenir au Programme"
+        retourTo={retour}
+        retourLabel={retourLabel}
         droite={
           salleCourante?.slot ? (
             <button
@@ -442,8 +445,12 @@ export function ChoisirFilmPage() {
                       {selectionInfo.card.short.runtime_minutes ? (
                         <Etiquette ton="neutre">{selectionInfo.card.short.runtime_minutes} min</Etiquette>
                       ) : null}
-                      {typeof selectionInfo.card.short.release_copies === 'number' &&
-                      selectionInfo.card.short.release_copies < 300 ? (
+                      {typeof selectionInfo.card.short.first_day_seances === 'number' ? (
+                        selectionInfo.card.short.first_day_seances < 500 ? (
+                          <Etiquette ton="succes">Indé &lt;500</Etiquette>
+                        ) : null
+                      ) : typeof selectionInfo.card.short.release_copies === 'number' &&
+                        selectionInfo.card.short.release_copies < 300 ? (
                         <Etiquette ton="succes">Indé &lt;300</Etiquette>
                       ) : null}
                     </div>

@@ -4,9 +4,10 @@ import { BOIS, BOIS_CLAIR, ampoules, porte, site, topiaire, type Site } from './
 import { Navigateur, type Obstacle, type Terrain } from './chemin';
 import { courber } from './courbure';
 import { forme } from './lot';
+import { plante } from './meubles';
 import { libererScene } from './nettoyage';
 import { Affiche, EcranSalle, enseigne } from './panneaux';
-import { applique, boiseries, chantier, eclairer, finir, guirlande, paillasson, papierPeint, parquet, piece, point, sortie } from './piece';
+import { applique, boiseries, chantier, eclairer, finir, guirlande, paillasson, papierPeint, parquet, piece, point, sortie, toile } from './piece';
 import { aLaffiche, type Lieu, type PointAction, type Siege } from './types';
 
 type NumSalle = 1 | 2 | 3 | 4 | 5;
@@ -45,27 +46,18 @@ export function creerHall(): Lieu {
   }
   paillasson(s, PROF - 0.75);
 
-  // Le mur « Prochainement »
-  const affiches: Affiche[] = [];
+  // Les bureaux : la porte, son enseigne, et le coin d'attente
   const xm = -7.35;
-  s.dur.ajoute(forme.boite(6.1, 2.5, 0.2, 0.1), ['#5a3522', '#744629'], { x: xm, y: 2.42, z: 0.14 });
-  s.dur.ajoute(forme.boite(3.5, 0.56, 0.24, 0.12), '#f0b63f', { x: xm, y: 3.86, z: 0.2 });
-  s.pose(enseigne('PROCHAINEMENT', 3.2, 0.46, { fond: null, encre: '#5a3114', taille: 0.74 }), xm, 3.86, 0.33);
-  const pts: [number, number, number][] = [];
-  for (let i = 0; i < 17; i++) for (const y of [1.3, 3.54]) pts.push([xm - 2.9 + (5.8 * i) / 16, y, 0.26]);
-  for (let i = 1; i < 6; i++) for (const c of [-1, 1]) pts.push([xm + c * 2.9, 1.3 + (2.24 * i) / 6, 0.26]);
-  ampoules(s, pts, 0.055);
-  for (let i = 0; i < 5; i++) {
-    const x = xm + (i - 2) * 1.12;
-    s.dur.ajoute(forme.boite(1.02, 1.5, 0.08, 0.04), '#e4b65b', { x, y: 2.42, z: 0.26 });
-    const a = new Affiche(i + 1, 0.9, 1.35);
-    s.pose(a.mesh, x, 2.42, 0.31);
-    affiches.push(a);
-  }
+  const bu: Site = { ...s, dur: s.dur.repere({ x: xm }), fin: s.fin.repere({ x: xm }), vitre: s.vitre.repere({ x: xm }) };
+  porte(bu, 0.04, 1.4, 2.2, { ton: ['#2f6f68', '#4fa396'], cadre: BOIS_CLAIR });
+  s.dur.ajoute(forme.boite(2.3, 0.54, 0.22, 0.12), '#f0b63f', { x: xm, y: 3.2, z: 0.2 });
+  s.pose(enseigne('BUREAUX', 2.0, 0.44, { fond: null, encre: '#5a3114', taille: 0.8 }), xm, 3.2, 0.325);
+  plante(s, xm - 1.45, 0.62, 1.1);
+  plante(s, xm + 1.45, 0.62, 1.1);
 
   // Les 5 portes des salles, chacune sous l'affiche du film qui passe
   const enSalle: Affiche[] = [];
-  const points: PointAction[] = [point('mur', xm, 1.45, 3.0, 4.2, 2.2)];
+  const points: PointAction[] = [point('bureaux', xm, 1.4, 1.2, 3.6, 1.15)];
   const xPorte = (n: number) => -2.75 + (n - 1) * 1.78;
   for (let n = 1 as NumSalle; n <= 5; n = (n + 1) as NumSalle) {
     const x = xPorte(n);
@@ -77,19 +69,15 @@ export function creerHall(): Lieu {
     enSalle.push(a);
     s.dur.ajoute(forme.cylindre(0.24, 0.24, 0.08, 24), '#fff6e2', { x, y: 2.47, z: 0.24, rx: Math.PI / 2 });
     s.pose(enseigne(String(n), 0.34, 0.34, { fond: null, encre: TEINTES[n][0], taille: 0.95 }), x, 2.47, 0.29);
-    points.push(point(`porte-${n}`, x, 1.35, 0.62, 4.1, 0.86));
+    points.push(point(`porte-${n}`, x, 1.35, 0.62, 2.66, 0.86));
+    // Toucher l'affiche, c'est changer le film de la salle
+    const pa = point(`affiche-${n}`, x, 1.35, 0.62, 4.1, 0);
+    pa.boite.min.y = 2.66;
+    points.push(pa);
   }
 
-  // La grande salle
-  const xg = 6.75;
-  s.dur.ajoute(forme.boite(2.5, 0.5, 0.22, 0.12), '#f0b63f', { x: xg, y: 3.36, z: 0.2 });
-  s.pose(enseigne('GRANDE SALLE', 2.2, 0.4, { fond: null, encre: '#5a3114', taille: 0.76 }), xg, 3.36, 0.325);
-  const g: Site = { ...s, dur: s.dur.repere({ x: xg }), fin: s.fin.repere({ x: xg }), vitre: s.vitre.repere({ x: xg }) };
-  porte(g, 0.04, 1.7, 2.35, { ton: ['#7c2029', '#a2333a'], cadre: BOIS_CLAIR, double: true, hublot: true });
-  points.push(point('grande-salle', xg, 1.45, 1.2, 3.8, 1.05));
-
   // Le tableau du Box Office
-  const xb = 9.35;
+  const xb = 7.2;
   s.dur.ajoute(forme.boite(2.1, 2.3, 0.14, 0.08), BOIS_CLAIR, { x: xb, y: 2.4, z: 0.1 });
   s.fin.ajoute(forme.boite(1.86, 2.06, 0.06, 0.04), '#3c2f52', { x: xb, y: 2.4, z: 0.17 });
   s.pose(enseigne('BOX OFFICE', 1.66, 0.34, { fond: '#b77dee', encre: '#ffffff', rayon: 0.35, taille: 0.74 }), xb, 3.16, 0.215);
@@ -98,10 +86,10 @@ export function creerHall(): Lieu {
   s.fin.ajoute(forme.sphere(0.16, 12), '#f5c558', { x: xb, y: 2.62, z: 0.24, sz: 0.5 });
   points.push(point('boxoffice', xb, 1.4, 1.1, 3.7, 1.0));
 
-  for (const x of [-10.65, -3.98, 5.32, 8.12]) applique(s, x, 2.7);
+  for (const x of [-9.7, -5.0, 5.5, 8.9]) applique(s, x, 2.7);
 
   // Confiserie, côté ouest
-  const obstacles: Obstacle[] = [];
+  const obstacles: Obstacle[] = [-1, 1].map((c) => ({ type: 'rond', x: xm + c * 1.45, z: 0.62, r: 0.32 }));
   const k = { x: -8.6, z: 5.9 };
   s.dur.ajoute(forme.boite(3.4, 0.94, 0.9, 0.12), ['#8a3a3f', '#b0484c'], { x: k.x, y: 0.47, z: k.z });
   s.dur.ajoute(forme.boite(3.6, 0.12, 1.08, 0.05), '#fff0d2', { x: k.x, y: 1.0, z: k.z });
@@ -159,7 +147,7 @@ export function creerHall(): Lieu {
       passants: 3,
       etapes: [
         ...sieges.map((q) => ({ genre: 'siege' as const, ...q })),
-        ...[-8.6, -6.1, -1, 4.4, 9.3].map((x) => ({ genre: 'regard' as const, x, z: 1.7, dir: Math.PI, humeur: 'film' as const })),
+        ...[-1, 0.8, 4.4, 7.2].map((x) => ({ genre: 'regard' as const, x, z: 1.7, dir: Math.PI, humeur: 'film' as const })),
         { genre: 'regard', x: -8.4, z: 7.0, dir: Math.PI, humeur: 'popcorn' },
         { genre: 'regard', x: 4.6, z: 4.4, dir: 0.4 },
       ],
@@ -167,15 +155,29 @@ export function creerHall(): Lieu {
     ambiance: () => {},
     maj: (_dt, _t, j) => eclairer(soleil, j),
     affiches: (enCours, prochaines) => {
-      const passe = enCours.some((f) => f.titre) ? enCours : prochaines;
-      affiches.forEach((a, i) => a.montrer(prochaines[i]?.titre ?? null, prochaines[i]?.url ?? null));
+      const passe = aLaffiche(enCours, prochaines);
       enSalle.forEach((a, i) => a.montrer(passe[i]?.titre ?? null, passe[i]?.url ?? null));
     },
     detruire: () => {
-      [...affiches, ...enSalle].forEach((a) => a.detruire());
+      enSalle.forEach((a) => a.detruire());
       libererScene(scene);
     },
   };
+}
+
+/** Demi-ellipse de lumière, vive au pied de l'écran et fondue vers la salle. */
+function halo(): THREE.Texture {
+  return toile(256, 256, (c) => {
+    c.fillStyle = '#000000';
+    c.fillRect(0, 0, 256, 256);
+    c.scale(1, 2);
+    const g = c.createRadialGradient(128, 0, 0, 128, 0, 126);
+    g.addColorStop(0, '#8a7a5c');
+    g.addColorStop(0.45, '#4a4032');
+    g.addColorStop(1, '#000000');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 256, 128);
+  }, 1, 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -241,12 +243,13 @@ export function creerSalle(n: NumSalle): Lieu {
   }
   paillasson(s, PROF - 0.65);
 
-  // Faisceau du projecteur
-  const f = new THREE.BufferGeometry();
-  f.setAttribute('position', new THREE.Float32BufferAttribute([0, 5.4, 9.5, -3.05, 4.6, 0.3, 3.05, 4.6, 0.3, 0, 5.4, 9.5, 3.05, 1.5, 0.3, -3.05, 1.5, 0.3], 3));
-  const faisceau = new THREE.Mesh(f, courber(new THREE.MeshBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0.045, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })));
-  faisceau.frustumCulled = false;
-  scene.add(faisceau);
+  // La lumière de l'écran retombe sur la scène et l'allée
+  const lueur = new THREE.Mesh(
+    new THREE.PlaneGeometry(8.6, 5.6),
+    courber(new THREE.MeshBasicMaterial({ map: halo(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })),
+  );
+  lueur.frustumCulled = false;
+  s.pose(lueur, 0, 0.06, 4.0, -Math.PI / 2);
 
   finir(scene, ch);
   const terrain: Terrain = { x0: -L / 2 + 0.1, x1: L / 2 - 0.1, z0: 0, z1: PROF, obstacles };
@@ -270,8 +273,8 @@ export function creerSalle(n: NumSalle): Lieu {
     ambiance: () => {},
     maj: (_dt, t, j) => {
       eclairer(soleil, j);
-      faisceau.visible = film;
-      (faisceau.material as THREE.MeshBasicMaterial).opacity = 0.045 + Math.sin(t * 9) * 0.006;
+      lueur.visible = film;
+      lueur.material.opacity = 0.5 + Math.sin(t * 1.7) * 0.05 + Math.sin(t * 4.3) * 0.03;
     },
     affiches: (enCours, prochaines) => {
       const x = aLaffiche(enCours, prochaines)[n - 1];

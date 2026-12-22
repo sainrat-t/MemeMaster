@@ -56,7 +56,12 @@ from app.services.playtest_metrics_service import (
     compute_and_store_playtest_metrics,
     get_current_config_version,
 )
-from app.services.scoring_engine import SlotSnapshotInput, SlotWeeklyData, score_lineup
+from app.services.scoring_engine import (
+    SlotSnapshotInput,
+    SlotWeeklyData,
+    compute_alignment_ranking_from_stats,
+    score_lineup,
+)
 from app.services.tape_report_service import (
     cancel_open_trades_for_video,
     compute_push_scheduled_for,
@@ -91,8 +96,10 @@ async def _build_scoring_inputs_for_lineup(
     stats_by_film: dict[uuid.UUID, FilmWeeklyStat],
     prev_stats_by_film: dict[uuid.UUID, FilmWeeklyStat],
     films_by_id: dict[uuid.UUID, Film],
+    alignment_ranking: dict[str, dict[str, Any]] | None = None,
 ) -> list[SlotSnapshotInput]:
     inputs: list[SlotSnapshotInput] = []
+    align_map = alignment_ranking or {}
     for slot in sorted(lineup.slots, key=lambda s: s.room_number):
         snap = dict(slot.snapshot_json or {})
         fid = slot.film_id
@@ -107,20 +114,19 @@ async def _build_scoring_inputs_for_lineup(
         else:
             snap["film_status"] = snap_status
 
+        align_info = align_map.get(str(fid)) if fid is not None else None
         weekly = SlotWeeklyData(
             entrees=stat.entrees if stat else None,
             seances=stat.seances if stat else None,
             salles=stat.salles if stat else None,
             rank=stat.rank if stat else None,
-            critic_score=(
-                stat.critic_score_snapshot
-                if (stat and stat.critic_score_snapshot is not None)
-                else (film_obj.critic_score if film_obj else snap.get("critic_score"))
-            ),
             prev_entrees=prev_stat.entrees if prev_stat else None,
             prev_seances=prev_stat.seances if prev_stat else None,
             prev_salles=prev_stat.salles if prev_stat else None,
             prev_rank=prev_stat.rank if prev_stat else None,
+            alignment_count=align_info["count"] if align_info else None,
+            alignment_pct=align_info["pct"] if align_info else None,
+            alignment_rank=align_info["rank"] if align_info else None,
         )
         inputs.append(snapshot_dict_to_scoring_input(slot.room_number, snap, weekly=weekly))
     return inputs
@@ -192,6 +198,12 @@ async def preview_staged_tape_report(
         u_rows = (await session.execute(select(User).where(User.id.in_(user_ids)))).scalars().all()
         users_map = {u.id: u for u in u_rows}
 
+    alignment_ranking = compute_alignment_ranking_from_stats(
+        run.alignment_stats_json if run else None
+    )
+    alignment_stats_missing = len(lineups) > 0 and len(alignment_ranking) == 0
+    week_rankings_loaded = any(s.rank is not None for s in stats)
+
     aligned_film_ids: set[uuid.UUID] = set()
     player_previews: list[dict[str, Any]] = []
     for l in lineups:
@@ -203,6 +215,7 @@ async def preview_staged_tape_report(
             stats_by_film=stats_by_film,
             prev_stats_by_film=prev_stats_by_film,
             films_by_id=films_by_id,
+            alignment_ranking=alignment_ranking,
         )
         res = score_lineup(
             scoring_inputs,
@@ -211,6 +224,7 @@ async def preview_staged_tape_report(
             sticker_params_map=sticker_params,
             metric_override=metric_used,
             config_version=config_version,
+            week_rankings_loaded=week_rankings_loaded,
         )
         u = users_map.get(l.user_id)
         player_previews.append(
@@ -297,6 +311,12 @@ async def preview_staged_tape_report(
         "staged_stats_count": len(stats),
         "locked_lineups_count": len(lineups),
         "missing_stats_films": missing_stats_films,
+        "alignment_stats_missing": alignment_stats_missing,
+        "alignment_stats_warning": (
+            "Statistiques d'alignement absentes pour cette semaine : les stickers Séance privée et File d'attente ne se déclenchent pas."
+            if alignment_stats_missing
+            else None
+        ),
         "score_summary": {
             "min": min(scores_vals) if scores_vals else None,
             "median": scores_vals[len(scores_vals) // 2] if scores_vals else None,
@@ -403,6 +423,12 @@ async def publish_cinema_tape_report(
         )
     ).scalars().all()
 
+    alignment_ranking = compute_alignment_ranking_from_stats(
+        run.alignment_stats_json if run else None
+    )
+    alignment_stats_missing = len(lineups) > 0 and len(alignment_ranking) == 0
+    week_rankings_loaded = any(s.rank is not None for s in stats)
+
     previous_scores_map: dict[uuid.UUID, tuple[int, int | None]] = {}
     new_score_rows: list[tuple[Lineup, LineupScore]] = []
     scored_entries_with_inputs: list[tuple[Lineup, LineupScore, list[SlotSnapshotInput]]] = []
@@ -418,6 +444,7 @@ async def publish_cinema_tape_report(
             stats_by_film=stats_by_film,
             prev_stats_by_film=prev_stats_by_film,
             films_by_id=films_by_id,
+            alignment_ranking=alignment_ranking,
         )
         res = score_lineup(
             scoring_inputs,
@@ -426,6 +453,7 @@ async def publish_cinema_tape_report(
             sticker_params_map=sticker_params,
             metric_override=metric_used,
             config_version=config_version,
+            week_rankings_loaded=week_rankings_loaded,
         )
 
         if lineup.score is None:
@@ -798,6 +826,7 @@ async def publish_cinema_tape_report(
                 "cancelled_trades": cancelled_trades_total,
                 "notified_players": notified_players,
                 "recalc_deltas": recalc_deltas,
+                "alignment_stats_missing": alignment_stats_missing,
                 "metric_used": metric_used,
                 "config_version": config_version,
             },
@@ -831,6 +860,12 @@ async def publish_cinema_tape_report(
         "pushes_created": pushes_created,
         "recalc_deltas": recalc_deltas,
         "recalc_count": run.recalc_count,
+        "alignment_stats_missing": alignment_stats_missing,
+        "alignment_stats_warning": (
+            "Statistiques d'alignement absentes pour cette semaine : les stickers Séance privée et File d'attente ne se déclenchent pas."
+            if alignment_stats_missing
+            else None
+        ),
         "box_office_hebdo": box_office_summary,
         "hall_of_fame_weekly": hof_entries,
         "cine_clubs": cine_clubs_summary,

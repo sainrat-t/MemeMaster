@@ -412,6 +412,7 @@ async def compute_hall_of_fame_for_week(
                     sticker_params_map=sticker_params,
                     metric_override=metric_used,
                     config_version=config_version,
+                    week_rankings_loaded=any(s.rank is not None for s in stats_by_film.values()),
                 )
                 score_without = int(res_without.final_score)
             else:

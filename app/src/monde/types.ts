@@ -3,7 +3,7 @@ import type { MomentDuJour } from '../domain/semaine';
 import type { Navigateur, Terrain } from './chemin';
 import type { Humeur } from './humeurs';
 
-export type LieuId = 'village' | 'hall' | 'maison' | 'videoclub' | 'cineclub' | 'poste' | `salle-${1 | 2 | 3 | 4 | 5}`;
+export type LieuId = 'village' | 'hall' | 'maison' | 'videoclub' | 'cineclub' | 'poste' | 'bureau' | `salle-${1 | 2 | 3 | 4 | 5}`;
 
 /** Ce qu'on peut faire en un point du monde. Les libellés viennent de React, avec les vraies données. */
 export type ActionId =
@@ -13,9 +13,11 @@ export type ActionId =
   | 'cineclub'
   | 'poste'
   | 'maison'
-  | 'mur'
+  | 'bureaux'
+  | 'ordinateur'
   | 'boxoffice'
-  | 'grande-salle'
+  | 'vitrine'
+  | `affiche-${1 | 2 | 3 | 4 | 5}`
   | `porte-${1 | 2 | 3 | 4 | 5}`
   | `ecran-${1 | 2 | 3 | 4 | 5}`
   | 'armoire'
@@ -30,6 +32,7 @@ export interface PointAction {
   /** Où se tient le joueur. */
   x: number;
   z: number;
+  /** Portée de la bulle. 0 : pas de bulle, l'endroit ne répond qu'au toucher. */
   r: number;
   /** Où flotte la bulle. */
   ancre: [number, number, number];

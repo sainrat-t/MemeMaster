@@ -8,6 +8,7 @@ import { GameStickerBadge } from '../components/GameStickerBadge';
 import { ProgrammeWallStage } from '../components/ProgrammeWallStage';
 import { ProgrammationEnCoursPage } from './ProgrammationEnCoursPage';
 import { useApp } from '../context/AppContext';
+import { inferCaseTier, resolveCaseTone } from '../domain/boitier';
 import { useBobines } from '../hooks/useBobines';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
@@ -38,34 +39,6 @@ import {
 } from '../ui';
 import d from './DioramaScreens.module.css';
 import s from './V0Screens.module.css';
-
-function inferCaseTier(finishCode?: string | null, explicitTier?: number | null): number {
-  if (typeof explicitTier === 'number' && Number.isFinite(explicitTier)) return explicitTier;
-  const c = String(finishCode || '').toLowerCase();
-  if (!c || c === 'none') return 0;
-  if (c.includes('glitch') || c.includes('diam')) return 4;
-  if (c.includes('gold')) return 3;
-  if (c.includes('prism') || c.includes('holo')) return 2;
-  return 1;
-}
-
-function resolveCaseTone(
-  finishCode?: string | null,
-  explicitTier?: number | null,
-  displayName?: string | null,
-): 'standard' | 'foil' | 'prisme' | 'gold' | 'diamant' | 'noir' {
-  const c = String(finishCode || '').toLowerCase();
-  const n = String(displayName || '').toLowerCase();
-  const t = inferCaseTier(finishCode, explicitTier);
-  if ((!c || c === 'none') && t <= 0) return 'standard';
-  if (c.includes('noir') || n.includes('noir')) return 'noir';
-  if (c.includes('glitch') || c.includes('diam') || n.includes('diam') || n.includes('glitch') || t >= 4) {
-    return 'diamant';
-  }
-  if (c.includes('gold') || n.includes('gold') || n.includes('or') || t === 3) return 'gold';
-  if (c.includes('prism') || c.includes('holo') || n.includes('prism') || t === 2) return 'prisme';
-  return 'foil';
-}
 
 function getStickerTriggerHint(family?: string | null): string {
   switch (family) {

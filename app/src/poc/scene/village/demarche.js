@@ -86,7 +86,7 @@ export function creerDemarche(rig) {
     // Bras un peu écartés, comme pour garder l'équilibre
     const bal = Math.sin(phase - 0.2) * melange(26, 46, a) * DEG;
     const ecart = BRAS_Z + melange(4, 20, a) * DEG + saut * 6 * DEG;
-    brasG.rotation.set(-bal, 0, ecart);
+    if (tient !== 'deux') brasG.rotation.set(-bal, 0, ecart);
     if (tient) brasD.rotation.x += Math.sin(phase * 2 - 0.6) * 4 * DEG;
     else brasD.rotation.set(bal, 0, -ecart);
 
@@ -104,7 +104,7 @@ export function creerDemarche(rig) {
       avant.prendre();
       fondu = 1;
     },
-    /** Après la pose de base. `vitesse` en unités/s, `virage` en rad/s. */
+    /** Après la pose de base. `vitesse` en unités/s, `virage` en rad/s. `tient` : '', 'droite' ou 'deux' mains prises. */
     appliquer(dt, vitesse, virage, tient) {
       const marche = vitesse > 0.05;
       if (marche && poids < 0.02) phase = 0;

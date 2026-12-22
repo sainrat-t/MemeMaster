@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
 import type { MonthlyEventSummary } from '../api/types';
 import { CinemaFacadeStage, type FacadeFilmSlot } from '../components/CinemaFacadeStage';
+import { OrdinateurRetro, ordinateurAllume } from '../components/OrdinateurRetro';
 import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
 import { useCineClub } from '../hooks/useCineClub';
@@ -26,10 +27,10 @@ const APPLI_DU_LIEU: Partial<Record<ActionId, IleCAppId>> = {
   rayons: 'videotheque',
   club: 'cineclub',
   courrier: 'courrier',
-  mur: 'programme',
   boxoffice: 'boxoffice',
-  'grande-salle': 'tapereport',
 };
+
+const AUCUN_FILM: FilmSalle[] = [];
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -42,6 +43,7 @@ export function HomePage() {
   const packs = usePacks();
 
   const [paroleSecours, setParoleSecours] = useState<string | null>(null);
+  const [ordinateur, setOrdinateur] = useState(ordinateurAllume);
   const bobyDejaVu = useRef(false);
   const [activeEvent, setActiveEvent] = useState<MonthlyEventSummary | null>(null);
 
@@ -53,7 +55,7 @@ export function HomePage() {
   }, []);
 
   const aProgrammationEnCours = Boolean(
-    prog.programmationEnCours && prog.sallesEnCours.some((item) => Boolean(item.slot)),
+    prog.semaineVerrouillee && prog.sallesEnCours.some((item) => Boolean(item.slot)),
   );
 
   // Sur la marquise : affiche la programmation en cours si verrouillée, sinon les affiches en cours de préparation
@@ -71,7 +73,11 @@ export function HomePage() {
       url: item.slot?.poster_path ? resolveTmdbPosterUrl(item.slot.poster_path) : null,
       carte: item.cardId,
     }));
-  const filmsEnCours = useMemo(() => versFilms(prog.sallesEnCours), [prog.sallesEnCours]);
+  // Tant que la semaine est ouverte, le cinéma montre la programmation qu'on peut encore changer
+  const filmsEnCours = useMemo(
+    () => (aProgrammationEnCours ? versFilms(prog.sallesEnCours) : AUCUN_FILM),
+    [prog.sallesEnCours, aProgrammationEnCours],
+  );
   const filmsProchains = useMemo(() => versFilms(prog.sallesProchaines), [prog.sallesProchaines]);
 
   const bandeAnnonce = useCallback(async (carte: string) => {
@@ -90,7 +96,7 @@ export function HomePage() {
   );
 
   const handleAction = useCallback(
-    (id: ActionId) => {
+    (id: ActionId): string | void => {
       const appli = APPLI_DU_LIEU[id];
       if (appli) launchApp(ILEC_APP_BY_ID[appli]);
       else if (id === 'guichet') {
@@ -98,7 +104,9 @@ export function HomePage() {
         else launchApp(ILEC_APP_BY_ID.boutique);
       } else if (id === 'armoire') navigate('/me', { state: { gardeRobe: true } });
       else if (id === 'echanges') navigate('/swap');
-      else if (id.startsWith('ecran-')) handleSelectRoom(Number(id.slice(-1)));
+      else if (id === 'ordinateur') setOrdinateur(true);
+      else if (id === 'vitrine') return REPLIQUES.vitrineVide.texte;
+      else if (id.startsWith('ecran-') || id.startsWith('affiche-')) handleSelectRoom(Number(id.slice(-1)));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [launchApp, navigate, packs.disponibles, aProgrammationEnCours],
@@ -124,12 +132,12 @@ export function HomePage() {
         : REPLIQUES.accueilJour;
 
   const handleSelectRoom = useCallback(
-    (salle: number) => {
+    (salle: number, retourLabel = 'Revenir au cinéma') => {
       sound.click(1.04);
       if (aProgrammationEnCours) {
         navigate('/programme/en-cours');
       } else {
-        navigate(`/programme/choisir/${salle}`);
+        navigate(`/programme/choisir/${salle}`, { state: { retour: '/', retourLabel } });
       }
     },
     [aProgrammationEnCours, navigate],
@@ -164,6 +172,7 @@ export function HomePage() {
           onBoby={handleTapBoby}
           onAmi={(handle) => navigate(`/@${handle.replace(/^@/, '')}`)}
           bandeAnnonce={bandeAnnonce}
+          couvert={ordinateur}
           secours={
             <CinemaFacadeStage
               programmationEnCours={facadeFilms}
@@ -238,6 +247,8 @@ export function HomePage() {
           )}
         </div>
       </div>
+
+      {ordinateur && <OrdinateurRetro onEteindre={() => setOrdinateur(false)} onChoisirSalle={(n) => handleSelectRoom(n, "Revenir à l'ordinateur")} />}
 
       {paroleSecours && (
         <div className="ilec-place-dialogue">

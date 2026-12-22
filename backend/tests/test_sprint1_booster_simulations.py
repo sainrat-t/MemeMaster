@@ -399,7 +399,6 @@ async def test_cinema_pool_live_open_reproducible_log_and_top20_cameo_pool(
                 film_status="UPCOMING" if is_up else "IN_THEATERS",
                 week_number=0 if is_up else 1,
                 tmdb_payload=payload,
-                fetch_mdblist=False,
             )
 
         # Before 1st Top 20: parametric pool falls back to active pool (rare first)

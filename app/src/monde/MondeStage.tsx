@@ -31,23 +31,27 @@ const INTERIEUR: Partial<Record<ActionId, LieuId>> = {
   videoclub: 'videoclub',
   cineclub: 'cineclub',
   poste: 'poste',
+  bureaux: 'bureau',
 };
 
 export interface MondeStageProps extends Reglages {
   /** Libellé de la bulle d'action, avec sa donnée. `null` : pas de bulle. */
   libelle: (id: ActionId) => string | null;
-  onAction: (id: ActionId) => void;
+  /** Renvoie ce que Boby en dit, s'il a quelque chose à dire. */
+  onAction: (id: ActionId) => string | void;
   /** Boby est touché : renvoie ce qu'il dit. */
   onBoby?: (r?: BobyReaction) => string | null;
   onAmi?: (id: string) => void;
   onLieu?: (id: LieuId) => void;
   /** Clé YouTube de la bande-annonce d'une cassette programmée. */
   bandeAnnonce?: (carte: string) => Promise<string | null>;
+  /** Un écran opaque couvre le monde : inutile de le dessiner. */
+  couvert?: boolean;
   /** Affiché si la 3D n'est pas disponible. */
   secours?: React.ReactNode;
 }
 
-export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnnonce, secours, ...reglages }: MondeStageProps) {
+export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnnonce, couvert = false, secours, ...reglages }: MondeStageProps) {
   const hote = useRef<HTMLDivElement>(null);
   const bulle = useRef<HTMLButtonElement>(null);
   const [proche, setProche] = useState<ActionId | null>(null);
@@ -83,7 +87,13 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
         monde.attacher(hote.current, bulle.current, {
           proche: setProche,
           action: (id) => agir(id),
-          boby: (r) => setParole(rappels.current.onBoby?.(r) ?? null),
+          boby: (r) => {
+            // Dans son bureau, il parle de ce qu'il fait
+            if (r && monde?.lieuActuel === 'bureau') {
+              sound.click(1.08);
+              setParole(r.line);
+            } else setParole(rappels.current.onBoby?.(r) ?? null);
+          },
           ami: setAmi,
           lieu: (id) => {
             setLieu(id);
@@ -111,16 +121,25 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
     monde?.regler({ moment, avatar, pseudo, enCours, prochaines, amis, mouvementReduit });
   }, [moment, avatar, pseudo, enCours, prochaines, amis, mouvementReduit]);
 
+  useEffect(() => {
+    if (!monde || !pret) return;
+    monde.couvert = couvert;
+    return () => {
+      if (monde) monde.couvert = false;
+    };
+  }, [couvert, pret]);
+
+  const bobyPresent = lieu === 'village' || lieu === 'bureau';
   // Boby parle le temps d'être lu, puis la vue se dégage
   useEffect(() => {
     if (!parole) return;
-    monde?.faireParler(paroleRef.current);
+    if (bobyPresent) monde?.faireParler(paroleRef.current);
     const fin = window.setTimeout(() => setParole(null), PAROLE_MS);
     return () => {
       window.clearTimeout(fin);
       monde?.faireParler(null);
     };
-  }, [parole]);
+  }, [parole, bobyPresent]);
   useEffect(() => setParole(null), [lieu]);
 
   const carte = lieu?.startsWith('salle-') ? (aLaffiche(enCours, prochaines)[Number(lieu.slice(6)) - 1]?.carte ?? null) : null;
@@ -145,10 +164,11 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
     if (interieur) void monde?.aller(interieur);
     else if (id === 'sortie') {
       const l = monde?.lieuActuel ?? 'hall';
-      if (l.startsWith('salle-')) void monde?.aller('hall', monde.devantPorte(Number(l.slice(6))));
+      if (l.startsWith('salle-')) void monde?.aller('hall', monde.devantPorte(`porte-${l.slice(6)}` as ActionId));
+      else if (l === 'bureau') void monde?.aller('hall', monde.devantPorte('bureaux'));
       else void monde?.aller('village', monde.devant(l === 'hall' ? 'cinema' : (l as ActionId)));
     } else if (id.startsWith('porte-')) void monde?.aller(`salle-${id.slice(6)}` as LieuId);
-    else rappels.current.onAction(id);
+    else setParole(rappels.current.onAction(id) ?? null);
   };
 
   if (echec) return <>{secours}</>;
@@ -178,8 +198,9 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
         {texte ?? dernierTexte.current}
       </button>
       {parole && (
-        <div ref={paroleRef} className={s.parole} role="status">
-          <BulleBoby texte={parole} expression="fier" pointe={{ vers: 'bas' }} onClick={() => setParole(null)} />
+        // Sur la Place et dans son bureau, la bulle suit Boby. Ailleurs il n'est pas là : elle se pose en haut, sans pointe
+        <div ref={paroleRef} className={bobyPresent ? s.parole : 'ilec-place-dialogue'} role="status">
+          <BulleBoby texte={parole} expression="fier" pointe={bobyPresent ? { vers: 'bas' } : undefined} onClick={() => setParole(null)} />
         </div>
       )}
       <div className={s.volet} data-ferme={volet || !pret} aria-hidden="true" />

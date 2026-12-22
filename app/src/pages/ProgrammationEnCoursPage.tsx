@@ -53,7 +53,20 @@ export function ProgrammationEnCoursPage() {
     const filled = prog.sallesEnCours.map((it) => it.slot).filter((s): s is NonNullable<typeof s> => Boolean(s));
     const caseAdd = filled.reduce((acc, s) => acc + (s.case_multi_add || 0), 0);
     const stAdd = filled.reduce(
-      (acc, s) => acc + s.stickers.filter((st) => st.family === 'acquis').length * 0.1,
+      (acc, s) =>
+        acc +
+        s.stickers.reduce(
+          (sa, st) =>
+            sa +
+            (st.code === 'copie_zero'
+              ? 0.6
+              : st.code === 'immunite_cut'
+                ? 0.3
+                : st.code === 'ticket_stub'
+                  ? 0.1
+                  : 0),
+          0,
+        ),
       0,
     );
     const base = Number((1 + caseAdd + stAdd).toFixed(2));
@@ -61,7 +74,9 @@ export function ProgrammationEnCoursPage() {
       filled
         .reduce(
           (acc, s) =>
-            acc * (s.case_multi_times > 1 ? s.case_multi_times : 1) * (s.stickers.some((st) => st.code === 'copie_zero') ? 1.5 : 1),
+            acc *
+            (s.case_multi_times > 1 ? s.case_multi_times : 1) *
+            (s.stickers.some((st) => st.code === 'carte_blanche') ? 1.5 : 1),
           1,
         )
         .toFixed(2),

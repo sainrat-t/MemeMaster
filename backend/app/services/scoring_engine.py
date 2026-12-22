@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import itertools
 import unicodedata
+import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -135,11 +136,13 @@ class SlotWeeklyData:
     seances: int | None = None
     salles: int | None = None
     rank: int | None = None
-    critic_score: int | None = None
     prev_entrees: int | None = None
     prev_seances: int | None = None
     prev_salles: int | None = None
     prev_rank: int | None = None
+    alignment_count: int | None = None
+    alignment_pct: float | None = None
+    alignment_rank: int | None = None
 
 
 @dataclass(frozen=True)
@@ -153,12 +156,12 @@ class SlotSnapshotInput:
     genres: tuple[str, ...] = ()
     cast: tuple[str, ...] = ()
     directors: tuple[str, ...] = ()
-    runtime_minutes: int = 0
+    runtime_minutes: int | None = 0
     release_copies: int | None = None
+    first_day_seances: int | None = None
     week_number: int = 1
     current_rarity: str = "common"
     rarity_at_pull: str = "common"
-    critic_score: int | None = None
     case_finish_code: str = "none"
     case_tier: int = 0
     case_display_name: str = "Standard"
@@ -243,7 +246,6 @@ class SlotScoreBreakdown:
     metric_value: int | None
     salles: int | None
     rank: int | None
-    critic_score: int | None
     metric_chips: int
     top20_chips: int
     immunite_floor_applied: bool
@@ -272,7 +274,6 @@ class SlotScoreBreakdown:
             "metric_value": self.metric_value,
             "salles": self.salles,
             "rank": self.rank,
-            "critic_score": self.critic_score,
             "metric_chips": self.metric_chips,
             "top20_chips": self.top20_chips,
             "immunite_floor_applied": self.immunite_floor_applied,
@@ -380,6 +381,61 @@ def _effective_surcharge_codes(stickers: list[StickerInput]) -> list[StickerInpu
     return [st for st in stickers if st.code != "llama"]
 
 
+def _is_uuid_key(key: str) -> bool:
+    try:
+        uuid.UUID(str(key))
+        return True
+    except (ValueError, AttributeError, TypeError):
+        return False
+
+
+def compute_alignment_ranking_from_stats(
+    alignment_stats_json: dict[str, Any] | None,
+) -> dict[str, dict[str, Any]]:
+    """Extract film-only entries from `alignment_stats_json` (ignoring `video_id` keys)
+    and compute competition ranks on `count DESC` (ties share the same rank)."""
+    if not isinstance(alignment_stats_json, dict) or not alignment_stats_json:
+        return {}
+    film_entries: dict[str, tuple[int, float]] = {}
+    for key, val in alignment_stats_json.items():
+        if not _is_uuid_key(key) or not isinstance(val, dict):
+            continue
+        raw_cnt = val.get("count")
+        raw_pct = val.get("pct")
+        if raw_cnt is None or raw_pct is None:
+            continue
+        try:
+            cnt = int(raw_cnt)
+            pct = float(raw_pct)
+        except (TypeError, ValueError):
+            continue
+        film_entries[str(key)] = (cnt, pct)
+
+    if not film_entries:
+        return {}
+
+    all_counts = [cnt for cnt, _ in film_entries.values()]
+    out: dict[str, dict[str, Any]] = {}
+    for fid_str, (cnt, pct) in film_entries.items():
+        rank = 1 + sum(1 for c in all_counts if c > cnt)
+        out[fid_str] = {"count": cnt, "pct": pct, "rank": rank}
+    return out
+
+
+def _is_natural_indie(
+    slot: SlotSnapshotInput,
+    max_first_day_seances: int,
+    max_release_copies: int,
+) -> bool:
+    """Circuit Indé natural eligibility (M§2.3 & §9.3, 22/12):
+    use `first_day_seances < 500` when present, else fall back to `release_copies < 300`."""
+    if slot.first_day_seances is not None:
+        return int(slot.first_day_seances) < max_first_day_seances
+    if slot.release_copies is not None:
+        return int(slot.release_copies) < max_release_copies
+    return False
+
+
 def evaluate_combos(
     slots: list[SlotSnapshotInput],
     *,
@@ -387,15 +443,17 @@ def evaluate_combos(
     combos_cfg: dict[str, Any] | None = None,
     sticker_params_map: dict[str, dict[str, Any]] | None = None,
 ) -> list[TriggeredCombo]:
-    """Evaluate all 10 combos across 4 families (1 max/family, 2 surcharges max/combo, M§9.3).
+    """Evaluate all 11 combos across 4 families (1 max/family, 2 surcharges max/combo, M§9.3).
 
     Dead slots (`POSTPONED` / `ARCHIVED`) are completely excluded (Thibaut A1).
     """
     cfg = combos_cfg or DEFAULT_GAME_CONFIGS["combos"]
     items_cfg = cfg.get("items") or DEFAULT_GAME_CONFIGS["combos"]["items"]
     max_surch = int(cfg.get("max_surcharges_per_combo", 2))
-    indie_max = int(cfg.get("indie_max_release_copies", 300))
+    indie_max_first_day = int(cfg.get("indie_max_first_day_seances", 500))
+    indie_max_copies = int(cfg.get("indie_max_release_copies", 300))
     marathon_min = int(cfg.get("marathon_min_minutes", 660))
+    express_max = int(cfg.get("seance_express_max_minutes", 480))
     increvables_min_week = int(cfg.get("increvables_min_week", 4))
     increvables_min_films = int(cfg.get("increvables_min_films", 3))
 
@@ -405,11 +463,18 @@ def evaluate_combos(
             "add_minutes", 45
         )
     )
-    art_essai_max = int(
-        (st_params.get("label_art_essai") or DEFAULT_STICKER_EFFECT_PARAMS["label_art_essai"]).get(
-            "max_release_copies", indie_max
+    prime_time_mins = int(
+        (st_params.get("prime_time") or DEFAULT_STICKER_EFFECT_PARAMS["prime_time"]).get(
+            "sub_minutes", 45
         )
     )
+    art_essai_params = (
+        st_params.get("label_art_essai") or DEFAULT_STICKER_EFFECT_PARAMS["label_art_essai"]
+    )
+    art_essai_max_first_day = int(
+        art_essai_params.get("max_first_day_seances", indie_max_first_day)
+    )
+    art_essai_max_copies = int(art_essai_params.get("max_release_copies", indie_max_copies))
 
     active = [s for s in slots if not s.is_dead]
     if not active:
@@ -591,21 +656,21 @@ def evaluate_combos(
     if best_trio is not None:
         candidates.append(best_trio)
 
-    # 2c. Circuit Indé (5 active films with release_copies < 300)
+    # 2c. Circuit Indé (5 active films with first_day_seances < 500, fallback release_copies < 300)
     if len(active) == 5:
         nat_indie = [
             s.room_number
             for s in active
-            if s.release_copies is not None and s.release_copies < art_essai_max
+            if _is_natural_indie(s, art_essai_max_first_day, art_essai_max_copies)
         ]
         surch_indie = [
             s.room_number
             for s in active
-            if not (s.release_copies is not None and s.release_copies < art_essai_max)
+            if not _is_natural_indie(s, art_essai_max_first_day, art_essai_max_copies)
             and (_has_code(s.room_number, "label_art_essai") or _has_wildcard(s.room_number))
         ]
-        used_indie = len(surch_indie)
-        if len(nat_indie) + min(used_indie, max_surch) >= 5:
+        used_indie = min(len(surch_indie), max(0, 5 - len(nat_indie)))
+        if len(nat_indie) + min(len(surch_indie), max_surch) >= 5:
             fam, name, mult = _combo_meta("circuit_inde")
             candidates.append(
                 TriggeredCombo(
@@ -615,12 +680,13 @@ def evaluate_combos(
                     multi_add=mult,
                     surcharges_used=used_indie,
                     room_numbers=all_active_rooms,
-                    detail=f"5 films < {art_essai_max} copies"
+                    detail=f"5 petites sorties (< {art_essai_max_first_day} séances J1)"
                     + (f" ({used_indie} surcharge{'s' if used_indie > 1 else ''})" if used_indie else ""),
                 )
             )
 
-    # 2d. Marathon (cumulated runtime >= 660 min; director_cut / carte_blanche add +45 min, max 2 surcharges)
+    # 2d. Marathon (cumulated real runtime >= 660 min; director_cut / carte_blanche add +45 min, max 2 surcharges)
+    #     Separated from prime_time: Non-stop never hurts Marathon.
     base_minutes = sum(int(s.runtime_minutes or 0) for s in active)
     runtime_surcharge_count = sum(
         1 for s in active if _has_code(s.room_number, "director_cut") or _has_wildcard(s.room_number)
@@ -655,6 +721,45 @@ def evaluate_combos(
                     )
                 )
                 break
+
+    # 2e. Séance Express (cumulated real runtime <= 480 min; prime_time / carte_blanche subtract 45 min, max 2 surcharges)
+    #     All 5 film durations must be known (> 0). Separated from director_cut: Version longue never hurts Séance Express.
+    if len(active) == 5 and all(
+        s.runtime_minutes is not None and int(s.runtime_minutes) > 0 for s in active
+    ):
+        express_surcharge_count = sum(
+            1 for s in active if _has_code(s.room_number, "prime_time") or _has_wildcard(s.room_number)
+        )
+        if base_minutes <= express_max:
+            fam, name, mult = _combo_meta("seance_express")
+            candidates.append(
+                TriggeredCombo(
+                    family=fam,
+                    code="seance_express",
+                    display_name=name,
+                    multi_add=mult,
+                    surcharges_used=0,
+                    room_numbers=all_active_rooms,
+                    detail=f"{base_minutes} min cumulées (≤ {express_max} min)",
+                )
+            )
+        else:
+            for used_pt in range(1, min(express_surcharge_count, max_surch) + 1):
+                total_min = base_minutes - used_pt * prime_time_mins
+                if total_min <= express_max:
+                    fam, name, mult = _combo_meta("seance_express")
+                    candidates.append(
+                        TriggeredCombo(
+                            family=fam,
+                            code="seance_express",
+                            display_name=name,
+                            multi_add=mult,
+                            surcharges_used=used_pt,
+                            room_numbers=all_active_rooms,
+                            detail=f"{total_min} min cumulées (−{used_pt * prime_time_mins} min surcharge)",
+                        )
+                    )
+                    break
 
     # --- 3. FAMILLE CALENDRIER ---
     # 3a. Les Increvables (>= 3 films in week >= 4)
@@ -837,6 +942,7 @@ def _evaluate_single_sticker(
     sticker_params_map: dict[str, dict[str, Any]],
     copied_from_room: int | None = None,
     as_llama: bool = False,
+    week_rankings_loaded: bool = False,
 ) -> tuple[StickerEvaluation, int | None]:
     """Evaluate one bonus sticker on `slot`.
 
@@ -850,7 +956,6 @@ def _evaluate_single_sticker(
     display_name = STICKER_NAMES.get("llama", "Lama copieur") if as_llama else STICKER_NAMES.get(code, code)
 
     w = slot.weekly
-    eff_critic = w.critic_score if w.critic_score is not None else slot.critic_score
     eff_rank = w.rank
     immunite_floor: int | None = None
 
@@ -893,8 +998,11 @@ def _evaluate_single_sticker(
         )
 
     if code == "copie_zero":
-        mult = float(params.get("multi_times", 1.5))
-        return _mk(True, multi_times=mult, reason=f"Acquis : ×{mult:g} multi")
+        if params.get("kind") == "multi_times" and "multi_add" not in params:
+            mult = float(params.get("multi_times", 1.5))
+            return _mk(True, multi_times=mult, reason=f"Acquis : ×{mult:g} multi")
+        val = float(params.get("multi_add", 0.6))
+        return _mk(True, multi_add=val, reason=f"Acquis : +{val:g} multi")
 
     # --- Joker ---
     if code == "carte_blanche":
@@ -904,6 +1012,7 @@ def _evaluate_single_sticker(
     # --- Surcharges (their multi impact passes through combos) ---
     if code in (
         "visa_cnc",
+        "prime_time",
         "version_us",
         "frisson",
         "director_cut",
@@ -930,33 +1039,6 @@ def _evaluate_single_sticker(
             reason=f"Semaine S{slot.week_number} (cible S{target_wk})",
         )
 
-    if code == "prime_time":
-        val = float(params.get("multi_add", 0.2))
-        salles = w.salles
-        if salles is None or salles <= 0:
-            return _mk(False, reason="0 salle saisie (condition non remplie)")
-        if metric == "seances":
-            thr = float(params.get("seances_per_salle_day_min", 4.5))
-            if w.seances is None:
-                return _mk(False, reason="Séances absentes")
-            rate = w.seances / (salles * 7.0)
-            ok = rate >= thr
-            return _mk(
-                ok,
-                multi_add=val if ok else 0.0,
-                reason=f"{rate:.2f} séances/salle/j (seuil ≥ {thr:g})",
-            )
-        thr_e = float(params.get("entrees_per_salle_min", 800))
-        if w.entrees is None:
-            return _mk(False, reason="Entrées absentes")
-        per_salle = w.entrees / salles
-        ok = per_salle >= thr_e
-        return _mk(
-            ok,
-            multi_add=val if ok else 0.0,
-            reason=f"{int(round(per_salle))} entrées/salle (seuil ≥ {int(thr_e)})",
-        )
-
     if code == "prolongation":
         val = float(params.get("multi_add", 0.3))
         if metric == "seances":
@@ -977,16 +1059,44 @@ def _evaluate_single_sticker(
             reason=f"Entrées S ({w.entrees}) vs S-1 ({w.prev_entrees})",
         )
 
-    if code == "sceau_critique":
+    if code == "seance_privee":
         val = float(params.get("multi_add", 0.3))
-        thr = int(params.get("min_critic_score", 75))
-        if eff_critic is None:
-            return _mk(False, reason="Score Critique absent")
-        ok = eff_critic >= thr
+        max_pct = float(params.get("max_pct", 10.0))
+        if w.alignment_count is None or w.alignment_pct is None:
+            return _mk(False, reason="Statistiques d'alignement absentes")
+        ok = (w.alignment_pct < max_pct) or (w.alignment_count == 1)
+        pct_str = f"{w.alignment_pct:g}".replace(".", ",")
+        detail = (
+            "Seul joueur sur ce film"
+            if w.alignment_count == 1
+            else f"{pct_str} % des joueurs (seuil < {max_pct:g} %)"
+        )
+        return _mk(ok, multi_add=val if ok else 0.0, reason=detail)
+
+    if code == "file_attente":
+        val = float(params.get("multi_add", 0.3))
+        top_n = int(params.get("top_n", 3))
+        min_count = int(params.get("min_count", 2))
+        if w.alignment_count is None or w.alignment_rank is None:
+            return _mk(False, reason="Statistiques d'alignement absentes")
+        ok = (w.alignment_count >= min_count) and (1 <= w.alignment_rank <= top_n)
         return _mk(
             ok,
             multi_add=val if ok else 0.0,
-            reason=f"Score Critique {eff_critic}/100 (seuil ≥ {thr})",
+            reason=f"#{w.alignment_rank} le plus programmé ({w.alignment_count} joueur{'s' if w.alignment_count > 1 else ''})",
+        )
+
+    if code == "ventre_mou":
+        val = float(params.get("multi_add", 0.3))
+        rmin = int(params.get("rank_min", 11))
+        rmax = int(params.get("rank_max", 20))
+        if eff_rank is None:
+            return _mk(False, reason="Hors Top 20 du box-office")
+        ok = rmin <= eff_rank <= rmax
+        return _mk(
+            ok,
+            multi_add=val if ok else 0.0,
+            reason=f"Rang #{eff_rank} (cible #{rmin}–#{rmax})",
         )
 
     if code == "echo":
@@ -1023,15 +1133,27 @@ def _evaluate_single_sticker(
 
     if code == "plaisir_coupable":
         val = float(params.get("multi_add", 0.5))
-        mx = int(params.get("max_critic_score", 50))
-        top_n = int(params.get("top_rank_max", 20))
-        if eff_critic is None or eff_rank is None:
-            return _mk(False, reason="Score Critique ou rang absent")
-        ok = eff_critic < mx and 1 <= eff_rank <= top_n
+        eligible = {
+            str(r).lower()
+            for r in params.get(
+                "eligible_pull_rarities", ["epic", "legendary", "mythic", "iconic"]
+            )
+        }
+        max_wk = int(params.get("max_week", 2))
+        outside_top = int(params.get("outside_top_rank", 10))
+        pull_rar = str(slot.rarity_at_pull or "common").lower()
+        wk = int(slot.week_number or 0)
+        if eff_rank is None and not week_rankings_loaded:
+            return _mk(False, reason="Classement de la semaine non chargé")
+        rank_ok = (eff_rank is None and week_rankings_loaded) or (
+            eff_rank is not None and eff_rank > outside_top
+        )
+        ok = (pull_rar in eligible) and (1 <= wk <= max_wk) and rank_ok
+        rank_lbl = f"#{eff_rank}" if eff_rank is not None else "hors Top 20"
         return _mk(
             ok,
             multi_add=val if ok else 0.0,
-            reason=f"Score Critique {eff_critic}/100 (< {mx}) · Rang #{eff_rank} (Top {top_n} du box-office)",
+            reason=f"Tirée {pull_rar} · S{wk} · Rang {rank_lbl} (hors Top {outside_top})",
         )
 
     if code == "outsider":
@@ -1058,6 +1180,7 @@ def _score_with_llama_assignment(
     weekly_metric_cfg: dict[str, Any],
     combos_cfg: dict[str, Any],
     sticker_params_map: dict[str, dict[str, Any]],
+    week_rankings_loaded: bool = False,
 ) -> LineupScoreResult:
     extra_for_combos = {room: st for room, (_src_room, st) in llama_assignment.items()}
     triggered_combos = evaluate_combos(
@@ -1097,7 +1220,6 @@ def _score_with_llama_assignment(
                     metric_value=None,
                     salles=None,
                     rank=None,
-                    critic_score=slot.critic_score,
                     metric_chips=0,
                     top20_chips=0,
                     immunite_floor_applied=False,
@@ -1142,6 +1264,7 @@ def _score_with_llama_assignment(
                         sticker_params_map=sticker_params_map,
                         copied_from_room=src_room,
                         as_llama=True,
+                        week_rankings_loaded=week_rankings_loaded,
                     )
                     st_evals.append(ev)
                     sticker_multi_add += ev.multi_add
@@ -1167,6 +1290,7 @@ def _score_with_llama_assignment(
                 metric=metric,
                 weekly_metric_cfg=weekly_metric_cfg,
                 sticker_params_map=sticker_params_map,
+                week_rankings_loaded=week_rankings_loaded,
             )
             st_evals.append(ev)
             sticker_multi_add += ev.multi_add
@@ -1200,9 +1324,6 @@ def _score_with_llama_assignment(
                 metric_value=metric_val,
                 salles=slot.weekly.salles,
                 rank=slot.weekly.rank,
-                critic_score=slot.weekly.critic_score
-                if slot.weekly.critic_score is not None
-                else slot.critic_score,
                 metric_chips=m_chips,
                 top20_chips=final_t20,
                 immunite_floor_applied=imm_applied,
@@ -1245,6 +1366,7 @@ def score_lineup(
     sticker_params_map: dict[str, dict[str, Any]] | None = None,
     metric_override: str | None = None,
     config_version: str = "v1",
+    week_rankings_loaded: bool | None = None,
 ) -> LineupScoreResult:
     """Compute the full deterministic Balatro score for a Top 5, resolving `llama` optimally."""
     wm_cfg = weekly_metric_cfg or DEFAULT_GAME_CONFIGS["weekly_metric"]
@@ -1253,6 +1375,12 @@ def score_lineup(
     metric = (metric_override or wm_cfg.get("metric") or "entrees").strip().lower()
     if metric not in ("entrees", "seances"):
         metric = "entrees"
+
+    resolved_rankings_loaded = (
+        bool(week_rankings_loaded)
+        if week_rankings_loaded is not None
+        else any(s.weekly.rank is not None for s in slots)
+    )
 
     active_slots = [s for s in slots if not s.is_dead]
 
@@ -1272,6 +1400,7 @@ def score_lineup(
             weekly_metric_cfg=wm_cfg,
             combos_cfg=cb_cfg,
             sticker_params_map=st_params,
+            week_rankings_loaded=resolved_rankings_loaded,
         )
 
     # For each llama room, collect eligible stickers on the OTHER active slots
@@ -1304,6 +1433,7 @@ def score_lineup(
             weekly_metric_cfg=wm_cfg,
             combos_cfg=cb_cfg,
             sticker_params_map=st_params,
+            week_rankings_loaded=resolved_rankings_loaded,
         )
         if best_result is None or (res.final_score, res.total_multi, res.total_chips) > (
             best_result.final_score,
@@ -1323,12 +1453,14 @@ def evaluate_combo_progress(
     sticker_params_map: dict[str, dict[str, Any]] | None = None,
     triggered_combos: list[TriggeredCombo] | None = None,
 ) -> list[dict[str, Any]]:
-    """Compute Balatro-style live progress gauges for all 10 combos on 0..5 draft slots."""
+    """Compute Balatro-style live progress gauges for all 11 combos on 0..5 draft slots."""
     cfg = combos_cfg or DEFAULT_GAME_CONFIGS["combos"]
     items_cfg = cfg.get("items") or DEFAULT_GAME_CONFIGS["combos"]["items"]
     max_surch = int(cfg.get("max_surcharges_per_combo", 2))
-    indie_max = int(cfg.get("indie_max_release_copies", 300))
+    indie_max_first_day = int(cfg.get("indie_max_first_day_seances", 500))
+    indie_max_copies = int(cfg.get("indie_max_release_copies", 300))
     marathon_min = int(cfg.get("marathon_min_minutes", 660))
+    express_max = int(cfg.get("seance_express_max_minutes", 480))
     increvables_min_week = int(cfg.get("increvables_min_week", 4))
     increvables_min_films = int(cfg.get("increvables_min_films", 3))
 
@@ -1338,11 +1470,18 @@ def evaluate_combo_progress(
             "add_minutes", 45
         )
     )
-    art_essai_max = int(
-        (st_params.get("label_art_essai") or DEFAULT_STICKER_EFFECT_PARAMS["label_art_essai"]).get(
-            "max_release_copies", indie_max
+    prime_time_mins = int(
+        (st_params.get("prime_time") or DEFAULT_STICKER_EFFECT_PARAMS["prime_time"]).get(
+            "sub_minutes", 45
         )
     )
+    art_essai_params = (
+        st_params.get("label_art_essai") or DEFAULT_STICKER_EFFECT_PARAMS["label_art_essai"]
+    )
+    art_essai_max_first_day = int(
+        art_essai_params.get("max_first_day_seances", indie_max_first_day)
+    )
+    art_essai_max_copies = int(art_essai_params.get("max_release_copies", indie_max_copies))
 
     active = [s for s in slots if not s.is_dead]
     triggered_list = (
@@ -1381,6 +1520,7 @@ def evaluate_combo_progress(
         matching_rooms: list[int],
         surcharges_used: int = 0,
         triggered_override: TriggeredCombo | None = None,
+        pct_override: int | None = None,
     ) -> dict[str, Any]:
         fam, name, mult = _combo_meta(code if code != "cycle_acteur" else "cycle_acteur_2")
         trig = triggered_override or triggered_by_code.get(code)
@@ -1391,7 +1531,12 @@ def evaluate_combo_progress(
             matching_rooms = list(trig.room_numbers)
             surcharges_used = trig.surcharges_used
         eff_current = max(current, target) if is_trig else min(current, target)
-        pct = 100 if is_trig else (min(99, int(round(100.0 * eff_current / target))) if target > 0 else 0)
+        if is_trig:
+            pct = 100
+        elif pct_override is not None:
+            pct = max(0, min(99, int(pct_override)))
+        else:
+            pct = min(99, int(round(100.0 * eff_current / target))) if target > 0 else 0
         return {
             "code": code,
             "family": fam,
@@ -1547,16 +1692,16 @@ def evaluate_combo_progress(
         )
     )
 
-    # 2c. Circuit Indé (5/5 < 300 copies)
+    # 2c. Circuit Indé (5/5 < 500 first-day seances, fallback < 300 copies)
     nat_ind = [
         s.room_number
         for s in active
-        if s.release_copies is not None and s.release_copies < art_essai_max
+        if _is_natural_indie(s, art_essai_max_first_day, art_essai_max_copies)
     ]
     surch_ind = [
         s.room_number
         for s in active
-        if not (s.release_copies is not None and s.release_copies < art_essai_max)
+        if not _is_natural_indie(s, art_essai_max_first_day, art_essai_max_copies)
         and (_has_code(s.room_number, "label_art_essai") or _has_wildcard(s.room_number))
     ]
     used_ind = min(len(surch_ind), max_surch)
@@ -1573,7 +1718,7 @@ def evaluate_combo_progress(
         )
     )
 
-    # 2d. Marathon (cumulated runtime >= 660 min)
+    # 2d. Marathon (cumulated real runtime >= 660 min; director_cut / carte_blanche only)
     base_min = sum(int(s.runtime_minutes or 0) for s in active)
     dc_rooms = [
         s.room_number
@@ -1591,6 +1736,53 @@ def evaluate_combo_progress(
             label=f"{total_min}/{marathon_min} min",
             matching_rooms=[s.room_number for s in active if int(s.runtime_minutes or 0) > 0],
             surcharges_used=used_dc if base_min < marathon_min else 0,
+        )
+    )
+
+    # 2e. Séance Express (cumulated real runtime <= 480 min; prime_time / carte_blanche only; all 5 runtimes known)
+    known_runtime_rooms = [
+        s.room_number
+        for s in active
+        if s.runtime_minutes is not None and int(s.runtime_minutes) > 0
+    ]
+    all_known_runtimes = len(active) > 0 and len(known_runtime_rooms) == len(active)
+    pt_rooms = [
+        s.room_number
+        for s in active
+        if _has_code(s.room_number, "prime_time") or _has_wildcard(s.room_number)
+    ]
+    used_pt = min(len(pt_rooms), max_surch)
+    express_min = max(0, base_min - used_pt * prime_time_mins)
+    if not active or not all_known_runtimes:
+        express_pct = 0
+        express_label = (
+            f"{base_min}/{express_max} min (durée manquante)"
+            if active
+            else f"0/{express_max} min"
+        )
+    elif len(active) < 5:
+        if express_min <= express_max:
+            express_pct = min(90, len(active) * 18)
+        else:
+            express_pct = max(0, min(70, int(round(100.0 * express_max / max(1, express_min)))))
+        express_label = f"{express_min}/{express_max} min ({len(active)}/5)"
+    else:
+        express_pct = (
+            100
+            if express_min <= express_max
+            else max(0, min(99, int(round(100.0 * express_max / max(1, express_min)))))
+        )
+        express_label = f"{express_min}/{express_max} min"
+    progress.append(
+        _mk(
+            code="seance_express",
+            current=express_min if all_known_runtimes else 0,
+            target=express_max,
+            unit="min",
+            label=express_label,
+            matching_rooms=known_runtime_rooms,
+            surcharges_used=used_pt if base_min > express_max else 0,
+            pct_override=express_pct,
         )
     )
 
@@ -1819,7 +2011,10 @@ def evaluate_draft_preview(
             elif st.code == "immunite_cut":
                 static_sticker_multi_add += float(params.get("multi_add", 0.3))
             elif st.code == "copie_zero":
-                static_times_multi *= float(params.get("multi_times", 1.5))
+                if params.get("kind") == "multi_times" and "multi_add" not in params:
+                    static_times_multi *= float(params.get("multi_times", 1.5))
+                else:
+                    static_sticker_multi_add += float(params.get("multi_add", 0.6))
             elif st.code == "carte_blanche":
                 static_times_multi *= float(params.get("multi_times", 1.5))
             elif st.code == "llama":

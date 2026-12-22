@@ -1,4 +1,4 @@
-"""TMDB & optional MDBList client for filmarena (EPIC-01 E1-M3, M§2.3 & M§2.4).
+"""TMDB client for filmarena (EPIC-01 E1-M3, M§2.3 & M§2.4).
 
 Extracts and normalizes 100% of the immutable traits frozen at injection (M§2.3):
   - French title & tagline (fr-FR)
@@ -12,7 +12,6 @@ Extracts and normalizes 100% of the immutable traits frozen at injection (M§2.3
   - Original language ISO code
   - French theatrical release date (`release_dates` FR)
   - YouTube trailer key (French Trailer prioritized)
-  - Optional MDBList Critic Score / 100 averaged ONLY across present sources (M§2.4)
 """
 
 from __future__ import annotations
@@ -29,7 +28,6 @@ from app.core.constants import TMDB_GENRE_ID_TO_CODE
 
 TMDB_API_BASE = "https://api.themoviedb.org/3"
 TMDB_IMAGE_BASE_W500 = "https://image.tmdb.org/t/p/w500"
-MDBLIST_API_BASE = "https://api.mdblist.com"
 
 TMDB_TV_MOVIE_GENRE_ID = 10770
 
@@ -573,84 +571,6 @@ async def fetch_tmdb_movie(
             raise LookupError(f"Film TMDB #{tmdb_id} introuvable.")
         resp.raise_for_status()
         return resp.json()
-    finally:
-        if own_client:
-            await client.aclose()
-
-
-def compute_mdblist_critic_score(
-    payload: dict[str, Any],
-    *,
-    min_votes: int = 5,
-) -> int | None:
-    """Compute M§2.4 Critic Score / 100 averaged ONLY across present sources (Letterboxd, RT, TMDB).
-
-    Ignores sources with fewer than `min_votes` votes when `votes` is present (prevents 1-vote 100/100 bias).
-    """
-    ratings = payload.get("ratings")
-    if not isinstance(ratings, list):
-        return None
-    normalized_scores: list[float] = []
-    for entry in ratings:
-        if not isinstance(entry, dict):
-            continue
-        source = str(entry.get("source") or "").strip().lower()
-        val = entry.get("value")
-        score = entry.get("score")
-        votes = entry.get("votes")
-        if source not in {"letterboxd", "tomatoes", "tmdb"}:
-            continue
-        if votes is not None:
-            try:
-                if int(votes) < min_votes:
-                    continue
-            except (TypeError, ValueError):
-                pass
-        if score is not None:
-            try:
-                s = float(score)
-                if 0 < s <= 100:
-                    normalized_scores.append(s)
-                    continue
-            except (TypeError, ValueError):
-                pass
-        if val is not None:
-            try:
-                v = float(val)
-                if source == "letterboxd" and 0 < v <= 5:
-                    normalized_scores.append(v * 20.0)
-                elif source == "tmdb" and 0 < v <= 10:
-                    normalized_scores.append(v * 10.0)
-                elif 0 < v <= 100:
-                    normalized_scores.append(v)
-            except (TypeError, ValueError):
-                pass
-
-    if not normalized_scores:
-        return None
-    return max(0, min(100, int(round(sum(normalized_scores) / len(normalized_scores)))))
-
-
-async def fetch_mdblist_critic_score(
-    tmdb_id: int,
-    *,
-    http_client: httpx.AsyncClient | None = None,
-) -> int | None:
-    """Fetch optional MDBList Critic Score if `MDBLIST_API_KEY` is configured."""
-    settings = get_settings()
-    api_key = (settings.MDBLIST_API_KEY or "").strip()
-    if not api_key:
-        return None
-    url = f"{MDBLIST_API_BASE}/tmdb/movie/{int(tmdb_id)}"
-    own_client = http_client is None
-    client = http_client or httpx.AsyncClient(timeout=10.0)
-    try:
-        resp = await client.get(url, params={"apikey": api_key})
-        if resp.status_code != 200:
-            return None
-        return compute_mdblist_critic_score(resp.json())
-    except Exception:
-        return None
     finally:
         if own_client:
             await client.aclose()

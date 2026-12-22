@@ -32,7 +32,6 @@ interface WeeklyDraftRow {
   entrees: string;
   rank: string;
   salles: string;
-  critic_score: string;
 }
 
 export function AdminPoolPage() {
@@ -59,7 +58,7 @@ export function AdminPoolPage() {
   const [preview, setPreview] = useState<TmdbPreview | null>(null);
   const [importRarity, setImportRarity] = useState('common');
   const [importCopies, setImportCopies] = useState('');
-  const [importCritic, setImportCritic] = useState('');
+  const [importFirstDaySeances, setImportFirstDaySeances] = useState('');
   const [importStatus, setImportStatus] = useState('');
   const [batchIdsInput, setBatchIdsInput] = useState('');
 
@@ -107,7 +106,6 @@ export function AdminPoolPage() {
             entrees: f.weekly_stat?.entrees != null ? String(f.weekly_stat.entrees) : '',
             rank: f.weekly_stat?.rank != null ? String(f.weekly_stat.rank) : '',
             salles: f.weekly_stat?.salles != null ? String(f.weekly_stat.salles) : '',
-            critic_score: f.critic_score != null ? String(f.critic_score) : '',
           };
         }
         setWeeklyDraft(drafts);
@@ -143,7 +141,6 @@ export function AdminPoolPage() {
       const data = await adminPoolApi.previewTmdb(parsed);
       setPreview(data);
       setImportStatus(data.inferred_status);
-      setImportCritic(data.mdblist_critic_score != null ? String(data.mdblist_critic_score) : '');
     } catch (err) {
       setPreview(null);
       setFeedback({ kind: 'error', text: err instanceof Error ? err.message : 'Erreur aperçu TMDB.' });
@@ -162,7 +159,7 @@ export function AdminPoolPage() {
           tmdb_id: preview.tmdb_id,
           rarity: importRarity,
           release_copies: importCopies.trim() ? Number(importCopies) : null,
-          critic_score: importCritic.trim() ? Number(importCritic) : null,
+          first_day_seances: importFirstDaySeances.trim() ? Number(importFirstDaySeances) : null,
           status: importStatus || null,
         },
       ]);
@@ -176,7 +173,7 @@ export function AdminPoolPage() {
         setPreview(null);
         setTmdbIdInput('');
         setImportCopies('');
-        setImportCritic('');
+        setImportFirstDaySeances('');
         await loadAll();
       }
     } catch (err) {
@@ -324,29 +321,8 @@ export function AdminPoolPage() {
     }
   };
 
-  const handleRefreshCriticScores = async () => {
-    setBusy(true);
-    setFeedback({ kind: 'ok', text: 'Récupération des Scores Critiques MDBList en cours…' });
-    try {
-      const targetIds = selectedIds.size > 0 ? Array.from(selectedIds) : undefined;
-      const res = await adminPoolApi.refreshCriticScores({
-        only_missing: !targetIds,
-        film_ids: targetIds,
-      });
-      setFeedback({
-        kind: 'ok',
-        text: `MDBList terminé : ${res.updated} score(s) mis à jour sur ${res.checked} vérifiés (${res.missing_on_mdblist} sans note MDBList).`,
-      });
-      await loadAll();
-    } catch (err) {
-      setFeedback({ kind: 'error', text: err instanceof Error ? err.message : 'Erreur MDBList.' });
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleExportTsv = () => {
-    const header = ['tmdb_id', 'title', 'release_date', 'runtime_minutes', 'rarity', 'release_copies', 'critic_score', 'status'].join('\t');
+    const header = ['tmdb_id', 'title', 'release_date', 'runtime_minutes', 'rarity', 'first_day_seances', 'release_copies', 'status'].join('\t');
     const lines = filteredFilms.map((f) =>
       [
         f.tmdb_id,
@@ -354,8 +330,8 @@ export function AdminPoolPage() {
         f.release_date || '',
         f.runtime_minutes ?? '',
         f.current_rarity,
+        f.first_day_seances ?? '',
         f.release_copies ?? '',
-        f.critic_score ?? '',
         f.status,
       ].join('\t'),
     );
@@ -374,7 +350,7 @@ export function AdminPoolPage() {
       .map((f) => {
         const d = weeklyDraft[f.id];
         if (!d) return null;
-        if (!d.entrees.trim() && !d.rank.trim() && !d.salles.trim() && !d.critic_score.trim()) {
+        if (!d.entrees.trim() && !d.rank.trim() && !d.salles.trim()) {
           return null;
         }
         return {
@@ -382,7 +358,6 @@ export function AdminPoolPage() {
           entrees: d.entrees.trim() ? Number(d.entrees) : null,
           rank: d.rank.trim() ? Number(d.rank) : null,
           salles: d.salles.trim() ? Number(d.salles) : null,
-          critic_score: d.critic_score.trim() ? Number(d.critic_score) : null,
         };
       })
       .filter((r): r is NonNullable<typeof r> => r !== null);
@@ -717,15 +692,14 @@ export function AdminPoolPage() {
                       />
                     </label>
                     <label className={styles.field}>
-                      Score Critique (/100)
+                      Séances J1
                       <input
                         type="number"
                         min={0}
-                        max={100}
                         className={`${styles.input} ${styles.smallInput}`}
-                        value={importCritic}
-                        onChange={(e) => setImportCritic(e.target.value)}
-                        placeholder="0–100"
+                        value={importFirstDaySeances}
+                        onChange={(e) => setImportFirstDaySeances(e.target.value)}
+                        placeholder="ex. 320"
                       />
                     </label>
                     <label className={styles.field}>
@@ -850,14 +824,6 @@ export function AdminPoolPage() {
                   </button>
                 </>
               )}
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.btnPrimary}`}
-                disabled={busy}
-                onClick={() => void handleRefreshCriticScores()}
-              >
-                Scores MDBList{selectedIds.size > 0 ? ` (${selectedIds.size})` : ''}
-              </button>
               <button type="button" className={styles.btn} onClick={handleExportTsv}>
                 Exporter TSV
               </button>
@@ -880,7 +846,7 @@ export function AdminPoolPage() {
                   <th scope="col">Rareté</th>
                   <th scope="col">Statut & date sortie</th>
                   <th scope="col">Salles S1</th>
-                  <th scope="col">Score Critique</th>
+                  <th scope="col">Séances J1</th>
                   <th scope="col">Sem.</th>
                   <th scope="col">Action</th>
                 </tr>
@@ -991,14 +957,13 @@ export function AdminPoolPage() {
                       <input
                         type="number"
                         min={0}
-                        max={100}
                         className={`${styles.input} ${styles.smallInput}`}
-                        aria-label={`Score critique de ${film.title}`}
-                        defaultValue={film.critic_score ?? ''}
+                        aria-label={`Séances J1 de ${film.title}`}
+                        defaultValue={film.first_day_seances ?? ''}
                         onBlur={(e) => {
                           const v = e.target.value.trim() ? Number(e.target.value) : null;
-                          if (v !== film.critic_score) {
-                            void handlePatchFilm(film.id, { critic_score: v });
+                          if (v !== film.first_day_seances) {
+                            void handlePatchFilm(film.id, { first_day_seances: v });
                           }
                         }}
                       />
@@ -1081,13 +1046,12 @@ export function AdminPoolPage() {
                   <th scope="col">Entrées semaine</th>
                   <th scope="col">Rang Top 20</th>
                   <th scope="col">Salles</th>
-                  <th scope="col">Score Critique</th>
                   <th scope="col">Publication</th>
                 </tr>
               </thead>
               <tbody>
                 {activeWeeklyFilms.map((f) => {
-                  const row = weeklyDraft[f.id] || { entrees: '', rank: '', salles: '', critic_score: '' };
+                  const row = weeklyDraft[f.id] || { entrees: '', rank: '', salles: '' };
                   const setCell = (k: keyof WeeklyDraftRow, val: string) =>
                     setWeeklyDraft((prev) => ({
                       ...prev,
@@ -1130,17 +1094,6 @@ export function AdminPoolPage() {
                           placeholder="salles"
                         />
                       </td>
-                      <td>
-                        <input
-                          type="number"
-                          min={0}
-                          max={100}
-                          className={`${styles.input} ${styles.smallInput}`}
-                          value={row.critic_score}
-                          onChange={(e) => setCell('critic_score', e.target.value)}
-                          placeholder="/100"
-                        />
-                      </td>
                       <td style={{ fontSize: 12 }}>
                         {f.weekly_stat?.is_published ? '✅ Publié' : f.weekly_stat ? '📝 Brouillon' : '—'}
                       </td>
@@ -1164,8 +1117,8 @@ export function AdminPoolPage() {
                 value={csvMode}
                 onChange={(e) => setCsvMode(e.target.value as 'pool' | 'weekly')}
               >
-                <option value="pool">Pool de films (tmdb_id, rarity, release_copies, critic_score, status)</option>
-                <option value="weekly">Chiffres du mercredi (tmdb_id, entrees, rank, salles, critic_score)</option>
+                <option value="pool">Pool de films (tmdb_id, rarity, first_day_seances, release_copies, status)</option>
+                <option value="weekly">Chiffres du mercredi (tmdb_id, entrees, rank, salles)</option>
               </select>
             </label>
           </div>
@@ -1178,8 +1131,8 @@ export function AdminPoolPage() {
             onChange={(e) => setCsvText(e.target.value)}
             placeholder={
               csvMode === 'pool'
-                ? 'tmdb_id,rarity,release_copies,critic_score,status\n693134,legendary,780,86,IN_THEATERS'
-                : 'tmdb_id,entrees,rank,salles,critic_score\n693134,245000,1,780,86'
+                ? 'tmdb_id,rarity,first_day_seances,release_copies,status\n693134,legendary,2400,780,IN_THEATERS'
+                : 'tmdb_id,entrees,rank,salles\n693134,245000,1,780'
             }
           />
           <div style={{ marginTop: 10 }}>

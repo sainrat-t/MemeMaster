@@ -59,7 +59,7 @@ Cinq principes posés par Thibaut. Ils priment sur les propositions d'écran et 
 
 | Élément | Porte | Contenu |
 |---|---|---|
-| **La cassette** | Le film et sa rareté | **L'affiche du film occupe la face avant de la cassette**, dans le cadre de sa coque de rareté (couleur = rareté, §3) ; un pied sous l'affiche donne les genres, le pays et la rareté. **Au dos de la cassette, la mécanique** : étiquette (genres, titre, réalisation, durée, visa), fenêtre, bobines. **La jaquette**, l'autocollant au dos du boîtier, porte la fiche du film, sans affiche : accroche TMDB, réalisation, 3 têtes d'affiche, pays et VO, genres, sortie et combinaison, semaine d'exploitation, chiffres de la semaine, « Échangé avec ». La **bande-annonce** passe dans un **magnétoscope et une télé** : la cassette entre dans le magnétoscope, la télé s'allume. Chaque genre a une **couleur de rayon** et un code de 3 lettres, sur la cassette, la jaquette et la tranche ; le bandeau d'archétype disparaît. ✅ 02/12 au soir (piste D, remplace l'affiche sur la jaquette retenue plus tôt le même jour) |
+| **La cassette** | Le film et sa rareté | **L'affiche du film occupe la face avant de la cassette**, dans le cadre de sa coque de rareté (couleur = rareté, §3) ; un pied sous l'affiche donne les genres, le pays et la rareté. **Au dos de la cassette, la mécanique** : étiquette (genres, titre, réalisation, durée, visa), fenêtre, bobines. **La jaquette**, l'autocollant au dos du boîtier, porte la fiche du film, sans affiche : accroche TMDB, réalisation, 3 têtes d'affiche, pays et VO, genres, sortie et séances du premier jour, semaine d'exploitation, chiffres de la semaine, « Échangé avec ». La **bande-annonce** passe dans un **magnétoscope et une télé** : la cassette entre dans le magnétoscope, la télé s'allume. Chaque genre a une **couleur de rayon** et un code de 3 lettres, sur la cassette, la jaquette et la tranche ; le bandeau d'archétype disparaît. ✅ 02/12 au soir (piste D, remplace l'affiche sur la jaquette retenue plus tôt le même jour) |
 | **Le boîtier** | La finition | Il donne du **multi** (§4). Il porte les stickers bonus (§5) et les stickers décoratifs (§5.4) |
 | **Le pack** | 5 cassettes | Animation d'ouverture inchangée, la plus rare révélée en dernier (§7) |
 | **Les Bobines** | La monnaie | Arrachées au recyclage (§13). Clés techniques `shards*` inchangées |
@@ -153,7 +153,7 @@ Ce sont les traits que lisent les combos (§9.3). **Ils sont figés à l'injecti
 | Casting | TMDB | **Les 3 premiers rôles** |
 | Réalisation | TMDB | |
 | Durée | TMDB | |
-| Combinaison de sortie | api-cinema, première semaine | Nombre de salles en semaine 1, figé ensuite |
+| Séances du premier jour | api-cinema, jour de sortie | Nombre de séances en France le jour de la sortie, hors avant-premières, figé ensuite. Remplace le nombre de salles de la semaine 1 pour Circuit Indé ✅ 22/12 |
 | Semaine d'exploitation | Calculée | S1 = semaine de sortie |
 | Visa | TMDB `release_dates` FR | TP, -12, -16, -18 ou rien. **Affiché, sans effet de jeu** |
 | Langue originale | TMDB `original_language` | **Affichée, sans effet de jeu** |
@@ -165,7 +165,6 @@ Budget, recettes et récompenses ne sont ni affichés ni comptés : souvent abse
 | Source | Sert à |
 |---|---|
 | **TMDB** | Catalogue, dates de sortie FR, affiches, casting, réalisation, durée, pays, genres |
-| **MDBList** | Score Critique sur 100 (Letterboxd, Rotten Tomatoes, TMDB), calculé **seulement sur les sources présentes**, pour ne pas pénaliser les films français absents de Rotten Tomatoes |
 | **api-cinema.com** | Séances programmées, film par film, jour par jour |
 | **Classement Top 20 hebdo France** | Paliers Top 20 (§9.1) — ⚠️ **source à confirmer**, voir §20 |
 | **YouTube** | Bande-annonce lue dans la télé du magnétoscope ; vues de la bande-annonce FR pour mesurer l'attente (§3.2) |
@@ -184,8 +183,7 @@ Pour les premiers playtests, **Thibaut alimente le pool et les chiffres à la ma
 | **Chiffres de la semaine** | Saisis le mercredi depuis le **box-office hebdo publié** : **entrées** de la semaine, **rang**, **nombre de salles** | Séances relevées chaque jour (§2.4) |
 | **Jetons** | Paliers d'**entrées** (ci-dessous) | Paliers de séances (§9.1) |
 | **Top 20** | Le rang du même box-office hebdo | Source à confirmer (§20) |
-| **Combinaison de sortie** | Nombre de salles de la 1re semaine, saisi | api-cinema, 1re semaine |
-| **Score Critique** | MDBList si la clé est disponible, sinon saisi | MDBList |
+| **Séances du premier jour** | api-cinema, une requête par nouveau film | Identique |
 | **ARCHIVED, SORTIE REPORTÉE** | Marqués par Thibaut, pour garder 40 à 60 films | Seuil de séances, date TMDB |
 | **Tape Report** | Publié quand la saisie est validée, 15h00 visé | Mercredi 15h00 |
 
@@ -204,10 +202,9 @@ Pour les premiers playtests, **Thibaut alimente le pool et les chiffres à la ma
 | < 30 000, ou absent du classement publié | 60 |
 
 **Stickers qui lisent les séances** 🧪 :
-- `prime_time` (Non-stop) : **≥ 800 entrées par salle** sur la semaine, au lieu de 4,5 séances par salle et par jour (4,5 × 7 × 25 ≈ 790).
 - `prolongation` (Prolongation) : **plus d'entrées que la semaine précédente**, au lieu de plus de séances.
 
-Les autres stickers et combos ne changent pas : ils lisent des traits figés, le rang ou le Score Critique.
+Les autres stickers et combos ne changent pas : ils lisent des traits figés, le rang ou la part de joueurs qui ont programmé le film.
 
 ---
 
@@ -293,10 +290,10 @@ Auras et bordures de profil, effets d'échange : purement cosmétiques, sans eff
 
 ### 5.1 Règles 🧪
 
-- **21 stickers bonus** ✅ 02/12, chacun tiré **indépendamment** sur chaque cassette ouverte, **quelle que soit sa rareté**. ✅ 01/12
+- **23 stickers bonus** ✅ 22/12 (21 le 02/12), chacun tiré **indépendamment** sur chaque cassette ouverte, **quelle que soit sa rareté**. ✅ 01/12
 - **1 sticker garanti par pack** ✅ 07/12, posé sur une cassette du pack tirée au hasard, et **tiré sur la table normale** : chaque sticker y pèse son taux par cassette, Epic, Legendary et Mythic compris. Aucun pack ne sort sans sticker.
 - **En plus, densité de 10 % par cassette** : chaque sticker est tiré indépendamment contre son taux. Répartition par rareté de sticker : Common 54 %, Uncommon 26 %, Rare 13 %, Epic 5,4 %, Legendary 1,5 %, Mythic 0,1 %. ♻️
-- **Ce que ça donne** 🧪 : 1,5 sticker par pack, environ 21 par semaine à 2 packs par jour et 31 à 3 packs. Un Epic ou mieux dans 10 % des packs (tous les 5 jours à 2 packs par jour), un ×1,5 (Copie zéro ou Carte blanche) tous les 32 à 48 jours, une Carte blanche tous les 7 à 11 mois. Une cassette à 2 stickers ou plus tous les 9 packs environ.
+- **Ce que ça donne** 🧪 : 1,5 sticker par pack, environ 21 par semaine à 2 packs par jour et 31 à 3 packs. Un Epic ou mieux dans 10 % des packs (tous les 5 jours à 2 packs par jour), une Copie zéro tous les 5 à 8 semaines environ, une Carte blanche (le seul sticker ×1,5) tous les 7 à 11 mois. Une cassette à 2 stickers ou plus tous les 9 packs environ.
 - **Pourquoi on peut être généreux** ✅ 07/12 : un sticker reste sur son exemplaire, et le film perd des séances de semaine en semaine. Un sticker ne vaut que tant que son film mérite une place dans la programmation, donc la puissance ne s'accumule pas. Il faut au contraire un flux régulier pour que chaque programmation en porte. Exceptions voulues : Laissez-passer et Toujours à l'affiche résistent à cette usure, ils gardent donc leur rareté. Le garde-fou qui reste est l'écart entre joueurs sur une même semaine (§20).
 - **3 stickers bonus maximum par boîtier**, sans doublon sur un même boîtier. ♻️
 - Un sticker agit **sur toute la programmation** : son bonus s'ajoute au multi de toute la programmation (§9). Sa **condition** éventuelle se vérifie **sur son propre film**, au Tape Report.
@@ -309,11 +306,13 @@ Auras et bordures de profil, effets d'échange : purement cosmétiques, sans eff
 Noms côté joueur entre parenthèses. **Grammaire visuelle : la silhouette dit la famille, la finition dit la rareté.**
 
 1. **Inconditionnels (Acquis)** : un bonus garanti, quoi qu'il arrive.
-2. **Conditionnels (Paris)** : un pari sur la semaine du film, résolu au Tape Report. Au reveal et dans la fiche, la donnée actuelle de la condition s'affiche quand elle existe (Score Critique, séances par salle), pour que le joueur jauge ses chances 📝.
-3. **Surcharges** : elles **ajoutent un trait** au film (pays, genre, durée, petite sortie, acteur, réalisation) pour débloquer un combo. **Elles n'effacent jamais un trait réel** (un film FR avec `+US` compte FR et US) et ne touchent jamais aux séances, au Top 20 ni à la note. **2 surcharges au maximum comptent pour un même combo.**
+2. **Conditionnels (Paris)** : un pari sur la semaine du film, résolu au Tape Report. Au reveal et dans la fiche, la donnée actuelle de la condition s'affiche quand elle existe (rang ou séances de la semaine d'avant), pour que le joueur jauge ses chances 📝.
+3. **Surcharges** : elles **ajoutent un trait** au film (pays, genre, durée, petite sortie, acteur, réalisation) pour débloquer un combo. **Elles n'effacent jamais un trait réel** (un film FR avec `+US` compte FR et US) et ne touchent jamais aux séances ni au Top 20. **Une durée modifiée ne compte que dans le sens utile** ✅ 22/12 : Version longue ne sert que Marathon, Non-stop ne sert que Séance Express, et la durée réelle du film reste valable partout ailleurs. **2 surcharges au maximum comptent pour un même combo.**
 4. **Jokers** : découpés à la silhouette (clap, lama). `carte_blanche` et `llama`.
 
-### 5.3 Le catalogue des 21 ✅ 02/12 (planche), 🧪 (valeurs)
+### 5.3 Le catalogue des 23 ✅ 22/12, 🧪 (valeurs)
+
+**Changements du 22/12** ✅ : le **Score Critique sort du jeu** (stickers, fiche du film, admin). Presse unanime devient Séance privée, Navet d'or change de condition, Non-stop devient une surcharge, Copie zéro s'additionne au lieu de multiplier, File d'attente et Ventre mou arrivent. Brief : [`design/stickers/PROMPT_ANTIGRAVITY_STICKERS_V2.md`](../design/stickers/PROMPT_ANTIGRAVITY_STICKERS_V2.md).
 
 Planche validée par Thibaut le 02/12 : [`design/stickers/collection-jeu.html`](../design/stickers/collection-jeu.html). Taux par sticker et lignes de règle exactes : [`design/stickers/README.md`](../design/stickers/README.md). Les codes restent techniques ; le joueur voit le nom affiché.
 
@@ -322,28 +321,32 @@ Planche validée par Thibaut le 02/12 : [`design/stickers/collection-jeu.html`](
 | Common | `ticket_stub` | Talon de ticket | Acquis | +0,1 multi |
 | Common | `premiere_seance` | Première séance | Pari | +0,2 multi si le film joue sa semaine de sortie (S1) |
 | Common | `visa_cnc` | Visa tricolore | Surcharge | Le film compte aussi comme FR. Aucun logo ni numéro du CNC sur le visuel |
-| Common | `prime_time` | Non-stop | Pari | +0,2 multi si le film fait en moyenne ≥ 4,5 séances par salle et par jour |
+| Common | `prime_time` | Non-stop | Surcharge | −45 min à la durée du film (Séance Express) |
 | Common | `prolongation` | Prolongation | Pari | +0,3 multi si le film a plus de séances que la semaine précédente |
 | Uncommon | `version_us` | Import US | Surcharge | Le film compte aussi comme US |
-| Uncommon | `sceau_critique` | Presse unanime | Pari | +0,3 multi si le Score Critique ≥ 75/100 |
+| Uncommon | `seance_privee` | Séance privée | Pari | +0,3 multi si moins de 10 % des joueurs ont programmé ce film, ou si tu es le seul |
+| Uncommon | `file_attente` | File d'attente | Pari | +0,3 multi si ce film est l'un des 3 plus programmés par les joueurs |
+| Uncommon | `ventre_mou` | Ventre mou | Pari | +0,3 multi si ce film finit entre la 11e et la 20e place du box-office |
 | Uncommon | `frisson` | Âmes sensibles | Surcharge | Le film compte aussi comme Horreur |
 | Uncommon | `director_cut` | Version longue | Surcharge | +45 min à la durée du film (Marathon) |
 | Uncommon | `echo` | Bouche-à-oreille | Pari | Ajoute en jetons 20 % des jetons du film la semaine précédente. Sans effet en S1 (voir §20) |
 | Rare | `increvable` | Toujours à l'affiche | Pari | +0,3 multi si le film est en semaine 3 ou 4 ; +0,5 en semaine 5 ou plus |
-| Rare | `plaisir_coupable` | Navet d'or | Pari | +0,5 multi si Score Critique < 50 **et** film dans le Top 20 |
+| Rare | `plaisir_coupable` | Navet d'or | Pari | +0,5 multi si le film, tiré Epic ou plus, est hors du Top 10 du box-office pendant ses 2 premières semaines |
 | Rare | `outsider` | Outsider | Pari | +0,5 multi si le film était Common ou Uncommon au tirage **et** entre dans le Top 20 |
 | Rare | `passeport` | VOSTF | Surcharge | Le film compte comme un pays de plus, absent du reste de la programmation (Tour du Monde) |
 | Epic | `immunite_cut` | Laissez-passer | Acquis | +0,3 multi, et le film garde au moins le palier Top 20 #11–20 (+50 jetons) même hors du Top 20 |
 | Epic | `marquee_cameo` | Caméo | Surcharge paramétrique | Au tirage, pioche un acteur d'un film du Top 20 actif : le film compte comme l'ayant à son casting (Cycle Acteur). L'acteur est stocké sur l'exemplaire |
-| Epic | `label_art_essai` | Art et Essai | Surcharge | Le film compte comme une petite sortie (< 300 copies) pour Circuit Indé |
+| Epic | `label_art_essai` | Art et Essai | Surcharge | Le film compte comme une petite sortie (moins de 500 séances le premier jour) pour Circuit Indé |
 | Epic | `llama` | Lama copieur | Joker | Copie sur son film l'effet du meilleur sticker d'un autre film de la programmation (détail ci-dessous) |
 | Legendary | `cyanotype_auteur` | Un film de… | Surcharge paramétrique | Même principe avec un réalisateur (Double Réal) |
-| Legendary | `copie_zero` | Copie zéro | Acquis | **×1,5** multi |
+| Legendary | `copie_zero` | Copie zéro | Acquis | **+0,6** multi |
 | Mythic | `carte_blanche` | Carte blanche | Joker | Compte comme n'importe quel trait pour **chaque** combo (il compte comme une surcharge), et **×1,5** multi |
 
-**Lama copieur** ✅ 02/12 (Thibaut tient au lama de l'ancienne collection). Au Tape Report, on essaie chaque sticker posé sur les 4 autres films, appliqué **au film du lama** (un pari juge sa condition sur ce film, une surcharge lui donne son trait), et on garde celui qui fait le plus monter le score de la programmation. Il ne copie ni un autre lama ni Carte blanche. Rien à copier : aucun effet. À côté d'une Copie zéro, il donne un deuxième ×1,5.
+**Lama copieur** ✅ 02/12 (Thibaut tient au lama de l'ancienne collection). Au Tape Report, on essaie chaque sticker posé sur les 4 autres films, appliqué **au film du lama** (un pari juge sa condition sur ce film, une surcharge lui donne son trait), et on garde celui qui fait le plus monter le score de la programmation. Il ne copie ni un autre lama ni Carte blanche. Rien à copier : aucun effet. À côté d'une Copie zéro, il donne un deuxième +0,6.
 
-Le modèle a été calibré avec des stickers qui donnent tous du multi (+0,1 à ×2 selon la rareté). Avec ce catalogue, 8 stickers sur 21 sont des surcharges : leur valeur passe par les combos qu'ils débloquent. À revérifier dans le modèle avant le playtest.
+**Séance privée et File d'attente** ✅ 22/12 : la part de joueurs est celle figée au verrouillage, programmations reconduites comprises. Le résultat se lit donc dès que le brouillard se lève (dimanche 20h01), sans dévoiler aucun chiffre de box-office. Pour File d'attente, les ex æquo de la 3e place comptent, et il faut au moins 2 joueurs sur le film.
+
+Le modèle a été calibré avec des stickers qui donnent tous du multi (+0,1 à ×2 selon la rareté). Avec ce catalogue, 9 stickers sur 23 sont des surcharges : leur valeur passe par les combos qu'ils débloquent. À revérifier dans le modèle avant le playtest.
 
 ### 5.4 Les stickers décoratifs : cosmétiques, à part ✅ 01/12
 
@@ -439,7 +442,7 @@ On score sur les **séances**, pas sur le nombre de salles, qui avantage les vie
 
 **Palier Top 20** (en jetons) : #1 **+200** · #2–3 **+150** · #4–10 **+100** · #11–20 **+50** · au-delà **+0**.
 
-**Le Score Critique n'entre pas dans les jetons.** Il ne joue qu'à travers les stickers `sceau_critique` et `plaisir_coupable`.
+**Le Score Critique n'existe plus dans le jeu.** ✅ 22/12
 
 *Ordre de grandeur* : le n°1 du box-office fait environ 23 000 séances par semaine. Le brief initial donnait 3 100, qui correspond à une journée. Avec `1 pt / 10 séances`, le n°1 valait 2 300 points contre 90 pour un art et essai, et aucun combo ne pouvait rattraper ça. D'où les paliers.
 
@@ -447,14 +450,14 @@ On score sur les **séances**, pas sur le nombre de salles, qui avantage les vie
 
 Deux sortes de bonus, comme dans Balatro :
 - **+multi** (additifs) : la plupart des boîtiers et des stickers, et tous les combos. Ils s'additionnent.
-- **×multi** (multiplicatifs) : seulement le boîtier Glitch et les stickers `copie_zero` et `carte_blanche` (et `llama` quand il copie l'un d'eux). Ils multiplient le total, et leur rareté suffit à les contenir.
+- **×multi** (multiplicatifs) : seulement le boîtier Glitch et le sticker `carte_blanche`. `copie_zero` est passé en +multi ✅ 22/12, trop puissant en ×1,5. Ils multiplient le total, et leur rareté suffit à les contenir.
 
 **Pas de plafond.**
 
 ### 9.3 Les combos de la programmation 🧪
 
 **Règles**
-- **Lisibles au verrouillage** : ils portent tous sur des traits figés (§2.3). Le combo s'allume pendant qu'on compose. Ce qui dépend de la semaine (séances, Top 20, note) relève des stickers conditionnels.
+- **Lisibles au verrouillage** : ils portent tous sur des traits figés (§2.3). Le combo s'allume pendant qu'on compose. Ce qui dépend de la semaine (séances, Top 20, choix des autres joueurs) relève des stickers conditionnels.
 - **Un combo au maximum par famille** (le meilleur) ; les familles s'additionnent.
 - **2 surcharges au maximum par combo** (§5.2) : il faut au moins 3 films qui remplissent vraiment la condition.
 
@@ -464,14 +467,15 @@ Deux sortes de bonus, comme dans Balatro :
 | | Tour du Monde | 5 pays différents | **+0,8** | |
 | | Nuit US | 5/5 US | **+0,3** | Récompense la programmation évidente (les blockbusters), donc faible |
 | **Programme** | Quinte de genre | 5 films partageant un genre | **+1,0** | |
-| | Circuit Indé | 5 films sortis sur moins de 300 copies | **+0,6** | Sur la combinaison de sortie, figée |
+| | Circuit Indé | 5 films sortis avec moins de 500 séances le premier jour | **+0,6** | Trait figé le jour de la sortie ✅ 22/12 (principe). Le seuil remplace « moins de 300 copies » et reste à calibrer |
 | | Trio de genre | 3 films partageant un genre | **+0,3** | Presque toujours disponible : petit bonus de base |
 | | Marathon | Durée cumulée ≥ 11 h (660 min) | **+0,3** | Les longs films sont des blockbusters : faible pour ne pas récompenser deux fois |
+| | Séance Express | Durée cumulée ≤ 8 h (480 min) | **+0,5** | L'inverse de Marathon ✅ 22/12 (principe). Les films courts sont souvent petits, d'où un bonus plus fort |
 | **Calendrier** | Les Increvables | Au moins 3 films en semaine 4 ou plus | **+0,5** | Une raison d'aligner les cassettes « dormantes » |
 | **Lien** | Cycle Acteur | Même acteur parmi les 3 premiers rôles de 2 films | **+0,6** (3 films : +1,0) | Le cas d'école : le petit film qui partage un acteur avec le blockbuster du moment |
 | | Double Réal | Même réalisateur sur 2 films | **+0,6** | Rare en vrai : surtout via `cyanotype_auteur` |
 
-Testée et écartée : **Séance Express** (durée cumulée ≤ 8 h), qui n'apportait rien.
+**Séance Express revient** ✅ 22/12, après avoir été écartée le 02/12 : elle valait trop peu, et aucun sticker ne l'aidait. Avec +0,5 et Non-stop (−45 min), le modèle la trouve dans environ 15 % des meilleures programmations, le plus souvent grâce à Non-stop. À +0,8, elle passerait à 43 %, au-delà de la cible de 35 % (§20).
 
 **Le cheval de Troie** : 3 petits films + 2 blockbusters portant `label_art_essai` déclenchent Circuit Indé sur les jetons des blockbusters. C'est le jackpot voulu ; il reste rare parce que `label_art_essai` est Epic.
 
@@ -738,10 +742,10 @@ Le joueur gère un petit cinéma de village. DA « Le village pour de vrai » re
 | Lieu | Ce qu'on y fait | Onglet |
 |---|---|---|
 | La place (façade, marquise) | Voir la programmation en cours, ouvrir un pack, suivre la semaine | ACCUEIL |
-| Le mur « Prochainement » | Composer la prochaine programmation | PROGRAMME |
-| Les 5 portes | La programmation en cours, verrouillée jusqu'au Tape Report | PROGRAMME |
+| Le bureau du cinéma | L'ordinateur : Programmation, Tape Report, Box Office (§22.7) | PROGRAMME |
+| Les 5 portes | Les 5 salles ; toucher l'affiche au-dessus change le film, jusqu'au verrouillage | PROGRAMME |
 | Le guichet | Ouvrir un pack, le reveal | depuis ACCUEIL |
-| La grande salle | Le Tape Report, joué sur l'écran devant les amis | mercredi 15h00 |
+| La grande salle | Le Tape Report, joué sur l'écran devant les amis. Plus de porte dans le hall depuis le 22/12 : on y va par l'ordinateur ou le téléphone | mercredi 15h00 |
 | La vitrine | La Vidéothèque et les fiches cassette | VIDÉOTHÈQUE |
 | Le hall | Qui est là, décorer, partir en visite | CINÉMA |
 | Le tableau | Ciné-Club, Box-Office Hebdo, Hall of Fame | CINÉMA |
@@ -804,13 +808,18 @@ La Place devient un village en 3D où le joueur déplace son villageois. Choix d
 
 | Lieu | À l'intérieur | Ouvre |
 | --- | --- | --- |
-| Cinéma | le hall, puis les 5 salles | le mur Prochainement, les salles, le Box Office |
+| Cinéma | le hall, les 5 salles et le bureau | les affiches des salles, le Box Office, l'ordinateur |
 | Vidéoclub | rayons de cassettes, comptoir d'échanges | la Vidéothèque, les échanges |
 | Maison du Ciné-Club | tableau des duels, canapés | le Ciné-Club |
 | Poste | casiers, comptoir | le Courrier |
 | Maison du joueur | une pièce vide, avec l'armoire dans un coin | la garde-robe (armoire) |
 | Guichet | pas d'intérieur : on parle à Boby par la fenêtre | les packs prêts, sinon la Boutique |
 
+- **Le bureau du cinéma** : une porte « Bureaux » dans le hall, à la place du mur « Prochainement ». Son ordinateur, un vieux système à fenêtres (« BobyOS »), ouvre Programmation, Tape Report et Box Office. Il reste allumé tant qu'on ne l'éteint pas : après le choix d'un film, on retrouve sa fenêtre. La fenêtre Programmation aligne les 5 films en colonnes ; dessous, chaque combo est une guirlande (une ampoule allumée sous chaque film qui compte), puis les boîtiers, les stickers bonus et 2 combos à compléter au maximum. En bas, l'addition et le multi total connu avant le Tape Report. ✅ 22/12
+- **Les affiches se touchent** : dans le hall, au-dessus des portes, comme dans la fenêtre Programmation de l'ordinateur, toucher une affiche ou un emplacement vide ouvre le choix du film de cette salle, puis ramène au cinéma. Programmation verrouillée : on voit la semaine en cours. ✅ 22/12
+- **La vitrine à trophées du Ciné-Club** est vitrée et vide. La toucher fait dire à Boby que les trophées viendront plus tard. ✅ 22/12 (contenu 📝)
+- **Boby est dans le bureau** : à chaque visite, il est déjà occupé, au hasard, puis il change d'activité (canapé et pop-corn, sieste, lecture d'un scénario, balai, fouille des classeurs, cartons, fenêtre, musique, arrosage). Le toucher lui fait dire ce qu'il fait. Les 5 films programmés sont au mur. ✅ 22/12
+- **Boby parle au guichet** : il annonce les packs à ouvrir, ou l'attente avant le prochain. ✅ 22/12
 - **La maison est vide au départ** : le joueur la meuble en achetant ses meubles avec des Bobines. L'armoire est la seule exception, sinon on ne pourrait plus se changer. ✅ (catalogue, prix et placement 📝)
 - **L'armoire** ouvre la garde-robe. La fermer ramène dans la chambre, devant l'armoire. ✅
 - **S'asseoir** : on arrive toujours par devant le siège, y compris entre les rangs des salles. ✅ Un siège occupé ne se partage pas. 22/12
@@ -828,6 +837,7 @@ La Place devient un village en 3D où le joueur déplace son villageois. Choix d
 
 - Les 30 pièces communes de la garde-robe restent-elles gratuites (§22.4) ?
 - Le guichet reste-t-il sans intérieur (§22.7) ?
+- Les trophées de la vitrine du Ciné-Club : lesquels, et comment on les gagne (§22.7).
 - Le catalogue de meubles de la maison : objets, prix, placement (§22.7).
 - Les espèces du lancement (§22.4).
 - L'onboarding : choisir son villageois avant ou après le premier pack (§16).

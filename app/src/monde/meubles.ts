@@ -251,3 +251,86 @@ export function lit(l: Site) {
   l.dur.ajoute(forme.boite(1.66, 0.14, 0.3, 0.07), '#fff6e2', { y: 0.65, z: 1.1 });
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) l.fin.ajoute(forme.cylindre(0.13, 0.13, 0.02, 14), (i + j) % 2 ? '#ffe08a' : '#fffaf0', { x: (i - 1) * 0.46, y: 0.675, z: 1.48 + j * 0.38 });
 }
+
+/** Écran de l'ordinateur du bureau : trois icônes et une barre, à l'image de `OrdinateurRetro`. */
+function bureauInformatique(): THREE.CanvasTexture {
+  return toile(384, 288, (c) => {
+    const g = c.createLinearGradient(0, 0, 0, 288);
+    g.addColorStop(0, '#8fd8c4');
+    g.addColorStop(1, '#5fb7a4');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 384, 288);
+    ['#f7cd67', '#f8a6b2', '#b77dee'].forEach((t, i) => {
+      c.fillStyle = t;
+      c.beginPath();
+      c.roundRect(24, 18 + i * 76, 54, 50, 15);
+      c.fill();
+      c.fillStyle = '#fffdf7';
+      c.fillRect(26, 74 + i * 76, 50, 9);
+    });
+    // Une fenêtre ouverte, avec ses cinq affiches
+    c.fillStyle = '#4c3c33';
+    c.beginPath();
+    c.roundRect(110, 32, 250, 188, 14);
+    c.fill();
+    c.fillStyle = '#fbf6ea';
+    c.beginPath();
+    c.roundRect(114, 36, 242, 180, 11);
+    c.fill();
+    c.fillStyle = '#2e6d68';
+    c.beginPath();
+    c.roundRect(114, 36, 242, 34, [11, 11, 0, 0]);
+    c.fill();
+    c.fillStyle = '#f2b53a';
+    c.fillRect(328, 45, 17, 16);
+    ['#d18a60', '#6d97c0', '#9880ba', '#e08f9d', '#e8b95a'].forEach((t, i) => {
+      c.fillStyle = t;
+      c.fillRect(128 + i * 44, 98, 36, 56);
+      c.fillStyle = '#e3d7bb';
+      c.fillRect(128 + i * 44, 164, 36, 8);
+    });
+    c.fillStyle = '#f1e8d2';
+    c.fillRect(0, 252, 384, 36);
+    c.fillStyle = '#f2b53a';
+    c.beginPath();
+    c.roundRect(8, 257, 84, 26, 8);
+    c.fill();
+  }, 1, 1);
+}
+
+/** Vitre de meuble : presque invisible, avec deux reflets en biais. */
+export function verre(l: number, h: number): THREE.Mesh {
+  const map = toile(128, Math.round((128 * h) / l), (c) => {
+    c.fillStyle = 'rgba(214,240,244,.2)';
+    c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+    c.fillStyle = 'rgba(255,255,255,.42)';
+    for (const [y, e] of [[150, 42], [214, 16]]) {
+      c.beginPath();
+      c.moveTo(0, y);
+      c.lineTo(128, y - 110);
+      c.lineTo(128, y - 110 + e);
+      c.lineTo(0, y + e);
+      c.fill();
+    }
+  }, 1, 1);
+  return new THREE.Mesh(new THREE.PlaneGeometry(l, h), courber(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })));
+}
+
+/** Vieil ordinateur crème à tube : boîtier couché, moniteur, clavier et souris. `y` : dessus du bureau. */
+export function ordinateur(s: Site, x: number, y: number, z: number) {
+  const o = tourne(s, { x, y, z });
+  const creme: Couleur = ['#d9cba8', '#f3e8cd'];
+  o.dur.ajoute(forme.boite(1.5, 0.26, 0.92, 0.07), creme, { y: 0.13 });
+  for (let i = 0; i < 2; i++) o.fin.ajoute(forme.boite(0.42, 0.045, 0.03, 0.01, 1), '#6a5848', { x: 0.42, y: 0.18 - i * 0.09, z: 0.46 });
+  o.fin.ajoute(forme.cylindre(0.045, 0.045, 0.04, 14), '#59c9c0', { x: -0.6, y: 0.13, z: 0.46, rx: Math.PI / 2 });
+  o.dur.ajoute(forme.boite(0.7, 0.1, 0.6, 0.04), '#cbbb95', { y: 0.31 });
+  o.dur.ajoute(forme.boite(1.42, 1.16, 0.62, 0.17), creme, { y: 0.92, z: 0.1 });
+  o.dur.ajoute(forme.boite(1.02, 0.86, 0.5, 0.2), '#cbbb95', { y: 0.92, z: -0.32 });
+  o.fin.ajoute(forme.boite(1.18, 0.88, 0.05, 0.12), '#4c3c33', { y: 0.97, z: 0.4 });
+  o.fin.ajoute(forme.sphere(0.035, 8), '#8ac68a', { x: 0.55, y: 0.44, z: 0.41 });
+  s.pose(new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.78), courber(new THREE.MeshBasicMaterial({ map: bureauInformatique() }))), x, y + 0.97, z + 0.432);
+  // Clavier et souris
+  o.dur.ajoute(forme.boite(1.06, 0.08, 0.36, 0.03), creme, { y: 0.05, z: 0.78 });
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) o.fin.ajoute(forme.boite(0.085, 0.04, 0.075, 0.015, 1), (r * 9 + i) % 8 === 5 ? '#fc736d' : '#fffdf7', { x: -0.42 + i * 0.105, y: 0.1, z: 0.68 + r * 0.095 });
+  o.dur.ajoute(forme.sphere(0.12, 12), '#f3e8cd', { x: 0.82, y: 0.05, z: 0.76, sx: 0.8, sy: 0.6, sz: 1.15 });
+}

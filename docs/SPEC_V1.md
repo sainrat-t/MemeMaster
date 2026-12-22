@@ -78,7 +78,7 @@ Une cassette est **l'exemplaire d'un film**. Deux exemplaires du même film peuv
 
 **Ce que montre une cassette** (mise en page validée le 02/12 au soir, piste D : affiche sur la face avant de la cassette, fiche du film sur la jaquette, au dos du boîtier ; brief [`design/cassette-affiche/PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md`](../design/cassette-affiche/PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md)) :
 - titre, affiche (2:3, affiche FR d'abord), accroche TMDB, réalisation (tous les réalisateurs), durée, année, bande-annonce ;
-- **traits de jeu** : pays (un seul), 2 genres, 3 premiers rôles, réalisation, durée, combinaison de sortie, semaine d'exploitation (M§2.3) ; visa et langue originale, affichés sans effet de jeu ;
+- **traits de jeu** : pays (un seul), 2 genres, 3 premiers rôles, réalisation, durée, séances du premier jour, semaine d'exploitation (M§2.3) ; visa et langue originale, affichés sans effet de jeu ;
 - le nombre d'exemplaires possédés (×N), du reveal à la Vidéothèque ;
 - chiffres de la semaine écoulée (séances, rang Top 20), publiés au Tape Report ;
 - une fois `ARCHIVED` : chiffres de carrière (meilleur rang, séances totales, semaines en salle).
@@ -107,7 +107,7 @@ Une cassette est **l'exemplaire d'un film**. Deux exemplaires du même film peuv
 
 ### 2.5 Les stickers bonus
 
-- **21 stickers bonus** : Acquis, Paris, Surcharges, Jokers (M§5.2, catalogue au M§5.3). Planche validée le 02/12, brief : [`design/stickers/PROMPT_ANTIGRAVITY_STICKERS_JEU.md`](../design/stickers/PROMPT_ANTIGRAVITY_STICKERS_JEU.md).
+- **23 stickers bonus** ✅ 22/12 : Acquis, Paris, Surcharges, Jokers (M§5.2, catalogue au M§5.3). Planche validée le 02/12, brief : [`design/stickers/PROMPT_ANTIGRAVITY_STICKERS_JEU.md`](../design/stickers/PROMPT_ANTIGRAVITY_STICKERS_JEU.md), modifié le 22/12 par [`PROMPT_ANTIGRAVITY_STICKERS_V2.md`](../design/stickers/PROMPT_ANTIGRAVITY_STICKERS_V2.md).
 - **1 sticker garanti par pack**, sur une cassette tirée au hasard, pondéré par les taux du catalogue (Epic et plus compris) ; **plus** un tirage indépendant sur chaque cassette, densité totale 10 % ; 3 au maximum par boîtier, sans doublon (M§5.1). Le nombre de stickers garantis par pack est **en configuration**.
 - Un sticker agit sur **toute la programmation** ; sa condition se vérifie **sur son propre film**, au Tape Report.
 - **Exigence produit — la règle s'affiche dans l'app, jamais sur le visuel** : chaque sticker a une ligne de règle courte et chiffrée, visible au reveal, dans la fiche et dans la programmation. Changer une valeur ne touche pas aux assets 3D.
@@ -281,11 +281,10 @@ Lecture des routes de `app/src/App.tsx` au 02/12. Les maquettes viendront écran
 | Besoin | Source prévue (M§2.4) | Remarque |
 |---|---|---|
 | Sorties FR de la semaine suivante, affiche, casting, réalisation, durée, pays, genres | TMDB | Licence commerciale à vérifier (M§19) |
-| Score Critique sur 100 | MDBList | Moyenne sur les seules sources présentes |
 | Séances par film et par jour | api-cinema.com | **Relevé quotidien**, du mercredi au mardi ; avant-premières exclues |
 | Top 20 hebdo France | **Source à confirmer (P0)** | Plan B à prévoir : rang calculé sur les séances seules |
 | Bande-annonce et ses vues | YouTube | Vues = signal d'attente pour la rareté |
-| Combinaison de sortie | api-cinema, semaine 1 | Figée ensuite |
+| Séances du premier jour | api-cinema, jour de sortie | Figées ensuite, servent à Circuit Indé |
 
 - **Filtre des non-films** à l'entrée : reprises, ressorties, captations, séances événementielles, moins de 60 min (P0, à spécifier).
 - **Traits figés à l'injection** : un instantané par film, que plus rien ne modifie. Les combos et les scores passés en dépendent.

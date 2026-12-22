@@ -99,8 +99,10 @@ function renderPortraitDataUrl(config, { isBoby = false } = {}) {
     const isRabbit = config.espece === 'lapin';
     const hasHat = Boolean(config.chapeau) || isBoby;
 
-    const targetY = headCenterY + (isRabbit ? 0.065 : hasHat ? 0.03 : 0.01);
-    const camZ = isRabbit ? 1.56 : isBoby ? 1.38 : 1.42;
+    // Cornes et toison : le cadre recule
+    const isSheep = config.espece === 'mouton';
+    const targetY = headCenterY + (isRabbit ? 0.065 : hasHat ? (isSheep ? 0.065 : 0.03) : 0.01);
+    const camZ = isSheep ? (hasHat ? 1.86 : 1.7) : isRabbit ? 1.56 : isBoby ? 1.38 : 1.42;
     const camX = isBoby ? 0.18 : 0.16;
     const camY = targetY + 0.08;
 

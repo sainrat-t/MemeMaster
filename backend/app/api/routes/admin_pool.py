@@ -22,6 +22,7 @@ from app.models.user import User
 from app.services.auto_pipeline_service import (
     apply_auto_archival_for_week,
     detect_postponed_and_activate_releases,
+    freeze_first_day_seances_for_releases,
     ingest_daily_showtimes_for_date,
     ingest_french_release_wave,
     run_auto_lock_tick,
@@ -47,7 +48,6 @@ from app.services.film_pool_service import (
     import_film_from_tmdb,
     preview_tmdb_film,
     publish_weekly_stats,
-    refresh_critic_scores_from_mdblist,
     serialize_film_for_admin,
     update_film_pool_fields,
     upsert_weekly_stats_batch,
@@ -59,7 +59,7 @@ from app.services.playtest_metrics_service import (
     get_current_config_version,
     get_playtest_dashboard,
 )
-from app.services.tmdb_service import fetch_mdblist_critic_score, fetch_tmdb_movie
+from app.services.tmdb_service import fetch_tmdb_movie
 
 router = APIRouter(
     prefix="/api/admin",
@@ -78,7 +78,7 @@ class ImportFilmItemIn(BaseModel):
     tmdb_id: int = Field(ge=1)
     rarity: str = "common"
     release_copies: int | None = Field(default=None, ge=0)
-    critic_score: int | None = Field(default=None, ge=0, le=100)
+    first_day_seances: int | None = Field(default=None, ge=0)
     status: str | None = None
     week_number: int | None = Field(default=None, ge=0)
     wave_key: str | None = None
@@ -92,7 +92,7 @@ class ImportFilmsBatchRequest(BaseModel):
 class UpdateFilmPoolRequest(BaseModel):
     current_rarity: str | None = None
     release_copies: int | None = Field(default=None, ge=0)
-    critic_score: int | None = Field(default=None, ge=0, le=100)
+    first_day_seances: int | None = Field(default=None, ge=0)
     status: str | None = None
     effective_release_date: date | None = None
     week_number: int | None = Field(default=None, ge=0)
@@ -116,11 +116,6 @@ class BulkStatusFilmsRequest(BaseModel):
     notes: str | None = Field(default=None, max_length=500)
 
 
-class RefreshCriticScoresRequest(BaseModel):
-    only_missing: bool = True
-    film_ids: list[uuid.UUID] | None = None
-
-
 class WeeklyStatRowIn(BaseModel):
     film_id: uuid.UUID | None = None
     tmdb_id: int | None = Field(default=None, ge=1)
@@ -128,7 +123,6 @@ class WeeklyStatRowIn(BaseModel):
     seances: int | None = Field(default=None, ge=0)
     salles: int | None = Field(default=None, ge=0)
     rank: int | None = Field(default=None, ge=1)
-    critic_score: int | None = Field(default=None, ge=0, le=100)
 
 
 class WeeklyStatsBatchRequest(BaseModel):
@@ -201,6 +195,10 @@ class AutoIngestWaveRequest(BaseModel):
 
 class AutoDailyShowtimesRequest(BaseModel):
     target_date: date | None = None
+
+
+class AutoFirstDaySeancesRequest(BaseModel):
+    release_date: date | None = None
 
 
 class AutoMaintenanceRequest(BaseModel):
@@ -283,7 +281,6 @@ async def admin_pool_import_films(
     to_fetch = [item.tmdb_id for item in unique_items if item.tmdb_id not in existing_ids]
 
     tmdb_payloads: dict[int, dict] = {}
-    mdblist_scores: dict[int, int | None] = {}
     fetch_errors: dict[int, str] = {}
     if to_fetch:
         sem = asyncio.Semaphore(6)
@@ -292,7 +289,6 @@ async def admin_pool_import_films(
             async with sem:
                 try:
                     tmdb_payloads[tid] = await fetch_tmdb_movie(tid)
-                    mdblist_scores[tid] = await fetch_mdblist_critic_score(tid)
                 except LookupError as exc:
                     fetch_errors[tid] = str(exc)
                 except Exception as exc:
@@ -305,28 +301,20 @@ async def admin_pool_import_films(
             errors.append({"tmdb_id": item.tmdb_id, "error": fetch_errors[item.tmdb_id]})
             continue
         try:
-            resolved_critic = (
-                item.critic_score
-                if item.critic_score is not None
-                else mdblist_scores.get(item.tmdb_id)
-            )
             film, created = await import_film_from_tmdb(
                 db,
                 tmdb_id=item.tmdb_id,
                 actor=actor,
                 rarity=item.rarity,
                 release_copies=item.release_copies,
-                critic_score=resolved_critic,
+                first_day_seances=item.first_day_seances,
                 film_status=item.status,
                 week_number=item.week_number,
                 wave_key=item.wave_key,
                 wave_rank=item.wave_rank,
                 source="manual",
                 tmdb_payload=tmdb_payloads.get(item.tmdb_id),
-                fetch_mdblist=False,
             )
-            if created and item.critic_score is None and resolved_critic is not None:
-                film.critic_score_source = "mdblist"
             results.append(
                 {
                     "created": created,
@@ -437,23 +425,6 @@ async def admin_pool_bulk_status_films(
         updated += 1
     await db.commit()
     return {"updated_count": updated, "status": payload.status}
-
-
-@router.post("/pool/films/refresh-critic-scores")
-async def admin_pool_refresh_critic_scores(
-    payload: RefreshCriticScoresRequest | None = None,
-    admin: User | None = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
-) -> dict:
-    req = payload or RefreshCriticScoresRequest()
-    res = await refresh_critic_scores_from_mdblist(
-        db,
-        actor=_actor_label(admin),
-        only_missing=req.only_missing,
-        film_ids=req.film_ids,
-    )
-    await db.commit()
-    return res
 
 
 @router.post("/pool/weekly-stats")
@@ -882,6 +853,22 @@ async def admin_auto_daily_showtimes(
     res = await ingest_daily_showtimes_for_date(
         db,
         target_date=target_d,
+        actor=_actor_label(admin),
+    )
+    await db.commit()
+    return res
+
+
+@router.post("/pool/auto/first-day-seances")
+async def admin_auto_first_day_seances(
+    payload: AutoFirstDaySeancesRequest | None = None,
+    admin: User | None = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    req = payload or AutoFirstDaySeancesRequest()
+    res = await freeze_first_day_seances_for_releases(
+        db,
+        release_date=req.release_date,
         actor=_actor_label(admin),
     )
     await db.commit()

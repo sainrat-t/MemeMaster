@@ -11,6 +11,7 @@ export interface FourrureSpec {
   rayures?: string;
   visage?: string;
   cornes?: string;
+  sabots?: string;
   crete?: string;
   ailes?: string;
   bec?: string;
@@ -36,7 +37,6 @@ export interface EspeceSpec {
     type: string;
     moustaches?: boolean;
     touffesJoues?: boolean | string;
-    laineTete?: boolean;
     bossesYeux?: boolean;
     houppe?: string;
   };
