@@ -8,6 +8,7 @@ import type { ClubMembre, ClubPostIt } from '../../api/types';
 import { parseServerDate } from '../../pages/clubShared';
 import { sound } from '../../poc/sound.js';
 import { Avatar } from '../../ui';
+import { FOND_LIEGE } from './liege';
 import { DEMI_NOTE, LONGUEUR_MAX, papier, TABLEAU, tailleTexte } from './papiers';
 import s from './TableauClub.module.css';
 
@@ -284,7 +285,7 @@ export function TableauClub({ notes, neufs, moi, onLu, onEpingler, onRetirer }: 
       >
         <div ref={plaque} className={s.plaque} style={{ width: TABLEAU.l, height: TABLEAU.h }}>
           <div className={s.bois} aria-hidden="true" />
-          <div className={s.liege} aria-hidden="true" />
+          <div className={s.liege} style={{ backgroundImage: FOND_LIEGE }} aria-hidden="true" />
           {notes.map((n) => (
             <PostIt key={n.id} note={n} lu={n.id === luId} neuf={neufs.has(n.id)} onToucher={toucher} />
           ))}
