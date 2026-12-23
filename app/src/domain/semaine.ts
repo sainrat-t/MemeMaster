@@ -141,6 +141,11 @@ export function getProchainTapeReport(now: Date = new Date(), cfg?: SemaineConfi
   return nextWeeklyOccurrence(now, c.tapeReportDay, c.tapeReportHour, c.tapeReportMinute, c.timezone);
 }
 
+/** Rang de la semaine du jeu, qui tourne au Tape Report du mercredi. Sert aux rotations hebdomadaires. */
+export function numeroSemaine(now: Date = new Date(), cfg?: SemaineConfig | null): number {
+  return Math.floor(getProchainTapeReport(now, cfg).getTime() / (7 * 86_400_000));
+}
+
 export function formatCompteARebours(target: Date | string | null | undefined, now: Date = new Date()): string {
   if (!target) return '—';
   const targetDate = typeof target === 'string' ? new Date(target) : target;

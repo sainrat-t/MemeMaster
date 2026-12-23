@@ -1,7 +1,7 @@
 /** Le village : plan, bâtiments, plantations, lumières du jour, du soir et de la nuit. */
 import * as THREE from 'three';
 import type { MomentDuJour } from '../domain/semaine';
-import { banc, cineclub, cinema, cloture, fontaine, guichet, maison, poste, reverbere, videoclub, type Chantier } from './batiments';
+import { banc, cineclub, cinema, cloture, fontaine, guichet, maison, poste, reverbere, site, videoclub, type Chantier } from './batiments';
 import { Navigateur, type Obstacle, type Terrain } from './chemin';
 import { COULEUR_BRUME, creerCiel } from './ciel';
 import { courber } from './courbure';
@@ -9,6 +9,7 @@ import { Lot, hasard, materiauLot } from './lot';
 import { RAYON, coquillages, planter, semer, type Coquillage, type Plant } from './nature';
 import { creerFaune } from './faune';
 import { libererScene } from './nettoyage';
+import { DEVANTURE, devantureClub } from './repaire';
 import {
   HAUT_FALAISE, LIMITES, PONTS, axeRiviere, bordMer, construirePonts, creerCascade, creerEau, creerFalaises, creerSol,
   dansCanalPlateau, dansLeau, hauteurPlateau, relief, sol, uniformsEau, type Tracés,
@@ -227,7 +228,10 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
   const { affiches } = batir(P.cinema.x, P.cinema.z, 4.4, 5, (ch) => cinema(ch, P.cinema.x, P.cinema.z));
   batir(P.guichet.x, P.guichet.z, 1.4, 2, (ch) => guichet(ch, P.guichet.x, P.guichet.z));
   batir(P.videoclub.x, P.videoclub.z, 3.1, 4, (ch) => videoclub(ch, P.videoclub.x, P.videoclub.z));
-  batir(P.cineclub.x, P.cineclub.z, 3, 4, (ch) => cineclub(ch, P.cineclub.x, P.cineclub.z));
+  const afficheClub = batir(P.cineclub.x, P.cineclub.z, 3, 4, (ch) => {
+    cineclub(ch, P.cineclub.x, P.cineclub.z);
+    return devantureClub(site(ch, P.cineclub.x, P.cineclub.z));
+  });
   batir(P.poste.x, P.poste.z, 3, 3.6, (ch) => poste(ch, P.poste.x, P.poste.z));
   batir(P.maison.x, P.maison.z, 3, 4, (ch) => maison(ch, P.maison.x, P.maison.z, pseudo));
   batir(0, 0, 99, 99, (ch) => {
@@ -406,6 +410,7 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
     boite(P.guichet.x, P.guichet.z + 0.15, 2.5, 1.9),
     boite(P.videoclub.x, P.videoclub.z + 0.1, 5.8, 4.1),
     boite(P.cineclub.x, P.cineclub.z + 0.1, 4.8, 4.1),
+    ...DEVANTURE.map((d): Obstacle => ({ type: 'rond', x: P.cineclub.x + d.x, z: P.cineclub.z + d.z, r: d.r })),
     boite(P.poste.x, P.poste.z + 0.1, 4.4, 3.6),
     { type: 'rond', x: P.poste.x - 2.6, z: P.poste.z + 0.55, r: 0.3 },
     boite(P.maison.x, P.maison.z + 0.1, 4.6, 3.9),
@@ -476,6 +481,7 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
       soleil.color.set(a.astre);
       soleil.intensity = a.force;
       soleil.userData.decal = new THREE.Vector3(...a.pos);
+      afficheClub();
       vitreMat.color.set(a.vitre);
       ampTon.set(m === 'jour' ? '#f4e6c4' : '#ffffff');
       ampouleMat.color.copy(ampTon);
