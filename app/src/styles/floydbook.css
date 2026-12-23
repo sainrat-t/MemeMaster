@@ -1,0 +1,21 @@
+/* FloydBook : une appli à part dans le téléphone, avec ses propres couleurs (M§22.8). */
+:root {
+  --fb-marine: #24355c;
+  --fb-rose: #f59aae;
+  --fb-barre: linear-gradient(180deg, #ffb7c5 0%, #f59aae 52%, #ee879d 100%);
+  --fb-page: #ffe9ec;
+  --fb-papier: #fffdfb;
+  --fb-jaune: #ffc93c;
+  --fb-trait: #e3aab6;
+  --fb-bandeau: #ffd3db;
+  --fb-repos: #ffc4cf;
+  --fb-sourdine: #5d5a72;
+  --fb-rouge: #c93a38;
+  --fb-eau: linear-gradient(180deg, #bfe6df, #8fd3ca);
+  --fb-relief: inset 0 2px 0 rgba(255, 255, 255, 0.65), inset 0 -3px 0 rgba(36, 53, 92, 0.18);
+  --fb-avion: repeating-linear-gradient(115deg, #c93a38 0 14px, #fffdfb 14px 24px, #24355c 24px 38px, #fffdfb 38px 48px);
+  --fb-titre: 'Titan One', 'Fredoka', sans-serif;
+  --fb-texte: 'Istok Web', Verdana, sans-serif;
+  --fb-main: 'Patrick Hand', cursive;
+  --fb-telex: 'Courier Prime', monospace;
+}

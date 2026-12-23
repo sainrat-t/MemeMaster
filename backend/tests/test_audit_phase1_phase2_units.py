@@ -156,7 +156,6 @@ async def test_showcase_handle_content_negotiation_json_vs_spa_html(
         collection_score=420,
         unique_cards_owned=9,
         total_cards_owned=12,
-        max_slots=6,
         badges=[],
         cards=[],
         avatar=None,
@@ -193,7 +192,7 @@ async def test_showcase_handle_content_negotiation_json_vs_spa_html(
             r_html = await ac.get("/@alice_cine", headers={"Accept": "text/html,application/xhtml+xml"})
             assert r_html.status_code == 200
             assert "text/html" in r_html.headers["content-type"]
-            assert "Vitrine de @alice_cine · filmarena" in r_html.text
+            assert "@alice_cine sur FloydBook · filmarena" in r_html.text
             assert "https://filmarena.studiolamarck.fr/@alice_cine/export.png?format=og" in r_html.text
     finally:
         fastapi_app.dependency_overrides.clear()

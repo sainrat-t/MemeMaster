@@ -16,7 +16,7 @@ from typing import Literal
 
 from fastapi import HTTPException, status
 from PIL import Image, ImageDraw, ImageFont
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -27,9 +27,8 @@ from app.core.constants import (
     GENRE_RAYON_META,
     OBSOLETE_SHORTS_ACHIEVEMENT_CODES,
     STICKER_METADATA_BY_CODE,
-    ShardLedgerMotif,
 )
-from app.core.game_config import get_all_game_configs, get_game_config
+from app.core.game_config import get_all_game_configs
 from app.models.catalog import ShortCatalog, StickerDefinition
 from app.models.film import Film
 from app.models.game import ShowcaseSlot, UserAchievement, UserCard
@@ -41,12 +40,12 @@ from app.schemas import (
     ShowcaseLineupRoomOut,
     ShowcaseOut,
     ShowcasePublishedScoreOut,
+    UserCardOut,
 )
-from app.services.card_presenter import serialize_short, serialize_user_card
+from app.services.card_presenter import EXTENDED_RARITY_RANK, serialize_short, serialize_user_card
 from app.services.case_service import load_case_finishes, load_case_tiers
 from app.services.cine_club_service import is_fog_lifted_for_week
 from app.services.inventory_service import compute_collection_stats
-from app.services.ledger_service import record_shard_movement
 from app.services.lineup_service import compute_cinema_week_schedule
 from app.services.tape_report_service import get_copies_left_map
 from app.services.trade_locks import waiting_at_counter
@@ -86,48 +85,122 @@ async def _load_sticker_params_map(session: AsyncSession) -> dict[str, dict]:
     return out
 
 
+ALBUM_SLOTS = 6
+
+
 async def update_user_showcase(
     session: AsyncSession,
     user: User,
     card_ids: list[uuid.UUID],
-) -> ShowcaseOut:
-    if not user.username:
+) -> None:
+    """Set the 6-slot Album (M§22.8). An empty list goes back to the automatic Album, which locks nothing."""
+    if len(card_ids) > ALBUM_SLOTS or len(set(card_ids)) != len(card_ids):
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Choisis ton @pseudo public avant de configurer ta vitrine.",
-        )
-    if len(card_ids) > user.showcase_max_slots:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Tu disposes de {user.showcase_max_slots} emplacements de vitrine (extension possible jusqu'à 8).",
-        )
-    if len(set(card_ids)) != len(card_ids):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Ta vitrine ne peut pas contenir deux fois le même exemplaire.",
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Ton Album montre 6 cassettes différentes au plus."
         )
 
-    cards_res = await session.execute(
-        select(UserCard).where(
-            UserCard.id.in_(card_ids),
-            UserCard.user_id == user.id,
-            UserCard.is_recycled.is_(False),
-            ~waiting_at_counter(),
-        )
-    )
-    found = {c.id: c for c in cards_res.scalars().all()}
+    found = {
+        c.id: c
+        for c in (
+            await session.execute(
+                select(UserCard)
+                .where(
+                    UserCard.id.in_(card_ids),
+                    UserCard.user_id == user.id,
+                    UserCard.is_recycled.is_(False),
+                    ~waiting_at_counter(),
+                )
+                .order_by(UserCard.id)
+                .with_for_update(of=UserCard)
+            )
+        ).scalars().unique().all()
+    }
     if len(found) != len(card_ids):
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Toutes les cassettes de ta vitrine doivent t'appartenir et ne pas être recyclées.",
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Une de ces cassettes n'est plus dans ta Vidéothèque."
+        )
+    if any(c.locked_by_trade_id is not None for c in found.values()):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Une cassette en échange n'entre pas dans l'Album.",
+        )
+    if len({c.video_id for c in found.values()}) != len(card_ids):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Un film ne figure qu'une fois dans ton Album."
         )
 
     await session.execute(delete(ShowcaseSlot).where(ShowcaseSlot.user_id == user.id))
     for idx, cid in enumerate(card_ids, start=1):
         session.add(ShowcaseSlot(user_id=user.id, slot_index=idx, user_card_id=cid))
-
     await session.commit()
-    return await get_public_showcase(session, user.username)
+
+
+async def get_album_cards(session: AsyncSession, user_id: uuid.UUID) -> tuple[bool, list[UserCard]]:
+    """(chosen by the player, tapes). Until the first choice: the 6 rarest tapes, one per film."""
+    slots = (
+        await session.execute(
+            select(ShowcaseSlot).where(ShowcaseSlot.user_id == user_id).order_by(ShowcaseSlot.slot_index.asc())
+        )
+    ).scalars().unique().all()
+    chosen = [s.user_card for s in slots if s.user_card and not s.user_card.is_recycled]
+    if chosen:
+        return True, chosen
+
+    order = case(EXTENDED_RARITY_RANK, value=ShortCatalog.current_rarity, else_=0)
+    rows = (
+        await session.execute(
+            select(UserCard.id, UserCard.video_id)
+            .join(ShortCatalog, ShortCatalog.video_id == UserCard.video_id)
+            .where(
+                UserCard.user_id == user_id,
+                UserCard.is_recycled.is_(False),
+                UserCard.locked_by_trade_id.is_(None),
+            )
+            .order_by(order.desc(), UserCard.pulled_at.asc(), UserCard.id.asc())
+        )
+    ).all()
+    ids: dict[str, uuid.UUID] = {}
+    for card_id, video_id in rows:
+        ids.setdefault(video_id, card_id)
+        if len(ids) == ALBUM_SLOTS:
+            break
+    if not ids:
+        return False, []
+    by_id = {
+        c.id: c
+        for c in (await session.execute(select(UserCard).where(UserCard.id.in_(ids.values())))).scalars().unique()
+    }
+    return False, [by_id[i] for i in ids.values()]
+
+
+async def serialize_cards(session: AsyncSession, cards: list[UserCard]) -> list[UserCardOut]:
+    if not cards:
+        return []
+    configs = await get_all_game_configs(session)
+    eco = configs.get("economy") or DEFAULT_GAME_CONFIGS["economy"]
+    wm_cfg = configs.get("weekly_metric") or DEFAULT_GAME_CONFIGS["weekly_metric"]
+    vids = [c.video_id for c in cards]
+    copies_map = await get_copies_left_map(session, vids)
+    films = {f.video_id: f for f in (await session.execute(select(Film).where(Film.video_id.in_(vids)))).scalars()}
+    case_tiers = await load_case_tiers(session)
+    case_finishes = {f.code: f for f in await load_case_finishes(session)}
+    sticker_params = await _load_sticker_params_map(session)
+    out = []
+    for card in cards:
+        if card.film is None and card.video_id in films:
+            card.film = films[card.video_id]
+        out.append(
+            serialize_user_card(
+                card,
+                economy_cfg=eco,
+                copies_left=copies_map.get(card.video_id, 1),
+                case_tiers=case_tiers,
+                case_finishes=case_finishes,
+                sticker_effect_params=sticker_params,
+                weekly_metric=str(wm_cfg.get("metric") or "entrees").lower(),
+            )
+        )
+    return out
 
 
 async def get_public_showcase(
@@ -138,10 +211,7 @@ async def get_public_showcase(
 ) -> ShowcaseOut:
     settings = get_settings()
     configs = await get_all_game_configs(session)
-    eco = configs.get("economy") or DEFAULT_GAME_CONFIGS["economy"]
     sched_cfg = configs.get("schedule_and_rules") or DEFAULT_GAME_CONFIGS["schedule_and_rules"]
-    wm_cfg = configs.get("weekly_metric") or DEFAULT_GAME_CONFIGS["weekly_metric"]
-    metric_used = str(wm_cfg.get("metric") or "entrees").lower()
 
     user_res = await session.execute(
         select(User).where(func.lower(User.username) == username.strip().lower())
@@ -150,12 +220,8 @@ async def get_public_showcase(
     if user is None or not user.username:
         raise HTTPException(status_code=404, detail=f"Joueur '@{username}' introuvable.")
 
-    slots_res = await session.execute(
-        select(ShowcaseSlot)
-        .where(ShowcaseSlot.user_id == user.id)
-        .order_by(ShowcaseSlot.slot_index.asc())
-    )
-    slots = slots_res.scalars().unique().all()
+    _chosen, album = await get_album_cards(session, user.id)
+    cards = await serialize_cards(session, album)
 
     wl_rows = (
         await session.execute(
@@ -167,52 +233,11 @@ async def get_public_showcase(
         )
     ).scalars().all()
 
-    active_slot_cards = [
-        slot.user_card for slot in slots if slot.user_card and not slot.user_card.is_recycled
-    ]
-    all_vids = [c.video_id for c in active_slot_cards] + [s.video_id for s in wl_rows]
-    copies_map = await get_copies_left_map(session, all_vids)
-
-    # Load canonical Film records for showcase cards & wishlist items
-    film_ids = [c.film_id for c in active_slot_cards if c.film_id is not None]
-    films_by_id: dict[uuid.UUID, Film] = {}
-    films_by_vid: dict[str, Film] = {}
-    film_conds = []
-    if film_ids:
-        film_conds.append(Film.id.in_(film_ids))
-    if all_vids:
-        film_conds.append(Film.video_id.in_(all_vids))
-    if film_conds:
-        f_rows = (
-            await session.execute(select(Film).where(or_(*film_conds)))
-        ).scalars().all()
-        for f in f_rows:
-            films_by_id[f.id] = f
-            films_by_vid[f.video_id] = f
-
-    case_tiers = await load_case_tiers(session)
-    case_finishes = {f.code: f for f in await load_case_finishes(session)}
-    sticker_params = await _load_sticker_params_map(session)
-
-    cards = []
-    for card in active_slot_cards:
-        film_obj = (
-            films_by_id.get(card.film_id) if card.film_id else None
-        ) or films_by_vid.get(card.video_id)
-        if film_obj is not None and card.film is None:
-            card.film = film_obj
-        cards.append(
-            serialize_user_card(
-                card,
-                economy_cfg=eco,
-                copies_left=copies_map.get(card.video_id, 1),
-                case_tiers=case_tiers,
-                case_finishes=case_finishes,
-                sticker_effect_params=sticker_params,
-                weekly_metric=metric_used,
-            )
-        )
-
+    wl_vids = [s.video_id for s in wl_rows]
+    copies_map = await get_copies_left_map(session, wl_vids)
+    films_by_vid = {
+        f.video_id: f for f in (await session.execute(select(Film).where(Film.video_id.in_(wl_vids)))).scalars()
+    }
     wishlist_out = []
     for s_row in wl_rows:
         film_obj = films_by_vid.get(s_row.video_id)
@@ -332,7 +357,6 @@ async def get_public_showcase(
         collection_score=stats.collection_score,
         unique_cards_owned=stats.unique_cards_owned,
         total_cards_owned=stats.total_cards_owned,
-        max_slots=user.showcase_max_slots,
         badges=badges,
         cards=cards,
         wishlist=wishlist_out,
@@ -343,43 +367,6 @@ async def get_public_showcase(
         story_export_url=f"{base}/@{user.username}/export.png?format=story",
         og_export_url=f"{base}/@{user.username}/export.png?format=og",
     )
-
-
-async def buy_showcase_slot_atomic(session: AsyncSession, user_id: uuid.UUID) -> dict:
-    """Unlock +1 showcase slot (6 base -> max 8) for 500 Bobines (traced in shard_ledger)."""
-    eco = await get_game_config(session, "economy")
-    max_allowed = int(eco.get("showcase_max_slots", 8))
-    cost = int(eco.get("showcase_slot_cost_shards", 500))
-
-    user = (
-        await session.execute(select(User).where(User.id == user_id).with_for_update())
-    ).scalar_one()
-    if user.showcase_max_slots >= max_allowed:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"Ta vitrine est déjà à capacité maximale ({max_allowed} emplacements).",
-        )
-    if user.shards_balance < cost:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Bobines insuffisantes ({user.shards_balance} < {cost}).",
-        )
-    user.shards_balance -= cost
-    user.showcase_max_slots += 1
-    if cost > 0:
-        record_shard_movement(
-            session,
-            user_id=user.id,
-            delta=-cost,
-            balance_after=user.shards_balance,
-            motif=ShardLedgerMotif.COSMETIQUE.value,
-            ref_id=f"showcase_slot:{user.showcase_max_slots}",
-        )
-    await session.commit()
-    return {
-        "showcase_max_slots": user.showcase_max_slots,
-        "shards_balance": user.shards_balance,
-    }
 
 
 def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -424,7 +411,7 @@ def render_showcase_png(
     best_score_str = (
         f"Record : {_fmt_int_fr(showcase.best_scores[0].final_score)} pts"
         if showcase.best_scores
-        else "Vitrine cinéma"
+        else "FloydBook"
     )
     draw.text(
         (48, 94 if fmt == "og" else 148),

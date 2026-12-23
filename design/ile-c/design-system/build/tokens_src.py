@@ -45,6 +45,7 @@ COLORS = [
     ("app-loge", "#8ac68a", "Ma loge."),
     ("app-parametres", "#9a835a", "Paramètres. Seul fond où le dessin est crème et non cacao (le cacao n'y fait que 2,9:1)."),
     ("app-courrier", "#d1da49", "Courrier."),
+    ("app-floydbook", "#8fcdf2", "FloydBook : icône et écran de lancement. Dedans, l'appli a ses propres couleurs (`app/src/styles/floydbook.css`)."),
     # Couleurs de dessin des icônes
     ("icon-cream", "#f7f3e1", "Remplissage clair des dessins d'icône (page, enveloppe, engrenage)."),
     ("icon-yellow", "#ffdd36", "Étoiles, sceaux, détails jaunes des icônes."),

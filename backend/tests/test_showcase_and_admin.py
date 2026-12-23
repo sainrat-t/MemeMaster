@@ -27,12 +27,11 @@ async def test_public_showcase_json_and_png_exports(client: AsyncClient) -> None
     assert pack.status_code == 200
     card_ids = [c["id"] for c in pack.json()["cards"][:4]]
 
-    # Configure showcase with 4 cards
+    # Fill the Album with 4 cards
     put_resp = await client.put(
-        "/api/showcase", json={"card_ids": card_ids}, headers=headers
+        "/api/floydbook/me/album", json={"card_ids": card_ids}, headers=headers
     )
-    assert put_resp.status_code == 200
-    assert len(put_resp.json()["cards"]) == 4
+    assert put_resp.status_code == 204
 
     # Public JSON endpoint /@PixelTrainer (no auth required)
     pub_json = await client.get("/@PixelTrainer")

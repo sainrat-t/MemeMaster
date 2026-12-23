@@ -7,7 +7,7 @@ import { usePacks } from '../hooks/usePacks';
 import { sound } from '../poc/sound.js';
 import { EnTeteAppli } from '../ui';
 
-type SenderId = 'guichet' | 'boby' | 'cineclub' | 'boxoffice';
+type SenderId = 'guichet' | 'boby' | 'cineclub' | 'boxoffice' | 'floyd';
 
 interface SenderMeta {
   id: SenderId;
@@ -30,6 +30,12 @@ const SENDERS: Record<SenderId, SenderMeta> = {
     sousTitre: 'Conseils et système',
     avatarSrc: '/ile-c/boby-portrait.png',
     isBoby: true,
+  },
+  floyd: {
+    id: 'floyd',
+    nom: 'Floyd',
+    sousTitre: 'Le facteur, sur FloydBook',
+    avatarSrc: '/ile-c/icones/floydbook.svg',
   },
   cineclub: {
     id: 'cineclub',
@@ -54,6 +60,8 @@ function resolveSender(item: NotificationItem): SenderId {
     case 'trade_offer':
     case 'submission_votes':
       return 'cineclub';
+    case 'floydbook':
+      return 'floyd';
     case 'early_pull':
     case 'lost_media':
     case 'event':

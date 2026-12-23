@@ -81,6 +81,8 @@ interface CaddySpineRowProps {
   /** Pourquoi cette cassette ne peut pas être choisie : son dos est voilé et ne répond plus. */
   empechement?: (card: UserCard) => string | null;
   choisieId?: string | null;
+  /** Plusieurs cassettes choisies : leur numéro d'ordre, posé sur le dos. */
+  rangs?: ReadonlyMap<string, number>;
   onHoverCard: (target: HoveredSpineTarget | null) => void;
   onSelectCard: (card: UserCard) => void;
 }
@@ -100,6 +102,7 @@ export function CaddySpineRow({
   immediateTouchSelect = false,
   empechement,
   choisieId = null,
+  rangs,
   onHoverCard,
   onSelectCard,
 }: CaddySpineRowProps) {
@@ -309,6 +312,8 @@ export function CaddySpineRow({
         );
 
         const bloquee = empechement?.(card) ?? null;
+        const rang = rangs?.get(card.id);
+        const choisie = rang !== undefined || choisieId === card.id;
 
         let partClass = '';
         if (isThisBayHovered && idx < hoveredIndex) partClass = ' part-left';
@@ -321,8 +326,8 @@ export function CaddySpineRow({
             data-spine-bay={bayCode}
             data-spine-idx={idx}
             disabled={Boolean(bloquee)}
-            aria-pressed={choisieId ? choisieId === card.id : undefined}
-            className={`caddy-spine-v2${choisieId === card.id ? ' is-choisie' : ''}${isActive3D ? ' is-3d-active' : ''}${partClass}`}
+            aria-pressed={choisieId || rangs ? choisie : undefined}
+            className={`caddy-spine-v2${choisie ? ' is-choisie' : ''}${isActive3D ? ' is-3d-active' : ''}${partClass}`}
             data-holo={holoId}
             data-rarity={rarity}
             data-lost={isArchived ? 'true' : undefined}
@@ -389,6 +394,7 @@ export function CaddySpineRow({
               <span className="cs2-holo-sheen" />
             </span>
 
+            {rang !== undefined && <span className="cs2-rang" aria-hidden="true">{rang}</span>}
             {bloquee && (
               <span className="cs2-bloquee" aria-hidden="true">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">

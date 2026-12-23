@@ -23,7 +23,7 @@ Trois niveaux, et pas d'onglets.
    - La croix flotte au-dessus du téléphone.
    - Deux widgets : heure et date du jeu, Bobines.
    - Un fond d'écran ton sur ton `lagoon`, sans aucune couleur d'icône.
-   - 9 icônes sans nom, dont les 3 dernières dans le dock : Programme, Vidéothèque, Ciné-Club, Tape Report, Boutique, Box Office, Ma loge, Paramètres, Courrier.
+   - 10 icônes sans nom : Programme, Vidéothèque, Ciné-Club, Tape Report, Boutique, Box Office en 84 px, puis 4 dans le dock en 66 px : Ma loge, FloydBook, Courrier, Paramètres.
 3. **Une appli.** Un écran de lancement de sa couleur s'affiche, puis l'appli en plein écran, **sans bandeau**.
    - En haut : la croix, l'icône de l'appli, son nom et une donnée.
    - En bas à droite : le bouton téléphone flottant.
@@ -131,7 +131,7 @@ Toutes les paires texte/fond de ce système passent 4,5:1, et tous les graphisme
 
 ## Iconographie
 
-- **Les 9 icônes d'appli** (`assets/Icones/`) sont dessinées à la main, en SVG :
+- **Les 10 icônes d'appli** (`assets/Icones/`) sont dessinées à la main, en SVG :
   - un fond pastel en squircle irrégulier ;
   - un objet au trait d'encre cacao, plus épais d'un côté que de l'autre ;
   - des détails crème et colorés (`icon-*`).

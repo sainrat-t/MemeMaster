@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { BobyReaction } from '../poc/scene/village/bobyReactions';
+import { LogoFloydbook } from '../components/floydbook/Acces';
 import { sound } from '../poc/sound.js';
 import { BulleBoby } from '../ui/BulleBoby';
 import { usePhoneNav } from '../ui/phoneNav';
@@ -231,6 +232,7 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
         ref={bulle}
         type="button"
         className={s.bulle}
+        data-ami={Boolean(ami)}
         data-visible={Boolean(texte) && !volet && !parole}
         tabIndex={texte ? 0 : -1}
         aria-hidden={!texte}
@@ -241,6 +243,7 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
           } else if (proche) agir(proche);
         }}
       >
+        {ami && <LogoFloydbook taille={30} />}
         {texte ?? dernierTexte.current}
       </button>
       {parole && (

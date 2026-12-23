@@ -63,7 +63,6 @@ class UserProfileOut(BaseModel):
     referral_code: str
     role: str
     login_streak: int = 0
-    showcase_max_slots: int = 6
     equipped_avatar_cosmetic: str | None = None
     equipped_case_cosmetic: str | None = None
     avatar: AvatarConfigOut | None = None
@@ -325,6 +324,8 @@ class UserCardOut(BaseModel):
     pulled_before_release: bool = False
     locked_in_top5_week: str | None = None
     is_locked_for_trade_or_recycle: bool = False
+    # On show in the FloydBook Album: neither exchanged nor recycled (M§22.8)
+    in_album: bool = False
     weekly_metric: str = "entrees"
     walkout_triggered: bool = False
     walkout_reason: str | None = None
@@ -582,7 +583,7 @@ class ReferralStatusOut(BaseModel):
 
 # --- Showcase ---
 class UpdateShowcaseRequest(BaseModel):
-    card_ids: list[uuid.UUID] = Field(min_length=1, max_length=8)
+    card_ids: list[uuid.UUID] = Field(max_length=6)
 
 
 class ShowcaseLineupRoomOut(BaseModel):
@@ -610,7 +611,7 @@ class ShowcasePublishedScoreOut(BaseModel):
     final_score: int
     total_chips: int
     total_multi: float
-    percentile_rank: int | None = None
+    percentile_rank: float | None = None
     combos_count: int = 0
 
 
@@ -620,7 +621,6 @@ class ShowcaseOut(BaseModel):
     collection_score: int
     unique_cards_owned: int
     total_cards_owned: int
-    max_slots: int = 6
     badges: list[str]
     cards: list[UserCardOut]
     wishlist: list[ShortMetaOut] = []

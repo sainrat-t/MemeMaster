@@ -195,7 +195,7 @@ export function Telephone({
           <div className="ilec-phone__page">
             <div className="ilec-phone__grid">{ILEC_APPS.slice(0, 6).map(icone)}</div>
           </div>
-          <div className="ilec-phone__dock ilec-phone__grid">{ILEC_APPS.slice(6).map(icone)}</div>
+          <div className="ilec-phone__grid ilec-phone__dock">{ILEC_APPS.slice(6).map(icone)}</div>
           <span className="ilec-phone__barre" aria-hidden="true" />
         </div>
       </div>

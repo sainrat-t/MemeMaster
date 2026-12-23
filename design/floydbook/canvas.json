@@ -76,7 +76,7 @@
    "x": 1410,
    "y": 2572,
    "w": 390,
-   "h": 1311,
+   "h": 1371,
    "title": "V2 · Album",
    "is_interactive": true
   },
@@ -103,6 +103,78 @@
    "h": 1239,
    "title": "V2 · Infos d’un autre joueur",
    "is_interactive": true
+  },
+  "V2-Album-Choix.dc.html": {
+   "x": 3290,
+   "y": 2572,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Album, choix dans la Vidéothèque",
+   "is_interactive": true
+  },
+  "CTA-Famille.dc.html": {
+   "x": 0,
+   "y": 4285,
+   "w": 900,
+   "h": 658,
+   "title": "CTA · La famille",
+   "is_interactive": true
+  },
+  "CTA-Loge.dc.html": {
+   "x": 980,
+   "y": 4285,
+   "w": 390,
+   "h": 844,
+   "title": "CTA · Ma loge",
+   "is_interactive": true
+  },
+  "CTA-BoxOffice.dc.html": {
+   "x": 1450,
+   "y": 4285,
+   "w": 390,
+   "h": 844,
+   "title": "CTA · Box Office",
+   "is_interactive": true
+  },
+  "CTA-Programmation.dc.html": {
+   "x": 1920,
+   "y": 4285,
+   "w": 390,
+   "h": 844,
+   "title": "CTA · Programmation d’un joueur",
+   "is_interactive": true
+  },
+  "CTA-Club.dc.html": {
+   "x": 2390,
+   "y": 4285,
+   "w": 390,
+   "h": 844,
+   "title": "CTA · Membres du Ciné-Club",
+   "is_interactive": true
+  },
+  "CTA-Village.dc.html": {
+   "x": 2860,
+   "y": 4285,
+   "w": 390,
+   "h": 844,
+   "title": "CTA · Dans le village",
+   "is_interactive": true
+  },
+  "Icone.dc.html": {
+   "x": 0,
+   "y": 5230,
+   "w": 820,
+   "h": 835,
+   "title": "Icône · FloydBook",
+   "is_interactive": true
+  },
+  "Icone-Telephone.dc.html": {
+   "x": 900,
+   "y": 5230,
+   "w": 390,
+   "h": 844,
+   "title": "Téléphone · dock à quatre",
+   "is_interactive": true
   }
  },
  "order": [
@@ -117,7 +189,16 @@
   "V2-Album.dc.html",
   "V2-Trophees.dc.html",
   "V2-Joueur.dc.html",
-  "V2-Infos-Joueur.dc.html"
+  "V2-Infos-Joueur.dc.html",
+  "V2-Album-Choix.dc.html",
+  "CTA-Famille.dc.html",
+  "CTA-Loge.dc.html",
+  "CTA-BoxOffice.dc.html",
+  "CTA-Programmation.dc.html",
+  "CTA-Club.dc.html",
+  "CTA-Village.dc.html",
+  "Icone.dc.html",
+  "Icone-Telephone.dc.html"
  ],
  "notes": {},
  "designSystems": []

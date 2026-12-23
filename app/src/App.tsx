@@ -12,17 +12,16 @@ import { CineClubPage } from './pages/CineClubPage';
 import { CompartmentPage } from './pages/CompartmentPage';
 import { CraftPage } from './pages/CraftPage';
 import { EventPage } from './pages/EventPage';
+import { FloydBookPage } from './pages/FloydBookPage';
 import { HomePage } from './pages/HomePage';
 import { LibraryTapePage } from './pages/LibraryTapePage';
 import { CourrierPage } from './pages/CourrierPage';
 import { OpenBoosterPage } from './pages/OpenBoosterPage';
-import { PlayerProfilePage } from './pages/PlayerProfilePage';
 import { ProchaineProgrammationPage } from './pages/ProchaineProgrammationPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ProgrammationEnCoursPage } from './pages/ProgrammationEnCoursPage';
 import { QuestsPage } from './pages/QuestsPage';
 import { SettingsPage } from './pages/SettingsPage';
-import { ShowcaseEditPage } from './pages/ShowcaseEditPage';
 import { ShopPage } from './pages/ShopPage';
 import { SwapNewPage } from './pages/SwapNewPage';
 import { SwapAveuglePage, SwapOffrePage } from './pages/SwapOffrePage';
@@ -61,7 +60,7 @@ const FULLSCREEN_PREFIXES = ['/welcome', '/tutorial', '/open', '/tape-report', '
 function HandleOrFallback() {
   const { handle = '' } = useParams();
   if (handle.startsWith('@')) {
-    return <PlayerProfilePage handleProp={handle} />;
+    return <FloydBookPage key={handle} />;
   }
   return <Navigate to="/" replace />;
 }
@@ -248,10 +247,11 @@ function AppRouter() {
 
         {/* 6. MOI · La loge du villageois */}
         <Route path="/me" element={<ProfilePage />} />
-        <Route path="/me/showcase" element={<ShowcaseEditPage />} />
+        <Route path="/me/showcase" element={<Navigate to="/floydbook?onglet=album" replace />} />
+        <Route path="/floydbook" element={<FloydBookPage key="moi" />} />
         <Route path="/settings" element={<SettingsPage />} />
 
-        {/* Vitrine publique /@pseudo */}
+        {/* FloydBook d'un joueur : /@pseudo, ouvert à tous */}
         <Route path="/:handle" element={<HandleOrFallback />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

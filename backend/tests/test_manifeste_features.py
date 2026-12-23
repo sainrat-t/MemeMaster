@@ -80,7 +80,7 @@ async def test_economy_streak_watch_reroll_cosmetics_and_slots(
     rr2 = await client.post("/api/quests/daily_open_2_boosters/reroll", headers=headers)
     assert rr2.status_code == 429
 
-    # 5. Grant shards -> buy cosmetic, unlock 7th showcase slot; pack fragments no longer exist (M§12)
+    # 5. Grant shards -> buy cosmetic; pack fragments no longer exist (M§12)
     async with session_factory() as db:
         u = await db.get(User, uid)
         assert u is not None
@@ -90,11 +90,6 @@ async def test_economy_streak_watch_reroll_cosmetics_and_slots(
     buy_cos = await client.post("/api/shop/cosmetics/avatar_neon_visor/buy", headers=headers)
     assert buy_cos.status_code == 200
     assert buy_cos.json()["shards_balance"] == 1500
-
-    buy_slot = await client.post("/api/showcase/slots/buy", headers=headers)
-    assert buy_slot.status_code == 200
-    assert buy_slot.json()["showcase_max_slots"] == 7
-    assert buy_slot.json()["shards_balance"] == 1000
 
     frag_pack = await client.post(
         "/api/boosters/open",

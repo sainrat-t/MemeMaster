@@ -36,6 +36,7 @@ import type {
   WeeklyTapeReportResponse,
 } from './playtestApi';
 import type {
+  FloydbookProfil,
   AchievementItem,
   ActiveEventData,
   AuthTokenResponse,
@@ -67,7 +68,6 @@ import type {
   QuestItem,
   QuestsData,
   ShortMeta,
-  ShowcaseData,
   StickerDropItem,
   SubmissionItem,
   TapeReportPending,
@@ -1111,84 +1111,23 @@ export const api = {
     }
   },
 
-  // ---------------- Showcase & Referrals ----------------
-  async getShowcase(username: string): Promise<ShowcaseData> {
-    const raw = await apiRequest<{
-      username: string;
-      profile_title?: string | null;
-      collection_score: number;
-      unique_cards_owned: number;
-      total_cards_owned: number;
-      max_slots?: number;
-      badges?: string[];
-      cards: UserCard[];
-      wishlist?: ShortMeta[];
-      current_lineup?: ShowcaseData['current_lineup'];
-      best_scores?: ShowcaseData['best_scores'];
-      equipped_avatar_cosmetic?: string | null;
-      avatar?: AvatarConfig;
-      story_export_url: string;
-      og_export_url: string;
-    }>(`/api/showcase/${encodeURIComponent(username)}`);
-    return {
-      username: raw.username,
-      profile_title: raw.profile_title ?? null,
-      collection_score: raw.collection_score,
-      unique_shorts: raw.unique_cards_owned,
-      total_cards: raw.total_cards_owned,
-      max_slots: raw.max_slots ?? 6,
-      badges: raw.badges || [],
-      slots: raw.cards || [],
-      wishlist: raw.wishlist || [],
-      current_lineup: raw.current_lineup ?? null,
-      best_scores: raw.best_scores || [],
-      equipped_avatar_cosmetic: raw.equipped_avatar_cosmetic,
-      avatar: raw.avatar ?? null,
-      export_story_url: raw.story_export_url,
-      export_og_url: raw.og_export_url,
-    };
+  // ---------------- FloydBook & Referrals ----------------
+  /** `null` : son propre profil. */
+  async getFloydbook(username: string | null): Promise<FloydbookProfil> {
+    return apiRequest(username ? `/api/floydbook/players/${encodeURIComponent(username)}` : '/api/floydbook/me');
   },
 
-  async updateShowcase(cardIds: string[]): Promise<ShowcaseData> {
-    const raw = await apiRequest<{
-      username: string;
-      profile_title?: string | null;
-      collection_score: number;
-      unique_cards_owned: number;
-      total_cards_owned: number;
-      max_slots?: number;
-      badges?: string[];
-      cards: UserCard[];
-      wishlist?: ShortMeta[];
-      current_lineup?: ShowcaseData['current_lineup'];
-      best_scores?: ShowcaseData['best_scores'];
-      avatar?: AvatarConfig;
-      story_export_url: string;
-      og_export_url: string;
-    }>('/api/showcase', {
-      method: 'PUT',
-      body: JSON.stringify({ card_ids: cardIds }),
-    });
-    return {
-      username: raw.username,
-      profile_title: raw.profile_title ?? null,
-      collection_score: raw.collection_score,
-      unique_shorts: raw.unique_cards_owned,
-      total_cards: raw.total_cards_owned,
-      max_slots: raw.max_slots ?? 6,
-      badges: raw.badges || [],
-      slots: raw.cards || [],
-      wishlist: raw.wishlist || [],
-      current_lineup: raw.current_lineup ?? null,
-      best_scores: raw.best_scores || [],
-      avatar: raw.avatar ?? null,
-      export_story_url: raw.story_export_url,
-      export_og_url: raw.og_export_url,
-    };
+  /** Une liste vide rend le choix à Floyd : l'Album redevient automatique. */
+  async setFloydbookAlbum(cardIds: string[]): Promise<void> {
+    await apiRequest('/api/floydbook/me/album', { method: 'PUT', body: JSON.stringify({ card_ids: cardIds }) });
   },
 
-  async buyShowcaseSlot(): Promise<{ showcase_max_slots: number; shards_balance: number }> {
-    return apiRequest('/api/showcase/slots/buy', { method: 'POST' });
+  async setFloydbookMood(mood: string | null): Promise<void> {
+    await apiRequest('/api/floydbook/me/mood', { method: 'PUT', body: JSON.stringify({ mood }) });
+  },
+
+  async coupDeBec(username: string): Promise<void> {
+    await apiRequest(`/api/floydbook/players/${encodeURIComponent(username)}/coup-de-bec`, { method: 'POST' });
   },
 
   async getMyReferrals(): Promise<{

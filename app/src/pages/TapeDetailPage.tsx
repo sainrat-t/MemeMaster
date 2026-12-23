@@ -1,5 +1,6 @@
 // Lieu village (B3) : Le magnétoscope
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { LienFloydbook } from '../components/floydbook/Acces';
 import { ArrowLeftRight, Check, ChevronRight, Clapperboard, Minus, Plus, RefreshCw, Share2, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/api';
@@ -631,8 +632,8 @@ export function TapeDetailPage() {
             };
           });
   const lockedInProgramme = Boolean(card.locked_in_top5_week || card.is_locked_for_trade_or_recycle);
-  const recyclable = copies.filter((c) => !c.locked_by_trade_id && !c.is_locked_for_trade_or_recycle);
-  const locked = Boolean(card.locked_by_trade_id || lockedInProgramme);
+  const recyclable = copies.filter((c) => !c.locked_by_trade_id && !c.is_locked_for_trade_or_recycle && !c.in_album);
+  const locked = Boolean(card.locked_by_trade_id || lockedInProgramme || card.in_album);
   const tradedFrom = card.traded_from_username?.replace(/^@/, '');
   const hasTrailer = Boolean(String(card.short.trailer_youtube_key || card.video_id || '').trim());
   const estAlignable = !isLost && filmStatus !== 'POSTPONED' && filmStatus !== 'SORTIE_REPORTEE';
@@ -693,6 +694,7 @@ export function TapeDetailPage() {
           {isLost && <Etiquette ton="danger">ARCHIVED</Etiquette>}
           {card.serial_number ? <Etiquette ton="or">{serialText(card)}</Etiquette> : null}
           {lockedInProgramme && <Etiquette ton="accent">Verrouillée</Etiquette>}
+          {card.in_album && <Etiquette ton="accent">Dans ton Album</Etiquette>}
         </div>
       </div>
 
@@ -786,7 +788,7 @@ export function TapeDetailPage() {
             <LigneCarte
               dim
               libelle="Échangé avec"
-              valeur={<Link to={`/@${tradedFrom}`}>@{tradedFrom}</Link>}
+              valeur={<LienFloydbook pseudo={tradedFrom} />}
             />
           )}
         </Carte>
@@ -865,7 +867,7 @@ export function TapeDetailPage() {
         <div className={s.actionRow}>
           {locked ? (
             <KeyLink variant="navy" className={s.smallKey} to="/swap" icon={<ArrowLeftRight size={14} strokeWidth={2.4} aria-hidden="true" />}>
-              {lockedInProgramme ? 'VERROUILLÉE' : 'EN ÉCHANGE'}
+              {lockedInProgramme ? 'VERROUILLÉE' : card.in_album ? 'DANS L’ALBUM' : 'EN ÉCHANGE'}
             </KeyLink>
           ) : (
             <KeyLink
@@ -1109,7 +1111,8 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
           !c.locked_by_trade_id &&
           !c.is_recycled &&
           !c.locked_in_top5_week &&
-          !c.is_locked_for_trade_or_recycle,
+          !c.is_locked_for_trade_or_recycle &&
+          !c.in_album,
       ),
     [activeCopies],
   );

@@ -266,9 +266,9 @@ async def test_public_showcase_airtightness_17h01_and_tape_report_share_png(
         await db.commit()
         card_ids = [str(c.id) for c in cards[:3]]
 
-    # Configure favorite cassettes in showcase
-    put_sc = await client.put("/api/showcase", json={"card_ids": card_ids}, headers=headers)
-    assert put_sc.status_code == 200, put_sc.text
+    # Choose the Album
+    put_sc = await client.put("/api/floydbook/me/album", json={"card_ids": card_ids}, headers=headers)
+    assert put_sc.status_code == 204, put_sc.text
 
     # 1a. BEFORE Tuesday 17h00 (16:59 Paris): draft 2026-W50 MUST NOT leak!
     async with session_factory() as db:

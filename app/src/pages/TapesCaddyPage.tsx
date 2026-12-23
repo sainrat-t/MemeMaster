@@ -18,6 +18,7 @@ import { REPLIQUES } from '../i18n/repliques';
 import { resolveFilmGenres } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
 import { Bouton, EnTeteAppli, Etiquette, formatEntierFr, Replique } from '../ui';
+import { ChoixAlbum, useChoixAlbum } from './ChoixAlbum';
 import { ChoixEchange, useChoixEchange } from './ChoixEchange';
 import t from './TapesCaddyPage.module.css';
 
@@ -41,6 +42,9 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
   const prog = useProgrammation();
   const [params] = useSearchParams();
   const echange = useChoixEchange(tutorialMode ? null : params.get('echange'), params.get('want'), prog);
+  const modeAlbum = !tutorialMode && !echange && params.get('album') === '1';
+  const album = useChoixAlbum(modeAlbum, vid.cassettes, vid.actualiser);
+  const choix = Boolean(echange) || modeAlbum;
 
   const [classement, setClassement] = useState<ClassementRayons>('statut');
   const [tri, setTri] = useState<TriVideotheque>('rarete');
@@ -154,16 +158,16 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
     tri === 'rarete' ? FR.filtres.rarete : tri === 'az' ? FR.filtres.az : FR.filtres.recents;
 
   return (
-    <div className={t.vitrinePage} style={echange?.choisie ? { paddingBottom: 240 } : undefined}>
+    <div className={t.vitrinePage} style={echange?.choisie || album ? { paddingBottom: 240 } : undefined}>
       {/* En-tête Île C : pas de bandeau */}
       <EnTeteAppli
         appId="videotheque"
-        titre={echange ? 'Quelle cassette ?' : FR.videotheque}
-        conversation={Boolean(echange)}
-        onRetour={echange ? () => navigate(-1) : undefined}
+        titre={echange ? 'Quelle cassette ?' : modeAlbum ? 'Mon Album' : FR.videotheque}
+        conversation={choix}
+        onRetour={choix ? () => navigate(-1) : undefined}
         sousTitre={echange ? echange.sousTitre : `${vid.cassettes.length} ${vid.cassettes.length > 1 ? FR.cassettes : FR.cassette}`}
         droite={
-          !tutorialMode && !echange ? (
+          !tutorialMode && !choix ? (
             <Link
               to="/shop"
               className="ilec-reels ilec-reels--header"
@@ -234,7 +238,7 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
             {FR.filtres.doublons}
           </button>
 
-          {!tutorialMode && !echange && (
+          {!tutorialMode && !choix && (
             <>
               <button
                 type="button"
@@ -282,7 +286,7 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
             expression="accueil"
             texte="Touche une cassette sur un rayon pour la placer dans une salle (1 à 5) de ta prochaine programmation."
           />
-        ) : echange ? null : (
+        ) : choix ? null : (
           <p
             style={{
               margin: '0 2px',
@@ -340,9 +344,10 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
                       hoveredBayCode={hoveredTarget?.bayCode ?? null}
                       hoveredIndex={hoveredTarget?.index ?? -1}
                       ownedCountByVideoId={vid.exemplairesParVideo}
-                      immediateTouchSelect={modeProgrammer || Boolean(echange)}
-                      empechement={echange?.empechement ?? (modeProgrammer ? enEchange : undefined)}
+                      immediateTouchSelect={modeProgrammer || choix}
+                      empechement={echange?.empechement ?? album?.empechement ?? (modeProgrammer ? enEchange : undefined)}
                       choisieId={echange?.choisie?.id}
+                      rangs={album?.rangs}
                       onHoverCard={handleHoverCard}
                       onSelectCard={(card) => {
                         sound.click(1.05);
@@ -350,6 +355,8 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
                         setActive3DCardId(null);
                         if (echange) {
                           echange.choisir(card);
+                        } else if (modeAlbum) {
+                          album?.basculer(card);
                         } else if (modeProgrammer) {
                           setCarteAProgrammer(card);
                         } else {
@@ -376,6 +383,8 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
           setActive3DCardId(null);
           if (echange) {
             if (!echange.empechement(card)) echange.choisir(card);
+          } else if (modeAlbum) {
+            if (album && !album.empechement(card)) album.basculer(card);
           } else if (modeProgrammer) {
             setCarteAProgrammer(card);
           } else {
@@ -385,6 +394,8 @@ export function TapesCaddyPage({ tutorialMode = false }: { tutorialMode?: boolea
       />
 
       {echange && <ChoixEchange echange={echange} exemplaires={vid.exemplairesParVideo} />}
+
+      {album && <ChoixAlbum album={album} />}
 
       <ProgrammerSalleSheet
         card={carteAProgrammer}

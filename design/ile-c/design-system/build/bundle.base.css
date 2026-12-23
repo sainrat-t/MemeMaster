@@ -73,8 +73,8 @@
 .ilec-phone__widget .ilec-reels { font-size: 22px; }
 .ilec-phone__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; column-gap: var(--space-2); }
 .ilec-phone__page { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
-/* Dock : les trois applis du bas, sur leur socle */
-.ilec-phone__dock { flex: none; padding: 9px 0; border-radius: 30px; background: color-mix(in srgb, var(--surface) 20%, transparent); }
+/* Dock : les quatre applis du bas, sur leur socle, un peu plus petites que la grille */
+.ilec-phone__dock { --size-app-icon: 66px; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: none; padding: 9px 4px; border-radius: 30px; background: color-mix(in srgb, var(--surface) 20%, transparent); }
 .ilec-phone__barre { flex: none; align-self: center; width: 118px; height: 5px; margin-top: 9px; border-radius: var(--radius-pill); background: var(--on-dark); }
 .ilec-phone__fermer { position: absolute; top: -56px; right: 4px; }
 

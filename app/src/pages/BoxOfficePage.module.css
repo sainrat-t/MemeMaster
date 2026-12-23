@@ -212,50 +212,6 @@
   background: var(--surface);
 }
 
-.rankNumGold {
-  background: var(--gold);
-  color: var(--ink);
-}
-
-.rankNumPodium {
-  background: var(--lagoon);
-  color: var(--on-dark);
-}
-
-.rankNumMuted {
-  background: var(--surface-sunk);
-  color: var(--ink);
-}
-
-/* Avatar avec pastille de rang (Top 10 & classement événement) */
-.avatarRankWrap {
-  position: relative;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.avatarRankBadge {
-  position: absolute;
-  right: -5px;
-  bottom: -4px;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 5px;
-  border-radius: var(--radius-pill);
-  border: 2px solid var(--surface);
-  box-sizing: border-box;
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-variant-numeric: tabular-nums;
-}
-
 .exploitWhoRow {
   display: inline-flex;
   align-items: center;

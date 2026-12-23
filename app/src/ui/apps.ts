@@ -6,6 +6,7 @@ export type IleCAppId =
   | 'boutique'
   | 'boxoffice'
   | 'loge'
+  | 'floydbook'
   | 'parametres'
   | 'courrier';
 
@@ -71,14 +72,14 @@ export const ILEC_APPS: IleCAppDef[] = [
     nom: 'Ma loge',
     route: '/me',
     iconSrc: '/ile-c/icones/loge.svg',
-    match: (p) => p.startsWith('/me') || p.startsWith('/@'),
+    match: (p) => p.startsWith('/me'),
   },
   {
-    id: 'parametres',
-    nom: 'Paramètres',
-    route: '/settings',
-    iconSrc: '/ile-c/icones/parametres.svg',
-    match: (p) => p.startsWith('/settings'),
+    id: 'floydbook',
+    nom: 'FloydBook',
+    route: '/floydbook',
+    iconSrc: '/ile-c/icones/floydbook.svg',
+    match: (p) => p.startsWith('/floydbook') || p.startsWith('/@'),
   },
   {
     id: 'courrier',
@@ -86,6 +87,13 @@ export const ILEC_APPS: IleCAppDef[] = [
     route: '/courrier',
     iconSrc: '/ile-c/icones/courrier.svg',
     match: (p) => p.startsWith('/courrier') || p.startsWith('/notifications'),
+  },
+  {
+    id: 'parametres',
+    nom: 'Paramètres',
+    route: '/settings',
+    iconSrc: '/ile-c/icones/parametres.svg',
+    match: (p) => p.startsWith('/settings'),
   },
 ];
 

@@ -3,12 +3,12 @@
  * la sélection de quelqu'un (Box Office, Ciné-Club).
  */
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { HOLO_LABELS, normalizeRarity, RARITY_LABELS } from '../api/cardMapper';
 import type { BoxOfficePlayerLineup } from '../api/types';
 import { resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
 import { Avatar, Feuille, formatEntierFr, formatMultiFr } from '../ui';
 import s from '../pages/BoxOfficePage.module.css';
+import { PlaqueFloydbook } from './floydbook/Acces';
 import { GameStickerBadge } from './GameStickerBadge';
 
 export interface LineupSheetTarget {
@@ -31,6 +31,8 @@ export interface FeuilleProgrammationProps {
   entete?: React.ReactNode;
   /** Pourquoi il n'y a rien à voir, si ce n'est pas une panne. */
   vide?: string;
+  /** Ouverte depuis FloydBook : pas de lien vers la page où l'on est déjà. */
+  depuisFloydbook?: boolean;
 }
 
 export function cleanHandle(raw: string): string {
@@ -97,11 +99,11 @@ export function rarityPillProps(rarityRaw: string): { className: string; style?:
   };
 }
 
-export function FeuilleProgrammation({ joueur, programmation, chargement, onFermer, entete, vide }: FeuilleProgrammationProps) {
+export function FeuilleProgrammation({ joueur, programmation, chargement, onFermer, entete, vide, depuisFloydbook = false }: FeuilleProgrammationProps) {
   return (
     <Feuille
       ouverte={Boolean(joueur)}
-      titre={joueur ? `Programmation · @${joueur.handle}` : 'Programmation'}
+      titre={joueur?.handle ? `Programmation · @${joueur.handle}` : 'Programmation'}
       onFermer={onFermer}
     >
       {entete}
@@ -241,15 +243,7 @@ export function FeuilleProgrammation({ joueur, programmation, chargement, onFerm
             })}
           </ol>
 
-          <div className={s.sheetActions}>
-            <Link
-              to={`/@${cleanHandle(programmation.handle)}`}
-              className="ilec-btn ilec-btn--s"
-              style={{ textDecoration: 'none' }}
-            >
-              Voir la vitrine de @{cleanHandle(programmation.handle)}
-            </Link>
-          </div>
+          {!depuisFloydbook && <PlaqueFloydbook pseudo={programmation.handle} />}
         </div>
       ) : (
         <div className={s.emptyBox}>

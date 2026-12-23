@@ -48,13 +48,13 @@ from app.schemas import (
     ShortMetaOut,
     UserProfileOut,
 )
-from app.services.card_presenter import serialize_short
 from app.services.lineup_service import resolve_lock_schedule_params
 from app.services.tape_report_service import (
     build_erased_notification_body,
     get_copies_left_map,
 )
 from app.services.trade_locks import release_my_expired_trades
+from app.services.wishlist_service import add_wish, get_wishes
 
 router = APIRouter(prefix="/api", tags=["social-hub"])
 
@@ -253,16 +253,7 @@ async def get_my_wishlist(
     user: User = Depends(require_non_guest),
     db: AsyncSession = Depends(get_db),
 ) -> list[ShortMetaOut]:
-    rows = (
-        await db.execute(
-            select(ShortCatalog)
-            .join(WishlistEntry, WishlistEntry.video_id == ShortCatalog.video_id)
-            .where(WishlistEntry.user_id == user.id)
-            .order_by(WishlistEntry.created_at.desc())
-        )
-    ).scalars().all()
-    copies_map = await get_copies_left_map(db, (s.video_id for s in rows))
-    return [serialize_short(s, copies_left=copies_map.get(s.video_id, 0)) for s in rows]
+    return await get_wishes(db, user.id)
 
 
 @router.post("/wishlist/{video_id}", response_model=list[ShortMetaOut])
@@ -274,11 +265,8 @@ async def add_to_wishlist(
     short = await db.get(ShortCatalog, video_id)
     if short is None:
         raise HTTPException(status_code=404, detail="Short not found in catalog.")
-    existing = await db.get(WishlistEntry, (user.id, video_id))
-    if existing is None:
-        db.add(WishlistEntry(user_id=user.id, video_id=video_id))
-        await db.commit()
-    return await get_my_wishlist(user=user, db=db)
+    await add_wish(db, user.id, video_id)
+    return await get_wishes(db, user.id)
 
 
 @router.delete("/wishlist/{video_id}", status_code=status.HTTP_204_NO_CONTENT)

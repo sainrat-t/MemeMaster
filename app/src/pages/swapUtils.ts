@@ -49,10 +49,11 @@ export function quand(iso: string | null, now: number): string {
 
 export const sansArobase = (nom?: string | null): string => (nom || 'joueur').replace(/^@/, '');
 
-/** Programmée ou déjà dans un échange : la cassette ne peut pas être posée au comptoir. */
-export function empechement(carte: UserCard, programmees: ReadonlySet<string>): 'Programmée' | 'En échange' | null {
+/** Programmée, exposée dans l'Album ou déjà dans un échange : la cassette ne peut pas être posée au comptoir. */
+export function empechement(carte: UserCard, programmees: ReadonlySet<string>): 'Programmée' | 'En échange' | 'Album' | null {
   if (carte.locked_in_top5_week || programmees.has(carte.id)) return 'Programmée';
-  return carte.locked_by_trade_id ? 'En échange' : null;
+  if (carte.locked_by_trade_id) return 'En échange';
+  return carte.in_album ? 'Album' : null;
 }
 
 /** Open or waiting for the creator, and not past its expiry. */

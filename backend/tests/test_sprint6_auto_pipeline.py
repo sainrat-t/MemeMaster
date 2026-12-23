@@ -1106,5 +1106,5 @@ async def test_phase1_and_phase2_audit_regressions(
     r_at_html = await client.get("/@claire_cine", headers={"Accept": "text/html,application/xhtml+xml"})
     assert r_at_html.status_code == 200
     assert "text/html" in r_at_html.headers["content-type"]
-    assert "Vitrine de @claire_cine" in r_at_html.text
+    assert "@claire_cine sur FloydBook" in r_at_html.text
     assert "/@claire_cine/export.png?format=og" in r_at_html.text

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { api } from '../../api/api';
 import { normalizeRarity } from '../../api/cardMapper';
+import { ApiError } from '../../api/client';
 import type { ShortMeta, UserCard } from '../../api/types';
 import { useApp } from '../../context/AppContext';
 import { sound } from '../../poc/sound.js';
@@ -84,15 +85,19 @@ export function LigneBobines({ gain }: { gain: number }) {
   );
 }
 
+/** Aussi WISHES_MAX, côté serveur (wishlist_service.py). */
+export const SOUHAITS_MAX = 4;
+
 export interface Souhaits {
   liste: ShortMeta[];
   ajouter: (videoId: string) => Promise<void>;
   retirer: (videoId: string) => Promise<void>;
 }
 
-export function useSouhaits(actif: boolean): Souhaits {
+/** `depart` : la liste déjà connue, affichée en attendant la vraie. */
+export function useSouhaits(actif: boolean, depart: ShortMeta[] = []): Souhaits {
   const { showToast } = useApp();
-  const [liste, setListe] = useState<ShortMeta[]>([]);
+  const [liste, setListe] = useState<ShortMeta[]>(depart);
   useEffect(() => {
     if (!actif) return undefined;
     let vivant = true;
@@ -105,8 +110,8 @@ export function useSouhaits(actif: boolean): Souhaits {
     async (videoId: string) => {
       try {
         setListe(await api.addToWishlist(videoId));
-      } catch {
-        showToast('Impossible d’ajouter ce film.');
+      } catch (e) {
+        showToast(e instanceof ApiError && e.status === 409 ? e.detail : 'Impossible d’ajouter ce film.');
       }
     },
     [showToast],
@@ -129,7 +134,7 @@ export interface FeuilleSouhaitsProps {
   ouverte: boolean;
   onFermer: () => void;
   souhaits: Souhaits;
-  /** Demander un film en retour : seuls ceux de cette rareté se choisissent. */
+  /** Demander un film en retour : tout film de cette rareté se choisit, souhaité ou non. */
   choix?: { rarete: string; videoId: string | null; onChoisir: (film: ShortMeta) => void };
   action?: { label: string; onClick: () => void };
 }
@@ -137,6 +142,7 @@ export interface FeuilleSouhaitsProps {
 /** Les films que le joueur cherche : la liste, l'ajout, le retrait. */
 export function FeuilleSouhaits({ ouverte, onFermer, souhaits, choix, action }: FeuilleSouhaitsProps) {
   const [q, setQ] = useState('');
+  const rarete = choix?.rarete;
   const [trouves, setTrouves] = useState<ShortMeta[]>([]);
   useEffect(() => {
     const mot = q.trim();
@@ -146,18 +152,19 @@ export function FeuilleSouhaits({ ouverte, onFermer, souhaits, choix, action }: 
     }
     let vivant = true;
     const id = window.setTimeout(() => {
-      api.searchCatalog(mot).then((r) => vivant && setTrouves(r.slice(0, 6)), () => vivant && setTrouves([]));
+      api.searchCatalog(mot).then((r) => vivant && setTrouves(r.filter((w) => !rarete || normalizeRarity(w.current_rarity) === normalizeRarity(rarete)).slice(0, 6)), () => vivant && setTrouves([]));
     }, 250);
     return () => {
       vivant = false;
       window.clearTimeout(id);
     };
-  }, [q]);
+  }, [q, rarete]);
 
   const visibles = choix
     ? souhaits.liste.filter((w) => normalizeRarity(w.current_rarity) === normalizeRarity(choix.rarete))
     : souhaits.liste;
   const dejaLa = new Set(souhaits.liste.map((w) => w.video_id));
+  const plein = !choix && souhaits.liste.length >= SOUHAITS_MAX;
 
   return (
     <Feuille ouverte={ouverte} titre={choix ? 'Quel film en retour ?' : 'Mes souhaits'} onFermer={onFermer}>
@@ -192,17 +199,30 @@ export function FeuilleSouhaits({ ouverte, onFermer, souhaits, choix, action }: 
         {visibles.length === 0 && (
           <span className={s.detail}>{choix ? `Aucun film ${rarityName(choix.rarete)} dans tes souhaits.` : 'Aucun film pour l’instant.'}</span>
         )}
-        <input type="search" className={s.champ} placeholder="Ajouter un film" aria-label="Ajouter un film à tes souhaits" value={q} onChange={(e) => setQ(e.target.value)} />
-        {trouves.length > 0 && (
+        {plein ? (
+          <span className={s.detail}>{SOUHAITS_MAX} souhaits au maximum. Retires-en un pour en ajouter un autre.</span>
+        ) : (
+          <input
+            type="search"
+            className={s.champ}
+            placeholder={choix ? 'Chercher un autre film' : 'Ajouter un film'}
+            aria-label={choix ? 'Chercher un autre film' : 'Ajouter un film à tes souhaits'}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        )}
+        {!plein && trouves.length > 0 && (
           <ul className={s.souhaits}>
             {trouves.map((w) => (
               <li key={w.video_id}>
                 <button
                   type="button"
-                  disabled={dejaLa.has(w.video_id)}
+                  disabled={!choix && dejaLa.has(w.video_id)}
                   onClick={() => {
                     sound.click(1.04);
-                    void souhaits.ajouter(w.video_id).then(() => setQ(''));
+                    if (choix) choix.onChoisir(w);
+                    else void souhaits.ajouter(w.video_id);
+                    setQ('');
                   }}
                 >
                   {w.clean_title}

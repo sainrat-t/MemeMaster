@@ -51,7 +51,7 @@ Chaque cassette est un **film en salle en France**. On les tire dans des packs, 
 | Ciné-Clubs | Battle pass (M§18, en attente) |
 | Échanges 1v1, craft, recyclage | Marketplace publique, appli native, autres pays |
 | Onboarding, quêtes du jour, succès | Toute vente contre de l'argent réel |
-| Vitrine publique, parrainage | |
+| Profil public (FloydBook), parrainage | |
 
 **Supprimé avec le pivot** : soumission de Shorts par les joueurs, votes et suggestions du club, jury IA, Lost Media, archétypes et leurs 9 packs thématiques.
 
@@ -242,9 +242,13 @@ Au comptoir d'Erickson (M§12, règles du 22/12) : une offre pour tout le monde 
 - les actions d'une offre : `propose`, `accept`, `decline`, `cancel`, `collect` (`POST /api/trades/{code}/…`) ; l'aveugle se pose et se retire sur `/api/trades/mystery` ;
 - un joueur sans compte lié voit le comptoir, avec l'invitation à lier son compte.
 
-### 4.5 Vitrine et partage
+### 4.5 FloydBook et partage
 
-- Page publique `/@pseudo` : programmation en cours (visible après le verrouillage), meilleurs scores, vitrine de cassettes favorites, badges ♻️.
+- **FloydBook** (manifeste §22.8) : `/floydbook` est sa propre page, `/@pseudo` la page publique d'un joueur, lisible sans compte. Quatre onglets : Mur, Infos, Album, Trophées.
+- L'**Album** (6 cassettes) se choisit dans la Vidéothèque (`/tapes?album=1`). Une cassette exposée ne s'échange pas et ne se recycle pas.
+- **Trophées** : 6 familles, 3 métaux, sous forme de timbres. Le serveur envoie le palier atteint à tout le monde, le total et la jauge au joueur seulement, et jamais le seuil suivant.
+- **Souhaits** (`/api/wishlist`, 4 au plus, limite tenue par le serveur) : montrés en bas de l'onglet Infos. Un souhait est retiré quand le film arrive par un pack, une fabrication ou un échange récupéré. Dans une offre d'échange, le film demandé en retour peut être n'importe quel film de même rareté.
+- API : `GET /api/floydbook/me`, `PUT /api/floydbook/me/album`, `PUT /api/floydbook/me/mood`, `GET /api/floydbook/players/{username}`, `POST /api/floydbook/players/{username}/coup-de-bec`. Migration `0022_floydbook`.
 - **Partage du Tape Report** : image de la programmation, du score et du multi, à poster 📝. C'est le moment viral de la semaine, plus que la collection.
 
 ### 4.6 Parrainage ♻️
@@ -276,7 +280,8 @@ Lecture des routes de `app/src/App.tsx` au 02/12. Les maquettes viendront écran
 | `/box/:slug` Box sets | **À trancher** : les coffrets fermés de 12 titres (décision du 30/11) n'ont pas encore d'équivalent cinéma |
 | `/event/:slug` | Garder (événements, boîtiers saisonniers) |
 | `/welcome`, `/tutorial` | **Refaire** avec l'onboarding |
-| `/me`, `/me/showcase`, `/:handle`, `/account`, `/settings`, `/notifications` | Garder, contenu à adapter |
+| `/me`, `/account`, `/settings`, `/notifications` | Garder, contenu à adapter |
+| `/:handle` (`/@pseudo`), `/floydbook` | **FloydBook**, le profil. `/me/showcase` disparaît et y renvoie |
 | `/admin/curation` | **Refaire** en back-office du pool (§5.6) |
 
 ---

@@ -49,11 +49,14 @@ from app.services.quest_service import record_quest_progress, unlock_achievement
 from app.services.tape_report_service import get_copies_left_map
 from app.services.trade_locks import (
     ACTIVE_TRADE_STATUSES,
+    ALBUM_TRADE_ERROR,
     drop_blind_entry,
     ensure_card_not_programmed,
+    ensure_not_in_album,
     notify_trade,
     unlock_trade_cards,
 )
+from app.services.wishlist_service import fulfil_wishes
 
 async def _load_sticker_params_map(session: AsyncSession) -> dict[str, dict]:
     rows = (await session.execute(select(StickerDefinition))).scalars().all()
@@ -351,6 +354,7 @@ async def create_trade_offer(
     if card.locked_by_trade_id is not None:
         raise HTTPException(status_code=409, detail="Cette cassette est déjà dans un échange.")
     await ensure_card_not_programmed(session, card)
+    await ensure_not_in_album(session, [card.id], ALBUM_TRADE_ERROR)
 
     short = await session.get(ShortCatalog, card.video_id)
     assert short is not None
@@ -570,6 +574,7 @@ async def propose_trade_counterpart(
     if r_card.locked_by_trade_id is not None:
         raise HTTPException(status_code=409, detail="Cette cassette est déjà dans un échange.")
     await ensure_card_not_programmed(session, r_card)
+    await ensure_not_in_album(session, [r_card.id], ALBUM_TRADE_ERROR)
 
     r_short = await session.get(ShortCatalog, r_card.video_id)
     assert r_short is not None
@@ -689,6 +694,7 @@ async def _hand_over_card(
         trade.initiator_collected_at = now
     else:
         trade.recipient_collected_at = now
+    await fulfil_wishes(session, user.id, [card.video_id])
     already_owned = (
         await session.execute(
             select(UserCard.id)
@@ -938,6 +944,7 @@ async def start_mystery_trade_atomic(
     if my_card.locked_by_trade_id is not None:
         raise HTTPException(status_code=409, detail="Cette cassette est déjà dans un échange.")
     await ensure_card_not_programmed(session, my_card)
+    await ensure_not_in_album(session, [my_card.id], ALBUM_TRADE_ERROR)
 
     my_short = await session.get(ShortCatalog, my_card.video_id)
     assert my_short is not None

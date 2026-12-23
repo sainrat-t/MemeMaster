@@ -34,6 +34,7 @@ import {
   formatWeekLabel,
   type LineupSheetTarget,
 } from '../components/FeuilleProgrammation';
+import { LigneJoueur, PlaqueFloydbook } from '../components/floydbook/Acces';
 import { GameStickerBadge } from '../components/GameStickerBadge';
 import { StudioStage3D, type StudioStage3DHandle } from '../components/StudioStage3D';
 import { useApp } from '../context/AppContext';
@@ -205,14 +206,8 @@ function PullReplayStage({
           {replaying ? 'Animation en cours…' : "Rejouer l'animation"}
         </button>
 
-        <Link
-          to={`/@${cleanHandle(entry.username)}`}
-          className="ilec-chip"
-          style={{ textDecoration: 'none' }}
-        >
-          Vitrine de @{cleanHandle(entry.username)}
-        </Link>
       </div>
+      <PlaqueFloydbook pseudo={entry.username} />
     </div>
   );
 }
@@ -783,12 +778,6 @@ export function BoxOfficePage() {
                         const isMe =
                           player.is_me ||
                           (myHandleLower != null && handle.toLowerCase() === myHandleLower);
-                        const numCls =
-                          player.rank === 1
-                            ? s.rankNumGold
-                            : player.rank <= 3
-                              ? s.rankNumPodium
-                              : s.rankNumMuted;
                         const metaParts: string[] = [];
                         if (player.total_chips != null) {
                           metaParts.push(`${formatEntierFr(player.total_chips)} jetons`);
@@ -799,10 +788,12 @@ export function BoxOfficePage() {
 
                         return (
                           <li key={`${player.user_id}-${player.rank}`}>
-                            <button
-                              type="button"
-                              className={`ilec-row ${s.rankRow}${isMe ? ` ${s.rankRowMe}` : ''}`}
-                              aria-label={`Voir la programmation de @${handle}, rang ${player.rank}`}
+                            <LigneJoueur
+                              pseudo={handle}
+                              avatar={player.avatar ?? null}
+                              rang={player.rank}
+                              className={`${s.rankRow}${isMe ? ` ${s.rankRowMe}` : ''}`}
+                              libelle={`Voir la programmation de @${handle}, rang ${player.rank}`}
                               onClick={() =>
                                 void openPlayerLineup({
                                   userId: player.user_id,
@@ -811,17 +802,6 @@ export function BoxOfficePage() {
                                 })
                               }
                             >
-                              <span className={s.avatarRankWrap}>
-                                <Avatar
-                                  playerId={player.user_id}
-                                  pseudo={handle}
-                                  avatar={player.avatar ?? null}
-                                  taille="md"
-                                />
-                                <span className={`${s.avatarRankBadge} ${numCls}`}>
-                                  {player.rank}
-                                </span>
-                              </span>
                               <div className="ilec-row__text">
                                 <div className={s.handleLine}>
                                   <span className="ilec-row__title">@{handle}</span>
@@ -842,7 +822,7 @@ export function BoxOfficePage() {
                                   aria-hidden="true"
                                 />
                               </span>
-                            </button>
+                            </LigneJoueur>
                           </li>
                         );
                       })}
@@ -997,30 +977,15 @@ export function BoxOfficePage() {
                         const isMe =
                           row.is_me ||
                           (myHandleLower != null && handle.toLowerCase() === myHandleLower);
-                        const numCls =
-                          row.rank === 1
-                            ? s.rankNumGold
-                            : row.rank <= 3
-                              ? s.rankNumPodium
-                              : s.rankNumMuted;
 
                         return (
                           <li key={row.user_id}>
-                            <Link
-                              to={`/@${handle}`}
-                              className={`ilec-row ${s.rankRow}${isMe ? ` ${s.rankRowMe}` : ''}`}
+                            <LigneJoueur
+                              pseudo={handle}
+                              avatar={row.avatar ?? null}
+                              rang={row.rank}
+                              className={`${s.rankRow}${isMe ? ` ${s.rankRowMe}` : ''}`}
                             >
-                              <span className={s.avatarRankWrap}>
-                                <Avatar
-                                  playerId={row.user_id}
-                                  pseudo={handle}
-                                  avatar={row.avatar ?? null}
-                                  taille="md"
-                                />
-                                <span className={`${s.avatarRankBadge} ${numCls}`}>
-                                  {row.rank}
-                                </span>
-                              </span>
                               <div className="ilec-row__text">
                                 <div className={s.handleLine}>
                                   <span className="ilec-row__title">@{handle}</span>
@@ -1038,7 +1003,7 @@ export function BoxOfficePage() {
                               <span className={s.scoreCol}>
                                 {formatEntierFr(row.total_score)} pts
                               </span>
-                            </Link>
+                            </LigneJoueur>
                           </li>
                         );
                       })}

@@ -10,16 +10,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import require_non_guest
 from app.core.config import get_settings
 from app.db.session import get_db
-from app.models.user import User
-from app.schemas import ShowcaseOut, UpdateShowcaseRequest
+from app.schemas import ShowcaseOut
 from app.services.showcase_service import (
-    buy_showcase_slot_atomic,
     get_public_showcase,
     render_showcase_png,
-    update_user_showcase,
 )
 
 router = APIRouter(tags=["showcase"])
@@ -31,8 +27,8 @@ def _inject_showcase_og_meta(index_html_text: str, showcase: ShowcaseOut) -> str
     safe_og_img = html.escape(showcase.og_export_url, quote=True)
     base_url = get_settings().APP_BASE_URL.rstrip("/")
     safe_url = html.escape(f"{base_url}/@{showcase.username}", quote=True)
-    title = f"Vitrine de @{safe_user} · filmarena"
-    desc = f"Découvre le cinéma et la collection VHS 3D de @{safe_user} sur filmarena."
+    title = f"@{safe_user} sur FloydBook · filmarena"
+    desc = f"La programmation, l’Album et les trophées de @{safe_user}."
     og_block = (
         f'\n    <meta property="og:title" content="{title}" />'
         f'\n    <meta property="og:description" content="{desc}" />'
@@ -43,23 +39,6 @@ def _inject_showcase_og_meta(index_html_text: str, showcase: ShowcaseOut) -> str
         f'\n    <meta name="twitter:image" content="{safe_og_img}" />\n  '
     )
     return index_html_text.replace("</head>", f"{og_block}</head>", 1)
-
-
-@router.post("/api/showcase/slots/buy")
-async def buy_showcase_slot(
-    user: User = Depends(require_non_guest),
-    db: AsyncSession = Depends(get_db),
-) -> dict:
-    return await buy_showcase_slot_atomic(db, user.id)
-
-
-@router.put("/api/showcase", response_model=ShowcaseOut)
-async def set_showcase(
-    payload: UpdateShowcaseRequest,
-    user: User = Depends(require_non_guest),
-    db: AsyncSession = Depends(get_db),
-) -> ShowcaseOut:
-    return await update_user_showcase(db, user, payload.card_ids)
 
 
 @router.get("/api/showcase/{username}", response_model=ShowcaseOut)

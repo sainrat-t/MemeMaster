@@ -54,7 +54,8 @@ from app.services.case_service import load_case_finishes, load_case_tiers
 from app.services.ledger_service import record_shard_movement
 from app.services.quest_service import record_quest_progress, unlock_achievement
 from app.services.tape_report_service import get_copies_left_map
-from app.services.trade_locks import waiting_at_counter
+from app.services.trade_locks import ALBUM_RECYCLE_ERROR, ensure_not_in_album, waiting_at_counter
+from app.services.wishlist_service import fulfil_wishes
 
 
 async def _load_sticker_params_map(session: AsyncSession) -> dict[str, dict]:
@@ -145,6 +146,7 @@ async def list_user_inventory(
         discoverer_map = {u.id: u.username for u in u_rows}
 
     video_counts = Counter(c.video_id for c in rows) if duplicates_only else None
+    in_album = await album_card_ids(session, user_id)
     serialized: list[UserCardOut] = []
     for card in rows:
         proposed_by = (
@@ -164,6 +166,7 @@ async def list_user_inventory(
             sticker_effect_params=sticker_params,
             walkout_cfg=walkout_cfg,
         )
+        item.in_album = card.id in in_album
         if early_pull_only and not item.is_early_pull:
             continue
         if duplicates_only and video_counts is not None and video_counts[card.video_id] < 2:
@@ -366,6 +369,7 @@ async def recycle_card_atomic(
             status_code=status.HTTP_409_CONFLICT,
             detail="Cette cassette est gelée dans une programmation verrouillée jusqu'à la publication du Tape Report.",
         )
+    await ensure_not_in_album(session, [card.id], ALBUM_RECYCLE_ERROR)
 
     short = await session.get(ShortCatalog, card.video_id)
     assert short is not None
@@ -518,6 +522,7 @@ async def recycle_cards_bulk_atomic(
                 detail="Une ou plusieurs cassettes sont gelées dans une programmation verrouillée jusqu'à la publication du Tape Report.",
             )
 
+    await ensure_not_in_album(session, unique_ids, ALBUM_RECYCLE_ERROR)
     frozen_in_lineup = (
         await session.execute(
             select(LineupSlot.user_card_id)
@@ -704,7 +709,7 @@ async def get_user_card_detail(
         )
         for h in hist_rows
     ]
-    return serialize_user_card(
+    out = serialize_user_card(
         card,
         economy_cfg=eco,
         proposed_by_username=proposed_by,
@@ -716,6 +721,13 @@ async def get_user_card_detail(
         case_finishes=case_finishes,
         walkout_cfg=walkout_cfg,
     )
+    out.in_album = card.id in await album_card_ids(session, user_id)
+    return out
+
+
+async def album_card_ids(session: AsyncSession, user_id: uuid.UUID) -> set[uuid.UUID]:
+    rows = await session.execute(select(ShowcaseSlot.user_card_id).where(ShowcaseSlot.user_id == user_id))
+    return set(rows.scalars().all())
 
 
 async def mark_card_watched_atomic(
@@ -1059,6 +1071,7 @@ async def craft_card_atomic(
         ref_id=str(card.id),
     )
 
+    await fulfil_wishes(session, user.id, [card.video_id])
     await session.commit()
     await session.refresh(card)
 

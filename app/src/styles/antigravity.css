@@ -815,6 +815,10 @@
 /* Choix d'une cassette à échanger : le dos choisi, et ceux qu'on ne peut pas prendre */
 .caddy-spine-v2.is-choisie { outline: 4px solid var(--gold); outline-offset: 0; box-shadow: 0 0 0 7px var(--ink); z-index: 2; }
 .caddy-spine-v2:disabled { cursor: default; }
+.cs2-rang {
+  position: absolute; left: 50%; top: 6px; z-index: 6; width: 30px; height: 30px; margin-left: -15px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 50%;
+  background: var(--gold); color: var(--ink); font: 600 16px/26px var(--font-display); text-align: center;
+}
 .cs2-bloquee {
   position: absolute; inset: 0; z-index: 6; border-radius: inherit; background: rgba(30, 20, 14, 0.86); color: #fff;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;

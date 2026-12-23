@@ -110,6 +110,9 @@ Cinq principes posés par Thibaut. Ils priment sur les propositions d'écran et 
 | **Boby** | Le panda roux groom, mascotte du cinéma. Son nom vient des Bobines (§22.6) | *Rémi* (planche d'inspiration) | ✅ 08/12 |
 | **Floyd** | Le facteur, un flamant rose. Il tient la Poste et fait sa tournée dans le village (§22.7) | — | ✅ 22/12 |
 | **Erickson** | Le gérant du vidéoclub, un hérisson geek (§22.7) | — | ✅ 22/12 |
+| **FloydBook** | Le réseau social du village, tenu par Floyd : le profil de chaque joueur (§22.8) | *Vitrine*, *Showcase* | ✅ 23/12 |
+| **Mur, Infos, Album, Trophées** | Les quatre onglets d'un profil FloydBook. L'**Album** montre 6 cassettes choisies | *vitrine* | ✅ 23/12 |
+| **Coup de bec** | Le petit signe amical qu'on envoie depuis le profil d'un joueur | *poke* | 📝 |
 | **Rayon des échanges** | Les offres en cours des autres joueurs, de tout le monde ou du Ciné-Club (§12). « Le Rayon » dans l'app | *market*, hôtel des ventes | 📝 |
 
 **Gardés en anglais** ✅ 03/12 : les 7 raretés (Common, Rare, Epic, Legendary, Mythic, Iconic…), **Tape Report**, **Reveal**, **Walkout**, **God Pack**, les touches **OPEN** et **EJECT** (et ▶ LECTURE), le statut **ARCHIVED**.
@@ -118,7 +121,7 @@ Cinq principes posés par Thibaut. Ils priment sur les propositions d'écran et 
 
 **Textes d'effet (reveal, fiche, Tape Report)** ✅ 07/12 : ce qui touche les 5 films s'écrit **« sur toute ta programmation »** (« +0,1 multi sur toute ta programmation. ») ; les 4 autres s'écrivent **« tes 4 autres films »**. Le vrai classement s'écrit toujours **« Top 20 du box-office »**. « Top 5 » n'apparaît plus nulle part dans l'app.
 
-**Encore ouverts** 📝 : « salle » dans les données réelles (séances par salle, nombre de salles en S1), qui se confond avec les 5 salles du joueur ; routine, quêtes du jour, succès et badges (§17) ; Vitrine (*Showcase*).
+**Encore ouverts** 📝 : « salle » dans les données réelles (séances par salle, nombre de salles en S1), qui se confond avec les 5 salles du joueur ; routine, quêtes du jour, succès et badges (§17).
 
 ---
 
@@ -586,14 +589,16 @@ Le lieu : **le comptoir d'Erickson**, au vidéoclub. Ta cassette à gauche, cell
 | **Offre dans le Ciné-Club** | Visible du club, ou **adressée à un seul membre**, qui la reçoit dans son Courrier. Possible même seul dans son club | ✅ 22/12 |
 | **En décalé** | Personne n'attend l'autre : l'un pose, l'autre répond, le premier valide. Chacun est prévenu au Courrier | ✅ 22/12 |
 | **Retour chez Erickson** | L'échange peut se conclure en ton absence. **L'animation de l'échange se joue quand tu reviens au comptoir** | ✅ 22/12 |
-| Retrait | D'ici là, la cassette reçue attend au comptoir, sans limite de temps : elle n'est pas dans la Vidéothèque, et ne compte ni dans les coffrets ni dans la vitrine. Le bonus et les succès tombent au retrait | 📝 |
+| Retrait | D'ici là, la cassette reçue attend au comptoir, sans limite de temps : elle n'est pas dans la Vidéothèque, et ne compte pas dans les coffrets et n'entre pas dans l'Album. Le bonus et les succès tombent au retrait | 📝 |
 | **Péremption** | 24 h pour recevoir une réponse, puis 24 h pour la valider. Passé ce délai, les cassettes sont **débloquées** et les joueurs prévenus | ✅ 22/12, durées 🧪 |
 | Refuser, reprendre | Refuser une réponse, ou reprendre sa cassette, **rouvre l'offre**. Son auteur peut la retirer à tout moment, à l'aveugle aussi. **L'autre joueur est toujours prévenu** | ✅ 22/12 |
 | Réponses en attente | Elles comptent dans les 5 échanges du jour, pour ne pas bloquer ses cassettes sans limite | 📝 |
 | Sécurité | Les deux cassettes sont bloquées dès l'offre ; transfert atomique | ♻️ |
 | **Programmation** | Une cassette **programmée** ne s'échange pas, une cassette **en échange** ne se programme pas, même avant le verrouillage | ✅ 22/12 |
+| **Album** | Une cassette **exposée dans l'Album** (§22.8) ne s'échange pas, et une cassette **en échange** n'entre pas dans l'Album. On la retire d'abord | 📝 23/12 |
 | Bonus d'échange | **50 Bobines, 1 fois par jour**, si le film reçu est nouveau dans la collection | ✅ 22/12 |
-| Souhaits, historique « Échangé avec @pseudo » | Inchangés. Les films souhaités passent en premier dans le Rayon des échanges | ♻️ |
+| **Souhaits** | **4 films recherchés au plus.** Un souhait disparaît dès que le film arrive dans la Vidéothèque (pack, fabrication, échange retiré au comptoir). Ils passent en premier dans le Rayon des échanges et s'affichent sur le profil FloydBook (§22.8). Ils n'ont pas à être demandés en retour : une offre peut demander n'importe quel film de même rareté | ✅ 23/12, film en retour 📝 |
+| Historique « Échangé avec @pseudo » | Inchangé | ♻️ |
 
 - **Choisir sa cassette se fait dans la Vidéothèque**, la même que d'habitude. ✅ 22/12
 - **Deux endroits au vidéoclub** ✅ 22/12 : Erickson garde tes offres et tes cassettes à prendre ; le meuble du milieu ouvre le **Rayon des échanges**. Il porte 3 cassettes au plus, tirées au hasard parmi les offres en cours, les films de tes souhaits d'abord.
@@ -623,7 +628,7 @@ Le lieu : **le comptoir d'Erickson**, au vidéoclub. Ta cassette à gauche, cell
 | Mythic | 500 |
 | Iconic | 1 250 |
 
-Multiplicateur de palier de boîtier par-dessus (§4.2). Recycler perd le boîtier et les stickers. Pack global **250 Bobines** (et cosmétiques / future déco du cinéma en Bobines). ✅ 17/12 : les quêtes journalières sont retirées pour garder une économie lisible (recyclage + bonus d'échange).
+Multiplicateur de palier de boîtier par-dessus (§4.2). Recycler perd le boîtier et les stickers. Une cassette exposée dans l'Album (§22.8) ne se recycle pas tant qu'elle n'en est pas retirée 📝 23/12. Pack global **250 Bobines** (et cosmétiques / future déco du cinéma en Bobines). ✅ 17/12 : les quêtes journalières sont retirées pour garder une économie lisible (recyclage + bonus d'échange).
 
 ### 13.3 À recalculer avant le playtest 📝
 
@@ -687,7 +692,7 @@ Le tuto de la version Shorts (§16 archivé) enseignait les archétypes, la lect
 
 ## 17. Quêtes et succès — Quêtes journalières retirées ✅ 17/12
 
-Les quêtes journalières sont **retirées du flux joueur** pour éviter la surcharge cognitive et les tâches répétitives inutiles (§6.1, §13.2). Seuls les **succès cinéma** (jalons permanents) et les **événements mensuels** (§11.2) rythment la progression hors boucle hebdomadaire.
+Les quêtes journalières sont **retirées du flux joueur** pour éviter la surcharge cognitive et les tâches répétitives inutiles (§6.1, §13.2). Seuls les **succès cinéma** (jalons permanents) et les **événements mensuels** (§11.2) rythment la progression hors boucle hebdomadaire. Les succès qu'on montre aux autres sont les **6 trophées** du profil (§22.8). ✅ 23/12
 
 ---
 
@@ -788,7 +793,7 @@ Le joueur gère un petit cinéma de village. DA « Le village pour de vrai » re
 | Le hall | Qui est là, décorer, partir en visite | CINÉMA |
 | Le tableau | Ciné-Club, Box-Office Hebdo, Hall of Fame | CINÉMA |
 | Le cinéma d'un ami | La visite | CINÉMA |
-| La loge | Le villageois, sa garde-robe, le profil | MOI |
+| La loge | Le villageois et sa garde-robe. « Mon profil » ouvre FloydBook (§22.8) | MOI |
 
 ### 22.2 Le calendrier ✅ 06/12
 
@@ -866,14 +871,63 @@ La Place devient un village en 3D où le joueur déplace son villageois. Choix d
 - **S'asseoir dans la salle** met la bande-annonce en plein écran ; tourner le téléphone la passe en paysage. « Se lever » ramène dans la salle, et la fin du film aussi. ✅
 - **La vie du village** : 📝
   - Les amis du joueur (3 au plus) et des passants se promènent, s'assoient, bavardent et entrent dans les bâtiments. Toucher l'un d'eux échange un salut.
-  - Le pseudo d'un ami s'affiche au-dessus de lui quand on le touche ou qu'on s'en approche ; le toucher ouvre son profil. ✅
+  - Le pseudo d'un ami s'affiche au-dessus de lui quand on le touche ou qu'on s'en approche ; le toucher ouvre son profil FloydBook (§22.8). ✅
   - **Deux gens de métier** (22/12) : **Floyd, le facteur**, un flamant rose en uniforme marine à galons jaunes (casquette, short, sacoche de cuir, une lettre à la main), tient le comptoir de la Poste et fait sa tournée de porte en porte dans le village ; **Erickson, le gérant du vidéoclub**, un hérisson un peu geek (grosses lunettes recollées, chemise à carreaux sur un tee-shirt cassette en pixels, baskets rouges, une cassette à la main), tient le comptoir des échanges et va aussi au cinéma : à chaque visite, on le croise soit dans le hall, soit assis dans une salle qui a un film, aux premiers rangs. Ils saluent le joueur ; quand on les touche, ils disent une phrase au hasard sur leur métier ou leurs passe-temps, jamais une information de jeu. Leurs espèces et leurs tenues leur sont réservées. ✅
   - Les passants (quatre au plus) changent à chaque ouverture du jeu : espèce, tenue, chapeau et accessoire sont tirés au sort dans la garde-robe, sans doublon. ✅
   - Les passants n'ont ni nom ni pseudo : seuls les vrais amis en portent un, pour ne jamais faire passer un figurant pour un joueur.
   - Canards, moineaux, papillons, poissons et crabe ; fumée des cheminées ; projecteurs du cinéma le soir et la nuit.
   - Rien de tout cela ne rapporte ni ne coûte quoi que ce soit.
 
-### 22.8 Encore ouvert 📝
+### 22.8 FloydBook, le profil du joueur ✅ 23/12 (principe et maquettes), 📝 (règles marquées)
+
+**FloydBook** est le réseau social du village, une parodie tenue par **Floyd**, le facteur. Il remplace la vitrine et le profil : chaque joueur y a sa page, à son nom, avec son villageois en timbre-poste. C'est une appli à part entière, avec son propre habillage (rose flamant, bleu marine, papier par avion), comme BobyOS. Maquettes : [`design/floydbook/`](../design/floydbook/).
+
+**Où le trouver** ✅ 23/12 : au téléphone, qui passe à une **rangée du bas de quatre applis** (Ma loge, FloydBook, Courrier, Paramètres) ; depuis sa loge (« Mon profil ») ; et chez les autres, depuis le Box Office, le Ciné-Club, une programmation, un ami croisé au village ou une cassette échangée. **Le timbre veut dire « profil »** : un portrait dentelé ouvre FloydBook, un portrait rond ne s'ouvre pas. Les trophées sont aussi des timbres, mais sans portrait : ils n'ouvrent rien.
+
+| Onglet | Ce qu'on y voit | Statut |
+|---|---|---|
+| **Mur** | La programmation en cours une fois dévoilée, le dernier trophée reçu, le record avec sa semaine, le compteur de visites | ✅ 23/12, compteur 📝 |
+| **Infos** | Relations (en couple avec un film, c'est compliqué avec un genre, fan d'un acteur), faits d'armes (plus gros coup, nez creux, combo signature), genres et pays programmés. Chez un autre joueur, **ce qu'on a en commun** passe en premier. Tout en bas, ses **souhaits**, 4 au plus : la rubrique disparaît s'il n'en a pas ; chez soi, elle reste, pour en ajouter | ✅ 23/12 |
+| **Album** | 6 cassettes choisies | ✅ 23/12 |
+| **Trophées** | Les trophées reçus | ✅ 23/12 |
+
+- **Rien ne fuite** : la prochaine programmation reste une lettre fermée jusqu'au mardi 17h01, et aucun score n'apparaît avant le Tape Report (§0.2). ✅
+- Une info sans matière (nouveau joueur) ne s'affiche pas, plutôt que d'afficher un zéro. 📝
+- **Pas d'échange proposé depuis un profil** : les offres passent par le comptoir d'Erickson (§12). ✅ 23/12
+- **L'humeur** se choisit dans une liste : aucun texte libre, donc rien à modérer. 📝
+- **Coup de bec** : un signe par jour et par joueur, reçu au Courrier. Il ne rapporte rien. 📝
+- **Visites** : une par jour et par visiteur connecté ; ses propres visites ne comptent pas. 📝
+- **Floyd commente**, il ne donne jamais d'information de jeu. Entre deux joueurs, il n'encourage que l'amitié, sans sous-entendu. ✅ 23/12
+- **Partager** son profil envoie le lien `/@pseudo`, lisible sans compte. L'invitation de voisins (parrainage) est dans FloydBook ; la saisie d'un code reste dans Paramètres. ✅ 23/12
+- **Sans compte lié**, le profil n'a pas d'adresse : « Lier mon compte » passe en tête. ✅
+
+**L'Album**
+
+| Règle | Détail | Statut |
+|---|---|---|
+| 6 emplacements | Les mêmes pour tous. Les emplacements 7 et 8, payants, disparaissent ; les 500 Bobines de chacun sont remboursées | ✅ 23/12 (6), 📝 (remboursement) |
+| 6 films différents | Un film n'y figure qu'une fois | 📝 |
+| Exposée = gardée | Une cassette exposée ne s'échange pas et ne se recycle pas. Elle peut être programmée | 📝 |
+| En échange = pas exposée | Une cassette en échange, ou qui attend chez Erickson, n'entre pas dans l'Album | 📝 |
+| Choix | Dans la **Vidéothèque**, la même que d'habitude | ✅ 23/12 |
+| Avant le premier choix | L'Album montre les 6 cassettes les plus rares, **sans rien bloquer** | 📝 |
+| « À l'affiche en ce moment » | Le badge des cassettes dont le film passe dans les 5 salles du joueur, une fois la programmation dévoilée | ✅ 23/12 |
+| Film archivé | Il reste dans l'Album | 📝 |
+
+**Les 6 trophées** ✅ 23/12 (pour l'instant), seuils 🧪. Un trophée **ne s'affiche qu'à partir du bronze**, et ne se perd jamais. Ce sont des **timbres** que Floyd remet au joueur : une scène par trophée, imprimée en une encre pour le bronze, en bleu nuit et argent pour l'argent, en couleurs et dorures pour l'or. Chez soi, un petit timbre en pointillé, discret, dit combien il en reste à découvrir, sans les nommer. Sous chaque timbre, on lit le palier qui l'a fait gagner, puis, chez soi, son total entre parenthèses et une jauge vers le métal suivant : « 100 films (134) ». **Le seuil suivant n'est jamais dit** ; l'or a une jauge pleine. ✅ 23/12
+
+| Trophée | Ce qu'il compte | Bronze | Argent | Or |
+|---|---|---|---|---|
+| Habitué | Semaines jouées avec sa propre programmation (une programmation reconduite ne compte pas 📝) | 1 | 10 | 30 |
+| Enchaîneur | Combos différents réussis | 3 | 6 | 10 |
+| Coupe | Classement d'une semaine | Top 50 % | Top 15 % | Top 5 % |
+| Dénicheur | Meilleur Coup Indé de la semaine (§11.4) | 1 fois | 3 fois | 10 fois |
+| Collectionneur | Films différents obtenus | 25 | 100 | 200 |
+| Troqueur | Échanges conclus | 1 | 10 | 30 |
+
+La Coupe en or demande au moins 20 joueurs classés dans la semaine : à surveiller pendant le playtest. 🧪
+
+### 22.9 Encore ouvert 📝
 
 - Les 30 pièces communes de la garde-robe restent-elles gratuites (§22.4) ?
 - Le guichet reste-t-il sans intérieur (§22.7) ?

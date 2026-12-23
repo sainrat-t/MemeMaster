@@ -75,7 +75,10 @@ class User(Base, TimestampMixin):
     last_quest_reroll_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     last_trade_bonus_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     last_craft_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Kept for old rows only: the Album has 6 slots for everybody (M§22.8)
     showcase_max_slots: Mapped[int] = mapped_column(Integer, nullable=False, default=6)
+    floydbook_mood: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    floydbook_visits: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     first_iconic_pulled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     first_trade_referral_bonus_paid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # Hub & cosmetics & preferences

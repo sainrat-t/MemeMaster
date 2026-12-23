@@ -2,6 +2,7 @@
  * Le Ciné-Club : le salon des amis (manifeste §11.3). Un tableau de post-it partagé, les scores du
  * dernier Tape Report, et mes clubs (créer, rejoindre avec un code, partager, quitter).
  */
+import { LigneJoueur } from '../components/floydbook/Acces';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight, Plus, Share2 } from 'lucide-react';
@@ -199,16 +200,14 @@ function Classement({ tab }: { tab: ClubTableau }) {
       </div>
       {tab.members.map((m, i) => {
         return (
-          <button key={m.user_id} type="button" className={`ilec-row ${s.membre}`} onClick={() => { sound.click(1); setCible(m); }}>
-            {m.score != null && <span className={s.rang}>{i + 1}</span>}
-            <Avatar playerId={m.user_id} pseudo={m.handle} avatar={m.avatar} />
+          <LigneJoueur key={m.user_id} pseudo={m.handle} avatar={m.avatar} rang={m.score != null ? i + 1 : undefined} libelle={`Voir la programmation de @${m.handle}`} onClick={() => { sound.click(1); setCible(m); }}>
             <span className="ilec-row__text">
               <span className={`ilec-row__title ${s.ligne}`}>{m.is_me ? 'Toi' : m.handle}</span>
               {m.first_film && <span className={`ilec-row__meta ${s.ligne}`}>Salle 1 : {m.first_film}</span>}
             </span>
             {m.score != null && <span className={s.score}>{formatEntierFr(m.score)}</span>}
             <ChevronRight size={20} strokeWidth={3} aria-hidden="true" />
-          </button>
+          </LigneJoueur>
         );
       })}
       <ProgrammationMembre tab={tab} membre={cible} onFermer={() => setCible(null)} />

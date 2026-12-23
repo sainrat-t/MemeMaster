@@ -34,6 +34,7 @@ const APP_ROOT_PATHS = new Set([
   '/tape-report',
   '/shop',
   '/me',
+  '/floydbook',
   '/settings',
   '/courrier',
   '/notifications',

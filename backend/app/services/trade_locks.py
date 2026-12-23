@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user
 from app.core.constants import TradeStatus
 from app.db.session import get_db
-from app.models.game import Trade, UserCard
+from app.models.game import ShowcaseSlot, Trade, UserCard
 from app.models.lineup import Lineup, LineupSlot
 from app.models.social import MysteryTradeEntry, Notification
 from app.models.user import User
@@ -30,6 +30,10 @@ FROZEN_LINEUP_ERROR = (
 DRAFT_LINEUP_ERROR = (
     "Cette cassette est dans ta programmation. Retire-la de sa salle pour l'échanger."
 )
+
+
+ALBUM_TRADE_ERROR = "Cette cassette est dans ton Album FloydBook. Retire-la de l'Album pour l'échanger."
+ALBUM_RECYCLE_ERROR = "Cette cassette est dans ton Album FloydBook. Retire-la de l'Album pour la recycler."
 
 
 def waiting_at_counter():
@@ -92,6 +96,15 @@ async def ensure_card_not_programmed(session: AsyncSession, card: UserCard) -> N
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=FROZEN_LINEUP_ERROR)
     if statuses:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=DRAFT_LINEUP_ERROR)
+
+
+async def ensure_not_in_album(session: AsyncSession, card_ids: list[uuid.UUID], detail: str) -> None:
+    """409 when a tape is on show in the FloydBook Album (M§22.8)."""
+    exposed = (
+        await session.execute(select(ShowcaseSlot.user_card_id).where(ShowcaseSlot.user_card_id.in_(card_ids)).limit(1))
+    ).scalar_one_or_none()
+    if exposed is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 
 
 async def release_expired_trades(

@@ -44,7 +44,6 @@ export interface UserProfile {
   referral_code: string;
   role: string;
   login_streak?: number;
-  showcase_max_slots?: number;
   pity?: {
     epic: number;
     legendary: number;
@@ -288,6 +287,8 @@ export interface UserCard {
   pulled_before_release?: boolean;
   locked_in_top5_week?: string | null;
   is_locked_for_trade_or_recycle?: boolean;
+  /** Exposée dans l'Album : ni échange, ni recyclage (M§22.8). */
+  in_album?: boolean;
   weekly_metric?: 'entrees' | 'seances' | string;
   walkout_triggered?: boolean;
   walkout_reason?: string | null;
@@ -462,51 +463,71 @@ export interface SubmissionItem {
   title_preview?: string | null;
 }
 
-export interface ShowcaseLineupRoom {
-  room_number: number;
-  title: string;
-  poster_path?: string | null;
-  rarity: string;
-  genres: string[];
-  case_display_name: string;
-  case_tier: number;
-  stickers_count: number;
-  bonus_stickers: string[];
+/** M§22.8 : la page FloydBook d'un joueur. Une donnée sans matière est absente. */
+export type FamilleTrophee = 'habitue' | 'enchaineur' | 'coupe' | 'denicheur' | 'collectionneur' | 'troqueur';
+export type MetalTrophee = 'bronze' | 'argent' | 'or';
+
+export interface FloydbookTrophee {
+  family: FamilleTrophee;
+  tier: MetalTrophee;
+  level: 1 | 2 | 3;
+  earned_at: string;
+  week_key: string | null;
+  /** Le palier qui a fait gagner ce métal. */
+  goal: number;
+  /** Sur son propre profil seulement : le total, et l'avancement vers le métal suivant (0 à 1). Le seuil suivant reste secret. */
+  count?: number | null;
+  progress?: number;
 }
 
-export interface ShowcaseCurrentLineup {
+export interface FloydbookSalle extends BoxOfficePlayerLineupRoom {
+  card: UserCard | null;
+}
+
+export interface FloydbookFaits {
+  couple?: { title: string; weeks: number; card?: UserCard | null };
+  fan?: { name: string; times: number };
+  complicated?: { genre: string; films: number };
+  best_shot?: { title: string; chips: number; week_key: string; card?: UserCard | null };
+  nose?: { title: string; from: string; to: string; card?: UserCard | null };
+  signature?: { name: string; weeks: number; out_of: number };
+  genres?: Array<{ genre: string; pct: number }>;
+  countries?: number;
+}
+
+export interface FloydbookProfil {
+  /** Absent chez un invité, qui n'a pas encore choisi de pseudo */
+  username: string | null;
+  user_id: string;
+  is_me: boolean;
+  is_guest: boolean;
+  avatar: AvatarConfig | null;
+  mood: string | null;
+  visits: number;
   week_key: string;
-  fog_lifted: boolean;
-  fog_lifted_at?: string | null;
-  is_auto_renewed?: boolean;
-  rooms: ShowcaseLineupRoom[];
-}
-
-export interface ShowcasePublishedScore {
-  week_key: string;
-  final_score: number;
-  total_chips: number;
-  total_multi: number;
-  percentile_rank?: number | null;
-  combos_count: number;
-}
-
-export interface ShowcaseData {
-  username: string;
-  profile_title?: string | null;
-  collection_score: number;
-  unique_shorts: number;
-  total_cards: number;
-  max_slots?: number;
-  badges?: string[];
-  slots: UserCard[];
-  wishlist?: ShortMeta[];
-  current_lineup?: ShowcaseCurrentLineup | null;
-  best_scores?: ShowcasePublishedScore[];
-  equipped_avatar_cosmetic?: string | null;
-  avatar?: AvatarConfig;
-  export_story_url: string;
-  export_og_url: string;
+  programmation: { week_key: string; rooms: FloydbookSalle[] } | null;
+  /** La prochaine programmation, encore sous enveloppe. */
+  letter: { week_key: string; opens_at: string };
+  record: {
+    week_key: string;
+    final_score: number;
+    total_chips: number;
+    total_multi: number;
+    percentile_rank: number | null;
+  } | null;
+  trophies: FloydbookTrophee[];
+  facts: FloydbookFaits;
+  common: {
+    record: number | null;
+    my_record: number | null;
+    films: number;
+    same_week?: { title: string; week_key: string; count: number; card?: UserCard | null };
+  } | null;
+  /** Les films recherchés, 4 au plus. */
+  wishes: ShortMeta[];
+  album: { chosen: boolean; cards: Array<{ card: UserCard; on_screen: boolean }> };
+  poked_today: boolean;
+  neighbours?: number;
 }
 
 export interface HallOfFamePullSticker {
@@ -574,7 +595,8 @@ export interface NotificationItem {
     | 'event'
     | 'box_complete'
     | 'admin_gift'
-    | 'system';
+    | 'system'
+    | 'floydbook';
   title: string;
   body: string;
   link_path: string;

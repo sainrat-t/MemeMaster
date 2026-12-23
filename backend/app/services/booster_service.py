@@ -87,6 +87,7 @@ from app.services.sticker_service import (
     roll_stickers_for_card,
     select_god_pack_sticker_indices,
 )
+from app.services.wishlist_service import fulfil_wishes
 
 PARIS_TZ = ZoneInfo("Europe/Paris")
 
@@ -1529,6 +1530,7 @@ async def open_booster_atomic(
         session, user_id=user.id, video_ids=[c.video_id for c, _ in created_cards]
     )
 
+    await fulfil_wishes(session, user.id, [c.video_id for c, _ in created_cards])
     await session.commit()
 
     # Compute live owned_copies per card so the yellow ×N badge displays immediately at Reveal (E3-S6)

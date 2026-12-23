@@ -71,7 +71,6 @@ export function SwapNewPage() {
   }
 
   const rarete = carte ? rarityName(carte.current_rarity) : '';
-  const nbSouhaits = carte ? souhaits.liste.filter((w) => normalizeRarity(w.current_rarity) === normalizeRarity(carte.current_rarity)).length : 0;
   const choisir = (c: Cible) => {
     sound.click(1.02);
     setChoix(c);
@@ -190,7 +189,7 @@ export function SwapNewPage() {
               Toute {rarete}
             </button>
             <button type="button" className="ilec-chip" aria-pressed={Boolean(retour)} onClick={() => setSouhaitsOuverts(true)}>
-              <span>{retour ? retour.clean_title : `Mes souhaits · ${nbSouhaits}`}</span>
+              <span>{retour ? retour.clean_title : 'Un film précis'}</span>
             </button>
           </div>
           <FeuilleSouhaits

@@ -1,11 +1,12 @@
 """Écrit project/components/<Comp>/README.md et preview.html, les README des groupes d'assets et la couverture d'Île C.
 Usage : python3 -I design/ile-c/design-system/build/components.py"""
-import json, pathlib, re
+import base64, json, pathlib, re
 
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parent / "project"
 B = {k: "/_blob/" + v for k, v in json.loads((HERE / "blobs.json").read_text()).items()}
-ICON = lambda k: B[f"Icones/{k}.svg"]
+# Une icône pas encore envoyée sur la page du système est mise en ligne dans l'aperçu
+ICON = lambda k: B.get(f"Icones/{k}.svg") or "data:image/svg+xml;base64," + base64.b64encode((OUT / "assets" / "Icones" / f"{k}.svg").read_bytes()).decode()
 REEL, BOBY, PLACE = B["Bobine/bobine.svg"], B["Boby/boby-portrait.png"], B["Scenes/la-place-jour.jpg"]
 
 I_X = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
@@ -18,7 +19,7 @@ RING = "M48 2.75H70A23.25 23.25 0 0 1 93.25 26V70A23.25 23.25 0 0 1 70 93.25H26A
 APPS = [("programme", "Programme, à faire : 2 salles vides", True), ("videotheque", "Vidéothèque", False),
         ("cineclub", "Ciné-Club, nouveau : un duel t'attend", True), ("tapereport", "Tape Report, nouveau rapport", True),
         ("boutique", "Boutique", False), ("boxoffice", "Box Office", False), ("loge", "Ma loge", False),
-        ("parametres", "Paramètres", False), ("courrier", "Courrier, 3 messages non lus", True)]
+        ("floydbook", "FloydBook", False), ("courrier", "Courrier, 3 messages non lus", True), ("parametres", "Paramètres", False)]
 
 
 def page(group, height, body, bg="var(--page)", pad="24px 20px", width=None):
@@ -54,7 +55,7 @@ def phone_markup(static=True):
             f'<div class="ilec-phone__widgets"><div class="ilec-phone__widget"><span class="ilec-phone__time">14:32</span><span class="ilec-phone__date">Dimanche 22 déc.</span></div>'
             f'<div class="ilec-phone__widget"><span class="ilec-reels"><img src="{REEL}" alt="">150</span><span class="ilec-phone__date">Bobines</span></div></div>'
             f'<div class="ilec-phone__page"><div class="ilec-phone__grid">{"".join(applis[:6])}</div></div>'
-            f'<div class="ilec-phone__dock ilec-phone__grid">{"".join(applis[6:])}</div><span class="ilec-phone__barre"></span></div></div>')
+            f'<div class="ilec-phone__grid ilec-phone__dock">{"".join(applis[6:])}</div><span class="ilec-phone__barre"></span></div></div>')
 
 
 def open_tile(pct=35, ready=True):
@@ -142,16 +143,16 @@ Une ligne en haut de l'appli, sans bandeau : la croix, l'icône de l'appli, son 
 
 C["Telephone"] = (f"""# Telephone
 
-Le téléphone sort du bas de l'écran, par-dessus La Place qui reste visible : un vrai téléphone (châssis lagon, dalle, îlot, fond d'écran du village) avec deux widgets et les 9 applis.
+Le téléphone sort du bas de l'écran, par-dessus La Place qui reste visible : un vrai téléphone (châssis lagon, dalle, îlot, fond d'écran du village) avec deux widgets et les 10 applis.
 
 **Dans l'app :** nouveau composant ; il remplace la barre d'onglets comme point d'entrée vers les lieux.
 
 - Châssis `ilec-phone` : 590 px de haut, à 16 px des bords, 372 px de large au plus, `radius-phone`, métal `lagoon`, touches de volume et de verrouillage, tranche `lagoon-deep` (`shadow-phone`). Dalle `ilec-phone__screen` bordée d'`ink`.
-- Fond d'écran `ilec-phone__fond` : le village en silhouette, ton sur ton `lagoon`. Aucune teinte d'icône d'appli dans le fond, pour que les 9 icônes se détachent toutes.
+- Fond d'écran `ilec-phone__fond` : le village en silhouette, ton sur ton `lagoon`. Aucune teinte d'icône d'appli dans le fond, pour que les 10 icônes se détachent toutes.
 - Derrière : la scène avec `ilec-scrim` (30 %), pour qu'on voie qu'on est toujours sur La Place.
 - Barre `ilec-phone__statut` : l'îlot de la caméra et les signaux, décoratifs. L'heure n'y est pas répétée.
 - Widgets `ilec-phone__widgets` : heure et date du jeu à gauche, Bobines à droite (lien vers la Boutique).
-- Grille `ilec-phone__grid` : 3 colonnes. Ordre : Programme, Vidéothèque, Ciné-Club, Tape Report, Boutique, Box Office ; puis dans le dock `ilec-phone__dock` : Ma loge, Paramètres, Courrier.
+- Grille `ilec-phone__grid` : 3 colonnes d'icônes de 84 px. Ordre : Programme, Vidéothèque, Ciné-Club, Tape Report, Boutique, Box Office ; puis dans le dock `ilec-phone__dock`, 4 colonnes d'icônes de 66 px : Ma loge, FloydBook, Courrier, Paramètres.
 - Fermer : la croix flottante au-dessus du téléphone (`ilec-phone__fermer`), glisser vers le bas, ou toucher la scène.
 - Ouvrir : la tuile Téléphone de La Place, ou le bouton téléphone flottant d'une appli.
 
@@ -164,12 +165,12 @@ C["IconeAppli"] = ("""# IconeAppli
 
 Icône d'appli de 84 px, dessinée à la main, sans nom : un fond pastel, un objet au trait d'encre cacao, des détails crème et couleur.
 
-**Dans l'app :** nouveau ; les 9 fichiers sont dans `assets/Icones/` (sources et générateur dans `design/ile-c/icons/`).
+**Dans l'app :** nouveau ; les 10 fichiers sont dans `assets/Icones/` (sources et générateur dans `design/ile-c/icons/` ; FloydBook, dessinée à part, dans `design/floydbook/icone/`).
 
 - Un appui ouvre l'appli (écran de lancement, puis l'appli). Un appui long montre le nom dans une bulle au-dessus.
 - Le nom est toujours dans `aria-label`, avec ce qui attend : « Programme, à faire : 2 salles vides ».
 - Le fond de l'icône est la couleur de l'appli (`app-*`) ; elle sert aussi à son écran de lancement.
-- Tailles : 84 px dans la grille, 44 px dans l'en-tête d'appli, 52 px comme avatar du Courrier, 150 px au lancement.
+- Tailles : 84 px dans la grille, 66 px dans le dock, 44 px dans l'en-tête d'appli, 52 px comme avatar du Courrier, 150 px au lancement.
 
 **Le consommateur fournit :** le lien, l'`aria-label`, le point de notification s'il y a lieu.
 
@@ -372,9 +373,9 @@ body{{margin:0;background:var(--page)}}
 
 # ---- README des groupes d'assets
 (OUT / "assets" / "Icones" / "README.md").write_text(
-    "Les 9 icônes d'appli du téléphone, dessinées à la main pour filmarena : fond pastel `app-*`, objet au trait d'encre cacao d'épaisseur variable, détails `icon-*`. "
+    "Les 10 icônes d'appli du téléphone, dessinées à la main pour filmarena : fond pastel `app-*`, objet au trait d'encre cacao d'épaisseur variable, détails `icon-*`. "
     "SVG 100 × 100, couleurs fixes, à poser dans un `<img>` ou en ligne à 44, 52, 84 ou 150 px. Ne les recolore pas. "
-    "Générées par `design/ile-c/icons/generer_icones.py` (réglages `INK`, `INK_S`, `WOB` en tête) : pour en ajouter une, ajoute-la au générateur plutôt que de la dessiner à part.\n")
+    "Générées par `design/ile-c/icons/generer_icones.py` (réglages `INK`, `INK_S`, `WOB` en tête) : pour en ajouter une, ajoute-la au générateur plutôt que de la dessiner à part. Exception : `floydbook.svg` (Floyd et sa cravate, qui forment un « f »), générée par `design/floydbook/icone/generer_icone.py`.\n")
 (OUT / "assets" / "Scenes" / "README.md").write_text(
     "La Place de jour (`app/public/scenes/la-place-jour.jpg`), la scène du monde derrière les tuiles et le téléphone. Plein écran, `background-position: center 30%`. Dans l'app, prends les variantes jour, soir et nuit de `app/public/scenes`.\n")
 print(len(C), "composants")

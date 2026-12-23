@@ -67,7 +67,7 @@ PAIRS += [("ink", "surface-sunk"), ("ink-day", "chip-day"), ("ink", "gold"), ("o
           ("on-dark", "notif-badge"), ("on-dark", "num"), ("ink", "app-programme"), ("ink", "app-videotheque"),
           ("rarity-common-ink", "rarity-common-bg"), ("rarity-uncommon-ink", "rarity-uncommon-bg"), ("rarity-rare-ink", "rarity-rare-bg")]
 # graphismes (3:1) : dessin cacao sur chaque fond d'icône, crème sur Paramètres, points sur page
-GFX = [("cocoa", f"app-{a}") for a in ("programme", "videotheque", "cineclub", "tapereport", "boutique", "boxoffice", "loge", "courrier")]
+GFX = [("cocoa", f"app-{a}") for a in ("programme", "videotheque", "cineclub", "tapereport", "boutique", "boxoffice", "loge", "courrier", "floydbook")]
 GFX += [("icon-cream", "app-parametres"), ("notif", "page"), ("lagoon", "page"), ("cocoa", "page"), ("ring-dark", "line")]
 bad = 0
 for t, g in PAIRS:
@@ -82,7 +82,7 @@ print("tokens:", len(T.COLORS), "colors ·", "failing pairs:", bad)
 
 # ---- components/bundle.css = polices + règles de base + modificateurs générés
 gen = ["", "/* ---------- Générés depuis tokens_src.py ---------- */"]
-for a in ("programme", "videotheque", "cineclub", "tapereport", "boutique", "boxoffice", "loge", "parametres", "courrier"):
+for a in ("programme", "videotheque", "cineclub", "tapereport", "boutique", "boxoffice", "loge", "parametres", "courrier", "floydbook"):
     gen.append(f".ilec-app--{a} {{ --app: var(--app-{a}); }}")
 for r in ("common", "uncommon", "rare"):
     gen.append(f".ilec-pill--{r} {{ background: var(--rarity-{r}-bg); color: var(--rarity-{r}-ink); }}")
