@@ -1,0 +1,124 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-23T08:30:00Z"
+ },
+ "title": "FloydBook, le profil du joueur",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 2412,
+   "title": "Mon profil",
+   "is_interactive": true
+  },
+  "Joueur.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 1799,
+   "title": "Profil d’un autre joueur",
+   "is_interactive": true
+  },
+  "Trophees.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 1257,
+   "title": "Trophées",
+   "is_interactive": true
+  },
+  "Partage.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 450,
+   "h": 800,
+   "title": "Image de partage"
+  },
+  "Planche.dc.html": {
+   "x": 1410,
+   "y": 920,
+   "w": 900,
+   "h": 649,
+   "title": "Les 6 trophées"
+  },
+  "V2-Ouverture.dc.html": {
+   "x": 0,
+   "y": 2572,
+   "w": 390,
+   "h": 844,
+   "title": "V2 · Ouverture",
+   "is_interactive": true
+  },
+  "V2-Mur.dc.html": {
+   "x": 470,
+   "y": 2572,
+   "w": 390,
+   "h": 1553,
+   "title": "V2 · Mon profil, le Mur",
+   "is_interactive": true
+  },
+  "V2-Infos.dc.html": {
+   "x": 940,
+   "y": 2572,
+   "w": 390,
+   "h": 1504,
+   "title": "V2 · Infos",
+   "is_interactive": true
+  },
+  "V2-Album.dc.html": {
+   "x": 1410,
+   "y": 2572,
+   "w": 390,
+   "h": 1311,
+   "title": "V2 · Album",
+   "is_interactive": true
+  },
+  "V2-Trophees.dc.html": {
+   "x": 1880,
+   "y": 2572,
+   "w": 390,
+   "h": 1078,
+   "title": "V2 · Trophées",
+   "is_interactive": true
+  },
+  "V2-Joueur.dc.html": {
+   "x": 2350,
+   "y": 2572,
+   "w": 390,
+   "h": 1250,
+   "title": "V2 · Chez un autre joueur",
+   "is_interactive": true
+  },
+  "V2-Infos-Joueur.dc.html": {
+   "x": 2820,
+   "y": 2572,
+   "w": 390,
+   "h": 1239,
+   "title": "V2 · Infos d’un autre joueur",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Joueur.dc.html",
+  "Trophees.dc.html",
+  "Partage.dc.html",
+  "Planche.dc.html",
+  "V2-Ouverture.dc.html",
+  "V2-Mur.dc.html",
+  "V2-Infos.dc.html",
+  "V2-Album.dc.html",
+  "V2-Trophees.dc.html",
+  "V2-Joueur.dc.html",
+  "V2-Infos-Joueur.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
