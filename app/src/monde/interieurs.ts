@@ -110,7 +110,7 @@ export function creerHall(): Lieu {
   s.dur.ajoute(forme.boite(3.0, 0.3, 0.8, 0.13), ['#2f6f68', '#459488'], { x: b.x, y: 0.2, z: b.z });
   s.dur.ajoute(forme.boite(3.1, 0.62, 0.26, 0.12), ['#2f6f68', '#4fa396'], { x: b.x, y: 0.46, z: b.z - 0.42 });
   for (const c of [-1, 1]) s.dur.ajoute(forme.boite(0.26, 0.46, 0.84, 0.12), '#459488', { x: b.x + c * 1.5, y: 0.32, z: b.z });
-  for (const d of [-0.9, 0, 0.9]) sieges.push({ x: b.x + d, z: b.z + 0.04, dir: 0 });
+  for (const d of [-0.9, 0, 0.9]) sieges.push({ x: b.x + d, z: b.z + 0.04, dir: 0, y: 0.35 });
   obstacles.push({ type: 'boite', x0: b.x - 1.6, x1: b.x + 1.6, z0: b.z - 0.55, z1: b.z + 0.4 });
   for (const [x, z] of [[-10.2, 0.8], [10.35, 7.6], [-10.2, 7.7], [10.3, 5.0]] as const) {
     const t = site(ch, x, z);
@@ -233,7 +233,7 @@ export function creerSalle(n: NumSalle): Lieu {
         s.dur.ajoute(forme.boite(0.78, 0.2, 0.62, 0.09), [fonce, clair], { x, y: 0.22, z });
         s.dur.ajoute(forme.boite(0.8, 0.74, 0.2, 0.1), [fonce, clair], { x, y: 0.56, z: z + 0.36, rx: 0.12 });
         s.fin.ajoute(forme.boite(0.6, 0.12, 0.5, 0.04), '#3a2620', { x, y: 0.07, z });
-        sieges.push({ x, z: z + 0.02, dir: Math.PI });
+        sieges.push({ x, z: z + 0.02, dir: Math.PI, y: 0.32 });
       }
       for (let i = 0; i < 4; i++) s.dur.ajoute(forme.boite(0.12, 0.44, 0.6, 0.05), '#5a3a2a', { x: c * (0.96 + i * 0.98), y: 0.26, z: z + 0.04 });
       const a = c * 0.9;

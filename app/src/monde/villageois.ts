@@ -10,9 +10,12 @@ import { courberObjet } from './courbure';
  */
 export const TAILLE = 1.25;
 
-/** L'assise du modèle est à 0,30 : agrandi, il descend d'autant, moins l'épaisseur des cuisses. */
-const BAISSE_ASSISE = (TAILLE - 1) * 0.24;
-export const hauteurAssise = (y = 0.02): number => y - BAISSE_ASSISE;
+/** Dessous des cuisses dans la pose assise (bassin à 0,30, rayon de cuisse ~0,06). */
+const ASSISE_MODELE = 0.24;
+/** Dessus des lattes d'un banc du village (`banc` dans `batiments.ts`). */
+const ASSISE_BANC = 0.395;
+/** Position verticale du groupe pour poser le personnage sur une assise à `y` du sol. */
+export const hauteurAssise = (y = ASSISE_BANC): number => y - ASSISE_MODELE * TAILLE;
 
 /** Met un villageois à la taille du monde : sa foulée suit, pour que les pattes ne glissent pas. */
 export function agrandir<T extends VillageoisInstance>(v: T): T {

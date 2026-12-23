@@ -24,7 +24,7 @@ export function chaisesAttente(s: Site, x: number, z: number, dir: number, n: nu
     const ton = tons[i % tons.length];
     f.dur.ajoute(forme.boite(0.68, 0.1, 0.6, 0.05), ton, { x: dx, y: 0.31, z: 0.03 });
     f.dur.ajoute(forme.boite(0.68, 0.56, 0.1, 0.05), ton, { x: dx, y: 0.62, z: -0.28, rx: -0.12 });
-    sieges.push({ x: x + Math.cos(dir) * dx, z: z - Math.sin(dir) * dx, dir, y: 0.1 });
+    sieges.push({ x: x + Math.cos(dir) * dx, z: z - Math.sin(dir) * dx, dir, y: 0.36 });
   }
   const cote = Math.abs(Math.sin(dir)) > 0.5;
   const dx = cote ? 0.38 : l / 2;

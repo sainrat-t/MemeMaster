@@ -70,7 +70,7 @@ export interface Depart {
 }
 
 export interface Siege {
-  /** Hauteur d'assise, si elle diffère du banc. */
+  /** Hauteur du dessus de l'assise par rapport au sol, si elle diffère du banc. */
   y?: number;
   x: number;
   z: number;
@@ -83,7 +83,7 @@ export interface Etape {
   x: number;
   z: number;
   dir: number;
-  /** Hauteur d'assise, si elle diffère du banc. */
+  /** Hauteur du dessus de l'assise par rapport au sol, si elle diffère du banc. */
   y?: number;
   humeur?: Humeur;
 }

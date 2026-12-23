@@ -558,7 +558,7 @@ export function pouf(s: Site, x: number, z: number, ton: [string, string], obsta
   s.dur.ajoute(forme.sphere(0.38, 18), ton, { x, y: 0.19, z, sy: 0.52 });
   s.fin.ajoute(forme.tore(0.375, 0.02, 26), CREME, { x, y: 0.19, z, rx: Math.PI / 2 });
   s.fin.ajoute(forme.sphere(0.05, 10), CREME, { x, y: 0.38, z, sy: 0.6 });
-  sieges.push({ x, z, dir: Math.PI, y: 0.1 });
+  sieges.push({ x, z, dir: Math.PI, y: 0.38 });
   obstacles.push({ type: 'rond', x, z, r: 0.36 });
 }
 
@@ -617,7 +617,7 @@ export function chaiseRealisateur(s: Site, x: number, z: number, dir: number, to
   f.dur.ajoute(forme.boite(0.72, 0.32, 0.05, 0.02), ton, { y: 0.84, z: -0.3 });
   f.fin.ajoute(etoile(0.1, 0.02), CREME, { y: 0.84, z: -0.34 });
   f.fin.ajoute(etoile(0.1, 0.02), CREME, { y: 0.84, z: -0.272 });
-  sieges.push({ x, z, dir, y: 0.1 });
+  sieges.push({ x, z, dir, y: 0.365 });
   obstacles.push({ type: 'rond', x, z, r: 0.42 });
 }
 

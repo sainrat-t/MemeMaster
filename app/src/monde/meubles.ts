@@ -74,7 +74,7 @@ export function fauteuil(s: Site, x: number, z: number, dir: number, places: num
   for (let i = 0; i < places; i++) {
     const dx = (i - (places - 1) / 2) * 0.86;
     f.fin.ajoute(forme.boite(0.78, 0.1, 0.62, 0.05), ton[1], { x: dx, y: 0.3, z: 0.08 });
-    sieges.push({ x: x + Math.cos(dir) * dx + Math.sin(dir) * 0.06, z: z - Math.sin(dir) * dx + Math.cos(dir) * 0.06, dir, y: 0.1 });
+    sieges.push({ x: x + Math.cos(dir) * dx + Math.sin(dir) * 0.06, z: z - Math.sin(dir) * dx + Math.cos(dir) * 0.06, dir, y: 0.35 });
   }
   const cote = Math.abs(Math.sin(dir));
   const dx = (l / 2 + 0.14) * (1 - cote) + 0.46 * cote;
