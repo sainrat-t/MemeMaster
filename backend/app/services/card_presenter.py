@@ -36,6 +36,11 @@ from app.services.case_service import (
     format_case_rule_line,
     format_sticker_rule_line,
 )
+from app.services.release_status import (
+    displayed_status_and_week,
+    paris_today,
+    parse_iso_date,
+)
 
 EXTENDED_RARITY_RANK: dict[str, int] = {
     **RARITY_RANK,
@@ -112,6 +117,12 @@ def serialize_short(
         dirs_list = film.get("directors") or (
             [d.strip() for d in str(raw_dir).split("·") if d.strip()] if raw_dir else []
         )
+        shown_status, shown_week = displayed_status_and_week(
+            film.get("film_status"),
+            film.get("week_number"),
+            parse_iso_date(film.get("new_release_date") or film.get("release_date")),
+            paris_today(),
+        )
         film_kwargs = {
             "tmdb_id": film.get("tmdb_id"),
             "youtube_trailer_id": yt_key,
@@ -128,13 +139,13 @@ def serialize_short(
             "runtime_minutes": film.get("runtime_minutes"),
             "release_year": film.get("release_year"),
             "release_copies": film.get("release_copies"),
-            "week_number": film.get("week_number"),
+            "week_number": shown_week,
             "last_week_entrees": film.get("last_week_entrees"),
             "last_week_screenings": film.get("last_week_screenings"),
             "last_week_salles": film.get("last_week_salles"),
             "last_week_rank": film.get("last_week_rank"),
             "critic_score": film.get("critic_score"),
-            "film_status": film.get("film_status"),
+            "film_status": shown_status,
             "release_date": film.get("release_date"),
             "new_release_date": film.get("new_release_date"),
             "last_showing_date": film.get("last_showing_date"),

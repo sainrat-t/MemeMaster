@@ -338,23 +338,14 @@ export function resolveEffectiveReleaseDate(tape) {
 
 /**
  * True when the cassette carries the permanent orange pre-release sticker on its case lid:
- *  - Explicitly flagged (`pulledBeforeRelease`)
- *  - Film is currently upcoming / future release (`UPCOMING` / `POSTPONED`)
- *  - Or the copy was pulled before the film's official release date (`pulledAt < releaseDate`).
+ *  - The server flag (`pulledBeforeRelease`), set once at pull time, decides whenever it is present.
+ *  - Without a flag (lab, previews): upcoming / postponed film, or `pulledAt < releaseDate`.
  * Once placed on a case, the orange sticker stays permanently even after the film releases!
  */
 export function hasPreReleaseTag(tape) {
   if (!tape) return false;
   if (tape.pulledBeforeRelease === true || tape.pulled_before_release === true) return true;
-  if (tape.pulledBeforeRelease === false || tape.pulled_before_release === false) {
-    const st = String(tape.filmStatus || tape.film_status || '').toUpperCase();
-    return (
-      st === 'UPCOMING' ||
-      st === 'EN SALLE MERCREDI PROCHAIN' ||
-      st === 'POSTPONED' ||
-      st === 'SORTIE REPORTÉE'
-    );
-  }
+  if (tape.pulledBeforeRelease === false || tape.pulled_before_release === false) return false;
   const st = String(tape.filmStatus || tape.film_status || '').toUpperCase();
   if (
     st === 'UPCOMING' ||

@@ -380,7 +380,7 @@ async def test_cinema_pool_live_open_reproducible_log_and_top20_cameo_pool(
                 "origin_country": ["FR"],
                 "original_language": "fr",
                 "runtime": 105,
-                "release_date": "2026-12-16" if is_up else "2026-11-25",
+                "release_date": (date.today() + timedelta(days=7)).isoformat() if is_up else "2026-11-25",
                 "genres": [{"id": 18}],
                 "credits": {
                     "cast": [{"name": f"TopStar {i}", "order": 0}],

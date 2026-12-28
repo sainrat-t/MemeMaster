@@ -79,6 +79,7 @@ from app.services.case_service import (
 from app.services.film_pool_service import sync_film_to_short_catalog
 from app.services.ledger_service import record_shard_movement
 from app.services.quest_service import record_quest_progress, unlock_achievement
+from app.services.release_status import is_before_release, parse_iso_date
 from app.services.sticker_service import (
     StickerSpec,
     default_sticker_specs,
@@ -1076,10 +1077,7 @@ async def open_booster_atomic(
             )
 
             eff_rel = film_obj.effective_release_date or film_obj.release_date
-            pulled_before_rel = bool(
-                film_obj.status == FilmStatus.UPCOMING.value
-                or (eff_rel is not None and today_paris < eff_rel)
-            )
+            pulled_before_rel = is_before_release(film_obj.status, eff_rel, today_paris)
             sticker_params = _extract_sticker_params_map(item.stickers)
 
             card = UserCard(
@@ -1223,9 +1221,10 @@ async def open_booster_atomic(
 
             verdict = getattr(chosen_short, "ai_verdict_json", None)
             film_meta = verdict.get("film") if isinstance(verdict, dict) else None
-            pulled_before_rel = bool(
-                isinstance(film_meta, dict)
-                and str(film_meta.get("film_status") or "").upper() == FilmStatus.UPCOMING.value
+            pulled_before_rel = isinstance(film_meta, dict) and is_before_release(
+                film_meta.get("film_status"),
+                parse_iso_date(film_meta.get("new_release_date") or film_meta.get("release_date")),
+                today_paris,
             )
 
             card = UserCard(
