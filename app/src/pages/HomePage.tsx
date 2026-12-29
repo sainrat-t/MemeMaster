@@ -1,6 +1,6 @@
 // La Place : le village explorable en 3D (navigation Île C : capsules en haut, OPEN & Téléphone en bas)
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarRange, Sparkles } from 'lucide-react';
+import { CalendarRange } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
 import type { MonthlyEventSummary } from '../api/types';
@@ -22,7 +22,7 @@ import type { ActionId, FilmSalle, Personnage } from '../monde/types';
 import { resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
 import type { BobyReaction } from '../poc/scene/village/bobyReactions';
 import { sound } from '../poc/sound.js';
-import { BulleBoby, formatEntierFr, ILEC_APP_BY_ID, TuilesPlace, usePhoneNav, type IleCAppId } from '../ui';
+import { BulleBoby, CompteurBobines, ILEC_APP_BY_ID, TuilesPlace, usePhoneNav, type IleCAppId } from '../ui';
 import d from './DioramaScreens.module.css';
 
 /** Lieux qui ouvrent une appli du téléphone : même écran, deux chemins. */
@@ -206,15 +206,13 @@ export function HomePage() {
 
       {/* HUD supérieur Île C : capsule Bobines (ouvre la Boutique) & capsule d'échéance (ouvre Programme) */}
       <div className="ilec-place-top">
-        <Link
+        <CompteurBobines
+          solde={solde}
           to="/shop"
-          className="ilec-reels ilec-reels--hud ilec-place-top-btn"
-          aria-label={`${formatEntierFr(solde)} Bobines, aller à la Boutique`}
+          variante="hud"
+          className="ilec-place-top-btn"
           onClick={() => sound.click(1.05)}
-        >
-          <img src="/ile-c/bobine.svg" alt="" width={32} height={32} draggable={false} />
-          <span>{formatEntierFr(solde)}</span>
-        </Link>
+        />
 
         <div className="ilec-place-top-right">
           <Link
@@ -237,30 +235,15 @@ export function HomePage() {
             </span>
           </Link>
 
-          {(prog.dernierReport || activeEvent) && (
-            <div className="ilec-place-mini-links">
-              {prog.dernierReport && (
-                <Link
-                  to="/tape-report"
-                  className="ilec-place-mini-link ilec-place-mini-link--gold"
-                  onClick={() => sound.click(1.02)}
-                >
-                  <Sparkles size={12} aria-hidden="true" />
-                  <span>Tape Report</span>
-                </Link>
-              )}
-
-              {activeEvent && (
-                <Link
-                  to={`/event/${activeEvent.slug}`}
-                  className="ilec-place-mini-link"
-                  onClick={() => sound.click(1.02)}
-                >
-                  <CalendarRange size={12} aria-hidden="true" />
-                  <span>{activeEvent.title}</span>
-                </Link>
-              )}
-            </div>
+          {activeEvent && (
+            <Link
+              to={`/event/${activeEvent.slug}`}
+              className="ilec-place-mini-link"
+              onClick={() => sound.click(1.02)}
+            >
+              <CalendarRange size={12} aria-hidden="true" />
+              <span>{activeEvent.title}</span>
+            </Link>
           )}
         </div>
       </div>

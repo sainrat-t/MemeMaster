@@ -69,7 +69,7 @@ button.vide { cursor: pointer; }
   left: 50%;
   transform: translateX(-50%);
   height: var(--size-touch);
-  padding: 0 16px 0 8px;
+  padding: 0 14px 0 8px;
   border-radius: var(--radius-pill);
   background: var(--page);
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
@@ -77,9 +77,9 @@ button.vide { cursor: pointer; }
   align-items: center;
   gap: 8px;
   white-space: nowrap;
-  font: 600 15px/1 var(--font-display);
+  font: 700 14px/1 var(--font-text);
+  color: var(--ink-muted);
 }
-.bonus img { width: 28px; height: 28px; }
 .feuille {
   position: absolute;
   left: 0;
@@ -155,9 +155,7 @@ button.vide { cursor: pointer; }
 .recue > div:first-child { flex: 1; min-width: 0; }
 .recue h1 { margin: 0; font: 600 26px/1.1 var(--font-display); overflow-wrap: anywhere; }
 .recue p { margin: 4px 0 0; font: 700 16px/1.3 var(--font-text); color: var(--ink-muted); }
-.gain { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font: 700 14px/1.2 var(--font-text); color: var(--ink-muted); }
-.gain span { display: flex; align-items: center; gap: 6px; font: 600 20px/1 var(--font-display); color: var(--ink); }
-.gain img { width: 26px; height: 26px; }
+.gain { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font: 700 13px/1.2 var(--font-text); color: var(--ink-muted); }
 @keyframes monte { from { transform: translateY(30px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .carton > * { animation: none; } }
 :global(.reduced-motion) .carton > * { animation: none; }
@@ -183,10 +181,18 @@ button.vide { cursor: pointer; }
   text-align: right;
 }
 .ligne strong { font: 800 16px/1.2 var(--font-text); color: var(--ink); }
-.ligne .prime { display: flex; align-items: center; gap: 6px; font: 600 20px/1 var(--font-display); color: var(--ink); }
-.prime img { width: 26px; height: 26px; }
-.bobines { display: flex; align-items: center; gap: 10px; padding: 0 4px; font: 800 16px/1.2 var(--font-text); }
-.bobines img { width: 32px; height: 32px; }
+.bobines {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  font: 700 14px/1.2 var(--font-text);
+  color: var(--ink-muted);
+}
 .duo { display: flex; gap: 10px; align-items: stretch; }
 .carte {
   flex: 1;

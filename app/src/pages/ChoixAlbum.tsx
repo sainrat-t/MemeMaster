@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/api';
 import type { UserCard } from '../api/types';
 import { Cassette } from '../components/floydbook/pieces';
@@ -25,22 +25,38 @@ export interface ChoixAlbumEtat {
 
 export function useChoixAlbum(actif: boolean, inventaire: UserCard[], actualiser: () => Promise<void>): ChoixAlbumEtat | null {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  /** Cassette apportée depuis sa fiche : elle prend une place dans l'Album s'il en reste. */
+  const apportee = params.get('carte');
   const { showToast } = useApp();
   const [ids, setIds] = useState<string[] | null>(null);
   const [envoi, setEnvoi] = useState(false);
 
   // On part de l'Album tel qu'il s'affiche, même quand c'est Floyd qui l'a rempli
+  const [depart, setDepart] = useState<{ cartes: UserCard[]; choisi: boolean } | null>(null);
   useEffect(() => {
     if (!actif) return;
     let vivant = true;
     api.getFloydbook(null).then(
-      (p) => vivant && setIds(p.album.cards.map((x) => x.card.id)),
-      () => vivant && setIds([]),
+      (p) => vivant && setDepart({ cartes: p.album.cards.map((x) => x.card), choisi: p.album.chosen }),
+      () => vivant && setDepart({ cartes: [], choisi: false }),
     );
     return () => {
       vivant = false;
     };
   }, [actif]);
+  useEffect(() => {
+    if (!depart || ids || (apportee && !inventaire.length)) return;
+    const nouvelle = inventaire.find((c) => c.id === apportee);
+    if (!nouvelle) {
+      setIds(depart.cartes.map((c) => c.id));
+      return;
+    }
+    // Un seul exemplaire par film ; si Floyd avait rempli l'Album, le choix du joueur commence par sa cassette
+    const garde = depart.choisi ? depart.cartes.filter((c) => c.video_id !== nouvelle.video_id) : [];
+    if (garde.length >= PLACES) showToast('Ton Album est plein : retire une cassette');
+    setIds([...garde.map((c) => c.id), ...(garde.length < PLACES ? [nouvelle.id] : [])]);
+  }, [depart, ids, apportee, inventaire, showToast]);
 
   const cassettes = useMemo(() => {
     const parId = new Map(inventaire.map((c) => [c.id, c]));

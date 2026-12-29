@@ -5,7 +5,6 @@ import { useNavigate } from 'react-router-dom';
 import { GameStickerBadge } from '../components/GameStickerBadge';
 import { ProgrammeWallStage } from '../components/ProgrammeWallStage';
 import { useApp } from '../context/AppContext';
-import { useBobines } from '../hooks/useBobines';
 import { useCineClub } from '../hooks/useCineClub';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
@@ -21,9 +20,9 @@ function computeWeekProgress(lockedAt?: string | null, weekStartDate?: string | 
   const targetMs = targetAt ? Date.parse(targetAt) : NaN;
   let startMs = lockedAt ? Date.parse(lockedAt) : NaN;
   if (!Number.isFinite(startMs) && weekStartDate) {
-    // Verrouillage le mardi soir (1 jour avant le mercredi d'ouverture)
+    // Verrouillage le dimanche à 20h00 (4 jours après le mercredi d'ouverture)
     const wedMs = Date.parse(`${weekStartDate}T00:00:00Z`);
-    if (Number.isFinite(wedMs)) startMs = wedMs - 7 * 3600 * 1000;
+    if (Number.isFinite(wedMs)) startMs = wedMs + (4 * 24 + 19) * 3600 * 1000;
   }
   if (!Number.isFinite(targetMs) || !Number.isFinite(startMs) || targetMs <= startMs) {
     return { pct: 50, label: 'Semaine d’exploitation en cours' };
@@ -39,7 +38,6 @@ function computeWeekProgress(lockedAt?: string | null, weekStartDate?: string | 
 export function ProgrammationEnCoursPage() {
   const navigate = useNavigate();
   const { prefs } = useApp();
-  const { solde } = useBobines();
   const semaine = useSemaine();
   const prog = useProgrammation();
   const club = useCineClub();

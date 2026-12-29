@@ -43,6 +43,7 @@ import type {
   AvatarConfig,
   BoosterOpening,
   BoosterStatus,
+  BlogPiquant,
   BoxOfficeHebdoSummary,
   BoxOfficePlayerLineup,
   BoxSetDetail,
@@ -61,6 +62,14 @@ import type {
   HallOfFameWeeklyEntry,
   HubOfferItem,
   HubPresenceUser,
+  IslandAccessMode,
+  IslandInvitationItem,
+  IslandInvitationsResponse,
+  FishingCast,
+  FishingCastResult,
+  FishingLogEntry,
+  FishingState,
+  IslandSnapshot,
   MonthlyEventDetail,
   MonthlyEventSummary,
   NotificationItem,
@@ -79,10 +88,6 @@ import type {
   UserProfile,
   VillageoisAvatarConfig,
   MesClubs,
-  FishingCast,
-  FishingCastResult,
-  FishingLogEntry,
-  FishingState,
 } from './types';
 
 function isMissingEndpoint(err: unknown): boolean {
@@ -1353,6 +1358,25 @@ export const api = {
     await apiRequest(`/api/cine-club/${encodeURIComponent(clubId)}/leave`, { method: 'POST' });
   },
 
+  /** Le Piquant : sans serveur, la page dit « Blog hors ligne ». Jamais de données inventées. */
+  async getBlogPiquant(): Promise<BlogPiquant> {
+    return apiRequest<BlogPiquant>('/api/box-office-hebdo/blog');
+  },
+
+  async claimBoxOfficeRewards(): Promise<{ bobines: number; shards_balance: number }> {
+    return apiRequest('/api/box-office-hebdo/rewards/claim', { method: 'POST' });
+  },
+
+  async getProgrammationPubliee(userId: string, weekKey?: string | null): Promise<BoxOfficePlayerLineup> {
+    const qs = weekKey ? `?week_key=${encodeURIComponent(weekKey)}` : '';
+    return apiRequest<BoxOfficePlayerLineup>(`/api/box-office-hebdo/lineup/${encodeURIComponent(userId)}${qs}`);
+  },
+
+  async getTirages(filtre: 'pulls' | 'iconic' | 'mythic' = 'pulls'): Promise<HallOfFameEntry[]> {
+    const l = await apiRequest<HallOfFameEntry[]>(`/api/hall-of-fame?pull_type=${filtre}`);
+    return l.filter((e) => e.pull_type === 'iconic' || e.pull_type === 'mythic');
+  },
+
   async getBoxOfficeHebdo(weekKey?: string | null): Promise<BoxOfficeHebdoSummary> {
     try {
       const qs = weekKey ? `?week_key=${encodeURIComponent(weekKey)}` : '';
@@ -1460,6 +1484,64 @@ export const api = {
     return apiRequest<FishingCastResult>(`/api/fishing/casts/${encodeURIComponent(castId)}`, {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+  },
+
+  // ---------------- Island Visits ----------------
+  async getIsland(username: string, code?: string | null): Promise<IslandSnapshot> {
+    const handle = username.trim().replace(/^@/, '');
+    const qs = code ? `?code=${encodeURIComponent(code.trim())}` : '';
+    return apiRequest<IslandSnapshot>(`/api/islands/${encodeURIComponent(handle)}${qs}`);
+  },
+
+  async getIslandInventory(
+    username: string,
+    params?: { code?: string | null; video_id?: string; limit?: number },
+  ): Promise<UserCard[]> {
+    const handle = username.trim().replace(/^@/, '');
+    const q = new URLSearchParams();
+    if (params?.code) q.set('code', params.code.trim());
+    if (params?.video_id) q.set('video_id', params.video_id);
+    if (params?.limit != null) q.set('limit', String(params.limit));
+    const qs = q.toString() ? `?${q.toString()}` : '';
+    return apiRequest<UserCard[]>(`/api/islands/${encodeURIComponent(handle)}/inventory${qs}`);
+  },
+
+  async getIslandCardDetail(username: string, cardId: string, code?: string | null): Promise<UserCard> {
+    const handle = username.trim().replace(/^@/, '');
+    const qs = code ? `?code=${encodeURIComponent(code.trim())}` : '';
+    return apiRequest<UserCard>(
+      `/api/islands/${encodeURIComponent(handle)}/cards/${encodeURIComponent(cardId)}${qs}`,
+    );
+  },
+
+  async getMyIslandInvitations(): Promise<IslandInvitationsResponse> {
+    return apiRequest<IslandInvitationsResponse>('/api/islands/me/invitations');
+  },
+
+  async createMyIslandInvitation(payload?: {
+    guest_username?: string | null;
+    expires_in_hours?: number | null;
+    max_uses?: number | null;
+  }): Promise<IslandInvitationItem> {
+    return apiRequest<IslandInvitationItem>('/api/islands/me/invitations', {
+      method: 'POST',
+      body: JSON.stringify(payload ?? {}),
+    });
+  },
+
+  async revokeMyIslandInvitation(invitationId: string): Promise<void> {
+    await apiRequest<void>(`/api/islands/me/invitations/${encodeURIComponent(invitationId)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async updateMyIslandSettings(
+    islandAccessMode: IslandAccessMode,
+  ): Promise<{ island_access_mode: IslandAccessMode }> {
+    return apiRequest<{ island_access_mode: IslandAccessMode }>('/api/islands/me/settings', {
+      method: 'PATCH',
+      body: JSON.stringify({ island_access_mode: islandAccessMode }),
     });
   },
 };

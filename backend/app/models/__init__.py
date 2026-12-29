@@ -17,6 +17,7 @@ from app.models.catalog import (
     StickerDefinition,
 )
 from app.models.cine_club import (
+    BoxOfficeReward,
     CineClub,
     CineClubBoardNote,
     CineClubDuel,
@@ -46,6 +47,7 @@ from app.models.film import (
 )
 from app.models.fishing import FishingCast, FishingPlayer
 from app.models.floydbook import FloydbookContact, FloydbookTrophy
+from app.models.island import IslandInvitation, IslandInvitationUse
 from app.models.game import (
     Achievement,
     BoosterOpening,
@@ -113,6 +115,8 @@ __all__ = [
     "FishingPlayer",
     "GameConfig",
     "HallOfFameEntry",
+    "IslandInvitation",
+    "IslandInvitationUse",
     "Lineup",
     "LineupScore",
     "LineupSlot",
@@ -142,6 +146,7 @@ __all__ = [
     "UserCosmetic",
     "UserDailyQuestBonus",
     "UserQuest",
+    "BoxOfficeReward",
     "WeeklyBoxOfficeSnapshot",
     "WeeklyHallOfFameEntry",
     "WeeklyTapeReportRun",

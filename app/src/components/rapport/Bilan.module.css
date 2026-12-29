@@ -1,0 +1,116 @@
+.score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 22px 16px 20px;
+  border-radius: 24px;
+  background: var(--velvet-mid);
+  color: var(--on-dark);
+  text-align: center;
+  font-family: var(--font-text);
+}
+
+.score[data-record] {
+  background: linear-gradient(0deg, var(--flame-2), var(--velvet-mid) 70%);
+}
+
+.nombre {
+  font: 600 60px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--reel-gold);
+}
+
+.formule {
+  font: 800 16px/1.3 var(--font-text);
+}
+
+.rang {
+  font: 700 15px/1.3 var(--font-text);
+}
+
+.rang:empty {
+  display: none;
+}
+
+.note {
+  margin: 0;
+  font: 700 14px/1.4 var(--font-text);
+  color: var(--ink-muted);
+}
+
+.bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.bloc h2 {
+  margin: 0;
+}
+
+.objet {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 84px;
+}
+
+.cassette {
+  width: 70px;
+  height: 90px;
+  max-width: none;
+  object-fit: contain;
+}
+
+.sticker {
+  width: 70px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.affiche {
+  position: absolute;
+  top: 18px;
+  width: 32px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.points {
+  margin: 2px 0 3px;
+  font: 600 22px/1.1 var(--font-display);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.montee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.detail {
+  min-height: 48px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 800 16px/1.2 var(--font-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}

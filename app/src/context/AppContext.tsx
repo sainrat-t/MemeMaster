@@ -21,8 +21,6 @@ interface AppContextValue {
   boosterStatus: BoosterStatus | null;
   boosterStatusAt: number;
   unreadCount: number;
-  unreadGifts: NotificationItem[];
-  dismissGiftNotification: (notificationId: string) => Promise<void>;
   pendingTapeReport: TapeReportPending | null;
   activeTapeReport: TapeReportPending | null;
   prefs: UserPreferences;
@@ -70,27 +68,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setBoosterStatusAt(Date.now());
   }, []);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [unreadGifts, setUnreadGifts] = useState<NotificationItem[]>([]);
   const [pendingTapeReport, setPendingTapeReport] = useState<TapeReportPending | null>(null);
   const [activeTapeReport, setActiveTapeReport] = useState<TapeReportPending | null>(null);
   const tzSyncedRef = useRef<string | null>(null);
   const lastVisibilitySyncRef = useRef<number>(Date.now());
 
   const applyNotifications = useCallback((notifs: NotificationItem[]) => {
-    const unread = notifs.filter((n) => !n.is_read);
-    setUnreadCount(unread.length);
-    setUnreadGifts(
-      unread
-        .filter((n) => n.kind === 'admin_gift')
-        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
-    );
+    setUnreadCount(notifs.filter((n) => !n.is_read).length);
   }, []);
 
-  const dismissGiftNotification = useCallback(async (notificationId: string) => {
-    setUnreadGifts((prev) => prev.filter((g) => g.id !== notificationId));
-    setUnreadCount((prev) => Math.max(0, prev - 1));
-    await api.markNotificationRead(notificationId).catch(() => {});
-  }, []);
   const [prefs, setPrefs] = useState<UserPreferences>(() => {
     try {
       return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem('mm_prefs') || '{}') };
@@ -156,7 +142,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const markTapeReportSeen = useCallback(async (upTo?: string | null) => {
     setPendingTapeReport(null);
-    await api.markTapeReportSeen(upTo).catch(() => {});
+    const vu = await api.markTapeReportSeen(upTo).catch(() => null);
+    if (vu?.seen_at) setUser((u) => (u ? { ...u, last_tape_report_seen_at: vu.seen_at } : u));
   }, []);
 
   const clearActiveTapeReport = useCallback(() => {
@@ -197,7 +184,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       setBoosterStatus(null);
       setUnreadCount(0);
-      setUnreadGifts([]);
       setPendingTapeReport(null);
     }
   }, [applyNotifications, setBoosterStatus, syncUserTimezone]);
@@ -351,7 +337,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setBoosterStatus(null);
     setUnreadCount(0);
-    setUnreadGifts([]);
     setPendingTapeReport(null);
     setActiveTapeReport(null);
     tzSyncedRef.current = null;
@@ -366,8 +351,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         boosterStatus,
         boosterStatusAt,
         unreadCount,
-        unreadGifts,
-        dismissGiftNotification,
         pendingTapeReport,
         activeTapeReport,
         prefs,

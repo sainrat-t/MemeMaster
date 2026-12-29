@@ -17,7 +17,7 @@ import {
   type ShopFurnitureCode,
 } from '../poc/scene/village/shopAssetsRenderer.js';
 import { sound } from '../poc/sound.js';
-import { Bouton, CompteurBobines, Feuille, LieuScreen, Replique } from '../ui';
+import { Bouton, BoutonBobines, CompteurBobines, Feuille, LieuScreen, PastilleBobines, Replique } from '../ui';
 import { num } from './homeKit';
 import st from './ShopPage.module.css';
 
@@ -74,18 +74,6 @@ const WIP_ITEMS: readonly WipFurnitureItem[] = [
 
 const BOBY_WIP_DEFAULT =
   "J'installe encore les étagères déco et les tenues du staff ! Pour l'instant, tes Bobines servent uniquement aux packs au guichet.";
-
-function BobineIconSmall() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.22" />
-      <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
-      <circle cx="12" cy="6.8" r="2" fill="currentColor" />
-      <circle cx="7.4" cy="13.8" r="2" fill="currentColor" />
-      <circle cx="16.6" cy="13.8" r="2" fill="currentColor" />
-    </svg>
-  );
-}
 
 export function ShopPage(_props: ShopPageProps = {}) {
   const navigate = useNavigate();
@@ -151,11 +139,15 @@ export function ShopPage(_props: ShopPageProps = {}) {
     setBobyExpr(item.expression);
   };
 
+  const sousTitreBoutique = hasFreeOrBonus
+    ? `${packs.disponibles} pack${packs.disponibles > 1 ? 's' : ''} prêt${packs.disponibles > 1 ? 's' : ''}`
+    : `Prochain pack dans ${packs.countdownCourt}`;
+
   return (
     <LieuScreen
       appId="boutique"
       titre="Boutique"
-      sousTitre={`${solde} Bobines`}
+      sousTitre={sousTitreBoutique}
       actionEntete={<CompteurBobines solde={solde} />}
       panneau={
         <>
@@ -323,22 +315,20 @@ export function ShopPage(_props: ShopPageProps = {}) {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  className={st.goldBuyBtn}
+                <BoutonBobines
+                  libelle={canPayGlobal ? 'Acheter' : 'Il manque'}
+                  montant={canPayGlobal ? globalCost : globalCost - solde}
                   disabled={!canPayGlobal}
+                  ariaLabel={
+                    canPayGlobal
+                      ? `Acheter un Pack Cinéma pour ${globalCost.toLocaleString('fr-FR')} ${FR.bobines}`
+                      : `Solde insuffisant, il manque ${(globalCost - solde).toLocaleString('fr-FR')} ${FR.bobines}`
+                  }
                   onClick={() => {
                     sound.click(1.06);
                     setConfirmAchatOuvert(true);
                   }}
-                >
-                  <BobineIconSmall />
-                  <span>
-                    {canPayGlobal
-                      ? `Acheter · ${globalCost.toLocaleString('fr-FR')} ${FR.bobines}`
-                      : `Il manque ${(globalCost - solde).toLocaleString('fr-FR')} ${FR.bobines}`}
-                  </span>
-                </button>
+                />
               </section>
             </>
           ) : (
@@ -388,30 +378,24 @@ export function ShopPage(_props: ShopPageProps = {}) {
           <Feuille
             ouverte={confirmAchatOuvert}
             onFermer={() => setConfirmAchatOuvert(false)}
-            titre={`Pack Cinéma · ${globalCost.toLocaleString('fr-FR')} ${FR.bobines}`}
+            titre="Pack Cinéma"
           >
             <div className={st.confirmBox}>
               <div className={st.confirmBalanceRow}>
                 <span>Solde après achat</span>
-                <span className={st.confirmBalanceVal}>
-                  {soldeApresAchat.toLocaleString('fr-FR')} {FR.bobines}
-                </span>
+                <PastilleBobines montant={soldeApresAchat} />
               </div>
               <div className={st.confirmActions}>
-                <button
-                  type="button"
-                  className={st.goldBuyBtn}
+                <BoutonBobines
+                  libelle="Confirmer"
+                  montant={globalCost}
+                  ariaLabel={`Confirmer l'achat pour ${globalCost.toLocaleString('fr-FR')} ${FR.bobines}`}
                   onClick={() => {
                     sound.click(1.1);
                     setConfirmAchatOuvert(false);
                     navigate('/open?type=global&mode=shards');
                   }}
-                >
-                  <BobineIconSmall />
-                  <span>
-                    Confirmer · {globalCost.toLocaleString('fr-FR')} {FR.bobines}
-                  </span>
-                </button>
+                />
                 <Bouton
                   variante="secondaire"
                   plein

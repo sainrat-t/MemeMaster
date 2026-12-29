@@ -14,6 +14,7 @@ import {
 } from '../components/floydbook/pieces';
 import { useApp } from '../context/AppContext';
 import { useParrainage, type ParrainageEtat } from '../hooks/useParrainage';
+import { urlVisiteIle } from '../hooks/useVoyageIle';
 import { FLOYD, GENRES_FACHES, HUMEURS, METAUX, replique, TROPHEES } from '../i18n/floydbook';
 import { getPublicWebOrigin } from '../native/runtime';
 import { shareOrCopyUrl } from '../native/share';
@@ -33,7 +34,7 @@ type Onglet = (typeof ONGLETS)[number][0];
 const SEMAINE_MS = 7 * 864e5;
 const multi = (n: number) => n.toFixed(2).replace('.', ',');
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
-/** Mardi, 17h00 */
+/** Dimanche, 20h01 */
 function jourHeure(t: number): string {
   const d = new Date(t);
   const jour = d.toLocaleDateString('fr-FR', { weekday: 'long' });
@@ -220,9 +221,16 @@ function Tete({ profil, onChange }: { profil: FloydbookProfil; onChange: (p: Par
         ) : !user ? (
           <Link to="/welcome" className={s.bouton}>Rejoindre le village</Link>
         ) : user.is_guest ? null : (
-          <button type="button" className={s.bouton} disabled={profil.poked_today || envoi} onClick={() => void coupDeBec()}>
-            {profil.poked_today ? 'Coup de bec donné' : 'Coup de bec'}
-          </button>
+          <>
+            <button type="button" className={s.bouton} disabled={profil.poked_today || envoi} onClick={() => void coupDeBec()}>
+              {profil.poked_today ? 'Coup de bec donné' : 'Coup de bec'}
+            </button>
+            {profil.username && (
+              <Link to={urlVisiteIle(profil.username)} className={s.lien} onClick={() => sound.click(1.04)}>
+                Visiter son île
+              </Link>
+            )}
+          </>
         )}
       </div>
       {profil.is_me && <Humeur ouverte={choix} profil={profil} onFermer={() => setChoix(false)} onChange={onChange} />}
@@ -295,6 +303,7 @@ function useInvitation(profil: FloydbookProfil) {
 const plafonne = (e: ParrainageEtat) => e.monthly_rewarded_count >= e.monthly_limit;
 
 function Mur({ profil }: { profil: FloydbookProfil }) {
+  const navigate = useNavigate();
   const { etat, inviter } = useInvitation(profil);
   const [feuille, setFeuille] = useState<ProgrammationJoueur | null>(null);
   const [ouverte, setOuverte] = useState(false);
@@ -314,9 +323,14 @@ function Mur({ profil }: { profil: FloydbookProfil }) {
     });
     setOuverte(true);
   };
+  // Chez soi, le télégramme mène au Tape Report ; chez un autre, à ses salles de la semaine
   const voirRecord = async () => {
     if (!record) return;
     sound.click(1);
+    if (profil.is_me) {
+      navigate(`/tape-report/${record.week_key}`, { state: { retour: '/floydbook' } });
+      return;
+    }
     setFeuille(null);
     setOuverte(true);
     setCharge(true);
@@ -344,6 +358,41 @@ function Mur({ profil }: { profil: FloydbookProfil }) {
     </Publication>
   );
 
+  // Le mur se lit comme un fil : la publication la plus récente en haut. À date égale, le score passe avant ses timbres.
+  const publications: { date: number; vue: React.ReactNode }[] = trophees.map((t, i) => ({ date: Date.parse(t.earned_at), vue: timbre(t, i) }));
+  if (record) {
+    publications.unshift({
+      date: Date.parse(record.published_at),
+      vue: (
+        <Publication key="telegramme" image={portrait} qui={moi} quoi="a reçu un télégramme" quand={`Tape Report de la semaine ${numero(record.week_key)}`}>
+          <button type="button" className={s.telegramme} onClick={() => void voirRecord()}>
+            <span className={s.bandeau}><span>TÉLÉGRAMME</span><span>SEMAINE {numero(record.week_key)}</span></span>
+            <span>RECORD BATTU STOP</span>
+            <span className={s.points}>{formatEntierFr(record.final_score)} POINTS</span>
+            <span>{formatEntierFr(record.total_chips)} JETONS × {multi(record.total_multi)}</span>
+            {record.percentile_rank != null && <span>TOP {Math.max(1, Math.ceil(record.percentile_rank))} % STOP</span>}
+          </button>
+          <button type="button" className={s.lien} onClick={() => void voirRecord()}>{profil.is_me ? 'Voir le Tape Report' : 'Voir les 5 salles'}</button>
+        </Publication>
+      ),
+    });
+  }
+  if (prog) {
+    publications.push({
+      date: ouvre - SEMAINE_MS,
+      vue: (
+        <Publication key="programme" image={portrait} qui={moi} quoi={`a affiché sa semaine ${numero(prog.week_key)}`} quand={jourHeure(ouvre - SEMAINE_MS)}>
+          <div className={s.salles}>
+            {prog.rooms.map((r) => <Cassette key={r.room_number} carte={r.card} titre={r.title} affiche={r.poster_path} />)}
+          </div>
+          <button type="button" className={s.lien} onClick={voirProgramme}>Voir les 5 salles</button>
+          <Floyd>{replique(FLOYD.programme, prog.week_key)}</Floyd>
+        </Publication>
+      ),
+    });
+  }
+  publications.sort((x, y) => y.date - x.date);
+
   return (
     <>
       {!profil.is_me && (
@@ -357,29 +406,7 @@ function Mur({ profil }: { profil: FloydbookProfil }) {
           <Floyd>{FLOYD.lettre}</Floyd>
         </Publication>
       )}
-      {prog && (
-        <Publication image={portrait} qui={moi} quoi={`a affiché sa semaine ${numero(prog.week_key)}`} quand={jourHeure(ouvre - SEMAINE_MS)}>
-          <div className={s.salles}>
-            {prog.rooms.map((r) => <Cassette key={r.room_number} carte={r.card} titre={r.title} affiche={r.poster_path} />)}
-          </div>
-          <button type="button" className={s.lien} onClick={voirProgramme}>Voir les 5 salles</button>
-          <Floyd>{replique(FLOYD.programme, prog.week_key)}</Floyd>
-        </Publication>
-      )}
-      {trophees[0] && timbre(trophees[0], 0)}
-      {record && (
-        <Publication image={portrait} qui={moi} quoi="a reçu un télégramme" quand={`Tape Report de la semaine ${numero(record.week_key)}`}>
-          <div className={s.telegramme}>
-            <div><span>TÉLÉGRAMME</span><span>SEMAINE {numero(record.week_key)}</span></div>
-            <p>RECORD BATTU STOP</p>
-            <p className={s.points}>{formatEntierFr(record.final_score)} POINTS</p>
-            <p>{formatEntierFr(record.total_chips)} JETONS × {multi(record.total_multi)}</p>
-            {record.percentile_rank != null && <p>TOP {Math.max(1, Math.ceil(record.percentile_rank))} % STOP</p>}
-          </div>
-          <button type="button" className={s.lien} onClick={() => void voirRecord()}>Voir les 5 salles</button>
-        </Publication>
-      )}
-      {trophees.slice(1).map((t, i) => timbre(t, i + 1))}
+      {publications.map((p) => p.vue)}
       {!prog && !record && trophees.length === 0 && (
         <>
           <Floyd>{FLOYD.murVide}</Floyd>

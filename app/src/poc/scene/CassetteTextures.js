@@ -2600,7 +2600,7 @@ export function resolveStickerTransform(item, globalScale = DEFAULT_STICKER_REND
  * for real 3D slap-on / peel-press drop animations and live animated stickers in Cassette3D.
  * @param {string} stickerId
  * @param {unknown} [animState]
- * @param {{ pulledAt?: string | Date | null } | null} [meta]
+ * @param {{ name?: string, pulledAt?: string | Date | null } | null} [meta]
  */
 export function createSingleStickerTexture(stickerId, animState = null, meta = null) {
   const canvas = document.createElement('canvas');

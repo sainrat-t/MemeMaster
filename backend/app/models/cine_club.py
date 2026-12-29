@@ -51,6 +51,22 @@ class WeeklyBoxOfficeSnapshot(Base):
     )
 
 
+class BoxOfficeReward(Base):
+    """Bobines taken by a top 10 player for one published week (M§11.2). One row per player and week."""
+
+    __tablename__ = "box_office_rewards"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    week_key: Mapped[str] = mapped_column(String(16), primary_key=True)
+    place: Mapped[int] = mapped_column(Integer, nullable=False)
+    bobines: Mapped[int] = mapped_column(Integer, nullable=False)
+    claimed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, server_default=text("now()"), nullable=False
+    )
+
+
 class WeeklyHallOfFameEntry(Base):
     """Weekly Hall of Fame awards (M§11.4): Box-Office King, Meilleur Coup Indé, Plus Gros Braquage."""
 
@@ -149,7 +165,7 @@ class CineClubMember(Base):
 
 
 class CineClubSeason(Base, TimestampMixin):
-    """8-week Ciné-Club season, closed for registration at week 1 Tuesday 17h00 lock."""
+    """8-week Ciné-Club season, closed for registration at week 1 Sunday 20h00 lock."""
 
     __tablename__ = "cine_club_seasons"
     __table_args__ = (

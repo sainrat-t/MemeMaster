@@ -1,7 +1,7 @@
 """
 Public Cinema Showcase (/@pseudo) & Shareable PNG Image Export (SPEC_V1 §4.5, EPIC-09 E9-S5).
 100% cinema model (`Film`, 18 rayon genre colors, exemplars with case finish & bonus stickers):
-  - Exposes *Programmation en cours* strictly after Tuesday 17h01 (Europe/Paris) and with
+  - Exposes *Programmation en cours* strictly after Sunday 20h01 (Europe/Paris) and with
     ZERO current-week stats/scores before Tape Report publication (same airtightness as Ciné-Club).
   - Exposes best published scores (`LineupScore.is_published == True`), favorite cassettes, and cinema badges.
   - Generates clean PNG cards in 9:16 Story (1080x1920) and 16:9 OG (1200x630).
@@ -249,7 +249,7 @@ async def get_public_showcase(
             )
         )
 
-    # --- Programmation en cours (strictly gated by Tuesday 17h01 Europe/Paris fog-lift, ZERO current-week scores) ---
+    # --- Programmation en cours (strictly gated by Sunday 20h01 Europe/Paris fog-lift, ZERO current-week scores) ---
     sched = compute_cinema_week_schedule(now=now, schedule_cfg=sched_cfg)
     target_wk = sched["in_theaters_week_key"]
     run = await session.get(WeeklyTapeReportRun, target_wk)

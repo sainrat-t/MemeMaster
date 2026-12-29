@@ -139,8 +139,8 @@ export function BoxSetCompleteSheet({
           </ol>
 
           <LcdPanel className={s.rewardPanel} role="status">
-            <span className={s.rewardAmount}>
-              <ShardIcon size={22} />+{reward.shards} SPOOLS
+            <span className={s.rewardAmount} aria-label={`+${reward.shards.toLocaleString('fr-FR')} Bobines`}>
+              <ShardIcon size={24} />+{reward.shards.toLocaleString('fr-FR')}
             </span>
           </LcdPanel>
 

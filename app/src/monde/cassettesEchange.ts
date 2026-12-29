@@ -70,18 +70,18 @@ const studio = creerRenduPartage(() => {
     const camera = new THREE.PerspectiveCamera(20, L / H, 0.1, 60);
     camera.position.set(0, 0.5, 11.4);
     camera.lookAt(0, 0, 0);
-    return { renderer, scene, camera };
+    return { renderer, scene, camera, modeles: new Map<string, Cassette>() };
   } catch {
     return null; // Sans WebGL, l'affiche du film suffit
   }
-});
+}, 12000);
 
 const vignettes = new Map<string, Promise<string | null>>();
 let file: Promise<unknown> = Promise.resolve();
 
-/** Image de la cassette, de trois quarts. Une seule se fabrique à la fois, entre deux images de l'écran. */
-export function vignetteCassette(carte: UserCard): Promise<string | null> {
-  const cle = `${carte.id}-${carte.current_rarity}`;
+/** Image de la cassette, de trois quarts. Une seule se fabrique à la fois, entre deux images de l'écran. `echelle` : 2 pour une grande cassette. */
+export function vignetteCassette(carte: UserCard, echelle = 1): Promise<string | null> {
+  const cle = `${carte.id}-${carte.current_rarity}-${echelle}`;
   let v = vignettes.get(cle);
   if (!v) {
     v = file.then(async () => {
@@ -93,11 +93,20 @@ export function vignetteCassette(carte: UserCard): Promise<string | null> {
         return null;
       }
       cassette.root.rotation.y = 0.35;
+      // Les programmes graphiques se compilent en arrière-plan : sans cela, chaque photo fige l'écran plus d'une demi-seconde
+      await s.renderer.compileAsync(cassette.root, s.camera, s.scene);
+      if (studio() !== s) {
+        cassette.dispose();
+        return null;
+      }
       s.scene.add(cassette.root);
+      s.renderer.setPixelRatio(echelle);
       s.renderer.render(s.scene, s.camera);
       const url = s.renderer.domElement.toDataURL('image/webp', 0.88);
       s.scene.remove(cassette.root);
-      cassette.dispose();
+      // Une cassette par boîtier reste en mémoire : tant qu'elle vit, ses programmes servent aux suivantes
+      s.modeles.get(carte.holo_variant)?.dispose();
+      s.modeles.set(carte.holo_variant, cassette);
       return url;
     }).catch(() => null);
     file = v;

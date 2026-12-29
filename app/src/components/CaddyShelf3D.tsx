@@ -83,6 +83,10 @@ interface CaddySpineRowProps {
   choisieId?: string | null;
   /** Plusieurs cassettes choisies : leur numéro d'ordre, posé sur le dos. */
   rangs?: ReadonlyMap<string, number>;
+  /** Doublons rangés derrière une seule tranche : le nombre d'exemplaires qu'elle représente. */
+  comptes?: ReadonlyMap<string, number>;
+  /** Les genres, le titre en grand, la semaine et la rareté : ni pays, ni nombre de copies. */
+  allegee?: boolean;
   onHoverCard: (target: HoveredSpineTarget | null) => void;
   onSelectCard: (card: UserCard) => void;
 }
@@ -103,6 +107,8 @@ export function CaddySpineRow({
   empechement,
   choisieId = null,
   rangs,
+  comptes,
+  allegee = false,
   onHoverCard,
   onSelectCard,
 }: CaddySpineRowProps) {
@@ -303,13 +309,12 @@ export function CaddySpineRow({
         } else {
           const wk = card.short.week_number ?? 1;
           const copies = card.short.release_copies;
-          lcdText = copies != null && copies > 0 ? `S${wk}·${copies}` : `S${wk}`;
+          lcdText = !allegee && copies != null && copies > 0 ? `S${wk}·${copies}` : `S${wk}`;
         }
 
-        const ownedCopies = Math.max(
-          Number(card.owned_copies ?? 0),
-          ownedCountByVideoId?.get(card.video_id) ?? 1,
-        );
+        const ownedCopies = comptes
+          ? (comptes.get(card.id) ?? 1)
+          : Math.max(Number(card.owned_copies ?? 0), ownedCountByVideoId?.get(card.video_id) ?? 1);
 
         const bloquee = empechement?.(card) ?? null;
         const rang = rangs?.get(card.id);
@@ -338,7 +343,7 @@ export function CaddySpineRow({
               ['--theme-color' as string]: g1.bg,
               ['--theme-ink' as string]: g1.ink,
             }}
-            aria-label={`${card.short.clean_title}, ${rInfo.name}${ownedCopies >= 2 ? `, ${ownedCopies} exemplaires` : ''}${card.holo_variant !== 'none' ? `, boîtier ${hInfo.name}` : ''}${bloquee ? `, ${bloquee}` : ''}`}
+            aria-label={`${card.short.clean_title}, ${rInfo.name}${allegee ? `, ${lcdText}` : ''}${ownedCopies >= 2 ? `, ${ownedCopies} exemplaires` : ''}${card.holo_variant !== 'none' ? `, boîtier ${hInfo.name}` : ''}${bloquee ? `, ${bloquee}` : ''}`}
             onPointerEnter={(e) => {
               if (e.pointerType === 'touch') return;
               popSpineElement(e.currentTarget, idx, card);
@@ -434,12 +439,15 @@ export function CaddySpineRow({
 
               {/* Vertical 2-column title */}
               <span className="cs2-title-wrap">
-                <span className="cs2-title">{card.short.clean_title}</span>
+                <span className="cs2-title">
+                  {/* L'apostrophe courbe laisse un trou dans un titre vertical */}
+                  {allegee ? card.short.clean_title.replace(/’/g, "'") : card.short.clean_title}
+                </span>
               </span>
 
               {/* Dashed divider + oval country plate + LCD status */}
               <span className="cs2-meta-foot">
-                <span className="cs2-country-oval">{countryCode}</span>
+                {!allegee && <span className="cs2-country-oval">{countryCode}</span>}
                 <span className="cs2-lcd">{lcdText}</span>
               </span>
 
@@ -522,6 +530,8 @@ export function CaddyHoverOverlay3D({
       wrap.style.left = `${left}px`;
       wrap.style.top = `${top}px`;
       wrap.style.visibility = 'visible';
+      // Distance entre le bas du cadre 3D et le bas de la tranche : la plaque du titre s'y cale
+      wrap.style.setProperty('--sous-tranche', `${Math.round(top + OVERLAY_H - target.rect.bottom)}px`);
 
       const cacheKey = `${target.card.id}:${target.card.current_rarity}:${target.card.holo_variant}:${target.card.is_lost_media ? 1 : 0}:${target.card.short.film_status || ''}`;
       const pocTape = userCardToPocTape(target.card);
@@ -558,6 +568,8 @@ export function CaddyHoverOverlay3D({
         <button
           type="button"
           className="caddy-hover-3d-pill"
+          // Garde le focus sur la tranche : sinon elle rentre avant que l'appui sur le titre soit pris
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => onOpenCard?.(activeCard)}
           style={onOpenCard ? undefined : { pointerEvents: 'none' }}
         >

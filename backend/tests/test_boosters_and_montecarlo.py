@@ -26,6 +26,7 @@ from app.models.game import UserCard
 from app.models.user import User
 from app.services.booster_service import (
     BoosterRngEngine,
+    _debit_booster_payment,
     compute_recharge_state,
     open_booster_atomic,
 )
@@ -130,9 +131,10 @@ def test_personal_pity_guarantees_manifeste_thresholds() -> None:
     assert any(s.rarity == Rarity.ICONIC.value for s in roll_i.slots)
 
 
-def test_continuous_3h_recharge_cap_2() -> None:
+def test_continuous_4h_recharge_cap_3() -> None:
     eco = DEFAULT_GAME_CONFIGS["economy"]
     assert eco["booster_recharge_hours"] == 4
+    assert eco["booster_max_charges"] == 3
     now = datetime(2026, 12, 17, 12, 0, 0, tzinfo=timezone.utc)
 
     u = User(
@@ -144,10 +146,109 @@ def test_continuous_3h_recharge_cap_2() -> None:
     assert last_at == now - timedelta(minutes=30)
     assert next_in == int(3.5 * 3600)
 
-    u2 = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=12))
+    u2 = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=16))
     charges2, _, next_in2 = compute_recharge_state(u2, eco, now=now)
-    assert charges2 == 2
+    assert charges2 == 3
     assert next_in2 == 0
+
+
+def test_debit_booster_payment_consumes_3_free_charges_before_bonus_stock() -> None:
+    """Manifeste §6.1 (23/12/2026): auto mode drains the 3 free charges first, then bonus stock, then shards."""
+    initial_recharge_at = datetime(2026, 12, 23, 8, 0, tzinfo=timezone.utc)
+    open_1_at = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
+    open_2_at = datetime(2026, 12, 23, 12, 5, tzinfo=timezone.utc)
+    user = User(
+        is_guest=False,
+        shards_balance=300,
+        booster_charges=3,
+        bonus_boosters=2,
+        last_booster_recharge_at=initial_recharge_at,
+        tutorial_completed=True,
+    )
+
+    # 1st open from full stock (3/3): consumes 1 free charge AND restarts recharge clock
+    src1, spent1 = _debit_booster_payment(
+        user, target_theme=None, payment_mode="auto", global_cost=250, theme_cost=320, max_charges=3, now=open_1_at
+    )
+    assert (src1, spent1) == ("recharge", 0)
+    assert (user.booster_charges, user.bonus_boosters, user.shards_balance) == (2, 2, 300)
+    assert user.last_booster_recharge_at == open_1_at
+
+    # 2nd & 3rd opens: consume remaining free charges without resetting the recharge clock
+    src2, _ = _debit_booster_payment(
+        user, target_theme=None, payment_mode="auto", global_cost=250, theme_cost=320, max_charges=3, now=open_2_at
+    )
+    src3, _ = _debit_booster_payment(
+        user, target_theme=None, payment_mode="auto", global_cost=250, theme_cost=320, max_charges=3, now=open_2_at
+    )
+    assert (src2, src3) == ("recharge", "recharge")
+    assert (user.booster_charges, user.bonus_boosters) == (0, 2)
+    assert user.last_booster_recharge_at == open_1_at
+
+    # 4th & 5th opens: free stock is empty -> dip into bonus stock
+    src4, _ = _debit_booster_payment(
+        user, target_theme=None, payment_mode="auto", global_cost=250, theme_cost=320, max_charges=3, now=open_2_at
+    )
+    src5, _ = _debit_booster_payment(
+        user, target_theme=None, payment_mode="auto", global_cost=250, theme_cost=320, max_charges=3, now=open_2_at
+    )
+    assert (src4, src5) == ("bonus", "bonus")
+    assert (user.booster_charges, user.bonus_boosters, user.shards_balance) == (0, 0, 300)
+
+    # 6th open: falls back to shards
+    src6, spent6 = _debit_booster_payment(
+        user, target_theme=None, payment_mode="auto", global_cost=250, theme_cost=320, max_charges=3, now=open_2_at
+    )
+    assert (src6, spent6) == ("shards", 250)
+    assert user.shards_balance == 50
+
+
+@pytest.mark.asyncio
+async def test_open_booster_auto_consumes_free_charges_before_bonus_stock(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    """Manifeste §6.1 (23/12/2026): free recharged packs (max 3) are always consumed before bonus packs."""
+    async with session_factory() as setup_db:
+        user = User(
+            is_guest=False,
+            shards_balance=1000,
+            booster_charges=3,
+            bonus_boosters=2,
+            tutorial_completed=True,
+        )
+        setup_db.add(user)
+        await setup_db.commit()
+        user_id = user.id
+
+    # First 3 openings in 'auto' mode must drain all 3 free charges before touching bonus_boosters
+    for expected_charges in (2, 1, 0):
+        async with session_factory() as sess:
+            res = await open_booster_atomic(
+                sess,
+                user_id=user_id,
+                booster_type="global",
+                payment_mode="auto",
+                rng=random.Random(10 + expected_charges),
+            )
+            assert res.source == "recharge"
+            assert res.remaining_booster_charges == expected_charges
+            assert res.remaining_bonus_boosters == 2
+            # Rien de dépensé ; un beau tirage peut rapporter la prime d'un succès
+            assert res.remaining_shards_balance >= 1000
+
+    # 4th opening must now dip into bonus_boosters
+    async with session_factory() as sess:
+        res4 = await open_booster_atomic(
+            sess,
+            user_id=user_id,
+            booster_type="global",
+            payment_mode="auto",
+            rng=random.Random(42),
+        )
+        assert res4.source == "bonus"
+        assert res4.remaining_booster_charges == 0
+        assert res4.remaining_bonus_boosters == 1
+        assert res4.remaining_shards_balance >= 1000
 
 
 @pytest.mark.asyncio

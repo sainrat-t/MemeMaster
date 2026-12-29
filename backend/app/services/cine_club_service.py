@@ -2,7 +2,8 @@
 
 Key guarantees:
   - Box-Office Hebdo (M§11.2): percentiles (Top 1 / 5 / 15 / 50 %) reset every Tape Report,
-    strictly exclude `is_auto_renewed = True` lineups from thresholds & ranks, zero P2W rewards.
+    strictly exclude `is_auto_renewed = True` lineups from thresholds & ranks. Bobines of the
+    top 10: see `box_office_blog_service`.
   - Hall of Fame hebdo (M§11.4): 3 categories recomputed idempotently at Tape Report & recalc:
       * Box-Office King (best overall lineup score)
       * Meilleur Coup Indé (best lineup with no Top 3 film and no Legendary+ cassette)
@@ -10,7 +11,7 @@ Key guarantees:
   - Ciné-Clubs (M§11.3): 4–20 members, invite code/link, 8-week season closed at S1 lock,
     dualisable model storing & computing BOTH cumulative top 6/8 AND 1v1 duels (3/1/0,
     draw <= 1 %, ghost 'Le Projectionniste' at club median), cosmetic-only champion rewards
-    (decorative sticker + profile title), and strict Tuesday 17h01 Europe/Paris fog-lift privacy.
+    (decorative sticker + profile title), and strict Sunday 20h01 Europe/Paris fog-lift privacy.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.constants import DEFAULT_GAME_CONFIGS, RARITY_RANK
+from app.core.constants import DEFAULT_GAME_CONFIGS, DEFAULT_STICKERS, RARITY_RANK
 from app.core.game_config import get_all_game_configs
 from app.models.cine_club import (
     CineClub,
@@ -82,6 +83,9 @@ def player_handle(user: User | None, user_id: uuid.UUID) -> str:
     return user.username if user and user.username else f"joueur_{str(user_id)[:6]}"
 
 
+STICKER_NAMES = {s["code"]: s["name"] for s in DEFAULT_STICKERS}
+
+
 def _slot_stickers(snap: dict[str, Any]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for st in snap.get("stickers") or snap.get("bonus_stickers") or []:
@@ -92,14 +96,14 @@ def _slot_stickers(snap: dict[str, Any]) -> list[dict[str, Any]]:
             out.append(
                 {
                     "code": code,
-                    "name": str(st.get("name") or code),
+                    "name": str(st.get("name") or STICKER_NAMES.get(code, code)),
                     "family": st.get("family"),
                     "actor_name": st.get("actor_name"),
                     "director_name": st.get("director_name"),
                 }
             )
         elif isinstance(st, str) and st:
-            out.append({"code": st, "name": st})
+            out.append({"code": st, "name": STICKER_NAMES.get(st, st)})
     return out
 
 
@@ -1446,7 +1450,7 @@ async def get_box_office_player_lineup(
                 "case_display_name": str(snap.get("case_display_name") or "Standard"),
                 "case_tier": int(snap.get("case_tier") or 0),
                 "stickers": _slot_stickers(snap),
-                "chips": int(sb.get("total_chips") or sb.get("chips") or 0) if sb else None,
+                "chips": int(sb.get("slot_total_chips") or 0) if sb else None,
                 "box_office_rank": sb.get("rank") if sb else None,
             }
         )
@@ -1485,10 +1489,10 @@ async def get_cine_club_member_lineup(
     week_key: str | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Return a Ciné-Club member's locked programmation for `week_key` ONLY after Tuesday 17h01 Europe/Paris.
+    """Return a Ciné-Club member's locked programmation for `week_key` ONLY after Sunday 20h01 Europe/Paris.
 
-    - Before Tuesday 17h01 Europe/Paris -> HTTP 403 Forbidden (privacy fog).
-    - After Tuesday 17h01 -> returns 5 rooms + `% d'alignement`, with ZERO scores or in-progress numbers.
+    - Before Sunday 20h01 Europe/Paris -> HTTP 403 Forbidden (privacy fog).
+    - After Sunday 20h01 -> returns 5 rooms + `% d'alignement`, with ZERO scores or in-progress numbers.
     """
     members = (
         await session.execute(

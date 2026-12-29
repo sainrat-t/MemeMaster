@@ -152,5 +152,21 @@ b+=F(ell(50,56,7.5,7.5,123,0.4),Y,INK,123)
 b+=F(rrect(63,12,23,25,3.5,125,0.6,9),P,INK_S,125)+F(star(74.5,24.5,5.6,2.6,127,9),Y,None)
 I['courrier']=tile('#d1da49',9,b)
 
-for k,v in I.items(): (OUT/f'{k}.svg').write_text(v)
-print(len(I))
+# ---- Objets : dessinés au même trait, sans fond de couleur (ils se posent sur une surface, pas dans la grille d'applis)
+def objet(body): return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">{body}</svg>'
+# Cadeau — boîte, couvercle posé de travers, gros nœud
+boucle=lambda s: [(50+s*x,y) for x,y in [(0,33),(8,22),(19,12),(29,11),(33,18),(30,27),(20,33),(8,36)]]
+pan=lambda s: [(50+s*x,y) for x,y in [(1,33),(9,35),(18,41),(23,49),(17,48.5),(13,53),(7,44)]]
+b=F(rrect(18,49,64,42,13,141,1.2,1),R,INK,141)
+b+=F(rrect(43.5,50,13,40.5,2,142,0.4,1),Y,INK_S,142)
+b+=F(rrect(12,35,76,19,9.5,143,0.8,-3),R,INK,143)
+b+=F(rrect(43,35.5,14,18,2,144,0.4,-3),Y,INK_S,144)
+b+=hl(24,42.5,6,1.8,-4,145)
+b+=F(pan(-1),O,INK_S,146)+F(pan(1),O,INK_S,147)
+b+=F(boucle(-1),Y,INK,148)+F(boucle(1),Y,INK,149)
+for s in (-1,1): b+=F([(50+s*x,y) for x,y in [(9,30),(16,23),(24,18),(26,22),(20,28)]],O,None)
+b+=F(rrect(43,25,14,14,6,150,0.5,-3),Y,INK_S,150)
+OBJETS={'cadeau':objet(b)}
+
+for k,v in {**I,**OBJETS}.items(): (OUT/f'{k}.svg').write_text(v)
+print(len(I),'icônes ·',len(OBJETS),'objet')

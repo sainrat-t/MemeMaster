@@ -65,7 +65,7 @@ def ratio(a, b):
 PAIRS = [(t, g) for t in ("ink", "ink-muted") for g in ("page", "surface")]
 PAIRS += [("ink", "surface-sunk"), ("ink-day", "chip-day"), ("ink", "gold"), ("on-dark", "cocoa"), ("on-dark", "lagoon"),
           ("on-dark", "notif-badge"), ("on-dark", "num"), ("ink", "app-programme"), ("ink", "app-videotheque"),
-          ("rarity-common-ink", "rarity-common-bg"), ("rarity-uncommon-ink", "rarity-uncommon-bg"), ("rarity-rare-ink", "rarity-rare-bg")]
+          *((f"rarity-{r}-ink", f"rarity-{r}-bg") for r in T.RARITIES)]
 # graphismes (3:1) : dessin cacao sur chaque fond d'icône, crème sur Paramètres, points sur page
 GFX = [("cocoa", f"app-{a}") for a in ("programme", "videotheque", "cineclub", "tapereport", "boutique", "boxoffice", "loge", "courrier", "floydbook")]
 GFX += [("icon-cream", "app-parametres"), ("notif", "page"), ("lagoon", "page"), ("cocoa", "page"), ("ring-dark", "line")]
@@ -84,8 +84,12 @@ print("tokens:", len(T.COLORS), "colors ·", "failing pairs:", bad)
 gen = ["", "/* ---------- Générés depuis tokens_src.py ---------- */"]
 for a in ("programme", "videotheque", "cineclub", "tapereport", "boutique", "boxoffice", "loge", "parametres", "courrier", "floydbook"):
     gen.append(f".ilec-app--{a} {{ --app: var(--app-{a}); }}")
-for r in ("common", "uncommon", "rare"):
+for r in T.RARITIES:
     gen.append(f".ilec-pill--{r} {{ background: var(--rarity-{r}-bg); color: var(--rarity-{r}-ink); }}")
+gen.append(""".ilec-pill--iconic {
+  background: linear-gradient(130deg, var(--rarity-iconic-bg) 0%, var(--rarity-rare-bg) 42%, var(--rarity-iconic-bg) 64%, color-mix(in srgb, var(--app-videotheque) 28%, var(--rarity-iconic-bg)) 100%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rarity-iconic-ink) 32%, var(--rarity-iconic-bg));
+}""")
 base = (HERE / "bundle.base.css").read_text()
 fonts = "@import url(\"https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap\");\n"
 (OUT / "components").mkdir(exist_ok=True)

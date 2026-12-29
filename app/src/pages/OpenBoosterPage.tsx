@@ -1,11 +1,15 @@
 // Lieu village (B3) : Le guichet
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Info, Play, Share2 } from 'lucide-react';
+import { Info, Play, Share2, Trash2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/api';
 import { HOLO_LABELS, normalizeRarity, RARITY_LABELS, rarityRank, userCardToPocTape } from '../api/cardMapper';
 import type { BoosterOpening, BoxReward, UserCard } from '../api/types';
 import { BoxSetCompleteSheet } from '../components/BoxSetCompleteSheet';
+import {
+  analyserRecyclageSensible,
+  BobyRecycleConfirmDialog,
+} from '../components/BobyRecycleConfirmDialog';
 import { CamcorderPlayer } from '../components/CamcorderPlayer';
 import {
   OpenBoosterOverlaySlot,
@@ -44,7 +48,7 @@ type StickerFamilyId = StickerFamilyMeta['id'];
 import { resolvePackSkin } from '../poc/boosterSkin.js';
 import { REPLIQUES } from '../i18n/repliques';
 import { sound } from '../poc/sound.js';
-import { BoutonFermer, BulleBoby, Feuille } from '../ui';
+import { BoutonBobines, BoutonFermer, BulleBoby, Feuille, PuceActionBobines } from '../ui';
 import { trackEvent } from '../utils/analytics';
 import { BobyComptoir } from '../monde/BobyComptoir';
 import { DecorMonde } from '../monde/DecorMonde';
@@ -139,6 +143,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const [watchedIds, setWatchedIds] = useState<Set<string>>(new Set());
   const [recycledIds, setRecycledIds] = useState<Set<string>>(new Set());
   const [recycling, setRecycling] = useState(false);
+  const [pendingRecycleCard, setPendingRecycleCard] = useState<UserCard | null>(null);
   const [harvestBurst, setHarvestBurst] = useState<{ id: number; amount: number; color: string } | null>(null);
   const [revealPop, setRevealPop] = useState<{
     id: number;
@@ -544,13 +549,14 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       if (screen === 'opening' || screen === 'god_showcase' || screen === 'playing') return;
       if (screen === 'recap' && isPaidOpening) return;
       if (!canOpenCurrentMode) return;
-      // En mode guichet gratuit ('auto'), on envoie explicitement 'bonus' ou 'recharge' afin que le backend
+      // En mode guichet gratuit ('auto'), on envoie explicitement 'recharge' ou 'bonus' afin que le backend
       // ne bascule jamais silencieusement sur un achat en Bobines si l'état client est périmé.
+      // Manifeste §6.1 : les packs gratuits (recharge, max 3) sont consommés en premier avant les bonus.
       const effectiveMode: 'auto' | 'bonus' | 'recharge' | 'shards' =
         !fromTutorial && boosterType === 'global' && paymentMode === 'auto'
-          ? packs.bonus > 0
-            ? 'bonus'
-            : 'recharge'
+          ? packs.charges > 0
+            ? 'recharge'
+            : 'bonus'
           : paymentMode;
       revealSeqRef.current += 1;
       pendingRevealCardRef.current = null;
@@ -580,6 +586,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         setSelectedIdx(-1);
         setWatchedIds(new Set());
         setRecycledIds(new Set());
+        setPendingRecycleCard(null);
 
         const pocTapes = sorted.map((c) => userCardToPocTape(c));
 
@@ -633,7 +640,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       canOpenCurrentMode,
       fromTutorial,
       isPaidOpening,
-      packs.bonus,
+      packs.charges,
       paymentMode,
       refreshAll,
       screen,
@@ -817,9 +824,8 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     }
   };
 
-  const handleRecycleActive = async () => {
-    if (!activeCard || recycledIds.has(activeCard.id) || recycling || inspectStage === 'transitioning') return;
-    const cardToRecycle = activeCard;
+  const executeRecycleCard = async (cardToRecycle: UserCard) => {
+    if (recycledIds.has(cardToRecycle.id) || recycling || inspectStage === 'transitioning') return;
     const optimisticGain = cardToRecycle.recycle_value_shards;
     setRecycling(true);
     setInspectStage('transitioning');
@@ -892,6 +898,16 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       setInspectStage('in_case');
       setRecycling(false);
     }
+  };
+
+  const handleRecycleActive = () => {
+    if (!activeCard || recycledIds.has(activeCard.id) || recycling || inspectStage === 'transitioning') return;
+    if (analyserRecyclageSensible(activeCard).sensible) {
+      sound.click(0.9);
+      setPendingRecycleCard(activeCard);
+      return;
+    }
+    void executeRecycleCard(activeCard);
   };
 
   const handleSharePull = async () => {
@@ -1584,23 +1600,39 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             </p>
           )}
 
-          <button
-            type="button"
-            className={`ilec-btn ilec-btn--block ${dec.boutonOpen}`}
-            disabled={!canOpenCurrentMode}
-            data-tuto-target="eject-pack"
-            onClick={() => void startOpen()}
-          >
-            {canOpenCurrentMode
-              ? paymentMode === 'shards'
-                ? `OPEN · ${packCostShards} BOBINES`
-                : !fromTutorial && packs.disponibles > 0
+          {paymentMode === 'shards' ? (
+            <BoutonBobines
+              libelle={canOpenCurrentMode ? 'OPEN' : 'Solde insuffisant'}
+              montant={
+                canOpenCurrentMode
+                  ? packCostShards
+                  : `${shardsBalance.toLocaleString('fr-FR')}/${packCostShards.toLocaleString('fr-FR')}`
+              }
+              disabled={!canOpenCurrentMode}
+              className={dec.boutonOpen}
+              dataTutoTarget="eject-pack"
+              ariaLabel={
+                canOpenCurrentMode
+                  ? `OPEN · ${packCostShards} Bobines`
+                  : `Bobines insuffisantes (${shardsBalance} sur ${packCostShards} Bobines)`
+              }
+              onClick={() => void startOpen()}
+            />
+          ) : (
+            <button
+              type="button"
+              className={`ilec-btn ilec-btn--block ${dec.boutonOpen}`}
+              disabled={!canOpenCurrentMode}
+              data-tuto-target="eject-pack"
+              onClick={() => void startOpen()}
+            >
+              {canOpenCurrentMode
+                ? !fromTutorial && packs.disponibles > 0
                   ? `OPEN · ${packs.disponibles}`
                   : 'OPEN'
-              : paymentMode === 'shards'
-                ? `Bobines insuffisantes (${shardsBalance}/${packCostShards})`
                 : `Aucun pack · ${packs.countdownCourt}`}
-          </button>
+            </button>
+          )}
 
           {!fromTutorial &&
             !canOpenCurrentMode &&
@@ -1795,16 +1827,16 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                   <span>INFOS</span>
                 </button>
                 {allRevealed && !fromTutorial && (
-                  <button
-                    type="button"
-                    className={dec.guichetBackBtn}
-                    data-tuto-target="recycle-active"
+                  <PuceActionBobines
+                    libelle={recycling ? '…' : 'Recycler'}
+                    icone={<Trash2 size={15} aria-hidden="true" />}
+                    montant={activeCard.recycle_value_shards}
+                    signe="+"
+                    dataTutoTarget="recycle-active"
                     disabled={recycling || inspectStage === 'transitioning'}
+                    ariaLabel={`Recycler cette cassette pour ${activeCard.recycle_value_shards} Bobines`}
                     onClick={handleRecycleActive}
-                    style={{ minHeight: 32, padding: '0 9px' }}
-                  >
-                    {recycling ? '…' : `RECYCLER +${activeCard.recycle_value_shards}`}
-                  </button>
+                  />
                 )}
               </div>
             </div>
@@ -1967,6 +1999,15 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
           </div>
         )}
       </Feuille>
+
+      <BobyRecycleConfirmDialog
+        card={pendingRecycleCard}
+        onAnnuler={() => setPendingRecycleCard(null)}
+        onConfirmer={(card) => {
+          setPendingRecycleCard(null);
+          void executeRecycleCard(card);
+        }}
+      />
 
       <BoxSetCompleteSheet
         reward={completeReward}

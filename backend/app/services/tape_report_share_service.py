@@ -276,7 +276,7 @@ def _render_story_9_16(
         font=f_score_big,
     )
 
-    draw.text((54, h - 62), "filmarena · Compose ta programmation chaque mardi avant 17h00", fill=(162, 159, 151), font=f_meta)
+    draw.text((54, h - 62), "filmarena · Compose ta programmation chaque dimanche avant 20h00", fill=(162, 159, 151), font=f_meta)
 
     buf = BytesIO()
     img.save(buf, format="PNG")

@@ -56,8 +56,8 @@ export function TutorialLibraryStep({ onNext, onSkip }: TutorialLibraryStepProps
           <BulleBoby expression="accueil"
             texte={
               <>
-                Ici, c’est ta <strong>Vidéothèque</strong> ! Toutes tes cassettes sont rangées par
-                  statut ou par genre. Maintiens une tranche pour la sortir en 3D et admirer son
+                Ici, c’est ta <strong>Vidéothèque</strong> ! Toutes tes cassettes sont rangées
+                  sur trois étagères. Touche une tranche pour la sortir et admirer son
                   boîtier et ses stickers.
               </>
             }

@@ -77,26 +77,10 @@ export function formatCaseName(
   }
 }
 
-export function rarityPillProps(rarityRaw: string): { className: string; style?: React.CSSProperties; label: string } {
+/** Pastille de rareté d'Île C. */
+export function rarityPillProps(rarityRaw: string): { className: string; label: string } {
   const r = normalizeRarity(rarityRaw);
-  const label = RARITY_LABELS[r]?.name || 'Common';
-  if (r === 'iconic') {
-    return { className: `ilec-pill ${s.rarityPillIconic}`, label: 'Iconic' };
-  }
-  if (r === 'mythic') {
-    return { className: `ilec-pill ${s.rarityPillMythic}`, label: 'Mythic' };
-  }
-  if (r === 'common' || r === 'uncommon' || r === 'rare') {
-    return { className: `ilec-pill ilec-pill--${r}`, label };
-  }
-  return {
-    className: 'ilec-pill',
-    style: {
-      background: `var(--rarity-${r}, var(--surface-sunk))`,
-      color: `var(--rarity-${r}-fg, var(--ink))`,
-    },
-    label,
-  };
+  return { className: `ilec-pill ilec-pill--${r}`, label: RARITY_LABELS[r]?.name || 'Common' };
 }
 
 export function FeuilleProgrammation({ joueur, programmation, chargement, onFermer, entete, vide, depuisFloydbook = false }: FeuilleProgrammationProps) {
@@ -187,7 +171,7 @@ export function FeuilleProgrammation({ joueur, programmation, chargement, onFerm
                   <div className={s.roomBody}>
                     <div className={s.roomHead}>
                       <span className={s.roomTitle}>{room.title}</span>
-                      <span className={rPill.className} style={rPill.style}>
+                      <span className={rPill.className}>
                         {rPill.label}
                       </span>
                     </div>

@@ -1,0 +1,1 @@
+Petits dessins au même trait d'encre que les icônes d'appli, sans fond de couleur : ils se posent sur une surface. `cadeau.svg` signale un don de packs dans le Courrier, en 84 px sur la bulle et en 32 px sur l'avatar. SVG 100 × 100, couleurs fixes `icon-*`, générés par `design/ile-c/icons/generer_icones.py`.

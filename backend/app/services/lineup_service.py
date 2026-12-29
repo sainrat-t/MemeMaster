@@ -1,5 +1,5 @@
 """Lineup composition (Mon prochain Top 5 / Mon Top 5 en salle in 5 fixed rooms 1..5),
-Tuesday 17h00 atomic lock, exemplar freeze, auto-renewal & 17h01 fog lift (EPIC-04 E4-S2/S3).
+Sunday 20h00 atomic lock, exemplar freeze, auto-renewal & 20h01 fog lift (EPIC-04 E4-S2/S3).
 
 Strict guarantees:
   - Zero suggestions, zero partial combos, zero "best add" sorting (M§0.3 #1).
@@ -688,8 +688,9 @@ async def put_draft_lineup(
 ) -> dict[str, Any]:
     """Save `Mon prochain Top 5` across fixed rooms 1..5 (E4-S2).
 
-    Validates ownership, rejects duplicate films and ARCHIVED films, allows same exemplar
-    as `Mon Top 5 en salle` (M§8), never exposes chips or suggestions.
+    Validates ownership, rejects duplicate films and ARCHIVED films (unless that copy already
+    sits in that room: it stays there as a dead slot), allows same exemplar as `Mon Top 5 en
+    salle` (M§8), never exposes chips or suggestions.
     """
     configs = await get_all_game_configs(session)
     sched_cfg = configs.get("schedule_and_rules")
@@ -749,6 +750,22 @@ async def put_draft_lineup(
         ).scalars().all()
         cards_map = {c.id: c for c in c_rows}
 
+    # The app always sends the 5 rooms: a film archived after being programmed must not block the others.
+    already_programmed: set[tuple[int, uuid.UUID]] = {
+        (rm, cid)
+        for rm, cid in (
+            await session.execute(
+                select(LineupSlot.room_number, LineupSlot.user_card_id)
+                .join(Lineup, Lineup.id == LineupSlot.lineup_id)
+                .where(
+                    Lineup.user_id == user.id,
+                    Lineup.week_key == target_wk,
+                    LineupSlot.user_card_id.is_not(None),
+                )
+            )
+        ).all()
+    }
+
     seen_videos: set[str] = set()
     prepared_slots: list[tuple[int, UserCard, Film | None, dict[str, Any]]] = []
 
@@ -787,7 +804,10 @@ async def put_draft_lineup(
                 else FilmStatus.IN_THEATERS.value
             )
         )
-        if str(film_status or "").upper() == FilmStatus.ARCHIVED.value:
+        if (
+            str(film_status or "").upper() == FilmStatus.ARCHIVED.value
+            and (rm, card.id) not in already_programmed
+        ):
             title = film.title if film else (card.short.clean_title if card.short else card.video_id)
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -937,7 +957,7 @@ async def get_current_lineups_state(
         for slot in locked_lineup.slots:
             snap = dict(slot.snapshot_json or {})
             snap["room_number"] = slot.room_number
-            # Only expose `% aligné` after fog lift (Tuesday 17h01); NEVER expose weekly box-office numbers!
+            # Only expose `% aligné` after fog lift (Sunday 20h01); NEVER expose weekly box-office numbers!
             if fog_lifted:
                 a_info = align_map.get(str(slot.film_id)) or align_map.get(slot.video_id)
                 snap["alignment_pct"] = a_info.get("pct") if isinstance(a_info, dict) else None
@@ -1020,7 +1040,7 @@ async def get_week_alignment_stats(
     week_key: str,
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Return post-17h01 `% d'alignement` per film (strictly hidden before fog_lifted_at)."""
+    """Return post-20h01 `% d'alignement` per film (strictly hidden before fog_lifted_at)."""
     ref_now = now or datetime.now(timezone.utc)
     if ref_now.tzinfo is None:
         ref_now = ref_now.replace(tzinfo=timezone.utc)
@@ -1118,13 +1138,13 @@ async def lock_week_lineups(
     lift_fog_immediately: bool = False,
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Atomic Tuesday 17h00 lock job (E4-S3):
+    """Atomic Sunday 20h00 lock job (E4-S3):
     1. Idempotent on `week_key`.
     2. Locks all `draft` lineups for `week_key`.
     3. Auto-renews players who locked in `prev_week_key` without a draft (`is_auto_renewed = True`).
     4. Captures immutable `snapshot_json` on every slot.
     5. Freezes all aligned exemplars (`user_card.locked_in_top5_week = week_key`) & cancels open trades on them.
-    6. Computes post-17h01 `% d'alignement` stats and writes `WeeklyTapeReportRun`.
+    6. Computes post-20h01 `% d'alignement` stats and writes `WeeklyTapeReportRun`.
     """
     ref_now = now or datetime.now(timezone.utc)
     if ref_now.tzinfo is None:

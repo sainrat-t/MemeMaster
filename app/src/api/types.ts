@@ -514,6 +514,7 @@ export interface FloydbookProfil {
     total_chips: number;
     total_multi: number;
     percentile_rank: number | null;
+    published_at: string;
   } | null;
   trophies: FloydbookTrophee[];
   facts: FloydbookFaits;
@@ -930,6 +931,34 @@ export interface HallOfFameWeeklyEntry {
   metadata?: Record<string, unknown>;
 }
 
+/** Une semaine publiée, pour les unes et le journal de voyage du Piquant (M§11.2). */
+export interface SemainePiquant {
+  week_key: string;
+  /** Le mercredi du Tape Report. */
+  date: string;
+  players: number;
+  winner: { user_id: string; handle: string; avatar?: AvatarConfig | null } | null;
+  score: number | null;
+  second: number | null;
+  combos: string[];
+}
+
+export interface GainBoxOffice {
+  week_key: string;
+  place: number;
+  bobines: number;
+}
+
+export interface BlogPiquant {
+  week: BoxOfficeHebdoSummary;
+  exploits: Array<HallOfFameWeeklyEntry & { combos?: string[] }>;
+  weeks: SemainePiquant[];
+  /** Bobines de la 1re à la 10e place cette semaine. Vide avant l'ouverture des gains. */
+  rewards: number[];
+  /** Gains du joueur pas encore pris, toutes semaines confondues. */
+  pending: GainBoxOffice[];
+}
+
 export interface HallNoteItem {
   id: string;
   club_id: string;
@@ -1055,6 +1084,94 @@ export interface PublicGameConfig {
   economy: Record<string, unknown>;
   social_limits: Record<string, unknown>;
   feature_flags: Record<string, boolean>;
+}
+
+// ---------------- Island Visits (Lot 1..3) ----------------
+
+export type IslandAccessMode = 'invite_only' | 'club_only' | 'open';
+
+export interface IslandRoomItem {
+  room_number: number;
+  card_id: string | null;
+  video_id: string;
+  title: string;
+  poster_path: string | null;
+  trailer_youtube_key: string | null;
+  rarity: string;
+  case_finish_code: string;
+  case_display_name: string;
+  case_tier: number;
+  stickers: Array<{ code: string; name: string; display_name?: string; effect_label?: string | null; actor_name?: string | null; director_name?: string | null; is_decorative?: boolean }>;
+}
+
+export interface IslandOfferItem {
+  trade_id: string;
+  share_code: string;
+  audience: string;
+  required_rarity: string;
+  card_id: string;
+  video_id: string;
+  title: string;
+  poster_path: string | null;
+  rarity: string;
+  expires_at: string;
+}
+
+export interface IslandFriendItem {
+  user_id: string;
+  username: string;
+  avatar: VillageoisAvatarConfig | null;
+}
+
+export interface IslandSnapshot {
+  access_reason: 'owner' | 'open' | 'club' | 'invitation';
+  host: {
+    user_id: string;
+    username: string;
+    is_me: boolean;
+    avatar: VillageoisAvatarConfig | null;
+    mood: string | null;
+    timezone: string;
+    island_access_mode: IslandAccessMode;
+    poked_today: boolean;
+  };
+  programming: {
+    week_key: string;
+    fog_lifted: boolean;
+    secret: boolean;
+    opens_at: string;
+    rooms: IslandRoomItem[];
+  };
+  offers: IslandOfferItem[];
+  friends: IslandFriendItem[];
+  decor: string[];
+}
+
+export interface IslandInvitationItem {
+  id: string;
+  code: string;
+  guest_user_id: string | null;
+  guest_username: string | null;
+  expires_at: string | null;
+  revoked_at: string | null;
+  max_uses: number | null;
+  use_count: number;
+  created_at: string;
+}
+
+export interface IslandInvitationsResponse {
+  island_access_mode: IslandAccessMode;
+  invitations: IslandInvitationItem[];
+}
+
+export interface IslandInviteRequiredPayload {
+  code: 'ISLAND_INVITE_REQUIRED';
+  message: string;
+  host: {
+    username: string;
+    avatar: VillageoisAvatarConfig | null;
+    island_access_mode: IslandAccessMode;
+  };
 }
 
 // ---------------- Pêche ----------------

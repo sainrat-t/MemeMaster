@@ -223,16 +223,16 @@
   --rarity-rare-grad: linear-gradient(90deg, #2c5bc9 0%, #3d7bff 45%, #2c5bc9 100%);
   --rarity-epic: #9352ff;
   --rarity-epic-fg: #ffffff;
-  --rarity-epic-bg: linear-gradient(90deg, #6e3fcb 0%, #9b5cff 45%, #6e3fcb 100%);
+  --rarity-epic-grad: linear-gradient(90deg, #6e3fcb 0%, #9b5cff 45%, #6e3fcb 100%);
   --rarity-legendary: #e7c256;
   --rarity-legendary-fg: #141518;
-  --rarity-legendary-bg: linear-gradient(90deg, #8c6a2e 0%, #f4dc97 45%, #a8823a 70%, #e9cb7e 100%);
+  --rarity-legendary-grad: linear-gradient(90deg, #8c6a2e 0%, #f4dc97 45%, #a8823a 70%, #e9cb7e 100%);
   --rarity-mythic: #ff2e5b;
   --rarity-mythic-fg: #ffffff;
-  --rarity-mythic-bg: linear-gradient(90deg, #a31036 0%, #ff2e5b 45%, #ff6b9d 75%, #c9184a 100%);
+  --rarity-mythic-grad: linear-gradient(90deg, #a31036 0%, #ff2e5b 45%, #ff6b9d 75%, #c9184a 100%);
   --rarity-iconic: #faf8f2;
   --rarity-iconic-fg: #141518;
-  --rarity-iconic-bg: linear-gradient(90deg, #e8d9b5 0%, #ffffff 45%, #ead8a8 100%);
+  --rarity-iconic-grad: linear-gradient(90deg, #e8d9b5 0%, #ffffff 45%, #ead8a8 100%);
 
   /* ---- 18 couleurs de rayons par genre cinéma (B3 règle 1) ---- */
   --genre-act: #e4572e;

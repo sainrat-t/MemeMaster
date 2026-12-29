@@ -3432,8 +3432,11 @@ export class Cassette3D {
         this.cassetteBodyMat.opacity = 1.0;
         this.cassetteBodyMat.roughness = toyParams.roughness;
         this.cassetteBodyMat.metalness = toyParams.metalness;
-        this.cassetteBodyMat.clearcoat = toyParams.clearcoat;
-        this.cassetteBodyMat.clearcoatRoughness = toyParams.clearcoatRoughness;
+        // Un matériau toon n'a pas de vernis : lui en donner un empêche son shader de compiler
+        if ('clearcoat' in this.cassetteBodyMat) {
+          this.cassetteBodyMat.clearcoat = toyParams.clearcoat;
+          this.cassetteBodyMat.clearcoatRoughness = toyParams.clearcoatRoughness;
+        }
         if ('iridescence' in this.cassetteBodyMat) {
           this.cassetteBodyMat.iridescence = toyParams.iridescence ?? 0;
           this.cassetteBodyMat.iridescenceIOR = toyParams.iridescenceIOR ?? 1.3;
@@ -3459,8 +3462,10 @@ export class Cassette3D {
         this.cassetteBodyMat.opacity = rarity.opacity ?? 0.92;
         this.cassetteBodyMat.roughness = isIconic ? 0.1 : isLegendary ? 0.2 : 0.24;
         this.cassetteBodyMat.metalness = isLegendary ? 0.86 : isIconic ? 0.22 : 0.08;
-        this.cassetteBodyMat.clearcoat = isIconic ? 1.0 : 0.72;
-        this.cassetteBodyMat.clearcoatRoughness = isIconic ? 0.04 : 0.2;
+        if ('clearcoat' in this.cassetteBodyMat) {
+          this.cassetteBodyMat.clearcoat = isIconic ? 1.0 : 0.72;
+          this.cassetteBodyMat.clearcoatRoughness = isIconic ? 0.04 : 0.2;
+        }
         this.cassetteBodyMat.needsUpdate = true;
         this._baseShellColor = nextCol.clone();
         this._baseShellEmissive = this.cassetteBodyMat.emissive.clone();

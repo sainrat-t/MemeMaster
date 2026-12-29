@@ -46,23 +46,6 @@
   cursor: pointer;
 }
 
-.ilec-reels--header {
-  height: var(--size-touch);
-  padding: 0 12px 0 6px;
-  gap: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--ink);
-  color: var(--on-dark);
-  text-decoration: none;
-  flex: none;
-}
-
-.ilec-reels--header img,
-.ilec-reels--header svg {
-  width: 26px;
-  height: 26px;
-}
-
 .ilec-diorama-btn-pill {
   height: var(--size-touch);
   padding: 0 var(--space-4);
@@ -197,13 +180,6 @@
   gap: var(--space-2);
 }
 
-.ilec-place-mini-links {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
 .ilec-place-mini-link {
   display: inline-flex;
   align-items: center;
@@ -216,11 +192,6 @@
   font: 800 13px/1 var(--font-text);
   box-shadow: 0 2px 0 var(--scrim);
   text-decoration: none;
-}
-
-.ilec-place-mini-link--gold {
-  background: var(--gold);
-  color: var(--ink);
 }
 
 .ilec-place-bottom {

@@ -7,6 +7,7 @@ OUT = HERE.parent / "project"
 B = {k: "/_blob/" + v for k, v in json.loads((HERE / "blobs.json").read_text()).items()}
 # Une icône pas encore envoyée sur la page du système est mise en ligne dans l'aperçu
 ICON = lambda k: B.get(f"Icones/{k}.svg") or "data:image/svg+xml;base64," + base64.b64encode((OUT / "assets" / "Icones" / f"{k}.svg").read_bytes()).decode()
+CADEAU = "data:image/svg+xml;base64," + base64.b64encode((OUT / "assets" / "Objets" / "cadeau.svg").read_bytes()).decode()
 REEL, BOBY, PLACE = B["Bobine/bobine.svg"], B["Boby/boby-portrait.png"], B["Scenes/la-place-jour.jpg"]
 
 I_X = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
@@ -212,19 +213,20 @@ Les deux tuiles de 96 px en bas de La Place : OPEN pour ouvrir un pack, Téléph
 
 C["CompteurBobines"] = ("""# CompteurBobines
 
-Le solde de Bobines : une capsule sombre sur la scène, un simple chiffre dans l'en-tête du téléphone.
+Le solde de Bobines : une capsule sombre sur la scène et dans les en-têtes d'appli, un simple chiffre dans le widget du téléphone.
 
 **Dans l'app :** `src/ui/CompteurBobines.tsx`, avec l'asset `assets/Bobine/bobine.svg`.
 
-- `ilec-reels ilec-reels--hud` : sur La Place, en haut à gauche, capsule `ink` de 44 px, Bobine 32 px, chiffre blanc 18 px. Elle ouvre le téléphone.
-- `ilec-reels` : dans l'en-tête du téléphone, Bobine 24 px et chiffre, sans fond.
+- `ilec-reels ilec-reels--hud` : sur La Place, en haut à gauche, capsule `ink` de 44 px, Bobine 32 px, chiffre blanc 18 px. Elle ouvre la Boutique (`/shop`).
+- `ilec-reels ilec-reels--header` : à droite d'un en-tête d'appli (`EnTeteAppli`), capsule `ink` de 44 px, Bobine 26 px, chiffre blanc. Ouvre la Boutique (statique dans la Boutique elle-même).
+- `ilec-reels` : dans le widget du téléphone, Bobine 24 px et chiffre, sans fond.
 - `ilec-hud` : la capsule voisine sur La Place, échéance de la semaine (« Dim. 20h00 » / « 3/5 salles programmées »), mène à Programme.
 - Chiffres en chasse fixe, à la française (1 240).
 
 **Le consommateur fournit :** le solde, `aria-label` « 150 Bobines ».
 
-**À éviter :** le mot « Bobines » à côté du chiffre ; une autre icône de Bobine.
-""", page("La Place", 120, f'<div class="row"><span class="ilec-reels ilec-reels--hud" aria-label="150 Bobines"><img src="{REEL}" alt="">150</span><span class="ilec-hud"><span class="ilec-hud__main">Dim. 20h00</span><span class="ilec-hud__sub">3/5 salles programmées</span></span><span class="ilec-reels" style="padding: 10px 14px; border-radius: 22px; background: var(--page)" aria-label="150 Bobines"><img src="{REEL}" alt="">150</span></div>', bg="#8aa7b4"))
+**À éviter :** le mot « Bobines » à côté du chiffre ; une autre icône de Bobine ; une pastille miel séparée.
+""", page("La Place", 120, f'<div class="row"><span class="ilec-reels ilec-reels--hud" aria-label="150 Bobines"><img src="{REEL}" alt="">150</span><span class="ilec-reels ilec-reels--header" aria-label="150 Bobines"><img src="{REEL}" alt="">150</span><span class="ilec-hud"><span class="ilec-hud__main">Dim. 20h00</span><span class="ilec-hud__sub">3/5 salles programmées</span></span></div>', bg="#8aa7b4"))
 
 C["LancementAppli"] = (f"""# LancementAppli
 
@@ -281,34 +283,37 @@ Capsules de 44 px pour filtrer une liste ; l'actif est plein cacao.
 
 C["Pastille"] = ("""# Pastille
 
-Pastille d'information non cliquable : rareté, multiplicateur.
+Pastille d'information non cliquable : rareté, multiplicateur, montant en Bobines.
 
-**Dans l'app :** `src/ui/Etiquette.tsx`.
+**Dans l'app :** `rarityPillProps` (`src/components/FeuilleProgrammation.tsx`) et `PastilleBobines` (`src/ui/CompteurBobines.tsx`).
 
-- Rareté : `ilec-pill ilec-pill--common|uncommon|rare`, fond clair, texte foncé de la même famille, nom anglais entier. Epic, Legendary, Mythic et Iconic n'ont pas encore leur paire (À trancher).
+- Rareté : `ilec-pill ilec-pill--common|uncommon|rare|epic|legendary|mythic|iconic`, nom anglais entier. Gris, vert et bleu sont clairs avec un texte foncé ; violet, or et rubis sont pleins ; Iconic est en porcelaine, avec un liseré.
 - Multiplicateur : `ilec-pill--multi`, fond `app-programme`, « ×1,00 ».
+- Bobines : `ilec-pill--reels`, fond `chip-day`, texte `ink`, `bobine.svg` 18 px + montant (« +50 », « 500 »), sans le mot « Bobines ». `ilec-pill--reels-danger` (`notif-badge`, texte blanc) si le solde est insuffisant.
 
 **Le consommateur fournit :** le texte, la classe.
 
-**À éviter :** une pastille cliquable (c'est un filtre ou une ligne).
-""", page("Contenu", 90, '<div class="row" style="gap: 8px"><span class="ilec-pill ilec-pill--common">Common</span><span class="ilec-pill ilec-pill--uncommon">Uncommon</span><span class="ilec-pill ilec-pill--rare">Rare</span><span class="ilec-pill ilec-pill--multi">×1,00</span></div>'))
+**À éviter :** une pastille cliquable (c'est un filtre ou une ligne) ; le mot « Bobines » à côté de la pièce.
+""", page("Contenu", 130, f'<div class="row" style="gap: 8px; flex-wrap: wrap"><span class="ilec-pill ilec-pill--common">Common</span><span class="ilec-pill ilec-pill--uncommon">Uncommon</span><span class="ilec-pill ilec-pill--rare">Rare</span><span class="ilec-pill ilec-pill--epic">Epic</span><span class="ilec-pill ilec-pill--legendary">Legendary</span><span class="ilec-pill ilec-pill--mythic">Mythic</span><span class="ilec-pill ilec-pill--iconic">Iconic</span><span class="ilec-pill ilec-pill--multi">×1,00</span><span class="ilec-pill ilec-pill--reels"><img src="{REEL}" alt="">+50</span></div>'))
 
 C["Bouton"] = ("""# Bouton
 
-Capsule or de 60 px pour l'action principale d'un écran ; version 44 px dans une bulle ou une carte, version lagon pour OPEN.
+Capsule or de 60 px pour l'action principale d'un écran ; version 44 px dans une bulle ou une carte, version lagon pour OPEN, version prix avec timbre `ink` pour toute dépense ou recyclage en Bobines.
 
-**Dans l'app :** `src/ui/Bouton.tsx`, variante principale.
+**Dans l'app :** `src/ui/Bouton.tsx` et `BoutonBobines` (`src/ui/CompteurBobines.tsx`).
 
 - `ilec-btn` : `gold`, texte `ink` 20 px, tranche `shadow-gold`. Un seul par écran (« Verrouiller (3/5) »).
+- `ilec-btn ilec-btn--price` : action à gauche, timbre sombre `ilec-btn__price` (`ink`, texte blanc, Bobine 22 px + montant) à droite. État `:disabled` sur `surface-sunk`, bordure `line`, timbre atténué.
+- `ilec-chip ilec-chip--price` : CTA secondaire de 44 px (`surface`, bordure `line`) avec séparateur vertical et `ilec-chip__price` (Bobine 18 px + montant), ex. Relancer ou Recycler en récap.
 - En bas d'écran, à gauche du bouton téléphone flottant : `ilec-btn--block ilec-btn--beside-phone`.
 - `ilec-btn--s` : 44 px, 17 px, sans tranche, dans une bulle (« Ouvrir le cadeau »).
 - `ilec-btn--lagoon` : OPEN dans une bulle (« OPEN · 5 prêts »), texte blanc.
 - Le libellé dit ce qu'il fait, avec le compte s'il y en a un.
 
-**Le consommateur fournit :** le libellé, l'action.
+**Le consommateur fournit :** le libellé, l'action, et le montant (avec `aria-label` complet).
 
-**À éviter :** deux boutons or sur un écran ; un bouton or sous le bouton téléphone.
-""", page("Contenu", 210, f'<div class="col" style="max-width: 360px; position: relative"><div class="row" style="flex-wrap: nowrap"><button type="button" class="ilec-btn ilec-btn--block" style="flex: 1">Verrouiller (3/5)</button>{phone_btn(True)}</div><div class="row"><button type="button" class="ilec-btn ilec-btn--s">Ouvrir le cadeau</button><button type="button" class="ilec-btn ilec-btn--s ilec-btn--lagoon">OPEN · 5 prêts</button></div></div>'))
+**À éviter :** deux boutons or sur un écran ; un bouton or sous le bouton téléphone ; le mot « Bobines » à côté du chiffre dans un bouton.
+""", page("Contenu", 260, f'<div class="col" style="max-width: 360px; position: relative"><div class="row" style="flex-wrap: nowrap"><button type="button" class="ilec-btn ilec-btn--block" style="flex: 1">Verrouiller (3/5)</button>{phone_btn(True)}</div><button type="button" class="ilec-btn ilec-btn--block ilec-btn--price"><span class="ilec-btn__label">Acheter</span><span class="ilec-btn__price"><img src="{REEL}" alt="">250</span></button><div class="row"><button type="button" class="ilec-btn ilec-btn--s">Ouvrir le cadeau</button><button type="button" class="ilec-chip ilec-chip--price"><span>Relancer</span><span class="ilec-chip__price"><img src="{REEL}" alt="">20</span></button></div></div>'))
 
 C["Courrier"] = ("""# Courrier
 
@@ -319,17 +324,18 @@ Les messages de service sous forme de SMS : une liste de conversations par expé
 - Expéditeurs : Boby (conseils, système), Le Guichet (packs, cadeaux), Box Office (résultats du dimanche), joueurs du Ciné-Club (défis). Avatar : l'icône de l'appli concernée, le portrait pour Boby.
 - `ilec-msg` : ligne de 80 px, avatar 52 px, nom, aperçu sur 2 lignes, heure, `ilec-dot--s` si non lu. `ilec-msg--unread` passe l'aperçu en `ink`.
 - Conversation : `ilec-day` entre deux jours, `ilec-bubble` (coin bas gauche `radius-tail`), texte 16 px, heure dessous. Une bulle peut porter un `ilec-btn--s`.
+- Don de packs de l'équipe : `ilec-bubble--cadeau`. Une bande de papier cadeau `ilec-bubble__papier` porte l'icône `assets/Objets/cadeau.svg` en 84 px, puis viennent le titre `ilec-bubble__titre` (le nombre de packs), le message, le bouton et l'heure. Dans la liste, `ilec-msg__cadeau` (32 px) se pose sur l'avatar tant que le don n'est pas lu.
 - Pas de champ de réponse : c'est un fil d'infos.
 - Les non-lus allument le point de l'icône Courrier dans le téléphone.
 
 **Le consommateur fournit :** expéditeur, texte, heure, action éventuelle.
 
-**À éviter :** un message sans information ni action ; « Bienvenue ! » seul.
-""", page("Contenu", 420, f"""<div class="col">
-<a href="#" class="ilec-msg ilec-msg--unread"><span class="ilec-msg__avatar"><img src="{ICON('boutique')}" alt=""></span><span class="ilec-msg__text"><span class="ilec-msg__name">Le Guichet</span><span class="ilec-msg__preview">Cadeau de bienvenue : 1 pack offert.</span></span><span class="ilec-msg__side"><span class="ilec-msg__time">08:12</span><span class="ilec-dot ilec-dot--s"></span></span></a>
+**À éviter :** un message sans information ni action ; « Bienvenue ! » seul ; l'emballage cadeau pour autre chose qu'un don.
+""", page("Contenu", 560, f"""<div class="col">
+<a href="#" class="ilec-msg ilec-msg--unread"><span class="ilec-msg__pile"><span class="ilec-msg__avatar"><img src="{ICON('boutique')}" alt=""></span><img class="ilec-msg__cadeau" src="{CADEAU}" alt=""></span><span class="ilec-msg__text"><span class="ilec-msg__name">Le Guichet</span><span class="ilec-msg__preview">Cadeau de bienvenue : 1 pack offert.</span></span><span class="ilec-msg__side"><span class="ilec-msg__time">08:12</span><span class="ilec-dot ilec-dot--s"></span></span></a>
 <a href="#" class="ilec-msg ilec-msg--unread"><img class="ilec-msg__avatar" src="{BOBY}" alt="" style="background: var(--app-programme)"><span class="ilec-msg__text"><span class="ilec-msg__name">Boby</span><span class="ilec-msg__preview">Ton Tape Report est prêt : 2 cassettes ont changé de rareté.</span></span><span class="ilec-msg__side"><span class="ilec-msg__time">07:30</span><span class="ilec-dot ilec-dot--s"></span></span></a>
 <span class="ilec-day">Aujourd'hui</span>
-<div class="ilec-bubble"><span class="ilec-bubble__text">Cadeau de bienvenue : 1 pack offert pour ta première semaine au cinéma.</span><button type="button" class="ilec-btn ilec-btn--s">Ouvrir le cadeau</button><span class="ilec-bubble__time">08:12</span></div>
+<div class="ilec-bubble ilec-bubble--cadeau"><span class="ilec-bubble__papier" aria-hidden="true"><img src="{CADEAU}" alt=""></span><span class="ilec-bubble__titre">+1 pack bonus offert !</span><span class="ilec-bubble__text">Cadeau de bienvenue : 1 pack offert pour ta première semaine au cinéma.</span><button type="button" class="ilec-btn ilec-btn--s">Ouvrir le cadeau</button><span class="ilec-bubble__time">08:12</span></div>
 </div>"""))
 
 for name, (readme, preview) in C.items():
@@ -376,6 +382,8 @@ body{{margin:0;background:var(--page)}}
     "Les 10 icônes d'appli du téléphone, dessinées à la main pour filmarena : fond pastel `app-*`, objet au trait d'encre cacao d'épaisseur variable, détails `icon-*`. "
     "SVG 100 × 100, couleurs fixes, à poser dans un `<img>` ou en ligne à 44, 52, 84 ou 150 px. Ne les recolore pas. "
     "Générées par `design/ile-c/icons/generer_icones.py` (réglages `INK`, `INK_S`, `WOB` en tête) : pour en ajouter une, ajoute-la au générateur plutôt que de la dessiner à part. Exception : `floydbook.svg` (Floyd et sa cravate, qui forment un « f »), générée par `design/floydbook/icone/generer_icone.py`.\n")
+(OUT / "assets" / "Objets" / "README.md").write_text(
+    "Petits dessins au même trait d'encre que les icônes d'appli, sans fond de couleur : ils se posent sur une surface. `cadeau.svg` signale un don de packs dans le Courrier, en 84 px sur la bulle et en 32 px sur l'avatar. SVG 100 × 100, couleurs fixes `icon-*`, générés par `design/ile-c/icons/generer_icones.py`.\n")
 (OUT / "assets" / "Scenes" / "README.md").write_text(
     "La Place de jour (`app/public/scenes/la-place-jour.jpg`), la scène du monde derrière les tuiles et le téléphone. Plein écran, `background-position: center 30%`. Dans l'app, prends les variantes jour, soir et nuit de `app/public/scenes`.\n")
 print(len(C), "composants")

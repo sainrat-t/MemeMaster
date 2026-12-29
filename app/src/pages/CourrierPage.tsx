@@ -79,6 +79,10 @@ function resolveSender(item: NotificationItem): SenderId {
   }
 }
 
+/** Don de packs envoyé par l'équipe : seul message à porter l'emballage cadeau. */
+const CADEAU_SRC = '/ile-c/objets/cadeau.svg';
+const estCadeau = (n: NotificationItem) => n.kind === 'admin_gift';
+
 function dayKey(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return 'Autre';
@@ -171,6 +175,7 @@ export function CourrierPage() {
           messages: sortedDesc,
           latest: sortedDesc[0],
           unreadCount,
+          cadeauNonLu: sortedDesc.some((m) => estCadeau(m) && !m.is_read),
         };
       })
       .sort((a, b) => b.latest.created_at.localeCompare(a.latest.created_at));
@@ -237,7 +242,7 @@ export function CourrierPage() {
             const showDay = dk !== prevDay;
             prevDay = dk;
 
-            const isGift = msg.kind === 'admin_gift';
+            const isGift = estCadeau(msg);
             const isRecharge = msg.kind === 'recharge';
             const target = msg.link_path || (isGift || isRecharge ? '/open' : null);
             const ctaLabel = isGift
@@ -253,7 +258,15 @@ export function CourrierPage() {
                 {showDay && (
                   <span className="ilec-day">{formatDayLabel(msg.created_at, now)}</span>
                 )}
-                <div className="ilec-bubble">
+                <div className={`ilec-bubble${isGift ? ' ilec-bubble--cadeau' : ''}`}>
+                  {isGift && (
+                    <span className="ilec-bubble__papier" aria-hidden="true">
+                      <img src={CADEAU_SRC} alt="" draggable={false} />
+                    </span>
+                  )}
+                  {isGift && msg.title && msg.body && (
+                    <span className="ilec-bubble__titre">{msg.title}</span>
+                  )}
                   <span className="ilec-bubble__text">{msg.body || msg.title}</span>
                   {target && (
                     <Link
@@ -308,7 +321,7 @@ export function CourrierPage() {
         ) : threads.length === 0 ? (
           <div className="ilec-courrier-empty">Aucun message pour le moment.</div>
         ) : (
-          threads.map(({ sender, latest, unreadCount }) => {
+          threads.map(({ sender, latest, unreadCount, cadeauNonLu }) => {
             const preview = latest.body || latest.title;
             const timeStr = formatListTime(latest.created_at, now);
             const isUnread = unreadCount > 0;
@@ -320,7 +333,12 @@ export function CourrierPage() {
                 aria-label={`${sender.nom}${isUnread ? `, ${unreadCount} non lu${unreadCount > 1 ? 's' : ''}` : ''}: ${preview}`}
                 onClick={() => openThread(sender.id)}
               >
-                <SenderAvatar sender={sender} size={52} />
+                <span className="ilec-msg__pile">
+                  <SenderAvatar sender={sender} size={52} />
+                  {cadeauNonLu && (
+                    <img className="ilec-msg__cadeau" src={CADEAU_SRC} alt="" draggable={false} />
+                  )}
+                </span>
                 <span className="ilec-msg__text">
                   <span className="ilec-msg__name">{sender.nom}</span>
                   <span className="ilec-msg__preview">{preview}</span>

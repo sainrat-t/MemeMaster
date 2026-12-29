@@ -148,6 +148,49 @@ def _upsert_decorative_sticker(card: UserCard, entry: dict[str, Any]) -> bool:
     return True
 
 
+def _en_utc(moment: datetime) -> datetime:
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=timezone.utc)
+
+
+async def _archives_deja_annoncees(session: AsyncSession, week_key: str, films: list[Film]) -> set[str]:
+    """Films dont l'archivage n'est pas une nouvelle pour le rapport `week_key` : une DERNIÈRE SÉANCE se joue une seule fois.
+
+    - déjà joué dans le rapport d'une autre semaine, publié après l'archivage (un film ressorti puis
+      archivé à nouveau redevient une nouvelle) ;
+    - ou archivé après la publication de cette semaine : en cas de recalcul, il attend le rapport suivant.
+    """
+    runs = (
+        await session.execute(
+            select(WeeklyTapeReportRun).where(
+                WeeklyTapeReportRun.status == "published", WeeklyTapeReportRun.published_at.is_not(None)
+            )
+        )
+    ).scalars().all()
+    joue_le: dict[str, datetime] = {}
+    publie_le: datetime | None = None
+    for r in runs:
+        moment = _en_utc(r.published_at)
+        if r.week_key == week_key:
+            publie_le = moment
+            continue
+        for a in r.archives_json or []:
+            if isinstance(a, dict) and a.get("film_id"):
+                cle = str(a["film_id"])
+                joue_le[cle] = max(moment, joue_le.get(cle, moment))
+
+    connus: set[str] = set()
+    for film in films:
+        if film.status != FilmStatus.ARCHIVED.value:
+            continue
+        joue = joue_le.get(str(film.id))
+        archive_le = _en_utc(film.archived_at) if film.archived_at else None
+        if joue is not None and (archive_le is None or archive_le <= joue):
+            connus.add(str(film.id))
+        elif publie_le is not None and archive_le is not None and archive_le > publie_le:
+            connus.add(str(film.id))
+    return connus
+
+
 async def preview_staged_tape_report(
     session: AsyncSession,
     *,
@@ -288,6 +331,7 @@ async def preview_staged_tape_report(
             )
 
     # Preview ARCHIVED films awaiting `DERNIÈRE SÉANCE`
+    deja_annoncees = await _archives_deja_annoncees(session, target_wk, films)
     archived_films = [
         {
             "film_id": str(f.id),
@@ -297,7 +341,7 @@ async def preview_staged_tape_report(
             ).isoformat(),
         }
         for f in films
-        if f.status == FilmStatus.ARCHIVED.value
+        if f.status == FilmStatus.ARCHIVED.value and str(f.id) not in deja_annoncees
     ]
 
     scores_vals = [p["final_score"] for p in player_previews]
@@ -646,6 +690,7 @@ async def publish_cinema_tape_report(
     # 6. Archivages (`DERNIÈRE SÉANCE {date}` + `film_career_stats`, M§14 & E5-S2)
     archives_applied: list[dict[str, Any]] = list(run.archives_json or []) if run else []
     archived_ids_seen = {a.get("film_id") for a in archives_applied if isinstance(a, dict)}
+    deja_annoncees = await _archives_deja_annoncees(session, target_wk, films)
 
     for film in films:
         if film.status != FilmStatus.ARCHIVED.value:
@@ -669,6 +714,12 @@ async def publish_cinema_tape_report(
             )
         ).scalars().all()
         for card in arch_cards:
+            # Un archivage déjà annoncé garde le tampon de sa semaine
+            if str(film.id) in deja_annoncees and any(
+                isinstance(d, dict) and d.get("code") == "derniere_seance"
+                for d in card.decorative_stickers_json or []
+            ):
+                continue
             changed = _upsert_decorative_sticker(
                 card,
                 {
@@ -681,7 +732,7 @@ async def publish_cinema_tape_report(
             if changed:
                 stamped_cnt += 1
 
-        if str(film.id) not in archived_ids_seen:
+        if str(film.id) not in archived_ids_seen and str(film.id) not in deja_annoncees:
             archives_applied.append(
                 {
                     "film_id": str(film.id),

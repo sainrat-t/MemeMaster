@@ -33,6 +33,7 @@ import { TapePlayPage } from './pages/TapePlayPage';
 import { TapeReportPage } from './pages/TapeReportPage';
 import { TapesCaddyPage } from './pages/TapesCaddyPage';
 import { TutorialPage } from './pages/TutorialPage';
+import { VisiteCassettePage, VisiteIlePage, VisiteVideothequePage } from './pages/VisiteIlePage';
 import { WelcomePage } from './pages/WelcomePage';
 import { applyAppTheme, applyMomentDuJour, normalizeThemeParam } from './styles/theme';
 import { useSemaine } from './hooks/useSemaine';
@@ -59,7 +60,7 @@ const AdminPoolPage = React.lazy(() =>
 const LAB_ENABLED =
   (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env?.VITE_DISABLE_LAB !== 'true';
 
-const FULLSCREEN_PREFIXES = ['/welcome', '/tutorial', '/open', '/tape-report', '/account', '/signin'];
+const FULLSCREEN_PREFIXES = ['/welcome', '/tutorial', '/open', '/tape-report', '/account', '/signin', '/ile/'];
 
 function HandleOrFallback() {
   const { handle = '' } = useParams();
@@ -186,15 +187,18 @@ function AppRouter() {
   }
 
   const isPlayRoute = /^\/tape\/[^/]+\/play$/.test(pathname);
+  const isIleTapesRoute = /^\/ile\/[^/]+\/tapes\/?$/.test(pathname);
   const hideChrome = isPlayRoute || FULLSCREEN_PREFIXES.some((p) => pathname.startsWith(p));
   const isDioramaFullscreen =
     pathname === '/' ||
+    (pathname.startsWith('/ile/') && !isIleTapesRoute) ||
     pathname === '/programme' ||
     pathname === '/programme/prochaine' ||
     pathname === '/programme/en-cours' ||
     pathname === '/cinema' ||
     pathname.startsWith('/cinema/') ||
     pathname.startsWith('/swap') ||
+    pathname.startsWith('/tape/') ||
     pathname.startsWith('/t/') ||
     pathname === '/me';
   const noScroll =
@@ -258,6 +262,11 @@ function AppRouter() {
         <Route path="/me/showcase" element={<Navigate to="/floydbook?onglet=album" replace />} />
         <Route path="/floydbook" element={<FloydBookPage key="moi" />} />
         <Route path="/settings" element={<SettingsPage />} />
+
+        {/* 7. VISITE D'ÎLES · Village d'un autre joueur + sa vidéothèque en lecture seule */}
+        <Route path="/ile/:handle" element={<VisiteIlePage />} />
+        <Route path="/ile/:handle/tapes" element={<VisiteVideothequePage />} />
+        <Route path="/ile/:handle/tape/:cardId" element={<VisiteCassettePage />} />
 
         {/* FloydBook d'un joueur : /@pseudo, ouvert à tous */}
         <Route path="/:handle" element={<HandleOrFallback />} />

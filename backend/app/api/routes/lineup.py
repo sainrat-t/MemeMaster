@@ -5,7 +5,7 @@ Routes:
   - PUT  /api/lineup/draft            : Save `Mon prochain Top 5` (rejects duplicates & ARCHIVED)
   - GET  /api/lineup/current          : Read BOTH `in_theaters` (`Mon Top 5 en salle`) & `next_draft`
   - GET  /api/lineup/combos           : Static rulebook of the 10 combos (M§8 — never suggestions)
-  - GET  /api/lineup/weeks/{week_key}/alignment : Post-17h01 `% d'alignement` (hidden before fog lift)
+  - GET  /api/lineup/weeks/{week_key}/alignment : Post-20h01 `% d'alignement` (hidden before fog lift)
 """
 
 from __future__ import annotations

@@ -98,7 +98,7 @@ class LineupSlot(Base):
         UUID(as_uuid=True), ForeignKey("films.id", ondelete="SET NULL"), nullable=True
     )
     video_id: Mapped[str] = mapped_column(String(32), nullable=False)
-    # Immutable JSON snapshot frozen at Tuesday 17h00 lock (traits, case tier, bonus stickers & params)
+    # Immutable JSON snapshot frozen at Sunday 20h00 lock (traits, case tier, bonus stickers & params)
     snapshot_json: Mapped[dict] = mapped_column(
         JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
     )
@@ -163,7 +163,7 @@ class LineupScore(Base, TimestampMixin):
 
 
 class WeeklyTapeReportRun(Base, TimestampMixin):
-    """Authoritative weekly lifecycle state: lock (Tuesday 17h00), fog lift (17h01), staged & published Tape Report (E4-S3 & E5-S1)."""
+    """Authoritative weekly lifecycle state: lock (Sunday 20h00), fog lift (20h01), staged & published Tape Report (E4-S3 & E5-S1)."""
 
     __tablename__ = "weekly_tape_report_runs"
     __table_args__ = (

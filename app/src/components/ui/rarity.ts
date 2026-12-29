@@ -2,7 +2,8 @@ import { HOLO_LABELS, normalizeRarity, RARITY_LABELS } from '../../api/cardMappe
 
 /** Shell gradient for a rarity, read from the shared tokens (aligned with the 3D cassettes). */
 export function rarityBg(rarity: string): string {
-  return `var(--rarity-${normalizeRarity(rarity)}-bg)`;
+  const r = normalizeRarity(rarity);
+  return r === 'common' || r === 'uncommon' || r === 'rare' ? `var(--rarity-${r}-bg)` : `var(--rarity-${r}-grad)`;
 }
 
 /**

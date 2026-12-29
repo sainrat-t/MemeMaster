@@ -8,7 +8,7 @@ import { Rarete } from '../components/echange/pieces';
 import { useApp } from '../context/AppContext';
 import { useVideotheque } from '../hooks/useVideotheque';
 import { sound } from '../poc/sound.js';
-import { Avatar, BulleBoby } from '../ui';
+import { Avatar, BulleBoby, PastilleBobines } from '../ui';
 import s from '../components/echange/Comptoir.module.css';
 import { attendRetrait, cfgNum, isLive, resteCourt, sansArobase, useNow } from './swapUtils';
 
@@ -102,8 +102,8 @@ export function SwapPage() {
       bandeau={
         statut?.daily_bonus_available && (
           <div className={s.bonus}>
-            <img src="/ile-c/bobine.svg" alt="Bobines" />
-            <span>+{statut.daily_bonus_shards} au 1er film nouveau du jour</span>
+            <PastilleBobines montant={statut.daily_bonus_shards} signe="+" />
+            <span>1er film nouveau du jour</span>
           </div>
         )
       }
@@ -222,9 +222,7 @@ function ComptoirInvite() {
       {bonus > 0 && (
         <div className={s.ligne}>
           <strong>1er film nouveau du jour</strong>
-          <span className={s.prime}>
-            <img src="/ile-c/bobine.svg" alt="Bobines" />+{bonus}
-          </span>
+          <PastilleBobines montant={bonus} signe="+" />
         </div>
       )}
     </Comptoir>

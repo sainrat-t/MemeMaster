@@ -11,14 +11,15 @@ import { courber, courberObjet, uniformsCourbure } from './courbure';
 import { creerSalle } from './interieurs';
 import { forme, type Couleur } from './lot';
 import { LUMIERE } from './maisons';
-import { amorce, armoire, fauteuil, fenetre, plante, rangee, tapisRond, tourne } from './meubles';
+import { amorce, armoire, etagere, fauteuil, fenetre, plante, rangee, tapisRond, tourne } from './meubles';
 import { libererScene } from './nettoyage';
 import { chargerPolice, enseigne } from './panneaux';
 import { applique, boiseries, chantier, eclairer, finir, guirlande, papierPeint, parquet, parquetHongrie, piece, toile } from './piece';
 import { creerVillage } from './village';
+import { hauteurAssise, versVillageois } from './villageois';
 import { libererRendu } from '../poc/scene/rendu3d.js';
 
-export type VueId = 'loge' | 'comptoir' | 'echange' | 'contrat' | 'club' | 'mur' | 'portes' | 'ouverture' | 'salle' | 'gala';
+export type VueId = 'loge' | 'comptoir' | 'echange' | 'contrat' | 'club' | 'mur' | 'portes' | 'hall' | 'ouverture' | 'salle' | 'gala' | 'rayons';
 
 /** Boîte en % de l'image, comme les emplacements d'affiches des écrans. */
 export interface Boite {
@@ -361,9 +362,29 @@ function mur(cases: readonly Boite[]): Prise {
   return { scene, camera: cam };
 }
 
+const cameraPortes = () => camera(34, [0, 3.0, 9], [0, 3.0 - 9 * Math.tan((15.4 * Math.PI) / 180), 0]);
+/** Le même hall, un peu plus large : la séance du Tape Report y fait attendre le joueur, les cinq portes entières à l'écran. */
+export const cameraHall = () => camera(42, [0, 3.0, 9], [0, 3.0 - 9 * Math.tan((15.4 * Math.PI) / 180), 0]);
+/** Milieu de la porte d'une salle, en unités du décor. */
+export const xPorte = (n: number): number => surMur(cameraPortes(), CASES_PORTES[n - 1], 0.24).x;
+
+const dansLeHall = (x0: number, y0: number, x1: number, y1: number, z: number): Boite => {
+  const c = cameraHall();
+  const [a, b] = [new THREE.Vector3(x0, y0, z), new THREE.Vector3(x1, y1, z)].map((v) => v.project(c));
+  const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
+  return { left: pc((a.x + 1) / 2), top: pc((1 - a.y) / 2), width: pc((b.x - a.x) / 2), height: pc((a.y - b.y) / 2) };
+};
+/** L'affiche et le battant d'une porte, vus du hall. */
+export function boitesHall(n: number): { affiche: Boite; porte: Boite } {
+  const r = CASES_PORTES.map((b) => surMur(cameraPortes(), b, 0.24));
+  const { x, y, l, h } = r[n - 1];
+  const haut = Math.max(...r.map((q) => q.y + q.h / 2)) + 0.16;
+  return { affiche: dansLeHall(x - l / 2, y + h / 2, x + l / 2, y - h / 2, 0.24), porte: dansLeHall(x - 0.23, haut, x + 0.23, 0.02, 0.16) };
+}
+
 /** Les cinq portes des salles, sous les affiches de la semaine en cours. */
 function portes(cases: readonly Boite[]): Prise {
-  const cam = camera(34, [0, 3.0, 9], [0, 3.0 - 9 * Math.tan((15.4 * Math.PI) / 180), 0]);
+  const cam = cameraPortes();
   const { scene, soleil } = piece(6, 9, 6, {
     mur: papierPeint('#8c2f3a', '#96363f', '#a94a4c', 6 / 1.7, 6 / 1.7),
     cote: papierPeint('#7d2933', '#873039', '#97414a', 9 / 1.7, 6 / 1.7),
@@ -458,6 +479,40 @@ function salle(): Prise {
 }
 
 // ---------------------------------------------------------------------------
+/** Une salle vue du dernier rang : la caméra des cinq salles du Tape Report (`seance.ts`). */
+export const cameraSeance = () => camera(58, [0, 4.35, 13.6], [0, 0.75, 1.2]);
+const TOILE = { l: 5.56, h: 3.24, y: 2.99, z: 0.24 };
+
+/** L'écran de cinéma dans l'image : le Tape Report y pose sa projection. */
+export function boiteSeance(): Boite {
+  const c = cameraSeance();
+  const [a, b] = [-1, 1].map((k) => new THREE.Vector3((k * TOILE.l) / 2, TOILE.y - (k * TOILE.h) / 2, TOILE.z).project(c));
+  const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
+  // La caméra plonge : le haut et le bas de l'écran n'ont pas la même largeur, on garde la moyenne, centrée
+  const l = (b.x - a.x) / 2;
+  return { left: pc((1 - l) / 2), top: pc((1 - a.y) / 2), width: pc(l), height: pc((a.y - b.y) / 2) };
+}
+
+// ---------------------------------------------------------------------------
+/** Les étagères « Mes cassettes » du vidéoclub, vues de près. La fiche d'une cassette les floute et les assombrit. */
+function rayons(): Prise {
+  const { scene, hemi, soleil } = piece(8, 9, 6, {
+    mur: papierPeint('#d8d4f4', '#cfcaf0', '#b9b3e6', 3, 3),
+    cote: papierPeint('#cbc6ec', '#c2bce7', '#aca5dc', 4.5, 3),
+    sol: parquet(1.3, 2.2, ['#6b452d', '#654029', '#714a31']),
+    fond: '#2c2a4c',
+  });
+  hemi.intensity = 2;
+  soleil.intensity = 1.5;
+  const ch = chantier();
+  const s = site(ch, 0, 0);
+  for (let i = 0; i < 3; i++) etagere(s, (i - 1) * 2.35, 2.2, 2.72, 5, i * 3);
+  finir(scene, ch);
+  eclairer(soleil, new THREE.Vector3(0, 1.4, 0));
+  return { scene, camera: camera(40, [0.35, 1.5, 4.4], [0.1, 1.36, 0]) };
+}
+
+// ---------------------------------------------------------------------------
 /** Emplacements des affiches, dans l'ordre des salles. Les écrans posent leurs affiches aux mêmes endroits. */
 export const CASES_MUR: readonly (Boite & { salle: number })[] = [
   { salle: 1, left: '12.04%', top: '31.70%', width: '18.25%', height: '16.15%' },
@@ -490,12 +545,16 @@ function dresser(vue: VueId, moment: MomentDuJour): Prise {
       return mur(CASES_MUR);
     case 'portes':
       return portes(CASES_PORTES);
+    case 'hall':
+      return { ...portes(CASES_PORTES), camera: cameraHall() };
     case 'ouverture':
       return facade(false);
     case 'gala':
       return facade(true);
     case 'salle':
       return salle();
+    case 'rayons':
+      return rayons();
   }
 }
 

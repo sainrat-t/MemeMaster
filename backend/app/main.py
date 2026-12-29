@@ -17,6 +17,7 @@ from app.api.routes.club_board import router as club_board_router
 from app.api.routes.events import router as events_router
 from app.api.routes.health import router as health_router
 from app.api.routes.inventory import router as inventory_router
+from app.api.routes.islands import router as islands_router
 from app.api.routes.lineup import router as lineup_router
 from app.api.routes.mobile import router as mobile_router
 from app.api.routes.quests import router as quests_router
@@ -78,6 +79,7 @@ app.include_router(avatar_router)
 app.include_router(boosters_router)
 app.include_router(box_sets_router)
 app.include_router(inventory_router)
+app.include_router(islands_router)
 app.include_router(lineup_router)
 app.include_router(trades_router)
 app.include_router(quests_router)

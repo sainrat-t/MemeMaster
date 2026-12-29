@@ -166,6 +166,109 @@ class SoundEngine {
     return base * 2 ** ((gamme[p % 5] + 12 * Math.floor(p / 5)) / 12);
   }
 
+  /** Tape Report : des jetons tombent. Marimba et papier de ticket. */
+  scoreJeton(pas = 0) {
+    hapticLight();
+    const f = this._degre(pas);
+    this._note(f, { duree: 0.34, volume: 0.17 });
+    this._note(f * 4, { duree: 0.09, volume: 0.05 });
+    this._souffle({ de: 4200, duree: 0.05, volume: 0.12 });
+  }
+
+  /** Tape Report : le multi monte. Cloche plus brillante, avec sa quinte. */
+  scoreMulti(pas = 0) {
+    hapticMedium();
+    const f = this._degre(pas, 392);
+    this._note(f, { type: 'triangle', duree: 0.42, volume: 0.15 });
+    this._note(f * 1.5, { type: 'triangle', duree: 0.42, volume: 0.09, apres: 0.045 });
+    this._note(f * 3, { duree: 0.16, volume: 0.04, apres: 0.045 });
+  }
+
+  /** Tape Report : on file d'une salle à l'autre, puis on freine devant l'écran. */
+  seanceTrajet(duree = 0.44) {
+    this._souffle({ de: 420, vers: 2600, q: 0.7, duree, volume: 0.4 });
+  }
+
+  seanceFreine() {
+    hapticLight();
+    this._note(120, { duree: 0.2, volume: 0.26, vers: 52 });
+  }
+
+  /** Tape Report : la caméra recule jusqu'à voir les cinq salles. */
+  seanceRecul() {
+    this._souffle({ de: 2200, vers: 500, q: 0.6, duree: 0.8, volume: 0.3 });
+  }
+
+  /** Tape Report : un sticker se décolle de sa cassette, puis s'y recolle d'un coup. */
+  seanceDecolle() {
+    this._souffle({ de: 900, vers: 3800, q: 1.4, duree: 0.24, volume: 0.3 });
+  }
+
+  seanceRecolle() {
+    hapticLight();
+    this._souffle({ de: 1500, vers: 300, q: 0.7, duree: 0.09, volume: 0.6 });
+  }
+
+  /** Tape Report : roulement avant la réponse d'un pari. */
+  scoreSuspense(duree = 0.7) {
+    this._souffle({ de: 240, vers: 420, q: 1.2, duree, volume: 0.5, monte: true, roulement: 15 });
+  }
+
+  scoreRate() {
+    hapticWarning();
+    this._note(233, { type: 'triangle', duree: 0.2, volume: 0.14, vers: 208, filtre: 1100 });
+    this._note(175, { type: 'triangle', duree: 0.42, volume: 0.15, vers: 131, apres: 0.15, filtre: 900 });
+  }
+
+  /** Tape Report : une note par film du combo, puis l'accord. */
+  scoreCombo(films = 3) {
+    hapticHeavy();
+    const notes = [392, 493.88, 587.33, 783.99, 987.77].slice(0, films);
+    notes.forEach((f, i) => this._note(f, { type: 'triangle', duree: 0.3, volume: 0.13, apres: i * 0.075 }));
+    const fin = films * 0.075 + 0.05;
+    for (const f of [392, 587.33, 783.99, 1174.66]) this._note(f, { type: 'sawtooth', duree: 0.7, volume: 0.05, apres: fin, filtre: 2600 });
+    this._note(98, { duree: 0.4, volume: 0.24, apres: fin, vers: 60 });
+  }
+
+  /** Tape Report : la salle retient son souffle avant un ×multi. */
+  scoreAspire(duree = 0.7) {
+    this._souffle({ de: 300, vers: 3600, q: 0.9, duree, volume: 0.3, monte: true });
+    this._note(70, { duree, volume: 0.16, vers: 150, attaque: duree * 0.8 });
+  }
+
+  /** Tape Report : ×multi, ou JETONS contre MULTI. */
+  scoreImpact() {
+    hapticHeavy();
+    this._note(130, { duree: 0.75, volume: 0.42, vers: 34 });
+    this._souffle({ de: 1800, vers: 260, q: 0.6, duree: 0.5, volume: 0.5 });
+    for (const f of [196, 293.66, 392, 587.33, 784]) this._note(f, { type: 'sawtooth', duree: 0.95, volume: 0.055, filtre: 2300 });
+  }
+
+  /** Tape Report : le compteur défile. `u` va de 0 à 1. */
+  scoreTic(u = 0) {
+    this._note(420 + u * 900, { type: 'square', duree: 0.035, volume: 0.028, filtre: 3200 });
+  }
+
+  /** Tape Report : un ami, ou le record, est dépassé. */
+  scoreDepasse(pas = 0) {
+    hapticMedium();
+    this._souffle({ de: 700, vers: 3200, duree: 0.16, volume: 0.22 });
+    const f = this._degre(pas + 2, 392);
+    this._note(f, { type: 'triangle', duree: 0.3, volume: 0.15, apres: 0.03 });
+    this._note(f * 2, { type: 'triangle', duree: 0.35, volume: 0.09, apres: 0.09 });
+  }
+
+  /** Tape Report : le score s'arrête. Fanfare entière si la pellicule brûle. */
+  scoreFinal(feu = false) {
+    if (feu) hapticSuccess();
+    else hapticMedium();
+    const suite = feu ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 783.99];
+    suite.forEach((f, i) => this._note(f, { type: 'triangle', duree: 0.34, volume: 0.15, apres: i * 0.1 }));
+    const fin = suite.length * 0.1 + 0.02;
+    for (const f of [261.63, 523.25, 659.25, 783.99, 1046.5]) this._note(f, { type: 'sawtooth', duree: feu ? 1.6 : 0.8, volume: 0.045, apres: fin, filtre: 2400 });
+    if (feu) this._souffle({ de: 5200, vers: 1400, q: 0.5, duree: 1.2, volume: 0.2, apres: fin });
+  }
+
   /** Pêche : le lancer, l'eau, puis les bips du mini-jeu, façon vieille console. */
   pecheLancer() {
     this._souffle({ de: 500, vers: 3200, q: 0.9, duree: 0.34, volume: 0.22 });

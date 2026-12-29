@@ -96,9 +96,11 @@
 
 /* ---------- Compteurs ---------- */
 .ilec-reels { display: inline-flex; align-items: center; gap: 6px; font: 600 18px/1 var(--font-display); font-variant-numeric: tabular-nums; }
-.ilec-reels img, .ilec-reels svg { width: 24px; height: 24px; display: block; }
-.ilec-reels--hud { height: var(--size-touch); padding: 0 16px 0 6px; gap: 8px; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-dark); box-shadow: 0 2px 0 rgba(0, 0, 0, .18); }
+.ilec-reels img, .ilec-reels svg { width: 24px; height: 24px; display: block; flex: none; }
+.ilec-reels--hud { height: var(--size-touch); padding: 0 16px 0 6px; gap: 8px; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-dark); box-shadow: 0 2px 0 rgba(0, 0, 0, .18); text-decoration: none; }
 .ilec-reels--hud img, .ilec-reels--hud svg { width: 32px; height: 32px; }
+.ilec-reels--header { height: var(--size-touch); padding: 0 14px 0 7px; gap: 6px; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-dark); text-decoration: none; flex: none; }
+.ilec-reels--header img, .ilec-reels--header svg { width: 26px; height: 26px; }
 .ilec-hud { display: inline-flex; flex-direction: column; justify-content: center; height: var(--size-touch); padding: 0 16px; border-radius: var(--radius-pill); background: var(--page); box-shadow: 0 2px 0 rgba(0, 0, 0, .18); line-height: 1.15; }
 .ilec-hud__main { font: 600 15px/1.15 var(--font-display); }
 .ilec-hud__sub { font: 700 13px/1.15 var(--font-text); color: var(--ink-muted); }
@@ -149,20 +151,36 @@
 .ilec-section { display: flex; justify-content: space-between; align-items: center; font: 600 18px/1.2 var(--font-display); }
 .ilec-section__count { font: 800 15px/1 var(--font-text); color: var(--ink-muted); }
 
-.ilec-chip { height: var(--size-touch); padding: 0 16px; border-radius: var(--radius-pill); border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: 800 15px/1 var(--font-text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.ilec-chip { height: var(--size-touch); padding: 0 16px; border-radius: var(--radius-pill); border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: 800 15px/1 var(--font-text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; }
 .ilec-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-dark); }
+.ilec-chip:disabled { opacity: .55; cursor: not-allowed; }
 .ilec-chip--icon { width: var(--size-touch); padding: 0; }
+.ilec-chip--price { padding: 0 12px 0 14px; font-size: 14px; }
+.ilec-chip__price { display: inline-flex; align-items: center; gap: 5px; padding-left: 10px; border-left: 2px solid var(--line); font: 600 15px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ilec-chip__price img { width: 18px; height: 18px; display: block; flex: none; }
 
 .ilec-pill { flex: none; display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 12px; font: 800 13px/1.2 var(--font-text); }
 .ilec-pill--multi { padding: 6px 10px; border-radius: 14px; background: var(--app-programme); color: var(--ink); font: 600 16px/1 var(--font-display); }
+.ilec-pill--reels { gap: 5px; padding: 4px 10px 4px 6px; background: var(--chip-day); color: var(--ink); font: 800 14px/1.2 var(--font-text); font-variant-numeric: tabular-nums; }
+.ilec-pill--reels img { width: 18px; height: 18px; display: block; flex: none; }
+.ilec-pill--reels-danger { background: var(--notif-badge); color: var(--on-dark); }
 
 .ilec-btn {
   height: var(--size-phone-btn); padding: 0 24px; border: 0; border-radius: var(--radius-pill); background: var(--gold); color: var(--ink);
-  font: 600 20px/1 var(--font-display); box-shadow: var(--shadow-gold); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  font: 600 20px/1 var(--font-display); box-shadow: var(--shadow-gold); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box;
 }
+.ilec-btn:disabled { background: var(--surface-sunk); color: var(--ink-muted); box-shadow: none; border: 2px solid var(--line); cursor: not-allowed; }
 .ilec-btn--s { height: var(--size-touch); font-size: 17px; box-shadow: none; }
 .ilec-btn--lagoon { background: var(--lagoon); color: var(--on-dark); }
 .ilec-btn--block { width: 100%; }
+.ilec-btn--price { justify-content: space-between; padding: 0 11px 0 22px; gap: 12px; font-size: 19px; }
+.ilec-btn__label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.ilec-btn__price {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px 0 7px; border-radius: var(--radius-pill);
+  background: var(--ink); color: var(--on-dark); font: 600 17px/1 var(--font-display); font-variant-numeric: tabular-nums;
+}
+.ilec-btn__price img { width: 22px; height: 22px; display: block; flex: none; }
+.ilec-btn--price:disabled .ilec-btn__price { background: var(--line); color: var(--ink-day); }
 /* À côté du bouton téléphone flottant : laisse-lui sa place. */
 .ilec-btn--beside-phone { margin-right: 72px; }
 
@@ -180,3 +198,17 @@
 .ilec-bubble { align-self: flex-start; max-width: 280px; padding: 12px 14px; border-radius: var(--radius-row) var(--radius-row) var(--radius-row) var(--radius-tail); background: var(--on-dark); border: 2px solid var(--line); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; }
 .ilec-bubble__text { font: 700 16px/1.35 var(--font-text); }
 .ilec-bubble__time { font: 800 13px/1 var(--font-text); color: var(--ink-muted); }
+/* Don de l'équipe : la bulle est emballée, papier à pois et ruban en haut, cadeau posé dessus. */
+.ilec-bubble--cadeau { width: 280px; padding-top: 0; }
+.ilec-bubble__papier {
+  height: 76px; margin: 0 -14px 14px; border-radius: 18px 18px 0 0; display: flex; justify-content: center;
+  background:
+    linear-gradient(var(--icon-yellow), var(--icon-yellow)) 0 50% / 100% 12px no-repeat,
+    radial-gradient(circle, color-mix(in srgb, var(--icon-cream) 60%, var(--icon-teal)) 3px, transparent 3.5px) 50% 5px / 22px 22px,
+    var(--icon-teal);
+}
+.ilec-bubble__papier img { width: var(--size-app-icon); height: var(--size-app-icon); display: block; margin-top: 4px; }
+.ilec-bubble__titre { font: 600 22px/1.1 var(--font-display); }
+/* Dans la liste, un cadeau pas encore lu se pose sur l'avatar. */
+.ilec-msg__pile { position: relative; flex: none; display: block; }
+.ilec-msg__cadeau { position: absolute; right: -8px; bottom: -6px; width: 32px; height: 32px; display: block; }

@@ -329,7 +329,7 @@ export function PlaytestTop5Page() {
           </div>
         ) : (
           <>
-            {/* 1. MON PROCHAIN TOP 5 (Draft — modifiable jusqu'au mardi 17h00) */}
+            {/* 1. MON PROCHAIN TOP 5 (Draft — modifiable jusqu'au dimanche 20h00) */}
             {state?.next_draft && (
               <section className={styles.card}>
                 <div className={styles.cardHeader}>
@@ -519,7 +519,7 @@ export function PlaytestTop5Page() {
               ) : (
                 <div className={styles.notice}>
                   Prépare ta <strong>Prochaine programmation</strong> ci-dessus avant le verrouillage du
-                  mardi 17h00.
+                  dimanche 20h00.
                 </div>
               )}
             </section>

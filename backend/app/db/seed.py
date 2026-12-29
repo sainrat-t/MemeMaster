@@ -153,7 +153,7 @@ DEFAULT_ACHIEVEMENTS: list[dict] = [
 CONFIG_DESCRIPTIONS: dict[str, str] = {
     "weekly_metric": "Phase 1 (entrees, M§2.5) vs Phase 2 (seances, M§9.1) scoring tiers and Top 20 bonus",
     "combos": "Manifeste §9.3 — 10 Top 5 combos across 4 families (1 max/family, 2 surcharges max/combo)",
-    "schedule_and_rules": "Lock schedule (Tue 17h00), Tape Report publish mode, momentDuJour (17h/22h), rarity upgrades & dead-slot rules",
+    "schedule_and_rules": "Lock schedule (Sun 20h00), Tape Report publish mode, momentDuJour (17h/22h), rarity upgrades & dead-slot rules",
     "config_meta": "Auto-incremented config version metadata for scoring & playtest auditability",
     "pool_rules": "Pool size target (40-60), wave quotas (M§3.2), auto-archive & runtime thresholds",
     "booster_probabilities": "Manifeste §3.4 & §6 standard 7-rarity, God Pack, novelty slot, headliner weights & pool edge cases",
@@ -161,7 +161,7 @@ CONFIG_DESCRIPTIONS: dict[str, str] = {
     "walkout_thresholds": "Manifeste §7 Walkout trigger (cassette shell rarity only, Legendary+)",
     "holo_probabilities": "Manifeste §4.1-4.2 independent case finish drop rates across all rarities",
     "rarity_thresholds": "Legacy view thresholds (kept for compatibility)",
-    "economy": "Manifeste §6.1 & §13 Bobines cadence (4h/cap 2), pack pricing, recycling, craft",
+    "economy": "Manifeste §6.1 & §13 Bobines cadence (4h/cap 3, gratuits avant bonus), pack pricing, recycling, craft",
     "social_limits": "Anti-abuse caps and rewards for trades, votes, submissions, and referrals",
     "feature_flags": "Configurable game switches (first watch reward, etc.)",
     "box_sets": "Box Sets test switches (pinned_slot_enabled) and milestone Spool rewards",

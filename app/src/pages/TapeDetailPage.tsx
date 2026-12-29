@@ -1,7 +1,6 @@
 // Lieu village (B3) : Le magnétoscope
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { LienFloydbook } from '../components/floydbook/Acces';
-import { ArrowLeftRight, Check, ChevronRight, Clapperboard, Minus, Plus, RefreshCw, Share2, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeftRight, BookImage, Check, ChevronRight, Lock, Minus, Play, Plus, RefreshCw, Share, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/api';
 import {
@@ -15,53 +14,41 @@ import {
 } from '../state/playerDataStore';
 import type { UserCard } from '../api/types';
 import { CamcorderPlayer } from '../components/CamcorderPlayer';
+import { Jaquette } from '../components/cassette/Jaquette';
+import { Recto, type ActionFiche } from '../components/cassette/Recto';
+import f from '../components/cassette/Fiche.module.css';
+import { comparerExemplaires } from '../components/cassette/exemplaires';
 import { ProgrammerSalleSheet } from '../components/ProgrammerSalleSheet';
 import { StudioStage3D, type StudioStage3DHandle } from '../components/StudioStage3D';
 import {
   finishName,
-  Key,
-  KeyLink,
   labelBg,
-  LcdPanel,
-  Panel,
   rarityBg,
-  rarityFg,
   rarityName,
-  ScreenHeader,
-  SectionLabel,
-  ShardIcon,
   shareOrCopy,
-  Sheet,
-  TextLink,
 } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { getPublicWebOrigin } from '../native/runtime';
 import { useProgrammation } from '../hooks/useProgrammation';
-import { CATEGORIES, FR } from '../i18n/fr';
-import { formatStickerRule, RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
-import {
-  formatCountryNameFr,
-  formatDirectorsFull,
-  formatFilmRuntime,
-  formatFrenchInt,
-  formatFrenchStampDate,
-  getCaseRevealRuleText,
-  hasPreReleaseTag,
-  resolveFilmGenres,
-} from '../poc/cinemaMeta.js';
-import { createSingleStickerTexture } from '../poc/scene/CassetteTextures.js';
+import { urlVisiteIle, useVoyageIle } from '../hooks/useVoyageIle';
+import { FR } from '../i18n/fr';
+import { RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
+import { hasPreReleaseTag } from '../poc/cinemaMeta.js';
 import type { StudioScene } from '../poc/scene/StudioScene.js';
 import { sound } from '../poc/sound.js';
-import { Carte, Etiquette, LigneCarte } from '../ui';
 import { trackEvent } from '../utils/analytics';
 import { getLastCopyBoxWarnings } from '../utils/boxSetGuard';
 import { hasSeenPostTutoHint, markPostTutoHintSeen, POST_TUTO_HINT_COPY } from '../utils/postTutoHints';
+import { DecorMonde } from '../monde/DecorMonde';
+import { BoutonBobines, BoutonFermer, BoutonRetour, Feuille, PastilleBobines } from '../ui';
+import { empechement } from './swapUtils';
 import s from './TapeDetailPage.module.css';
 
 type CardDetail = UserCard & { trade_history?: Array<{ from_username: string; to_username: string; traded_at: string }> };
-type StageState = 'in_case' | 'transitioning' | 'out_of_case';
+type Face = 'recto' | 'verso';
 
-const STAGE_HEIGHT = 'clamp(360px, 48dvh, 460px)';
+/** Cadrage de la cassette dans la part visible du décor : entière côté jeu, réduite en haut côté film. */
+const CADRAGE = { recto: { haut: 0.06, taille: 0.9 }, verso: { haut: 0.265, taille: 0.5 } };
 
 function hasFinish(c: UserCard) {
   return (Boolean(c.holo_variant) && c.holo_variant !== 'none') || (c.case_tier ?? 0) > 0;
@@ -190,9 +177,15 @@ function tapeA11y(card: UserCard, copies: number) {
   return parts.join(', ');
 }
 
-export function TapeDetailPage() {
+export function TapeDetailPage({
+  visite,
+}: {
+  visite?: { hote: string; code?: string | null };
+} = {}) {
   const { cardId = '' } = useParams();
   const navigate = useNavigate();
+  const voyage = useVoyageIle();
+  const estVisite = Boolean(visite);
   const { user, prefs, refreshAll, showToast, adjustShardsOptimistic, setShardsBalanceDirect } = useApp();
   const prog = useProgrammation();
   const stageRef = useRef<StudioStage3DHandle>(null);
@@ -202,9 +195,13 @@ export function TapeDetailPage() {
   const [card, setCard] = useState<CardDetail | null>(null);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'missing'>('loading');
   const [copies, setCopies] = useState<UserCard[]>([]);
-  const [stage, setStage] = useState<StageState>('in_case');
+  const [occupe, setOccupe] = useState(false);
+  const [face, setFace] = useState<Face>('recto');
+  const ficheRef = useRef<HTMLDivElement | null>(null);
+  const defileRef = useRef<HTMLDivElement | null>(null);
+  const copiesRef = useRef<UserCard[]>([]);
+  copiesRef.current = copies;
   const [playing, setPlaying] = useState(false);
-  const [vcrExtractOnPlay, setVcrExtractOnPlay] = useState(false);
   const [recycleOpen, setRecycleOpen] = useState(false);
   const [recycling, setRecycling] = useState(false);
   const [recycleResult, setRecycleResult] = useState<{
@@ -223,7 +220,7 @@ export function TapeDetailPage() {
   } | null>(null);
   const [dupHintOpen, setDupHintOpen] = useState(false);
   const harvestTimerRef = useRef<number | undefined>(undefined);
-  const shownRef = useRef<{ scene: StudioScene; cardId: string } | null>(null);
+  const shownRef = useRef<{ scene: StudioScene; cardId: string; filmId: string } | null>(null);
 
   useEffect(() => {
     return () => {
@@ -232,51 +229,75 @@ export function TapeDetailPage() {
   }, []);
 
   useEffect(() => {
-    shownRef.current = null;
-    setStage('in_case');
+    setOccupe(false);
     setPlaying(false);
     setRecycleOpen(false);
     setRecycling(false);
     setRecycleResult(null);
-    setLoadState('loading');
-    api
-      .getCardDetail(cardId)
+    // Un autre exemplaire du même film : la page reste en place, seule la cassette change
+    const exemplaire = copiesRef.current.find((c) => c.id === cardId);
+    if (exemplaire) setCard(exemplaire);
+    else setLoadState('loading');
+    let actif = true;
+    const req = visite
+      ? api.getIslandCardDetail(visite.hote, cardId, visite.code)
+      : api.getCardDetail(cardId);
+    req
       .then((c) => {
+        if (!actif) return;
         setCard(c);
         setLoadState('ready');
       })
       .catch(() => {
+        if (!actif || exemplaire) return;
         setCard(null);
         setLoadState('missing');
       });
-  }, [cardId]);
+    return () => {
+      actif = false;
+    };
+  }, [cardId, visite?.hote, visite?.code]);
 
-  const loadCopies = useCallback((c: UserCard) => {
-    api
-      .getAllInventory({ video_id: c.video_id })
-      .then((inv) => {
-        const same = inv.filter((x) => x.video_id === c.video_id && !x.is_recycled);
-        setCopies(same.some((x) => x.id === c.id) ? same : [c, ...same]);
-      })
-      .catch(() => setCopies([c]));
-  }, []);
+  const loadCopies = useCallback(
+    (c: UserCard) => {
+      const req = visite
+        ? api.getIslandInventory(visite.hote, { code: visite.code, video_id: c.video_id })
+        : api.getAllInventory({ video_id: c.video_id });
+      req
+        .then((inv) => {
+          const same = inv.filter((x) => x.video_id === c.video_id && !x.is_recycled);
+          const tous = same.some((x) => x.id === c.id) ? same : [c, ...same];
+          setCopies(tous.sort(comparerExemplaires));
+        })
+        .catch(() => setCopies([c]));
+    },
+    [visite?.hote, visite?.code],
+  );
 
+  const filmId = card?.video_id;
   useEffect(() => {
     if (card) loadCopies(card);
-  }, [card, loadCopies]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filmId, loadCopies]);
 
   useEffect(() => {
-    if (!user?.tutorial_completed || copies.length < 2 || playing) return;
+    if (estVisite || !user?.tutorial_completed || copies.length < 2 || playing) return;
     if (hasSeenPostTutoHint(user.id, 'first_duplicate')) return;
     markPostTutoHintSeen(user.id, 'first_duplicate');
     setDupHintOpen(true);
-  }, [user?.id, user?.tutorial_completed, copies.length, playing]);
+  }, [estVisite, user?.id, user?.tutorial_completed, copies.length, playing]);
 
   const mountCardOnScene = useCallback(
     (scene: StudioScene, c: CardDetail) => {
       if (shownRef.current?.scene === scene && shownRef.current.cardId === c.id) return;
-      shownRef.current = { scene, cardId: c.id };
+      const memeFilm = shownRef.current?.scene === scene && shownRef.current.filmId === c.video_id;
+      shownRef.current = { scene, cardId: c.id, filmId: c.video_id };
       const pocTape = userCardToPocTape(c);
+      if (memeFilm) {
+        // D'un exemplaire à l'autre, on compare : la cassette glisse sans rejouer sa découverte
+        scene.showCassette(pocTape, { direction: 1, rarityGlow: glowFor(c.current_rarity) });
+        return;
+      }
       const hasStickers =
         (Array.isArray(pocTape.stickers) && pocTape.stickers.length > 0) ||
         Boolean(pocTape.serial) ||
@@ -320,56 +341,47 @@ export function TapeDetailPage() {
     [refreshAll, showToast],
   );
 
-  /** Stage tap skips an active 3-stage reveal, opens the case, or starts the 3D VCR + TV trailer sequence. */
-  const handleStageTap = async (mode?: string) => {
-    const scene = stageRef.current?.scene;
-    if (!scene || !card || stage === 'transitioning' || playing) return;
-    if (mode === 'revealing' || scene.mode === 'revealing') {
-      scene.skipActiveReveal();
-      return;
-    }
-    if (stage === 'in_case') {
-      setStage('transitioning');
-      await scene.extractCassetteFromCase({ onLidOpen: () => sound.lidOpen(), onSlideOut: () => sound.tapeSlide(true) });
-      setStage('out_of_case');
-      return;
-    }
-    const trailerKey = String(card.short.trailer_youtube_key || card.video_id || '').trim();
-    if (!trailerKey) return;
-    setVcrExtractOnPlay(false);
-    setPlaying(true);
+  /** La 3D donne son angle à chaque image ; la feuille suit, et change de face quand la cassette est de profil. */
+  const brancherScene = (scene: StudioScene) => {
+    scene.suivreRetournement({
+      ...CADRAGE,
+      surTour: (tour: number) => {
+        ficheRef.current?.style.setProperty('--tour', tour.toFixed(4));
+        setFace(tour > 0.5 ? 'verso' : 'recto');
+      },
+    });
+    if (card) mountCardOnScene(scene, card);
   };
 
-  /** ▶ LECTURE mounts the hidden YouTube player at t=0 and drives the 3D VCR + 4:3 CRT TV sequence. */
+  /** Pendant la découverte, un toucher la termine ; ensuite, il retourne la cassette. */
+  const handleRetourner = (surLaCassette: boolean) => {
+    const scene = stageRef.current?.scene;
+    if (!scene || !card || occupe || playing) return;
+    if (scene.mode === 'revealing') {
+      scene.skipActiveReveal();
+      if (surLaCassette) return;
+    }
+    sound.click(0.95);
+    scene.retourner();
+  };
+
+  /** La cassette sort de son boîtier, entre dans le magnétoscope et lance la bande-annonce. */
   const handlePlay = () => {
     const scene = stageRef.current?.scene;
-    if (!card) return;
-    const trailerKey = String(card.short.trailer_youtube_key || card.video_id || '').trim();
-    if (!trailerKey) return;
+    if (!card || occupe || playing) return;
     if (!scene) {
       navigate(`/tape/${card.id}/play`);
       return;
     }
-    if (stage === 'transitioning' || playing) return;
-    if (scene.mode === 'revealing') {
-      scene.skipActiveReveal();
-    }
-    setVcrExtractOnPlay(stage === 'in_case');
+    if (scene.mode === 'revealing') scene.skipActiveReveal();
     setPlaying(true);
   };
 
-  const handleEjectPlayer = () => {
+  const handleEjectPlayer = async () => {
     setPlaying(false);
-    setStage('out_of_case');
-  };
-
-  const handleFlip = () => {
-    const scene = stageRef.current?.scene;
-    if (scene?.mode === 'revealing') {
-      scene.skipActiveReveal();
-    }
-    sound.click(0.95);
-    scene?.flipCassetteBack();
+    setOccupe(true);
+    await stageRef.current?.scene?.putCassetteInCase({ onSlideIn: () => sound.tapeSlide(false), onLidClose: () => sound.lidClose() });
+    setOccupe(false);
   };
 
   /**
@@ -381,16 +393,9 @@ export function TapeDetailPage() {
       window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve())),
     );
     stageSectionRef.current?.focus({ preventScroll: true });
-    const mainEl = document.querySelector<HTMLElement>('.mm-main');
-    const scrolledDistance = (mainEl?.scrollTop ?? 0) + window.scrollY;
+    const scrolledDistance = defileRef.current?.scrollTop ?? 0;
     const behavior: ScrollBehavior = prefs.reduced_motion ? 'auto' : 'smooth';
-    if (mainEl && mainEl.scrollTop > 0) {
-      mainEl.scrollTo({ top: 0, behavior });
-    }
-    if (window.scrollY > 0) {
-      window.scrollTo({ top: 0, behavior });
-    }
-    stageSectionRef.current?.scrollIntoView({ behavior, block: 'start' });
+    defileRef.current?.scrollTo({ top: 0, behavior });
     if (scrolledDistance > 24 && !prefs.reduced_motion) {
       await new Promise<void>((resolve) => window.setTimeout(resolve, 260));
     }
@@ -406,7 +411,7 @@ export function TapeDetailPage() {
   const handleConfirmRecycle = async (selectedCopies: UserCard[]) => {
     if (!card || recycling || selectedCopies.length === 0) return;
     setRecycling(true);
-    setStage('transitioning');
+    setOccupe(true);
     sound.click(0.85);
 
     const prevCopies = copies;
@@ -544,7 +549,7 @@ export function TapeDetailPage() {
       });
       setRecycleOpen(true);
     } finally {
-      setStage('in_case');
+      setOccupe(false);
       setRecycling(false);
     }
   };
@@ -557,354 +562,204 @@ export function TapeDetailPage() {
       url,
       title: `${card.short.clean_title} · ${rarityName(card.current_rarity)}`,
     });
-    if (outcome === 'copied') showToast('LIEN COPIÉ');
+    if (outcome === 'copied') showToast('Lien copié');
   };
 
-  const flipKey = (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-      <button
-        type="button"
-        className={s.flipBtn}
-        onClick={() => void handleShareTape()}
-        disabled={!card || stage === 'transitioning' || playing || recycling}
-        aria-label="Partager le lien de cette cassette"
-      >
-        <span className={s.flipInner}>
-          <Share2 size={14} strokeWidth={2.4} aria-hidden="true" />
-        </span>
-      </button>
-      <button type="button" className={s.flipBtn} onClick={handleFlip} disabled={!card || stage === 'transitioning' || playing || recycling}>
-        <span className={s.flipInner}>
-          <RefreshCw size={14} strokeWidth={2.4} aria-hidden="true" />
-          {FR.flip}
-        </span>
-      </button>
-    </div>
-  );
+  const retourCollectionUrl = visite
+    ? `/ile/@${encodeURIComponent(visite.hote)}/tapes${visite.code ? `?code=${encodeURIComponent(visite.code)}` : ''}`
+    : '/tapes';
 
   if (loadState !== 'ready' || !card) {
     return (
-      <div className={s.page}>
-        <ScreenHeader title="CASSETTE" backTo="/tapes" backLabel="Revenir à la Vidéothèque" />
+      <div className={f.fiche} aria-busy={loadState === 'loading'}>
         {loadState === 'missing' ? (
-          <LcdPanel tone="dim" className={s.missing} role="alert">
-            CASSETTE INTROUVABLE
-          </LcdPanel>
+          <p className={f.absente} role="alert">Cette cassette n’est plus là</p>
         ) : (
-          <div className={s.stage} aria-busy="true">
-            <div className={s.stagePlaceholder} />
-          </div>
+          <div className={f.scene} />
         )}
+        <div className={f.haut}>
+          <BoutonFermer
+            float
+            onClick={visite ? () => navigate(urlVisiteIle(visite.hote, visite.code)) : undefined}
+            ariaLabel={visite ? `Revenir sur l’île de @${visite.hote}` : undefined}
+          />
+          <BoutonRetour to={retourCollectionUrl} ariaLabel="Revenir à la Vidéothèque" />
+        </div>
       </div>
     );
   }
 
-  const copyCount = Math.max(1, copies.length);
   const filmStatus = String(card.short.film_status || '').toUpperCase();
-  const isLost = Boolean(card.is_lost_media || card.short.status === 'lost_media' || filmStatus === 'ARCHIVED');
-  const archivedDate = isLost
-    ? formatFrenchStampDate(card.short.last_showing_date || card.erased_at || card.short.erased_at)
-    : '';
-  const filmGenres = resolveFilmGenres({ genres: card.short.genres, theme: card.short.theme });
-  const countryRaw = Array.isArray(card.short.origin_country)
-    ? card.short.origin_country[0]
-    : card.short.origin_country;
-  const countryFr = countryRaw ? formatCountryNameFr(countryRaw) : '';
-  const directorsFull = formatDirectorsFull({
-    directors: card.short.directors,
-    director: card.short.director || card.short.channel_title,
-  });
-  const runtimeFr = formatFilmRuntime(card.short.runtime_minutes ?? null);
-  const caseDisplayName = card.case_impact?.display_name || finishName(card.holo_variant);
-  const caseRule = card.case_impact?.rule_text || getCaseRevealRuleText(card.holo_variant);
-  const bonusStickers =
-    card.sticker_impacts && card.sticker_impacts.length > 0
-      ? card.sticker_impacts.filter((st) => !st.is_decorative)
-      : (card.stickers || [])
-          .filter((st) => st.id !== 'god_pull')
-          .map((st) => {
-            const def = STICKERS[st.id];
-            const param = st.actor_name || st.director_name || st.name || null;
-            return {
-              code: st.id,
-              name: def?.name || st.id,
-              rule_text: st.rule_text || formatStickerRule(st.id, param),
-            };
-          });
-  const lockedInProgramme = Boolean(card.locked_in_top5_week || card.is_locked_for_trade_or_recycle);
+  const archive = Boolean(card.is_lost_media || card.short.status === 'lost_media' || filmStatus === 'ARCHIVED');
   const recyclable = copies.filter((c) => !c.locked_by_trade_id && !c.is_locked_for_trade_or_recycle && !c.in_album);
-  const locked = Boolean(card.locked_by_trade_id || lockedInProgramme || card.in_album);
-  const tradedFrom = card.traded_from_username?.replace(/^@/, '');
-  const hasTrailer = Boolean(String(card.short.trailer_youtube_key || card.video_id || '').trim());
-  const estAlignable = !isLost && filmStatus !== 'POSTPONED' && filmStatus !== 'SORTIE_REPORTEE';
+  const hasTrailer = Boolean(String(card.short.trailer_youtube_key || '').trim());
+  const estAlignable = !archive && filmStatus !== 'POSTPONED' && filmStatus !== 'SORTIE_REPORTEE';
   const salleProgrammee = prog.sallesProchaines.find((r) => r.cardId === card.id) ?? null;
+  const programmees = new Set(prog.sallesProchaines.flatMap((r) => r.cardId ?? []));
+  const verrou = empechement(card, programmees) ?? (card.is_locked_for_trade_or_recycle ? 'Programmée' : null);
+  const immobile = occupe || playing || recycling;
+
+  const actions: ActionFiche[] = estVisite
+    ? []
+    : [
+    {
+      nom: 'Échanger',
+      sous: verrou === 'Album' ? 'Dans ton Album' : (verrou ?? `contre ${rarityName(card.current_rarity)}`),
+      icone: verrou ? <Lock size={22} strokeWidth={2.4} aria-hidden="true" /> : <ArrowLeftRight size={22} strokeWidth={2.4} aria-hidden="true" />,
+      bloquee: Boolean(verrou),
+      onClick: () => {
+        sound.click(1.0);
+        navigate(`/swap/new?cardId=${card.id}`);
+      },
+    },
+    {
+      nom: 'Album',
+      sous: card.in_album ? 'Déjà dedans' : card.locked_by_trade_id ? 'En échange' : 'FloydBook',
+      icone: card.locked_by_trade_id ? <Lock size={22} strokeWidth={2.4} aria-hidden="true" /> : <BookImage size={22} strokeWidth={2.4} aria-hidden="true" />,
+      bloquee: Boolean(card.locked_by_trade_id),
+      onClick: () => {
+        sound.click(1.0);
+        navigate(card.in_album ? '/tapes?album=1' : `/tapes?album=1&carte=${card.id}`);
+      },
+    },
+    {
+      nom: 'Recycler',
+      sous: recyclable.length ? `+${(recyclable.find((c) => c.id === card.id) ?? recyclable[0]).recycle_value_shards}` : verrou === 'Album' ? 'Dans ton Album' : (verrou ?? 'Verrouillée'),
+      bobines: recyclable.length > 0,
+      icone: recyclable.length ? <Trash2 size={22} strokeWidth={2.4} aria-hidden="true" /> : <Lock size={22} strokeWidth={2.4} aria-hidden="true" />,
+      bloquee: recyclable.length === 0 || immobile,
+      onClick: () => {
+        setRecycleResult(null);
+        setRecycleOpen(true);
+      },
+    },
+  ];
 
   return (
-    <div className={s.page}>
-      <ScreenHeader title={card.short.clean_title} backTo="/tapes" backLabel="Revenir à la Vidéothèque" right={flipKey} />
-
-      <section ref={stageSectionRef} tabIndex={-1} className={s.stage} aria-label={tapeA11y(card, copyCount)}>
-        <StudioStage3D
-          ref={stageRef}
-          height={STAGE_HEIGHT}
-          vcrPlaybackActive={playing}
-          reducedMotion={prefs.reduced_motion}
-          onReady={(scene) => {
-            mountCardOnScene(scene, card);
-          }}
-          onTapObject={handleStageTap}
-        >
-          {playing && (
-            <CamcorderPlayer
-              card={card}
-              scene={stageRef.current?.scene ?? null}
-              extractFromCase={vcrExtractOnPlay}
-              onEject={handleEjectPlayer}
-              onFirstWatch={() => markWatched(card)}
-            />
-          )}
-          {!playing && copyCount > 1 && (
-            <span className={s.dupBadge} aria-hidden="true">
-              ×{copyCount}
-            </span>
-          )}
-          {!playing && harvestBurst && (
-            <div
-              key={harvestBurst.id}
-              className="stage-harvest-pop"
-              style={{ '--harvest-color': harvestBurst.color } as React.CSSProperties}
-              aria-live="polite"
+    <div className={f.fiche} ref={ficheRef}>
+      <div className={f.defile} ref={defileRef}>
+        <section ref={stageSectionRef} tabIndex={-1} className={`${f.scene}${playing ? ` ${f.projection}` : ''}`} aria-label={tapeA11y(card, Math.max(1, copies.length))}>
+          <DecorMonde vue="rayons" secours="/scenes/le-hall.jpg" className={f.decor} />
+          <div className={f.voile} />
+          <div className={f.canvas}>
+            <StudioStage3D
+              ref={stageRef}
+              fullStage
+              vcrPlaybackActive={playing}
+              reducedMotion={prefs.reduced_motion}
+              onReady={brancherScene}
+              onTapObject={() => handleRetourner(true)}
             >
-              +{harvestBurst.amount} {FR.bobines.toUpperCase()}
-              {harvestBurst.count > 1 ? ` · ×${harvestBurst.count}` : ''}
-            </div>
-          )}
-        </StudioStage3D>
-      </section>
+              {playing && (
+                <CamcorderPlayer
+                  card={card}
+                  scene={stageRef.current?.scene ?? null}
+                  extractFromCase
+                  onEject={() => void handleEjectPlayer()}
+                  onFirstWatch={estVisite ? undefined : () => markWatched(card)}
+                />
+              )}
+              {!playing && harvestBurst && (
+                <div
+                  key={harvestBurst.id}
+                  className="stage-harvest-pop"
+                  style={{ '--harvest-color': harvestBurst.color } as React.CSSProperties}
+                  aria-live="polite"
+                >
+                  +{harvestBurst.amount} {FR.bobines.toUpperCase()}
+                  {harvestBurst.count > 1 ? ` · ×${harvestBurst.count}` : ''}
+                </div>
+              )}
+            </StudioStage3D>
+          </div>
+        </section>
 
-      <div className={s.info}>
-        <h2 className={s.tapeTitle}>{card.short.clean_title}</h2>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginTop: 4 }}>
-          <Etiquette rarete={card.current_rarity}>{rarityName(card.current_rarity)}</Etiquette>
-          {filmGenres.map((g) => (
-            <Etiquette key={g.code} genreCode={g.code}>
-              {g.name}
-            </Etiquette>
-          ))}
-          {isLost && <Etiquette ton="danger">ARCHIVED</Etiquette>}
-          {card.serial_number ? <Etiquette ton="or">{serialText(card)}</Etiquette> : null}
-          {lockedInProgramme && <Etiquette ton="accent">Verrouillée</Etiquette>}
-          {card.in_album && <Etiquette ton="accent">Dans ton Album</Etiquette>}
+        <div className={f.feuille} data-face={face}>
+          <div className={f.pastilles}>
+            {hasTrailer && (
+              <button type="button" onClick={handlePlay} disabled={immobile}>
+                <Play size={16} strokeWidth={2.6} fill="currentColor" aria-hidden="true" />
+                Bande-annonce
+              </button>
+            )}
+            <button type="button" onClick={() => handleRetourner(false)} disabled={immobile}>
+              <RefreshCw size={17} strokeWidth={2.6} aria-hidden="true" />
+              {face === 'recto' ? 'Verso' : 'Recto'}
+            </button>
+          </div>
+          <div className={f.face}>
+            {face === 'verso' ? (
+              <Jaquette carte={card} archive={archive} />
+            ) : (
+              <>
+                {dupHintOpen && (
+                  <button type="button" className={f.conseil} onClick={() => setDupHintOpen(false)}>
+                    {POST_TUTO_HINT_COPY.first_duplicate}
+                  </button>
+                )}
+                <Recto
+                  carte={card}
+                  copies={copies}
+                  archive={archive}
+                  actions={actions}
+                  lectureSeule={estVisite}
+                  onCopie={(c) => {
+                    if (c.id === card.id || immobile) return;
+                    sound.click(1.02);
+                    if (visite) voyage.ouvrirCassette(visite.hote, c.id, visite.code, true);
+                    else navigate(`/tape/${c.id}`, { replace: true });
+                  }}
+                />
+              </>
+            )}
+          </div>
         </div>
       </div>
 
-      {dupHintOpen && (
-        <button
-          type="button"
-          onClick={() => setDupHintOpen(false)}
-          style={{
-            margin: '0 16px 8px',
-            padding: '11px 14px',
-            borderRadius: 12,
-            border: 0,
-            background: 'var(--gold)',
-            color: 'var(--on-gold)',
-            fontFamily: 'var(--font-body)',
-            fontSize: 14,
-            fontWeight: 700,
-            textAlign: 'center',
-            cursor: 'pointer',
-          }}
-        >
-          {POST_TUTO_HINT_COPY.first_duplicate}
-        </button>
-      )}
-
-      {/* Trois catégories fixes M§0.3 #5 : IMPACT · FILM · RÉSULTATS */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '0 14px 12px' }}>
-        <Carte categorie={CATEGORIES.impact}>
-          <LigneCarte
-            libelle={`Boîtier ${caseDisplayName}`}
-            valeur={caseRule || '+0 multi'}
-          />
-          {bonusStickers.length > 0 ? (
-            bonusStickers.map((st) => (
-              <LigneCarte key={st.code} libelle={st.name} sousTexte={st.rule_text} />
-            ))
-          ) : (
-            <LigneCarte dim libelle="Aucun sticker bonus sur ce boîtier." />
-          )}
-          {card.pulled_before_release && (
-            <LigneCarte
-              dim
-              libelle="Étiquette avant-sortie"
-              valeur="Tirée avant la sortie officielle"
-            />
-          )}
-          {(card.decorative_stickers || []).map((dec, idx) => (
-            <LigneCarte
-              key={`${String(dec.code || 'deco')}-${idx}`}
-              dim
-              libelle="Sticker décoratif"
-              valeur={String(dec.label || dec.code || 'Décoratif')}
-            />
-          ))}
-          {card.is_early_pull &&
-            !(card.decorative_stickers || []).some((d) => d.code === 'upgraded') && (
-              <LigneCarte
-                dim
-                libelle="Sticker décoratif"
-                valeur={`UPGRADED — was ${rarityName(card.rarity_at_pull)}`}
-              />
-            )}
-          {isLost &&
-            archivedDate &&
-            !(card.decorative_stickers || []).some((d) => d.code === 'derniere_seance') && (
-              <LigneCarte dim libelle="Sticker décoratif" valeur={`DERNIÈRE SÉANCE ${archivedDate}`} />
-            )}
-        </Carte>
-
-        <Carte categorie={CATEGORIES.film}>
-          <LigneCarte
-            libelle={[countryFr || countryRaw, filmGenres.map((g) => g.name).join(', '), runtimeFr]
-              .filter(Boolean)
-              .join(' · ')}
-            valeur={card.short.week_number ? `S${card.short.week_number}` : undefined}
-          />
-          {directorsFull && <LigneCarte dim libelle={`Réal. ${directorsFull}`} />}
-          {card.short.cast && card.short.cast.length > 0 && (
-            <LigneCarte dim libelle={`Avec ${card.short.cast.slice(0, 3).join(', ')}`} />
-          )}
-          {card.short.first_day_seances != null ? (
-            <LigneCarte
-              dim
-              libelle="Premier jour"
-              valeur={`${formatFrenchInt(card.short.first_day_seances)} séances`}
-            />
-          ) : card.short.release_copies != null ? (
-            <LigneCarte dim libelle="Combinaison S1" valeur={`${card.short.release_copies} salles`} />
-          ) : null}
-          {tradedFrom && (
-            <LigneCarte
-              dim
-              libelle="Échangé avec"
-              valeur={<LienFloydbook pseudo={tradedFrom} />}
-            />
-          )}
-        </Carte>
-
-        <Carte categorie={CATEGORIES.resultats}>
-          {isLost ? (
-            <>
-              <LigneCarte
-                libelle="Meilleur rang"
-                valeur={card.short.career_best_rank ? `#${card.short.career_best_rank}` : '—'}
-              />
-              <LigneCarte
-                libelle="Carrière en salle"
-                valeur={
-                  card.short.career_total_entrees != null
-                    ? `${formatFrenchInt(card.short.career_total_entrees)} entrées`
-                    : card.short.career_total_screenings != null
-                      ? `${formatFrenchInt(card.short.career_total_screenings)} séances`
-                      : '—'
-                }
-              />
-              {card.short.career_weeks != null && (
-                <LigneCarte dim libelle="Semaines en salle" valeur={`${card.short.career_weeks} sem.`} />
-              )}
-            </>
-          ) : (
-            <>
-              <LigneCarte
-                libelle="Dernière semaine publiée"
-                valeur={
-                  card.short.last_week_entrees != null
-                    ? `${formatFrenchInt(card.short.last_week_entrees)} entrées`
-                    : card.short.last_week_screenings != null
-                      ? `${formatFrenchInt(card.short.last_week_screenings)} séances`
-                      : 'En attente du Tape Report'
-                }
-              />
-              {card.short.last_week_rank != null && (
-                <LigneCarte dim libelle="Top 20 du box-office" valeur={`#${card.short.last_week_rank}`} />
-              )}
-            </>
-          )}
-        </Carte>
+      <div className={f.haut}>
+        <BoutonFermer
+          float
+          onClick={visite ? () => navigate(urlVisiteIle(visite.hote, visite.code)) : undefined}
+          ariaLabel={visite ? `Revenir sur l’île de @${visite.hote}` : undefined}
+        />
+        <BoutonRetour to={retourCollectionUrl} ariaLabel="Revenir à la Vidéothèque" />
+        {!estVisite && (
+          <button type="button" className="ilec-back" onClick={() => void handleShareTape()} disabled={immobile} aria-label="Partager cette cassette">
+            <Share size={20} strokeWidth={2.6} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
-      <CaseStickers card={card} />
-
-      <div className={s.actions}>
-        {estAlignable && (
-          <Key
-            variant="alu"
-            size="lg"
-            block
-            disabled={prog.enregistrement || stage === 'transitioning' || playing}
+      {!estVisite && estAlignable && (
+        <div className={f.pied}>
+          <button
+            type="button"
+            className="ilec-btn"
+            disabled={immobile || prog.enregistrement || Boolean(card.locked_by_trade_id)}
             onClick={() => {
               sound.click(1.04);
               setProgrammerOpen(true);
             }}
-            icon={<Clapperboard size={16} strokeWidth={2.4} aria-hidden="true" />}
           >
-            {salleProgrammee
-              ? `PROGRAMMÉE · ${FR.salle(salleProgrammee.salle).toUpperCase()}`
-              : 'PROGRAMMER · PROCHAINE SEMAINE'}
-          </Key>
-        )}
-        <Key
-          variant={estAlignable ? 'navy' : 'alu'}
-          size="lg"
-          block
-          onClick={handlePlay}
-          disabled={!hasTrailer || stage === 'transitioning' || playing}
-          icon={<PlayGlyph />}
-        >
-          LECTURE
-        </Key>
-        <div className={s.actionRow}>
-          {locked ? (
-            <KeyLink variant="navy" className={s.smallKey} to="/swap" icon={<ArrowLeftRight size={14} strokeWidth={2.4} aria-hidden="true" />}>
-              {lockedInProgramme ? 'VERROUILLÉE' : card.in_album ? 'DANS L’ALBUM' : 'EN ÉCHANGE'}
-            </KeyLink>
-          ) : (
-            <KeyLink
-              variant="navy"
-              className={s.smallKey}
-              to={`/swap/new?cardId=${card.id}`}
-              icon={<ArrowLeftRight size={14} strokeWidth={2.4} aria-hidden="true" />}
-            >
-              ÉCHANGER
-            </KeyLink>
-          )}
-          <Key
-            variant="dark"
-            className={s.smallKey}
-            disabled={recyclable.length === 0 || recycling || stage === 'transitioning'}
-            onClick={() => {
-              setRecycleResult(null);
-              setRecycleOpen(true);
-            }}
-            icon={<Trash2 size={14} strokeWidth={2.4} aria-hidden="true" />}
-          >
-            {recycling ? 'RECYCLAGE…' : 'RECYCLER'}
-          </Key>
+            {card.locked_by_trade_id ? 'En échange' : salleProgrammee ? `En ${FR.salle(salleProgrammee.salle)} · Changer` : FR.programmer}
+          </button>
         </div>
-      </div>
+      )}
 
-      <ProgrammerSalleSheet
-        card={card}
-        ouverte={programmerOpen}
-        salles={prog.sallesProchaines}
-        enregistrement={prog.enregistrement}
-        onAssigner={prog.assignerSalle}
-        onRetirer={prog.retirerSalle}
-        onFermer={() => setProgrammerOpen(false)}
-      />
+      {!estVisite && (
+        <ProgrammerSalleSheet
+          card={card}
+          ouverte={programmerOpen}
+          salles={prog.sallesProchaines}
+          enregistrement={prog.enregistrement}
+          onAssigner={prog.assignerSalle}
+          onRetirer={prog.retirerSalle}
+          onFermer={() => setProgrammerOpen(false)}
+        />
+      )}
 
-      <RecycleSheet
+      {!estVisite && (
+        <RecycleSheet
         open={recycleOpen}
         card={card}
         copies={copies}
@@ -943,76 +798,9 @@ export function TapeDetailPage() {
             });
           }
         }}
-      />
+        />
+      )}
     </div>
-  );
-}
-
-/* ==========================================================================
-   Stickers slapped on the case
-   ========================================================================== */
-
-const stickerArtCache = new Map<string, string>();
-
-/** 2D art drawn by the same routine as the 3D case lid, cached as a data URL. */
-function stickerArt(id: string, pulledAt?: string): string {
-  const key = id === 'first_tape' && pulledAt ? `${id}:${pulledAt.slice(0, 10)}` : id;
-  const cached = stickerArtCache.get(key);
-  if (cached !== undefined) return cached;
-  let url = '';
-  try {
-    const tex = createSingleStickerTexture(id, null, pulledAt ? { pulledAt } : null) as {
-      image?: HTMLCanvasElement;
-      dispose?: () => void;
-    };
-    url = tex.image?.toDataURL('image/png') || '';
-    tex.dispose?.();
-  } catch {
-    url = '';
-  }
-  stickerArtCache.set(key, url);
-  return url;
-}
-
-function CaseStickers({ card }: { card: UserCard }) {
-  const stickers = caseStickers(card);
-  if (!stickers.length) return null;
-
-  return (
-    <section className={s.stickers} aria-labelledby="tape-stickers">
-      <SectionLabel as="h3" id="tape-stickers">
-        STICKERS
-      </SectionLabel>
-      <Panel className={s.stickerPanel}>
-        <ul className={s.stickerList}>
-          {stickers.map((st, i) => {
-            const art = stickerArt(st.id, card.pulled_at);
-            return (
-              <li key={`${st.id}-${i}`} className={s.stickerRow}>
-                <span className={s.stickerArt} aria-hidden="true">
-                  {art && <img src={art} alt="" width={72} height={54} />}
-                </span>
-                <span className={s.stickerName}>{st.name}</span>
-                <span className={s.stickerTags}>
-                  {st.poolType === 'seasonal' && <span className={s.stickerSeason}>SEASONAL</span>}
-                  <span className={s.stickerRarity} style={{ background: rarityBg(st.rarity), color: rarityFg(st.rarity) }}>
-                    {rarityName(st.rarity)}
-                  </span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </Panel>
-    </section>
-  );
-}
-
-function PlayGlyph() {
-  return (
-    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24">
-      <polygon points="6,4 20,12 6,20" fill="currentColor" />
-    </svg>
   );
 }
 
@@ -1095,7 +883,6 @@ interface RecycleSheetProps {
 }
 
 function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: RecycleSheetProps) {
-  const titleId = useId();
   const [selectedCounts, setSelectedCounts] = useState<Record<string, number>>({});
   const userTouchedRef = useRef(false);
 
@@ -1400,313 +1187,316 @@ function RecycleSheet({ open, card, copies, busy, result, onConfirm, onClose }: 
 
   const swapCardId = (singleSelected || card).id;
 
+  const titreFeuille = result
+    ? result.count > 1
+      ? `${result.count} cassettes recyclées`
+      : 'Cassette recyclée'
+    : isBulkEligible
+      ? 'Recycler des exemplaires'
+      : 'Recycler cette cassette ?';
+
   return (
-    <Sheet open={open} onClose={handleDismiss} labelledBy={titleId}>
-      {result ? (
-        <>
-          <h2 id={titleId} className={s.sheetTitle}>
-            {result.count > 1 ? `${result.count} CASSETTES RECYCLÉES` : 'RECYCLÉE'}
-          </h2>
-          <LcdPanel className={s.done} role="status">
-            <span className={[s.spark, s.sparkA].join(' ')} aria-hidden="true">
-              <ShardIcon size={12} />
-            </span>
-            <span className={[s.spark, s.sparkB].join(' ')} aria-hidden="true">
-              <ShardIcon size={12} />
-            </span>
-            <span className={s.doneGain}>+{result.gain}</span>
-            <span className={s.doneLine}>
-              BOBINES · {result.before} → {result.after}
-            </span>
-            <span className={s.doneBye}>
-              {result.count > 1
-                ? `${result.count} EXEMPLAIRES RECYCLÉS.`
-                : isLost
-                  ? 'EXEMPLAIRE ARCHIVED RECYCLÉ.'
-                  : `AU REVOIR, ${farewellWord(card.short.clean_title)}.`}
-            </span>
-          </LcdPanel>
-          {remainingAfterResult.length > 0 ? (
-            <>
-              <Key variant="alu" size="lg" block onClick={handleDismiss}>
-                CONTINUER ({remainingAfterResult.length} RESTANTE{remainingAfterResult.length > 1 ? 'S' : ''})
-              </Key>
-              <TextLink to="/tapes" className={s.shopLink}>
-                Retour à ma vidéothèque
-              </TextLink>
-            </>
-          ) : (
-            <KeyLink variant="alu" size="lg" block to="/tapes" replace>
-              RETOUR À MA VIDÉOTHÈQUE
-            </KeyLink>
-          )}
-          <TextLink to="/shop" className={s.shopLink}>
-            Utiliser mes Bobines en boutique
-          </TextLink>
-        </>
-      ) : (
-        <>
-          <h2 id={titleId} className={s.sheetTitle}>
-            {isBulkEligible ? 'RECYCLER DES EXEMPLAIRES' : 'RECYCLER CETTE CASSETTE ?'}
-          </h2>
-
-          <div className={s.who}>
-            <span className={s.mini} style={{ background: rarityBg(card.current_rarity) }} aria-hidden="true">
-              <span className={s.miniLabel} style={{ background: labelBg((singleSelected || card).holo_variant) }} />
-              <span className={s.miniWindow} />
-            </span>
-            <span className={s.whoText}>
-              <span className={s.whoTitle}>{card.short.clean_title}</span>
-              <span className={s.whoMeta}>
-                {rarityName(card.current_rarity).toUpperCase()}
-                {isLost ? ' · ARCHIVED' : ''}
-                {total > 1 ? ` · ${total} EXEMPLAIRES` : ''}
-                {lockedCount > 0 ? ` (${lockedCount} VERROUILLÉ${lockedCount > 1 ? 'S' : ''})` : ''}
-              </span>
-            </span>
-          </div>
-
-          {isBulkEligible && (
-            <div className={s.bulkControls}>
-              <div className={s.presetRow} role="group" aria-label="Sélection rapide">
-                <button
-                  type="button"
-                  className={s.presetBtn}
-                  data-active={selectedCount === 1}
-                  onClick={applyPresetOne}
-                >
-                  1 seule
-                </button>
-                {totalStandardCount > 0 && (
-                  <button
-                    type="button"
-                    className={s.presetBtn}
-                    data-active={
-                      selectedSpecialCount === 0 &&
-                      selectedStandardCount ===
-                        (totalSpecialCount > 0 || lockedCount > 0
-                          ? totalStandardCount
-                          : Math.max(1, totalStandardCount - 1))
-                    }
-                    onClick={applyPresetStandards}
-                  >
-                    {totalSpecialCount > 0 || lockedCount > 0
-                      ? `Standards (×${totalStandardCount})`
-                      : `Garder 1 (×${Math.max(1, totalStandardCount - 1)})`}
-                  </button>
-                )}
-                {recyclable.length > 1 && (
-                  <button
-                    type="button"
-                    className={s.presetBtn}
-                    data-active={
-                      selectedCount === recyclable.length - 1 && !selectedIdSet.has(card.id)
-                    }
-                    onClick={applyPresetAllExceptViewed}
-                  >
-                    Tout sauf celle-ci
-                  </button>
-                )}
-                {totalSpecialCount === 0 && (
-                  <button
-                    type="button"
-                    className={s.presetBtn}
-                    data-active={selectedCount === recyclable.length}
-                    onClick={applyPresetAll}
-                  >
-                    Tout (×{recyclable.length})
-                  </button>
-                )}
+    <Feuille ouverte={open} onFermer={handleDismiss} titre={titreFeuille}>
+      <div className={s.recycleBody}>
+        {result ? (
+          <>
+            <div className={s.done} role="status">
+              <div className={s.doneGain}>
+                <img src="/ile-c/bobine.svg" alt="" aria-hidden="true" width={36} height={36} draggable={false} />
+                <span>+{result.gain.toLocaleString('fr-FR')}</span>
               </div>
-
-              {totalSpecialCount > 0 && (
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={includeSpecialsOn}
-                  className={s.specialToggle}
-                  onClick={handleToggleIncludeSpecials}
-                >
-                  <span className={s.specialToggleText}>
-                    <span className={s.specialToggleTitle}>
-                      <Sparkles size={13} strokeWidth={2.4} aria-hidden="true" />
-                      Inclure les spéciales
-                    </span>
-                    <span className={s.specialToggleSub}>
-                      {totalSpecialCount} exemplaire{totalSpecialCount > 1 ? 's' : ''} avec boîtier ou sticker
-                    </span>
-                  </span>
-                  <span className={s.switchTrack} aria-hidden="true">
-                    <span className={s.switchThumb} />
-                  </span>
+              <span className={s.doneLine}>
+                Solde : {result.before.toLocaleString('fr-FR')} → {result.after.toLocaleString('fr-FR')}
+              </span>
+              <span className={s.doneBye}>
+                {result.count > 1
+                  ? `${result.count} exemplaires recyclés.`
+                  : isLost
+                    ? 'Exemplaire archivé recyclé.'
+                    : `Au revoir, ${farewellWord(card.short.clean_title)}.`}
+              </span>
+            </div>
+            {remainingAfterResult.length > 0 ? (
+              <div className={s.doneActions}>
+                <button type="button" className="ilec-btn ilec-btn--block" onClick={handleDismiss}>
+                  Continuer ({remainingAfterResult.length} restante{remainingAfterResult.length > 1 ? 's' : ''})
                 </button>
-              )}
+                <div className={s.doneLinks}>
+                  <Link to="/tapes" className="ilec-chip">
+                    Vidéothèque
+                  </Link>
+                  <Link to="/shop" className="ilec-chip">
+                    Boutique
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className={s.doneActions}>
+                <Link to="/tapes" replace className="ilec-btn ilec-btn--block">
+                  Retour à ma Vidéothèque
+                </Link>
+                <Link to="/shop" className="ilec-chip">
+                  Aller à la Boutique
+                </Link>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div className={s.who}>
+              <span className={s.mini} style={{ background: rarityBg(card.current_rarity) }} aria-hidden="true">
+                <span className={s.miniLabel} style={{ background: labelBg((singleSelected || card).holo_variant) }} />
+                <span className={s.miniWindow} />
+              </span>
+              <span className={s.whoText}>
+                <span className={s.whoTitle}>{card.short.clean_title}</span>
+                <span className={s.whoMeta}>
+                  {rarityName(card.current_rarity)}
+                  {isLost ? ' · Archivé' : ''}
+                  {total > 1 ? ` · ${total} exemplaires` : ''}
+                  {lockedCount > 0 ? ` (${lockedCount} verrouillé${lockedCount > 1 ? 's' : ''})` : ''}
+                </span>
+              </span>
+            </div>
 
-              <div className={s.comboList} role="group" aria-label="Exemplaires par boîtier et stickers">
-                {groups.map((g) => {
-                  const qty = Math.max(0, Math.min(g.cards.length, selectedCounts[g.key] ?? 0));
-                  const isChecked = qty > 0;
-                  const keptHere = g.cards.length - qty;
-                  return (
-                    <div
-                      key={g.key}
-                      className={s.comboRow}
-                      data-selected={isChecked}
-                      data-special={g.isSpecial}
+            {isBulkEligible && (
+              <div className={s.bulkControls}>
+                <div className={s.presetRow} role="group" aria-label="Sélection rapide">
+                  <button
+                    type="button"
+                    className={s.presetBtn}
+                    data-active={selectedCount === 1}
+                    onClick={applyPresetOne}
+                  >
+                    1 seule
+                  </button>
+                  {totalStandardCount > 0 && (
+                    <button
+                      type="button"
+                      className={s.presetBtn}
+                      data-active={
+                        selectedSpecialCount === 0 &&
+                        selectedStandardCount ===
+                          (totalSpecialCount > 0 || lockedCount > 0
+                            ? totalStandardCount
+                            : Math.max(1, totalStandardCount - 1))
+                      }
+                      onClick={applyPresetStandards}
                     >
-                      <button
-                        type="button"
-                        className={s.comboMain}
-                        aria-pressed={isChecked}
-                        onClick={() => toggleGroup(g)}
-                      >
-                        <span className={s.comboCheck} aria-hidden="true">
-                          {isChecked && <Check size={12} strokeWidth={3} />}
-                        </span>
-                        <span
-                          className={s.swatch}
-                          style={{ background: labelBg(g.representative.holo_variant) }}
-                          aria-hidden="true"
-                        />
-                        <span className={s.comboInfo}>
-                          <span className={s.comboTop}>
-                            <span className={s.copyLabel}>{g.caseLabel}</span>
-                            {g.isSpecial && <span className={s.comboBadgeSpecial}>SPÉCIALE</span>}
-                            {g.containsViewedCard && <span className={s.comboBadgeViewed}>AFFICHÉE</span>}
-                          </span>
-                          {g.detailLabel && <span className={s.comboDetail}>{g.detailLabel}</span>}
-                          <span className={s.comboMeta}>
-                            <span className={s.copyValue}>
-                              <ShardIcon size={10} />
-                              {g.unitShards}
-                            </span>
-                            {g.cards.length > 1 && (
-                              <span className={s.comboKept}>
-                                {keptHere > 0 ? `· ${keptHere} gardée${keptHere > 1 ? 's' : ''}` : '· tout recycler'}
-                              </span>
-                            )}
-                          </span>
-                        </span>
-                      </button>
+                      {totalSpecialCount > 0 || lockedCount > 0
+                        ? `Standards (×${totalStandardCount})`
+                        : `Garder 1 (×${Math.max(1, totalStandardCount - 1)})`}
+                    </button>
+                  )}
+                  {recyclable.length > 1 && (
+                    <button
+                      type="button"
+                      className={s.presetBtn}
+                      data-active={
+                        selectedCount === recyclable.length - 1 && !selectedIdSet.has(card.id)
+                      }
+                      onClick={applyPresetAllExceptViewed}
+                    >
+                      Tout sauf celle-ci
+                    </button>
+                  )}
+                  {totalSpecialCount === 0 && (
+                    <button
+                      type="button"
+                      className={s.presetBtn}
+                      data-active={selectedCount === recyclable.length}
+                      onClick={applyPresetAll}
+                    >
+                      Tout (×{recyclable.length})
+                    </button>
+                  )}
+                </div>
 
-                      {g.cards.length > 1 ? (
-                        <div className={s.stepper} aria-label={`Quantité à recycler pour ${g.caseLabel}`}>
-                          <button
-                            type="button"
-                            className={s.stepBtn}
-                            disabled={qty <= 0}
-                            aria-label="Retirer un exemplaire"
-                            onClick={() => setGroupQty(g, qty - 1)}
-                          >
-                            <Minus size={13} strokeWidth={2.6} aria-hidden="true" />
-                          </button>
-                          <span className={s.stepCount}>
-                            {qty}/{g.cards.length}
-                          </span>
-                          <button
-                            type="button"
-                            className={s.stepBtn}
-                            disabled={qty >= g.cards.length}
-                            aria-label="Ajouter un exemplaire"
-                            onClick={() => setGroupQty(g, qty + 1)}
-                          >
-                            <Plus size={13} strokeWidth={2.6} aria-hidden="true" />
-                          </button>
-                        </div>
-                      ) : (
+                {totalSpecialCount > 0 && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={includeSpecialsOn}
+                    className={s.specialToggle}
+                    onClick={handleToggleIncludeSpecials}
+                  >
+                    <span className={s.specialToggleText}>
+                      <span className={s.specialToggleTitle}>
+                        <Sparkles size={13} strokeWidth={2.4} aria-hidden="true" />
+                        Inclure les spéciales
+                      </span>
+                      <span className={s.specialToggleSub}>
+                        {totalSpecialCount} exemplaire{totalSpecialCount > 1 ? 's' : ''} avec boîtier ou sticker
+                      </span>
+                    </span>
+                    <span className={s.switchTrack} aria-hidden="true">
+                      <span className={s.switchThumb} />
+                    </span>
+                  </button>
+                )}
+
+                <div className={s.comboList} role="group" aria-label="Exemplaires par boîtier et stickers">
+                  {groups.map((g) => {
+                    const qty = Math.max(0, Math.min(g.cards.length, selectedCounts[g.key] ?? 0));
+                    const isChecked = qty > 0;
+                    const keptHere = g.cards.length - qty;
+                    return (
+                      <div
+                        key={g.key}
+                        className={s.comboRow}
+                        data-selected={isChecked}
+                        data-special={g.isSpecial}
+                      >
                         <button
                           type="button"
-                          className={s.singleStatePill}
-                          data-selected={isChecked}
+                          className={s.comboMain}
+                          aria-pressed={isChecked}
                           onClick={() => toggleGroup(g)}
                         >
-                          {isChecked ? 'RECYCLER' : 'GARDER'}
+                          <span className={s.comboCheck} aria-hidden="true">
+                            {isChecked && <Check size={12} strokeWidth={3} />}
+                          </span>
+                          <span
+                            className={s.swatch}
+                            style={{ background: labelBg(g.representative.holo_variant) }}
+                            aria-hidden="true"
+                          />
+                          <span className={s.comboInfo}>
+                            <span className={s.comboTop}>
+                              <span className={s.copyLabel}>{g.caseLabel}</span>
+                              {g.isSpecial && <span className={s.comboBadgeSpecial}>Spéciale</span>}
+                              {g.containsViewedCard && <span className={s.comboBadgeViewed}>Affichée</span>}
+                            </span>
+                            {g.detailLabel && <span className={s.comboDetail}>{g.detailLabel}</span>}
+                            <span className={s.comboMeta}>
+                              <PastilleBobines montant={g.unitShards} signe="+" />
+                              {g.cards.length > 1 && (
+                                <span className={s.comboKept}>
+                                  {keptHere > 0 ? `${keptHere} gardée${keptHere > 1 ? 's' : ''}` : 'tout recycler'}
+                                </span>
+                              )}
+                            </span>
+                          </span>
                         </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
 
-          <LcdPanel className={s.calc}>
-            {showSingleCalc && plainOpt && singleSelected ? (
-              <>
-                <div className={s.calcLine}>
-                  <span>BASE {rarityName(card.current_rarity).toUpperCase()}</span>
-                  <span>{plainOpt.recycle_value_shards}</span>
+                        {g.cards.length > 1 ? (
+                          <div className={s.stepper} aria-label={`Quantité à recycler pour ${g.caseLabel}`}>
+                            <button
+                              type="button"
+                              className={s.stepBtn}
+                              disabled={qty <= 0}
+                              aria-label="Retirer un exemplaire"
+                              onClick={() => setGroupQty(g, qty - 1)}
+                            >
+                              <Minus size={13} strokeWidth={2.6} aria-hidden="true" />
+                            </button>
+                            <span className={s.stepCount}>
+                              {qty}/{g.cards.length}
+                            </span>
+                            <button
+                              type="button"
+                              className={s.stepBtn}
+                              disabled={qty >= g.cards.length}
+                              aria-label="Ajouter un exemplaire"
+                              onClick={() => setGroupQty(g, qty + 1)}
+                            >
+                              <Plus size={13} strokeWidth={2.6} aria-hidden="true" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className={s.singleStatePill}
+                            data-selected={isChecked}
+                            onClick={() => toggleGroup(g)}
+                          >
+                            {isChecked ? 'Recycler' : 'Garder'}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
-                <div className={s.calcLine}>
-                  <span>
-                    {hasFinish(singleSelected)
-                      ? `BOÎTIER ${finishName(singleSelected.holo_variant).toUpperCase()}`
-                      : 'STANDARD'}
-                  </span>
-                  <span>{formatMult(totalGain / plainOpt.recycle_value_shards)}</span>
-                </div>
-              </>
-            ) : (
-              isBulkEligible && (
-                <div className={s.calcLine}>
-                  <span>
-                    {selectedCount} CASSETTE{selectedCount > 1 ? 'S' : ''}
-                    {selectedSpecialCount > 0 ? ` (${selectedSpecialCount} SPÉCIALE${selectedSpecialCount > 1 ? 'S' : ''})` : ''}
-                  </span>
-                  <span>{keptCopies.length} GARDÉE{keptCopies.length > 1 ? 'S' : ''}</span>
-                </div>
-              )
+              </div>
             )}
-            <div className={s.calcTotal}>
-              <span>TU REÇOIS</span>
-              <span className={s.calcGain}>
-                <ShardIcon size={20} />+{totalGain}
-              </span>
-            </div>
-          </LcdPanel>
 
-          {warningLines.length > 0 && (
-            <div role="note" className={s.warn}>
-              <TriangleAlert size={18} strokeWidth={2.2} className={s.warnIcon} aria-hidden="true" />
-              <div className={s.warnBody}>
-                {warningLines.map((line, i) => (
-                  <span key={i}>{i === 0 ? <b>{line}</b> : line}</span>
-                ))}
+            <div className={s.calc}>
+              {showSingleCalc && plainOpt && singleSelected ? (
+                <>
+                  <div className={s.calcLine}>
+                    <span>Base {rarityName(card.current_rarity)}</span>
+                    <span>{plainOpt.recycle_value_shards.toLocaleString('fr-FR')}</span>
+                  </div>
+                  <div className={s.calcLine}>
+                    <span>
+                      {hasFinish(singleSelected)
+                        ? `Boîtier ${finishName(singleSelected.holo_variant)}`
+                        : 'Boîtier Standard'}
+                    </span>
+                    <span>{formatMult(totalGain / plainOpt.recycle_value_shards)}</span>
+                  </div>
+                </>
+              ) : (
+                isBulkEligible && (
+                  <div className={s.calcLine}>
+                    <span>
+                      {selectedCount} cassette{selectedCount > 1 ? 's' : ''}
+                      {selectedSpecialCount > 0 ? ` (${selectedSpecialCount} spéciale${selectedSpecialCount > 1 ? 's' : ''})` : ''}
+                    </span>
+                    <span>{keptCopies.length} gardée{keptCopies.length > 1 ? 's' : ''}</span>
+                  </div>
+                )
+              )}
+              <div className={s.calcTotal}>
+                <span>Tu reçois</span>
+                <span className={s.calcGain}>
+                  <img src="/ile-c/bobine.svg" alt="" aria-hidden="true" width={26} height={26} draggable={false} />
+                  <span>+{totalGain.toLocaleString('fr-FR')}</span>
+                </span>
               </div>
             </div>
-          )}
-          {keptSummary && selectedCount > 0 && (
-            <p role="note" className={s.keep}>
-              {keptSummary}
-            </p>
-          )}
 
-          <Link to={`/swap/new?cardId=${swapCardId}`} className={s.swapInstead} onClick={() => sound.click(1.0)}>
-            <span>Proposer un échange à la place</span>
-            <ChevronRight size={14} strokeWidth={2.6} aria-hidden="true" />
-          </Link>
+            {warningLines.length > 0 && (
+              <div role="note" className={s.warn}>
+                <TriangleAlert size={18} strokeWidth={2.2} className={s.warnIcon} aria-hidden="true" />
+                <div className={s.warnBody}>
+                  {warningLines.map((line, i) => (
+                    <span key={i}>{i === 0 ? <b>{line}</b> : line}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {keptSummary && selectedCount > 0 && (
+              <p role="note" className={s.keep}>
+                {keptSummary}
+              </p>
+            )}
 
-          <div className={s.sheetKeys}>
-            <Key variant="navy" className={s.sheetKey} onClick={handleDismiss}>
-              GARDER
-            </Key>
-            <Key
-              variant="alu"
-              className={s.sheetKey}
-              disabled={busy || selectedCount === 0}
-              onClick={() => {
-                if (boxWarnings.length > 0) emitLastCopyChoice('confirmed');
-                void onConfirm(selectedCopies);
-              }}
-            >
-              {selectedCount > 1 ? `RECYCLER (${selectedCount})` : 'RECYCLER'}{' '}
-              <span className={s.gainInline}>
-                <ShardIcon size={10} />+{totalGain}
-              </span>
-            </Key>
-          </div>
-        </>
-      )}
-    </Sheet>
+            <Link to={`/swap/new?cardId=${swapCardId}`} className={s.swapInstead} onClick={() => sound.click(1.0)}>
+              <span>Proposer un échange à la place</span>
+              <ChevronRight size={14} strokeWidth={2.6} aria-hidden="true" />
+            </Link>
+
+            <div className={s.sheetKeys}>
+              <button type="button" className="ilec-chip" onClick={handleDismiss}>
+                Garder
+              </button>
+              <BoutonBobines
+                libelle={selectedCount > 1 ? `Recycler (${selectedCount})` : 'Recycler'}
+                montant={totalGain}
+                signe="+"
+                plein
+                disabled={busy || selectedCount === 0}
+                ariaLabel={`Recycler ${selectedCount > 1 ? `${selectedCount} cassettes` : 'cette cassette'} pour ${totalGain.toLocaleString('fr-FR')} ${FR.bobines}`}
+                onClick={() => {
+                  if (boxWarnings.length > 0) emitLastCopyChoice('confirmed');
+                  void onConfirm(selectedCopies);
+                }}
+              />
+            </div>
+          </>
+        )}
+      </div>
+    </Feuille>
   );
 }

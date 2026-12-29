@@ -5,7 +5,7 @@ import { rarityRank } from '../../api/cardMapper';
 import { DecorMonde } from '../../monde/DecorMonde';
 import { EricksonComptoir } from '../../monde/EricksonComptoir';
 import { sound } from '../../poc/sound.js';
-import { Avatar, EnTeteAppli, type AvatarProps } from '../../ui';
+import { Avatar, EnTeteAppli, PastilleBobines, type AvatarProps } from '../../ui';
 import s from './Comptoir.module.css';
 
 export interface EchangeJoue {
@@ -95,10 +95,8 @@ export function Comptoir(p: ComptoirProps) {
                 </div>
                 {p.echange.bonus > 0 && (
                   <div className={s.gain}>
-                    <span>
-                      <img src="/ile-c/bobine.svg" alt="Bobines" />+{p.echange.bonus}
-                    </span>
-                    bonus du jour
+                    <PastilleBobines montant={p.echange.bonus} signe="+" />
+                    <span>Bonus du jour</span>
                   </div>
                 )}
               </div>

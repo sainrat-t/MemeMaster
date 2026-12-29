@@ -33,9 +33,9 @@ export function ShelveItStep({ onClaimAccount, onLater, onSkip }: ShelveItStepPr
   }, []);
 
   const charges = boosterStatus?.booster_charges ?? 0;
-  const maxCharges = boosterStatus?.max_charges ?? 2;
+  const maxCharges = boosterStatus?.max_charges ?? 3;
   const bonus = boosterStatus?.bonus_boosters ?? 0;
-  const hours = boosterStatus?.recharge_interval_hours ?? 3;
+  const hours = boosterStatus?.recharge_interval_hours ?? 4;
   const nextIn = pack.nextIn(now);
 
   const canAskPush =
@@ -66,7 +66,7 @@ export function ShelveItStep({ onClaimAccount, onLater, onSkip }: ShelveItStepPr
         <Replique
           qui="boby"
           expression="fier"
-          texte="Notre première vidéothèque prend forme, co-fondateur ! Il ne reste plus qu'à aligner 5 films dans nos salles avant mardi 17h."
+          texte="Notre première vidéothèque prend forme, co-fondateur ! Il ne reste plus qu'à aligner 5 films dans nos salles avant dimanche 20h."
         />
         <LcdPanel className={s.charge} aria-label="Prochaine recharge de pack">
           <div className={s.chargeRow}>

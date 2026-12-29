@@ -6,7 +6,7 @@ import { ApiError } from '../../api/client';
 import type { ShortMeta, UserCard } from '../../api/types';
 import { useApp } from '../../context/AppContext';
 import { sound } from '../../poc/sound.js';
-import { Feuille } from '../../ui';
+import { Feuille, PastilleBobines } from '../../ui';
 import { ExemplarImpactCard } from '../ExemplarImpactCard';
 import { rarityName } from '../ui';
 import s from './Comptoir.module.css';
@@ -79,8 +79,8 @@ function DetailCassette({ carte, onFermer }: { carte: UserCard | null; onFermer:
 export function LigneBobines({ gain }: { gain: number }) {
   return (
     <div className={s.bobines}>
-      <img src="/ile-c/bobine.svg" alt="" />
-      <span>+{gain} Bobines</span>
+      <span>1er film nouveau du jour</span>
+      <PastilleBobines montant={gain} signe="+" />
     </div>
   );
 }

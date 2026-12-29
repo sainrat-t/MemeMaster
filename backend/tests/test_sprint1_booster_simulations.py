@@ -320,18 +320,18 @@ def test_reduced_pool_edge_cases_arbitrated_06_12() -> None:
     assert res_pity.pity_after["mythic"] >= 200  # Kept armed!
     assert res_pity.pity_after["iconic"] >= 500  # Kept armed!
 
-    # 3. 4h recharge / cap 2 cadence (E3-S3, Manifeste §6.1 17/12/2026)
+    # 3. 4h recharge / cap 3 cadence (E3-S3, Manifeste §6.1 23/12/2026)
     eco = DEFAULT_GAME_CONFIGS["economy"]
     assert eco["booster_recharge_hours"] == 4
-    assert eco["booster_max_charges"] == 2
+    assert eco["booster_max_charges"] == 3
     now = datetime(2026, 12, 17, 18, 0, tzinfo=timezone.utc)
     u = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=4, minutes=30))
     charges, _, next_in = compute_recharge_state(u, eco, now=now)
     assert charges == 1
     assert 3 * 3600 < next_in <= 4 * 3600
-    u_full = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=10))
+    u_full = User(booster_charges=0, last_booster_recharge_at=now - timedelta(hours=14))
     charges_full, _, next_full = compute_recharge_state(u_full, eco, now=now)
-    assert charges_full == 2
+    assert charges_full == 3
     assert next_full == 0
 
     # 4. Walkout strictly on cassette shell rarity (Manifeste §7, 07/12/2026)
@@ -361,7 +361,7 @@ async def test_cinema_pool_live_open_reproducible_log_and_top20_cameo_pool(
                 "origin_country": ["FR"],
                 "original_language": "fr",
                 "runtime": 105,
-                "release_date": "2026-12-16" if is_up else "2026-11-25",
+                "release_date": (date.today() + timedelta(days=7)).isoformat() if is_up else "2026-11-25",
                 "genres": [{"id": 18}],
                 "credits": {
                     "cast": [{"name": f"TopStar {i}", "order": 0}],
@@ -382,24 +382,25 @@ async def test_cinema_pool_live_open_reproducible_log_and_top20_cameo_pool(
                 tmdb_payload=payload,
             )
 
-        # Before 1st Top 20: parametric pool falls back to active pool (rare first)
+        # Before 1st Top 20: parametric pool falls back to films now showing (never UPCOMING), rare first
         actors_pre, dirs_pre, src_pre = await load_parametric_sticker_pools(db)
-        assert src_pre == "active_pool_rare_first"
-        assert "TopStar 0" in actors_pre
+        assert src_pre == "now_showing_rare_first"
+        assert "TopStar 2" in actors_pre
+        assert "TopStar 0" not in actors_pre and "TopStar 1" not in actors_pre
 
-        # Publish Top 20 containing ONLY film #0 -> marquee_cameo must now draw from Top 20!
+        # Publish Top 20 containing ONLY film #2 -> marquee_cameo must now draw from Top 20!
         await upsert_weekly_stats_batch(
             db,
             week_key="2026-W49",
             week_start_date=date(2026, 12, 2),
-            rows=[{"tmdb_id": 880000, "entrees": 350000, "rank": 1, "salles": 600}],
+            rows=[{"tmdb_id": 880002, "entrees": 350000, "rank": 1, "salles": 600}],
             actor="test",
         )
         await publish_weekly_stats(db, week_key="2026-W49", actor="test")
         actors_top, dirs_top, src_top = await load_parametric_sticker_pools(db)
         assert src_top == "top20:2026-W49"
-        assert actors_top == ["TopStar 0"]
-        assert dirs_top == ["Réalisateur 0"]
+        assert actors_top == ["TopStar 2"]
+        assert dirs_top == ["Réalisateur 2"]
 
         # Open a pack with explicit deterministic seed -> verify BoosterOpenLog & pulled_before_release!
         user = User(is_guest=True, shards_balance=1000, booster_charges=2, bonus_boosters=0, tutorial_completed=True)

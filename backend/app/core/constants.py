@@ -78,6 +78,7 @@ class ShardLedgerMotif(StrEnum):
     CRAFT = "craft"
     COSMETIQUE = "cosmetique"
     PARRAINAGE = "parrainage"
+    BOX_OFFICE = "box_office"
     PECHE = "peche"
     AUTRE = "autre"
 
@@ -1093,7 +1094,7 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
             "anti_dup_exhausted_rarity": "step_down",
             "novelty_slot_empty": "fallback_in_theaters",
             "pity_absent_rarity": "keep_armed",
-            "parametric_sticker_no_top20": "fallback_active_pool_rare_first",
+            "parametric_sticker_no_top20": "fallback_now_showing_rare_first",
         },
         "standard_table": {
             "common": 0.5200,
@@ -1146,9 +1147,9 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "iconic": 200_000_000,
     },
     "economy": {
-        # Manifeste §6.1: 1 free pack every 4h, stock cap 2; unlimited Shards purchase
+        # Manifeste §6.1: 1 free pack every 4h, stock cap 3 (consumed before bonus packs); unlimited Shards purchase
         "booster_recharge_hours": 4,
-        "booster_max_charges": 2,
+        "booster_max_charges": 3,
         "tutorial_free_boosters": 5,
         "global_booster_cost_shards": 250,
         "theme_booster_cost_shards": 320,
@@ -1229,6 +1230,14 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "percentile_tiers": [1, 5, 15, 50],
         "exclude_auto_renewed": True,
         "cosmetic_only_rewards": True,
+    },
+    # Manifeste §11.2 — gains du top 10, à prendre dans le blog d'Erickson (arbitrages Thibaut 28/12)
+    "box_office_rewards": {
+        "start_week": "2026-W52",  # Aucun gain pour les semaines d'avant
+        "per_player": 5,  # Bobines du 1er par cinéma classé
+        "min_first": 500,
+        "max_first": 5000,  # Au-delà de 1 000 cinémas : à trancher
+        "shares": [1, 0.5, 0.25, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
     },
     # Manifeste §11.3 — Ciné-Clubs (2–20 membres, entrée libre en cours de route, duels 1v1 hebdo 3/1/0 + Le Projectionniste)
     "cine_club": {

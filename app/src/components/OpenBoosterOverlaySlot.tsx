@@ -204,7 +204,7 @@ const GUIDED_SHELL_BAND: Array<{ code: string; bg?: string; fg?: string; current
   { code: 'C', bg: 'var(--rarity-common-grad)', fg: 'var(--rarity-common-fg)', current: true },
   { code: 'U', bg: 'var(--rarity-uncommon-grad)', fg: 'var(--rarity-uncommon-fg)' },
   { code: 'R', bg: 'var(--rarity-rare-grad)', fg: 'var(--rarity-rare-fg)' },
-  { code: 'E', bg: 'var(--rarity-epic-bg)', fg: 'var(--rarity-epic-fg)' },
+  { code: 'E', bg: 'var(--rarity-epic-grad)', fg: 'var(--rarity-epic-fg)' },
   { code: '?' },
   { code: '?' },
   { code: '?' },

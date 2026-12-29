@@ -1,0 +1,754 @@
+/* La séance du Tape Report. Tout est posé sur un cadre de 390 × 844, mis à l'échelle de l'écran (`--k`). */
+
+.spectacle {
+  --bois: color-mix(in srgb, var(--cocoa) 55%, var(--gold-deep));
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  background: var(--velvet-deep);
+  color: var(--on-dark);
+  font-family: var(--font-text);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.cadre {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: min(100%, calc(475px * var(--k)));
+  overflow: hidden;
+  transform: translateX(-50%);
+}
+
+.tel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 390px;
+  height: 844px;
+  transform: translate(-50%, -50%) scale(var(--k));
+}
+
+.tel > * {
+  position: absolute;
+}
+
+/* ---------- Les salles, l'une après l'autre ---------- */
+.monde {
+  top: 0;
+  left: 0;
+  height: 844px;
+  display: flex;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.salle {
+  position: relative;
+  flex: none;
+  width: 475px;
+  height: 844px;
+  background: var(--velvet-deep);
+}
+
+.salle::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, transparent 50%, color-mix(in srgb, var(--velvet-deep) 45%, transparent) 68%, color-mix(in srgb, var(--velvet-deep) 72%, transparent) 100%);
+}
+
+.decor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.foule {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+
+.mur {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 844px;
+  background: linear-gradient(90deg, var(--ink), var(--bois) 14%, color-mix(in srgb, var(--bois) 88%, var(--on-dark)) 50%, var(--bois) 86%, var(--ink));
+}
+
+.mur b {
+  position: absolute;
+  z-index: 2;
+  top: 236px;
+  left: -14px;
+  width: 92px;
+  height: 92px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 6px solid var(--ring-light);
+  font: 700 54px/1 var(--font-display);
+}
+
+.file {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  top: 0;
+  width: 2695px;
+  height: 844px;
+  opacity: 0;
+  color: var(--cocoa);
+  pointer-events: none;
+}
+
+.vent {
+  inset: 0 -45px;
+  opacity: 0;
+  background: repeating-linear-gradient(180deg, transparent 0 34px, rgba(255, 255, 255, 0.2) 35px 37px, transparent 38px 83px, rgba(255, 255, 255, 0.13) 84px 90px, transparent 91px 120px);
+}
+
+.ecran {
+  position: absolute;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--ink);
+}
+
+.fond {
+  position: absolute;
+  /* Flouté petit puis agrandi : bien moins cher pour le téléphone */
+  left: 37%;
+  top: 37%;
+  width: 26%;
+  height: 26%;
+  object-fit: cover;
+  transform: scale(4.6);
+  filter: blur(4px) brightness(0.42);
+}
+
+.affiche {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 110px;
+  height: calc(100% - 24px);
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.annonce {
+  position: absolute;
+  inset: 0 10px 0 134px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.annonce strong {
+  font: 600 23px/1.08 var(--font-display);
+  text-wrap: balance;
+}
+
+.annonce span {
+  font: 800 calc(16px * var(--t)) / 1.22 var(--font-text);
+  text-wrap: pretty;
+}
+
+.annonce em {
+  align-self: flex-start;
+  padding: 4px 11px 5px;
+  border-radius: 14px;
+  background: var(--cocoa);
+  font: 800 calc(16px * var(--t)) / 1.2 var(--font-text);
+}
+
+.annonce em[data-ton='oui'] {
+  background: var(--ring-light);
+  color: var(--ink);
+}
+
+.annonce em[data-ton='non'] {
+  background: var(--notif-badge);
+}
+
+.annonce em[data-vide] {
+  visibility: hidden;
+}
+
+/* Un sticker est à l'écran : il occupe le haut, son effet se lit dessous */
+.ecran[data-mode='sticker'] .affiche,
+.ecran[data-mode='sticker'] em[data-vide],
+.ecran:not([data-mode='sticker']) .annonce span {
+  display: none;
+}
+
+.ecran[data-mode='sticker'] .fond {
+  filter: blur(4px) brightness(0.24);
+}
+
+.ecran[data-mode='sticker'] .annonce {
+  inset: 95px 10px 0;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+
+.ecran[data-mode='sticker'] .annonce strong {
+  font-size: 21px;
+}
+
+.ecran[data-mode='sticker'] .annonce span {
+  font-size: calc(16px * min(var(--t), 1.1));
+}
+
+.ecran[data-mode='sticker'] .annonce em {
+  align-self: center;
+  margin-top: 4px;
+}
+
+.cassette {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 474px;
+  width: 142px;
+  height: 202px;
+  margin-left: -71px;
+}
+
+.cassette[data-morte] .vhs {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.vhs {
+  position: absolute;
+  left: -14%;
+  top: -14%;
+  width: 128%;
+  height: 128%;
+  object-fit: contain;
+}
+
+.brille {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.8) 50%, transparent 65%) no-repeat -160px 0 / 160px 100%;
+  mix-blend-mode: screen;
+}
+
+.stickers {
+  --case: min(84px, calc(190px / var(--sur)));
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  display: flex;
+  transform: translateX(-50%);
+}
+
+.stickers img {
+  width: var(--case);
+  height: 60px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}
+
+.stickers img[data-etat='parti'] {
+  opacity: 0.22;
+  filter: grayscale(1) brightness(0.4);
+}
+
+.stickers img[data-etat='rate'] {
+  filter: grayscale(1) brightness(0.62);
+  rotate: 18deg;
+  translate: 0 5px;
+}
+
+.vol {
+  left: 0;
+  top: 0;
+  max-width: none;
+  visibility: hidden;
+}
+
+.gain {
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  padding: 5px 12px 6px;
+  border: 2px solid var(--ring-light);
+  border-radius: var(--radius-pill);
+  background: var(--notif-badge);
+  font: 600 24px/1 var(--font-display);
+  white-space: nowrap;
+}
+
+.gain[data-genre='jetons'] {
+  background: var(--lagoon);
+}
+
+/* ---------- Compteurs ---------- */
+.compteurs {
+  left: 14px;
+  right: 14px;
+  top: 386px;
+  height: 76px;
+  display: flex;
+  gap: 10px;
+  transition: opacity 200ms ease;
+}
+
+.compteurs[data-etat='silence'] {
+  opacity: 0.2;
+}
+
+.bloc {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--ring-light);
+  border-radius: 22px;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+}
+
+.bloc span {
+  font: 800 calc(14px * var(--t)) / 1.2 var(--font-text);
+}
+
+.bloc b {
+  font: 600 36px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.jetons {
+  background: var(--lagoon);
+}
+
+.multi {
+  background: var(--notif-badge);
+}
+
+.score {
+  display: none;
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--gold-deep), 0 0 44px color-mix(in srgb, var(--gold) 55%, transparent);
+}
+
+.score b {
+  font-size: 46px;
+}
+
+.compteurs[data-etat='score'] .score {
+  display: flex;
+}
+
+.compteurs[data-etat='score'] :is(.jetons, .multi) {
+  display: none;
+}
+
+/* ---------- Les cinq salles côte à côte ---------- */
+.nuit {
+  inset: -60px -45px;
+  visibility: hidden;
+  background: radial-gradient(circle at 50% 34%, var(--velvet-mid), var(--velvet-deep) 72%);
+}
+
+.coupe {
+  left: 0;
+  top: 0;
+  width: 390px;
+  height: 844px;
+  visibility: hidden;
+  transform-origin: 0 0;
+}
+
+.immeuble {
+  position: absolute;
+  left: 5px;
+  top: 192px;
+  width: 380px;
+  height: 184px;
+  padding: 24px 5px 10px;
+  display: flex;
+  gap: 5px;
+  border-radius: 14px 14px 4px 4px;
+  background: var(--bois);
+  box-shadow: 0 0 0 3px var(--ink), 0 14px 30px rgba(0, 0, 0, 0.45);
+}
+
+.immeuble::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: -10px;
+  height: 24px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 10px 12px, var(--icon-cream) 0 4px, transparent 5px) 0 0 / 20px 24px, var(--gold-deep);
+  box-shadow: 0 0 0 3px var(--ink);
+}
+
+.piece {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--ink);
+  transition: filter 250ms ease;
+}
+
+.vueSalle {
+  position: absolute;
+  left: 50%;
+  top: -20px;
+  width: 104px;
+  height: 184.8px;
+  margin-left: -52px;
+}
+
+.vueSalle img {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+
+.toile {
+  position: absolute;
+  left: 1px;
+  top: 20px;
+  width: calc(100% - 2px);
+  height: 74px;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+
+.piece b {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 20px;
+  min-height: 42px;
+  display: none;
+  place-items: center;
+  padding: 3px 1px;
+  background: var(--ring-light);
+  color: var(--ink);
+  text-align: center;
+  font: 800 13px/1.05 var(--font-text);
+  overflow-wrap: anywhere;
+}
+
+.piece[data-etat='on'] {
+  box-shadow: 0 0 0 3px var(--ring-light), 0 0 22px var(--ring-light);
+}
+
+.piece[data-etat='on'] b {
+  display: grid;
+}
+
+.piece[data-etat='off'] {
+  filter: brightness(0.38) saturate(0.6);
+}
+
+.fils {
+  inset: 0;
+  width: 390px;
+  height: 844px;
+  pointer-events: none;
+}
+
+.fils path {
+  fill: none;
+  stroke: var(--ring-light);
+  stroke-width: 6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px var(--gold));
+}
+
+.fils circle {
+  fill: var(--ring-light);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.combo {
+  left: 0;
+  right: 0;
+  top: 100px;
+  height: 78px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  visibility: hidden;
+  text-align: center;
+}
+
+.combo strong {
+  font: 600 34px/1.05 var(--font-display);
+}
+
+.combo span {
+  font: 800 calc(16px * var(--t)) / 1.25 var(--font-text);
+}
+
+.rang {
+  left: 8px;
+  right: 8px;
+  top: 486px;
+  display: flex;
+  justify-content: space-between;
+  opacity: 0;
+}
+
+.mini {
+  position: relative;
+  width: 71px;
+  min-height: 130px;
+  text-align: center;
+  transition: opacity 200ms ease;
+}
+
+.mini > img {
+  display: block;
+  width: 90px;
+  height: 122px;
+  max-width: none;
+  margin: -10px 0 -8px -10px;
+  object-fit: contain;
+}
+
+.mini i {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--lagoon);
+  font: 600 calc(14px * var(--t)) / 1 var(--font-display);
+  white-space: nowrap;
+}
+
+.mini .stickers {
+  --case: min(44px, calc(78px / var(--sur)));
+  bottom: 34px;
+}
+
+.mini .stickers img {
+  height: 31px;
+}
+
+.mini[data-etat='off'] {
+  opacity: 0.4;
+}
+
+.mini[data-etat='noir'] {
+  opacity: 0.12;
+}
+
+/* ---------- Le hall, puis la rangée du joueur ---------- */
+.hall,
+.public {
+  top: 0;
+  left: -42.5px;
+  width: 475px;
+  height: 844px;
+  pointer-events: none;
+}
+
+.hall {
+  transform-origin: 0 0;
+}
+
+.enPorte {
+  position: absolute;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+.trio,
+.nomsHall,
+.dossiers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.trio {
+  transform-origin: 0 0;
+}
+
+.dossier {
+  position: absolute;
+  bottom: -48px;
+  width: 122px;
+  height: 88px;
+  margin-left: -61px;
+  border-radius: 24px 24px 0 0;
+  border: 3px solid var(--ink);
+  background: linear-gradient(180deg, var(--clair), var(--fonce) 40%);
+}
+
+.nom {
+  position: absolute;
+  bottom: 12px;
+  max-width: 124px;
+  overflow: hidden;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--page);
+  color: var(--ink);
+  font: 800 calc(13px * var(--t)) / 1.2 var(--font-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.nomsHall .nom {
+  bottom: auto;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- ×multi et score final ---------- */
+.fois {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  visibility: hidden;
+  pointer-events: none;
+  font: 600 180px/1 var(--font-display);
+  color: var(--reel-gold);
+  -webkit-text-stroke: 10px var(--ink);
+  paint-order: stroke fill;
+}
+
+.finale {
+  top: 0;
+  left: -42.5px;
+  width: 475px;
+  height: 844px;
+  visibility: hidden;
+}
+
+.tableau {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 22px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 30%, var(--velvet-bright), var(--velvet-deep));
+}
+
+.place {
+  font: 600 32px/1.1 var(--font-display);
+}
+
+.sousPlace {
+  min-height: 21px;
+  font: 800 calc(15px * var(--t)) / 1.35 var(--font-text);
+  color: var(--ring-light);
+}
+
+.piste {
+  position: absolute;
+  left: 26px;
+  right: 26px;
+  bottom: 20px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.barre {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold);
+  box-shadow: 0 0 14px var(--gold);
+}
+
+.borne {
+  position: absolute;
+  bottom: 18px;
+  transform: translateX(-50%);
+}
+
+.borne > span {
+  display: grid;
+  transition: transform 260ms cubic-bezier(0.3, 1.5, 0.5, 1), filter 200ms ease;
+}
+
+.record {
+  padding: 5px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--page);
+  color: var(--ink);
+  font: 800 calc(13px * var(--t)) / 1 var(--font-text);
+}
+
+.borne[data-passe] > span {
+  filter: brightness(0.72);
+  transform: rotate(-9deg) scale(0.88);
+}
+
+/* ---------- Commandes et bouton ---------- */
+.effets {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.commandes {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.semaine {
+  padding: 8px 14px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--page);
+  color: var(--ink);
+  font: 600 18px/1 var(--font-display);
+}
+
+.droite {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.pied {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(100%, 480px);
+  padding: 8px 16px max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+}
+
+.pied:empty {
+  display: none;
+}

@@ -70,9 +70,12 @@ export function creerCiel(): { mesh: THREE.Mesh; ambiance: (m: MomentDuJour) => 
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: u,
-    depthTest: false,
+    // depthTest actif + z au fond du frustum : évite que le réordonnancement HSR (PowerVR Vulkan)
+    // ne dessine le ciel par-dessus le village.
+    depthTest: true,
     depthWrite: false,
-    vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy * 2.0, 1.0, 1.0); }',
+    depthFunc: THREE.LessEqualDepth,
+    vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy * 2.0, 0.99999, 1.0); }',
     fragmentShader: /* glsl */ `
       varying vec2 vU; uniform sampler2D tNuages;
       uniform float uTemps, uDecal, uNuit, uRatio; uniform vec3 uHaut, uBas, uNuage, uOmbre;
@@ -93,7 +96,7 @@ export function creerCiel(): { mesh: THREE.Mesh; ambiance: (m: MomentDuJour) => 
   mat.userData.u = u;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -10;
+  mesh.renderOrder = 1;
   return {
     mesh,
     ambiance: (m) => {

@@ -1,0 +1,36 @@
+/* Les étagères de la Vidéothèque. Bois et vert d'eau : les tons du stand (`STAND`, monde/batiments.ts). */
+.etagere {
+  --bois-clair: #dba871; --bois: #c98f59; --bois-ombre: #a8713f; --bois-trait: #5b3a20;
+  --fond: #2b635d; --fond-clair: #2f6b65; --rainure: #24524d;
+  flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0;
+}
+.piste {
+  flex: 1 0 auto; box-sizing: border-box; min-height: calc(var(--dos) + 20px); padding: 20px 12px 0;
+  display: flex; align-items: flex-end; gap: 7px;
+  overflow-x: auto; overflow-y: hidden; overflow-anchor: none; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  background: repeating-linear-gradient(90deg, var(--fond) 0 57px, var(--rainure) 57px 59px, var(--fond-clair) 59px 116px, var(--rainure) 116px 118px);
+}
+.piste::-webkit-scrollbar { display: none; }
+/* Le padding de droite d'un bloc qui défile est ignoré par Safari */
+.piste::after { content: ""; flex: none; width: 5px; height: 1px; }
+.derniere .piste::after { width: 72px; }
+.vide { align-self: center; margin: 0 auto; font: 700 15px/1.3 var(--font-text); color: var(--on-dark); }
+
+.planche {
+  position: relative; z-index: 5; flex: none; box-sizing: border-box; min-height: 46px; padding: 0 14px 0 10px;
+  display: flex; align-items: center; gap: 10px;
+  background: linear-gradient(180deg, var(--bois-clair) 0%, var(--bois) 62%, var(--bois-ombre) 100%);
+  box-shadow: 0 4px 7px rgba(20, 12, 6, 0.28);
+}
+.derniere .planche { padding-right: 92px; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.plaque { flex: none; box-sizing: border-box; min-width: 112px; max-width: 190px; padding: 2px 9px; border-radius: 8px; background: var(--surface); color: var(--ink); }
+.plaque h2 { margin: 0; font: 600 15px/18px var(--font-display); white-space: nowrap; }
+.plaque h2 span { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.plaque p { margin: 0; font: 800 13px/16px var(--font-text); color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.course { position: relative; flex: 1; min-width: 0; height: var(--size-touch); }
+.course > span { position: absolute; left: 0; right: 0; top: 16px; height: 12px; box-sizing: border-box; border: 2px solid var(--bois-trait); border-radius: 6px; }
+.course input { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: transparent; cursor: grab; touch-action: none; }
+.course input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 30px; border-radius: 9px; background: var(--surface); border: 3px solid var(--ink); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35); }
+.course input::-moz-range-thumb { box-sizing: border-box; width: 24px; height: 30px; border-radius: 9px; background: var(--surface); border: 3px solid var(--ink); }
+.course input:focus-visible { outline: 3px solid var(--gold); outline-offset: -4px; border-radius: 12px; }

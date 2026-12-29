@@ -102,6 +102,12 @@ export class StudioScene {
   setBobyCompanion(enabled: boolean): Promise<void>;
   resetCassettePose(): void;
   flipCassetteBack(): void;
+  suivreRetournement(o: {
+    surTour: (tour: number) => void;
+    recto: { haut: number; taille: number };
+    verso: { haut: number; taille: number };
+  }): void;
+  retourner(): void;
   toggleLidPeek(): boolean;
   extractCassetteFromCase(opts?: {
     onLidOpen?: (() => void) | null;

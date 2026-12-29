@@ -32,9 +32,10 @@ COLORS = [
     # Signaux
     ("notif", "#f5483e", "Point de notification, en haut à gauche d'une icône d'appli ou d'une tuile : du nouveau à voir ou quelque chose à faire. Toujours cerclé de `page`. Jamais de chiffre dedans. 3,3:1 sur `page` (le rouge de la référence, #ff544a, faisait 2,9)."),
     ("notif-badge", "#c8322a", "Pastille qui porte un nombre (non-lus). Plus foncée que `notif` pour que le chiffre blanc se lise (5,3:1)."),
-    # Bobine
-    ("reel-gold", "#f9c846", "Face de la Bobine."),
-    ("reel-line", "#6e4a0e", "Contour, trous et moyeu de la Bobine."),
+    # Bobine (pièce frappée · 23/12)
+    ("reel-gold", "#f9c846", "Face dorée de la Bobine."),
+    ("reel-edge", "#c77e14", "Tranche ambre cannelée de la Bobine."),
+    ("reel-line", "#4c3c33", "Contour, ajours et moyeu de la Bobine (encre cacao)."),
     # Une couleur par appli (fond de l'icône, écran de lancement, touche de couleur dans l'appli)
     ("app-programme", "#f7cd67", "Programme : icône, écran de lancement, pastille du multiplicateur. Texte `ink`."),
     ("app-videotheque", "#889df0", "Vidéothèque. Texte `ink` (5,9:1)."),
@@ -63,7 +64,17 @@ COLORS = [
     ("rarity-uncommon-ink", "#2f6b2a", "Texte Uncommon."),
     ("rarity-rare-bg", "#e3edf8", "Fond de la pastille Rare."),
     ("rarity-rare-ink", "#1f5fa0", "Texte Rare."),
+    ("rarity-epic-bg", "#8f4cfb", "Violet Epic (celui de l'app, assombri d'un cran pour que le texte blanc se lise)."),
+    ("rarity-epic-ink", "#ffffff", "Texte Epic."),
+    ("rarity-legendary-bg", "#e7c256", "Or Legendary."),
+    ("rarity-legendary-ink", "#33261c", "Texte Legendary."),
+    ("rarity-mythic-bg", "#e0204c", "Rubis Mythic (celui de l'app, assombri d'un cran pour que le texte blanc se lise)."),
+    ("rarity-mythic-ink", "#ffffff", "Texte Mythic."),
+    ("rarity-iconic-bg", "#ffffff", "Porcelaine Iconic. `ilec-pill--iconic` y ajoute des reflets bleutés et un liseré."),
+    ("rarity-iconic-ink", "#1f5fa0", "Texte et liseré Iconic."),
 ]
+
+RARITIES = ("common", "uncommon", "rare", "epic", "legendary", "mythic", "iconic")
 
 FAMILIES = {
     "display": "\"Fredoka\", \"Nunito\", system-ui, sans-serif",

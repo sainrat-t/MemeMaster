@@ -110,7 +110,8 @@ Une cassette est **l'exemplaire d'un film**. Deux exemplaires du même film peuv
 - **Tirage indépendant sur chaque cassette** (aucun sticker garanti par pack ✅ 22/12), densité totale 10 % ; 3 au maximum par boîtier, sans doublon (M§5.1).
 - Un sticker agit sur **toute la programmation** ; sa condition se vérifie **sur son propre film**, au Tape Report.
 - **Exigence produit — la règle s'affiche dans l'app, jamais sur le visuel** : chaque sticker a une ligne de règle courte et chiffrée, visible au reveal, dans la fiche et dans la programmation. Changer une valeur ne touche pas aux assets 3D.
-- **Stickers paramétriques** (`marquee_cameo`, `cyanotype_auteur`) : le nom de l'acteur ou du réalisateur est **pioché au tirage et stocké sur l'exemplaire**, puis affiché sur le sticker.
+- **Stickers paramétriques** (`marquee_cameo`, `cyanotype_auteur`) : le nom de l'acteur ou du réalisateur est **pioché au tirage parmi les autres films en salle et stocké sur l'exemplaire**, puis affiché sur le sticker.
+- **Une surcharge n'ajoute jamais un trait que le film a déjà** ✅ 28/12 (M§5.1).
 - **Une cassette craftée n'a ni sticker ni boîtier autre que Standard** ✅.
 
 ### 2.6 Les stickers décoratifs
@@ -126,7 +127,7 @@ Une cassette est **l'exemplaire d'un film**. Deux exemplaires du même film peuv
 | Règle | Valeur |
 |---|---|
 | Taille | 5 cassettes ✅ |
-| Gratuits | 1 toutes les 4 h, 2 en stock au maximum ✅ 17/12 |
+| Gratuits | 1 toutes les 4 h, 3 en stock au maximum ; consommés en premier avant le stock de packs bonus ✅ 23/12 |
 | Routine | 1 pack payé par la routine du jour (250 Bobines) ♻️ |
 | Achat en Bobines | 250 Bobines, **sans plafond** ✅ |
 | Onboarding | Packs offerts, en nombre suffisant pour aligner 5 films dès le premier verrouillage (§3.8) |
@@ -208,10 +209,11 @@ Un film qui quitte le pool passe `ARCHIVED` au Tape Report (M§14) : plus de dro
 
 ### 4.1 Box-Office Hebdo & Événements mensuels ✅ 22/12
 
-L'appli **Box Office** (`/box-office`, alias `/club/hall-of-fame`, en design system Île C) rassemble trois rubriques :
-- **Semaine** : classement de tous les joueurs remis à zéro chaque mercredi, affiché en **percentiles** (`Top 1 %`, `5 %`, `15 %`, `50 %`) et complété par le **Top 10 de la semaine** (`GET /api/box-office-hebdo`, avec avatar villageois et pastille de rang). Cliquer sur un joueur du Top 10 ouvre sa programmation publiée (`GET /api/box-office-hebdo/lineup/{user_id}`). Récompenses plates ou cosmétiques, **jamais de packs ni de Bobines au rang**. Les programmations reconduites automatiquement n'entrent ni dans les percentiles ni dans le Top 10.
-- **Événements** : classement cumulé opt-in des événements mensuels à thème (`GET /api/monthly-events`). Sans événement actif, Boby explique le principe des événements dans sa bulle (`BulleBoby`).
-- **Tirages** : voir §4.3.
+L'appli **Box Office** (`/box-office`, alias `/club/hall-of-fame`) est **« Le Piquant », le blog d'Erickson** ✅ 28/12 (M§11.2), avec son propre look. Le blog tient en un appel, `GET /api/box-office-hebdo/blog`. Sans serveur, il affiche « Blog hors ligne ». Si le joueur n'a pas vu sa séance, il affiche « Attention, spoiler ».
+- **Semaine** : classement de tous les joueurs remis à zéro chaque mercredi, affiché par le **Top 10 des cinémas** et le rang du joueur (« Ton cinéma »). Les percentiles restent calculés par le serveur, mais la page ne les montre plus. Cliquer sur un joueur du Top 10 ouvre sa programmation publiée (`GET /api/box-office-hebdo/lineup/{user_id}`). **Tout le top 10 gagne des Bobines** : 5 par cinéma classé pour le premier (500 au minimum, 5 000 au maximum 📝), puis la moitié, le quart et un dixième du 4e au 10e. Le joueur les prend sur la page (`POST /api/box-office-hebdo/rewards/claim`), à partir de la semaine 52. **Jamais de packs au rang.** Les programmations reconduites automatiquement n'entrent ni dans les percentiles ni dans le Top 10.
+- **Événements** : classement cumulé opt-in des événements mensuels à thème (`GET /api/monthly-events`). L'encart n'apparaît dans le blog que pendant un événement (`?vue=evenements`).
+- **Tirages** : étagère dans le blog, liste complète sur `?vue=tirages`, voir §4.3.
+- **Journal de voyage** : la carte des îles numéro 1 de l'année, en plein écran sur `?vue=carte`.
 
 ### 4.2 Ciné-Clubs ✅ 22/12
 
@@ -228,8 +230,8 @@ Un salon, pas une ligue : les règles sont dans M§11.3.
 
 ### 4.3 Exploits hebdo & Tirages Mythic / Iconic ✅ 22/12
 
-- **Exploits de la semaine** (dans l'onglet Semaine, `GET /api/hall-of-fame/weekly`, avec avatar villageois du gagnant) : **Meilleur Coup Indé** (sans film du Top 3 ni Legendary, Mythic ou Iconic) et **Plus Gros Braquage** (delta marginal d'une seule cassette : score avec − score sans). *Box-Office King* est masqué car porté par le #1 du Top 10. Chaque exploit ouvre la programmation complète du joueur.
-- **Tirages Mythic et Iconic** (dans l'onglet Tirages, `GET /api/hall-of-fame?pull_type=pulls`) : affiche chaque tirage avec sa cassette (boîtier + stickers + affiche), le pseudo du joueur et l'heure ; cliquer sur un tirage rejoue l'animation 3D (`StudioStage3D`). Les **God Packs ne sont jamais exposés** par l'API publique ni dans l'interface (mécanique secrète).
+- **Exploits de la semaine** (« Les scènes cultes » du Piquant, avec avatar villageois du gagnant) : **Meilleur Coup Indé** (sans film du Top 3 ni Legendary, Mythic ou Iconic) et **Plus Gros Braquage** (delta marginal d'une seule cassette : score avec − score sans). *Box-Office King* est masqué car porté par le #1 du Top 10. Chaque exploit ouvre la programmation complète du joueur.
+- **Tirages Mythic et Iconic** (« Arrêt sur image » du Piquant, `GET /api/hall-of-fame?pull_type=pulls`) : affiche chaque tirage avec sa cassette (boîtier + stickers + affiche), le pseudo du joueur et l'heure ; cliquer sur un tirage rejoue l'animation 3D (`StudioStage3D`). Les **God Packs ne sont jamais exposés** par l'API publique ni dans l'interface (mécanique secrète).
 
 ### 4.4 Échanges 1v1 ♻️
 
@@ -271,7 +273,7 @@ Lecture des routes de `app/src/App.tsx` au 02/12. Les maquettes viendront écran
 | `/library/:videoId` | **Adapter** : fiche d'un film non possédé |
 | — | **Nouveau : Ma programmation**, onglet PROGRAMME (composer, combos, verrouillage) |
 | `/tape-report` | **Adapter** : nouvelle séquence (§3.5) |
-| `/box-office` (alias `/club/hall-of-fame`) | **Refondue (Île C)** : appli **Box Office** — Semaine (percentiles, Top 10 cliquable, Meilleur Coup Indé, Plus Gros Braquage), Événements mensuels (message de Boby si vide), Tirages Mythic/Iconic avec replay 3D et zéro God Pack (M§11.2, §11.4) |
+| `/box-office` (alias `/club/hall-of-fame`) | **« Le Piquant »**, le blog d'Erickson : la une et sa photo, récompenses du top 10, exploits, tirages Mythic/Iconic avec replay 3D et zéro God Pack, journal de voyage (M§11.2, §11.4) |
 | `/cinema`, `/cinema/clubs`, `/cinema/creer`, `/cinema/rejoindre/:code` (alias `/club`) | **Fait** ✅ 22/12 : appli **Ciné-Club** — tableau de post-it, classement, mes clubs, création et entrée par code (§4.2) |
 | `/club/vote`, `/club/suggest` | **Retirer** (votes et suggestions de Shorts) |
 | `/swap/*`, `/t/:code` | **Refondre** : comptoir d'Erickson, Rayon des échanges, choix dans la Vidéothèque (M§12) |

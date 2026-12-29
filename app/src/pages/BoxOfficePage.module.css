@@ -1,60 +1,7 @@
-/* Page Box Office — Design System Île C */
-
-.page {
-  min-height: 100dvh;
-  background: var(--page);
-  color: var(--ink);
-  font-family: var(--font-text);
-  display: flex;
-  flex-direction: column;
-}
-
-.body {
-  flex: 1;
-  width: 100%;
-  max-width: 600px;
-  margin: 0 auto;
-  padding: var(--space-4) var(--space-5) 104px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-/* Pastille palier dans l'en-tête */
-.headPill {
-  background: var(--gold);
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 15px;
-  padding: 6px 12px;
-  border-radius: var(--radius-pill);
-  white-space: nowrap;
-}
-
-/* Barre de filtres capsules (une ligne scrollable si besoin) */
-.tabs {
-  display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 2px;
-}
-.tabs::-webkit-scrollbar {
-  display: none;
-}
-
 .subTabs {
   display: flex;
   gap: var(--space-2);
   flex-wrap: wrap;
-}
-
-.simPill {
-  background: var(--surface-sunk);
-  color: var(--ink-muted);
-  border: 1.5px solid var(--line);
 }
 
 /* Carte générique Île C */
@@ -67,14 +14,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-.cardHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
 }
 
 .cardEyebrow {
@@ -94,15 +33,6 @@
   color: var(--ink);
 }
 
-/* Bloc positionnement perso */
-.heroMetrics {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
 .heroScore {
   font-family: var(--font-display);
   font-size: 30px;
@@ -118,66 +48,6 @@
   font-weight: 800;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
-}
-
-.noteBanner {
-  padding: var(--space-3) var(--space-4);
-  border-radius: 14px;
-  background: var(--surface-sunk);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-/* Grille des 4 paliers en percentiles (Top 1 / 5 / 15 / 50 %) */
-.tiersGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-@media (min-width: 480px) {
-  .tiersGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.tierBox {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-3);
-  border-radius: 14px;
-  background: var(--surface-sunk);
-  border: 2px solid transparent;
-  box-sizing: border-box;
-}
-
-.tierBoxActive {
-  background: var(--gold);
-  border-color: var(--gold-deep);
-  color: var(--ink);
-}
-
-.tierLabel {
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.15;
-  color: var(--ink);
-}
-
-.tierScore {
-  font-family: var(--font-text);
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.tierBoxActive .tierScore {
-  color: var(--ink);
 }
 
 /* Listes & sections */
@@ -212,13 +82,6 @@
   background: var(--surface);
 }
 
-.exploitWhoRow {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-}
-
 .sheetWhoRow {
   display: flex;
   align-items: center;
@@ -249,97 +112,6 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.rowChevron {
-  color: var(--ink-muted);
-  flex: none;
-}
-
-/* Exploits de la semaine (Meilleur Coup Indé + Plus Gros Braquage) */
-.exploitGrid {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.exploitCard {
-  width: 100%;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border-radius: var(--radius-row);
-  background: var(--surface);
-  border: 2px solid var(--line);
-  box-sizing: border-box;
-  text-align: left;
-  font-family: var(--font-text);
-  color: var(--ink);
-  cursor: pointer;
-  transition: border-color 140ms ease;
-}
-
-.exploitCard:hover {
-  border-color: var(--cocoa);
-}
-
-.exploitIcon {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: var(--surface-sunk);
-  color: var(--cocoa);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.exploitPoster {
-  flex: none;
-  width: 48px;
-  height: 68px;
-  border-radius: 10px;
-  object-fit: cover;
-  border: 2px solid var(--line);
-  background: var(--surface-sunk);
-}
-
-.exploitBody {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.exploitTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.exploitTag {
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.exploitScore {
-  background: var(--gold);
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-weight: 600;
-}
-
-.exploitWho {
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--ink);
 }
 
 .exploitDetail {
@@ -560,26 +332,6 @@
   flex-wrap: wrap;
 }
 
-/* Pastille Mythic (jeton prod) */
-.rarityPillMythic {
-  background: var(--rarity-mythic);
-  color: var(--rarity-mythic-fg);
-}
-
-/* Pastille Iconic : blanc nacré avec reflets bleus (assortie à la cassette Iconic 3D) */
-.rarityPillIconic {
-  background: linear-gradient(
-    130deg,
-    var(--on-dark) 0%,
-    var(--rarity-rare-bg) 42%,
-    var(--on-dark) 64%,
-    color-mix(in srgb, var(--app-videotheque) 36%, var(--on-dark)) 100%
-  );
-  color: var(--rarity-rare-ink);
-  border: 1.5px solid color-mix(in srgb, var(--rarity-rare-ink) 32%, var(--on-dark));
-  box-shadow: inset 0 1px 0 var(--on-dark);
-}
-
 .casePill {
   background: var(--surface-sunk);
   color: var(--ink);
@@ -672,13 +424,6 @@
   border-radius: var(--radius-row);
   background: var(--surface-sunk);
   border: 2px solid var(--line);
-}
-
-.inlineActions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
 }
 
 /* ==================== Feuille : Programmation d'un joueur ==================== */

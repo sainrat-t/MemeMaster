@@ -1,39 +1,5 @@
 /* Shared styles for the HOME-tab screens (see homeKit.tsx). */
 
-/* ---------- Header shards chip (44px hit area, 34px LCD) ---------- */
-.shardsHit {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-decoration: none;
-  cursor: pointer;
-}
-.shardsHit:focus-visible {
-  outline: none;
-}
-.shardsHit:focus-visible .shardsChip {
-  outline: 2px solid var(--yellow);
-  outline-offset: 2px;
-}
-.shardsChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 10px;
-  border-radius: 5px;
-  background: var(--lcd-bg);
-  box-shadow: inset 0 0 0 1px var(--lcd-border), inset 0 2px 5px rgba(0, 0, 0, 0.65);
-  font-family: var(--font-lcd);
-  font-size: 22px;
-  line-height: 1;
-  color: var(--lcd-green);
-  white-space: nowrap;
-}
-
 /* ---------- Mini caddy ---------- */
 .caddy {
   position: relative;

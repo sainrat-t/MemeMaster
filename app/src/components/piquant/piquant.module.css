@@ -1,0 +1,156 @@
+/* Le Piquant : hors d'Île C. Ses couleurs sont dans styles/piquant.css, sa maquette dans design/blog-erickson. */
+.blog {
+  min-height: 100dvh;
+  padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  color: var(--pq-marine);
+  font: 400 17px/1.45 var(--pq-texte);
+  background-color: var(--pq-vert);
+  background-image: linear-gradient(90deg, transparent 0 30px, rgba(255, 207, 63, 0.75) 30px 32px, transparent 32px), linear-gradient(0deg, transparent 0 30px, rgba(255, 207, 63, 0.75) 30px 32px, transparent 32px),
+    linear-gradient(90deg, rgba(16, 44, 38, 0.42) 0 22px, transparent 22px), linear-gradient(0deg, rgba(16, 44, 38, 0.42) 0 22px, transparent 22px);
+  background-size: 62px 62px;
+}
+.blog p, .blog h1, .blog h2, .blog ul, .blog ol { margin: 0; padding: 0; }
+.blog ul, .blog ol { list-style: none; }
+:where(.blog, .plein) button { font-family: inherit; color: inherit; cursor: pointer; }
+.blog :is(a, button):focus-visible, .plein :is(button, input):focus-visible { outline: 3px solid var(--pq-rouge); outline-offset: 2px; }
+
+.entete {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+  padding: max(16px, env(safe-area-inset-top)) 16px 16px;
+  background: var(--pq-marine); border-bottom: 4px solid var(--pq-jaune); color: #fff;
+}
+.entete button {
+  flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+  border: 3px solid #fff; border-radius: 10px; background: transparent;
+}
+.entete button:focus-visible { outline-color: var(--pq-jaune); }
+.entete svg { flex: none; }
+.nom { font: 700 31px/1 var(--pq-pixel); }
+.sousNom { margin-top: 5px !important; font-size: 15px; line-height: 1; }
+
+.carte { margin: 0 16px 16px; overflow: hidden; border: 3px solid var(--pq-marine); border-radius: 10px; background: var(--pq-papier); }
+.panneau {
+  padding: 12px 16px 11px; border-bottom: 3px solid var(--pq-marine); color: var(--pq-noir);
+  background: var(--pq-creme) repeating-linear-gradient(0deg, transparent 0 13px, rgba(31, 42, 77, 0.09) 13px 14px);
+}
+.panneau h2 { font: 400 26px/1.15 var(--pq-titre); text-transform: uppercase; }
+.panneau p { margin-top: 4px; font: 500 16px/1.3 var(--pq-texte); color: var(--pq-marine); }
+.pied { padding: 4px 16px 16px; }
+
+.bouton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; box-sizing: border-box;
+  border: 3px solid var(--pq-marine); border-radius: 10px; background: var(--pq-jaune); color: var(--pq-marine);
+  font: 700 17px/1.1 var(--pq-texte) !important; text-align: center;
+}
+.bouton:disabled { opacity: 0.55; cursor: default; }
+.large { width: 100%; }
+.clair { background: #fff; }
+.lien { padding: 8px 0; border: 0; background: none; color: var(--pq-rouge) !important; font: 700 16px/1.4 var(--pq-texte) !important; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+
+/* La une */
+.photo { position: relative; height: 264px; background: #bfe9f2; }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; animation: tirage 0.5s ease-out; }
+.critique { position: absolute; left: 16px; bottom: -13px; padding: 6px 12px 5px; background: var(--pq-rouge); color: #fff; font: 400 17px/1 var(--pq-titre); text-transform: uppercase; }
+@keyframes tirage { from { opacity: 0; } }
+.corps { padding: 26px 16px 16px; }
+.corps h1, .avis h1 { margin: 6px 0 12px; font: 400 35px/1.14 var(--pq-titre); text-wrap: balance; }
+.corps .bouton { margin-top: 16px; }
+.qui { font-weight: 700; overflow-wrap: anywhere; }
+.signature { margin-top: 10px !important; font-size: 15px; color: var(--pq-gris); }
+.prix { padding: 12px 16px 14px; border-top: 3px solid var(--pq-marine); background: var(--pq-creme); }
+.prix .bouton { margin-top: 12px; }
+.sur { font-size: 15px; font-weight: 700; color: var(--pq-rouge); }
+.somme { display: flex; align-items: center; gap: 8px; margin-top: 5px !important; font: 400 28px/1.1 var(--pq-titre); }
+.bobines { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; white-space: nowrap; }
+
+/* Ton cinéma */
+.moi { background: var(--pq-jaune); }
+.moiLigne { display: flex; align-items: center; gap: 12px; padding: 8px 16px; font-size: 16px; line-height: 1.35; }
+.moiLigne > div { flex: 1; min-width: 0; }
+.moiLigne b { font-size: 17px; }
+.rangMoi { font: 400 40px/1 var(--pq-titre); }
+.moiGain { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 3px solid var(--pq-marine); background: var(--pq-creme); }
+.moiGain small { display: block; font-size: 15px; }
+.rond { flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--pq-eau); font: 400 24px/1 var(--pq-titre); }
+.rond img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Les scènes cultes */
+.exploit { display: flex; align-items: center; gap: 14px; padding: 16px; }
+.exploit + .exploit { border-top: 2px solid var(--pq-trait); }
+.exploit > div:last-child { flex: 1; min-width: 0; font-size: 16px; }
+.points { margin: 2px 0 6px !important; font: 400 29px/1.2 var(--pq-titre); }
+.boite { flex: none; width: 100px; height: 142px; display: grid; place-items: center; transform: rotate(-4deg); }
+.boite img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.indeRond { flex: none; width: 100px; height: 100px; box-sizing: border-box; border: 3px solid var(--pq-marine); font-size: 40px; }
+
+/* Le top 10 */
+.top { padding: 4px 0 !important; }
+.top li { display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
+.top li + li { border-top: 2px solid var(--pq-trait); }
+.top li[data-moi='true'] { background: var(--pq-creme); }
+.place { width: 26px; font: 400 25px/1 var(--pq-titre); color: var(--pq-rouge); }
+.ligne { flex: 1; min-width: 0; min-height: 48px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font: 700 17px/1.3 var(--pq-texte); }
+.ligne > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.ligne .bobines { display: flex; margin-top: 1px; font-size: 15px; }
+.score { white-space: nowrap; }
+
+/* Arrêt sur image */
+.nuit { background: var(--pq-marine); color: #fff; }
+.etagere { display: flex; gap: 14px; padding: 14px 16px 16px !important; overflow-x: auto; scrollbar-width: none; }
+.etagere::-webkit-scrollbar { display: none; }
+.etagere li { flex: none; width: 146px; }
+.tirage { position: relative; display: grid; place-items: center; width: 146px; height: 196px; padding: 0 8px 0 0; border: 0; background: none; }
+.tirage img { max-width: 138px; max-height: 196px; object-fit: contain; }
+.lecture { position: absolute; right: 2px; bottom: 6px; width: 40px; height: 40px; box-sizing: border-box; display: grid; place-items: center; border: 3px solid var(--pq-marine); border-radius: 50%; background: var(--pq-jaune); color: var(--pq-marine); }
+.planche { height: 8px; margin: 0 -14px 10px 0; border-top: 3px solid #cb965d; background: #b57f4c; }
+.etagere p { margin-top: 7px; font-size: 16px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.etagere small { display: block; margin-top: 2px; font-size: 15px; line-height: 1.35; color: #cdd5ee; }
+
+/* Le journal de voyage */
+.apercu { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: var(--pq-mer); }
+.apercu canvas { display: block; width: 100%; height: 300px; }
+.piedCarte { padding: 12px 16px 16px; border-top: 3px solid var(--pq-marine); }
+.plein { position: fixed; inset: 0; z-index: 40; max-width: 430px; margin: 0 auto; overflow: hidden; background: var(--pq-mer); color: var(--pq-marine); font: 400 16px/1.35 var(--pq-texte); }
+.plein > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; cursor: pointer; }
+.plein .entete { position: absolute; inset: 0 0 auto; margin: 0; padding: max(10px, env(safe-area-inset-top)) 16px 10px; }
+.plein h1 { margin: 0; font: 400 25px/1.15 var(--pq-titre); }
+.plein .entete p { margin: 2px 0 0; font-size: 15px; line-height: 1.2; }
+.fiche { position: absolute; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); padding: 10px 12px 12px; border: 3px solid var(--pq-marine); border-radius: 14px; background: var(--pq-papier); box-shadow: 0 6px 16px rgba(10, 30, 50, 0.35); }
+.rang { display: flex; align-items: center; gap: 6px; }
+.rang > div { flex: 1; min-width: 0; text-align: center; }
+.rang b { display: block; font-size: 18px; line-height: 1.2; overflow-wrap: anywhere; }
+.rang span { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fiche button { min-height: 44px; padding: 0 12px; box-sizing: border-box; border: 3px solid var(--pq-marine); border-radius: 10px; background: #fff; font: 700 16px/1 var(--pq-texte); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.fiche button:disabled { opacity: 0.35; cursor: default; }
+.fiche button[aria-pressed='true'] { background: var(--pq-jaune); }
+.fiche .carre { flex: none; width: 44px; padding: 0; }
+.touches { display: flex; gap: 8px; }
+.touches button { flex: 1; }
+.bande { display: block; width: 100%; height: 36px; margin: 2px 0 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.bande::-webkit-slider-runnable-track { height: 10px; border: 2px solid var(--pq-marine); border-radius: 9px; background: linear-gradient(90deg, var(--pq-jaune) var(--p, 100%), #fff var(--p, 100%)); }
+.bande::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border: 3px solid var(--pq-marine); border-radius: 50%; background: var(--pq-jaune); }
+.bande::-moz-range-track { height: 6px; border: 2px solid var(--pq-marine); border-radius: 9px; background: #fff; }
+.bande::-moz-range-progress { height: 6px; background: var(--pq-jaune); }
+.bande::-moz-range-thumb { width: 22px; height: 22px; border: 3px solid var(--pq-marine); border-radius: 50%; background: var(--pq-jaune); }
+.bornes { display: flex; justify-content: space-between; margin: -4px 0 8px; font-size: 14px; }
+.album { display: flex; gap: 10px; margin: 10px -12px -12px; padding: 4px 12px 14px; overflow-x: auto; }
+.fiche .album button { flex: none; display: block; padding: 5px 5px 7px; border-width: 2px; border-radius: 4px; font-size: 15px; }
+.album canvas, .album i { display: block; width: 88px; height: 88px; margin-bottom: 6px; background: var(--pq-eau); }
+
+/* Ferry, panne, premier article */
+.avis { text-align: center; }
+.avis > div { padding: 16px 20px 20px; }
+.avis .bouton { margin-top: 18px; }
+.ferry { text-align: left; }
+.ferry > div:last-child { padding: 16px; }
+.quai { position: relative; height: 300px; padding: 0 !important; background: #bfe9f2; overflow: hidden; }
+.quai svg { position: absolute; left: 50%; top: 0; transform: translateX(-50%); }
+.quai img { position: absolute; left: calc(50% - 114px); top: 86px; width: 116px; height: 116px; }
+.portrait { display: block; width: 220px; height: 220px; margin: 26px auto 0; object-fit: contain; }
+.attente { padding: 40px 16px; text-align: center; font-weight: 700; }
+
+/* Tous les tirages, l'événement du mois */
+.liste { padding: 14px 12px 16px; display: flex; flex-direction: column; gap: 14px; }
+@media (prefers-reduced-motion: reduce) { .photo img { animation: none; } }

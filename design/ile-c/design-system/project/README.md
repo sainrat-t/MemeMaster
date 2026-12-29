@@ -16,7 +16,7 @@ Maquettes de référence : le canevas « Île C — le téléphone » (`design/i
 Trois niveaux, et pas d'onglets.
 
 1. **La Place** (le monde). Le village occupe tout l'écran, et le joueur y marche (branche `feat/village-3d` ; ailleurs, une scène peinte).
-   - En haut, deux capsules : le solde de Bobines, qui ouvre le téléphone, et l'échéance de la semaine, qui ouvre Programme.
+   - En haut, deux capsules : le solde de Bobines, qui ouvre la Boutique, et l'échéance de la semaine, qui ouvre Programme.
    - En bas, deux tuiles de 96 px : **OPEN** pour ouvrir un pack, avec son anneau de recharge, et **Téléphone**.
    - Au-dessus des tuiles, une bulle de Boby peut dire ce qui attend.
 2. **Le téléphone.** Un vrai téléphone de 590 px sort du bas, et le village reste visible autour sous un voile (`scrim`). Détail : [fiche Telephone](components/Telephone/README.md).
@@ -64,7 +64,7 @@ Les commandes, partout les mêmes :
 - **Signaux.**
   - `notif` : le point rouge « à voir ou à faire », toujours cerclé de `page`.
   - `notif-badge` : la pastille chiffrée, plus foncée pour que le chiffre blanc se lise.
-- **Raretés.** Une pastille claire avec un texte foncé de la même famille (`rarity-*-bg`, `rarity-*-ink`), à plus de 5,4:1.
+- **Raretés** (`rarity-*-bg`, `rarity-*-ink`). Gris Common, vert Uncommon, bleu Rare : fond clair, texte foncé. Violet Epic, or Legendary, rubis Mythic : fond plein. Porcelaine Iconic, avec un liseré.
 
 Toutes les paires texte/fond de ce système passent 4,5:1, et tous les graphismes 3:1. `build/build.py` le vérifie. Deux teintes ont été ajustées pour y arriver :
 - le point rouge, de #ff544a à #f5483e ;
@@ -149,4 +149,3 @@ Ces questions sont pour l'utilisateur, avant de construire ce qui en dépend :
 - Ce qui allume le point de chaque appli.
 - Les applis s'ouvrent-elles une à une pendant le tutoriel, ou toutes d'un coup ?
 - Les écrans Ciné-Club, Box Office, Boutique, Tape Report, Ma loge et Paramètres ne sont pas encore dessinés : applique-leur l'en-tête et le bouton flottant, et garde leur contenu actuel.
-- Les pastilles Epic, Legendary, Mythic et Iconic n'ont pas encore leur paire de couleurs lisible.

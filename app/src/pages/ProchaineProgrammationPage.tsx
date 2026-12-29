@@ -9,7 +9,6 @@ import { ProgrammeWallStage } from '../components/ProgrammeWallStage';
 import { ProgrammationEnCoursPage } from './ProgrammationEnCoursPage';
 import { useApp } from '../context/AppContext';
 import { inferCaseTier, resolveCaseTone } from '../domain/boitier';
-import { useBobines } from '../hooks/useBobines';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
 import { resolveStatutFilm, useVideotheque } from '../hooks/useVideotheque';
@@ -57,7 +56,6 @@ export function ProchaineProgrammationPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { prefs } = useApp();
-  const { solde } = useBobines();
   const semaine = useSemaine();
   const prog = useProgrammation();
   const vid = useVideotheque();

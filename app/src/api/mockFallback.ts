@@ -4,6 +4,7 @@
  */
 
 import testFilms from '../poc/testFilms.json';
+import demoTapeReport from './demoTapeReport.json';
 import { getProchainTapeReport, getProchainVerrouillage } from '../domain/semaine';
 import type {
   ComboRulebookOut,
@@ -126,8 +127,8 @@ export const FALLBACK_CONFIG: PublicGameConfig = {
     nuit_hour: 22,
   },
   economy: {
-    booster_recharge_hours: 3,
-    booster_max_charges: 2,
+    booster_recharge_hours: 4,
+    booster_max_charges: 3,
     global_booster_cost_shards: 250,
     theme_booster_cost_shards: 320,
     quest_reroll_cost_shards: 20,
@@ -172,10 +173,10 @@ export function createDemoUser(): UserProfile {
 export function createDemoBoosterStatus(): BoosterStatus {
   return {
     booster_charges: 2,
-    max_charges: 2,
+    max_charges: 3,
     bonus_boosters: 1,
     shards_balance: 1240,
-    recharge_interval_hours: 3,
+    recharge_interval_hours: 4,
     next_recharge_in_seconds: 0,
     global_booster_cost_shards: 250,
     theme_booster_cost_shards: 320,
@@ -691,206 +692,29 @@ export const FALLBACK_COMBO_RULEBOOK: ComboRulebookOut = {
   ],
 };
 
+/** Démo du Tape Report : une vraie semaine sortie du serveur, avec tout ce qui peut arriver à un score. */
 export function getDemoPublishedWeeks(): PublishedWeekSummary[] {
-  return [
-    {
-      week_key: '2026-W48',
-      week_start_date: '2026-11-25',
-      published_at: new Date(Date.now() - 4 * 86400 * 1000).toISOString(),
-      metric_used: 'entrees',
-      config_version: 'v1.2-playtest',
-      recalc_count: 0,
-      played: true,
-      final_score: 3744,
-      total_chips: 1170,
-      total_multi: 3.2,
-      percentile_rank: 15,
-    },
-  ];
+  return demoTapeReport.weeks;
 }
 
-export function getDemoWeeklyTapeReport(weekKey = '2026-W48'): WeeklyTapeReportResponse {
-  const inv = getDemoInventory();
-  const sample = inv.slice(0, 5);
-  return {
-    published: true,
-    status: 'published',
-    week_key: weekKey,
-    week_start_date: '2026-11-25',
-    published_at: new Date(Date.now() - 4 * 86400 * 1000).toISOString(),
-    metric_used: 'entrees',
-    config_version: 'v1.2-playtest',
-    recalc_count: 0,
-    played: true,
-    lineup_score: {
-      lineup_id: 'demo-score-w48',
-      is_auto_renewed: false,
-      metric_used: 'entrees',
-      config_version: 'v1.2-playtest',
-      total_chips: 1170,
-      base_multi: 3.3,
-      times_multi: 1,
-      total_multi: 3.3,
-      final_score: 3861,
-      percentile_rank: 15,
-      rank_position: 18,
-      active_players_count: 124,
-      recalc_count: 0,
-      combos: [
-        {
-          family: 'Lien',
-          code: 'cycle_acteur',
-          display_name: 'Cycle Acteur · Zendaya',
-          multi_add: 0.6,
-          surcharges_used: 0,
-          room_numbers: [1, 2],
-          detail: 'Zendaya partagée entre salle 1 et salle 2',
-        },
-        {
-          family: 'Programme',
-          code: 'trio_genre',
-          display_name: 'Trio de genre · Action',
-          multi_add: 0.3,
-          surcharges_used: 0,
-          room_numbers: [1, 2, 4],
-          detail: '3 films partagent le genre Action',
-        },
-      ],
-      breakdown: {
-        combo_multi_add: 0.9,
-        case_multi_add: 0.7,
-        sticker_multi_add: 0.7,
-        base_multi: 3.3,
-        times_multi: 1,
-        total_multi: 3.3,
-        total_chips: 1170,
-        final_score: 3861,
-        slots: sample.map((card, i) => {
-          const metricChips = [300, 250, 200, 160, 120][i] ?? 120;
-          const top20Chips = [60, 40, 20, 20, 0][i] ?? 0;
-          const rank = [2, 5, 11, 17, null][i] ?? null;
-          return {
-            room_number: i + 1,
-            film_id: card.film_id ?? card.video_id,
-            video_id: card.video_id,
-            title: card.short.clean_title,
-            poster_path: card.short.poster_path ?? null,
-            film_status: 'IN_THEATERS',
-            is_dead: false,
-            dead_reason: null,
-            current_rarity: card.current_rarity,
-            rarity_at_pull: card.rarity_at_pull,
-            week_number: (i % 3) + 1,
-            metric_value: [318_420, 224_100, 148_500, 96_300, 58_400][i] ?? 60_000,
-            salles: [540, 412, 285, 190, 112][i] ?? 150,
-            rank,
-            metric_chips: metricChips,
-            top20_chips: top20Chips,
-            immunite_floor_applied: false,
-            echo_chips: 0,
-            slot_total_chips: metricChips + top20Chips,
-            case_finish_code: i === 3 ? 'holo_gold' : i === 2 ? 'holo_prismatic' : i === 1 ? 'holo_foil' : 'none',
-            case_tier: i === 3 ? 3 : i === 2 ? 2 : i === 1 ? 1 : 0,
-            case_display_name: i === 3 ? 'Gold' : i === 2 ? 'Prismatique' : i === 1 ? 'Foil' : 'Standard',
-            case_multi_add: i === 3 ? 0.4 : i === 2 ? 0.2 : i === 1 ? 0.1 : 0,
-            case_multi_times: 1,
-            stickers:
-              i === 0
-                ? [
-                    {
-                      code: 'ticket_stub',
-                      name: 'Talon de ticket',
-                      family: 'acquis',
-                      triggered: true,
-                      multi_add: 0.1,
-                      multi_times: 1,
-                      chips_add: 0,
-                      reason: 'Effet permanent sur toute ta programmation.',
-                    },
-                  ]
-                : i === 2
-                  ? [
-                      {
-                        code: 'seance_privee',
-                        name: 'Séance privée',
-                        family: 'pari',
-                        triggered: false,
-                        multi_add: 0,
-                        multi_times: 1,
-                        chips_add: 0,
-                        reason: '18,5 % des joueurs (seuil < 10 %) · raté',
-                      },
-                    ]
-                  : i === 3
-                    ? [
-                        {
-                          code: 'copie_zero',
-                          name: 'Copie zéro',
-                          family: 'acquis',
-                          triggered: true,
-                          multi_add: 0.6,
-                          multi_times: 1,
-                          chips_add: 0,
-                          reason: '+0,6 multi sur toute ta programmation.',
-                        },
-                      ]
-                    : [],
-          };
-        }),
-      },
-    },
-    collection_events: {
-      upgrades: [
-        {
-          film_id: sample[2]?.film_id || 'film-up-1',
-          title: sample[2]?.short.clean_title || 'Les Sentinelles',
-          rank: 7,
-          old_rarity: 'rare',
-          new_rarity: 'epic',
-          owned_copies: 1,
-          upgraded_label: 'UPGRADED — was Rare',
-        },
-      ],
-      archives: [
-        {
-          film_id: 'film-arch-1',
-          title: inv[13]?.short.clean_title || 'Nuit Blanche',
-          last_showing_date: '2026-12-02',
-          label: 'DERNIÈRE SÉANCE 2 DÉC. 2026',
-          owned_copies: 1,
-          career_stats: {
-            best_rank: 6,
-            total_entrees: 482_000,
-            total_seances: 14_200,
-            weeks_in_theaters: 7,
-          },
-        },
-      ],
-    },
-  };
+export function getDemoWeeklyTapeReport(weekKey?: string): WeeklyTapeReportResponse {
+  const report = demoTapeReport.report as unknown as WeeklyTapeReportResponse;
+  return weekKey ? { ...report, week_key: weekKey } : report;
 }
 
-/** Le même club de démonstration, vu par le Tape Report. */
+/** Taille du club à l'essai : `/tape-report?demo=1&club=20`, ou `&club=0` sans club. */
 export function getDemoMesClubs(): MesClubs {
-  const club = getDemoCineClubState();
-  const avatars = new Map((club.box_office.top_players ?? []).map((p) => [p.user_id, p.avatar]));
-  const members = club.standings
-    .map((r, i) => ({
-      user_id: r.player_id,
-      handle: r.handle,
-      avatar: avatars.get(r.player_id) ?? null,
-      is_me: r.is_me,
-      paper: i,
-      score: r.last_week_score ?? null,
-      first_film: null,
-    }))
-    .sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
-  return {
-    clubs: [{ club_id: club.club_id ?? '', name: club.club_name ?? '', invite_code: club.invite_code ?? '', members, new_notes: 0, has_trade_offer: false }],
-    week_key: null,
-    published_at: null,
-    max_members: club.max_members ?? 20,
-  };
+  const mes = demoTapeReport.clubs as unknown as MesClubs;
+  const taille = new URLSearchParams(window.location.search).get('club');
+  if (taille == null) return mes;
+  const [club] = mes.clubs;
+  const especes = ['lapin', 'chat', 'chien', 'ours', 'renard', 'mouton'];
+  const tenues = ['ouvreur', 'confiseur', 'mariniere'];
+  const invites = Array.from({ length: Math.max(0, Math.min(20, Number(taille)) - club.members.length) }, (_, i) => ({
+    ...club.members[1], user_id: `demo-invite-${i}`, handle: `membre_${i + 1}`, score: 1500 + i * 260,
+    avatar: { espece: especes[i % 6], fourrure: i % 3, tenue: tenues[i % 3] } as never,
+  }));
+  return { ...mes, clubs: Number(taille) ? [{ ...club, members: [...club.members, ...invites].slice(0, Number(taille)).sort((a, b) => (b.score ?? -1) - (a.score ?? -1)) }] : [] };
 }
 
 export function getDemoCineClubState(): CineClubState {

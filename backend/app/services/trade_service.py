@@ -550,7 +550,7 @@ async def propose_trade_counterpart(
     await session.execute(select(User.id).where(User.id == recipient.id).with_for_update())
     await _ensure_daily_room(session, recipient.id, now, daily_limit, with_replies=True)
 
-    # Lock both cards in deterministic UUID order to prevent race conditions with Tuesday 17h00 lock
+    # Lock both cards in deterministic UUID order to prevent race conditions with Sunday 20h00 lock
     lock_ids = sorted([trade.initiator_card_id, recipient_card_id], key=str)
     locked_cards = (
         await session.execute(

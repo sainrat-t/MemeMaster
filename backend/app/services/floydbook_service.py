@@ -433,6 +433,7 @@ async def get_profile(
             "total_chips": int(top.total_chips),
             "total_multi": round(float(top.total_multi), 2),
             "percentile_rank": top.percentile_rank,
+            "published_at": (top.published_at or top.updated_at).isoformat(),
         }
     facts, refs = await _facts(session, player, lineups, scores)
     common = None

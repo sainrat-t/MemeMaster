@@ -104,3 +104,63 @@ export const REPLIQUES = {
     texte: `Plus de mallette pour l’instant. Prochain pack gratuit dans ${attente}.`,
   }),
 } as const;
+
+export interface RepliqueConfirmationRecyclage {
+  id: string;
+  expression: BobyExpression;
+  texte: string;
+}
+
+/** 10 répliques de Boby qui tournent quand le joueur clique sur Recycler pour une cassette sensible (/open). */
+export const REPLIQUES_CONFIRMATION_RECYCLAGE: readonly RepliqueConfirmationRecyclage[] = [
+  {
+    id: 'recyclage_kepi',
+    expression: 'surpris',
+    texte: 'Holà ! Doucement sur le broyeur, j’ai failli avaler mon képi. Tu veux vraiment recycler cette cassette ?',
+  },
+  {
+    id: 'recyclage_rayons',
+    expression: 'surpris',
+    texte: 'Minute papillon ! Celle-là ne court pas les rayons. Tu es sûr de vouloir la réduire en Bobines ?',
+  },
+  {
+    id: 'recyclage_etiquette',
+    expression: 'calcul',
+    texte: 'Attends voir… J’ai vérifié deux fois l’étiquette, ce n’est pas une cassette ordinaire. On recycle quand même ?',
+  },
+  {
+    id: 'recyclage_pouce',
+    expression: 'surpris',
+    texte: 'Stop la bobine ! Un mauvais coup de pouce, c’est vite arrivé. Tu confirmes le recyclage ?',
+  },
+  {
+    id: 'recyclage_comptoir',
+    expression: 'fatigue',
+    texte: 'Ouh là, j’ai eu un petit coup de chaud derrière mon comptoir. Tu es certain de vouloir la sacrifier ?',
+  },
+  {
+    id: 'recyclage_rembobiner',
+    expression: 'calcul',
+    texte: 'Je préfère te le demander en face : une fois recyclée, impossible de la rembobiner. On y va ?',
+  },
+  {
+    id: 'recyclage_flair',
+    expression: 'surpris',
+    texte: 'Hep ! Mon flair de panda roux me dit que tu pourrais le regretter. Tu veux vraiment la recycler ?',
+  },
+  {
+    id: 'recyclage_au_chaud',
+    expression: 'calcul',
+    texte: 'Elle a quelque chose en plus, celle-ci… Je la garde bien au chaud ou je la passe au recyclage ?',
+  },
+  {
+    id: 'recyclage_sous_verre',
+    expression: 'surpris',
+    texte: 'Ho ho, pas si vite ! J’allais la ranger sous verre, moi. Tu confirmes que tu veux la recycler ?',
+  },
+  {
+    id: 'recyclage_doigt',
+    expression: 'fatigue',
+    texte: 'Dis-moi que ton doigt a glissé ! Sinon, confirme-moi que je peux vraiment recycler cette cassette.',
+  },
+];

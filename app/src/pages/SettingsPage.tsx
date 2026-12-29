@@ -1,10 +1,11 @@
 import React, { useEffect, useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
-import type { UserPreferences } from '../api/types';
+import type { IslandAccessMode, IslandInvitationItem, UserPreferences } from '../api/types';
 import { Key, KeyLink, LockIcon, ScreenHeader, SectionLabel, Sheet, TextButton, Toggle } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { usePwaInstall } from '../hooks/usePwaInstall';
+import { getPublicWebOrigin } from '../native/runtime';
 import { shareOrCopyUrl } from '../native/share';
 import { sound } from '../poc/sound.js';
 import { APP_NAME } from '../i18n/fr';
@@ -61,6 +62,9 @@ export function SettingsPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [islandMode, setIslandMode] = useState<IslandAccessMode>('invite_only');
+  const [islandInvites, setIslandInvites] = useState<IslandInvitationItem[]>([]);
+  const [islandBusy, setIslandBusy] = useState(false);
   const codeTitleId = useId();
   const deleteTitleId = useId();
 
@@ -70,6 +74,13 @@ export function SettingsPage() {
   useEffect(() => {
     if (!userId || isGuest) return;
     api.getMyReferrals().then(setReferrals).catch(() => {});
+    api
+      .getMyIslandInvitations()
+      .then((res) => {
+        setIslandMode(res.island_access_mode);
+        setIslandInvites(res.invitations);
+      })
+      .catch(() => {});
   }, [userId, isGuest]);
 
   if (!user) return null;
@@ -109,6 +120,75 @@ export function SettingsPage() {
       navigate('/welcome', { replace: true });
     } finally {
       setSigningOut(false);
+    }
+  };
+
+  const changeIslandMode = async (nextMode: IslandAccessMode) => {
+    sound.click(1.0);
+    const prev = islandMode;
+    setIslandMode(nextMode);
+    setIslandBusy(true);
+    try {
+      await api.updateMyIslandSettings(nextMode);
+      showToast(
+        nextMode === 'open'
+          ? 'Ton île est ouverte aux visites.'
+          : nextMode === 'club_only'
+            ? 'Ton île est ouverte à ton Ciné-Club.'
+            : 'Ton île est sur invitation uniquement.',
+      );
+    } catch {
+      setIslandMode(prev);
+      showToast('Réglage non enregistré');
+    } finally {
+      setIslandBusy(false);
+    }
+  };
+
+  const createAndShareIslandInvite = async () => {
+    if (!user.username) return;
+    sound.click(1.05);
+    setIslandBusy(true);
+    try {
+      const inv = await api.createMyIslandInvitation();
+      setIslandInvites((prev) => [inv, ...prev]);
+      const url = `${getPublicWebOrigin()}/ile/@${encodeURIComponent(user.username)}?code=${encodeURIComponent(inv.code)}`;
+      const outcome = await shareOrCopyUrl({
+        title: `Viens visiter l’île de @${user.username}`,
+        url,
+      });
+      if (outcome === 'copied') showToast(`Lien d’invitation copié (${inv.code})`);
+      else if (outcome === 'failed') showToast(`Code créé : ${inv.code}`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Invitation impossible');
+    } finally {
+      setIslandBusy(false);
+    }
+  };
+
+  const shareExistingInvite = async (inv: IslandInvitationItem) => {
+    if (!user.username) return;
+    sound.click(1.0);
+    const url = `${getPublicWebOrigin()}/ile/@${encodeURIComponent(user.username)}?code=${encodeURIComponent(inv.code)}`;
+    const outcome = await shareOrCopyUrl({
+      title: `Viens visiter l’île de @${user.username}`,
+      url,
+    });
+    if (outcome === 'copied') showToast(`Lien copié (${inv.code})`);
+    else if (outcome === 'failed') showToast(inv.code);
+  };
+
+  const revokeInvite = async (id: string) => {
+    sound.click(0.95);
+    setIslandBusy(true);
+    try {
+      await api.revokeMyIslandInvitation(id);
+      setIslandInvites((prev) => prev.filter((x) => x.id !== id));
+      showToast('Invitation révoquée');
+    } catch {
+      showToast('Impossible de révoquer');
+    } finally {
+      setIslandBusy(false);
     }
   };
 
@@ -288,6 +368,82 @@ export function SettingsPage() {
             </TextButton>
           )}
         </section>
+
+        {!isGuest && user.username && (
+          <section aria-labelledby="rg-island" className={s.group}>
+            <SectionLabel id="rg-island">MON ÎLE · VISITES</SectionLabel>
+            <ul className={s.rows}>
+              <li className={s.row}>
+                <span className={s.rowText}>
+                  <span className={s.rowLabel}>Accès à mon île</span>
+                  <span className={s.rowHint}>
+                    {islandMode === 'open'
+                      ? 'Tous les joueurs connectés peuvent visiter.'
+                      : islandMode === 'club_only'
+                        ? 'Membres de ton Ciné-Club + invités.'
+                        : 'Sur invitation uniquement (par défaut).'}
+                  </span>
+                </span>
+                <select
+                  aria-label="Accès à mon île"
+                  value={islandMode}
+                  disabled={islandBusy}
+                  onChange={(e) => void changeIslandMode(e.target.value as IslandAccessMode)}
+                  className={s.code}
+                >
+                  <option value="invite_only">Invitation</option>
+                  <option value="club_only">Ciné-Club</option>
+                  <option value="open">Ouverte</option>
+                </select>
+              </li>
+            </ul>
+
+            <button
+              type="button"
+              className={s.invite}
+              disabled={islandBusy}
+              onClick={() => void createAndShareIslandInvite()}
+            >
+              <span className={s.rowText}>
+                <span className={s.inviteTitle}>Créer un lien d&apos;invitation</span>
+                <span className={s.inviteHint}>
+                  Génère un code partageable pour inviter un joueur sur ton île.
+                </span>
+              </span>
+              <span className={s.code}>+ INVITER</span>
+            </button>
+
+            {islandInvites.length > 0 && (
+              <ul className={s.rows}>
+                {islandInvites.slice(0, 5).map((inv) => (
+                  <li key={inv.id} className={s.row}>
+                    <button
+                      type="button"
+                      className={s.rowText}
+                      style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer' }}
+                      onClick={() => void shareExistingInvite(inv)}
+                    >
+                      <span className={s.rowLabel}>
+                        {inv.guest_username ? `Pour @${inv.guest_username}` : `Code ${inv.code}`}
+                      </span>
+                      <span className={s.rowHint}>
+                        Toucher pour copier le lien · {inv.use_count} visite{inv.use_count > 1 ? 's' : ''}
+                      </span>
+                    </button>
+                    <Key
+                      variant="dark"
+                      size="sm"
+                      disabled={islandBusy}
+                      onClick={() => void revokeInvite(inv.id)}
+                    >
+                      RÉVOQUER
+                    </Key>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
 
         {user.role === 'admin' && (
           <KeyLink to="/admin/curation" variant="dark" size="sm" className={s.adminKey}>

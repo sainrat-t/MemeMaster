@@ -422,8 +422,8 @@ def compute_alignment_ranking_from_stats(
     return out
 
 
-def _is_natural_indie(
-    slot: SlotSnapshotInput,
+def is_natural_indie(
+    slot: Any,
     max_first_day_seances: int,
     max_release_copies: int,
 ) -> bool:
@@ -661,12 +661,12 @@ def evaluate_combos(
         nat_indie = [
             s.room_number
             for s in active
-            if _is_natural_indie(s, art_essai_max_first_day, art_essai_max_copies)
+            if is_natural_indie(s, art_essai_max_first_day, art_essai_max_copies)
         ]
         surch_indie = [
             s.room_number
             for s in active
-            if not _is_natural_indie(s, art_essai_max_first_day, art_essai_max_copies)
+            if not is_natural_indie(s, art_essai_max_first_day, art_essai_max_copies)
             and (_has_code(s.room_number, "label_art_essai") or _has_wildcard(s.room_number))
         ]
         used_indie = min(len(surch_indie), max(0, 5 - len(nat_indie)))
@@ -1696,12 +1696,12 @@ def evaluate_combo_progress(
     nat_ind = [
         s.room_number
         for s in active
-        if _is_natural_indie(s, art_essai_max_first_day, art_essai_max_copies)
+        if is_natural_indie(s, art_essai_max_first_day, art_essai_max_copies)
     ]
     surch_ind = [
         s.room_number
         for s in active
-        if not _is_natural_indie(s, art_essai_max_first_day, art_essai_max_copies)
+        if not is_natural_indie(s, art_essai_max_first_day, art_essai_max_copies)
         and (_has_code(s.room_number, "label_art_essai") or _has_wildcard(s.room_number))
     ]
     used_ind = min(len(surch_ind), max_surch)

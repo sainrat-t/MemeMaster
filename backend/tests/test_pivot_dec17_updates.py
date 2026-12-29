@@ -162,7 +162,7 @@ def test_combo_progress_and_draft_preview_gauges() -> None:
 def test_dec17_default_constants() -> None:
     econ = DEFAULT_GAME_CONFIGS["economy"]
     assert econ["booster_recharge_hours"] == 4
-    assert econ["booster_max_charges"] == 2
+    assert econ["booster_max_charges"] == 3
     assert econ["global_booster_cost_shards"] == 250
 
     sched = DEFAULT_GAME_CONFIGS["schedule_and_rules"]

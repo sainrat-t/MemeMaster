@@ -1,6 +1,6 @@
 /**
  * Module unique du temps et du calendrier hebdomadaire (règle 7 B3 / EPIC-04).
- * Horaires lus depuis la config serveur (défaut : mardi 17h00, mercredi 15h00, Europe/Paris).
+ * Horaires lus depuis la config serveur (défaut : dimanche 20h00, mercredi 15h00, Europe/Paris).
  * Expose `momentDuJour()` : jour < 17h, soir 17h–22h, nuit >= 22h (seuils configurables).
  */
 

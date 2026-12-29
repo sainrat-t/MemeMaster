@@ -15,6 +15,8 @@ import {
   Etiquette,
   LieuScreen,
   LigneCarte,
+  PastilleBobines,
+  PuceActionBobines,
   Replique,
   Segment,
 } from '../ui';
@@ -60,7 +62,7 @@ function BarreProgression({ valeur, total }: { valeur: number; total: number }) 
 function RecompensePuce({ bobines, packs }: { bobines: number; packs: number }) {
   return (
     <span className={v.pucesLigne}>
-      {bobines > 0 && <Etiquette ton="or">+{bobines} {FR.bobines}</Etiquette>}
+      {bobines > 0 && <PastilleBobines montant={bobines} signe="+" />}
       {packs > 0 && <Etiquette ton="accent">+{packs} {packs > 1 ? FR.packs : FR.pack}</Etiquette>}
     </span>
   );
@@ -201,16 +203,14 @@ export function QuestsPage() {
                           )}
                           {reclamee && <Etiquette ton="succes">RÉCLAMÉE</Etiquette>}
                           {relancable && (
-                            <Bouton
-                              variante="fantome"
-                              compact
+                            <PuceActionBobines
+                              libelle="Relancer"
+                              icone={<RotateCw size={14} aria-hidden="true" />}
+                              montant={coutRelance}
                               disabled={quetesHook.actionEnCours === `reroll-${q.quest_code}` || solde < coutRelance}
                               ariaLabel={`Relancer cette quête pour ${coutRelance} Bobines`}
                               onClick={() => void handleRelancer(q.quest_code)}
-                            >
-                              <RotateCw size={13} aria-hidden="true" />
-                              {coutRelance}
-                            </Bouton>
+                            />
                           )}
                         </div>
                       </li>

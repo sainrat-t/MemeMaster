@@ -24,7 +24,8 @@
   --notif: #f5483e;
   --notif-badge: #c8322a;
   --reel-gold: #f9c846;
-  --reel-line: #6e4a0e;
+  --reel-edge: #c77e14;
+  --reel-line: #4c3c33;
   --app-programme: #f7cd67;
   --app-videotheque: #889df0;
   --app-cineclub: #82d5bb;
@@ -50,6 +51,14 @@
   --rarity-uncommon-ink: #2f6b2a;
   --rarity-rare-bg: #e3edf8;
   --rarity-rare-ink: #1f5fa0;
+  --rarity-epic-bg: #8f4cfb;
+  --rarity-epic-ink: #ffffff;
+  --rarity-legendary-bg: #e7c256;
+  --rarity-legendary-ink: #33261c;
+  --rarity-mythic-bg: #e0204c;
+  --rarity-mythic-ink: #ffffff;
+  --rarity-iconic-bg: #ffffff;
+  --rarity-iconic-ink: #1f5fa0;
   --shadow-tile: 0 3px 0 rgba(0, 0, 0, 0.22);
   --shadow-glow: 0 0 18px rgba(242, 181, 58, 0.55);
   --shadow-phone: 0 6px 0 #1d4945, 0 18px 40px rgba(0, 0, 0, 0.35);
