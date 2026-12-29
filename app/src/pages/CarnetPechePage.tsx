@@ -113,11 +113,11 @@ function Collection({ etat, onOuvrir }: { etat: FishingState; onOuvrir: (id: str
 function PoissonJauge({ part }: { part: number }) {
   return (
     <span className={s.rempli} style={{ width: `${Math.min(1, Math.max(0, part)) * 100}%` }}>
-      <svg viewBox="0 0 14 24" width={14} height={24}>
-        <path d="M14 9.4C10 9 6 5.6 2.4 3.2 1 2.300 .2 3.400.8 4.800 2.200 8 3 10 3 12s-.8 4-2.200 7.200c-.6 1.400.2 2.500 1.600 1.600C6 18.400 10 15 14 14.600Z" />
+      <svg viewBox="0 0 18 24" width={18} height={24}>
+        <path d="M18 8.500C13 8 8 4 3.200.7 1.500-.4-.2.700.2 2.600 1 6 2.400 9 2.400 12s-1.400 6-2.200 9.400c-.4 1.900 1.300 3 3 1.900C8 20 13 16 18 15.500Z" />
       </svg>
       <svg className={s.ventre} viewBox="0 0 100 24" preserveAspectRatio="none">
-        <path d="M0 9.400C12 7 26 2 48 2H100V22H48C26 22 12 17 0 14.600Z" />
+        <path d="M0 8.500C12 6.500 26 2 48 2H100V22H48C26 22 12 17.500 0 15.500Z" />
       </svg>
       <svg viewBox="0 0 20 24" width={20} height={24}>
         <path d="M0 2C9 2 20 6.500 20 12.500 20 18 9 22 0 22Z" />

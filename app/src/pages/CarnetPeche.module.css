@@ -138,19 +138,31 @@ button.carte:focus-visible {
 }
 
 .jauge {
+  display: flex;
+  align-items: center;
   width: 100%;
+  height: 24px;
+  margin: 10px 0 2px;
+}
+
+/* La barre vide part de sous la tête : rien ne dépasse autour de la queue */
+.jauge::after {
+  content: '';
+  flex: 1 1 0;
   height: 12px;
-  margin: var(--space-4) 0 var(--space-2);
-  border-radius: var(--radius-pill);
+  margin-left: -12px;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
   background: var(--surface-sunk);
 }
 
-/* Le poisson dépasse un peu de la barre vide ; son nez marque le record */
+/* Son nez marque le record */
 .rempli {
+  position: relative;
+  z-index: 1;
   display: flex;
-  min-width: 40px;
+  flex: none;
+  min-width: 44px;
   height: 24px;
-  transform: translateY(-6px);
   fill: var(--lagoon);
 }
 
