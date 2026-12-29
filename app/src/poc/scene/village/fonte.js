@@ -13,7 +13,14 @@ const P = new THREE.Vector3();
 const S = new THREE.Vector3();
 const C = new THREE.Color();
 
-/** Une forme : géométrie, couleur, position, rotation (rad), échelle (nombre ou triplet). */
+/**
+ * Une forme : géométrie, couleur, position, rotation (rad), échelle (nombre ou triplet).
+ * @param {THREE.BufferGeometry} g
+ * @param {string} c
+ * @param {number[]} [p]
+ * @param {number[]} [r]
+ * @param {number | number[]} [s]
+ */
 export const forme = (g, c, p = [0, 0, 0], r = [0, 0, 0], s = 1) => ({ g, c, p, r, s });
 
 export function fondre(formes, { contour = 0.0042, ombre = true } = {}) {

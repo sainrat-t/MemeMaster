@@ -1,5 +1,6 @@
 /** Arbres, buissons, fleurs, rochers : géométries instanciées, qui bougent doucement au vent. */
 import * as THREE from 'three';
+import type { Champ } from './champ';
 import { Lot, forme, hasard, materiauLot } from './lot';
 
 type V3 = [number, number, number];
@@ -265,8 +266,8 @@ export const RAYON: Record<Essence, number> = {
   chene: 0.34, clair: 0.34, fleuri: 0.34, bouleau: 0.3, erable: 0.34, sapin: 0.4, cypres: 0.32, palmier: 0.24, buisson: 0.46, hortensia: 0.46, azalee: 0.46, rocher: 0.52, souche: 0.34,
 };
 
-/** Sans ombre : arbres hors d'atteinte, en version allégée. */
-export function planter(plants: Plant[], ombre = true): THREE.Group {
+/** Sans ombre : arbres hors d'atteinte, en version allégée. Le `champ` ne dessine que ceux qui se voient. */
+export function planter(plants: Plant[], champ: Champ, ombre = true): THREE.Group {
   const g = new THREE.Group();
   const mat = materiauLot(0.022);
   const dur = materiauLot();
@@ -286,13 +287,17 @@ export function planter(plants: Plant[], ombre = true): THREE.Group {
     im.castShadow = ombre;
     im.receiveShadow = ombre;
     im.frustumCulled = false;
+    champ.massif(im);
     g.add(im);
   }
   return g;
 }
 
+/** Côté des cases de fleurs et d'herbe : trop nombreuses pour être triées une par une. */
+const CASE_SEMIS = 3;
+
 /** Fleurs et brins d'herbe : petits, nombreux, sans ombre portée ni collision. */
-export function semer(fleurs: { x: number; y?: number; z: number; c: string }[], brins: { x: number; y?: number; z: number }[]): THREE.Group {
+export function semer(fleurs: { x: number; y?: number; z: number; c: string }[], brins: { x: number; y?: number; z: number }[], champ: Champ): THREE.Group {
   const g = new THREE.Group();
   const vent = materiauLot(0.12);
   const parCouleur = new Map<string, { x: number; y?: number; z: number }[]>();
@@ -310,6 +315,7 @@ export function semer(fleurs: { x: number; y?: number; z: number; c: string }[],
     });
     im.receiveShadow = true;
     im.frustumCulled = false;
+    champ.massif(im, CASE_SEMIS);
     g.add(im);
   };
   for (const [c, liste] of parCouleur) {

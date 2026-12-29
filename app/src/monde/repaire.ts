@@ -527,6 +527,7 @@ export function poele(s: Site, x: number, z: number): (t: number) => void {
 
 /** Tapis en forme de photogramme, perforations comprises. */
 export function tapisPellicule(s: Site, x: number, z: number, l: number, p: number) {
+  s.tapis({ x, z, l, p });
   s.fin.ajoute(forme.boite(l, 0.03, p, 0.01, 1), '#4a2730', { x, y: 0.015, z });
   const n = Math.round(l / 0.42);
   for (let i = 0; i < n; i++) for (const c of [-1, 1]) s.fin.ajoute(forme.boite(0.22, 0.02, 0.17, 0.01, 1), '#f3dcae', { x: x - l / 2 + ((i + 0.5) * l) / n, y: 0.026, z: z + c * (p / 2 - 0.2) });

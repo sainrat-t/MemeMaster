@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { courber, uniformsCourbure } from './courbure';
 import { Lot, forme, hasard, materiauLot } from './lot';
+import { solPort, surPort } from './portPlan';
 
 export const LIMITES = { x0: -18.4, x1: 18.4, z0: -13.2, z1: 19.6 };
 const DEMI_RIVIERE = 1.05;
@@ -33,6 +34,9 @@ export function bordMer(x: number): number {
   return 18.6 + Math.sin(x * 0.32) * 0.55 + Math.sin(x * 0.81 + 1.3) * 0.22;
 }
 
+/** Où commence le sable de la plage. */
+export const bordSable = (x: number): number => bordMer(x) - 4.1 + Math.sin(x * 0.7) * 0.3;
+
 function smin(a: number, b: number, k: number): number {
   const h = Math.max(k - Math.abs(a - b), 0) / k;
   return Math.min(a, b) - h * h * k * 0.25;
@@ -51,14 +55,15 @@ export function relief(x: number, z: number): number {
   return Math.min(bassin, smin(riv, mer, 0.24));
 }
 
-function surPont(x: number, z: number): (typeof PONTS)[number] | null {
+export function surPont(x: number, z: number): (typeof PONTS)[number] | null {
   for (const p of PONTS)
     if (Math.abs(x - p.x) < p.long / 2 + 0.1 && Math.abs(z - p.z) < p.larg / 2) return p;
   return null;
 }
 
-/** Hauteur où posent les pieds, ponts compris. */
+/** Hauteur où posent les pieds, ponts et port compris. */
 export function sol(x: number, z: number): number {
+  if (surPort(x, z)) return solPort(x, z);
   const p = surPont(x, z);
   if (p) {
     const u = (x - p.x) / (p.long / 2);
@@ -68,6 +73,7 @@ export function sol(x: number, z: number): number {
 }
 
 export function dansLeau(x: number, z: number): boolean {
+  if (surPort(x, z)) return !surPort(x, z, 0.28);
   if (surPont(x, z)) return Math.abs(z - surPont(x, z)!.z) > surPont(x, z)!.larg / 2 - 0.28;
   const bm = bordMer(x);
   const emb = lisse(bm - 4.2, bm + 0.4, z);
@@ -265,7 +271,7 @@ function texMasque(tr: Tracés) {
     c.fillStyle = '#00f';
     c.beginPath();
     c.moveTo(0, MASQUE_PX);
-    for (let x = M.x0; x <= M.x0 + M.t; x += 0.5) c.lineTo(X(x), Z(bordMer(x) - 4.1 + Math.sin(x * 0.7) * 0.3));
+    for (let x = M.x0; x <= M.x0 + M.t; x += 0.5) c.lineTo(X(x), Z(bordSable(x)));
     c.lineTo(MASQUE_PX, MASQUE_PX);
     c.fill();
   });
@@ -988,39 +994,37 @@ export function creerFalaises(): THREE.Mesh {
   return m;
 }
 
-export function construirePonts(lot: Lot): void {
-  for (const p of PONTS) {
-    const l = lot.repere({ x: p.x, z: p.z });
-    const n = 13;
-    for (let i = 0; i < n; i++) {
-      const u = ((i + 0.5) / n) * 2 - 1;
+export function construirePont(lot: Lot, p: (typeof PONTS)[number]): void {
+  const l = lot.repere({ x: p.x, z: p.z });
+  const n = 13;
+  for (let i = 0; i < n; i++) {
+    const u = ((i + 0.5) / n) * 2 - 1;
+    const y = 0.42 * (1 - u * u);
+    l.ajoute(forme.boite(p.long / n - 0.02, 0.1, p.larg, 0.03, 1), i % 2 ? '#c08a56' : '#b57f4c', {
+      x: (u * p.long) / 2,
+      y: y - 0.05,
+      rz: -Math.atan((0.84 * u) / (p.long / 2)),
+    });
+  }
+  for (const c of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const u = (i / 4) * 2 - 1;
       const y = 0.42 * (1 - u * u);
-      l.ajoute(forme.boite(p.long / n - 0.02, 0.1, p.larg, 0.03, 1), i % 2 ? '#c08a56' : '#b57f4c', {
-        x: (u * p.long) / 2,
-        y: y - 0.05,
-        rz: -Math.atan((0.84 * u) / (p.long / 2)),
+      l.ajoute(forme.cylindre(0.065, 0.075, 0.62, 10), ['#7b4f2f', '#93633c'], {
+        x: (u * p.long) / 2 * 0.97,
+        y: y + 0.24,
+        z: c * (p.larg / 2),
       });
-    }
-    for (const c of [-1, 1]) {
-      for (let i = 0; i < 5; i++) {
-        const u = (i / 4) * 2 - 1;
-        const y = 0.42 * (1 - u * u);
-        l.ajoute(forme.cylindre(0.065, 0.075, 0.62, 10), ['#7b4f2f', '#93633c'], {
-          x: (u * p.long) / 2 * 0.97,
-          y: y + 0.24,
+      l.ajoute(forme.sphere(0.085, 10), '#a9743f', { x: (u * p.long) / 2 * 0.97, y: y + 0.56, z: c * (p.larg / 2) });
+      if (i < 4) {
+        const u2 = ((i + 0.5) / 4) * 2 - 1;
+        const y2 = 0.42 * (1 - u2 * u2);
+        l.ajoute(forme.boite(p.long / 4, 0.08, 0.07, 0.03, 1), '#93633c', {
+          x: (u2 * p.long) / 2 * 0.97,
+          y: y2 + 0.38,
           z: c * (p.larg / 2),
+          rz: -Math.atan((0.84 * u2) / (p.long / 2)),
         });
-        l.ajoute(forme.sphere(0.085, 10), '#a9743f', { x: (u * p.long) / 2 * 0.97, y: y + 0.56, z: c * (p.larg / 2) });
-        if (i < 4) {
-          const u2 = ((i + 0.5) / 4) * 2 - 1;
-          const y2 = 0.42 * (1 - u2 * u2);
-          l.ajoute(forme.boite(p.long / 4, 0.08, 0.07, 0.03, 1), '#93633c', {
-            x: (u2 * p.long) / 2 * 0.97,
-            y: y2 + 0.38,
-            z: c * (p.larg / 2),
-            rz: -Math.atan((0.84 * u2) / (p.long / 2)),
-          });
-        }
       }
     }
   }

@@ -706,7 +706,7 @@ export interface VillageoisAvatarConfig {
 export type AvatarConfig = VillageoisAvatarConfig | null;
 
 /** Réservation règle 9 B3 : motif des mouvements de Bobines (`shard_ledger`). */
-export type BobinesMotif = 'pack' | 'recyclage' | 'echange' | 'quete' | 'craft' | 'cosmetique';
+export type BobinesMotif = 'pack' | 'recyclage' | 'echange' | 'quete' | 'craft' | 'cosmetique' | 'peche';
 
 export interface BobinesMouvement {
   id: string;
@@ -1055,4 +1055,49 @@ export interface PublicGameConfig {
   economy: Record<string, unknown>;
   social_limits: Record<string, unknown>;
   feature_flags: Record<string, boolean>;
+}
+
+// ---------------- Pêche ----------------
+export interface FishingCatch {
+  species: string;
+  count: number;
+  best_cm: number;
+}
+
+export interface FishingState {
+  has_rod: boolean;
+  baits: number;
+  daily_baits: number;
+  best_depth: number;
+  catches: FishingCatch[];
+  /** Bobines gagnées à chaque prise, par espèce. */
+  prices: Record<string, number>;
+}
+
+/** Une prise du passé, telle qu'elle était ce jour-là. */
+export interface FishingLogEntry {
+  species: string;
+  size_cm: number;
+  depth: number;
+  /** `null` : pêchée avant que les prises ne rapportent. */
+  bobines: number | null;
+  caught_at: string;
+  is_first: boolean;
+  is_record: boolean;
+}
+
+export interface FishingCast {
+  cast_id: string;
+  baits: number;
+  /** Les poissons exceptionnels présents cette fois. */
+  rares: string[];
+}
+
+export interface FishingCastResult {
+  species: string | null;
+  size_cm: number | null;
+  bobines: number;
+  shards_balance: number;
+  is_first: boolean;
+  is_record: boolean;
 }

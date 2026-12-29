@@ -28,11 +28,21 @@ uniform vec3 uJoueurEcran;
 uniform float uRayonTrou;
 varying vec3 vPosMonde;
 varying float vProf;
-void decouper() {
-  if (uRayonTrou <= 0.0 || vPosMonde.y < 0.3 || vProf > uJoueurEcran.z - 0.7) return;
+void decouperAvec(float y0, float y1, float p0, float p1) {
+  if (uRayonTrou <= 0.0) return;
+  float h = smoothstep(y0, y1, vPosMonde.y);
+  float p = smoothstep(uJoueurEcran.z - p0, uJoueurEcran.z - p1, vProf);
+  float force = h * p;
+  if (force <= 0.0) return;
   float d = distance(gl_FragCoord.xy, uJoueurEcran.xy) / uRayonTrou;
+  float bord = 1.0 - smoothstep(0.72, 1.0, d);
+  float masque = bord * force;
+  if (masque <= 0.0) return;
   float trame = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy / 2.0), vec2(0.06711056, 0.00583715))));
-  if (d < 0.72 + trame * 0.28) discard;
+  if (masque > trame) discard;
+}
+void decouper() {
+  decouperAvec(0.58, 0.85, 0.45, 1.05);
 }
 `;
 

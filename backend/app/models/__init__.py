@@ -44,6 +44,7 @@ from app.models.film import (
     FilmWeeklyStat,
     ShardLedger,
 )
+from app.models.fishing import FishingCast, FishingPlayer
 from app.models.floydbook import FloydbookContact, FloydbookTrophy
 from app.models.game import (
     Achievement,
@@ -108,6 +109,8 @@ __all__ = [
     "FilmCareerStat",
     "FilmDailyShowtime",
     "FilmWeeklyStat",
+    "FishingCast",
+    "FishingPlayer",
     "GameConfig",
     "HallOfFameEntry",
     "Lineup",

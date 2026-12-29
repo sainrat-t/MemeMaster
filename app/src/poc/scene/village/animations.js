@@ -1,6 +1,6 @@
 /**
  * Animations procédurales sur la hiérarchie de pivots du villageois :
- *   repos, marche, saluer, assis, applaudir, tenir
+ *   repos, marche, saluer, assis, applaudir, tenir, agripper
  * + clignement automatique (yeux fermés 120 ms toutes les 3 à 5 s au hasard)
  * + port de tête fier (+5° menton relevé).
  */
@@ -14,8 +14,10 @@ export const ANIMATIONS_CATALOG = [
   { id: 'assis', nom: 'Assis' },
   { id: 'applaudir', nom: 'Applaudir' },
   { id: 'tenir', nom: 'Tenir' },
+  { id: 'agripper', nom: 'Agripper le mât' },
   { id: 'assis_lit', nom: 'Lire assis' },
   { id: 'assis_grignote', nom: 'Grignoter assis' },
+  { id: 'assis_applaudit', nom: 'Applaudir assis' },
   { id: 'allonge', nom: 'Dormir' },
   { id: 'balayer', nom: 'Balayer' },
   { id: 'fouiller', nom: 'Fouiller' },
@@ -108,6 +110,8 @@ export function applyVillageoisAnimation(rig, animName, t, expression) {
     // Grosse tête sur petit corps : Boby lève le bras moins haut et vers l'avant, sinon sa main passe derrière
     brasD.rotation.z = (rig.angleSalut ?? -142) * DEG + wave * 18 * DEG;
     brasD.rotation.x = (rig.angleSalut ? 40 : -14) * DEG;
+    // La longue-vue de Lazare reste droite dans sa main levée, loin de son museau
+    if (objetPivot?.children.some((o) => o.name === 'objet_longue_vue')) objetPivot.rotation.z = 142 * DEG;
 
     // Léger équilibre du bras gauche
     brasG.rotation.z = BASE_ARM_Z + 4 * DEG;
@@ -145,6 +149,10 @@ export function applyVillageoisAnimation(rig, animName, t, expression) {
       brasD.rotation.set((-62 - leve * 62) * DEG, 0, (10 + leve * 16) * DEG);
       tete.rotation.x = -leve * 4 * DEG;
       tete.rotation.z = Math.sin(t * 0.8) * 4 * DEG;
+    } else if (animName === 'assis_applaudit') {
+      const serre = 1 - Math.abs(Math.sin(t * Math.PI * 2.5));
+      brasG.rotation.set(-62 * DEG, 0, (8 - serre * 34) * DEG);
+      brasD.rotation.set(-62 * DEG, 0, (-8 + serre * 34) * DEG);
     }
 
     // Queue repliée doucement vers l'avant (+Z local) le long de la cuisse pour ne jamais traverser le dossier
@@ -194,6 +202,26 @@ export function applyVillageoisAnimation(rig, animName, t, expression) {
     const earLag = Math.sin(t * Math.PI - 0.35) * 2.2 * DEG;
     if (oreilleG) oreilleG.rotation.x = earBaseRotL.x + earLag;
     if (oreilleD) oreilleD.rotation.x = earBaseRotR.x + earLag;
+    return;
+  }
+
+  if (animName === 'agripper') {
+    // Lazare à bord : le bras gauche ceinture le mât, tout le corps penche vers lui, l'objet reste dans la main droite
+    const serre = Math.sin(t * 1.3) * 1.5;
+    // De temps en temps, un coup d'œil méfiant vers l'eau
+    const k = Math.sin(t * 0.45);
+    const guet = Math.max(0, k - 0.6) / 0.4;
+    bassin.rotation.z = -5 * DEG;
+    tete.position.y = baseTeteLocalY + Math.sin(t * Math.PI) * 0.004;
+    tete.rotation.set(headPitchOffset + guet * 10 * DEG, -guet * 26 * DEG, (3 + serre * 0.6) * DEG);
+    brasG.rotation.set(-38 * DEG, 0, (92 + serre) * DEG);
+    brasD.rotation.set(-62 * DEG, 0, -24 * DEG);
+    if (objetPivot) objetPivot.rotation.set(62 * DEG, 0, 20 * DEG);
+    jambeG.rotation.z = 9 * DEG;
+    jambeD.rotation.z = -4 * DEG;
+    if (queue) queue.rotation.z = Math.sin(t * 2.6) * 7 * DEG;
+    if (oreilleG) oreilleG.rotation.x = earBaseRotL.x - (4 + guet * 8) * DEG;
+    if (oreilleD) oreilleD.rotation.x = earBaseRotR.x - (4 + guet * 8) * DEG;
     return;
   }
 
@@ -253,6 +281,26 @@ export function applyVillageoisAnimation(rig, animName, t, expression) {
       if (pose.assis) queue.rotation.set(-14 * DEG, -82 * DEG, 0);
       else queue.rotation.y = Math.sin(t * 2.2) * 5 * DEG;
     }
+    return;
+  }
+
+  if (animName === 'peche') {
+    // Pilotée par rig.peche : `arme` (canne en arrière), `tend` (canne vers l'eau), `tire` (ça mord), `montre` (la prise à bout de bras)
+    const { arme = 0, tend = 0, tire = 0, montre = 0 } = rig.peche || {};
+    const souffle = Math.sin(t * 1.8);
+    const lancer = tend * (1 - montre);
+    // La canne en main, ni en arrière ni vers l'eau
+    const porte = Math.max(0, 1 - arme - lancer) * (1 - montre);
+    // Tout se passe sur le côté, jamais par-dessus la tête : la canne et le fil restent au large du bec, du museau, des oreilles et des chapeaux
+    brasD.rotation.set((-9 * porte - 130 * arme - (58 + souffle * 1.5) * lancer - 15 * tire - 84 * montre) * DEG, 0, (-20 - 20 * porte - 54 * arme + 12 * lancer - 34 * tire + 14 * montre) * DEG);
+    brasG.rotation.set((-40 * arme - 52 * lancer - 20 * tire - 84 * montre) * DEG, 0, (20 - 42 * lancer - 14 * montre) * DEG);
+    if (objetPivot) objetPivot.rotation.set((64 * porte + 118 * arme + (112 + souffle * 2) * lancer + 6 * tire) * DEG, 0, (52 * porte + 6 * lancer + 12 * tire) * DEG);
+    torse.rotation.x = (-9 * arme + 5 * lancer - 15 * tire - 5 * montre) * DEG;
+    bassin.position.y = baseBassinY + Math.abs(Math.sin(t * 9)) * 0.02 * montre;
+    tete.rotation.x = headPitchOffset + (8 * lancer - 6 * tire - 6 * montre) * DEG;
+    tete.rotation.z = montre * Math.sin(t * 4.5) * 5 * DEG;
+    if (tire) torse.rotation.z = Math.sin(t * 21) * 3 * tire * DEG;
+    if (queue) queue.rotation.y = Math.sin(t * (2 + 6 * montre)) * (6 + 16 * montre) * DEG;
     return;
   }
 

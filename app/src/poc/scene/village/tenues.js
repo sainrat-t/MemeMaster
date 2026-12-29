@@ -9,6 +9,7 @@
 
 import * as THREE from 'three';
 import { creerTenueDirecteur, PANTALON_DIRECTEUR } from './boby.js';
+import { enLaine } from './lazare.js';
 import { TENUES_PNJ } from './pnj.js';
 import { GABARIT } from './especes.js';
 import { anneau, fondre, forme, tour } from './fonte.js';
@@ -526,7 +527,7 @@ export function buildBas(tenueId, bodyScale = null) {
   return m;
 }
 
-function mancheCommune({ c, poignet, rayures, l = 1 }, bodyScale) {
+function mancheCommune({ c, poignet, rayures, laine, l = 1 }, bodyScale) {
   const sy = bodyScale?.y ?? 1;
   const sxz = bodyScale?.xz ?? 1;
   const y = -0.134 * l;
@@ -534,6 +535,7 @@ function mancheCommune({ c, poignet, rayures, l = 1 }, bodyScale) {
   if (poignet) f.push(forme(anneau(0.047, 0.0085, 8, 18), poignet, [0, y + 0.008, 0], [Math.PI / 2, 0, 0]));
   if (rayures) for (const h of [-0.108, -0.078, -0.048]) f.push(forme(anneau(0.0462, 0.0045, 6, 18), rayures, [0, h, 0], [Math.PI / 2, 0, 0], [1, 1, 1.7]));
   const m = fondre(f, { contour: 0.0048 });
+  if (laine) enLaine(m);
   m.scale.set(sxz, Math.max(0.68, sy * 1.12), sxz);
   return m;
 }
@@ -566,7 +568,12 @@ function tenueCommune(t, bodyScale, fur) {
     dos.scale.copy(relief.scale);
     torsoGroup.add(dos);
   }
-  return { torsoGroup, sleeveL: mancheCommune(t.manche, bodyScale), sleeveR: mancheCommune(t.manche, bodyScale), calot: t.coiffe?.() ?? null };
+  if (t.dessus) {
+    const dessus = t.dessus();
+    dessus.scale.copy(relief.scale);
+    torsoGroup.add(dessus);
+  }
+  return { torsoGroup, sleeveL: t.manche && mancheCommune(t.manche, bodyScale), sleeveR: t.manche && mancheCommune(t.manche, bodyScale), calot: t.coiffe?.() ?? null };
 }
 
 /** `fur` : couleurs de l'espèce, pour les piquants qui traversent la chemise du hérisson. */

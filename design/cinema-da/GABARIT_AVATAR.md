@@ -71,6 +71,7 @@ Toutes les mesures sont en **H** = hauteur du villageois, du sol au sommet du cr
 | **Panda roux** | — | **Réservé à Boby** |
 | **Flamant rose** | cou en S, bec coudé à bout noir | **Réservé à Floyd, le facteur** (22/12) |
 | **Hérisson** | piquants en bataille, visage crème en cœur | **Réservé à Erickson, le gérant du vidéoclub** (22/12) |
+| **Serpent** | lové au sol, ni bras ni jambes, langue fourchue, lunettes rondes | **Réservé à Joseph, le pêcheur** (29/12) |
 
 Toutes les espèces sont gratuites dès le départ (§22.4).
 

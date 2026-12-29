@@ -12,7 +12,16 @@ export { BoutonRetour, type BoutonRetourProps } from './BoutonRetour';
 export { BoutonTelephone, PhoneGlyph, type BoutonTelephoneProps } from './BoutonTelephone';
 export { BulleBoby, type BulleBobyProps } from './BulleBoby';
 export { Carte, LigneCarte, type CarteProps } from './Carte';
-export { CompteurBobines, type CompteurBobinesProps } from './CompteurBobines';
+export {
+  BoutonBobines,
+  CompteurBobines,
+  PastilleBobines,
+  PuceActionBobines,
+  type BoutonBobinesProps,
+  type CompteurBobinesProps,
+  type PastilleBobinesProps,
+  type PuceActionBobinesProps,
+} from './CompteurBobines';
 export {
   CompteurScore,
   formatEntierFr,

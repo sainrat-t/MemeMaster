@@ -12,6 +12,13 @@ const BRAS_Z = GABARIT.brasAngleDeg * DEG;
 /** Vitesse (unités/s) à laquelle la foulée est la plus ample. */
 const PLEINE_VITESSE = 3.9;
 
+/**
+ * Où la patte touche le sol, après son point le plus avancé (rad, mesuré sur le modèle : 0,7 à 0,9).
+ * Un peu avancé : le son met 20 à 30 ms à sortir d'un téléphone.
+ */
+const CONTACT = Math.PI / 2 + 0.6;
+const rangPas = (phase) => Math.floor((phase - CONTACT) / Math.PI);
+
 const melange = (a, b, u) => a + (b - a) * u;
 const adouci = (u) => u * u * (3 - 2 * u);
 
@@ -51,6 +58,7 @@ export function creerDemarche(rig) {
   let penche = 0;
   let fondu = 0;
   let arret = 9;
+  let pas = 0;
 
   function poser(tient) {
     const { bassin, tete, brasG, brasD, jambeG, jambeD, queue, oreilleG, oreilleD, oreilleBase } = rig;
@@ -99,6 +107,10 @@ export function creerDemarche(rig) {
   }
 
   return {
+    /** Nombre de pattes posées en marchant. Une de plus : c'est l'instant du bruit de pas. */
+    get pas() {
+      return pas;
+    },
     /** À appeler juste avant de changer d'animation : la suivante part de la pose affichée. */
     changer() {
       avant.prendre();
@@ -118,7 +130,9 @@ export function creerDemarche(rig) {
 
       if (poids > 0) {
         // Longueur d'un cycle (deux pas) : aucun glissement des pattes au sol
+        const rang = rangPas(phase);
         phase += (Math.max(vitesse, 0.5) * dt * Math.PI * 2) / melange(0.5, 1.42, allure);
+        if (marche && rangPas(phase) > rang) pas += 1;
         base.prendre();
         poser(tient);
         base.fondre(1 - adouci(poids));

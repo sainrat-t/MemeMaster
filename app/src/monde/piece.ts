@@ -223,7 +223,7 @@ export function finir(scene: THREE.Scene, ch: Chantier) {
   );
 }
 
-export const chantier = (): Chantier => ({ dur: new Lot(), fin: new Lot(), vitre: new Lot(), ampoule: new Lot(), libre: new THREE.Group() });
+export const chantier = (): Chantier => ({ dur: new Lot(), fin: new Lot(), vitre: new Lot(), ampoule: new Lot(), libre: new THREE.Group(), tapis: [] });
 
 export function point(id: ActionId, x: number, z: number, demi: number, haut: number, r = 1): PointAction {
   return {
@@ -240,6 +240,7 @@ export function sortie(z: number): PointAction {
 
 /** Paillasson de sortie, avec sa flèche vers le bas. */
 export function paillasson(s: Site, z: number) {
+  s.tapis({ x: 0, z, l: 1.7, p: 0.95 });
   s.dur.ajoute(forme.boite(1.7, 0.06, 0.95, 0.03, 1), '#4b6b4c', { y: 0.03, z });
   s.fin.ajoute(forme.boite(1.46, 0.02, 0.72, 0.01, 1), '#6f9469', { y: 0.065, z });
   const fleche = new THREE.CircleGeometry(0.2, 3, -Math.PI / 2);

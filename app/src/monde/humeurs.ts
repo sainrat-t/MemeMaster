@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { TAILLE } from './villageois';
 import { uniformsCourbure } from './courbure';
 
-export type Humeur = 'note' | 'coeur' | 'film' | 'popcorn' | 'rire' | 'fleur' | 'goutte' | 'dodo' | 'lettre';
+export type Humeur = 'note' | 'coeur' | 'film' | 'popcorn' | 'rire' | 'fleur' | 'goutte' | 'dodo' | 'lettre' | 'grogne' | 'poisson';
 
 const ENCRE = '#4c3c33';
 
@@ -102,6 +102,32 @@ function dessiner(h: Humeur): THREE.CanvasTexture {
     c.lineTo(90, 42);
     c.stroke();
     rond(64, 64, 6, '#e0544e');
+  } else if (h === 'grogne') {
+    // Gribouillis de mauvaise humeur
+    c.strokeStyle = '#4b566b';
+    c.lineWidth = 5;
+    c.beginPath();
+    for (let i = 0; i <= 60; i++) {
+      const a = (i / 60) * Math.PI * 6.4;
+      const r = 2 + (i / 60) * 25;
+      c.lineTo(64 + Math.cos(a) * r * 1.25 + Math.sin(i * 1.9) * 2.5, 57 + Math.sin(a) * r * 0.85);
+    }
+    c.stroke();
+  } else if (h === 'poisson') {
+    c.fillStyle = '#58b7d8';
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(80, 57);
+    c.lineTo(98, 42);
+    c.lineTo(98, 72);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    c.ellipse(58, 57, 29, 19, 0, 0, 7);
+    c.fill();
+    c.stroke();
+    rond(44, 52, 4.5, ENCRE);
   } else if (h === 'fleur') {
     for (let i = 0; i < 5; i++) rond(64 + Math.cos(i * 1.257 - 1.57) * 17, 58 + Math.sin(i * 1.257 - 1.57) * 17, 12, '#ff9fc0');
     rond(64, 58, 10, '#ffd257');

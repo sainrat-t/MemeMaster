@@ -27,6 +27,7 @@ export function plante(s: Site, x: number, z: number, k = 1) {
 }
 
 export function tapisRond(s: Site, x: number, z: number, r: number, tons: string[]) {
+  s.tapis({ x, z, r });
   tons.forEach((t, i) => s.fin.ajoute(forme.cylindre(1, 1, 0.02, 40), t, { x, y: 0.012 + i * 0.006, z, sx: r * (1 - i / tons.length), sz: r * (1 - i / tons.length) }));
 }
 

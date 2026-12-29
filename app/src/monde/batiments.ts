@@ -4,7 +4,8 @@
  */
 import * as THREE from 'three';
 import { Lot, forme, type Couleur } from './lot';
-import { Affiche, enseigne } from './panneaux';
+import { Affiche, enseigne, renommerEnseigne } from './panneaux';
+import type { Tapis } from './surfaces';
 
 export interface Chantier {
   /** Matière mate, avec contour brun. */
@@ -17,6 +18,8 @@ export interface Chantier {
   ampoule: Lot;
   /** Enseignes et affiches. */
   libre: THREE.Group;
+  /** Tapis posés au sol : les pas y sont étouffés. */
+  tapis: Tapis[];
 }
 
 export interface Site {
@@ -25,20 +28,24 @@ export interface Site {
   vitre: Lot;
   ampoule: Lot;
   pose: (m: THREE.Object3D, x: number, y: number, z: number, rx?: number) => void;
+  /** Déclare un tapis, pour le bruit des pas. Comme `pose`, dans le repère de la pièce. */
+  tapis: (t: Tapis) => void;
 }
 
-export function site(ch: Chantier, x: number, z: number): Site {
-  const p = { x, z };
+/** `y` : hauteur du sol, pour ce qui est posé sur le quai du port. */
+export function site(ch: Chantier, x: number, z: number, y = 0): Site {
+  const p = { x, y, z };
   return {
     dur: ch.dur.repere(p),
     fin: ch.fin.repere(p),
     vitre: ch.vitre.repere(p),
     ampoule: ch.ampoule.repere(p),
     pose: (m, mx, my, mz, rx = 0) => {
-      m.position.set(x + mx, my, z + mz);
+      m.position.set(x + mx, y + my, z + mz);
       m.rotation.x = rx;
       ch.libre.add(m);
     },
+    tapis: (t) => ch.tapis.push({ ...t, x: x + t.x, z: z + t.z }),
   };
 }
 
@@ -380,7 +387,16 @@ export function maison(ch: Chantier, x: number, z: number, pseudo: string) {
   // Écriteau au nom du joueur
   s.dur.ajoute(forme.cylindre(0.05, 0.06, 0.75, 8), BOIS, { x: 1.55, y: 0.36, z: 1.25 });
   s.dur.ajoute(forme.boite(1.3, 0.46, 0.1, 0.09), BOIS_CLAIR, { x: 1.55, y: 0.84, z: 1.25 });
-  s.pose(enseigne(pseudo, 1.2, 0.36, { fond: null, encre: '#4c3020', taille: 0.72 }), 1.55, 0.84, 1.31);
+  const ecriteau = enseigne(pseudo, 1.2, 0.36, { fond: null, encre: '#4c3020', taille: 0.72 });
+  s.pose(ecriteau, 1.55, 0.84, 1.31);
+  let nomActuel = pseudo;
+  return {
+    renommer: (nouveau: string) => {
+      if (nouveau === nomActuel) return;
+      nomActuel = nouveau;
+      renommerEnseigne(ecriteau, nouveau, 1.2, 0.36, { fond: null, encre: '#4c3020', taille: 0.72 });
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -397,8 +413,8 @@ export function reverbere(ch: Chantier, x: number, z: number) {
   s.dur.ajoute(forme.sphere(0.06, 10), '#5a6a61', { y: 2.92 });
 }
 
-export function banc(ch: Chantier, x: number, z: number) {
-  const s = site(ch, x, z);
+export function banc(ch: Chantier, x: number, z: number, y = 0) {
+  const s = site(ch, x, z, y);
   const dos = s.dur.repere({ y: 0.34, z: -0.245, rx: -0.12 });
   for (const c of [-1, 1]) {
     const cx = c * 0.76;

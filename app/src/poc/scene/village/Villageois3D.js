@@ -28,6 +28,8 @@ import { mergeGeometries, tour } from './fonte.js';
 import { creerCorne, creerSabot, creerToison, sansManches } from './laine.js';
 import { creerOreille, creerTouffes, sculpterTete } from './boby.js';
 import { creerBasket, creerBecFlamant, creerHouppeFlamant, creerLunettesGeek, creerPiquantsTete, TENUES_RESERVEES } from './pnj.js';
+import { creerChaussureBateau, creerMufleJaguar, creerOreilleJaguar, creerQueueJaguar, pelageTeteJaguar, sculpterTeteJaguar } from './lazare.js';
+import { creerCorpsSerpent, creerLunettesSerpent, creerMufleSerpent, peauMuseauSerpent, peauTeteSerpent, sculpterTeteSerpent } from './joseph.js';
 import { createSculptMesh, createVillageMaterial } from './villageMaterials.js';
 
 const DEG = Math.PI / 180;
@@ -769,6 +771,8 @@ function buildEars(spec, fur, headPivot) {
     }
   } else if (earCfg.type === 'panda_roux') {
     for (const pivot of [oreilleG, oreilleD]) pivot.add(creerOreille(fur, earCfg));
+  } else if (earCfg.type === 'jaguar') {
+    for (const pivot of [oreilleG, oreilleD]) pivot.add(creerOreilleJaguar(fur, earCfg.rayon, pivot === oreilleD));
   }
 
   headPivot.add(oreilleG, oreilleD);
@@ -1022,6 +1026,8 @@ function buildTail(spec, fur, bassin, bodyScale = null) {
 
   if (qCfg.type === 'laine') {
     // Posée avec la toison (laine.js)
+  } else if (qCfg.type === 'jaguar') {
+    queue.add(creerQueueJaguar(fur, qCfg.rayon));
   } else if (qCfg.type === 'pompon') {
     const r = qCfg.rayon || 0.054;
     const mat = createVillageMaterial({ color: qCfg.useMainFur ? fur.principal : fur.clair });
@@ -1253,6 +1259,9 @@ export function createVillageois({
   /** Boby et les PNJ gardent leur tenue et leur coiffe. */
   const fige = Boolean(spec.tenueFixe);
   const isHerisson = spec.id === 'herisson';
+  const isJaguar = spec.id === 'jaguar';
+  /** Ni bras ni jambes : leurs pivots restent, vides, pour les animations. */
+  const isSerpent = spec.id === 'serpent';
   const bodyScale = spec.corpsEchelle || null;
   const bsy = bodyScale?.y ?? 1.0;
   const bsxz = bodyScale?.xz ?? 1.0;
@@ -1267,7 +1276,11 @@ export function createVillageois({
   let currentChapeau = fige ? null : chapeau || null;
   let currentExpression = expression || 'neutre';
   // Boby sourit bouche fermée
-  const bouche = () => ((isBoby || isHerisson) && currentExpression === 'joyeux' ? 'neutre' : currentExpression);
+  const bouche = () => {
+    if (isJaguar) return { neutre: 'bougon', concentre: 'bougon', joyeux: 'sourire_felin', fier: 'sourire_felin' }[currentExpression] ?? currentExpression;
+    if (isSerpent && ['neutre', 'joyeux', 'fier'].includes(currentExpression)) return 'sourire_serpent';
+    return (isBoby || isHerisson) && currentExpression === 'joyeux' ? 'neutre' : currentExpression;
+  };
   let currentAnim = 'repos';
   let currentObjet = objet || null;
   let animTime = 0;
@@ -1282,13 +1295,14 @@ export function createVillageois({
   bassin.position.set(0, GABARIT.bassinY * bsy, 0);
   group.add(bassin);
 
+  const peauTete = (ton) => (isJaguar ? pelageTeteJaguar(currentFourrure) : isSerpent ? peauTeteSerpent(currentFourrure) : getHeadVinylTexture(ton));
   const headBaseColor = currentFourrure.visage || currentFourrure.principal;
   const limbColor =
     currentFourrure.pattes || currentFourrure.membres || currentFourrure.visage || currentFourrure.principal;
   const armColor =
     currentFourrure.ailes || currentFourrure.membres || currentFourrure.visage || currentFourrure.principal;
 
-  const headFurMat = createVillageMaterial({ map: getHeadVinylTexture(headBaseColor) });
+  const headFurMat = createVillageMaterial({ map: peauTete(headBaseColor) });
   const lightFurMat = createVillageMaterial({ color: currentFourrure.clair });
   const limbFurMat = createVillageMaterial({ map: getLimbAoTexture(limbColor) });
   const estMouton = spec.id === 'mouton';
@@ -1313,6 +1327,10 @@ export function createVillageois({
     const pivot = new THREE.Group();
     pivot.name = sideName;
     pivot.position.set(xPos * bsxz, 0, 0);
+    if (isSerpent) {
+      bassin.add(pivot);
+      return pivot;
+    }
 
     const leg = createSculptMesh(legGeo, isBird ? pawFurMat : limbFurMat, {
       outline: isBird ? 0.0042 : 0.0056,
@@ -1322,7 +1340,7 @@ export function createVillageois({
     if (isBird) {
       pivot.add(createSculptMesh(thighGeo, thighMat, { outline: 0.0052 }));
     } else {
-      const foot = isHerisson ? creerBasket(bodyScale) : createSculptMesh(footGeo, pawFurMat, { outline: 0.0056 });
+      const foot = isHerisson ? creerBasket(bodyScale) : isJaguar ? creerChaussureBateau(bodyScale) : createSculptMesh(footGeo, pawFurMat, { outline: 0.0056 });
       foot.position.set(0, -GABARIT.bassinY * bsy + 0.016 * footSy, GABARIT.piedCentreZ * bsxz);
       pivot.add(foot);
     }
@@ -1333,6 +1351,10 @@ export function createVillageois({
 
   const jambeG = makeLeg('jambe_G', GABARIT.hancheX + 0.006);
   const jambeD = makeLeg('jambe_D', -(GABARIT.hancheX + 0.006));
+
+  const serpent = isSerpent ? creerCorpsSerpent(currentFourrure) : null;
+  if (serpent) group.add(serpent.anneaux, serpent.queue);
+  let langue = null;
 
   // --- Queue ---
   const { queue, tailUpdaters } = buildTail(spec, currentFourrure, bassin, bodyScale);
@@ -1356,7 +1378,7 @@ export function createVillageois({
       new THREE.Vector3(0, 0.28 * bsy + neckH * 0.48, -0.015 - (spec.couCourbe || 0)),
       new THREE.Vector3(0, (GABARIT.teteBaseY - GABARIT.bassinY) * bsy + neckH + 0.085, 0.008),
     ]);
-    const neckGeo = new THREE.TubeGeometry(neckCurve, 24, 0.046, 20, false);
+    const neckGeo = new THREE.TubeGeometry(neckCurve, 24, spec.couRayon ?? 0.046, 20, false);
     // Évasé vers les épaules et vers la tête
     const np = neckGeo.attributes.position;
     const y0 = 0.24 * bsy;
@@ -1398,6 +1420,11 @@ export function createVillageois({
     pivot.name = sideName;
     pivot.position.set(xPos * bsxz, (GABARIT.epauleY - GABARIT.bassinY) * bsy, 0);
 
+    if (isSerpent) {
+      torse.add(pivot);
+      return { pivot, sleeveSlot: new THREE.Group(), hand: null };
+    }
+
     const arm = createSculptMesh(armGeo, armFurMat, { outline: 0.0052 });
     arm.position.y = -armLen * 0.5;
     pivot.add(arm);
@@ -1419,8 +1446,11 @@ export function createVillageois({
 
   const objetPivot = new THREE.Group();
   objetPivot.name = 'point_objet';
-  objetPivot.position.set(0, -armLen, 0.035);
-  armRight.pivot.add(objetPivot);
+  if (serpent) serpent.prise.add(objetPivot);
+  else {
+    objetPivot.position.set(0, -armLen, 0.035);
+    armRight.pivot.add(objetPivot);
+  }
 
   // Ce qui se porte au lieu de se tenir : lunettes, écharpe, sac…
   const porteTorse = new THREE.Group();
@@ -1435,6 +1465,7 @@ export function createVillageois({
   jambeD.add(basD);
 
   // --- Tête sculptée haute résolution ---
+  const sculpteur = isBoby ? sculpterTete : isJaguar ? sculpterTeteJaguar : isSerpent ? sculpterTeteSerpent : null;
   const tete = new THREE.Group();
   tete.name = 'tete';
   tete.position.set(0, (GABARIT.teteBaseY - GABARIT.bassinY) * bsy + neckH, 0);
@@ -1444,7 +1475,7 @@ export function createVillageois({
   porteTete.position.set(0, lun.y ?? 0.196, lun.z ?? 0.226);
   tete.add(porteTete);
 
-  const headMesh = createSculptMesh(createHeadLatheGeometry(isBoby ? sculpterTete : null), headFurMat, { outline: 0.0074 });
+  const headMesh = createSculptMesh(createHeadLatheGeometry(sculpteur), headFurMat, { outline: 0.0074 });
   headMesh.name = 'crane';
   tete.add(headMesh);
 
@@ -1462,7 +1493,7 @@ export function createVillageois({
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
-  const faceMaskMesh = new THREE.Mesh(createFaceMaskLatheGeometry(isBoby ? sculpterTete : null), faceMaskMat);
+  const faceMaskMesh = new THREE.Mesh(createFaceMaskLatheGeometry(sculpteur), faceMaskMat);
   faceMaskMesh.name = 'masque_visage';
   faceMaskMesh.renderOrder = 2;
   faceMaskMesh.receiveShadow = true;
@@ -1474,6 +1505,7 @@ export function createVillageois({
     : null;
   if (isBoby) tete.add(creerTouffes(currentFourrure));
   if (isHerisson) tete.add(creerPiquantsTete(currentFourrure), creerLunettesGeek());
+  if (isSerpent) tete.add(creerLunettesSerpent());
   const updateBirdCrest = spec.visage?.houppe
     ? buildBirdCrest(currentFourrure, tete, spec.visage.houppe)
     : null;
@@ -1519,7 +1551,7 @@ export function createVillageois({
     museauGeo.scale(mrx, mry, mrz);
 
     const isPointyOrLong = muzCfg.type === 'pointu' || mrz > 0.06;
-    const museauMesh = createSculptMesh(museauGeo, lightFurMat, {
+    const museauMesh = createSculptMesh(museauGeo, isSerpent ? createVillageMaterial({ map: peauMuseauSerpent(currentFourrure) }) : lightFurMat, {
       outline: isPointyOrLong ? 0.0034 : 0,
       castShadow: false,
     });
@@ -1536,7 +1568,7 @@ export function createVillageois({
     );
     mouthMaskGeo.scale(mrx, mry, mrz);
     mouthMaskMat = createVillageMaterial({
-      map: getMouthMaskTexture(bouche()),
+      map: getMouthMaskTexture(bouche(), isJaguar),
       transparent: true,
       depthWrite: false,
       polygonOffset: true,
@@ -1555,7 +1587,13 @@ export function createVillageois({
     truffeMesh.name = 'truffe';
     const [tx, ty, tz] = muzCfg.truffeOffset || [0, mry * 0.42, mrz * 0.88];
     truffeMesh.position.set(tx, ty, tz);
-    museauGroup.add(truffeMesh);
+    if (!isSerpent) museauGroup.add(truffeMesh);
+    if (isJaguar) museauGroup.add(creerMufleJaguar(currentFourrure, [mrx, mry, mrz]));
+    if (isSerpent) {
+      const m = creerMufleSerpent(currentFourrure, [mrx, mry, mrz]);
+      museauGroup.add(m.mufle);
+      langue = m.langue;
+    }
   }
 
   // --- Oreilles (& cornes) ---
@@ -1594,7 +1632,7 @@ export function createVillageois({
     faceMaskMat.needsUpdate = true;
 
     if (mouthMaskMat) {
-      mouthMaskMat.map = getMouthMaskTexture(bouche());
+      mouthMaskMat.map = getMouthMaskTexture(bouche(), isJaguar);
       mouthMaskMat.needsUpdate = true;
     }
     if (crocEyesCtrl) {
@@ -1663,11 +1701,15 @@ export function createVillageois({
     chapeauPivot,
     objetPivot,
     bodyScaleY: bsy,
-    angleSalut: isBoby || isHerisson ? -112 : undefined,
+    angleSalut: isBoby || isHerisson || isJaguar ? -112 : undefined,
     neckHeight: neckH,
   };
 
-  applyVillageoisAnimation(rig, currentAnim, 0, currentExpression);
+  const animer = (anim, t) => {
+    applyVillageoisAnimation(rig, anim, t, currentExpression);
+    serpent?.animer(rig, langue, anim, t);
+  };
+  animer(currentAnim, 0);
   const demarche = creerDemarche(rig);
   let anime = false;
 
@@ -1689,7 +1731,7 @@ export function createVillageois({
     setExpression(nextExpr) {
       currentExpression = nextExpr || 'neutre';
       refreshFaceTextures(false);
-      applyVillageoisAnimation(rig, currentAnim, animTime, currentExpression);
+      animer(currentAnim, animTime);
     },
     setTenue(nextTenue) {
       currentTenue = resolveTenueForSpecies(spec, nextTenue);
@@ -1711,7 +1753,7 @@ export function createVillageois({
       const nextArm =
         currentFourrure.ailes || currentFourrure.membres || currentFourrure.visage || currentFourrure.principal;
 
-      headFurMat.map = getHeadVinylTexture(nextHead);
+      headFurMat.map = peauTete(nextHead);
       headFurMat.needsUpdate = true;
       lightFurMat.color.set(currentFourrure.clair);
       limbFurMat.map = getLimbAoTexture(nextLimb);
@@ -1747,7 +1789,7 @@ export function createVillageois({
       // Une fois animé, on fond la pose affichée dans la suivante ; une image fixe la prend d'un coup
       if (anime && suivante !== currentAnim) demarche.changer();
       currentAnim = suivante;
-      if (!anime) applyVillageoisAnimation(rig, currentAnim, animTime, currentExpression);
+      if (!anime) animer(currentAnim, animTime);
     },
     /** `vitesse` (unités/s) fait trottiner le villageois par-dessus l'animation en cours. */
     update(dt = 0, { vitesse = 0, virage = 0 } = {}) {
@@ -1756,7 +1798,7 @@ export function createVillageois({
       animTime += safeDt;
       demarche.neutraliser();
       const enMarche = currentAnim === 'marche';
-      applyVillageoisAnimation(rig, enMarche ? 'repos' : currentAnim, animTime, currentExpression);
+      animer(enMarche ? 'repos' : currentAnim, animTime);
       demarche.appliquer(safeDt, enMarche ? vitesse || 1.6 : vitesse, virage, currentAnim === 'tenir' ? 'droite' : currentAnim === 'porter' || currentAnim === 'balayer' ? 'deux' : '');
 
       const canBlink = currentExpression !== 'joyeux' && currentExpression !== 'fier';
@@ -1766,6 +1808,10 @@ export function createVillageois({
           refreshFaceTextures(b.blinking);
         }
       }
+    },
+    /** Pattes posées depuis le début (voir `demarche.js`). */
+    get pas() {
+      return demarche.pas;
     },
     getTriangleCount() {
       return countTriangles(group);

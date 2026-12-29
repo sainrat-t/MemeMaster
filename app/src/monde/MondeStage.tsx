@@ -4,10 +4,12 @@ import { LogoFloydbook } from '../components/floydbook/Acces';
 import { sound } from '../poc/sound.js';
 import { BulleBoby } from '../ui/BulleBoby';
 import { usePhoneNav } from '../ui/phoneNav';
-import { NOM_PNJ, phrasePnj } from '../i18n/repliquesPnj';
+import type { Peche } from '../hooks/usePeche';
+import { JOSEPH_DONNE_CANNE, NOM_PNJ, phrasePnj } from '../i18n/repliquesPnj';
 import { Monde, type Reglages } from './moteur';
 import { chargerPolice } from './panneaux';
 import { BandeAnnonce } from './BandeAnnonce';
+import { PecheStage } from './PecheStage';
 import { aLaffiche, type ActionId, type LieuId } from './types';
 import type { Pnj } from './villageois';
 import s from './MondeStage.module.css';
@@ -17,10 +19,13 @@ import s from './MondeStage.module.css';
  * puis on libère sa mémoire s'il reste caché longtemps.
  */
 let monde: Monde | null = null;
-let clePseudo = '';
 let minuterie = 0;
 const GARDE_MS = 90_000;
 const PAROLE_MS = 5000;
+/** Avec un bouton dans la bulle : le temps de lire, puis de choisir. */
+const PAROLE_BOUTON_MS = 9000;
+/** Le temps de lire Joseph, avant qu'il ne tende sa canne. */
+const CADEAU_MS = 2600;
 /** Coupures de la 3D tolérées en une minute ; au-delà, l'image de secours. */
 const REPRISES_MAX = 3;
 
@@ -37,18 +42,28 @@ const INTERIEUR: Partial<Record<ActionId, LieuId>> = {
   videoclub: 'videoclub',
   cineclub: 'cineclub',
   poste: 'poste',
+  cabane: 'cabane',
+  phare: 'phare',
   bureaux: 'bureau',
 };
 
-export interface MondeStageProps extends Reglages {
+export interface MondeStageProps extends Omit<Reglages, 'canne'> {
+  /** La canne et les vers du joueur. Absent : on ne pêche pas ici (visite d'une île, hors ligne). */
+  peche?: Peche;
   /** Libellé de la bulle d'action, avec sa donnée. `null` : pas de bulle. */
   libelle: (id: ActionId) => string | null;
-  /** Renvoie ce que Boby en dit, s'il a quelque chose à dire. */
+  /** Renvoie un message éventuel (dit par Boby chez soi, ou remonté via `onMessage` en visite). */
   onAction: (id: ActionId) => string | void;
+  /** En mode visite (sans Boby), reçoit les messages d'information/refus (ex. porte fermée). */
+  onMessage?: (texte: string) => void;
+  /** Portes dont l'entrée est verrouillée (ex. `'bureaux'` en visite) : délègue à `onAction` sans entrer. */
+  portesBloquees?: ReadonlySet<ActionId>;
   /** Boby est touché : renvoie ce qu'il dit. */
   onBoby?: (r?: BobyReaction) => string | null;
   onAmi?: (id: string) => void;
   onLieu?: (id: LieuId) => void;
+  /** Ouvre le carnet de pêche, que Joseph propose à qui a sa canne. */
+  onCarnet?: () => void;
   /** Clé YouTube de la bande-annonce d'une cassette programmée. */
   bandeAnnonce?: (carte: string) => Promise<string | null>;
   /** Un écran opaque couvre le monde : inutile de le dessiner. */
@@ -57,18 +72,24 @@ export interface MondeStageProps extends Reglages {
   secours?: React.ReactNode;
 }
 
-export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnnonce, couvert = false, secours, ...reglages }: MondeStageProps) {
-  const hote = useRef<HTMLDivElement>(null);
+export function MondeStage({ libelle, onAction, onMessage, portesBloquees, onBoby, onAmi, onLieu, bandeAnnonce, couvert = false, secours, peche, onCarnet, ...reste }: MondeStageProps) {
+  const canne = Boolean(peche?.canne);
+  const reglages: Reglages = { ...reste, canne };
+  const hoteDiv = useRef<HTMLDivElement>(null);
   const bulle = useRef<HTMLButtonElement>(null);
   const [proche, setProche] = useState<ActionId | null>(null);
   const [ami, setAmi] = useState<{ id: string; nom: string } | null>(null);
   const [lieu, setLieu] = useState<LieuId | null>(null);
   const [assis, setAssis] = useState(false);
-  const [film, setFilm] = useState<{ carte: string; cle: string } | null>(null);
+  const [film, setFilm] = useState<{ cle: string; salle: string } | null>(null);
   const [parole, setParole] = useState<{ qui: 'boby' | Pnj; texte: string } | null>(null);
   const bobyDit = (texte?: string | null | void) => setParole(texte ? { qui: 'boby', texte } : null);
   const paroleRef = useRef<HTMLDivElement>(null);
   const [volet, setVolet] = useState(false);
+  const [geste, setGeste] = useState<'lancer' | 'canne' | null>(null);
+  const cadeau = useRef(0);
+  const pecheRef = useRef(peche);
+  pecheRef.current = peche;
   const [pret, setPret] = useState(Boolean(monde));
   const [echec, setEchec] = useState(false);
   /** Change quand le téléphone a coupé la 3D pour de bon : le monde est refait, au même endroit. */
@@ -76,13 +97,17 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
   const [generation, setGeneration] = useState(0);
   const { registerPhoneTransition } = usePhoneNav();
   const coupures = useRef<number[]>([]);
-  const rappels = useRef({ onAction, onBoby, onAmi, onLieu, bandeAnnonce });
-  rappels.current = { onAction, onBoby, onAmi, onLieu, bandeAnnonce };
+  const rappels = useRef({ onAction, onMessage, portesBloquees, onBoby, onAmi, onLieu, bandeAnnonce });
+  rappels.current = { onAction, onMessage, portesBloquees, onBoby, onAmi, onLieu, bandeAnnonce };
   const courant = useRef(reglages);
   const dernierTexte = useRef('');
   courant.current = reglages;
 
-  const { moment, avatar, pseudo, enCours, prochaines, amis, offres, postIts, mouvementReduit } = reglages;
+  const {
+    moment, avatar, pseudo, enCours, prochaines, amis, offres, postIts, mouvementReduit,
+    mode, cleIle, hote, departInitial, actionsDesactivees, secret, decor,
+  } = reglages;
+  const estVisiteur = mode === 'visiteur';
 
   useEffect(() => {
     let annule = false;
@@ -98,19 +123,19 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
       else setReprise((n) => n + 1);
     };
     void chargerPolice().then(() => {
-      if (annule || !hote.current) return;
+      if (annule || !hoteDiv.current) return;
       try {
-        if (monde && (clePseudo !== pseudo || monde.perdu)) libererMonde();
+        if (monde && monde.perdu) libererMonde();
         if (!monde) {
           monde = new Monde(courant.current);
-          clePseudo = pseudo;
           setGeneration((g) => g + 1);
         }
         monde.regler(courant.current);
-        monde.attacher(hote.current, bulle.current, {
+        monde.attacher(hoteDiv.current, bulle.current, {
           proche: setProche,
           action: (id) => agir(id),
           boby: (r) => {
+            if (courant.current.mode === 'visiteur') return;
             // Dans son bureau, il parle de ce qu'il fait
             if (r && monde?.lieuActuel === 'bureau') {
               sound.click(1.08);
@@ -119,7 +144,22 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
           },
           pnj: (qui) => {
             sound.click(1.08);
-            setParole({ qui, texte: phrasePnj(qui) });
+            const p = pecheRef.current;
+            if (qui !== 'pecheur' || !p || p.canne) return setParole({ qui, texte: phrasePnj(qui) });
+            // Première rencontre avec Joseph : il donne sa canne
+            setParole({ qui, texte: JOSEPH_DONNE_CANNE });
+            window.clearTimeout(cadeau.current);
+            cadeau.current = window.setTimeout(() => {
+              p.recevoir().then(
+                () => {
+                  if (monde?.lieuActuel !== 'village') return;
+                  setParole(null);
+                  setGeste('canne');
+                },
+                // Sans serveur, il la redonnera la prochaine fois
+                () => undefined,
+              );
+            }, CADEAU_MS);
           },
           ami: setAmi,
           lieu: (id) => {
@@ -139,16 +179,20 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
     });
     return () => {
       annule = true;
+      window.clearTimeout(cadeau.current);
       document.removeEventListener('visibilitychange', reprendre);
       monde?.detacher();
       minuterie = window.setTimeout(libererMonde, GARDE_MS);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pseudo, reprise]);
+  }, [reprise]);
 
   useEffect(() => {
-    monde?.regler({ moment, avatar, pseudo, enCours, prochaines, amis, offres, postIts, mouvementReduit });
-  }, [moment, avatar, pseudo, enCours, prochaines, amis, offres, postIts, mouvementReduit]);
+    monde?.regler({
+      moment, avatar, pseudo, enCours, prochaines, amis, offres, postIts, mouvementReduit,
+      mode, cleIle, hote, departInitial, actionsDesactivees, secret, decor, canne,
+    });
+  }, [moment, avatar, pseudo, enCours, prochaines, amis, offres, postIts, mouvementReduit, mode, cleIle, hote, departInitial, actionsDesactivees, secret, decor, canne]);
 
   useEffect(() => {
     if (!monde || !pret) return;
@@ -174,39 +218,67 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
     };
   }, [pret, generation, registerPhoneTransition]);
 
-  const bobyPresent = lieu === 'village' || lieu === 'bureau';
+  const bobyPresent = !estVisiteur && (lieu === 'village' || lieu === 'bureau');
   // La bulle suit celui qui parle, s'il est dans le lieu
   const suivi = parole !== null && (parole.qui !== 'boby' || bobyPresent);
+  const avecCarnet = parole?.qui === 'pecheur' && canne && Boolean(onCarnet);
   // Il parle le temps d'être lu, puis la vue se dégage
   useEffect(() => {
     if (!parole) return;
     if (suivi) monde?.faireParler(paroleRef.current, parole.qui);
-    const fin = window.setTimeout(() => setParole(null), PAROLE_MS);
+    const fin = window.setTimeout(() => setParole(null), avecCarnet ? PAROLE_BOUTON_MS : PAROLE_MS);
     return () => {
       window.clearTimeout(fin);
       monde?.faireParler(null);
     };
-  }, [parole, suivi]);
-  useEffect(() => setParole(null), [lieu]);
+  }, [parole, suivi, avecCarnet]);
+  useEffect(() => setParole(null), [lieu, cleIle]);
 
-  const carte = lieu?.startsWith('salle-') ? (aLaffiche(enCours, prochaines)[Number(lieu.slice(6)) - 1]?.carte ?? null) : null;
+  const filmEnSalle = lieu?.startsWith('salle-') && !secret ? (aLaffiche(enCours, prochaines)[Number(lieu.slice(6)) - 1] ?? null) : null;
+  const carte = filmEnSalle?.carte ?? null;
+  const baDirecte = filmEnSalle?.bandeAnnonce ?? null;
+  const cleSalle = lieu ?? '';
   useEffect(() => {
-    if (!carte) return;
+    if (!lieu?.startsWith('salle-') || secret) {
+      setFilm(null);
+      return;
+    }
+    if (baDirecte) {
+      setFilm({ cle: baDirecte, salle: cleSalle });
+      return () => setFilm(null);
+    }
+    if (!carte) {
+      setFilm(null);
+      return;
+    }
     let actif = true;
     // Sans bande-annonce, l'affiche du film reste à l'écran
     rappels.current.bandeAnnonce?.(carte).then(
-      (cle) => actif && cle && setFilm({ carte, cle }),
+      (cle) => actif && cle && setFilm({ cle, salle: cleSalle }),
       () => undefined,
     );
     return () => {
       actif = false;
       setFilm(null);
     };
-  }, [carte]);
+  }, [lieu, cleSalle, carte, baDirecte, secret]);
 
   /** Les portes changent de lieu ; le reste remonte à la page. */
   const agir = (id: ActionId) => {
     sound.click(1.06);
+    const dire = (msg?: string | null | void) => {
+      if (!msg) return;
+      if (courant.current.mode === 'visiteur') rappels.current.onMessage?.(msg);
+      else bobyDit(msg);
+    };
+    if (rappels.current.portesBloquees?.has(id)) {
+      dire(rappels.current.onAction(id));
+      return;
+    }
+    if (id === 'peche') {
+      if (pecheRef.current?.vers) setGeste('lancer');
+      return;
+    }
     const interieur = INTERIEUR[id];
     if (interieur) void monde?.aller(interieur);
     else if (id === 'sortie') {
@@ -215,7 +287,7 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
       else if (l === 'bureau') void monde?.aller('hall', monde.devantPorte('bureaux'));
       else void monde?.aller('village', monde.devant(l === 'hall' ? 'cinema' : (l as ActionId)));
     } else if (id.startsWith('porte-')) void monde?.aller(`salle-${id.slice(6)}` as LieuId);
-    else bobyDit(rappels.current.onAction(id));
+    else dire(rappels.current.onAction(id));
   };
 
   if (echec) return <>{secours}</>;
@@ -223,17 +295,31 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
   const texte = ami ? ami.nom : proche ? libelle(proche) : null;
   // La bulle garde son texte le temps de s'effacer
   if (texte) dernierTexte.current = texte;
+  const afficherParole = parole !== null && !(estVisiteur && parole.qui === 'boby');
 
   return (
     <div className={s.monde} data-moment={moment}>
-      <div ref={hote} className={s.hote} role="application" aria-label="Le village. Touche un endroit pour t'y rendre, ou passe par le téléphone." />
-      {monde && film && film.carte === carte && <BandeAnnonce key={`${film.cle}-${generation}`} monde={monde} cle={film.cle} assis={assis} />}
+      <div ref={hoteDiv} className={s.hote} role="application" aria-label="Le village. Touche un endroit pour t'y rendre, ou passe par le téléphone." />
+      {monde && film && film.salle === cleSalle && <BandeAnnonce key={`${film.cle}-${generation}`} monde={monde} cle={film.cle} assis={assis} />}
+      {monde && peche && geste && (
+        <PecheStage
+          key={`${geste}-${generation}`}
+          monde={monde}
+          peche={peche}
+          geste={geste}
+          reduit={mouvementReduit}
+          onFin={(message) => {
+            setGeste(null);
+            if (message) onMessage ? onMessage(message) : bobyDit(message);
+          }}
+        />
+      )}
       <button
         ref={bulle}
         type="button"
         className={s.bulle}
         data-ami={Boolean(ami)}
-        data-visible={Boolean(texte) && !volet && !parole}
+        data-visible={Boolean(texte) && !volet && !afficherParole && !geste}
         tabIndex={texte ? 0 : -1}
         aria-hidden={!texte}
         onClick={() => {
@@ -246,10 +332,23 @@ export function MondeStage({ libelle, onAction, onBoby, onAmi, onLieu, bandeAnno
         {ami && <LogoFloydbook taille={30} />}
         {texte ?? dernierTexte.current}
       </button>
-      {parole && (
+      {afficherParole && (
         // Sur la Place et dans son bureau, la bulle suit Boby. Ailleurs il n'est pas là : la sienne se pose en haut, sans pointe
         <div ref={paroleRef} className={suivi ? s.parole : 'ilec-place-dialogue'} role="status">
-          <BulleBoby texte={parole.texte} nom={parole.qui === 'boby' ? undefined : NOM_PNJ[parole.qui]} expression="fier" pointe={suivi ? { vers: 'bas' } : undefined} onClick={() => setParole(null)} />
+          <BulleBoby texte={parole.texte} nom={parole.qui === 'boby' ? undefined : NOM_PNJ[parole.qui]} expression="fier" pointe={suivi ? { vers: 'bas' } : undefined} onClick={avecCarnet ? undefined : () => setParole(null)}>
+            {avecCarnet && (
+              <button
+                type="button"
+                className="ilec-btn ilec-btn--s ilec-btn--lagoon ilec-btn--block"
+                onClick={() => {
+                  sound.click(1.06);
+                  onCarnet?.();
+                }}
+              >
+                Carnet de pêche
+              </button>
+            )}
+          </BulleBoby>
         </div>
       )}
       <div className={s.volet} data-ferme={volet || !pret} aria-hidden="true" />

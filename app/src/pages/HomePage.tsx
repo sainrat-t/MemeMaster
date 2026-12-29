@@ -12,6 +12,7 @@ import { useCineClub } from '../hooks/useCineClub';
 import { useOffresRayon } from '../hooks/useOffresRayon';
 import { useTableauMural } from '../hooks/useTableauMural';
 import { usePacks } from '../hooks/usePacks';
+import { usePeche } from '../hooks/usePeche';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
 import { REPLIQUES } from '../i18n/repliques';
@@ -44,6 +45,7 @@ export function HomePage() {
   const prog = useProgrammation();
   const packs = usePacks();
   const mural = useTableauMural();
+  const peche = usePeche(Boolean(user));
   const rayon = useOffresRayon(Boolean(user && !user.is_guest));
 
   const [paroleSecours, setParoleSecours] = useState<string | null>(null);
@@ -126,8 +128,9 @@ export function HomePage() {
         aLaffiche: aProgrammationEnCours,
         nonLus: unreadCount,
         offres: rayon.total,
+        vers: peche?.vers,
       }),
-    [packs.disponibles, prog.nbSallesRemplies, prog.semaineVerrouillee, aProgrammationEnCours, unreadCount, rayon.total],
+    [packs.disponibles, prog.nbSallesRemplies, prog.semaineVerrouillee, aProgrammationEnCours, unreadCount, rayon.total, peche?.vers],
   );
 
   const repliqueMoment =
@@ -184,6 +187,8 @@ export function HomePage() {
           onBoby={handleTapBoby}
           onAmi={(handle) => navigate(`/@${handle.replace(/^@/, '')}`)}
           bandeAnnonce={bandeAnnonce}
+          peche={peche}
+          onCarnet={() => navigate('/peche')}
           couvert={ordinateur}
           secours={
             <CinemaFacadeStage

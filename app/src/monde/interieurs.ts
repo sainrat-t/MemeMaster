@@ -8,12 +8,13 @@ import { plante } from './meubles';
 import { libererScene } from './nettoyage';
 import { Affiche, EcranSalle, enseigne } from './panneaux';
 import { applique, boiseries, chantier, eclairer, finir, guirlande, paillasson, papierPeint, parquet, piece, point, sortie, toile } from './piece';
+import { surfacePiece } from './surfaces';
 import { aLaffiche, type Lieu, type PointAction, type Siege } from './types';
 
 type NumSalle = 1 | 2 | 3 | 4 | 5;
 
 /** Une couleur par salle, la même sur la porte, les fauteuils et le rideau (teintes de la façade existante). */
-const TEINTES: Record<NumSalle, [fonce: string, clair: string]> = {
+export const TEINTES: Record<NumSalle, [fonce: string, clair: string]> = {
   1: ['#a85f3b', '#d18a60'],
   2: ['#456d98', '#6d97c0'],
   3: ['#6b558c', '#9880ba'],
@@ -38,6 +39,8 @@ export function creerHall(): Lieu {
   guirlande(s, L - 0.6, 6.3, 0.5);
 
   // Tapis
+  s.tapis({ x: 0, z: PROF / 2 + 0.5, l: 2, p: PROF - 1.2 });
+  s.tapis({ x: 0, z: 1.65, l: 18.6, p: 1.5 });
   s.fin.ajoute(forme.boite(2.0, 0.03, PROF - 1.2, 0.01, 1), '#b63c41', { y: 0.015, z: PROF / 2 + 0.5 });
   s.fin.ajoute(forme.boite(18.6, 0.03, 1.5, 0.01, 1), '#b63c41', { y: 0.013, z: 1.65 });
   for (const c of [-1, 1]) {
@@ -139,6 +142,7 @@ export function creerHall(): Lieu {
     points,
     sieges,
     sol: () => 0,
+    surface: surfacePiece('bois', ch.tapis),
     courbure: 0,
     cadre: { largeur: 5.9, plongee: 0.5, dy: 1.5, dz: -0.5, xMax: 8.2, zMin: 3.3, zMax: 5.2 },
     depart: { x: 0, z: PROF - 1.9, dir: Math.PI },
@@ -154,9 +158,9 @@ export function creerHall(): Lieu {
     },
     ambiance: () => {},
     maj: (_dt, _t, j) => eclairer(soleil, j),
-    affiches: (enCours, prochaines) => {
+    affiches: (enCours, prochaines, secret = false) => {
       const passe = aLaffiche(enCours, prochaines);
-      enSalle.forEach((a, i) => a.montrer(passe[i]?.titre ?? null, passe[i]?.url ?? null));
+      enSalle.forEach((a, i) => a.montrer(passe[i]?.titre ?? null, passe[i]?.url ?? null, secret));
     },
     detruire: () => {
       enSalle.forEach((a) => a.detruire());
@@ -221,6 +225,7 @@ export function creerSalle(n: NumSalle): Lieu {
   ampoules(s, rampe, 0.06);
 
   // Allée et fauteuils
+  s.tapis({ x: 0, z: PROF / 2 + 0.7, l: 1.5, p: PROF - 1.6 });
   s.fin.ajoute(forme.boite(1.5, 0.03, PROF - 1.6, 0.01, 1), fonce, { y: 0.015, z: PROF / 2 + 0.7 });
   const obstacles: Obstacle[] = [{ type: 'boite', x0: -4.7, x1: 4.7, z0: 0, z1: 1.25 }];
   const sieges: Siege[] = [];
@@ -266,6 +271,7 @@ export function creerSalle(n: NumSalle): Lieu {
     sieges,
     projection: { trou, l: 6.1, h: 3.12 },
     sol: () => 0,
+    surface: surfacePiece('bois', ch.tapis),
     courbure: 0,
     cadre: { largeur: 6.6, plongee: 0.48, dy: 1.7, dz: -0.8, xMax: 1.3, zMin: 4.4, zMax: 6.2 },
     depart: { x: 0, z: PROF - 1.8, dir: Math.PI },
@@ -276,10 +282,10 @@ export function creerSalle(n: NumSalle): Lieu {
       lueur.visible = film;
       lueur.material.opacity = 0.5 + Math.sin(t * 1.7) * 0.05 + Math.sin(t * 4.3) * 0.03;
     },
-    affiches: (enCours, prochaines) => {
+    affiches: (enCours, prochaines, secret = false) => {
       const x = aLaffiche(enCours, prochaines)[n - 1];
       film = Boolean(x?.titre);
-      ecran.montrer(x?.titre ?? null, x?.url ?? null);
+      ecran.montrer(x?.titre ?? null, x?.url ?? null, secret);
     },
     detruire: () => libererScene(scene),
   };

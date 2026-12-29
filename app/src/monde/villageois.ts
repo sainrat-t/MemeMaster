@@ -49,18 +49,23 @@ export function versVillageois(avatar: Record<string, unknown> | null): Villageo
   return Object.assign(agrandir(v), { repos });
 }
 
-/** Les gens de métier : espèce et tenue réservées (pnj.js), un objet en main. */
-export type Pnj = 'facteur' | 'gerant';
-const PNJ: Record<Pnj, { espece: string; objet: string }> = {
+/** Les gens de métier : espèce et tenue réservées (pnj.js, lazare.js, joseph.js), un objet en main. */
+export type Pnj = 'facteur' | 'gerant' | 'capitaine' | 'pecheur';
+const PNJ: Record<Pnj, { espece: string; objet: string; repos?: string; expression?: string }> = {
   facteur: { espece: 'flamant', objet: 'lettre' },
   gerant: { espece: 'herisson', objet: 'vhs' },
+  // Il ne lâche pas le mât
+  capitaine: { espece: 'jaguar', objet: 'longue_vue', repos: 'agripper', expression: 'neutre' },
+  // Yeux ouverts derrière ses lunettes ; il sourit quand même
+  pecheur: { espece: 'serpent', objet: 'canne_bambou', expression: 'neutre' },
 };
 
 export function versPnj(qui: Pnj): Villageois {
-  const v = createVillageois({ ...PNJ[qui], fourrure: 0, expression: 'joyeux' });
+  const { espece, objet, repos = 'tenir', expression = 'joyeux' } = PNJ[qui];
+  const v = createVillageois({ espece, objet, fourrure: 0, expression });
   courberObjet(v.group);
-  v.play('tenir');
-  return Object.assign(agrandir(v), { repos: 'tenir' });
+  v.play(repos);
+  return Object.assign(agrandir(v), { repos });
 }
 
 /** Rapproche un angle d'un autre, par le plus court chemin. */

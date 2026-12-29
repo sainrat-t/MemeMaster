@@ -5,12 +5,13 @@ import { bazarBureau } from './bazar';
 import { BOIS, BOIS_CLAIR, ampoules, site, topiaire, type Chantier } from './batiments';
 import { Navigateur, type Obstacle, type Terrain } from './chemin';
 import { forme, hasard } from './lot';
-import { CASSETTES, amorce, armoire, cadreAffiche, cassetteDebout, etagere, fauteuil, fenetre, lampadaire, neige, ordinateur, plante, rangee, tapisRond, tele, tourne, verre } from './meubles';
+import { CASSETTES, amorce, armoire, cadreAffiche, cassetteDebout, coiffeuse, etagere, fauteuil, fenetre, lampadaire, lit, neige, ordinateur, plante, rangee, tapisRond, tele, tourne, verre } from './meubles';
 import { libererScene } from './nettoyage';
 import { enseigne, TableauPostIts, type Affiche } from './panneaux';
 import { applique, boiseries, chantier, eclairer, finir, guirlande, paillasson, papierPeint, parquet, parquetHongrie, piece, point, sortie, toile } from './piece';
 import { bibliotheque, boitesFilm, buffet, camera, chaiseRealisateur, coussin, frisePellicule, galerie, gueridon, lueurs, neon, plaid, poele, pouf, projecteurStudio, rideauxEcran, table, tapisPellicule } from './repaire';
 import { chaisesAttente, ilotColis, serpentin, standColis } from './salleAttente';
+import { surfacePiece, type Surface } from './surfaces';
 import type { Etape, Lieu, PointAction, Siege, Vie } from './types';
 
 export const LUMIERE: Record<MomentDuJour, { ciel: string; hemi: string; k: number; soleil: string; ks: number }> = {
@@ -32,15 +33,19 @@ function accrocher(places: Affiche[] | undefined, films: { titre: string | null;
 }
 
 /** Ce que ces lieux ont en commun une fois meublés. */
-function lieu(o: {
+export function lieu(o: {
   id: Lieu['id']; p: Piece; ch: Chantier; L: number; PROF: number; obstacles: Obstacle[]; points: PointAction[]; sieges: Siege[];
   vitres: THREE.MeshBasicMaterial[]; largeur: number; etapes?: Etape[]; amis?: boolean; passants?: number; tenancier?: Vie['tenancier'];
+  /** Matière du sol, hors des tapis. Du bois si rien n'est dit. */
+  surface?: Surface;
   /** Lumière d'ambiance baissée (1 : normale), pour laisser vivre les lampes. */
   tamis?: number;
+  /** Hors d'une pièce ronde, par exemple. */
+  interdit?: Terrain['interdit'];
   maj?: (t: number) => void; affiches?: Affiche[]; offres?: Affiche[]; tableau?: TableauPostIts;
 }): Lieu {
   finir(o.p.scene, o.ch);
-  const terrain: Terrain = { x0: -o.L / 2 + 0.1, x1: o.L / 2 - 0.1, z0: 0.35, z1: o.PROF, obstacles: o.obstacles };
+  const terrain: Terrain = { x0: -o.L / 2 + 0.1, x1: o.L / 2 - 0.1, z0: 0.35, z1: o.PROF, obstacles: o.obstacles, interdit: o.interdit };
   const { hemi, soleil, scene } = o.p;
   return {
     id: o.id,
@@ -50,6 +55,7 @@ function lieu(o: {
     points: [...o.points, sortie(o.PROF - 0.75)],
     sieges: o.sieges,
     sol: () => 0,
+    surface: surfacePiece(o.surface ?? 'bois', o.ch.tapis),
     courbure: 0,
     cadre: { largeur: o.largeur, plongee: 0.5, dy: 1.5, dz: -0.5, xMax: Math.max(0, (o.L - o.largeur) / 2 + 0.25), zMin: 3.3, zMax: Math.max(3.4, o.PROF - 3.6) },
     depart: { x: 0, z: o.PROF - 1.75, dir: Math.PI },
@@ -81,8 +87,8 @@ function lieu(o: {
 }
 
 // ---------------------------------------------------------------------------
-/** Vide : le joueur achète ses meubles avec des Bobines. Seule l'armoire est là d'office. */
-export function creerMaison(): Lieu {
+/** Vide au départ : le joueur la meuble avec ses Bobines (`decor`). Seule l'armoire est là d'office. */
+export function creerMaison(decor: readonly string[] = []): Lieu {
   const L = 8.8;
   const PROF = 7.8;
   const p = piece(L, PROF, 6, {
@@ -95,6 +101,7 @@ export function creerMaison(): Lieu {
   const s = site(ch, 0, 0);
   boiseries(s, L, PROF, 6, 4.5, ['#8a5a38', '#a9744a']);
   const obstacles: Obstacle[] = [];
+  const sieges: Siege[] = [];
   const v1 = fenetre(s, -1.6, 2.72, 1.2, 1.2, ['#e0736a', '#f2958a']);
 
   // L'armoire, dans le coin
@@ -103,13 +110,30 @@ export function creerMaison(): Lieu {
   armoire(tourne(s, { x: xa, z: za, ry: -0.5 }));
   obstacles.push({ type: 'rond', x: xa, z: za, r: 0.72 }, { type: 'rond', x: xa + 0.75, z: za + 0.5, r: 0.5 }, { type: 'rond', x: xa - 0.75, z: za - 0.35, r: 0.55 });
 
+  // Meubles débloqués / posés par le propriétaire
+  if (decor.includes('lit')) {
+    lit(tourne(s, { x: -3.05, z: 0.25 }));
+    obstacles.push({ type: 'boite', x0: -4.0, x1: -2.1, z0: 0, z1: 2.85 });
+  }
+  if (decor.includes('coiffeuse')) {
+    coiffeuse(tourne(s, { x: 0.2, z: 0.65 }));
+    obstacles.push({ type: 'boite', x0: -0.65, x1: 1.05, z0: 0, z1: 1.15 });
+  }
+  if (decor.includes('canape')) {
+    tapisRond(s, -0.4, 4.45, 1.55, ['#2f6f68', '#f3dcae', '#4fa396', '#6fb8aa']);
+    fauteuil(s, -2.55, 4.45, Math.PI / 2, 2, ['#c98a2f', '#eab552'], obstacles, sieges);
+    lampadaire(s, -3.55, 3.1);
+    plante(s, 3.5, 5.65, 1.1);
+    obstacles.push({ type: 'rond', x: -3.55, z: 3.1, r: 0.25 }, { type: 'rond', x: 3.5, z: 5.65, r: 0.3 });
+  }
+
   paillasson(s, PROF - 0.75);
 
   const pa = point('armoire', 2.05, 2.75, 0, 0, 1.0);
   pa.boite = new THREE.Box3(new THREE.Vector3(2.1, 0, -0.2), new THREE.Vector3(4.4, 3.2, 1.9));
   pa.regard = Math.atan2(xa - 2.05, za - 2.75);
   return lieu({
-    id: 'maison', p, ch, L, PROF, obstacles, sieges: [], vitres: [v1], largeur: 6.3,
+    id: 'maison', p, ch, L, PROF, obstacles, sieges, vitres: [v1], largeur: 6.3,
     points: [pa],
   });
 }
@@ -217,7 +241,7 @@ export function creerVideoclub(): Lieu {
   po.boite.min.z = 4.2;
   po.boite.max.z = 5.2;
   return lieu({
-    id: 'videoclub', p, ch, L, PROF, obstacles, sieges, vitres: [], largeur: 6.4, affiches, offres, maj: ecranTv.maj,
+    id: 'videoclub', surface: 'moquette', p, ch, L, PROF, obstacles, sieges, vitres: [], largeur: 6.4, affiches, offres, maj: ecranTv.maj,
     points: [point('rayons', -2.4, 1.35, 3.6, 3.8, 2.6), pe, po],
     passants: 2,
     tenancier: { qui: 'gerant', x: k.x + 0.36, y: 0.8, z: 1.45, dir: 0 },
@@ -483,7 +507,7 @@ export function creerPoste(): Lieu {
   pc.boite.max.x = 2.5;
   pc.boite.max.z = 2.6;
   return lieu({
-    id: 'poste', p, ch, L, PROF, obstacles, sieges, vitres: [v1], largeur: 6.3,
+    id: 'poste', surface: 'pierre', p, ch, L, PROF, obstacles, sieges, vitres: [v1], largeur: 6.3,
     points: [pc],
     passants: 4,
     tenancier: { qui: 'facteur', x: 0.75, y: 0.4, z: 1.45, dir: 0 },

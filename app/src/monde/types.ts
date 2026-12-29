@@ -1,10 +1,12 @@
 import type * as THREE from 'three';
 import type { MomentDuJour } from '../domain/semaine';
+import type { Champ } from './champ';
 import type { Navigateur, Terrain } from './chemin';
 import type { Humeur } from './humeurs';
+import type { Surface } from './surfaces';
 import type { Pnj } from './villageois';
 
-export type LieuId = 'village' | 'hall' | 'maison' | 'videoclub' | 'cineclub' | 'poste' | 'bureau' | `salle-${1 | 2 | 3 | 4 | 5}`;
+export type LieuId = 'village' | 'hall' | 'maison' | 'videoclub' | 'cineclub' | 'poste' | 'bureau' | 'cabane' | 'phare' | `salle-${1 | 2 | 3 | 4 | 5}`;
 
 /** Ce qu'on peut faire en un point du monde. Les libellés viennent de React, avec les vraies données. */
 export type ActionId =
@@ -14,6 +16,8 @@ export type ActionId =
   | 'cineclub'
   | 'poste'
   | 'maison'
+  | 'cabane'
+  | 'phare'
   | 'bureaux'
   | 'ordinateur'
   | 'boxoffice'
@@ -28,6 +32,8 @@ export type ActionId =
   | 'offres'
   | 'club'
   | 'courrier'
+  /** Au bord de l'eau, une fois la canne reçue. */
+  | 'peche'
   | 'sortie';
 
 export interface PointAction {
@@ -45,12 +51,16 @@ export interface PointAction {
   regard?: number;
 }
 
+export type ModeMonde = 'proprietaire' | 'visiteur';
+
 export interface FilmSalle {
   salle: number;
   titre: string | null;
   url: string | null;
-  /** Cassette programmée : sert à retrouver la bande-annonce. */
+  /** Cassette programmée : sert à retrouver la bande-annonce chez soi. */
   carte?: string | null;
+  /** Clé YouTube fournie directement (ex. en visite d'île, sans passer par /api/cards/:id). */
+  bandeAnnonce?: string | null;
 }
 
 /** Une cassette qu'un autre joueur propose à l'échange. */
@@ -96,6 +106,10 @@ export interface Vie {
   tenancier?: Depart & { y: number; qui: Pnj };
   /** Le facteur fait sa tournée ici : il va de porte en porte. */
   tournee?: boolean;
+  /** Lazare, à bord de son bateau : il suit le pont, qui tangue. */
+  capitaine?: Depart;
+  /** Joseph, qui pêche au bout du quai. */
+  pecheur?: Depart;
   /** Nombre de passants, 5 au plus, sans compter les gens de métier. */
   passants: number;
 }
@@ -116,7 +130,11 @@ export interface Lieu {
   nav: Navigateur;
   points: PointAction[];
   sol: (x: number, z: number) => number;
+  /** Matière du sol, pour le bruit des pas. */
+  surface: (x: number, z: number) => Surface;
   courbure: number;
+  /** Ne dessine que ce qui se voit. Absent d'un intérieur, dessiné en entier. */
+  champ?: Champ;
   /** Largeur du monde visible à hauteur du joueur, plongée (rad), décalage du cadre. */
   cadre: { largeur: number; plongee: number; dy: number; dz: number; xMax?: number; zMin?: number; zMax?: number };
   depart: Depart;
@@ -128,7 +146,11 @@ export interface Lieu {
   ambiance: (m: MomentDuJour) => void;
   /** `demi` : demi-largeur de monde visible à hauteur du joueur. */
   maj: (dt: number, t: number, joueur: THREE.Vector3, demi: number) => void;
-  affiches: (enCours: FilmSalle[], prochaines: FilmSalle[]) => void;
+  /** Fait partir les mouettes qui boucheraient la vue. */
+  degager?: () => void;
+  affiches: (enCours: FilmSalle[], prochaines: FilmSalle[], secret?: boolean) => void | Promise<unknown>;
+  /** Met à jour l'écriteau de la maison sans reconstruire la scène ni le contexte WebGL. */
+  renommer?: (pseudo: string) => void;
   /** Les cassettes proposées à l'échange, posées dans le décor. */
   offres?: (cassettes: CassetteProposee[]) => void;
   /** Les post-it du club, sur le tableau de la maison. */

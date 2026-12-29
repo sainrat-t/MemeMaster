@@ -1,0 +1,217 @@
+/* Le carnet de pêche : cartes de poissons et fiche, aux jetons d'Île C */
+.page {
+  min-height: 100%;
+  background: var(--page);
+  color: var(--ink);
+}
+
+.corps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-5) calc(env(safe-area-inset-bottom, 0px) + 92px);
+}
+
+.message {
+  margin: 0;
+  font: 700 16px/1.4 var(--font-text);
+}
+
+.filtres {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.groupe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.groupe h2 {
+  margin: 0;
+}
+
+.grille {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.carte,
+.fiche {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+}
+
+.carte {
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1) var(--space-3);
+  font-family: var(--font-text);
+}
+
+button.carte {
+  cursor: pointer;
+}
+
+button.carte:focus-visible {
+  outline: 3px solid var(--cocoa);
+  outline-offset: 3px;
+}
+
+/* Le nombre de prises et le prix restent en bas, avec ou sans record */
+.bas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.taille {
+  font: 600 18px/1.1 var(--font-display);
+}
+
+.prix {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 700 12px/1.3 var(--font-text);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.prix img {
+  opacity: 0.6;
+}
+
+.fiche .prix {
+  margin-top: var(--space-3);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+}
+
+.image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.image img[data-ombre='true'] {
+  filter: brightness(0);
+  opacity: 0.16;
+}
+
+.nom {
+  font: 800 13px/1.2 var(--font-text);
+}
+
+.meta {
+  font: 700 13px/1.3 var(--font-text);
+  color: var(--ink-muted);
+}
+
+.fiche {
+  padding: var(--space-5);
+}
+
+.fiche .image {
+  max-width: 290px;
+}
+
+.record {
+  font: 600 40px/1.1 var(--font-display);
+}
+
+.jauge {
+  width: 100%;
+  height: 12px;
+  margin: var(--space-4) 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunk);
+}
+
+/* Le poisson dépasse un peu de la barre vide ; son nez marque le record */
+.rempli {
+  display: flex;
+  min-width: 40px;
+  height: 24px;
+  transform: translateY(-6px);
+  fill: var(--lagoon);
+}
+
+.rempli svg {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+/* Un pixel de recouvrement de chaque côté, sinon la jointure se voit */
+.rempli .ventre {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: 24px;
+  margin: 0 -1px;
+}
+
+.trait {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+.oeil {
+  fill: var(--surface);
+}
+
+.pupille {
+  fill: var(--ink);
+}
+
+.bornes {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.corps > h2 {
+  margin: 0;
+}
+
+.liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.titre,
+.liste .meta {
+  display: block;
+}
+
+.marque {
+  white-space: nowrap;
+  margin-left: var(--space-2);
+  font: 700 13px/1 var(--font-text);
+  color: var(--num);
+}

@@ -22,12 +22,14 @@ function versTexture(cv: HTMLCanvasElement): THREE.CanvasTexture {
   return t;
 }
 
-export function enseigne(
+type OptionsEnseigne = { fond?: string | null; encre?: string; taille?: number; rayon?: number };
+
+function toileEnseigne(
   texte: string,
   l: number,
   h: number,
-  { fond = '#6b4229', encre = '#ffe9b8', taille = 0.62, rayon = 0 }: { fond?: string | null; encre?: string; taille?: number; rayon?: number } = {},
-): THREE.Mesh {
+  { fond = '#6b4229', encre = '#ffe9b8', taille = 0.62, rayon = 0 }: OptionsEnseigne = {},
+): HTMLCanvasElement {
   const H = 160;
   const L = Math.round((H * l) / h);
   const cv = document.createElement('canvas');
@@ -53,12 +55,60 @@ export function enseigne(
   c.fillText(texte, L / 2, H / 2 + px * 0.1);
   c.fillStyle = encre;
   c.fillText(texte, L / 2, H / 2 + px * 0.04);
+  return cv;
+}
+
+export function enseigne(
+  texte: string,
+  l: number,
+  h: number,
+  opts: OptionsEnseigne = {},
+): THREE.Mesh {
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(l, h),
-    courber(new THREE.MeshBasicMaterial({ map: versTexture(cv), transparent: true }), { trou: true }),
+    courber(new THREE.MeshBasicMaterial({ map: versTexture(toileEnseigne(texte, l, h, opts)), transparent: true }), { trou: true }),
   );
   m.frustumCulled = false;
   return m;
+}
+
+/** Redessine le texte d'une enseigne existante en libérant l'ancienne texture. */
+export function renommerEnseigne(
+  mesh: THREE.Mesh,
+  texte: string,
+  l: number,
+  h: number,
+  opts: OptionsEnseigne = {},
+): void {
+  const mat = mesh.material as THREE.MeshBasicMaterial;
+  mat.map?.dispose();
+  mat.map = versTexture(toileEnseigne(texte, l, h, opts));
+  mat.needsUpdate = true;
+}
+
+function toileSecrete(numero: number): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = 200;
+  cv.height = 300;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#4a232e';
+  c.fillRect(0, 0, 200, 300);
+  c.strokeStyle = '#e4b65b';
+  c.lineWidth = 5;
+  c.setLineDash([12, 10]);
+  c.beginPath();
+  c.roundRect(16, 16, 168, 268, 18);
+  c.stroke();
+  c.setLineDash([]);
+  c.fillStyle = '#ffe9b8';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.font = `600 116px ${POLICE}`;
+  c.fillText('?', 100, 128);
+  c.fillStyle = '#e4b65b';
+  c.font = `600 42px ${POLICE}`;
+  c.fillText(String(numero), 100, 232);
+  return cv;
 }
 
 function toileVide(numero: number): HTMLCanvasElement {
@@ -182,13 +232,14 @@ export class Affiche {
     this.mesh.frustumCulled = false;
   }
 
-  montrer(titre: string | null, url: string | null): void {
-    const cle = `${titre ?? ''}|${url ?? ''}`;
-    if (cle === this.cle) return;
+  /** Promesse tenue quand l'affiche est posée, ou introuvable : une photo l'attend. */
+  montrer(titre: string | null, url: string | null, secret = false): Promise<void> {
+    const cle = `${secret ? 'S' : ''}|${titre ?? ''}|${url ?? ''}`;
+    if (cle === this.cle) return Promise.resolve();
     this.cle = cle;
-    this.pose(versTexture(titre ? toileTitre(titre) : toileVide(this.numero)));
-    if (!url) return;
-    chargeur.load(url, (t) => {
+    this.pose(versTexture(titre ? toileTitre(titre) : secret ? toileSecrete(this.numero) : toileVide(this.numero)));
+    if (!url || (secret && !titre)) return Promise.resolve();
+    return chargeur.loadAsync(url).then((t) => {
       if (this.detruite || this.cle !== cle) {
         t.dispose();
         return;
@@ -196,7 +247,7 @@ export class Affiche {
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 8;
       this.pose(t);
-    });
+    }, () => undefined);
   }
 
   private pose(t: THREE.Texture): void {
@@ -226,33 +277,34 @@ export class EcranSalle {
     this.montrer(null, null);
   }
 
-  montrer(titre: string | null, url: string | null): void {
-    const cle = `${titre ?? ''}|${url ?? ''}`;
+  montrer(titre: string | null, url: string | null, secret = false): void {
+    const cle = `${secret ? 'S' : ''}|${titre ?? ''}|${url ?? ''}`;
     if (cle === this.cle) return;
     this.cle = cle;
-    this.dessiner(titre, null);
-    if (!url) return;
+    this.dessiner(titre, null, secret);
+    if (!url || (secret && !titre)) return;
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      if (this.cle === cle) this.dessiner(titre, img);
+      if (this.cle === cle) this.dessiner(titre, img, secret);
     };
     img.src = url;
   }
 
-  private dessiner(titre: string | null, img: HTMLImageElement | null): void {
+  private dessiner(titre: string | null, img: HTMLImageElement | null, secret = false): void {
     const c = this.cv.getContext('2d')!;
     const { width: L, height: H } = this.cv;
-    c.fillStyle = titre ? '#2a1a20' : '#fbf1da';
+    c.fillStyle = titre || secret ? '#2a1a20' : '#fbf1da';
     c.fillRect(0, 0, L, H);
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     if (!titre) {
-      c.fillStyle = '#a5743f';
+      c.fillStyle = secret ? '#ffe9b8' : '#a5743f';
       c.font = `600 110px ${POLICE}`;
       c.fillText(`Salle ${this.numero}`, L / 2, H * 0.42);
-      c.font = `600 64px ${POLICE}`;
-      c.fillText('Libre', L / 2, H * 0.64);
+      c.fillStyle = secret ? '#e4b65b' : '#a5743f';
+      c.font = `600 58px ${POLICE}`;
+      c.fillText(secret ? 'Programmation secrète' : 'Libre', L / 2, H * 0.64);
     } else {
       let x = L / 2;
       let large = L * 0.86;

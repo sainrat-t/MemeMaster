@@ -4,7 +4,7 @@
  */
 import type { Pnj } from '../monde/villageois';
 
-export const NOM_PNJ: Record<Pnj, string> = { facteur: 'Floyd', gerant: 'Erickson' };
+export const NOM_PNJ: Record<Pnj, string> = { facteur: 'Floyd', gerant: 'Erickson', capitaine: 'Lazare', pecheur: 'Joseph' };
 
 const REPLIQUES_PNJ: Record<Pnj, string[]> = {
   facteur: [
@@ -36,7 +36,44 @@ const REPLIQUES_PNJ: Record<Pnj, string[]> = {
     'Je connais tous les dialogues par cœur. Même la porte qui grince.',
     'Soirée jeu de rôle ce soir. Je joue un elfe. Avec des piquants.',
   ],
+  capitaine: [
+    'Quoi encore ? Regarde où tu marches, tu éclabousses.',
+    'J’ai horreur de l’eau. Oui, je suis marin. Et alors ?',
+    'Je ne m’agrippe pas au mât. Je le surveille.',
+    'Cinq bouées à bord. Il en manque.',
+    'Le parapluie ? On n’est jamais trop prudent.',
+    'Un film sans la mer, c’est un film avec un gros oubli.',
+    'Une histoire de requin, un bateau trop petit : voilà du cinéma.',
+    'La seule bonne scène d’un film, c’est la tempête. Vue du canapé.',
+    'Dix heures que je pêche. Une botte. Même pas à ma taille.',
+    'Le poulpe a trois cœurs. Moi, un seul, et il est pris par le poulpe.',
+    'Les poissons de l’aquarium ont un prénom. Ne leur parle pas, ils digèrent.',
+    'Les mouettes me volent mes sandwichs. Je connais leurs têtes.',
+    'Le Chat Mouillé, c’est le nom du bateau. Pas le mien.',
+    'Joseph est mon meilleur ami. Ne va pas le lui répéter.',
+    'Joseph relâche tous ses poissons. Je l’aime bien quand même.',
+  ],
+  // Il zozote : « j » et « g » doux deviennent « z », « ch » devient « s ». Le reste s'écrit normalement, pour rester lisible.
+  pecheur: [
+    'Bonzour ! Moi, c’est Zoseph. Non, pas Zoseph. Zoseph.',
+    'Lazare, ze le prononce parfaitement. C’est pour ça qu’on est amis.',
+    'Lazare grogne, mais il m’a tricoté ce bonnet. Sut, ze n’ai rien dit.',
+    'La pêsse sans les mains, c’est une question de queue.',
+    'Le ver n’est pas troué, zamais ! Il est assis sur l’hameçon, et il adore ça.',
+    'Un poisson qui manze mon ver ? Zamais. C’est le ver qui le serre dans ses bras. Enfin, dans son ver.',
+    'Ze relâsse touzours mes poissons. À force, on se connaît.',
+    'Z’ai lu quarante livres sur la carpe. Elle n’en a lu aucun sur moi.',
+    'Ze note tout dans mon carnet : la marée, le vent, l’humeur de Lazare.',
+    'Pas d’oreilles, donc une ficelle. Mes lunettes tiennent très bien.',
+    'La pêsse, c’est de la patience, un crayon et un sandwiss.',
+    'Un gilet sans trous pour les bras, ça se fait sur mesure.',
+    'Ze sanze de peau une fois par an. De pull, zamais.',
+    'Mon film préféré, c’est celui de la baleine. Z’étais pour la baleine.',
+  ],
 };
+
+/** Ce que dit Joseph la première fois, en tendant sa canne. */
+export const JOSEPH_DONNE_CANNE = 'Bonzour ! Moi, c’est Zoseph. Tiens, z’ai une canne pour toi.';
 
 const restantes: Partial<Record<Pnj, string[]>> = {};
 

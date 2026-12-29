@@ -2,6 +2,39 @@
 
 Historique chronologique des évolutions du bundle de documentation **ShortMasters** (du plus récent au plus ancien).
 
+## 2026-12-29 (La pêche)
+- **Thibaut** : lancement de la pêche. Joseph donne la canne au premier contact, on pêche tout le long du ponton, et un mini-jeu en 2D façon Super Nintendo (grille de 20 × 20) fait diriger le ver. Plus on descend, plus le poisson est rare. Des appâts à gagner, en nombre limité par jour. Le reste du gameplay est laissé à Claude.
+- **Thibaut, après essai** : « c'est très bien ». Le ver n'est pas mangé : c'est lui qui agrippe le poisson et le remonte. Une musique tropicale.
+- **Claude** : mini-jeu, lancer et prise en 3D, 16 espèces, musique marimba et kalimba, serveur (migration `0026_fishing`). Règles au manifeste §22.9. Équilibre vérifié sur 300 parties simulées par profil : un joueur qui fonce atteint 38 m en moyenne ; un robot très prudent atteint 103 m et trouve l'iconique dans 8 % des parties.
+- **Thibaut, deuxième essai** : pas de ver en 3D autour de la prise (« vraiment trop moche »), seulement le poisson. Plus de difficulté : deux étages par rareté. Des poissons très rares, absents de la plupart des parties.
+- **Claude** : 14 étages, trois poissons exceptionnels (Thon d'or, Requin fantôme, Mégalodon). Sur 300 parties simulées, un robot très prudent descend à 155 m en moyenne en 79 secondes, prend un mythique dans 14 % des parties et un iconique dans 1 %.
+- **Thibaut** : des modèles 3D de poissons plus sympas.
+- **Claude** : les 19 poissons refaits en figurines, chacun avec sa silhouette, son regard, sa bouche et ses nageoires ; ils ondulent dans les mains du joueur. Verdict attendu.
+- **Thibaut** : le but est de battre son record. Un carnet chez Joseph (collection et historique). Chaque prise donne son prix en Bobines, sans vente, et la taille ne sert qu'au record. Tarifs validés.
+- **Claude** : carnet `/peche` et fiche `/peche/:espece`, gain à chaque prise, poissons exceptionnels tirés au sort par le serveur (migration `0027_fishing_bobines`).
+- **Thibaut** : dessins en pixels à refaire d'après les figurines ; les trois poissons uniques doivent sauter aux yeux ; le compteur de Bobines doit grimper avec des « cling » ; dans le carnet, le prix est secondaire.
+- **Claude** : 19 dessins en pixels refaits, entrée en scène, halo et sillage des trois poissons uniques, compteur qui grimpe après une prise, prix discret dans le carnet. Verdict attendu.
+- **Thibaut** : le fil ne doit plus traverser le personnage, à tester sur toutes les espèces (héron, crocodile) ; les PNJ proches applaudissent une prise.
+- **Claude** : la canne s'arme sur le côté. Mesuré sur les 10 espèces, sans chapeau et avec 12 chapeaux : ni le fil, ni le bouchon, ni la canne ne touche le corps. Les habitants proches se rassemblent derrière le joueur et applaudissent.
+- **Thibaut** : « c'est vraiment parfait ». **Joseph et la pêche validés le 29/12.**
+- **Claude** : manifeste §22.9 mis au propre (tableau des 19 poissons : profondeur, taille, gain).
+- **Thibaut** : dans le carnet, les poissons ne s'affichent pas toujours ; la partie remplie de la jauge pourrait être un poisson.
+- **Claude** : corrigé, la photo des figurines gardait la courbure du village et le poisson sortait du cadre quand on venait du port. La jauge est un poisson vert qui s'allonge avec le record.
+- À trancher : comment gagner des vers, le nombre par jour. Avant le lancement : le serveur croit l'app sur l'espèce ordinaire et la profondeur.
+
+## 2026-12-29 (Lazare)
+- **Thibaut** : une longue-vue dans la main de Lazare, à la place de la canne à pêche. **Validée.**
+
+## 2026-12-29 (Joseph, le pêcheur)
+- **Thibaut** : nouveau PNJ, Joseph le serpent, marin pêcheur très sympa qui zozote, à lunettes, intello de la pêche et grand ami de Lazare. Il donnera au joueur la canne à pêche ; le système de pêche viendra plus tard.
+- **Claude** : Joseph modelé en code (`app/src/poc/scene/village/joseph.js`) et posé au bord du quai, avec 13 répliques zozotées. Lazare a deux répliques de plus, sur leur amitié. **Validé par Thibaut le 29/12**, apparence, place et répliques.
+
+## 2026-12-28 (Lazare et son port)
+- **Thibaut** : nouveau PNJ, Lazare le jaguar, capitaine qui déteste l'eau. Look validé. Il se tient sur son bateau, accessible par un long ponton en bois qui mène à une petite zone portuaire.
+- **Claude** : port construit dans le village 3D (`app/src/monde/port.ts`, `portPlan.ts`), Lazare à bord avec 13 répliques. Propositions à valider : le nom du bateau (« Le Chat Mouillé »), les répliques. Les traversées restent à concevoir.
+- **Thibaut, retouches** : phare agrandi, faisceau adouci, parapluie accroché au mât comme un abri. On entre dans la cabane et dans le phare, vides pour le moment (`interieursPort.ts`) ; un sens interdit barre l'escalier du phare. Cordes du mât dégagées du parapluie, crabe de la plage masqué depuis le port. **Port validé par Thibaut le 28/12.**
+- **Thibaut** : ondes à plat autour des poteaux du port, petites, discrètes et un peu ondulées, pour ancrer le ponton dans l'eau. **Validées.** Planches du quai refaites : joints toujours décalés d'une rangée à l'autre. **Validées.**
+
 ## 2026-12-22 (game design — le Ciné-Club est un salon)
 - **Thibaut** : le Ciné-Club est un lieu de rencontre, pas une ligue. Tableau avec ses clubs, classement pour regarder les autres, post-it, entrée par code et départ libre, scores du club au Tape Report. Visite de l'île d'un ami en décalé, avec les cosmétiques.
 - **Duels retirés pour le moment**, avec la saison, les points et le champion. Le code serveur reste en place.

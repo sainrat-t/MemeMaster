@@ -7,6 +7,7 @@ import { AccountPage } from './pages/AccountPage';
 // Box sets kept dormant in codebase until cinema equivalent is decided (SPEC §6 / Lot 0)
 // import { BoxSetPage } from './pages/BoxSetPage';
 import { BoxOfficePage } from './pages/BoxOfficePage';
+import { CarnetPechePage } from './pages/CarnetPechePage';
 import { ChoisirFilmPage } from './pages/ChoisirFilmPage';
 import { CineClubPage } from './pages/CineClubPage';
 import { CompartmentPage } from './pages/CompartmentPage';
@@ -39,6 +40,9 @@ import { useSemaine } from './hooks/useSemaine';
 const LabPage = React.lazy(() => import('./pages/LabPage').then((m) => ({ default: m.LabPage })));
 const LabVillageoisPage = React.lazy(() =>
   import('./pages/LabVillageoisPage').then((m) => ({ default: m.LabVillageoisPage })),
+);
+const LabPechePage = React.lazy(() =>
+  import('./pages/LabPechePage').then((m) => ({ default: m.LabPechePage })),
 );
 const LabMondePage = React.lazy(() =>
   import('./pages/LabMondePage').then((m) => ({ default: m.LabMondePage })),
@@ -103,6 +107,7 @@ function AppRouter() {
           <Route path="/lab" element={<LabPage />} />
           <Route path="/lab/villageois" element={<LabVillageoisPage />} />
           <Route path="/lab/monde" element={<LabMondePage />} />
+          <Route path="/lab/peche" element={<LabPechePage />} />
           <Route path="/lab/programme" element={<PlaytestTop5Page />} />
           <Route path="/lab/top5" element={<Navigate to="/lab/programme" replace />} />
           <Route path="/lab/tape-report" element={<PlaytestTapeReportPage />} />
@@ -214,6 +219,9 @@ function AppRouter() {
         <Route path="/notifications" element={<Navigate to="/courrier" replace />} />
         <Route path="/event" element={<EventPage />} />
         <Route path="/event/:slug" element={<EventPage />} />
+
+        <Route path="/peche" element={<CarnetPechePage />} />
+        <Route path="/peche/:espece" element={<CarnetPechePage />} />
 
         {/* 3. PROGRAMME · Le mur « Prochainement », Les 5 portes & Choisir un film */}
         <Route path="/programme" element={<ProchaineProgrammationPage />} />

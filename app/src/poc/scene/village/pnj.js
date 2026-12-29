@@ -1,11 +1,14 @@
 /**
  * Les gens de métier du village (22/12) : le facteur, un flamant rose, et le gérant du vidéoclub, un hérisson.
+ * Le capitaine, un jaguar, est dans lazare.js ; le pêcheur, un serpent, dans joseph.js.
  * Espèces, tenues et objets réservés : rien d'ici n'entre dans la garde-robe du joueur.
  * Repères : le bas du crâne (tête), le bassin (torse), la paume (objets).
  */
 import * as THREE from 'three';
 import { anneau, boule, fondre, forme, fut, mergeGeometries, tige, tour } from './fonte.js';
 import { bouton, colRabattu, colRond, encolure, face, fond, H, plein, poche, trait, W, yc } from './tenuesCommunes.js';
+import { CANNE_BAMBOU, TENUE_PECHEUR } from './joseph.js';
+import { LONGUE_VUE, TENUE_CAPITAINE } from './lazare.js';
 import { createSculptMesh, createVillageMaterial } from './villageMaterials.js';
 
 const PI = Math.PI;
@@ -295,6 +298,8 @@ export const TENUES_PNJ = [
     dos: (fur) => piquants([[0.225, [158, 180, 202]], [0.165, [146, 169, 191, 214]], [0.105, [158, 180, 202]]].flatMap(([h, angles]) =>
       angles.map((a) => ({ p: face(h, a, -0.014), d: [Math.sin(a * DEG), 0.1, Math.cos(a * DEG)], r: 0.027, h: 0.078 }))), fur, 0.004),
   },
+  TENUE_CAPITAINE,
+  TENUE_PECHEUR,
 ];
 
 /** Seules ces espèces portent leur tenue. */
@@ -302,6 +307,8 @@ export const TENUES_RESERVEES = ['groom', ...TENUES_PNJ.map((t) => t.id)];
 
 // ---------------------------------------------------------------- objets
 const OBJETS_PNJ = {
+  longue_vue: LONGUE_VUE,
+  canne_bambou: CANNE_BAMBOU,
   lettre: {
     formes: () => [
       forme(boite(0.15, 0.1, 0.012), '#FFFBEF', [0, 0.05, 0]),
@@ -327,6 +334,7 @@ export function objetPnj(id) {
   if (!o) return null;
   const m = fondre(o.formes(), { contour: 0.004 });
   m.position.set(...o.pose);
+  if (o.tourne) m.rotation.set(...o.tourne);
   m.name = `objet_${id}`;
   return m;
 }

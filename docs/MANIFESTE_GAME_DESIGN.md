@@ -873,6 +873,8 @@ La Place devient un village en 3D où le joueur déplace son villageois. Choix d
   - Les amis du joueur (3 au plus) et des passants se promènent, s'assoient, bavardent et entrent dans les bâtiments. Toucher l'un d'eux échange un salut.
   - Le pseudo d'un ami s'affiche au-dessus de lui quand on le touche ou qu'on s'en approche ; le toucher ouvre son profil FloydBook (§22.8). ✅
   - **Deux gens de métier** (22/12) : **Floyd, le facteur**, un flamant rose en uniforme marine à galons jaunes (casquette, short, sacoche de cuir, une lettre à la main), tient le comptoir de la Poste et fait sa tournée de porte en porte dans le village ; **Erickson, le gérant du vidéoclub**, un hérisson un peu geek (grosses lunettes recollées, chemise à carreaux sur un tee-shirt cassette en pixels, baskets rouges, une cassette à la main), tient le comptoir des échanges et va aussi au cinéma : à chaque visite, on le croise soit dans le hall, soit assis dans une salle qui a un film, aux premiers rangs. Ils saluent le joueur ; quand on les touche, ils disent une phrase au hasard sur leur métier ou leurs passe-temps, jamais une information de jeu. Leurs espèces et leurs tenues leur sont réservées. ✅
+  - **Lazare, le capitaine** ✅ 28/12 : un jaguar marin qui déteste l'eau, en caban bleu marine et marinière, une longue-vue à la main. Sale caractère, passionné d'espèces marines et de pêche, il ne jure que par les films sur la mer. Il attend sur son bateau, « Le Chat Mouillé » (📝 nom), agrippé au mât, au bout d'un long ponton qui part de la plage et mène à un petit port (quai, cabane, phare). On entre dans la cabane (caisses trouées, flaque d'eau) et dans le phare (rez-de-chaussée, escalier en colimaçon barré) : vides pour le moment, leur usage reste à décider. Le toucher le fait râler. Il emmènera le joueur sur d'autres îles 📝 : ce qu'on y fait reste à décider.
+  - **Joseph, le pêcheur** ✅ 29/12 : un serpent marin pêcheur, très gentil, qui zozote. L'intello de la pêche, à lunettes, et un grand ami de Lazare. **Il donne au joueur sa canne à pêche la première fois qu'on lui parle**, puis lui ouvre son carnet ✅ 29/12 ; voir la pêche (§22.9). Apparence, place et répliques ✅ 29/12 : lové au bord du quai, près du bateau, il tient une canne en bambou du bout de la queue ; bonnet rouge, lunettes rondes à cordon, pull à torsades et gilet à poches. Le toucher le fait parler.
   - Les passants (quatre au plus) changent à chaque ouverture du jeu : espèce, tenue, chapeau et accessoire sont tirés au sort dans la garde-robe, sans doublon. ✅
   - Les passants n'ont ni nom ni pseudo : seuls les vrais amis en portent un, pour ne jamais faire passer un figurant pour un joueur.
   - Canards, moineaux, papillons, poissons et crabe ; fumée des cheminées ; projecteurs du cinéma le soir et la nuit.
@@ -927,7 +929,49 @@ La Place devient un village en 3D où le joueur déplace son villageois. Choix d
 
 La Coupe en or demande au moins 20 joueurs classés dans la semaine : à surveiller pendant le playtest. 🧪
 
-### 22.9 Encore ouvert 📝
+### 22.9 La pêche ✅ 29/12
+
+Un jeu dans le jeu, et une raison de passer au port chaque jour. **Validée par Thibaut le 29/12, codée.** Seuls les vers restent ouverts, en fin de section.
+
+- **La canne** : Joseph la donne la première fois qu'on lui parle. ✅
+- **Où** : au bord de l'eau, tout le long du ponton et du quai. Le villageois sort sa canne, prend son élan sur le côté et lance : le fil ne traverse aucune espèce. ✅ 29/12
+- **Le ver** : il est assis sur l'hameçon, jamais percé, et il ne meurt jamais. Quand un poisson le touche, c'est **lui qui l'agrippe de toutes ses forces et qui le remonte**. ✅ 29/12
+- **Le mini-jeu** : une console 16 bits, une grille de 20 × 20, quatre directions. On dirige le ver, qui ondule et danse, sur une musique tropicale à la marimba et à la kalimba. ✅
+  - Deux étages de 20 m par rareté, de Commun à Iconique : 14 étages, 280 m. On descend par les trous du fond. ✅ 29/12
+  - Plus on descend, plus les poissons sont nombreux, rapides et prompts à attaquer, et plus le corail est dense. ✅ 29/12
+  - Le premier poisson qui touche le ver est la prise : on esquive les petits pour aller chercher mieux plus bas. ✅ 29/12
+  - Les poissons repèrent le ver dans une zone autour de lui. À l'arrêt, il danse et la zone grandit ; en mouvement, elle rétrécit. ✅ 29/12
+  - Le corail abrite des poissons, mais il use la ligne : au troisième choc, elle casse. Le ver repart à la nage, sans prise. ✅ 29/12
+  - Seize espèces ordinaires. Aux étages iconiques, un seul cœlacanthe par étage. ✅ 29/12
+  - Trois poissons exceptionnels, absents de la plupart des parties ✅ 29/12 : le **Thon d'or**, légendaire (1 partie sur 4) ; le **Requin fantôme**, mythique (1 sur 5) ; le **Mégalodon**, iconique, au dernier étage (1 sur 6). On ne doit pas pouvoir les rater : quand on arrive à leur étage, le jeu s'arrête, « Poisson unique » s'affiche et le poisson traverse l'écran en grand ; il garde ensuite un halo et un sillage à lui, même dans le noir. ✅ 29/12
+- **Les vers** : 3 par jour, rendus à minuit. Un lancer coûte un ver, même sans prise. Des vers gagnés en plus ne sont jamais repris. 📝
+- **La prise** : au village, le joueur la montre avec son espèce, sa rareté et sa taille, puis la relâche, comme Joseph. Les habitants proches viennent l'applaudir ✅ 29/12 (Joseph salue, Lazare garde son mât). Le serveur garde le nombre de prises et le record de chaque espèce. ✅ 29/12
+- **Le but : battre son record.** La taille est tirée au sort par le serveur et ne sert qu'à ça : elle ne change pas le gain. ✅ 29/12
+- **Chaque prise rapporte des Bobines, tout de suite.** Rien ne se vend : le poisson est relâché. Le compteur de Bobines grimpe sous les yeux du joueur, « cling » après « cling ». Dans le carnet, le prix reste secondaire. ✅ 29/12
+
+  | Rareté | Profondeur | Poissons | Bobines |
+  |---|---|---|---|
+  | Common | 0 à 40 m | Sardine (12-24 cm), Gobie (6-14 cm), Maquereau (25-45 cm) | 5 |
+  | Uncommon | 40 à 80 m | Rouget (18-38 cm), Daurade (28-62 cm), Poisson-clown (7-13 cm) | 10 |
+  | Rare | 80 à 120 m | Poisson-coffre (18-42 cm), Rascasse (20-48 cm), Poisson-globe (15-40 cm) | 20 |
+  | Epic | 120 à 160 m | Murène (0,70-1,50 m), Espadon (1,60-3,20 m) | 35 |
+  | Legendary | 160 à 200 m | Poisson-lune (1,20-2,80 m), Requin-citron (1,80-3,40 m) | 60 |
+  | Mythic | 200 à 240 m | Régalec (3,50-8 m), Baudroie (0,40-1,20 m) | 120 |
+  | Iconic | 240 à 280 m | Cœlacanthe (1,40-2 m) | 300 |
+  | Legendary, exceptionnel | 160 à 200 m | **Thon d'or** (2-3,30 m), 1 partie sur 4 | 150 |
+  | Mythic, exceptionnel | 200 à 240 m | **Requin fantôme** (2,60-4,20 m), 1 partie sur 5 | 300 |
+  | Iconic, exceptionnel | 260 à 280 m | **Mégalodon** (10-16 m), 1 partie sur 6 | 1 000 |
+
+  Au premier étage d'une rareté, environ la moitié des poissons vient encore de la rareté précédente ; au second, il en reste peu, et parfois un poisson remonte de la rareté suivante. Une taille moyenne est fréquente, un géant est rare.
+
+  Avec 3 vers par jour, d'après les parties simulées : environ 23 Bobines par jour pour un joueur qui fonce, 150 pour un robot très prudent. Un pack coûte 250 Bobines.
+- **Le carnet de pêche** : Joseph l'ouvre à qui a sa canne. On y voit les 19 espèces avec leur prix et son record, les autres en ombre ; l'historique des prises ; et la fiche de chaque poisson pêché. ✅ 29/12
+
+**À trancher** 📝 : comment on gagne des vers en plus ; le nombre de vers par jour (3 pour le moment).
+
+**Avant le lancement** 📝 : le serveur vérifie la profondeur annoncée par rapport au poisson, et la présence des poissons exceptionnels. Il croit l'app sur le reste (l'espèce ordinaire et la profondeur) : une app trafiquée pourrait se déclarer un cœlacanthe à chaque lancer.
+
+### 22.10 Encore ouvert 📝
 
 - Les 30 pièces communes de la garde-robe restent-elles gratuites (§22.4) ?
 - Le guichet reste-t-il sans intérieur (§22.7) ?

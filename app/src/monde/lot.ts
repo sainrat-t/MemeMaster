@@ -153,6 +153,10 @@ export class Lot {
     return this;
   }
 
+  get vide(): boolean {
+    return this.tampon.n === 0;
+  }
+
   geometrie(): THREE.BufferGeometry {
     const t = this.tampon;
     const g = new THREE.BufferGeometry();
@@ -207,7 +211,7 @@ function materiauContour(epaisseur: number): THREE.ShaderMaterial {
       ${DECLARATION_TROU}
       uniform vec3 uCouleur;
       void main() {
-        decouper();
+        decouperAvec(0.57, 0.72, 0.15, 0.55);
         gl_FragColor = vec4(uCouleur, 1.0);
         #include <colorspace_fragment>
       }`,

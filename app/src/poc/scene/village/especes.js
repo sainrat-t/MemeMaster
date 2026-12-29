@@ -540,6 +540,42 @@ export const PNJ_SPECS = {
     visage: { type: 'herisson', moustaches: false },
     chapeau: { offset: [0, 0.424, 0.01], echelle: 1, inclinaisonXDeg: 0 },
   },
+  // Le capitaine, Lazare : trapu, large mâchoire, rosettes et sourcils froncés (lazare.js)
+  jaguar: {
+    id: 'jaguar',
+    nom: 'Jaguar',
+    formeTete: [1.1, 0.96, 1.03],
+    jouable: false,
+    tenueFixe: 'capitaine',
+    corpsEchelle: { y: 1.02, xz: 1.13 },
+    fourrures: [
+      { id: 'dore', nom: 'Doré', principal: '#E9A94C', clair: '#FFF2DA', rayures: '#4B2D20', coeur: '#C98336', oreille: '#F3C3A6', truffe: '#84483F' },
+    ],
+    oreilles: { type: 'jaguar', rayon: 0.066, x: 0.196, y: 0.89, z: -0.012, inclinaisonZDeg: 30 },
+    museau: { rayons: [0.112, 0.07, 0.066], pos: [0, 0.682, 0.2], truffeOffset: [0, 0.034, 0.055], truffeEchelle: 1.42 },
+    queue: { type: 'jaguar', rayon: 0.033, pos: [0, 0.27, -0.125] },
+    visage: { type: 'jaguar', moustaches: true },
+    chapeau: { offset: [0, 0.412, 0.008], echelle: 1.08, inclinaisonXDeg: -3, inclinaisonZDeg: -5 },
+  },
+  // Le pêcheur, Joseph : lové au sol, sans bras ni jambes, lunettes rondes et langue fourchue (joseph.js)
+  serpent: {
+    id: 'serpent',
+    nom: 'Serpent',
+    formeTete: [1.05, 0.86, 1.04],
+    jouable: false,
+    tenueFixe: 'pecheur',
+    corpsEchelle: { y: 1, xz: 0.88 },
+    couHauteur: 0.05,
+    couRayon: 0.07,
+    couEvase: 0.05,
+    fourrures: [
+      { id: 'lagon', nom: 'Lagon', principal: '#7CC4A4', clair: '#FFF3D3', motif: '#2F8078', coeur: '#F2CF74', narine: '#2C5B55', langue: '#E2566A' },
+    ],
+    oreilles: { type: 'aucune' },
+    museau: { rayons: [0.135, 0.076, 0.082], pos: [0, 0.668, 0.206] },
+    visage: { type: 'serpent', moustaches: false },
+    chapeau: { offset: [0, 0.418, -0.006], echelle: 1, inclinaisonXDeg: -7, inclinaisonZDeg: 4 },
+  },
 };
 
 export const TOUTES_ESPECES = {

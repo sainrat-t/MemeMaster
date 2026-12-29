@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { MomentDuJour } from '../domain/semaine';
 import { courber } from './courbure';
 import { Lot, forme, hasard, materiauLot } from './lot';
+import { surPort } from './portPlan';
 import { NIVEAU_EAU, axeRiviere, relief } from './terrain';
 
 type V2 = readonly [number, number];
@@ -10,6 +11,8 @@ type V3 = readonly [number, number, number];
 
 export interface Faune {
   groupe: THREE.Group;
+  /** Chaque bête dans sa cage : le champ de vision masque la cage, la faune garde la main sur la bête. */
+  betes: { cage: THREE.Group; ou: THREE.Vector3; r: number }[];
   ambiance: (m: MomentDuJour) => void;
   maj: (dt: number, t: number, joueur: THREE.Vector3) => void;
 }
@@ -204,11 +207,18 @@ export function creerFaune(o: {
   const mat = materiauLot();
   const r = hasard(808);
   let moment: MomentDuJour = 'jour';
+  const betes: Faune['betes'] = [];
+  const lacher = (g: THREE.Group, rayon: number) => {
+    const cage = new THREE.Group();
+    cage.add(g);
+    groupe.add(cage);
+    betes.push({ cage, ou: g.position, r: rayon });
+  };
 
   // --- Une cane et ses canetons, entre les deux ponts
   const cane = canard(mat, 1, ['#d9b48a', '#fff6e4'], '#4f9c74');
   const canetons = [0, 1, 2].map(() => canard(mat, 0.55, ['#f2c64a', '#ffe58c'], '#ffe07a'));
-  groupe.add(cane, ...canetons);
+  for (const c of [cane, ...canetons]) lacher(c, 0.7);
   const Z0 = -0.6;
   const Z1 = 7.6;
   const nage = (s: number): [number, number, number] => {
@@ -225,7 +235,7 @@ export function creerFaune(o: {
   const tons: [string, string][] = [['#8a6246', '#f0dcc0'], ['#5f86b8', '#eaf2fb'], ['#b5674a', '#ffe6cf']];
   const moineaux = Array.from({ length: 5 }, (_, i) => {
     const m = moineau(mat, tons[i % 3]);
-    groupe.add(m.g);
+    lacher(m.g, 0.4);
     return { ...m, x: 0, z: 0, dir: r() * 6, saut: r() * 2, vol: -1, cap: 0, i };
   });
   let perchoir = 0;
@@ -287,10 +297,11 @@ export function creerFaune(o: {
 
   // --- Un crabe sur la plage
   const crabe = creerCrabe(mat);
-  groupe.add(crabe.g);
+  lacher(crabe.g, 0.6);
   let crabeX = 8.2;
   let crabeSens = 1;
   let crabeT = 2;
+  let crabeK = 1;
 
   // --- Fumée des cheminées
   const matFumee = courber(new THREE.MeshLambertMaterial({ color: '#fffaf2', transparent: true, opacity: 0.72, depthWrite: false }));
@@ -318,15 +329,15 @@ export function creerFaune(o: {
   const oiseaux = o.falaise
     ? Array.from({ length: 3 }, (_, i) => {
         const oi = oiseauLoin(mat);
-        groupe.add(oi.g);
+        lacher(oi.g, 0.5);
         return { ...oi, cx: -6 + i * 7, cz: -17.5 - i * 1.4, rx: 6.5 + i * 1.4, rz: 2.2 + i * 0.5, y: 6.1 + i * 0.65, vit: 0.14 + i * 0.025, ph: i * 2.15 };
       })
     : [];
 
   const ec = o.falaise ? ecureuil(mat) : null;
   const lap = o.falaise ? lapereau(mat) : null;
-  if (ec) groupe.add(ec.g);
-  if (lap) groupe.add(lap);
+  if (ec) lacher(ec.g, 0.6);
+  if (lap) lacher(lap, 0.6);
   const etatsFalaise = {
     ec: { x: -11.4, z: -15.5, dir: 0.7, pause: 3.2, sauts: 0, cap: 0.7 },
     lap: { x: 6.1, z: -15.4, dir: -0.5, pause: 4.5, sauts: 0, cap: -0.5 },
@@ -348,6 +359,7 @@ export function creerFaune(o: {
 
   return {
     groupe,
+    betes,
     ambiance: (m) => {
       moment = m;
       for (const f of faisceaux) f.visible = m !== 'jour';
@@ -479,6 +491,10 @@ export function creerFaune(o: {
       const pas = t * (effraye ? 24 : 18);
       crabe.g.position.set(crabeX, solCrabe + (court ? Math.abs(Math.sin(pas)) * 0.025 : 0), 15.9);
       crabe.g.rotation.z = court ? Math.sin(pas) * 0.075 : 0;
+      // Il disparaît en un quart de seconde quand le joueur est au port (ponton, quai, bateau), et revient ensuite
+      crabeK = Math.min(1, Math.max(0, crabeK + (surPort(j.x, j.z) ? -dt : dt) * 4));
+      crabe.g.visible = crabeK > 0;
+      crabe.g.scale.setScalar(Math.max(0.001, crabeK));
       // Alternance des deux trépieds de pattes
       crabe.pattes.forEach((p, idx) => {
         const ph = pas + idx * Math.PI;

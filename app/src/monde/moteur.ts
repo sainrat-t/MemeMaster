@@ -11,12 +11,17 @@ import { bloque, type Point2 } from './chemin';
 import { courber, courberObjet, uniformsCourbure } from './courbure';
 import { BobyBureau } from './bobyBureau';
 import { Habitants } from './habitants';
+import { AVANT_PRISE, PecheMonde } from './peche';
+import { bordPeche } from './portPlan';
+import type { Espece } from '../components/peche/poissons';
 import { creerHall, creerSalle } from './interieurs';
+import { creerCabane, creerPhare } from './interieursPort';
 import { creerBureau, creerCineclub, creerMaison, creerPoste, creerVideoclub } from './maisons';
-import { aLaffiche, type ActionId, type CassetteProposee, PostItMural, type Depart, type FilmSalle, type Lieu, type LieuId, type Personnage, type Siege } from './types';
+import { aLaffiche, type ActionId, type CassetteProposee, PostItMural, type Depart, type FilmSalle, type Lieu, type LieuId, type ModeMonde, type Personnage, type Siege } from './types';
 import { BOBY, creerVillage } from './village';
 import { TAILLE, agrandir, hauteurAssise, tourner, versVillageois, type Pnj, type Villageois } from './villageois';
 import { libererRendu } from '../poc/scene/rendu3d.js';
+import { sound } from '../poc/sound.js';
 
 const VITESSE = 4.3;
 const SEUIL_GLISSE = 14;
@@ -31,6 +36,22 @@ export interface Reglages {
   offres: CassetteProposee[];
   postIts: PostItMural[];
   mouvementReduit: boolean;
+  /** 'proprietaire' (par défaut) : ton île ; 'visiteur' : île d'un autre joueur (sans Boby ni kiosque). */
+  mode?: ModeMonde;
+  /** Identifiant de l'île affichée : changer d'île met à jour la scène sans recréer le WebGLRenderer. */
+  cleIle?: string;
+  /** Propriétaire de l'île visitée, présent comme habitant prioritaire. */
+  hote?: Personnage | null;
+  /** Point d'arrivée sur le village (ex. la Place aujourd'hui, le Port demain). */
+  departInitial?: Depart;
+  /** Actions complètement ignorées (ni bulle, ni raycast — ex. 'armoire' chez un autre joueur). */
+  actionsDesactivees?: ReadonlySet<ActionId>;
+  /** Programmation secrète (avant dimanche 20h01) : cadres et écrans en état secret. */
+  secret?: boolean;
+  /** Il a sa canne : le ponton et le quai proposent de pêcher. */
+  canne?: boolean;
+  /** Meubles posés dans la maison du propriétaire (ex. ['lit', 'canape']). */
+  decor?: readonly string[];
 }
 
 export interface Evenements {
@@ -76,6 +97,9 @@ export class Monde {
 
   private joueur: Villageois;
   private cleAvatar = '';
+  private cleIle: string;
+  private cleDecor: string;
+  private villageAvecGuichet: boolean;
   private dir = Math.PI;
   /** Position debout à reprendre en se relevant. */
   private assis: Point2 | null = null;
@@ -101,6 +125,9 @@ export class Monde {
   private telResolve: (() => void) | null = null;
   private telProp: THREE.Group | null = null;
   private telCaches: THREE.Object3D[] = [];
+
+  /** La canne, la ligne et la prise du joueur. */
+  private readonly peche = new PecheMonde();
 
   private readonly boby: Villageois;
   private readonly comportement: ReturnType<typeof createBobyBehavior>;
@@ -174,11 +201,18 @@ export class Monde {
 
     this.joueur = versVillageois(reglages.avatar);
     this.cleAvatar = JSON.stringify(reglages.avatar);
+    this.cleIle = reglages.cleIle ?? `${reglages.mode ?? 'proprietaire'}:${reglages.pseudo}`;
+    this.cleDecor = JSON.stringify(reglages.decor ?? []);
+    this.villageAvecGuichet = reglages.mode !== 'visiteur';
 
     this.habitants = new Habitants(String(reglages.avatar?.espece ?? 'lapin'));
-    this.habitants.regler(reglages.amis);
-    const p = lirePosition();
-    this.installer(p?.lieu ?? 'village', p ?? undefined);
+    this.habitants.regler(reglages.amis, reglages.hote ?? null);
+    if (this.estVisiteur()) {
+      this.installer('village', reglages.departInitial);
+    } else {
+      const p = lirePosition();
+      this.installer(p?.lieu ?? 'village', p ?? reglages.departInitial);
+    }
 
     this.canvas.addEventListener('pointerdown', this.surAppui);
     this.canvas.addEventListener('pointermove', this.surGlisse);
@@ -210,6 +244,7 @@ export class Monde {
 
   detacher(): void {
     this.reinitialiserTelephone();
+    this.peche.finir();
     this.actif = false;
     cancelAnimationFrame(this.raf);
     this.memoriser();
@@ -229,6 +264,7 @@ export class Monde {
   detruire(): void {
     if (this.actif) this.detacher();
     this.habitants.detruire();
+    this.peche.detruire();
     this.bobyBureau.detruire();
     for (const l of this.lieux.values()) {
       l.scene.remove(this.joueur.group, this.boby.group);
@@ -239,17 +275,58 @@ export class Monde {
     libererRendu(this.rendu);
   }
 
+  private estVisiteur(): boolean {
+    return this.r.mode === 'visiteur';
+  }
+
+  private actionActive(id: ActionId): boolean {
+    return !this.r.actionsDesactivees?.has(id);
+  }
+
   regler(r: Reglages): void {
     const avant = this.r;
+    const cleAvant = this.cleIle;
+    const nouvelleCle = r.cleIle ?? `${r.mode ?? 'proprietaire'}:${r.pseudo}`;
+    const veutGuichet = r.mode !== 'visiteur';
+    // Avant de quitter son île pour une visite, on mémorise la position du propriétaire
+    if (nouvelleCle !== cleAvant && avant.mode !== 'visiteur' && this.lieu) this.memoriser();
     this.r = r;
+
+    if (veutGuichet !== this.villageAvecGuichet) {
+      const ancienVillage = this.lieux.get('village');
+      if (ancienVillage) {
+        if (this.lieu === ancienVillage) {
+          ancienVillage.scene.remove(this.joueur.group, this.boby.group, this.anneau, ...this.poussieres.map((p) => p.m));
+        }
+        ancienVillage.detruire();
+        this.lieux.delete('village');
+      }
+      this.villageAvecGuichet = veutGuichet;
+    }
+
+    const cleDecorSuivante = JSON.stringify(r.decor ?? []);
+    if (cleDecorSuivante !== this.cleDecor) {
+      const ancienneMaison = this.lieux.get('maison');
+      if (ancienneMaison) {
+        if (this.lieu === ancienneMaison) {
+          ancienneMaison.scene.remove(this.joueur.group, this.boby.group, this.anneau, ...this.poussieres.map((p) => p.m));
+        }
+        ancienneMaison.detruire();
+        this.lieux.delete('maison');
+      }
+      this.cleDecor = cleDecorSuivante;
+    }
+
+    if (r.pseudo !== avant.pseudo) this.lieux.get('village')?.renommer?.(r.pseudo);
     if (r.moment !== avant.moment) for (const l of this.lieux.values()) l.ambiance(r.moment);
-    if (r.enCours !== avant.enCours || r.prochaines !== avant.prochaines)
-      for (const l of this.lieux.values()) l.affiches(r.enCours, r.prochaines);
+    if (r.enCours !== avant.enCours || r.prochaines !== avant.prochaines || r.secret !== avant.secret)
+      for (const l of this.lieux.values()) l.affiches(r.enCours, r.prochaines, Boolean(r.secret));
     if (r.offres !== avant.offres) for (const l of this.lieux.values()) l.offres?.(r.offres);
     if (r.postIts !== avant.postIts) for (const l of this.lieux.values()) l.postIts?.(r.postIts);
     const cle = JSON.stringify(r.avatar);
     if (cle !== this.cleAvatar) {
       this.reinitialiserTelephone();
+      this.peche.finir();
       this.cleAvatar = cle;
       const pos = this.joueur.group.position.clone();
       this.lieu.scene.remove(this.joueur.group);
@@ -259,22 +336,36 @@ export class Monde {
       this.joueur.group.rotation.y = this.dir;
       this.lieu.scene.add(this.joueur.group);
     }
-    this.habitants.regler(r.amis);
+    this.habitants.regler(r.amis, r.hote ?? null);
+
+    if (nouvelleCle !== cleAvant) {
+      this.cleIle = nouvelleCle;
+      this.reinitialiserTelephone();
+      if (r.mode === 'visiteur') {
+        this.installer('village', r.departInitial);
+      } else {
+        const p = lirePosition();
+        this.installer(p?.lieu ?? 'village', p ?? r.departInitial);
+      }
+      if (this.actif) this.ev.lieu(this.lieu.id);
+    }
   }
 
   private lieuDe(id: LieuId): Lieu {
     let l = this.lieux.get(id);
     if (!l) {
-      if (id === 'village') l = creerVillage(this.r.pseudo);
+      if (id === 'village') l = creerVillage(this.r.pseudo, { avecGuichet: this.villageAvecGuichet });
       else if (id === 'hall') l = creerHall();
-      else if (id === 'maison') l = creerMaison();
+      else if (id === 'maison') l = creerMaison(this.r.decor);
       else if (id === 'videoclub') l = creerVideoclub();
       else if (id === 'cineclub') l = creerCineclub();
       else if (id === 'poste') l = creerPoste();
       else if (id === 'bureau') l = creerBureau();
+      else if (id === 'cabane') l = creerCabane();
+      else if (id === 'phare') l = creerPhare();
       else l = creerSalle(Number(id.slice(6)) as 1 | 2 | 3 | 4 | 5);
       l.ambiance(this.r.moment);
-      l.affiches(this.r.enCours, this.r.prochaines);
+      l.affiches(this.r.enCours, this.r.prochaines, Boolean(this.r.secret));
       l.offres?.(this.r.offres);
       l.postIts?.(this.r.postIts);
       this.lieux.set(id, l);
@@ -283,7 +374,8 @@ export class Monde {
   }
 
   private installer(id: LieuId, depart?: Depart): void {
-    this.lieu?.scene.remove(this.joueur.group, this.anneau, ...this.poussieres.map((p) => p.m));
+    this.peche.finir();
+    this.lieu?.scene.remove(this.joueur.group, this.boby.group, this.anneau, ...this.poussieres.map((p) => p.m));
     this.lieu = this.lieuDe(id);
     const d = depart ? { ...depart, ...this.lieu.nav.degager({ x: depart.x, z: depart.z }) } : this.lieu.depart;
     this.dir = d.dir;
@@ -294,11 +386,16 @@ export class Monde {
     this.joueur.group.rotation.y = d.dir;
     this.lieu.scene.add(this.joueur.group, this.anneau, ...this.poussieres.map((p) => p.m));
     this.bobyBureau.quitter();
-    if (id === 'village') {
-      this.boby.group.position.set(BOBY.x, 0, BOBY.z);
-      this.boby.group.rotation.y = -0.15;
-      this.lieu.scene.add(this.boby.group);
-    } else if (id === 'bureau') this.bobyBureau.entrer(this.lieu, this.joueur.group.position);
+    if (this.estVisiteur()) {
+      this.boby.group.visible = false;
+    } else {
+      this.boby.group.visible = true;
+      if (id === 'village') {
+        this.boby.group.position.set(BOBY.x, 0, BOBY.z);
+        this.boby.group.rotation.y = -0.15;
+        this.lieu.scene.add(this.boby.group);
+      } else if (id === 'bureau') this.bobyBureau.entrer(this.lieu, this.joueur.group.position);
+    }
     const films = aLaffiche(this.r.enCours, this.r.prochaines);
     this.habitants.entrer(this.lieu, films.flatMap((f, i) => (f.titre ? [i + 1] : [])));
     this.lieu.ambiance(this.r.moment);
@@ -342,6 +439,7 @@ export class Monde {
   }
 
   private memoriser(): void {
+    if (this.estVisiteur()) return;
     const p = this.joueur.group.position;
     try {
       sessionStorage.setItem(CLE, JSON.stringify({ lieu: this.lieu.id, x: p.x, z: p.z, dir: this.dir }));
@@ -353,17 +451,21 @@ export class Monde {
   // ------------------------------------------------------------------ habitants
   private majHabitants(dt: number): void {
     const j = this.joueur.group.position;
-    if (this.lieu.id === 'village') {
-      this.comportement.update(dt);
-      if (Math.abs(this.boby.group.position.z - j.z) < 16) this.boby.update(dt);
+    if (!this.estVisiteur()) {
+      if (this.lieu.id === 'village') {
+        this.comportement.update(dt);
+        if (Math.abs(this.boby.group.position.z - j.z) < 16) this.boby.update(dt);
+      }
+      this.bobyBureau.maj(dt, j, this.r.mouvementReduit);
     }
-    this.bobyBureau.maj(dt, j, this.r.mouvementReduit);
+    // La pêche peut s'arrêter sans passer par « Relâcher »
+    if (!this.peche.active) this.habitants.finAcclamation();
     this.habitants.maj(dt, j, this.demi, this.r.mouvementReduit);
   }
 
   // ------------------------------------------------------------------ commandes
   private readonly surAppui = (e: PointerEvent) => {
-    if (this.appui || this.occupe || this.telEtat !== 'ferme') return;
+    if (this.appui || this.occupe || this.prisParUnGeste) return;
     this.canvas.focus({ preventScroll: true });
     this.canvas.setPointerCapture?.(e.pointerId);
     this.appui = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), glisse: false };
@@ -397,16 +499,18 @@ export class Monde {
     if (!a || a.id !== e.pointerId) return;
     this.appui = null;
     this.manche.set(0, 0);
-    if (e.type === 'pointerup' && !a.glisse && !this.occupe && this.telEtat === 'ferme') this.toucher(e.clientX, e.clientY);
+    sound.eveiller();
+    if (e.type === 'pointerup' && !a.glisse && !this.occupe && !this.prisParUnGeste) this.toucher(e.clientX, e.clientY);
   };
 
   private readonly surTouche = (e: KeyboardEvent) => {
-    if (this.telEtat !== 'ferme') return;
+    if (this.prisParUnGeste) return;
     const el = document.activeElement;
     if (el && el !== document.body && el !== this.canvas) return;
     const k = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'z', 'q', 's', 'd', 'w', 'a'].includes(k)) {
       this.touches.add(k);
+      sound.eveiller();
       e.preventDefault();
     } else if ((k === 'enter' || k === ' ' || k === 'e') && this.proche && !this.occupe) {
       e.preventDefault();
@@ -434,7 +538,10 @@ export class Monde {
     const o = this.camera.position;
     const d = v.sub(o).normalize();
     const p = new THREE.Vector3();
-    const perso = (q: Point2, r = 0.42 * TAILLE) => Math.hypot(p.x - q.x, p.z - q.z) < r && p.y > 0 && p.y < 1.35 * TAILLE;
+    const perso = (q: Point2 & { y?: number }, r = 0.42 * TAILLE) => {
+      const pieds = Math.max(0, q.y ?? 0);
+      return Math.hypot(p.x - q.x, p.z - q.z) < r && p.y > pieds && p.y < pieds + 1.35 * TAILLE;
+    };
     // Derrière son comptoir, le tenancier passe avant le comptoir, dont le volume est devant lui
     const k = this.lieu.vie?.tenancier;
     if (k)
@@ -447,14 +554,16 @@ export class Monde {
       p.copy(o).addScaledVector(d, t);
       const dz = p.z - uniformsCourbure.uCentreZ.value;
       p.y += this.lieu.courbure * dz * dz;
-      if (this.lieu.id === 'village') {
-        if (perso(this.boby.group.position)) {
-          this.ev.boby(this.comportement.triggerNextReaction());
+      if (!this.estVisiteur()) {
+        if (this.lieu.id === 'village') {
+          if (perso(this.boby.group.position)) {
+            this.ev.boby(this.comportement.triggerNextReaction());
+            return;
+          }
+        } else if (this.lieu.id === 'bureau' && perso(this.bobyBureau.centre)) {
+          this.ev.boby(this.bobyBureau.toucher());
           return;
         }
-      } else if (this.lieu.id === 'bureau' && perso(this.bobyBureau.centre)) {
-        this.ev.boby(this.bobyBureau.toucher());
-        return;
       }
       const h = this.habitants.trouver(perso);
       if (h) {
@@ -475,7 +584,7 @@ export class Monde {
         this.salut = 1.7;
         return;
       }
-      const pt = this.lieu.points.find((q) => q.boite.containsPoint(p));
+      const pt = this.lieu.points.find((q) => this.actionActive(q.id) && q.boite.containsPoint(p));
       if (pt) {
         this.vers(pt);
         this.butAction = pt.id;
@@ -576,6 +685,12 @@ export class Monde {
   private deplacer(dt: number): void {
     const g = this.joueur.group;
     const p = g.position;
+    if (this.peche.active) {
+      this.dir = this.peche.maj(dt, this.temps, this.dir, this.camera, this.r.mouvementReduit);
+      this.joueur.update(dt, { vitesse: 0, virage: 0 });
+      g.rotation.y = this.dir;
+      return;
+    }
     if (this.telEtat !== 'ferme') {
       const dureeOuvre = 0.66;
       const dureeFerme = 0.42;
@@ -672,7 +787,9 @@ export class Monde {
     const virage = Math.atan2(Math.sin(this.dir - dirAvant), Math.cos(this.dir - dirAvant)) / Math.max(dt, 1e-3);
     const vitesse = avance / Math.max(dt, 1e-3);
     if (vitesse) this.poussiere(dt, vitesse);
+    const pas = this.joueur.pas;
     this.joueur.update(this.r.mouvementReduit && !vitesse ? 0 : dt, { vitesse, virage: vitesse ? virage : 0 });
+    if (this.joueur.pas !== pas && !this.seance && !this.couvert) sound.pas(this.lieu.surface(p.x, p.z), vitesse / VITESSE);
     g.rotation.y = this.dir;
     if (!this.assis) p.y += (this.lieu.sol(p.x, p.z) - p.y) * Math.min(1, dt * 18);
   }
@@ -782,15 +899,19 @@ export class Monde {
     const p = this.joueur.group.position;
     let id: ActionId | null = null;
     let dMin = Infinity;
-    const cache = this.occupe || this.telEtat !== 'ferme';
+    const cache = this.occupe || this.prisParUnGeste;
     if (!cache)
       for (const q of this.lieu.points) {
+        if (!this.actionActive(q.id)) continue;
         const d = Math.hypot(p.x - q.x, p.z - q.z);
         if (d < q.r && d < dMin) {
           dMin = d;
           id = q.id;
         }
       }
+    // Au bord de l'eau, la canne à la main : partout le long du ponton et du quai
+    const bord = !cache && !id && !this.assis && this.r.canne && this.lieu.id === 'village' && this.actionActive('peche') ? bordPeche(p.x, p.z) : null;
+    if (bord) id = 'peche';
     // Un ami touché passe avant le lieu voisin ; un ami simplement proche passe après
     const ami = cache ? null : this.habitants.ami(p, this.amiVise, !id);
     if (ami) id = null;
@@ -813,6 +934,7 @@ export class Monde {
     }
     if (this.bulle && ami) this.placerBulle(this.bulle, [ami.p.x, ami.p.y + 1.4 * TAILLE, ami.p.z]);
     else if (this.bulle && pt) this.placerBulle(this.bulle, pt.ancre);
+    else if (this.bulle && bord) this.placerBulle(this.bulle, [p.x, p.y + 1.45 * TAILLE, p.z]);
   }
 
   /** La bulle suit la tête de celui qui parle. */
@@ -915,6 +1037,14 @@ export class Monde {
       posNorm.lerp(posTel, zoomTel);
       regNorm.lerp(regTel, zoomTel);
     }
+    if (this.peche.zoom > 0) {
+      // Gros plan sur la prise, tenue face à nous
+      const z = this.peche.zoom;
+      zoomTel = Math.max(zoomTel, z);
+      const l = Math.max(1, (0.62 / this.camera.aspect) * this.peche.recul);
+      posNorm.lerp(new THREE.Vector3(p.x, p.y + 1.25 * TAILLE, p.z + 3.9 * l), z);
+      regNorm.lerp(new THREE.Vector3(p.x, p.y + 0.36 * TAILLE, p.z), z);
+    }
     this.camera.position.copy(posNorm);
     this.camera.lookAt(regNorm);
     this.camera.updateMatrixWorld();
@@ -948,6 +1078,16 @@ export class Monde {
 
   private rendre(): void {
     if (this.perdu) return;
+    const { champ } = this.lieu;
+    if (champ) {
+      champ.regler(this.camera);
+      if (!this.estVisiteur()) {
+        const b = this.boby.group.position;
+        this.boby.group.visible = champ.voit(b.x, b.y + 0.7 * TAILLE, b.z, TAILLE);
+      } else {
+        this.boby.group.visible = false;
+      }
+    }
     this.rendu.render(this.lieu.scene, this.camera);
   }
 
@@ -987,9 +1127,55 @@ export class Monde {
     this.joueur.play(this.joueur.repos);
   }
 
+  /** Un geste scénarisé est en cours : le joueur ne se dirige plus. */
+  private get prisParUnGeste(): boolean {
+    return this.telEtat !== 'ferme' || this.peche.active;
+  }
+
+  /** Lance la ligne, au bord de l'eau. Rend `false` si l'on ne peut pas pêcher ici. */
+  async lancerLigne(): Promise<boolean> {
+    const p = this.joueur.group.position;
+    const bord = this.lieu.id === 'village' && !this.prisParUnGeste && !this.occupe && !this.assis ? bordPeche(p.x, p.z) : null;
+    if (!bord) return false;
+    this.immobiliser();
+    this.lieu.degager?.();
+    await this.peche.lancer(this.joueur, this.lieu.scene, bord);
+    return this.peche.active;
+  }
+
+  /** Remonte la ligne, avec sa prise ou sans rien. */
+  async remonterLigne(espece: Espece | null): Promise<void> {
+    const remontee = this.peche.remonter(espece);
+    const curieux = espece && this.peche.active ? this.habitants.acclamer(this.joueur.group.position, this.peche.recul, AVANT_PRISE) : 0;
+    await remontee;
+    if (curieux && this.peche.active && !this.r.mouvementReduit) sound.applaudir(curieux);
+  }
+
+  /** Il montre la canne que Joseph lui a donnée. */
+  montrerCanne(): void {
+    if (this.prisParUnGeste || this.occupe) return;
+    this.immobiliser();
+    this.peche.recevoir(this.joueur, this.lieu.scene);
+  }
+
+  /** Remet le poisson à l'eau, ou range la canne. */
+  rangerPeche(): Promise<void> {
+    this.habitants.finAcclamation();
+    return this.peche.ranger();
+  }
+
+  private immobiliser(): void {
+    this.arreter();
+    this.vit = 0;
+    this.salut = 0;
+    this.touches.clear();
+    this.manche.set(0, 0);
+    this.appui = null;
+  }
+
   /** Sort le téléphone portable de la poche en se mettant de 3/4 + zoom caméra contre-plongée. */
   ouvrirTelephone(): Promise<void> {
-    if (!this.actif || this.r.mouvementReduit || this.occupe || this.seance || this.couvert) {
+    if (!this.actif || this.r.mouvementReduit || this.occupe || this.seance || this.couvert || this.peche.active) {
       return Promise.resolve();
     }
     this.arreter();

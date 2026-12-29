@@ -78,6 +78,7 @@ class ShardLedgerMotif(StrEnum):
     CRAFT = "craft"
     COSMETIQUE = "cosmetique"
     PARRAINAGE = "parrainage"
+    PECHE = "peche"
     AUTRE = "autre"
 
 
@@ -994,6 +995,18 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
                 "multi_add": 0.6,
             },
         },
+    },
+    # Manifeste §22.9 — Pêche : vers donnés chaque jour (minuit, Europe/Paris)
+    "fishing": {"daily_baits": 3},
+    # Bobines gagnées à chaque prise (§22.9)
+    "fishing_prices": {
+        "sardine": 5, "gobie": 5, "maquereau": 5,
+        "rouget": 10, "daurade": 10, "clown": 10,
+        "coffre": 20, "rascasse": 20, "globe": 20,
+        "murene": 35, "espadon": 35,
+        "lune": 60, "citron": 60, "thon_or": 150,
+        "regalec": 120, "baudroie": 120, "fantome": 300,
+        "coelacanthe": 300, "megalodon": 1000,
     },
     # Manifeste §3.3, §8, §10, §15 & Brief B3 règle 7 — Lock Dimanche 20h00 (semaine en cours), Tape Report Mercredi 15h00, Upgrades & momentDuJour
     "schedule_and_rules": {

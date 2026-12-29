@@ -1,6 +1,7 @@
-// Labo du monde explorable : même scène que La Place, avec des données factices (?moment=jour|soir|nuit).
-import React, { useMemo } from 'react';
+// Labo du monde explorable : même scène que La Place, avec des données factices (?moment=jour|soir|nuit, ?canne=1 pour pêcher).
+import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import type { Peche } from '../hooks/usePeche';
 import type { MomentDuJour } from '../domain/semaine';
 import { libelleAction } from '../monde/libelles';
 import { MondeStage } from '../monde/MondeStage';
@@ -20,6 +21,24 @@ const AMIS: Personnage[] = [
   { id: 'tom', nom: '@tom', avatar: { espece: 'ours', fourrure: 0, tenue: 'projectionniste', chapeau: 'casquette' } },
 ];
 
+/** La pêche sans serveur : la canne vient de Joseph, ou tout de suite avec ?canne=1. */
+function usePecheFactice(canneDeja: boolean): Peche {
+  const [canne, setCanne] = useState(canneDeja);
+  const [vers, setVers] = useState(3);
+  return useMemo(
+    () => ({
+      canne, vers, versParJour: 3,
+      recevoir: async () => setCanne(true),
+      lancer: async () => {
+        setVers((n) => n - 1);
+        return { id: 'labo', rares: [] };
+      },
+      finir: async (_, { espece }) => espece && { espece, cm: Math.round((espece.cm[0] + espece.cm[1]) / 2), premiere: true, record: true, bobines: 5 * (1 + espece.niveau), solde: 1240 + 5 * (1 + espece.niveau) },
+    }),
+    [canne, vers],
+  );
+}
+
 function LabMondeContent() {
   const [q] = useSearchParams();
   const m = q.get('moment');
@@ -27,6 +46,7 @@ function LabMondeContent() {
   const films = useMemo<FilmSalle[]>(() => TITRES.map((titre, i) => ({ salle: i + 1, titre, url: null })), []);
   const vides = useMemo<FilmSalle[]>(() => [1, 2, 3, 4, 5].map((salle) => ({ salle, titre: null, url: null })), []);
   const { isOpen, closePhone, launchApp } = usePhoneNav();
+  const peche = usePecheFactice(q.has('canne'));
 
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
@@ -41,8 +61,9 @@ function LabMondeContent() {
         postIts={POST_ITS}
         mouvementReduit={false}
         libelle={(id) =>
-          libelleAction(id, { packsPrets: 2, sallesRemplies: 3, semaineVerrouillee: false, aLaffiche: false, nonLus: 1, offres: OFFRES.length })
+          libelleAction(id, { packsPrets: 2, sallesRemplies: 3, semaineVerrouillee: false, aLaffiche: false, nonLus: 1, offres: OFFRES.length, vers: peche.vers })
         }
+        peche={peche}
         onAction={(id) => console.info('[labo] action', id)}
         onBoby={(r) => r?.line ?? null}
         onAmi={(id) => console.info('[labo] ami', id)}

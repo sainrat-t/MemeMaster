@@ -79,6 +79,10 @@ import type {
   UserProfile,
   VillageoisAvatarConfig,
   MesClubs,
+  FishingCast,
+  FishingCastResult,
+  FishingLogEntry,
+  FishingState,
 } from './types';
 
 function isMissingEndpoint(err: unknown): boolean {
@@ -1431,6 +1435,31 @@ export const api = {
     return apiRequest<{ ok: boolean }>('/api/push/devices', {
       method: 'DELETE',
       body: JSON.stringify(token ? { token } : {}),
+    });
+  },
+
+  // ---------------- Pêche ----------------
+  async getFishing(): Promise<FishingState> {
+    return apiRequest<FishingState>('/api/fishing');
+  },
+
+  async takeFishingRod(): Promise<FishingState> {
+    return apiRequest<FishingState>('/api/fishing/rod', { method: 'POST' });
+  },
+
+  /** Les dernières prises, de la plus récente à la plus ancienne. */
+  async getFishingCatches(species?: string): Promise<FishingLogEntry[]> {
+    return apiRequest<FishingLogEntry[]>(`/api/fishing/catches${species ? `?species=${encodeURIComponent(species)}` : ''}`);
+  },
+
+  async castFishingLine(): Promise<FishingCast> {
+    return apiRequest<FishingCast>('/api/fishing/casts', { method: 'POST' });
+  },
+
+  async endFishingCast(castId: string, payload: { species: string | null; depth: number }): Promise<FishingCastResult> {
+    return apiRequest<FishingCastResult>(`/api/fishing/casts/${encodeURIComponent(castId)}`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
     });
   },
 };

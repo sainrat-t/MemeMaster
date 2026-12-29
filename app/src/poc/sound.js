@@ -5,6 +5,11 @@ import {
   hapticSuccess,
   hapticWarning,
 } from '../native/haptics';
+import { rendrePas, versionsDe } from './bruitsDePas.js';
+import { lancerMusiquePeche } from './musiquePeche.js';
+
+/** Volume des pas : à peine audibles, sous tous les autres sons (un clic d'interface est à 0,14). */
+const VOLUME_PAS = 0.014;
 
 /**
  * Procedural Web Audio API Foley Synthesizer
@@ -18,6 +23,8 @@ class SoundEngine {
     this.enabled = true;
     this._walkoutBus = null;
     this._backgrounded = false;
+    this._pas = new Map();
+    this._dernierPas = 0;
   }
 
   _ensure() {
@@ -55,6 +62,37 @@ class SoundEngine {
     this.enabled = Boolean(val);
   }
 
+  /** À appeler dans un geste du joueur : sans cela, iOS garde le son coupé tant qu'il ne fait que marcher. */
+  eveiller() {
+    this._ensure();
+  }
+
+  /** Un pas du joueur dans le village. `allure` : 0 au ralenti, 1 en courant. Sans vibration : il y en a cinq par seconde. */
+  pas(surface, allure = 1) {
+    const ctx = this._ensure();
+    // Son encore bloqué : les pas s'empileraient et partiraient tous d'un coup au réveil
+    if (!ctx || ctx.state !== 'running') return;
+    let versions = this._pas.get(surface);
+    if (!versions) {
+      versions = Array.from({ length: versionsDe(surface) }, (_, i) => {
+        const d = rendrePas(surface, i, ctx.sampleRate);
+        const b = ctx.createBuffer(1, d.length, ctx.sampleRate);
+        b.getChannelData(0).set(d);
+        return b;
+      });
+      this._pas.set(surface, versions);
+    }
+    // Jamais deux fois la même version de suite
+    this._dernierPas = (this._dernierPas + 1 + Math.floor(Math.random() * (versions.length - 1))) % versions.length;
+    const src = ctx.createBufferSource();
+    src.buffer = versions[this._dernierPas];
+    src.playbackRate.value = 0.96 + Math.random() * 0.08;
+    const g = ctx.createGain();
+    g.gain.value = VOLUME_PAS * (0.55 + 0.45 * Math.min(1, allure)) * (0.85 + Math.random() * 0.3);
+    src.connect(g).connect(ctx.destination);
+    src.start();
+  }
+
   /** Short plastic micro-switch click */
   click(pitch = 1.0) {
     hapticLight();
@@ -71,6 +109,140 @@ class SoundEngine {
     osc.connect(gain).connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.042);
+  }
+
+  /** Une note : la brique des sons du Tape Report. */
+  _note(f, { type = 'sine', apres = 0, duree = 0.3, volume = 0.1, vers = null, filtre = 6000, attaque = 0.006 } = {}) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const t = ctx.currentTime + apres;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = filtre;
+    osc.type = type;
+    osc.frequency.setValueAtTime(f, t);
+    if (vers) osc.frequency.exponentialRampToValueAtTime(vers, t + duree);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(volume, t + attaque);
+    gain.gain.exponentialRampToValueAtTime(0.0006, t + duree);
+    osc.connect(lp).connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + duree + 0.03);
+  }
+
+  /** Un souffle filtré : papier, tambour ou explosion selon la bande. */
+  _souffle({ de = 1200, vers = de, q = 1, duree = 0.2, volume = 0.15, apres = 0, monte = false, roulement = 0 } = {}) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const t = ctx.currentTime + apres;
+    const n = Math.floor(ctx.sampleRate * duree);
+    const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) {
+      const u = i / n;
+      const enveloppe = monte ? u * u : Math.exp(-u * 5);
+      const coups = roulement ? 0.35 + 0.65 * Math.abs(Math.sin((i / ctx.sampleRate) * Math.PI * roulement)) : 1;
+      d[i] = (Math.random() * 2 - 1) * enveloppe * coups;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = q;
+    bp.frequency.setValueAtTime(de, t);
+    bp.frequency.exponentialRampToValueAtTime(vers, t + duree);
+    const g = ctx.createGain();
+    g.gain.value = volume;
+    src.connect(bp).connect(g).connect(ctx.destination);
+    src.start(t);
+  }
+
+  /** Gamme pentatonique : la note monte à chaque gain, sans jamais sonner faux. */
+  _degre(pas, base = 261.63) {
+    const gamme = [0, 2, 4, 7, 9];
+    const p = Math.min(pas, 17);
+    return base * 2 ** ((gamme[p % 5] + 12 * Math.floor(p / 5)) / 12);
+  }
+
+  /** Pêche : le lancer, l'eau, puis les bips du mini-jeu, façon vieille console. */
+  pecheLancer() {
+    this._souffle({ de: 500, vers: 3200, q: 0.9, duree: 0.34, volume: 0.22 });
+  }
+
+  pechePlouf(gros = 0) {
+    hapticLight();
+    this._souffle({ de: 900 - gros * 400, vers: 240, q: 0.7, duree: 0.3 + gros * 0.2, volume: 0.3 + gros * 0.15 });
+    this._note(300 - gros * 120, { duree: 0.14, volume: 0.1, vers: 620, apres: 0.05 });
+  }
+
+  /** Un poisson a vu le ver. */
+  pecheRepere() {
+    this._note(880, { type: 'square', duree: 0.07, volume: 0.035 });
+    this._note(1320, { type: 'square', duree: 0.09, volume: 0.035, apres: 0.07 });
+  }
+
+  /** Un poisson exceptionnel est à cet étage. */
+  pecheRare() {
+    hapticSuccess();
+    this._note(98, { type: 'triangle', duree: 0.7, volume: 0.16, vers: 196 });
+    this._souffle({ de: 300, vers: 2800, duree: 0.45, volume: 0.16 });
+    [0, 4, 7, 12, 16, 19].forEach((d, i) => this._note(523 * 2 ** (d / 12), { type: 'square', duree: i === 5 ? 0.7 : 0.13, volume: 0.05, apres: 0.4 + i * 0.09 }));
+  }
+
+  /** Des Bobines tombent dans le compteur : cling, un peu plus haut à chaque fois. */
+  bobineCling(i = 0) {
+    hapticLight();
+    const f = 1318.5 * 2 ** (Math.min(i, 14) / 14);
+    this._note(f, { type: 'sine', duree: 0.09, volume: 0.09 });
+    this._note(f * 1.5, { type: 'sine', duree: 0.38, volume: 0.1, apres: 0.055 });
+    this._note(f * 4.1, { type: 'sine', duree: 0.12, volume: 0.025, apres: 0.055 });
+  }
+
+  pecheCorail() {
+    hapticHeavy();
+    this._note(220, { type: 'square', duree: 0.2, volume: 0.07, vers: 70 });
+    this._souffle({ de: 2600, vers: 700, duree: 0.12, volume: 0.2 });
+  }
+
+  /** Une descente d'étage : la gamme baisse avec la profondeur. */
+  pecheEtage(n = 1) {
+    hapticMedium();
+    const f = 784 / 2 ** (n / 7);
+    [1, 0.75, 0.5].forEach((k, i) => this._note(f * k, { type: 'square', duree: 0.13, volume: 0.045, apres: i * 0.09 }));
+  }
+
+  /** Le ver bondit sur le poisson, serre trois fois, puis le remonte. `remontee` : quand la remontée commence. */
+  pechePrise(remontee = 1.15) {
+    hapticHeavy();
+    this._note(330, { type: 'square', duree: 0.16, volume: 0.05, vers: 990 });
+    [0.3, 0.6, 0.9].forEach((a, i) => this._note(150 + i * 30, { type: 'triangle', duree: 0.22, volume: 0.11, vers: 300 + i * 70, apres: a }));
+    [523, 659, 784, 1047].forEach((f, i) => this._note(f, { type: 'square', duree: 0.14, volume: 0.055, apres: remontee + i * 0.075 }));
+  }
+
+  /** La musique du mini-jeu. Rend de quoi l'assombrir (`fond(etage)`) et l'arrêter (`arreter()`). */
+  pecheMusique() {
+    return lancerMusiquePeche(() => this._ensure());
+  }
+
+  pecheCasse() {
+    hapticWarning();
+    [392, 330, 262, 196].forEach((f, i) => this._note(f, { type: 'square', duree: 0.18, volume: 0.05, apres: i * 0.13 }));
+  }
+
+  /** Des habitants applaudissent, un peu plus loin : des petites pattes, douces. `n` : combien ils sont. */
+  applaudir(n = 1) {
+    for (let k = 0; k < Math.min(n, 5); k++) {
+      const [depart, hauteur] = [Math.random() * 0.4, 900 + Math.random() * 700];
+      for (let i = 0; i < 13; i++) this._souffle({ de: hauteur, vers: hauteur * 0.7, q: 0.9, duree: 0.07, volume: 0.05 * (1 - i / 18), apres: depart + i * 0.4 + Math.random() * 0.05 });
+    }
+  }
+
+  /** On montre sa prise, ou la canne reçue. */
+  pecheTrophee(rang = 0) {
+    hapticSuccess();
+    [0, 2, 4, 7].forEach((d, i) => this._note(this._degre(d + Math.min(rang, 6)), { type: 'triangle', duree: 0.5, volume: 0.12, apres: i * 0.1 }));
   }
 
   /** Crisp polycarbonate latch release */

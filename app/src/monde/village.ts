@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { MomentDuJour } from '../domain/semaine';
 import { banc, cineclub, cinema, cloture, fontaine, guichet, maison, poste, reverbere, site, videoclub, type Chantier } from './batiments';
+import { Champ } from './champ';
 import { Navigateur, type Obstacle, type Terrain } from './chemin';
 import { COULEUR_BRUME, creerCiel } from './ciel';
 import { courber } from './courbure';
@@ -9,9 +10,12 @@ import { Lot, hasard, materiauLot } from './lot';
 import { RAYON, coquillages, planter, semer, type Coquillage, type Plant } from './nature';
 import { creerFaune } from './faune';
 import { libererScene } from './nettoyage';
+import { installerPort } from './port';
+import { JOSEPH, LAZARE, PONTON, QUAI } from './portPlan';
 import { DEVANTURE, devantureClub } from './repaire';
+import { surfaceVillage } from './surfaces';
 import {
-  HAUT_FALAISE, LIMITES, PONTS, axeRiviere, bordMer, construirePonts, creerCascade, creerEau, creerFalaises, creerSol,
+  HAUT_FALAISE, LIMITES, PONTS, axeRiviere, bordMer, construirePont, creerCascade, creerEau, creerFalaises, creerSol,
   dansCanalPlateau, dansLeau, hauteurPlateau, relief, sol, uniformsEau, type Tracés,
 } from './terrain';
 import type { Humeur } from './humeurs';
@@ -28,6 +32,8 @@ const P = {
 /** Boby tient le trottoir devant le guichet. */
 export const BOBY = { x: 4.35, z: -4.35 };
 const FONTAINE = { x: 0, z: 0.4 };
+/** Côté des quartiers de mobilier. Plus petits, ils multiplieraient les appels de dessin. */
+const QUARTIER = 10;
 
 const TRACES: Tracés = {
   places: [
@@ -40,14 +46,19 @@ const TRACES: Tracés = {
     { larg: 1.6, pts: [[-3.4, -1.4], [-6.5, -2.2], [-9.5, -2.6], [-12.6, -3.8]] },
     { larg: 1.6, pts: [[-12.4, -3.0], [-11.2, 1.5], [-10.4, 6], [-11.4, 9.6]] },
     { larg: 1.6, pts: [[-12.6, 9.6], [-9.5, 9.7], [-6.2, 9.4], [-2.4, 9.3], [0.8, 9]] },
-    { larg: 1.7, pts: [[0, 3.6], [0.3, 6.5], [0.9, 9.4], [0.6, 12.6], [1.6, 16]] },
+    { larg: 1.7, pts: [[0, 3.6], [0.3, 6.5], [0.9, 9.4], [0.6, 12.6], [1.6, 16], [1.6, 16.6]] },
     { larg: 1.6, pts: [[0.8, 9.2], [4.4, 10.2], [8, 10.4], [11.4, 10.4]] },
   ],
 };
 
-function distChemin(x: number, z: number): number {
+const TRACES_SANS_GUICHET: Tracés = {
+  places: TRACES.places,
+  chemins: TRACES.chemins.filter((_, i) => i !== 1),
+};
+
+function distChemin(x: number, z: number, traces: Tracés = TRACES): number {
   let d = Infinity;
-  for (const c of TRACES.chemins)
+  for (const c of traces.chemins)
     for (let i = 1; i < c.pts.length; i++) {
       const [ax, az] = c.pts[i - 1];
       const [bx, bz] = c.pts[i];
@@ -55,7 +66,7 @@ function distChemin(x: number, z: number): number {
       const u = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2));
       d = Math.min(d, Math.hypot(x - ax - u * (bx - ax), z - az - u * (bz - az)) - c.larg / 2);
     }
-  for (const p of TRACES.places) d = Math.min(d, (Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz) - 1) * p.rx);
+  for (const p of traces.places) d = Math.min(d, (Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz) - 1) * p.rx);
   return d;
 }
 
@@ -184,8 +195,12 @@ function texHalo(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(cv);
 }
 
-/** `avecFontaine: false` dégage la place, pour les vues du tutoriel. */
-export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu & { soleil: THREE.DirectionalLight } {
+/** `avecFontaine: false` dégage la place (tutoriel) ; `avecGuichet: false` retire le kiosque à packs (visite d'une autre île). */
+export function creerVillage(
+  pseudo: string,
+  { avecFontaine = true, avecGuichet = true } = {},
+): Lieu & { soleil: THREE.DirectionalLight } {
+  const traces = avecGuichet ? TRACES : TRACES_SANS_GUICHET;
   const scene = new THREE.Scene();
   const ciel = creerCiel();
   scene.add(ciel.mesh);
@@ -201,7 +216,9 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
   soleil.shadow.radius = 3.5;
   scene.add(hemi, soleil, soleil.target);
 
-  scene.add(creerSol(TRACES), creerEau(), creerFalaises(), creerCascade());
+  scene.add(creerSol(traces), creerEau(), creerFalaises(), creerCascade());
+
+  const champ = new Champ();
 
   // Un chantier par bâtiment : ceux qui sont hors champ ne sont pas dessinés
   const mur = materiauLot();
@@ -209,43 +226,59 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
   const ampouleMat = courber(new THREE.MeshBasicMaterial({ vertexColors: true }), { trou: true });
   const zones: { g: THREE.Group; x: number; z: number; demi: number; prof: number }[] = [];
   const libres: THREE.Group[] = [];
-  const batir = <T,>(x: number, z: number, demi: number, prof: number, f: (ch: Chantier) => T): T => {
-    const ch: Chantier = { dur: new Lot(), fin: new Lot(), vitre: new Lot(), ampoule: new Lot(), libre: new THREE.Group() };
+  const monter = <T,>(f: (ch: Chantier) => T): { g: THREE.Group; res: T } => {
+    const ch: Chantier = { dur: new Lot(), fin: new Lot(), vitre: new Lot(), ampoule: new Lot(), libre: new THREE.Group(), tapis: [] };
     const res = f(ch);
     const g = new THREE.Group();
-    g.add(
-      ch.dur.mesh(mur, { contour: 0.022 }),
-      ch.fin.mesh(mur, { ombre: false }),
-      ch.vitre.mesh(vitreMat, { ombre: false, recoit: false }),
-      ch.ampoule.mesh(ampouleMat, { ombre: false, recoit: false }),
-      ch.libre,
-    );
+    if (!ch.dur.vide) g.add(ch.dur.mesh(mur, { contour: 0.022 }));
+    if (!ch.fin.vide) g.add(ch.fin.mesh(mur, { ombre: false }));
+    if (!ch.vitre.vide) g.add(ch.vitre.mesh(vitreMat, { ombre: false, recoit: false }));
+    if (!ch.ampoule.vide) g.add(ch.ampoule.mesh(ampouleMat, { ombre: false, recoit: false }));
+    g.add(ch.libre);
     libres.push(ch.libre);
-    zones.push({ g, x, z, demi, prof });
     scene.add(g);
+    return { g, res };
+  };
+  const batir = <T,>(x: number, z: number, demi: number, prof: number, f: (ch: Chantier) => T): T => {
+    const { g, res } = monter(f);
+    zones.push({ g, x, z, demi, prof });
     return res;
   };
   const { affiches } = batir(P.cinema.x, P.cinema.z, 4.4, 5, (ch) => cinema(ch, P.cinema.x, P.cinema.z));
-  batir(P.guichet.x, P.guichet.z, 1.4, 2, (ch) => guichet(ch, P.guichet.x, P.guichet.z));
+  if (avecGuichet) batir(P.guichet.x, P.guichet.z, 1.4, 2, (ch) => guichet(ch, P.guichet.x, P.guichet.z));
   batir(P.videoclub.x, P.videoclub.z, 3.1, 4, (ch) => videoclub(ch, P.videoclub.x, P.videoclub.z));
   const afficheClub = batir(P.cineclub.x, P.cineclub.z, 3, 4, (ch) => {
     cineclub(ch, P.cineclub.x, P.cineclub.z);
     return devantureClub(site(ch, P.cineclub.x, P.cineclub.z));
   });
   batir(P.poste.x, P.poste.z, 3, 3.6, (ch) => poste(ch, P.poste.x, P.poste.z));
-  batir(P.maison.x, P.maison.z, 3, 4, (ch) => maison(ch, P.maison.x, P.maison.z, pseudo));
-  batir(0, 0, 99, 99, (ch) => {
-    if (avecFontaine) fontaine(ch, FONTAINE.x, FONTAINE.z);
-    construirePonts(ch.dur);
-    for (const [x, z] of LAMPES) reverbere(ch, x, z);
-    for (const [x, z] of BANCS) banc(ch, x, z);
-    cloture(ch, -17.2, -14.0, 10.2);
-    cloture(ch, 13.8, 17.2, 11.9);
+  const { renommer: renommerMaison } = batir(P.maison.x, P.maison.z, 3, 4, (ch) => maison(ch, P.maison.x, P.maison.z, pseudo));
+
+  // Le mobilier, regroupé par quartier : un quartier hors champ n'est pas dessiné
+  const quartiers = new Map<string, ((ch: Chantier) => void)[]>();
+  const meubler = (x: number, z: number, f: (ch: Chantier) => void) => {
+    const cle = `${Math.round(x / QUARTIER)}|${Math.round(z / QUARTIER)}`;
+    quartiers.set(cle, [...(quartiers.get(cle) ?? []), f]);
+  };
+  if (avecFontaine) meubler(FONTAINE.x, FONTAINE.z, (ch) => fontaine(ch, FONTAINE.x, FONTAINE.z));
+  for (const p of PONTS) meubler(p.x, p.z, (ch) => construirePont(ch.dur, p));
+  for (const [x, z] of LAMPES) meubler(x, z, (ch) => reverbere(ch, x, z));
+  for (const [x, z] of BANCS) meubler(x, z, (ch) => banc(ch, x, z));
+  meubler(-15.6, 10.2, (ch) => cloture(ch, -17.2, -14.0, 10.2));
+  meubler(15.5, 11.9, (ch) => cloture(ch, 13.8, 17.2, 11.9));
+  // Halos au sol, remplis plus bas
+  const lueurs: [number, number, number, number, number][] = [];
+  const port = installerPort({
+    scene, champ, meubler,
+    monter: (f) => monter(f).g,
+    halo: (x, z, l, p = l, y = 0.05) => lueurs.push([x, z, l, p, y]),
   });
+  for (const l of quartiers.values()) champ.suivreFixe(monter((ch) => l.forEach((f) => f(ch))).g);
+  port.ondes();
 
   // Filets d'eau de la fontaine
   const jets = new THREE.Group();
-  const jetMat = courber(new THREE.MeshBasicMaterial({ color: '#d9f8f6', transparent: true, opacity: 0.85 }));
+  const jetMat = courber(new THREE.MeshBasicMaterial({ color: '#d9f8f6', transparent: true, opacity: 0.85 }), { trou: true });
   const jetGeo = new THREE.TorusGeometry(0.5, 0.035, 6, 12, Math.PI / 2);
   jetGeo.scale(0.62, 1.75, 1);
   for (let i = 0; i < 9; i++) {
@@ -257,8 +290,9 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
     jets.add(j);
   }
   jets.position.set(FONTAINE.x, 0, FONTAINE.z);
-  jets.visible = avecFontaine;
   scene.add(jets);
+  if (avecFontaine) champ.suivre(jets, jets.position, 1.6, 0.8);
+  else jets.visible = false;
 
   // Halos au pied des réverbères et devant les façades éclairées
   const haloMat = courber(new THREE.MeshBasicMaterial({ map: texHalo(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
@@ -270,29 +304,32 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
     m.frustumCulled = false;
     m.renderOrder = 2;
     halos.add(m);
+    champ.suivre(m, m.position, Math.hypot(l, p) / 2);
   };
   for (const [x, z] of LAMPES) halo(x, z, 4.6);
   halo(P.cinema.x, P.cinema.z + 1.4, 11, 6.5);
-  for (const b of [P.videoclub, P.cineclub, P.poste, P.maison, P.guichet]) halo(b.x, b.z + 0.8, 5.6, 3.6);
+  for (const b of [P.videoclub, P.cineclub, P.poste, P.maison, ...(avecGuichet ? [P.guichet] : [])]) halo(b.x, b.z + 0.8, 5.6, 3.6);
   // Le plateau du stand de packs, éclairé sous l'auvent
-  halo(P.guichet.x, P.guichet.z - 0.62, 2.3, 1.6, 1.2);
+  if (avecGuichet) halo(P.guichet.x, P.guichet.z - 0.62, 2.3, 1.6, 1.2);
+  for (const l of lueurs) halo(...l);
   scene.add(halos);
 
   const bois = foret();
-  scene.add(planter(PLANTS), planter(bois.plants, false));
+  scene.add(planter(PLANTS, champ), planter(bois.plants, champ, false));
 
   // Fleurs en massifs, brins d'herbe, tous hors des chemins et de l'eau
   const r = hasard(2026);
+  const batimentsPresents = Object.entries(P).filter(([k]) => avecGuichet || k !== 'guichet').map(([, b]) => b);
   const libre = (x: number, z: number, m: number) =>
-    distChemin(x, z) > m && !dansLeau(x, z) && z < 14.4 && z > -12.6 && Math.abs(x) < 18 &&
-    Object.values(P).every((b) => !(Math.abs(x - b.x) < 3.4 && z < b.z + 0.35 && z > b.z - 4.4)) &&
+    distChemin(x, z, traces) > m && !dansLeau(x, z) && z < 14.4 && z > -12.6 && Math.abs(x) < 18 &&
+    batimentsPresents.every((b) => !(Math.abs(x - b.x) < 3.4 && z < b.z + 0.35 && z > b.z - 4.4)) &&
     !(Math.abs(x) < 4.6 && z < -5.6 && z > -11.4);
   const fleurs: { x: number; y?: number; z: number; c: string }[] = [];
   const teintes = ['#ff8a80', '#fff7ea', '#ffd257', '#c9a4f2', '#ff9fc0', '#ff9d4d'];
   for (let i = 0; i < 420 && fleurs.length < 250; i++) {
     const cx = -17 + r() * 34;
     const cz = -12 + r() * 26;
-    if (!libre(cx, cz, 0.35) || distChemin(cx, cz) > 3) continue;
+    if (!libre(cx, cz, 0.35) || distChemin(cx, cz, traces) > 3) continue;
     const c = teintes[Math.floor(r() * teintes.length)];
     const n = 3 + Math.floor(r() * 5);
     for (let k = 0; k < n; k++) {
@@ -332,7 +369,7 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
     const z = -14.85 - r() * 3.8;
     if (!dansCanalPlateau(x, z, 0.25)) brins.push({ x, y: hauteurPlateau(z) - 0.02, z });
   }
-  scene.add(semer(fleurs, brins));
+  scene.add(semer(fleurs, brins, champ));
 
   // Coquillages et quelques étoiles de mer éparpillés sur le sable de la plage
   const rc = hasard(904);
@@ -345,7 +382,7 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
   const typesCoq: Coquillage['t'][] = ['coquille', 'conque', 'palourde', 'coquille', 'palourde', 'conque'];
   const plageLibre = (x: number, z: number) => {
     const bm = bordMer(x);
-    if (z < bm - 3.55 || z > bm - 0.55 || dansLeau(x, z) || distChemin(x, z) < 0.35) return false;
+    if (z < bm - 3.55 || z > bm - 0.55 || dansLeau(x, z) || distChemin(x, z, traces) < 0.35) return false;
     return PLANTS.every((p) => Math.hypot(x - p.x, z - p.z) > RAYON[p.t] * (p.s ?? 1) + 0.5);
   };
   const listeCoq: Coquillage[] = [];
@@ -377,7 +414,8 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
       listeCoq.push({ t, x, y: relief(x, z), z, ry: rc() * Math.PI * 2, s, tons: tonsCoq[t][palIdx] });
     }
   }
-  scene.add(coquillages(listeCoq));
+  // Rien ne dépasse des planches du ponton
+  scene.add(coquillages(listeCoq.filter((q) => !(Math.abs(q.x - PONTON.x) < PONTON.demi + 0.25 && q.z > PONTON.z0 - 0.4))));
 
   const faune = creerFaune({
     cheminees: [[P.maison.x + 1.25, 5.2, P.maison.z - 2.3]],
@@ -391,6 +429,7 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
     },
   });
   scene.add(faune.groupe);
+  for (const b of faune.betes) champ.suivre(b.cage, b.ou, b.r);
 
   // Lucioles le soir et la nuit (dont quelques-unes discrètes sur la crête de la falaise)
   const nb = 32;
@@ -407,7 +446,7 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
   const obstacles: Obstacle[] = [
     { type: 'boite', x0: -4.3, x1: 4.3, z0: -13.4, z1: P.cinema.z + 0.12 },
     { type: 'rond', x: -1.55, z: P.cinema.z + 0.62, r: 0.28 }, { type: 'rond', x: 1.55, z: P.cinema.z + 0.62, r: 0.28 },
-    boite(P.guichet.x, P.guichet.z + 0.15, 2.5, 1.9),
+    ...(avecGuichet ? [boite(P.guichet.x, P.guichet.z + 0.15, 2.5, 1.9), { type: 'rond' as const, x: BOBY.x, z: BOBY.z, r: 0.32 }] : []),
     boite(P.videoclub.x, P.videoclub.z + 0.1, 5.8, 4.1),
     boite(P.cineclub.x, P.cineclub.z + 0.1, 4.8, 4.1),
     ...DEVANTURE.map((d): Obstacle => ({ type: 'rond', x: P.cineclub.x + d.x, z: P.cineclub.z + d.z, r: d.r })),
@@ -416,14 +455,14 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
     boite(P.maison.x, P.maison.z + 0.1, 4.6, 3.9),
     { type: 'rond', x: P.maison.x + 1.55, z: P.maison.z + 1.25, r: 0.22 },
     { type: 'rond', x: FONTAINE.x, z: FONTAINE.z, r: 1.6 },
-    { type: 'rond', x: BOBY.x, z: BOBY.z, r: 0.32 },
     { type: 'boite', x0: -17.3, x1: -13.9, z0: 10.1, z1: 10.3 }, { type: 'boite', x0: 13.7, x1: 17.3, z0: 11.8, z1: 12.0 },
     ...LAMPES.map(([x, z]): Obstacle => ({ type: 'rond', x, z, r: 0.17 })),
     ...BANCS.map(([x, z]): Obstacle => ({ type: 'boite', x0: x - 0.8, x1: x + 0.8, z0: z - 0.35, z1: z + 0.22 })),
+    ...port.obstacles,
     ...PLANTS.map((p): Obstacle => ({ type: 'rond', x: p.x, z: p.z, r: RAYON[p.t] * (p.s ?? 1) })),
   ];
   const coin = (x: number, z: number) => Math.abs(x) > 13.4 && z < -8.4 && Math.hypot(Math.abs(x) - 13.4, z + 8.4) > 4.6;
-  const terrain: Terrain = { ...LIMITES, obstacles, interdit: (x, z) => dansLeau(x, z) || coin(x, z) };
+  const terrain: Terrain = { ...LIMITES, z1: QUAI.z1 + 0.4, obstacles, interdit: (x, z) => dansLeau(x, z) || coin(x, z) };
 
   const point = (id: PointAction['id'], x: number, z: number, dz: number, yBulle: number, demi: number, haut: number, prof: number, r2 = 1.25): PointAction => ({
     id, x, z: z + dz, r: r2, ancre: [x, yBulle, z + dz],
@@ -434,26 +473,28 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
   vc.boite.min.x = P.videoclub.x - 2.8;
   const points: PointAction[] = [
     point('cinema', 0, P.cinema.z, 0.95, 1.62, 4.2, 6.8, 4, 0.95),
-    point('guichet', P.guichet.x, P.guichet.z, 1.0, 1.62, 1.2, 4, 1.8),
+    ...(avecGuichet ? [point('guichet', P.guichet.x, P.guichet.z, 1.0, 1.62, 1.2, 4, 1.8)] : []),
     vc,
     point('cineclub', P.cineclub.x, P.cineclub.z, 1.15, 1.62, 2.3, 4.9, 3.8),
     point('poste', P.poste.x, P.poste.z, 1.15, 1.62, 2.6, 4.2, 3.2),
     point('maison', P.maison.x, P.maison.z, 1.15, 1.62, 2.2, 4.6, 3.6),
+    ...port.points,
   ];
 
   const regard = (x: number, z: number, dir: number, humeur?: Humeur): Etape => ({ genre: 'regard', x, z, dir, humeur });
   const etapes: Etape[] = [
     ...BANCS.flatMap(([x, z]) => [-0.4, 0.4].map((d): Etape => ({ genre: 'siege', x: x + d, z: z - 0.02, dir: 0 }))),
-    ...points.map((p): Etape => ({ genre: 'porte', x: p.x, z: p.z, dir: Math.PI })).filter((p) => p.x !== P.guichet.x),
-    // La file du guichet
-    regard(P.guichet.x + 0.5, P.guichet.z + 1.1, Math.PI, 'popcorn'), regard(P.guichet.x - 0.2, P.guichet.z + 2.0, Math.PI, 'film'),
+    ...points.map((p): Etape => ({ genre: 'porte', x: p.x, z: p.z, dir: Math.PI })).filter((p) => p.x !== P.guichet.x && p.z < PONTON.z0),
+    // La file du guichet (chez soi uniquement)
+    ...(avecGuichet ? [regard(P.guichet.x + 0.5, P.guichet.z + 1.1, Math.PI, 'popcorn'), regard(P.guichet.x - 0.2, P.guichet.z + 2.0, Math.PI, 'film')] : []),
     // Autour de la fontaine
     regard(0, 2.6, Math.PI, 'goutte'), regard(-2.2, 0.4, Math.PI / 2, 'goutte'), regard(2.2, 0.6, -Math.PI / 2, 'rire'), regard(1.6, -1.4, -0.8, 'note'),
     // Sur les ponts, on regarde couler l'eau
     ...PONTS.flatMap((p) => [regard(p.x - 0.4, p.z + 0.3, 0, 'goutte'), regard(p.x + 0.5, p.z - 0.3, Math.PI, 'note')]),
     // Devant les affiches, la mer, les fleurs
-    regard(-2.6, -5.4, Math.PI, 'film'), regard(2.7, -5.3, Math.PI, 'film'), regard(1.6, 16.9, 0, 'coeur'), regard(8.0, 15.6, 0, 'rire'),
+    regard(-2.6, -5.4, Math.PI, 'film'), regard(2.7, -5.3, Math.PI, 'film'), regard(3.4, 16.9, 0, 'coeur'), regard(8.0, 15.6, 0, 'rire'),
     regard(-5.0, 11.6, -Math.PI / 2, 'fleur'), regard(6.4, 3.4, 2.6, 'fleur'), regard(-13.4, 3.0, 1.2, 'fleur'), regard(13.6, 5.2, 0.4, 'fleur'),
+    ...port.etapes,
   ];
 
   let nuit = 0;
@@ -466,11 +507,13 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
     nav: new Navigateur(terrain),
     points,
     sol,
+    surface: surfaceVillage(traces),
     courbure: 0.0105,
-    cadre: { largeur: 6.6, plongee: 0.56, dy: 0.9, dz: -1.5, xMax: 14.5, zMin: -5.6, zMax: 16.2 },
+    champ,
+    cadre: { largeur: 6.6, plongee: 0.56, dy: 0.9, dz: -1.5, xMax: 14.5, zMin: -5.6, zMax: 30.6 },
     depart: { x: 0, z: 3.35, dir: Math.PI },
-    sieges: BANCS.flatMap(([x, z]) => [-0.4, 0.4].map((d) => ({ x: x + d, z: z - 0.02, dir: 0 }))),
-    vie: { etapes, amis: true, passants: 4, tournee: true },
+    sieges: [...BANCS.flatMap(([x, z]) => [-0.4, 0.4].map((d) => ({ x: x + d, z: z - 0.02, dir: 0 }))), ...port.sieges],
+    vie: { etapes, amis: true, passants: 4, tournee: true, capitaine: { ...LAZARE, dir: 0 }, pecheur: JOSEPH },
     ambiance: (m) => {
       const a = AMBIANCE[m];
       ciel.ambiance(m);
@@ -481,6 +524,7 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
       soleil.color.set(a.astre);
       soleil.intensity = a.force;
       soleil.userData.decal = new THREE.Vector3(...a.pos);
+      champ.soleil(soleil.userData.decal);
       afficheClub();
       vitreMat.color.set(a.vitre);
       ampTon.set(m === 'jour' ? '#f4e6c4' : '#ffffff');
@@ -501,9 +545,12 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
       volMat.opacity = m === 'soir' ? 0.4 : 0.9;
       lucioles.visible = m !== 'jour';
       faune.ambiance(m);
+      port.ambiance(m);
     },
+    degager: port.degager,
     maj: (dt, t, j, demi) => {
       faune.maj(dt, t, j);
+      port.maj(dt, t, j);
       for (const b of zones) {
         const fond = Math.max(0, j.z - b.z + 2) * 0.42;
         b.g.visible = Math.abs(b.x - j.x) < b.demi + demi * 1.15 + fond * (demi / 3.3) && b.z - b.prof < j.z + 9;
@@ -532,10 +579,11 @@ export function creerVillage(pseudo: string, { avecFontaine = true } = {}): Lieu
       }
       volGeo.attributes.position.needsUpdate = true;
     },
-    affiches: (enCours, prochaines) => {
+    affiches: (enCours, prochaines, secret = false) => {
       const src = enCours.some((f) => f.titre) ? enCours : prochaines;
-      affiches.forEach((a, i) => a.montrer(src[i]?.titre ?? null, src[i]?.url ?? null));
+      return Promise.all(affiches.map((a, i) => a.montrer(src[i]?.titre ?? null, src[i]?.url ?? null, secret)));
     },
+    renommer: renommerMaison,
     detruire: () => {
       affiches.forEach((a) => a.detruire());
       libererScene(scene);
