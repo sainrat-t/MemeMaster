@@ -115,7 +115,7 @@ export function PecheStage({ monde, peche, geste, reduit, onFin }: { monde: Mond
       ) : (
         <p className={s.priseInfos}>
           <strong>{peche.versParJour} vers par jour</strong>
-          <span>Au bord du ponton ou du quai</span>
+          <span>Au bord du quai, près de Joseph</span>
         </p>
       )}
       <button ref={bouton} type="button" className={s.priseBouton} onClick={() => void ranger()}>{p ? 'Relâcher' : 'Merci Joseph'}</button>

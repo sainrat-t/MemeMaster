@@ -969,7 +969,7 @@ La Coupe en or demande au moins 20 joueurs classés dans la semaine : à surveil
 Un jeu dans le jeu, et une raison de passer au port chaque jour. **Validée par Thibaut le 29/12, codée.** Seuls les vers restent ouverts, en fin de section.
 
 - **La canne** : Joseph la donne la première fois qu'on lui parle. ✅
-- **Où** : au bord de l'eau, tout le long du ponton et du quai. Le villageois sort sa canne, prend son élan sur le côté et lance : le fil ne traverse aucune espèce. ✅ 29/12
+- **Où** : au bord du quai, près de Joseph. On ne pêche pas depuis le ponton qui y mène. Le villageois sort sa canne, prend son élan sur le côté et lance : le fil ne traverse aucune espèce. ✅ 29/12
 - **Le ver** : il est assis sur l'hameçon, jamais percé, et il ne meurt jamais. Quand un poisson le touche, c'est **lui qui l'agrippe de toutes ses forces et qui le remonte**. ✅ 29/12
 - **Le mini-jeu** : une console 16 bits, une grille de 20 × 20, quatre directions. On dirige le ver, qui ondule et danse, sur une musique tropicale à la marimba et à la kalimba. ✅
   - Deux étages de 20 m par rareté, de Commun à Iconique : 14 étages, 280 m. On descend par les trous du fond. ✅ 29/12

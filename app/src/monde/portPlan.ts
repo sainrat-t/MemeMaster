@@ -37,13 +37,8 @@ export function surPort(x: number, z: number, m = 0): boolean {
   return x > BATEAU.pont.x0 + m && x < BATEAU.pont.x1 - m && dz < BATEAU.pont.demi - m;
 }
 
-/** Du côté de l'eau, au bord du ponton ou du quai : la direction du lancer, et le bord. Rien si l'on est trop loin. */
+/** Au bord du quai, du côté de Joseph : la direction du lancer, et le bord. Rien si l'on est trop loin. On ne pêche pas depuis le ponton. */
 export function bordPeche(x: number, z: number): { dir: number; x: number; z: number } | null {
-  if (z > 20 && z < QUAI.z0 - 0.5 && Math.abs(x - PONTON.x) < PONTON.demi) {
-    const d = x - PONTON.x;
-    if (Math.abs(d) < 0.3) return null;
-    return { dir: (Math.sign(d) * Math.PI) / 2, x: PONTON.x + Math.sign(d) * PONTON.demi, z };
-  }
   if (z > QUAI.z1 - 1 && z < QUAI.z1 && x > -1.7 && x < QUAI.x1 - 0.2) return { dir: 0, x, z: QUAI.z1 };
   return null;
 }

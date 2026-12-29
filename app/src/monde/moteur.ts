@@ -909,7 +909,7 @@ export class Monde {
           id = q.id;
         }
       }
-    // Au bord de l'eau, la canne à la main : partout le long du ponton et du quai
+    // Au bord de l'eau, la canne à la main : le long du quai de Joseph
     const bord = !cache && !id && !this.assis && this.r.canne && this.lieu.id === 'village' && this.actionActive('peche') ? bordPeche(p.x, p.z) : null;
     if (bord) id = 'peche';
     // Un ami touché passe avant le lieu voisin ; un ami simplement proche passe après

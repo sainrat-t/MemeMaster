@@ -26,6 +26,7 @@ Historique chronologique des évolutions du bundle de documentation **ShortMaste
 - **Claude** : manifeste §22.9 mis au propre (tableau des 19 poissons : profondeur, taille, gain).
 - **Thibaut** : dans le carnet, les poissons ne s'affichent pas toujours ; la partie remplie de la jauge pourrait être un poisson.
 - **Claude** : corrigé, la photo des figurines gardait la courbure du village et le poisson sortait du cadre quand on venait du port. La jauge est un poisson vert qui s'allonge avec le record.
+- **Thibaut** : on ne pêche plus depuis le ponton, seulement au bord du quai, à côté de Joseph. **Fait.**
 - À trancher : comment gagner des vers, le nombre par jour. Avant le lancement : le serveur croit l'app sur l'espèce ordinaire et la profondeur.
 
 ## 2026-12-29 (Lazare)
