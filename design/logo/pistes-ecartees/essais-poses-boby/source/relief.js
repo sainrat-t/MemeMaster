@@ -1,0 +1,20 @@
+// Champ de distance exact + modelé « bonbon » : biseau, reflet net, contour, tranche.
+const INF=1e12;
+function edt1(f,d,v,z,n){let k=0;v[0]=0;z[0]=-INF;z[1]=INF;for(let q=1;q<n;q++){let s;do{const r=v[k];s=(f[q]+q*q-f[r]-r*r)/(2*q-2*r)}while(s<=z[k]&&--k>-1);k++;v[k]=q;z[k]=s;z[k+1]=INF}k=0;for(let q=0;q<n;q++){while(z[k+1]<q)k++;const r=v[k];d[q]=(q-r)*(q-r)+f[r]}}
+function edt(m,W,H,dedans){const g=new Float32Array(W*H);for(let i=0;i<g.length;i++)g[i]=(dedans?m[i]<128:m[i]>=128)?0:INF;const n=Math.max(W,H),f=new Float64Array(n),d=new Float64Array(n),v=new Int32Array(n),z=new Float64Array(n+1);for(let x=0;x<W;x++){for(let y=0;y<H;y++)f[y]=g[y*W+x];edt1(f,d,v,z,H);for(let y=0;y<H;y++)g[y*W+x]=d[y]}for(let y=0;y<H;y++){for(let x=0;x<W;x++)f[x]=g[y*W+x];edt1(f,d,v,z,W);for(let x=0;x<W;x++)g[y*W+x]=Math.sqrt(d[x])}return g}
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t), sat=x=>Math.max(0,Math.min(1,x)), sst=(a,b,x)=>{const t=sat((x-a)/(b-a));return t*t*(3-2*t)};
+window.masque=(W,H,dessine,warp)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d',{willReadFrequently:true});const info=dessine(q);const s=q.getImageData(0,0,W,H).data,m=new Uint8Array(W*H);if(!warp){for(let i=0;i<m.length;i++)m[i]=s[i*4+3];}else{for(let y=0;y<H;y++)for(let x=0;x<W;x++){const [u,v]=warp(x,y);if(u<0||v<0||u>=W-1||v>=H-1)continue;const x0=u|0,y0=v|0,a=u-x0,b=v-y0,i=(y0*W+x0)*4+3;m[y*W+x]=s[i]*(1-a)*(1-b)+s[i+4]*a*(1-b)+s[i+W*4]*(1-a)*b+s[i+W*4+4]*a*b;}}return {m,info}};
+window.tache=(m,W,H,r)=>{const d=edt(m,W,H,false),o=new Uint8Array(W*H);for(let i=0;i<o.length;i++)o[i]=255*sat(r-d[i]+.5);return o};       // dilate
+window.erode=(m,W,H,r)=>{const d=edt(m,W,H,true),o=new Uint8Array(W*H);for(let i=0;i<o.length;i++)o[i]=255*sat(d[i]-r+.5);return o};window.fermer=(m,W,H,r,c)=>erode(tache(m,W,H,r+c),W,H,c);
+window.tranche=(m,W,H,dx,dy)=>{const o=new Uint8Array(m),n=Math.max(Math.abs(dx),Math.abs(dy));for(let y=H-1;y>=0;y--)for(let x=0;x<W;x++){if(m[y*W+x]<128)continue;for(let k=1;k<=n;k+=1){const X=Math.round(x+dx*k/n),Y=Math.round(y+dy*k/n);if(X>=0&&X<W&&Y>=0&&Y<H)o[Y*W+X]=255}}return o};
+window.union=(a,b)=>{const o=new Uint8Array(a.length);for(let i=0;i<o.length;i++)o[i]=Math.max(a[i],b[i]);return o};
+window.aplat=(ctx,m,W,H,haut,bas,y0,y1,al=1)=>{const im=ctx.createImageData(W,H),a=hex(haut),b=hex(bas||haut);for(let y=0;y<H;y++){const c=mix(a,b,sat((y-y0)/((y1-y0)||1)));for(let x=0;x<W;x++){const i=y*W+x;if(!m[i])continue;im.data[i*4]=c[0];im.data[i*4+1]=c[1];im.data[i*4+2]=c[2];im.data[i*4+3]=m[i]*al}}pose(ctx,im)};
+const pose=(ctx,im)=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').putImageData(im,0,0);ctx.drawImage(c,0,0)};
+window.bombe=(ctx,m,W,H,o)=>{const d=edt(m,W,H,true),R=o.R,h=new Float32Array(W*H);for(let i=0;i<h.length;i++){const t=sat(d[i]/R);h[i]=R*(o.plat??.55)*Math.sqrt(1-(1-t)*(1-t))}
+ // léger flou de la hauteur : pas d'arête vive au centre
+ const fl=(s,r)=>{const t=new Float32Array(W*H);for(let p=0;p<2;p++){for(let y=0;y<H;y++){let a=0;for(let x=-r;x<=r;x++)a+=s[y*W+Math.max(0,x)];for(let x=0;x<W;x++){t[y*W+x]=a/(2*r+1);a+=s[y*W+Math.min(W-1,x+r+1)]-s[y*W+Math.max(0,x-r)]}}for(let x=0;x<W;x++){let a=0;for(let y=-r;y<=r;y++)a+=t[Math.max(0,y)*W+x];for(let y=0;y<H;y++){s[y*W+x]=a/(2*r+1);a+=t[Math.min(H-1,y+r+1)*W+x]-t[Math.max(0,y-r)*W+x]}}}return s}; fl(h,Math.max(2,R*.09|0));
+ const im=ctx.createImageData(W,H),A=hex(o.haut),B=hex(o.bas),O=hex(o.ombre),C=hex(o.clair||'#ffffff'),l=[-.38,-.72,.58];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(!m[i])continue;let nx=-(h[i+1]-h[i-1])/2,ny=-(h[i+W]-h[i-W])/2,nz=1,n=Math.hypot(nx,ny,nz);nx/=n;ny/=n;nz/=n;const L=nx*l[0]+ny*l[1]+nz*l[2];let c=mix(A,B,sst(o.y0,o.y1,y));
+  c=mix(c,O,sst(.42,-.35,L)*(o.fo??.85));c=mix(c,C,sst(.66,.95,L)*(o.fc??.55));
+  const sp=sst(.90,.925,nx*-.30+ny*-.80+nz*.52);c=mix(c,[255,255,255],sp*(o.sp??.8));
+  const e=sst(R*.10,R*.02,d[i])*sst(.1,.5,L);c=mix(c,C,e*.6);
+  im.data[i*4]=c[0];im.data[i*4+1]=c[1];im.data[i*4+2]=c[2];im.data[i*4+3]=m[i]}pose(ctx,im)};

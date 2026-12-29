@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tape Report salle par salle</title>
+<meta name="claude:search" content="Maquette animée et sonore d'un écran de jeu de cinéma. On regarde le score d'une semaine se jouer de la salle 1 à la salle 5, puis les combos dans une vue en coupe du cinéma. Des réglages changent la vitesse du travelling et le temps de lecture des stickers.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800&display=swap">
+<link rel="stylesheet" href="maquette.css">
+</head>
+<body>
+<main>
+  <div id="cadre">
+    <div id="tel">
+      <div id="monde"></div>
+      <div id="vent"></div>
+      <div id="coupe"></div>
+      <div id="finale"><img src="img/salle4.webp" alt=""><div class="ecran tableau"><b id="place">1er sur 4</b><span id="sous">Les Navets · Nouveau record</span><div id="piste"><i id="barre"></i></div></div></div>
+      <div id="voile"></div>
+      <div id="combo"></div>
+      <svg id="fils" viewBox="0 0 390 844" aria-hidden="true"></svg>
+      <div id="compteurs">
+        <div class="bloc jetons" id="jetons"><span>Jetons</span><b>0</b></div>
+        <div class="bloc multi" id="multi"><span>Multi</span><b>×1</b></div>
+        <div class="bloc score" id="score"><b>0</b><span>1 922 jetons ×6</span></div>
+      </div>
+      <div id="rang"></div>
+      <div id="public"></div>
+      <div id="vol"></div>
+      <div id="fois"></div>
+      <button id="lancer" type="button">Lancer la séance</button>
+    </div>
+    <canvas id="effets" aria-hidden="true"></canvas>
+  </div>
+  <section id="panneau">
+    <h1>Le Tape Report, salle par salle</h1>
+    <p>Maquette à part du jeu, avec la semaine 51 de JeanPipou. Règle le rythme : tes choix s’appliquent tout de suite.</p>
+    <div class="ligne">
+      <button id="pause" type="button" class="or">Lecture</button>
+      <button id="rejouer" type="button">Depuis le début</button>
+      <button id="son" type="button" aria-pressed="true">Son</button>
+      <button id="double" type="button" aria-pressed="false">×2</button>
+    </div>
+    <div id="temps"><i></i></div>
+    <p id="duree"></p>
+    <h2>Aller à</h2>
+    <div class="ligne" id="chapitres"></div>
+    <div id="reglages"></div>
+  </section>
+</main>
+<script src="jeu.js"></script>
+<script src="maquette.js"></script>
+</body>
+</html>
