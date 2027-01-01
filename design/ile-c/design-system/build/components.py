@@ -19,7 +19,7 @@ I_SEARCH = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="
 RING = "M48 2.75H70A23.25 23.25 0 0 1 93.25 26V70A23.25 23.25 0 0 1 70 93.25H26A23.25 23.25 0 0 1 2.75 70V26A23.25 23.25 0 0 1 26 2.75Z"
 APPS = [("programme", "Programme, à faire : 2 salles vides", True), ("videotheque", "Vidéothèque", False),
         ("cineclub", "Ciné-Club, nouveau : un duel t'attend", True), ("tapereport", "Tape Report, nouveau rapport", True),
-        ("boutique", "Boutique", False), ("boxoffice", "Box Office", False), ("loge", "Ma loge", False),
+        ("boutique", "Boutique", False), ("boxoffice", "Le Piquant", False), ("loge", "Ma loge", False),
         ("floydbook", "FloydBook", False), ("courrier", "Courrier, 3 messages non lus", True), ("parametres", "Paramètres", False)]
 
 
@@ -125,7 +125,7 @@ C["EnTeteAppli"] = (f"""# EnTeteAppli
 
 Une ligne en haut de l'appli, sans bandeau : la croix, l'icône de l'appli, son nom et une information utile.
 
-**Dans l'app :** remplace les bandeaux colorés (`Bandeau`, `.header` des pages) de Programme, Vidéothèque, Ciné-Club, Boutique, Box Office, Ma loge, Paramètres, Courrier, Tape Report.
+**Dans l'app :** remplace les bandeaux colorés (`Bandeau`, `.header` des pages) de Programme, Vidéothèque, Ciné-Club, Boutique, Le Piquant, Ma loge, Paramètres, Courrier, Tape Report.
 
 - `ilec-apphead` : `ilec-apphead__nav` (croix, et retour s'il y a un niveau au-dessus), `ilec-apphead__icon` (icône d'appli à 44 px), `ilec-apphead__title` (`titre-appli`, 26 px) et `ilec-apphead__sub` (`texte-s` en `ink-muted`).
 - Le sous-titre est une donnée : « Verrouillage dim. 20h00 », « 5 cassettes », « 3 non lus ». Une ligne, coupée par des points de suspension.
@@ -153,7 +153,7 @@ Le téléphone sort du bas de l'écran, par-dessus La Place qui reste visible : 
 - Derrière : la scène avec `ilec-scrim` (30 %), pour qu'on voie qu'on est toujours sur La Place.
 - Barre `ilec-phone__statut` : l'îlot de la caméra et les signaux, décoratifs. L'heure n'y est pas répétée.
 - Widgets `ilec-phone__widgets` : heure et date du jeu à gauche, Bobines à droite (lien vers la Boutique).
-- Grille `ilec-phone__grid` : 3 colonnes d'icônes de 84 px. Ordre : Programme, Vidéothèque, Ciné-Club, Tape Report, Boutique, Box Office ; puis dans le dock `ilec-phone__dock`, 4 colonnes d'icônes de 66 px : Ma loge, FloydBook, Courrier, Paramètres.
+- Grille `ilec-phone__grid` : 3 colonnes d'icônes de 84 px. Ordre : Programme, Vidéothèque, Ciné-Club, Tape Report, Boutique, Le Piquant ; puis dans le dock `ilec-phone__dock`, 4 colonnes d'icônes de 66 px : Ma loge, FloydBook, Courrier, Paramètres.
 - Fermer : la croix flottante au-dessus du téléphone (`ilec-phone__fermer`), glisser vers le bas, ou toucher la scène.
 - Ouvrir : la tuile Téléphone de La Place, ou le bouton téléphone flottant d'une appli.
 
@@ -321,7 +321,7 @@ Les messages de service sous forme de SMS : une liste de conversations par expé
 
 **Dans l'app :** nouvelle appli ; remplace la page Notifications (`NotificationsPage.tsx`) et les bandeaux de cadeau (`GiftNoticeBanner`).
 
-- Expéditeurs : Boby (conseils, système), Le Guichet (packs, cadeaux), Box Office (résultats du dimanche), joueurs du Ciné-Club (défis). Avatar : l'icône de l'appli concernée, le portrait pour Boby.
+- Expéditeurs : Boby (conseils, système), Le Guichet (packs, cadeaux), Le Piquant (résultats de la semaine), Lazare (invitations sur une île), joueurs du Ciné-Club (défis). Avatar : l'icône de l'appli concernée, le portrait pour Boby et Lazare.
 - `ilec-msg` : ligne de 80 px, avatar 52 px, nom, aperçu sur 2 lignes, heure, `ilec-dot--s` si non lu. `ilec-msg--unread` passe l'aperçu en `ink`.
 - Conversation : `ilec-day` entre deux jours, `ilec-bubble` (coin bas gauche `radius-tail`), texte 16 px, heure dessous. Une bulle peut porter un `ilec-btn--s`.
 - Don de packs de l'équipe : `ilec-bubble--cadeau`. Une bande de papier cadeau `ilec-bubble__papier` porte l'icône `assets/Objets/cadeau.svg` en 84 px, puis viennent le titre `ilec-bubble__titre` (le nombre de packs), le message, le bouton et l'heure. Dans la liste, `ilec-msg__cadeau` (32 px) se pose sur l'avatar tant que le don n'est pas lu.

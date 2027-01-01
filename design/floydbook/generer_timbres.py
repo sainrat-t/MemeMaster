@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Les 18 timbres-trophées de FloydBook : une scène par famille, une impression par métal.
+"""Les 24 timbres-trophées de FloydBook : une scène par famille, une impression par métal.
 Bronze : une seule encre. Argent : deux encres, nuit et argent. Or : toutes les couleurs et l'or à chaud.
 Usage : python3 -I design/floydbook/generer_timbres.py"""
 import math, pathlib, struct, zlib
@@ -139,7 +139,69 @@ def troqueur(p):
     b += G(bras(p['B'], p['B2'], roux, roux2), 'translate(52 82) rotate(6)') + cassette(92, 76, 66, p, p['A'], p['A2'], -7) + G(doigts(roux, roux2), 'translate(46 82) rotate(6)')
     b += G(bras(p['A'], p['A2'], gris, gris2), 'translate(148 140) rotate(186)') + cassette(108, 134, 66, p, p['B'], p['B2'], 6) + G(doigts(gris, gris2), 'translate(154 140) rotate(186)')
     return b
-SCENES = dict(habitue=(habitue, 'HABITUÉ'), enchaineur=(enchaineur, 'ENCHAÎNEUR'), coupe=(coupe, 'COUPE'), denicheur=(denicheur, 'DÉNICHEUR'), collectionneur=(collectionneur, 'COLLECTIONNEUR'), troqueur=(troqueur, 'TROQUEUR'))
+def pecheur(p):
+    # Mer et vagues en bas, canne en bambou arquée, et un poisson qui saute hors de l'eau
+    b = T('M14 144Q38 134 62 144T110 144T158 144T186 144V198H14z', p['B2'])
+    b += T('M14 156Q40 146 66 156T118 156T170 156T186 156V198H14z', p['B'])
+    b += L('M24 166q14-5 28 0M96 172q16-5 32 0M142 162q14-4 28 0', p['L'], 2.4, 'opacity=".65"')
+    # Canne en bambou depuis le coin bas-gauche
+    b += L('M16 174C26 112 58 54 134 38', p['K'], 8.5)
+    b += L('M16 174C26 112 58 54 134 38', p['m'][1], 4.5)
+    for x, y in ((34, 128), (54, 94), (82, 66), (112, 46)):
+        b += O(x, y, 3, p['K'])
+    # Fil de pêche et bouchon flottant
+    b += L('M134 38C144 68 154 96 158 132', p['L'], 2, 'opacity=".9"')
+    b += O(158, 134, 9, p['A'], f'stroke="{p["K"]}" stroke-width="2.4"')
+    b += T('M149 134a9 9 0 0 0 18 0z', p['L']) + L('M149 134H167', p['K'], 1.8)
+    # Grand poisson souriant qui bondit en arc au centre
+    corps = (
+        T('M-34 0C-50-16-64-18-62-4C-56 0-56 4-62 8C-64 20-48 16-34 2z', p['A2'], f'stroke="{p["K"]}" stroke-width="3" stroke-linejoin="round"')
+        + T('M-10-20C-2-36 16-34 24-18z', p['B2'], f'stroke="{p["K"]}" stroke-width="2.6" stroke-linejoin="round"')
+        + T('M-4 18C2 30 14 28 18 16z', p['B2'], f'stroke="{p["K"]}" stroke-width="2.4" stroke-linejoin="round"')
+        + T('M-38 0C-24-24 16-28 42-2C24 26-22 24-38 0z', p['A'], f'stroke="{p["K"]}" stroke-width="3.2" stroke-linejoin="round"')
+        + T('M-30 4C-16 18 16 18 36 0C20 12-10 14-30 4z', p['C'], 'opacity=".75"')
+        + T('M-18-10C-4-18 14-18 28-8', 'none', f'stroke="{p["L"]}" stroke-width="3" stroke-linecap="round" opacity=".65"')
+        + L('M6-14C12-4 12 6 6 14M-6-12C0-3 0 6-6 12', p['A2'], 2.4, 'opacity=".6"')
+        + O(21, -5, 5.8, p['L'], f'stroke="{p["K"]}" stroke-width="2"') + O(22.5, -5, 2.8, p['K']) + O(23.5, -6.5, 1, p['L'])
+        + L('M34 4C29 9 22 9 18 6', p['K'], 2.4)
+    )
+    b += G(corps, 'translate(98 106) rotate(-22)')
+    # Éclaboussures et étoiles
+    b += ''.join(O(x, y, r, p['L']) for x, y, r in ((64, 134, 3.6), (74, 126, 2.4), (126, 132, 3.4), (138, 122, 2.2), (88, 138, 2.8)))
+    return b + etoile(52, 46, 7, p['L']) + etoile(162, 56, 6, p['L']) + etoile(152, 86, 4.5, p['L'])
+def postier(p):
+    # Comptoir de la Poste, pile de colis ficelés et gros tampon en plein impact
+    b = R(14, 166, 172, 32, p['sol']) + R(14, 162, 172, 8, p['m'][1]) + L('M14 162H186', p['K'], 2.4)
+    b += E(96, 170, 62, 7, p['K'], 'opacity=".25"')
+    # Gros colis du bas (kraft + ruban)
+    b += R(36, 114, 86, 52, p['K'], 6) + R(36, 111, 86, 52, p['C'], 6) + R(36, 148, 86, 15, p['C2'], 5)
+    b += R(72, 111, 14, 52, p['A']) + R(36, 130, 86, 10, p['A'])
+    b += R(44, 118, 20, 12, p['L'], 2) + L('M48 124H60', p['K'], 2, 'opacity=".55"')
+    # Colis cadeau posé dessus, légèrement penché
+    c2 = (
+        R(-32, -22, 64, 44, p['K'], 5) + R(-32, -25, 64, 44, p['B'], 5) + R(-32, 6, 64, 13, p['B2'], 4)
+        + R(-6, -25, 12, 44, p['L']) + R(-32, -8, 64, 10, p['L'])
+        + E(-8, -28, 9, 5, p['A'], 'transform="rotate(-24 -8 -28)"') + E(8, -28, 9, 5, p['A'], 'transform="rotate(24 8 -28)"')
+        + O(0, -26, 4.5, p['A2'])
+    )
+    b += G(c2, 'translate(80 94) rotate(-5)')
+    # Enveloppe par avion qui vole à gauche
+    env = R(-20, -13, 40, 26, p['K'], 3) + R(-20, -15, 40, 26, p['L'], 3) + L('M-19-14L0 1L19-14', p['A'], 2.6) + R(7, -11, 9, 9, p['B'], 1.5)
+    b += G(env, 'translate(42 54) rotate(-18)')
+    # Gros tampon postal en bois qui descend à droite avec aura d'impact
+    b += L('M114 90L106 80M128 84L130 72M148 96L158 90', p['A'], 2.8)
+    tamp = (
+        R(-28, 12, 56, 12, p['K'], 4) + R(-28, 9, 56, 12, p['A'], 4)
+        + R(-22, 1, 44, 10, p['K'], 3) + R(-22, -1, 44, 10, p['m'][1], 3)
+        + T('M-9-1L-7-24C-7-30 7-30 7-24L9-1z', p['K']) + T('M-7-1L-5-22C-5-26 5-26 5-22L7-1z', p['S'])
+        + O(0, -32, 14, p['K']) + O(0, -33, 12, p['S']) + O(-4, -37, 4, p['L'], 'opacity=".65"')
+    )
+    b += G(tamp, 'translate(144 102) rotate(18)')
+    # Pastille tamponnée rouge/or
+    b += O(146, 146, 18, p['A'], f'stroke="{p["K"]}" stroke-width="2.4"') + O(146, 146, 13, 'none', f'stroke="{p["L"]}" stroke-width="1.8" stroke-dasharray="3 2.5"')
+    b += etoile(146, 146, 7.5, p['L'])
+    return b + etoile(96, 36, 7.5, p['L']) + etoile(166, 46, 6, p['L']) + etoile(28, 92, 5, p['L'])
+SCENES = dict(habitue=(habitue, 'HABITUÉ'), enchaineur=(enchaineur, 'ENCHAÎNEUR'), coupe=(coupe, 'COUPE'), denicheur=(denicheur, 'DÉNICHEUR'), collectionneur=(collectionneur, 'COLLECTIONNEUR'), troqueur=(troqueur, 'TROQUEUR'), pecheur=(pecheur, 'PÊCHEUR'), postier=(postier, 'POSTIER'))
 
 # ——— Le papier : dentelure, fond, cadre, nom ———
 def dentelure(w=200, h=240, pas=10, r=3.3):

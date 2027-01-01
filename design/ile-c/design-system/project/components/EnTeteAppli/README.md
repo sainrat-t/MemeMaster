@@ -2,7 +2,7 @@
 
 Une ligne en haut de l'appli, sans bandeau : la croix, l'icône de l'appli, son nom et une information utile.
 
-**Dans l'app :** remplace les bandeaux colorés (`Bandeau`, `.header` des pages) de Programme, Vidéothèque, Ciné-Club, Boutique, Box Office, Ma loge, Paramètres, Courrier, Tape Report.
+**Dans l'app :** remplace les bandeaux colorés (`Bandeau`, `.header` des pages) de Programme, Vidéothèque, Ciné-Club, Boutique, Le Piquant, Ma loge, Paramètres, Courrier, Tape Report.
 
 - `ilec-apphead` : `ilec-apphead__nav` (croix, et retour s'il y a un niveau au-dessus), `ilec-apphead__icon` (icône d'appli à 44 px), `ilec-apphead__title` (`titre-appli`, 26 px) et `ilec-apphead__sub` (`texte-s` en `ink-muted`).
 - Le sous-titre est une donnée : « Verrouillage dim. 20h00 », « 5 cassettes », « 3 non lus ». Une ligne, coupée par des points de suspension.

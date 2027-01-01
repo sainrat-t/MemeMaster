@@ -42,7 +42,7 @@ COLORS = [
     ("app-cineclub", "#82d5bb", "Ciné-Club."),
     ("app-tapereport", "#f8a6b2", "Tape Report."),
     ("app-boutique", "#fc736d", "Boutique (et avatar du Guichet dans le Courrier)."),
-    ("app-boxoffice", "#b77dee", "Box Office."),
+    ("app-boxoffice", "#b77dee", "Le Piquant."),
     ("app-loge", "#8ac68a", "Ma loge."),
     ("app-parametres", "#9a835a", "Paramètres. Seul fond où le dessin est crème et non cacao (le cacao n'y fait que 2,9:1)."),
     ("app-courrier", "#d1da49", "Courrier."),
@@ -56,7 +56,7 @@ COLORS = [
     ("icon-green", "#409b5e", "Bande du pack."),
     ("icon-lavender", "#b3bfff", "Fenêtre de la cassette."),
     ("icon-orange", "#ffad00", "Anse et étiquette du pack."),
-    ("icon-wood", "#7a5b45", "Bois : cassette, porte de loge, porte-bloc, socle du trophée."),
+    ("icon-wood", "#7a5b45", "Bois : cassette, porte de loge, porte-bloc."),
     # Raretés : pastilles de texte (la couleur pleine de l'app reste dans le jeu 3D)
     ("rarity-common-bg", "#ece8e1", "Fond de la pastille Common. Texte `rarity-common-ink`."),
     ("rarity-common-ink", "#4f4a43", "Texte Common."),

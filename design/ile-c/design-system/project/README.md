@@ -23,7 +23,7 @@ Trois niveaux, et pas d'onglets.
    - La croix flotte au-dessus du téléphone.
    - Deux widgets : heure et date du jeu, Bobines.
    - Un fond d'écran ton sur ton `lagoon`, sans aucune couleur d'icône.
-   - 10 icônes sans nom : Programme, Vidéothèque, Ciné-Club, Tape Report, Boutique, Box Office en 84 px, puis 4 dans le dock en 66 px : Ma loge, FloydBook, Courrier, Paramètres.
+   - 10 icônes sans nom : Programme, Vidéothèque, Ciné-Club, Tape Report, Boutique, Le Piquant en 84 px, puis 4 dans le dock en 66 px : Ma loge, FloydBook, Courrier, Paramètres.
 3. **Une appli.** Un écran de lancement de sa couleur s'affiche, puis l'appli en plein écran, **sans bandeau**.
    - En haut : la croix, l'icône de l'appli, son nom et une donnée.
    - En bas à droite : le bouton téléphone flottant.
@@ -45,7 +45,7 @@ Les commandes, partout les mêmes :
 - L'app parle français et tutoie le joueur. Boby parle à la première personne, le jeu parle en phrases neutres.
 - Chaque texte affiché est une action, une donnée, une conséquence ou une accroche voulue. Supprime le reste : pas de « Bienvenue ! », pas de phrase d'ambiance, pas de texte d'info sous les icônes.
 - Le sous-titre d'une appli est une donnée : « Verrouillage dim. 20h00 », « 5 cassettes », « 3 non lus ».
-- Garde les mots du lexique : Cassette, Pack, Vidéothèque, Bobines, Programme, Salle, Courrier, Ma loge. Restent en anglais : OPEN, Tape Report, Box Office, et les raretés (Common, Uncommon, Rare…).
+- Garde les mots du lexique : Cassette, Pack, Vidéothèque, Bobines, Programme, Salle, Courrier, Ma loge. Restent en anglais : OPEN, Tape Report, et les raretés (Common, Uncommon, Rare…).
 - Un bouton dit ce qu'il fait, avec son compte : « Verrouiller (3/5) », « OPEN · 5 prêts ».
 - Chiffres à la française : « 1 240 », « ×1,00 », « 2h36 », « dim. 20h00 ».
 - Pas d'emoji dans l'interface.
@@ -148,4 +148,4 @@ Ces questions sont pour l'utilisateur, avant de construire ce qui en dépend :
 - Le nom du téléphone dans le jeu.
 - Ce qui allume le point de chaque appli.
 - Les applis s'ouvrent-elles une à une pendant le tutoriel, ou toutes d'un coup ?
-- Les écrans Ciné-Club, Box Office, Boutique, Tape Report, Ma loge et Paramètres ne sont pas encore dessinés : applique-leur l'en-tête et le bouton flottant, et garde leur contenu actuel.
+- Les écrans Ciné-Club, Le Piquant, Boutique, Tape Report, Ma loge et Paramètres ne sont pas encore dessinés : applique-leur l'en-tête et le bouton flottant, et garde leur contenu actuel.

@@ -121,14 +121,13 @@ b+=F(rrect(13,32,74,52,10,81,1.4,2),CR,INK,81)
 b+=brush((14,47),(50,44.5),(86,49.5),5,O,82)+brush((14,52.5),(50,50),(86,55),4,G,83)+brush((14,57.5),(50,55),(86,60),4,T,84)
 b+=F(rrect(38,65,24,11,3.5,85,0.5,2),O,INK_S,85)
 I['boutique']=tile('#fc736d',5,b)
-# Box Office — trophée
-cup=[(28,17),(39,16),(50,15.5),(61,16),(72,17),(71.8,26)]+[(50+22*math.cos(math.radians(a)),31+21*math.sin(math.radians(a))) for a in range(0,181,30)]+[(28.2,26)]
-b=brush((29,23),(12,22),(31,41),5,C,90)+brush((71,23),(88,22),(69,41),5,C,91)
-b+=F(cup,Y,INK,92)
-b+=F(star(50,31,8.5,3.9,93,4),CR,INK_S,93)
-b+=F(rrect(44.5,51,11,14,3,94,0.4,0),C,None)
-b+=F(rrect(29,63,42,20,7,95,1.0,-2),C2,INK,95)+F(rrect(37,69,26,7,3.5,96,0.4,-2),Y,None)
-b+=hl(37,25,2.2,6,10,97)
+# Box Office — le logo du Piquant, le blog d'Erickson : une cassette jaune qui sourit
+b=F(rrect(11,22,78,57,12,91,1.4,-4),Y,INK,91)
+b+=F(rrect(20,30,60,30,8,92,1.0,-4),CR,INK_S,92)
+b+=F(rrect(30.5,36.5,9.5,11,3.4,93,0.4,-4),C,None)+F(rrect(59,34.5,9.5,11,3.4,94,0.4,-4),C,None)
+b+=brush((42.5,48.5),(50.5,58),(58,47.5),5,C,95)
+b+=F(rrect(31,67.5,39,9.5,4.6,96,0.5,-4),O,INK_S,96)
+b+=hl(25,27.3,5.5,1.5,-4,97)
 I['boxoffice']=tile('#b77dee',6,b)
 # Ma loge — porte
 door=[(28,86),(50,86.5),(73,86),(72.8,62),(72.6,40)]+[(50+22.5*math.cos(math.radians(a)),38+24*math.sin(math.radians(a))) for a in range(-15,-180,-30)]+[(27.4,40),(27.6,62)]
