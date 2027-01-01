@@ -1,7 +1,7 @@
 // La première visite du cinéma avec Boby (manifeste §16) : personnage, pack, film à l'affiche, cassettes, téléphone, compte.
 // Elle ne se saute pas ; `App.tsx` y ramène tant que `tutorial_completed` est faux.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/api';
 import { eteindreOrdinateur, OrdinateurRetro, ordinateurAllume } from '../components/OrdinateurRetro';
 import { AccountFlow } from '../components/ui/onboarding/AccountFlow';
@@ -18,7 +18,6 @@ import { useApp } from '../context/AppContext';
 import { usePacks } from '../hooks/usePacks';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
-import { useVideotheque } from '../hooks/useVideotheque';
 import type { FilmSalle } from '../monde/types';
 import { resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
 import { trackEvent } from '../utils/analytics';
@@ -36,21 +35,23 @@ function jourEtHeure(d: Date, timeZone: string): string {
 
 export function TutorialPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
   const { user, prefs, refreshAll, showToast } = useApp();
-  const vid = useVideotheque();
   const prog = useProgrammation();
   const packs = usePacks();
   const semaine = useSemaine();
   const [memoire, setMemoire] = useState(getTutorialStage);
   const [ordinateur, setOrdinateur] = useState(ordinateurAllume);
   const cassettes = params.get('vue') === 'cassettes';
+  const filmChoisi =
+    (location.state as { filmChoisi?: { titre: string; salle: number } } | null)?.filmChoisi ?? null;
 
-  // Ce que le joueur a déjà fait compte, même sur un autre appareil
+  // Un joueur déjà équipé garde son personnage, puis déroule toute la visite (boite -> programme -> collection -> telephone).
+  // Garde-fou : s'il n'a plus de pack bonus à l'étape boite (ex. coupure après ouverture), on reprend au bureau.
   let etape = memoire;
   if (user?.avatar?.espece) etape = auMoins(etape, 'boite');
-  if (vid.cassettes.length) etape = auMoins(etape, 'programme');
-  if (prog.nbSallesRemplies && vid.cassettes.length) etape = auMoins(etape, 'collection');
+  if (user?.avatar?.espece && user.bonus_boosters <= 0) etape = auMoins(etape, 'programme');
   if (cassettes && rang(etape) >= rang('collection')) etape = auMoins(etape, 'telephone');
 
   useEffect(() => {
@@ -97,14 +98,15 @@ export function TutorialPage() {
   if (etape === 'account') return <AccountFlow laterLabel="Plus tard" doneLabel="Entrer dans mon cinéma" onDone={() => void terminer()} />;
   if (cassettes) return <TapesCaddyPage tutorialMode onFermer={() => navigate('/tutorial', { replace: true })} />;
 
-  const choisi = films.find((f) => f.titre);
+  const premiereSalle = films.find((f) => f.titre);
+  const choisi = filmChoisi ?? (premiereSalle ? { titre: premiereSalle.titre!, salle: premiereSalle.salle } : null);
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
       <VisiteCinema
         cle={user.id}
         accueil={{
           etape,
-          film: choisi ? { titre: choisi.titre!, salle: choisi.salle } : null,
+          film: choisi,
           verrou: jourEtHeure(semaine.prochainVerrouillage, semaine.timezone),
           packs: packs.disponibles,
           fini: () => (user.is_guest ? setMemoire('account') : void terminer()),

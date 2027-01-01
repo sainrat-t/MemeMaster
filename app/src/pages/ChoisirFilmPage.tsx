@@ -3,6 +3,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { RoomNumber, UserCard } from '../api/types';
 import { extractCardCaseAndStickers } from '../components/ProgrammerSalleSheet';
+import { setTutorialStage } from '../components/ui/onboarding/tutorialStage';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { resolvePaysFilm, resolveStatutFilm } from '../hooks/useVideotheque';
 import { FR } from '../i18n/fr';
@@ -29,6 +30,7 @@ export function ChoisirFilmPage() {
   const navigate = useNavigate();
   // Ouvert depuis une affiche du cinéma ou l'ordinateur du bureau : on y revient, film changé
   const { retour = '/programme' } = (useLocation().state as { retour?: string } | null) ?? {};
+  const depuisTuto = retour === '/tutorial';
   const prog = useProgrammation();
   const [carteSelectionnee, setCarteSelectionnee] = useState<UserCard | null>(null);
 
@@ -60,10 +62,23 @@ export function ChoisirFilmPage() {
 
   const handleConfirmerChoix = async (card: UserCard) => {
     sound.click(1.06);
+    if (depuisTuto && salleCourante?.cardId === card.id) {
+      setTutorialStage('collection');
+      setCarteSelectionnee(null);
+      navigate(retour, {
+        replace: true,
+        state: { filmChoisi: { titre: card.short.clean_title, salle } },
+      });
+      return;
+    }
     const ok = await prog.assignerSalle(salle, card.id, undefined, card);
     if (ok) {
+      if (depuisTuto) setTutorialStage('collection');
       setCarteSelectionnee(null);
-      navigate(retour);
+      navigate(retour, {
+        replace: depuisTuto,
+        state: depuisTuto ? { filmChoisi: { titre: card.short.clean_title, salle } } : undefined,
+      });
     }
   };
 
@@ -225,13 +240,15 @@ export function ChoisirFilmPage() {
               plein
               disabled={
                 selectionInfo.dejaDansAutreSalle ||
-                selectionInfo.estExemplaireCourant ||
+                (!depuisTuto && selectionInfo.estExemplaireCourant) ||
                 prog.enregistrement
               }
               onClick={() => void handleConfirmerChoix(selectionInfo.card)}
             >
               {selectionInfo.estExemplaireCourant
-                ? `Déjà en ${FR.salle(salle)}`
+                ? depuisTuto
+                  ? `Garder en ${FR.salle(salle)}`
+                  : `Déjà en ${FR.salle(salle)}`
                 : prog.enregistrement
                   ? 'Enregistrement…'
                   : `Programmer en ${FR.salle(salle)}`}
