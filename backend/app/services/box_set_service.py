@@ -55,6 +55,7 @@ from app.schemas import (
 )
 from app.services.card_presenter import serialize_short
 from app.services.tape_report_service import EXTENDED_RARITY_RANK, HOLO_SORT_PRIORITY, get_copies_left_map
+from app.services.trade_locks import waiting_at_counter
 
 logger = logging.getLogger("mememasters.box_sets")
 
@@ -568,6 +569,7 @@ async def _get_user_owned_cards_for_videos(
                 UserCard.user_id == user_id,
                 UserCard.video_id.in_(vids),
                 UserCard.is_recycled.is_(False),
+                ~waiting_at_counter(),
             )
         )
     ).scalars().unique().all()
@@ -1263,6 +1265,7 @@ async def get_short_box_tracks_for_library(
                         UserCard.user_id == user_id,
                         UserCard.video_id == video_id,
                         UserCard.is_recycled.is_(False),
+                        ~waiting_at_counter(),
                     )
                 )
             ).scalar()

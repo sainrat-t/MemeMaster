@@ -3,16 +3,18 @@
  *
  * Se superpose pixel-pour-pixel sur le décor pré-rendu 9:16 (`la-place-jour/soir/nuit.jpg`) :
  *  - Caméra frontale plongeante ~12° assortie à la perspective du parvis pavé
- *  - Éclairage 3 points + `RoomEnvironment` PMREM calibré sur `momentDuJour` (`jour` / `soir` / `nuit`)
+ *  - Éclairage 3 points + `eclairageStudio` calibré sur `momentDuJour` (`jour` / `soir` / `nuit`)
  *  - Ombres de contact radiales douces sous les pieds de Boby et du villageois du joueur
  *  - Raycast clic sur Boby (salut + callback) et sur le villageois du joueur
  */
 
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { ACCESSOIRES, CHAPEAUX, TENUES } from './vestiaire.js';
+import { creerEclairageStudio } from './eclairageStudio.js';
 import { createVillageois } from './Villageois3D.js';
 import { createBobyBehavior } from './bobyReactions.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
+import { libererRendu } from '../rendu3d.js';
 
 function createContactShadowTexture() {
   const S = 128;
@@ -64,12 +66,8 @@ export class PlaceVillagersOverlay3D {
 
     this.scene = new THREE.Scene();
 
-    // Environnement doux PMREM pour un rendu mat velouté qui se fond dans le décor
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this._envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    this.scene.environment = this._envRT.texture;
-    this.scene.environmentIntensity = 0.35;
-    pmrem.dispose();
+    // Lumière douce pour un rendu mat velouté qui se fond dans le décor
+    this._studio = creerEclairageStudio(this.scene, 0.35);
 
     // Caméra synchronisée sur le ratio 9:16 exact du fond (plongée douce ~12° sur le parvis)
     this.camera = new THREE.PerspectiveCamera(32, 9 / 16, 0.1, 30);
@@ -264,7 +262,7 @@ export class PlaceVillagersOverlay3D {
     this._moment = clean;
 
     if (clean === 'nuit') {
-      this.scene.environmentIntensity = 0.22;
+      this._studio.regler(0.22);
       this.hemiLight.color.setHex(0x88a4db);
       this.hemiLight.groundColor.setHex(0x4a3420);
       this.hemiLight.intensity = 0.78;
@@ -274,7 +272,7 @@ export class PlaceVillagersOverlay3D {
       this.cinemaBackLight.intensity = 2.4;
       this._shadowMat.opacity = 0.75;
     } else if (clean === 'soir') {
-      this.scene.environmentIntensity = 0.32;
+      this._studio.regler(0.32);
       this.hemiLight.color.setHex(0xffdfc2);
       this.hemiLight.groundColor.setHex(0x8c6848);
       this.hemiLight.intensity = 1.05;
@@ -284,7 +282,7 @@ export class PlaceVillagersOverlay3D {
       this.cinemaBackLight.intensity = 1.35;
       this._shadowMat.opacity = 0.85;
     } else {
-      this.scene.environmentIntensity = 0.38;
+      this._studio.regler(0.38);
       this.hemiLight.color.setHex(0xfffdf5);
       this.hemiLight.groundColor.setHex(0xbba282);
       this.hemiLight.intensity = 1.22;
@@ -335,11 +333,11 @@ export class PlaceVillagersOverlay3D {
       typeof cfg.fourrure === 'number'
         ? Math.max(0, Math.min(maxFur, Math.round(cfg.fourrure)))
         : 0;
-    const allowedTenues = new Set(['aucune', 'ouvreur', 'projectionniste', 'confiseur']);
+    const allowedTenues = new Set(TENUES);
     const tenue = allowedTenues.has(cfg.tenue) ? cfg.tenue : 'ouvreur';
-    const allowedHats = new Set(['casquette', 'beret']);
+    const allowedHats = new Set(CHAPEAUX);
     const chapeau = allowedHats.has(cfg.chapeau) ? cfg.chapeau : null;
-    const allowedAcc = new Set(['popcorn', 'ticket', 'cassette']);
+    const allowedAcc = new Set(ACCESSOIRES);
     const objet = allowedAcc.has(cfg.accessoire) ? cfg.accessoire : null;
 
     const v = createVillageois({
@@ -464,7 +462,6 @@ export class PlaceVillagersOverlay3D {
     }
     this._shadowMat?.dispose();
     this._shadowTex?.dispose();
-    this._envRT?.dispose();
-    this.renderer.dispose();
+    libererRendu(this.renderer);
   }
 }

@@ -1,0 +1,123 @@
+.volets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.liste,
+.formulaire,
+.vide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.vide {
+  margin: 0;
+  padding: var(--space-4) 0;
+  font: 700 16px/1.35 var(--font-text);
+  text-align: center;
+}
+
+.vide p {
+  margin: 0 0 var(--space-2);
+}
+
+.ligne {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font: 600 18px/1.2 var(--font-display);
+}
+
+.saisie {
+  width: 100%;
+  height: 56px;
+  box-sizing: border-box;
+  padding: 0 var(--space-5);
+  border: 2px solid var(--cocoa);
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 20px/1 var(--font-display);
+}
+
+.saisie:focus-visible {
+  outline: 3px solid var(--cocoa);
+  outline-offset: 3px;
+}
+
+.message {
+  margin: 0;
+  font: 700 15px/1.4 var(--font-text);
+}
+
+.lien {
+  width: 100%;
+  gap: var(--space-2);
+}
+
+.saisie::placeholder {
+  color: var(--ink-muted);
+  font: 700 16px/1 var(--font-text);
+}
+
+.retour {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.titreBillet {
+  margin: 0;
+  font: 600 18px/1.2 var(--font-display);
+}
+
+/* Le billet : une carte claire, le QR code presque noir pour rester lisible par tous les téléphones */
+.billet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-row);
+  background: var(--surface);
+}
+
+.consigne,
+.validite {
+  margin: 0;
+  font: 700 15px/1.4 var(--font-text);
+  text-align: center;
+}
+
+.validite {
+  color: var(--ink-muted);
+}
+
+.qr {
+  width: min(210px, 62vw);
+  background: #ffffff;
+  border-radius: var(--radius-tail);
+  fill: var(--ink);
+}
+
+.gestes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.adresse {
+  overflow-wrap: anywhere;
+  user-select: all;
+}

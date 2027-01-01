@@ -309,6 +309,8 @@ async def update_my_preferences(
         tz_clean = resolve_user_zoneinfo(updates["timezone"]).key
         updates["timezone"] = tz_clean
         user.timezone = tz_clean
+    if "boby_met" in updates:
+        updates["boby_met"] = sorted({*(current.get("boby_met") or []), *updates["boby_met"]})
     merged = {
         "fast_mode": False,
         "reduced_motion": False,

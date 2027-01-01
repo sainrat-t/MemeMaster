@@ -5,7 +5,7 @@ Routes:
   - PUT  /api/lineup/draft            : Save `Mon prochain Top 5` (rejects duplicates & ARCHIVED)
   - GET  /api/lineup/current          : Read BOTH `in_theaters` (`Mon Top 5 en salle`) & `next_draft`
   - GET  /api/lineup/combos           : Static rulebook of the 10 combos (M§8 — never suggestions)
-  - GET  /api/lineup/weeks/{week_key}/alignment : Post-17h01 `% d'alignement` (hidden before fog lift)
+  - GET  /api/lineup/weeks/{week_key}/alignment : Post-20h01 `% d'alignement` (hidden before fog lift)
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from app.services.lineup_service import (
     get_week_alignment_stats,
     put_draft_lineup,
 )
+from app.services.trade_locks import release_my_expired_trades
 
 router = APIRouter(prefix="/api/lineup", tags=["lineup"])
 
@@ -50,7 +51,7 @@ async def read_draft_lineup(
     return await get_draft_lineup(db, user=user, week_key=week_key)
 
 
-@router.put("/draft")
+@router.put("/draft", dependencies=[Depends(release_my_expired_trades)])
 async def update_draft_lineup(
     payload: PutDraftLineupRequest,
     user: User = Depends(get_current_user),

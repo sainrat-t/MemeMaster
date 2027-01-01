@@ -9,13 +9,14 @@ import { useCraft } from '../hooks/useCraft';
 import { FR } from '../i18n/fr';
 import { sound } from '../poc/sound.js';
 import {
-  Bouton,
+  BoutonBobines,
   Carte,
   CompteurBobines,
   Etiquette,
   Feuille,
   LieuScreen,
   LigneCarte,
+  PastilleBobines,
   Replique,
   Toast,
 } from '../ui';
@@ -157,9 +158,7 @@ export function CraftPage() {
                         </Etiquette>
                       </div>
                       <div className={s.pucesLigne}>
-                        <Etiquette ton={abordable ? 'or' : 'danger'}>
-                          {film.cost_shards.toLocaleString('fr-FR')} {FR.bobines}
-                        </Etiquette>
+                        <PastilleBobines montant={film.cost_shards} danger={!abordable} />
                         <Etiquette ton="neutre">{FR.statuts.IN_THEATERS}</Etiquette>
                         {film.owned && <Etiquette ton="accent">Déjà en Vidéothèque</Etiquette>}
                       </div>
@@ -179,7 +178,12 @@ export function CraftPage() {
               <div className={s.listeChoix}>
                 <LigneCarte
                   libelle="Coût"
-                  valeur={`${filmSelectionne.cost_shards.toLocaleString('fr-FR')} ${FR.bobines}`}
+                  valeur={
+                    <PastilleBobines
+                      montant={filmSelectionne.cost_shards}
+                      danger={solde < filmSelectionne.cost_shards}
+                    />
+                  }
                 />
                 <LigneCarte dim libelle="Boîtier" valeur="Standard (+0 multi)" />
                 <LigneCarte dim libelle="Stickers bonus" valeur="0 sticker" />
@@ -194,21 +198,23 @@ export function CraftPage() {
                     Solde insuffisant ({solde.toLocaleString('fr-FR')} {FR.bobines} disponibles).
                   </div>
                 )}
-                <Bouton
-                  variante="principal"
+                <BoutonBobines
+                  libelle={craft.enCours ? 'Fabrication…' : 'Fabriquer'}
+                  icone={<Hammer size={16} aria-hidden="true" />}
+                  montant={filmSelectionne.cost_shards}
                   plein
+                  ariaLabel={
+                    craft.enCours
+                      ? 'Fabrication en cours'
+                      : `Fabriquer pour ${filmSelectionne.cost_shards.toLocaleString('fr-FR')} ${FR.bobines}`
+                  }
                   disabled={
                     craft.enCours ||
                     !craft.canCraftToday ||
                     solde < filmSelectionne.cost_shards
                   }
                   onClick={confirmerFabrication}
-                >
-                  <Hammer size={15} aria-hidden="true" />{' '}
-                  {craft.enCours
-                    ? 'Fabrication…'
-                    : `Fabriquer (${filmSelectionne.cost_shards.toLocaleString('fr-FR')} ${FR.bobines})`}
-                </Bouton>
+                />
               </div>
             )}
           </Feuille>

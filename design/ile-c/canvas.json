@@ -1,0 +1,129 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-20T21:10:00Z"
+ },
+ "title": "Île C — le téléphone",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1 · Le monde (La Place)",
+   "is_interactive": true
+  },
+  "Telephone.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2 · Le téléphone (9 applis, points de notification)",
+   "is_interactive": true
+  },
+  "AppProgramme.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4 · Appli Programme",
+   "is_interactive": true
+  },
+  "AppVideotheque.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5 · Appli Vidéothèque",
+   "is_interactive": true
+  },
+  "Lancement.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3 · Lancement d'une appli",
+   "is_interactive": true
+  },
+  "Icones.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 800,
+   "h": 560,
+   "title": "6 · Icônes des applis"
+  },
+  "Courrier.dc.html": {
+   "x": 3230,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "7 · Courrier (conversations)",
+   "is_interactive": true
+  },
+  "CourrierGuichet.dc.html": {
+   "x": 3700,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "8 · Courrier : Le Guichet",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Telephone.dc.html",
+  "Lancement.dc.html",
+  "AppProgramme.dc.html",
+  "AppVideotheque.dc.html",
+  "Icones.dc.html",
+  "Courrier.dc.html",
+  "CourrierGuichet.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "Île C — le monde + le téléphone",
+   "kind": "title1",
+   "maxW": 4090
+  },
+  "n1": {
+   "x": 0,
+   "y": 930,
+   "w": 560,
+   "fill": "teal",
+   "size": "m",
+   "text": "Navigation au doigt\n• Le monde = la scène en plein écran. En bas, deux tuiles : OPEN (anneau doré = recharge du prochain pack, comme en prod) et Téléphone.\n• Le téléphone sort en bas, la scène reste visible au-dessus. Croix en haut à gauche = le ranger. En haut à droite : les Bobines.\n• Icônes sans nom. Un point rouge = du nouveau à voir ou quelque chose à faire, rien d'autre. Un appui ouvre l'appli ; un appui long montre son nom.\n• L'appli se lance en plein écran, après un écran de sa couleur. Pas de bandeau : titre et icône en tête du contenu.\n• Deux boutons flottants, partout pareils : croix en haut à gauche = ranger le téléphone, retour à La Place ; téléphone en bas à droite = la grille d'applis.\n• Flèche retour seulement à l'intérieur d'une appli (conversation → Courrier), à côté de la croix. Raccourcis : glisser vers le bas = La Place ; geste retour du système = un niveau."
+  },
+  "n2": {
+   "x": 760,
+   "y": 930,
+   "w": 560,
+   "fill": "orange",
+   "size": "m",
+   "text": "Lisibilité (règles d'Île C)\n• Toute paire texte/fond ≥ 4,5:1, vérifiée avant de dessiner.\n• Texte courant 16 px, libellés 14–15 px, rien sous 13 px.\n• Cibles ≥ 44 px ; icônes d'appli 72 px.\n• Texte jamais posé à nu sur une scène peinte : toujours sur une capsule pleine.\n• Pictogrammes dessinés pour filmarena, pas ceux du jeu de Nintendo."
+  },
+  "n3": {
+   "x": 1520,
+   "y": 930,
+   "w": 560,
+   "fill": "gray",
+   "size": "m",
+   "text": "À trancher\n• Le nom du téléphone (provisoire : « Téléphone »).\n• Ce qui allume le point de chaque appli (ex. Programme : une salle vide avant dimanche 20h).\n• Applis débloquées au fil du tutoriel ou toutes d'emblée ?\n• Données d'exemple : vidéothèque invitée."
+  },
+  "n4": {
+   "x": 3230,
+   "y": 930,
+   "w": 860,
+   "fill": "green",
+   "size": "m",
+   "text": "Courrier\n• 9e appli du téléphone (enveloppe, point rouge s'il y a des non-lus). Les messages de service, sous forme de SMS. Expéditeurs : Boby (conseils, système), Le Guichet (packs, cadeaux), Box Office (résultats du dimanche), joueurs du Ciné-Club (défis).\n• Point rouge d'une appli = à faire dans l'appli. Courrier = ce qui t'est arrivé ; chaque message mène à son action (bouton dans la bulle).\n• Pas de champ de réponse : c'est un fil d'infos.\n• [pseudo] et [n] = données à brancher."
+  }
+ },
+ "designSystems": []
+}

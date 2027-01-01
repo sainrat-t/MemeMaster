@@ -1,26 +1,31 @@
 /**
- * Progression du tutoriel filmarena, persistée en localStorage (avec repli sessionStorage) :
- *   story     -> Prologue Boby (rencontre devant le cinéma)
- *   character -> Choix unique de ton personnage animal (espèce + couleur)
- *   pack      -> Étape 1/4 : Ouverture d'un seul pack (1er reveal guidé)
- *   programme -> Étape 2/4 : Mettre un film dans ta prochaine programmation
- *   library   -> Étape 3/4 : Visiter la Vidéothèque ("la bibli")
- *   cinema    -> Étape 4/4 : Présentation du Cinéma (en cours de construction)
- *   account   -> Sauvegarde du compte guidée par Boby (pseudo -> email/mdp)
+ * Où en est la première visite du cinéma avec Boby (manifeste §16), sur cet appareil :
+ *   character  -> choix du personnage
+ *   boite      -> le hall, la salle 1, et le premier pack à ouvrir
+ *   programme  -> retour dans la salle, puis le bureau : un film à mettre à l'affiche
+ *   collection -> le carton de cassettes du bureau
+ *   telephone  -> Boby donne le téléphone
+ *   account    -> sauvegarde du compte (invité)
  */
-export type TutorialStage =
-  | 'story'
-  | 'character'
-  | 'pack'
-  | 'programme'
-  | 'library'
-  | 'cinema'
-  | 'account';
+export const TUTORIAL_STAGES = ['character', 'boite', 'programme', 'collection', 'telephone', 'account'] as const;
+export type TutorialStage = (typeof TUTORIAL_STAGES)[number];
 
 const STAGE_KEY = 'mm_tuto_v3_stage';
 const LEGACY_STAGE_KEY = 'mm_tuto_v2_stage';
 const PLAYED_TAPE1_KEY = 'mm_tuto_v2_played_tape1';
 const GUIDED_DONE_KEY = 'mm_tuto_v2_guided_done';
+
+/** Étapes de l'ancien tutoriel, pour qui l'avait commencé. */
+const ANCIENNES: Record<string, TutorialStage> = {
+  story: 'character',
+  pack: 'boite',
+  pack1: 'boite',
+  pack2: 'programme',
+  pick_pack: 'programme',
+  shelve: 'collection',
+  library: 'collection',
+  cinema: 'telephone',
+};
 
 function read(key: string): string | null {
   try {
@@ -52,23 +57,9 @@ function write(key: string, value: string | null) {
 }
 
 export function getTutorialStage(): TutorialStage {
-  const v = read(STAGE_KEY) ?? read(LEGACY_STAGE_KEY);
-  if (
-    v === 'story' ||
-    v === 'character' ||
-    v === 'pack' ||
-    v === 'programme' ||
-    v === 'library' ||
-    v === 'cinema' ||
-    v === 'account'
-  ) {
-    return v;
-  }
-  // Compatibilité avec d'anciennes sessions v2
-  if (v === 'pack1') return 'pack';
-  if (v === 'pack2' || v === 'pick_pack') return 'programme';
-  if (v === 'shelve') return 'library';
-  return 'story';
+  const v = read(STAGE_KEY) ?? read(LEGACY_STAGE_KEY) ?? '';
+  if ((TUTORIAL_STAGES as readonly string[]).includes(v)) return v as TutorialStage;
+  return ANCIENNES[v] ?? 'character';
 }
 
 export function setTutorialStage(stage: TutorialStage) {

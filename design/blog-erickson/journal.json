@@ -1,0 +1,438 @@
+{
+"iles": [
+[
+0.0,
+0.0
+],
+[
+0.86,
+1.42
+],
+[
+0.164,
+2.478
+],
+[
+1.101,
+-0.808
+],
+[
+1.65,
+0.306
+],
+[
+1.655,
+2.824
+],
+[
+0.399,
+3.721
+],
+[
+2.175,
+3.971
+],
+[
+2.488,
+1.786
+],
+[
+0.969,
+4.797
+],
+[
+-0.508,
+5.065
+],
+[
+2.597,
+5.134
+],
+[
+-0.537,
+-1.111
+],
+[
+-0.72,
+1.166
+],
+[
+2.507,
+-1.245
+],
+[
+-1.004,
+3.198
+],
+[
+0.647,
+5.933
+],
+[
+2.118,
+6.219
+],
+[
+-1.541,
+0.188
+],
+[
+-1.637,
+2.112
+],
+[
+-1.648,
+4.285
+],
+[
+-1.338,
+6.09
+],
+[
+-0.261,
+6.887
+],
+[
+-2.011,
+-1.39
+],
+[
+0.558,
+-1.894
+],
+[
+3.214,
+2.908
+],
+[
+3.205,
+0.733
+],
+[
+-0.871,
+-2.611
+],
+[
+1.864,
+-2.461
+],
+[
+-2.075,
+7.152
+],
+[
+1.284,
+7.243
+],
+[
+-2.667,
+0.955
+],
+[
+-2.693,
+3.03
+],
+[
+-2.44,
+-2.605
+]
+],
+"etapes": [
+{
+"qui": "lea_cinema",
+"ile": 0,
+"date": "2026-01-07"
+},
+{
+"qui": "popcorn_total",
+"ile": 1,
+"date": "2026-01-14"
+},
+{
+"qui": "static_sam",
+"ile": 2,
+"date": "2026-01-21"
+},
+{
+"qui": "lea_cinema",
+"ile": 0,
+"date": "2026-01-28"
+},
+{
+"qui": "la_cabine",
+"ile": 3,
+"date": "2026-02-04"
+},
+{
+"qui": "zoe_zoom",
+"ile": 4,
+"date": "2026-02-11"
+},
+{
+"qui": "nina_35mm",
+"ile": 5,
+"date": "2026-02-18"
+},
+{
+"qui": "max_travelling",
+"ile": 6,
+"date": "2026-02-25"
+},
+{
+"qui": "thibaut_test",
+"ile": 7,
+"date": "2026-03-04"
+},
+{
+"qui": "ticket_dore",
+"ile": 8,
+"date": "2026-03-11"
+},
+{
+"qui": "static_sam",
+"ile": 2,
+"date": "2026-03-18"
+},
+{
+"qui": "static_sam",
+"ile": 2,
+"date": "2026-03-25"
+},
+{
+"qui": "marcel_vhs",
+"ile": 9,
+"date": "2026-04-01"
+},
+{
+"qui": "rideau_rouge",
+"ile": 10,
+"date": "2026-04-08"
+},
+{
+"qui": "dolly_shot",
+"ile": 11,
+"date": "2026-04-15"
+},
+{
+"qui": "lea_cinema",
+"ile": 0,
+"date": "2026-04-22"
+},
+{
+"qui": "hugo_hors_champ",
+"ile": 12,
+"date": "2026-04-29"
+},
+{
+"qui": "jeanpipou",
+"ile": 13,
+"date": "2026-05-06"
+},
+{
+"qui": "lola_raccord",
+"ile": 14,
+"date": "2026-05-13"
+},
+{
+"qui": "nina_35mm",
+"ile": 5,
+"date": "2026-05-20"
+},
+{
+"qui": "plan_fixe",
+"ile": 15,
+"date": "2026-05-27"
+},
+{
+"qui": "milo_generique",
+"ile": 16,
+"date": "2026-06-03"
+},
+{
+"qui": "marcel_vhs",
+"ile": 9,
+"date": "2026-06-10"
+},
+{
+"qui": "super_huit",
+"ile": 17,
+"date": "2026-06-17"
+},
+{
+"qui": "jeanpipou",
+"ile": 13,
+"date": "2026-06-24"
+},
+{
+"qui": "lowres_hero",
+"ile": 18,
+"date": "2026-07-01"
+},
+{
+"qui": "bobine_folle",
+"ile": 19,
+"date": "2026-07-08"
+},
+{
+"qui": "oscar_du_port",
+"ile": 20,
+"date": "2026-07-15"
+},
+{
+"qui": "ines_ouvreuse",
+"ile": 21,
+"date": "2026-07-22"
+},
+{
+"qui": "grand_angle",
+"ile": 22,
+"date": "2026-07-29"
+},
+{
+"qui": "thibaut_test",
+"ile": 7,
+"date": "2026-08-05"
+},
+{
+"qui": "lea_cinema",
+"ile": 0,
+"date": "2026-08-12"
+},
+{
+"qui": "karim_clap",
+"ile": 23,
+"date": "2026-08-19"
+},
+{
+"qui": "velours_bleu",
+"ile": 24,
+"date": "2026-08-26"
+},
+{
+"qui": "nina_35mm",
+"ile": 5,
+"date": "2026-09-02"
+},
+{
+"qui": "emma_fondu",
+"ile": 25,
+"date": "2026-09-09"
+},
+{
+"qui": "strapontin",
+"ile": 26,
+"date": "2026-09-16"
+},
+{
+"qui": "jeanpipou",
+"ile": 13,
+"date": "2026-09-23"
+},
+{
+"qui": "gus_grain",
+"ile": 27,
+"date": "2026-09-30"
+},
+{
+"qui": "noe_neon",
+"ile": 28,
+"date": "2026-10-07"
+},
+{
+"qui": "marcel_vhs",
+"ile": 9,
+"date": "2026-10-14"
+},
+{
+"qui": "oscar_du_port",
+"ile": 20,
+"date": "2026-10-21"
+},
+{
+"qui": "mamie_matinee",
+"ile": 29,
+"date": "2026-10-28"
+},
+{
+"qui": "double_seance",
+"ile": 30,
+"date": "2026-11-04"
+},
+{
+"qui": "jeanpipou",
+"ile": 13,
+"date": "2026-11-11"
+},
+{
+"qui": "lili_lumiere",
+"ile": 31,
+"date": "2026-11-18"
+},
+{
+"qui": "cadreur_fou",
+"ile": 32,
+"date": "2026-11-25"
+},
+{
+"qui": "lea_cinema",
+"ile": 0,
+"date": "2026-12-02"
+},
+{
+"qui": "rang_d",
+"ile": 33,
+"date": "2026-12-09"
+},
+{
+"qui": "nina_35mm",
+"ile": 5,
+"date": "2026-12-16"
+},
+{
+"qui": "jeanpipou",
+"ile": 13,
+"date": "2026-12-23"
+},
+{
+"qui": "lea_cinema",
+"ile": 0,
+"date": "2026-12-30"
+}
+],
+"joueurs": [
+"lea_cinema",
+"popcorn_total",
+"static_sam",
+"la_cabine",
+"zoe_zoom",
+"nina_35mm",
+"max_travelling",
+"thibaut_test",
+"ticket_dore",
+"marcel_vhs",
+"rideau_rouge",
+"dolly_shot",
+"hugo_hors_champ",
+"jeanpipou",
+"lola_raccord",
+"plan_fixe",
+"milo_generique",
+"super_huit",
+"lowres_hero",
+"bobine_folle",
+"oscar_du_port",
+"ines_ouvreuse",
+"grand_angle",
+"karim_clap",
+"velours_bleu",
+"emma_fondu",
+"strapontin",
+"gus_grain",
+"noe_neon",
+"mamie_matinee",
+"double_seance",
+"lili_lumiere",
+"cadreur_fou",
+"rang_d"
+]
+}

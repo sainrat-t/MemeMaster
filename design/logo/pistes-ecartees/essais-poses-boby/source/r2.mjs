@@ -1,0 +1,1 @@
+import {studio} from './persos.mjs'; import {readFileSync} from 'node:fs'; const V=JSON.parse(readFileSync(new URL('essais.json',import.meta.url),'utf8')); const c=await studio(); for(const k of process.argv.slice(2)) await c.png(k==='doigts'?'doigtsLogo()':`bobyLogo('tete',${JSON.stringify(V[k])})`,k==='doigts'?'doigts.png':k+'-tete.png'); c.fermer();process.exit(0);

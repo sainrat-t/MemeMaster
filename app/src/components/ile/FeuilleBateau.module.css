@@ -1,0 +1,148 @@
+/* La feuille de Lazare, en forme de bateau. Le bateau est un dessin, aux tons du « Chat Mouillé » du port. */
+.bateau {
+  --clavier: 0px;
+  width: min(430px, 100vw);
+  max-width: 100vw;
+  max-height: calc(100dvh - var(--clavier) - 12px);
+  margin: auto auto var(--clavier);
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.bateau[open] {
+  display: flex;
+  flex-direction: column;
+  animation: accoste 0.62s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.bateau::backdrop {
+  background: rgba(51, 38, 28, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.silhouette {
+  flex: none;
+  display: block;
+  width: 100%;
+  margin-bottom: -1px;
+  pointer-events: none;
+}
+
+/* Le clavier est ouvert : on garde la coque, le gréement laisse sa place */
+.bateau[data-clavier] .silhouette {
+  margin-top: -25%;
+}
+
+.bateau[data-clavier] .greement {
+  visibility: hidden;
+}
+
+.greement {
+  transform-box: view-box;
+  transform-origin: 50% 100%;
+  animation: tangue 1.5s ease-out both, roule 5s ease-in-out 1.5s infinite alternate;
+}
+
+.corde {
+  fill: none;
+  stroke: #dcc190;
+  stroke-width: 2.5;
+}
+
+.lisse {
+  fill: none;
+  stroke: #a9713f;
+  stroke-width: 10;
+}
+
+.cloche {
+  transform-box: view-box;
+  transform-origin: 180px 80px;
+  animation: sonne 1.7s ease-out 0.5s both;
+}
+
+.bandeau {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-3) var(--space-5);
+  background: #35508a;
+  color: var(--on-dark);
+}
+
+.nom {
+  margin: 0;
+  font: 600 24px/1.1 var(--font-display);
+}
+
+.fermer {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.fermer:focus-visible {
+  outline: 3px solid var(--on-dark);
+  outline-offset: 2px;
+}
+
+.coque {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) max(var(--space-6), env(safe-area-inset-bottom));
+  background: #fffaf0;
+}
+
+@keyframes accoste {
+  from { transform: translateY(100%); }
+}
+
+@keyframes tangue {
+  0% { transform: rotate(-4deg); }
+  35% { transform: rotate(2.4deg); }
+  65% { transform: rotate(-1.2deg); }
+  100% { transform: rotate(0.5deg); }
+}
+
+@keyframes roule {
+  from { transform: rotate(0.5deg); }
+  to { transform: rotate(-0.5deg); }
+}
+
+/* Deux coups, calés sur le son (chatMouille) */
+@keyframes sonne {
+  0% { transform: rotate(0); }
+  8% { transform: rotate(26deg); }
+  22% { transform: rotate(-24deg); }
+  38% { transform: rotate(17deg); }
+  54% { transform: rotate(-11deg); }
+  72% { transform: rotate(6deg); }
+  100% { transform: rotate(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bateau[open],
+  .greement,
+  .cloche {
+    animation: none;
+  }
+}

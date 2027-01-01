@@ -7,7 +7,7 @@ export interface PopcornRechargeGaugeProps {
   progression: number;
   /** Nombre de charges gratuites actuellement disponibles (0..maxCharges). */
   charges: number;
-  /** Stock maximal de charges gratuites (2 par défaut). */
+  /** Stock maximal de charges gratuites (3 par défaut). */
   maxCharges: number;
   /** Stock plein (charges >= maxCharges). */
   estPlein: boolean;

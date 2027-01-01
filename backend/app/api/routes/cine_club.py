@@ -8,13 +8,15 @@ from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, get_current_user_optional
 from app.db.session import get_db
 from app.models.user import User
+from app.services.box_office_blog_service import claim_rewards, get_blog
 from app.services.cine_club_service import (
     create_cine_club,
     create_hall_note,
     get_box_office_hebdo_summary,
+    get_box_office_player_lineup,
     get_cine_club_invite_preview,
     get_cine_club_member_lineup,
     get_cine_club_state_for_user,
@@ -137,10 +139,35 @@ async def post_cine_club_hall_note(
 @router.get("/box-office-hebdo")
 async def read_box_office_hebdo(
     week_key: str | None = Query(default=None),
-    user: User = Depends(get_current_user),
+    user: User | None = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     return await get_box_office_hebdo_summary(db, user=user, week_key=week_key)
+
+
+@router.get("/box-office-hebdo/blog")
+async def read_box_office_blog(
+    user: User | None = Depends(get_current_user_optional),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    return await get_blog(db, user)
+
+
+@router.post("/box-office-hebdo/rewards/claim")
+async def claim_box_office_rewards(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    return await claim_rewards(db, user)
+
+
+@router.get("/box-office-hebdo/lineup/{user_id}")
+async def read_box_office_player_lineup(
+    user_id: uuid.UUID,
+    week_key: str | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    return await get_box_office_player_lineup(db, target_user_id=user_id, week_key=week_key)
 
 
 @router.get("/hall-of-fame/weekly")

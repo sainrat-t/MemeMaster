@@ -1,9 +1,10 @@
 /**
- * Données de démonstration cinéma hors-ligne pour filmarena (0 couleur hex, 100 % lexique FR).
+ * Données de démonstration cinéma hors-ligne pour FilmIsland (0 couleur hex, 100 % lexique FR).
  * Utilisé uniquement lorsque le backend n'est pas joignable ou qu'un endpoint renvoie 404/501.
  */
 
 import testFilms from '../poc/testFilms.json';
+import demoTapeReport from './demoTapeReport.json';
 import { getProchainTapeReport, getProchainVerrouillage } from '../domain/semaine';
 import type {
   ComboRulebookOut,
@@ -19,9 +20,12 @@ import type {
   ActiveEventData,
   BoosterOpening,
   BoosterStatus,
+  BoxOfficePlayerLineup,
+  BoxOfficePlayerLineupRoom,
   BoxSetDetail,
   BoxSetSummary,
   CineClubState,
+  MesClubs,
   CollectionStats,
   CosmeticItem,
   HallOfFameEntry,
@@ -54,32 +58,32 @@ const DEMO_CASES: Array<{ code: string; tier: number; name: string; add: number;
 
 const DEMO_STICKERS = [
   {
-    code: 'talon_ticket',
+    code: 'ticket_stub',
     name: 'Talon de ticket',
     family: 'acquis',
     rarity: 'common',
     rule_text: '+0,1 multi sur toute ta programmation.',
   },
   {
-    code: 'toujours_affiche',
+    code: 'increvable',
     name: "Toujours à l'affiche",
     family: 'pari',
-    rarity: 'uncommon',
-    rule_text: '+0,3 multi si ce film est en S3 ou S4.',
+    rarity: 'rare',
+    rule_text: '+0,3 multi si ce film est en semaine 3 ou 4, +0,5 à partir de la semaine 5.',
   },
   {
-    code: 'sceau_critique',
-    name: 'Sceau critique',
+    code: 'seance_privee',
+    name: 'Séance privée',
     family: 'pari',
-    rarity: 'rare',
-    rule_text: '+0,4 multi si le Score Critique est ≥ 75.',
+    rarity: 'uncommon',
+    rule_text: '+0,3 multi si moins de 10 % des joueurs ont programmé ce film, ou si tu es le seul.',
   },
   {
     code: 'copie_zero',
     name: 'Copie zéro',
-    family: 'joker',
+    family: 'acquis',
     rarity: 'legendary',
-    rule_text: '×1,5 multi sur toute ta programmation.',
+    rule_text: '+0,6 multi sur toute ta programmation.',
   },
 ];
 
@@ -123,19 +127,14 @@ export const FALLBACK_CONFIG: PublicGameConfig = {
     nuit_hour: 22,
   },
   economy: {
-    booster_recharge_hours: 3,
-    booster_max_charges: 2,
+    booster_recharge_hours: 4,
+    booster_max_charges: 3,
     global_booster_cost_shards: 250,
     theme_booster_cost_shards: 320,
-    fragments_per_booster: 5,
     quest_reroll_cost_shards: 20,
     daily_set_bonus_shards: 50,
-    showcase_slot_cost_shards: 500,
-    showcase_base_slots: 6,
-    showcase_max_slots: 8,
     trade_feature_cost_shards: 50,
     trade_daily_bonus_shards: 50,
-    trade_daily_bonus_fragments: 1,
     login_streak_daily_shards: 50,
     login_streak_day7_bonus_shards: 200,
     first_watch_shards: 5,
@@ -153,12 +152,10 @@ export function createDemoUser(): UserProfile {
     shards_balance: 1240,
     booster_charges: 2,
     bonus_boosters: 1,
-    booster_fragments: 3,
     tutorial_completed: true,
     referral_code: 'FILMARENA',
     role: 'player',
     login_streak: 4,
-    showcase_max_slots: 6,
     pity: { epic: 8, legendary: 21, mythic: 42, iconic: 42 },
     avatar: null,
     timezone: 'Europe/Paris',
@@ -176,12 +173,10 @@ export function createDemoUser(): UserProfile {
 export function createDemoBoosterStatus(): BoosterStatus {
   return {
     booster_charges: 2,
-    max_charges: 2,
+    max_charges: 3,
     bonus_boosters: 1,
-    booster_fragments: 3,
-    fragments_per_booster: 5,
     shards_balance: 1240,
-    recharge_interval_hours: 3,
+    recharge_interval_hours: 4,
     next_recharge_in_seconds: 0,
     global_booster_cost_shards: 250,
     theme_booster_cost_shards: 320,
@@ -309,6 +304,7 @@ function buildDemoInventory(): UserCard[] {
         trailer_youtube_key: film.youtube_trailer_id || null,
         youtube_trailer_id: film.youtube_trailer_id || null,
         release_copies: releaseCopies,
+        first_day_seances: releaseCopies ? releaseCopies * 2 : null,
         week_number: weekNumber,
         last_week_entrees: lastWeekEntrees,
         last_week_screenings: st === 'UPCOMING' ? null : 1450 - idx * 70,
@@ -319,7 +315,6 @@ function buildDemoInventory(): UserCard[] {
         career_total_entrees: st === 'ARCHIVED' ? 482_000 : null,
         career_total_screenings: st === 'ARCHIVED' ? 14_200 : null,
         career_weeks: st === 'ARCHIVED' ? 7 : null,
-        critic_score: 68 + (idx % 24),
         embed_url: film.youtube_trailer_id
           ? `https://www.youtube.com/embed/${film.youtube_trailer_id}?autoplay=1&playsinline=1&controls=0&rel=0`
           : '',
@@ -397,10 +392,10 @@ function cardToSlotSnapshot(card: UserCard, roomNumber: RoomNumber): LineupSlotS
     directors: card.short.directors || (card.short.director ? [card.short.director] : []),
     runtime_minutes: card.short.runtime_minutes || 100,
     release_copies: card.short.release_copies ?? null,
+    first_day_seances: card.short.first_day_seances ?? null,
     week_number: card.short.week_number ?? 1,
     current_rarity: card.current_rarity,
     rarity_at_pull: card.rarity_at_pull,
-    critic_score: card.short.critic_score ?? null,
     case_finish_code: card.case_finish_code || card.holo_variant || 'none',
     case_tier: card.case_tier ?? 0,
     case_display_name: card.case_impact?.display_name || 'Standard',
@@ -545,7 +540,20 @@ function computeDemoPreview(rooms: LineupRoom[]) {
   const comboMultiAdd = combos.reduce((acc, c) => acc + c.multi_add, 0);
   const caseMultiAdd = filled.reduce((acc, s) => acc + (s.case_multi_add || 0), 0);
   const staticStickerMultiAdd = filled.reduce(
-    (acc, s) => acc + s.stickers.filter((st) => st.family === 'acquis').length * 0.1,
+    (acc, s) =>
+      acc +
+      s.stickers.reduce(
+        (sa, st) =>
+          sa +
+          (st.code === 'copie_zero'
+            ? 0.6
+            : st.code === 'immunite_cut'
+              ? 0.3
+              : st.code === 'ticket_stub'
+                ? 0.1
+                : 0),
+        0,
+      ),
     0,
   );
   const staticBaseMulti = Number((1 + comboMultiAdd + caseMultiAdd + staticStickerMultiAdd).toFixed(2));
@@ -553,7 +561,7 @@ function computeDemoPreview(rooms: LineupRoom[]) {
     (acc, s) =>
       acc *
       (s.case_multi_times > 1 ? s.case_multi_times : 1) *
-      (s.stickers.some((st) => st.code === 'copie_zero') ? 1.5 : 1),
+      (s.stickers.some((st) => st.code === 'carte_blanche') ? 1.5 : 1),
     1,
   );
   const staticTotalMulti = Number((staticBaseMulti * staticTimesMulti).toFixed(2));
@@ -674,193 +682,39 @@ export const FALLBACK_COMBO_RULEBOOK: ComboRulebookOut = {
     { code: 'tour_du_monde', family: 'Origine', display_name: 'Tour du Monde', condition: '5 pays différents', multi_add: 0.8 },
     { code: 'nuit_us', family: 'Origine', display_name: 'Nuit US', condition: '5/5 films américains (US)', multi_add: 0.3 },
     { code: 'quinte_genre', family: 'Programme', display_name: 'Quinte de genre', condition: '5 films partageant un même genre', multi_add: 1.0 },
-    { code: 'circuit_inde', family: 'Programme', display_name: 'Circuit Indé', condition: '5 films sortis sur moins de 300 copies', multi_add: 0.6 },
+    { code: 'circuit_inde', family: 'Programme', display_name: 'Circuit Indé', condition: '5 films sortis avec moins de 500 séances le premier jour', multi_add: 0.6 },
     { code: 'trio_genre', family: 'Programme', display_name: 'Trio de genre', condition: '3 films partageant un même genre', multi_add: 0.3 },
     { code: 'marathon', family: 'Programme', display_name: 'Marathon', condition: 'Durée cumulée ≥ 11 h (660 min)', multi_add: 0.3 },
+    { code: 'seance_express', family: 'Programme', display_name: 'Séance Express', condition: 'Durée cumulée ≤ 8 h (480 min)', multi_add: 0.5 },
     { code: 'les_increvables', family: 'Calendrier', display_name: 'Les Increvables', condition: 'Au moins 3 films en semaine 4 ou plus', multi_add: 0.5 },
     { code: 'cycle_acteur', family: 'Lien', display_name: 'Cycle Acteur', condition: 'Même acteur parmi les 3 premiers rôles de 2 films (+1,0 pour 3)', multi_add: 0.6 },
     { code: 'double_real', family: 'Lien', display_name: 'Double Réal', condition: 'Même réalisateur sur 2 films', multi_add: 0.6 },
   ],
 };
 
+/** Démo du Tape Report : une vraie semaine sortie du serveur, avec tout ce qui peut arriver à un score. */
 export function getDemoPublishedWeeks(): PublishedWeekSummary[] {
-  return [
-    {
-      week_key: '2026-W48',
-      week_start_date: '2026-11-25',
-      published_at: new Date(Date.now() - 4 * 86400 * 1000).toISOString(),
-      metric_used: 'entrees',
-      config_version: 'v1.2-playtest',
-      recalc_count: 0,
-      played: true,
-      final_score: 3744,
-      total_chips: 1170,
-      total_multi: 3.2,
-      percentile_rank: 15,
-    },
-  ];
+  return demoTapeReport.weeks;
 }
 
-export function getDemoWeeklyTapeReport(weekKey = '2026-W48'): WeeklyTapeReportResponse {
-  const inv = getDemoInventory();
-  const sample = inv.slice(0, 5);
-  return {
-    published: true,
-    status: 'published',
-    week_key: weekKey,
-    week_start_date: '2026-11-25',
-    published_at: new Date(Date.now() - 4 * 86400 * 1000).toISOString(),
-    metric_used: 'entrees',
-    config_version: 'v1.2-playtest',
-    recalc_count: 0,
-    played: true,
-    lineup_score: {
-      lineup_id: 'demo-score-w48',
-      is_auto_renewed: false,
-      metric_used: 'entrees',
-      config_version: 'v1.2-playtest',
-      total_chips: 1170,
-      base_multi: 2.13,
-      times_multi: 1.5,
-      total_multi: 3.2,
-      final_score: 3744,
-      percentile_rank: 15,
-      rank_position: 18,
-      active_players_count: 124,
-      recalc_count: 0,
-      combos: [
-        {
-          family: 'Lien',
-          code: 'cycle_acteur',
-          display_name: 'Cycle Acteur · Zendaya',
-          multi_add: 0.6,
-          surcharges_used: 0,
-          room_numbers: [1, 2],
-          detail: 'Zendaya partagée entre salle 1 et salle 2',
-        },
-        {
-          family: 'Programme',
-          code: 'trio_genre',
-          display_name: 'Trio de genre · Action',
-          multi_add: 0.3,
-          surcharges_used: 0,
-          room_numbers: [1, 2, 4],
-          detail: '3 films partagent le genre Action',
-        },
-      ],
-      breakdown: {
-        combo_multi_add: 0.9,
-        case_multi_add: 0.7,
-        sticker_multi_add: 0.5,
-        base_multi: 2.13,
-        times_multi: 1.5,
-        total_multi: 3.2,
-        total_chips: 1170,
-        final_score: 3744,
-        slots: sample.map((card, i) => {
-          const metricChips = [300, 250, 200, 160, 120][i] ?? 120;
-          const top20Chips = [60, 40, 20, 20, 0][i] ?? 0;
-          const rank = [2, 5, 11, 17, null][i] ?? null;
-          return {
-            room_number: i + 1,
-            film_id: card.film_id ?? card.video_id,
-            video_id: card.video_id,
-            title: card.short.clean_title,
-            poster_path: card.short.poster_path ?? null,
-            film_status: 'IN_THEATERS',
-            is_dead: false,
-            dead_reason: null,
-            current_rarity: card.current_rarity,
-            rarity_at_pull: card.rarity_at_pull,
-            week_number: (i % 3) + 1,
-            metric_value: [318_420, 224_100, 148_500, 96_300, 58_400][i] ?? 60_000,
-            salles: [540, 412, 285, 190, 112][i] ?? 150,
-            rank,
-            critic_score: 78 - i * 4,
-            metric_chips: metricChips,
-            top20_chips: top20Chips,
-            immunite_floor_applied: false,
-            echo_chips: 0,
-            slot_total_chips: metricChips + top20Chips,
-            case_finish_code: i === 3 ? 'holo_gold' : i === 2 ? 'holo_prismatic' : i === 1 ? 'holo_foil' : 'none',
-            case_tier: i === 3 ? 3 : i === 2 ? 2 : i === 1 ? 1 : 0,
-            case_display_name: i === 3 ? 'Gold' : i === 2 ? 'Prismatique' : i === 1 ? 'Foil' : 'Standard',
-            case_multi_add: i === 3 ? 0.4 : i === 2 ? 0.2 : i === 1 ? 0.1 : 0,
-            case_multi_times: 1,
-            stickers:
-              i === 0
-                ? [
-                    {
-                      code: 'talon_ticket',
-                      name: 'Talon de ticket',
-                      family: 'acquis',
-                      triggered: true,
-                      multi_add: 0.1,
-                      multi_times: 1,
-                      chips_add: 0,
-                      reason: 'Effet permanent sur toute ta programmation.',
-                    },
-                  ]
-                : i === 2
-                  ? [
-                      {
-                        code: 'sceau_critique',
-                        name: 'Sceau critique',
-                        family: 'pari',
-                        triggered: false,
-                        multi_add: 0,
-                        multi_times: 1,
-                        chips_add: 0,
-                        reason: 'Score Critique 70/100 (< 75) · raté',
-                      },
-                    ]
-                  : i === 3
-                    ? [
-                        {
-                          code: 'copie_zero',
-                          name: 'Copie zéro',
-                          family: 'joker',
-                          triggered: true,
-                          multi_add: 0,
-                          multi_times: 1.5,
-                          chips_add: 0,
-                          reason: '×1,5 multi sur toute ta programmation.',
-                        },
-                      ]
-                    : [],
-          };
-        }),
-      },
-    },
-    collection_events: {
-      upgrades: [
-        {
-          film_id: sample[2]?.film_id || 'film-up-1',
-          title: sample[2]?.short.clean_title || 'Les Sentinelles',
-          rank: 7,
-          old_rarity: 'rare',
-          new_rarity: 'epic',
-          owned_copies: 1,
-          upgraded_label: 'UPGRADED — was Rare',
-        },
-      ],
-      archives: [
-        {
-          film_id: 'film-arch-1',
-          title: inv[13]?.short.clean_title || 'Nuit Blanche',
-          last_showing_date: '2026-12-02',
-          label: 'DERNIÈRE SÉANCE 2 DÉC. 2026',
-          owned_copies: 1,
-          career_stats: {
-            best_rank: 6,
-            total_entrees: 482_000,
-            total_seances: 14_200,
-            weeks_in_theaters: 7,
-          },
-        },
-      ],
-    },
-  };
+export function getDemoWeeklyTapeReport(weekKey?: string): WeeklyTapeReportResponse {
+  const report = demoTapeReport.report as unknown as WeeklyTapeReportResponse;
+  return weekKey ? { ...report, week_key: weekKey } : report;
+}
+
+/** Taille du club à l'essai : `/tape-report?demo=1&club=20`, ou `&club=0` sans club. */
+export function getDemoMesClubs(): MesClubs {
+  const mes = demoTapeReport.clubs as unknown as MesClubs;
+  const taille = new URLSearchParams(window.location.search).get('club');
+  if (taille == null) return mes;
+  const [club] = mes.clubs;
+  const especes = ['lapin', 'chat', 'chien', 'ours', 'renard', 'mouton'];
+  const tenues = ['ouvreur', 'confiseur', 'mariniere'];
+  const invites = Array.from({ length: Math.max(0, Math.min(20, Number(taille)) - club.members.length) }, (_, i) => ({
+    ...club.members[1], user_id: `demo-invite-${i}`, handle: `membre_${i + 1}`, score: 1500 + i * 260,
+    avatar: { espece: especes[i % 6], fourrure: i % 3, tenue: tenues[i % 3] } as never,
+  }));
+  return { ...mes, clubs: Number(taille) ? [{ ...club, members: [...club.members, ...invites].slice(0, Number(taille)).sort((a, b) => (b.score ?? -1) - (a.score ?? -1)) }] : [] };
 }
 
 export function getDemoCineClubState(): CineClubState {
@@ -931,33 +785,157 @@ export function getDemoCineClubState(): CineClubState {
         { label: 'Top 15 %', threshold_pct: 15, min_score: 3_500 },
         { label: 'Top 50 %', threshold_pct: 50, min_score: 2_100 },
       ],
+      top_players: [
+        { rank: 1, user_id: 'u-lea', handle: 'Léa', avatar: { espece: 'chat', fourrure: 1, tenue: 'ouvreur', chapeau: 'beret', accessoire: 'popcorn' }, score: 6_480, total_chips: 1_350, total_multi: 4.8, is_me: false },
+        { rank: 2, user_id: 'u-hugo', handle: 'Hugo', avatar: { espece: 'ours', fourrure: 0, tenue: 'projectionniste', chapeau: 'feutre', accessoire: 'clap' }, score: 6_210, total_chips: 1_320, total_multi: 4.7, is_me: false },
+        { rank: 3, user_id: 'u-tom', handle: 'Tom', avatar: { espece: 'renard', fourrure: 0, tenue: 'mariniere', chapeau: 'bob', accessoire: 'cassette' }, score: 5_840, total_chips: 1_270, total_multi: 4.6, is_me: false },
+        { rank: 4, user_id: 'u-ines', handle: 'Inès', avatar: { espece: 'lapin', fourrure: 2, tenue: 'robe', chapeau: 'fleurs', accessoire: 'ticket' }, score: 5_490, total_chips: 1_220, total_multi: 4.5, is_me: false },
+        { rank: 5, user_id: 'u-nina', handle: 'Nina', avatar: { espece: 'mouton', fourrure: 0, tenue: 'pull', chapeau: 'noeud', accessoire: 'soda' }, score: 5_180, total_chips: 1_190, total_multi: 4.35, is_me: false },
+        { rank: 6, user_id: 'u-noah', handle: 'Noah', avatar: { espece: 'chien', fourrure: 1, tenue: 'teddy', chapeau: 'casquette', accessoire: null }, score: 4_960, total_chips: 1_180, total_multi: 4.2, is_me: false },
+        { rank: 7, user_id: 'u-camille', handle: 'Camille', avatar: { espece: 'souris', fourrure: 0, tenue: 'confiseur', chapeau: 'bonnet', accessoire: 'esquimau' }, score: 4_820, total_chips: 1_150, total_multi: 4.19, is_me: false },
+        { rank: 8, user_id: 'u-jules', handle: 'Jules', avatar: { espece: 'crocodile', fourrure: 0, tenue: 'trench', chapeau: 'melon', accessoire: null }, score: 4_610, total_chips: 1_125, total_multi: 4.1, is_me: false },
+        { rank: 9, user_id: 'u-sam', handle: 'Sam', avatar: { espece: 'oiseau', fourrure: 2, tenue: 'hawai', chapeau: 'paille', accessoire: null }, score: 4_480, total_chips: 1_120, total_multi: 4.0, is_me: false },
+        { rank: 10, user_id: 'u-zoe', handle: 'Zoé', avatar: { espece: 'heron', fourrure: 1, tenue: 'cire', chapeau: 'suroit', accessoire: 'lampe' }, score: 4_390, total_chips: 1_100, total_multi: 3.99, is_me: false },
+      ],
     },
     hall_of_fame_weekly: [
       {
         category: 'box_office_king',
         category_label: 'Box-Office King',
         subtitle: 'Meilleure programmation de la semaine',
+        user_id: 'u-lea',
         handle: 'Léa',
+        avatar: { espece: 'chat', fourrure: 1, tenue: 'ouvreur', chapeau: 'beret', accessoire: 'popcorn' },
         score_label: '6 480 pts',
         detail: '1 350 jetons × 4,80 multi',
       },
       {
         category: 'meilleur_coup_inde',
         category_label: 'Meilleur Coup Indé',
-        subtitle: 'Sans film du Top 3 ni Legendary',
+        subtitle: 'Sans film du Top 3 ni Legendary+',
+        user_id: 'u-tom',
         handle: 'Tom',
-        score_label: '4 920 pts',
-        detail: 'Exception Culturelle + Circuit Indé',
+        avatar: { espece: 'renard', fourrure: 0, tenue: 'mariniere', chapeau: 'bob', accessoire: 'cassette' },
+        score_label: '5 840 pts',
+        detail: 'Exception Culturelle · Circuit Indé',
       },
       {
         category: 'plus_gros_braquage',
         category_label: 'Plus Gros Braquage',
-        subtitle: 'Meilleure contribution d’une seule cassette',
+        subtitle: testFilms[0]?.title || 'Spider-Man: Brand New Day',
+        user_id: 'u-ines',
         handle: 'Inès',
+        avatar: { espece: 'lapin', fourrure: 2, tenue: 'robe', chapeau: 'fleurs', accessoire: 'ticket' },
         score_label: '+1 840 pts',
-        detail: 'Boîtier Gold + Copie zéro',
+        detail: 'Boîtier Gold · 5 490 pts avec vs 3 650 pts sans elle',
+        metadata: {
+          poster_path: testFilms[0]?.poster_url ?? null,
+          case_display_name: 'Gold',
+          room_number: 1,
+        },
       },
     ],
+  };
+}
+
+export function getDemoBoxOfficeLineup(
+  userId: string,
+  weekKey?: string | null,
+): BoxOfficePlayerLineup {
+  const demo = getDemoCineClubState();
+  const top = demo.box_office.top_players ?? [];
+  const player = top.find((p) => p.user_id === userId) ?? top[0];
+  const playerIdx = Math.max(0, top.findIndex((p) => p.user_id === player.user_id));
+
+  const pickFilm = (idx: number) => testFilms[idx % testFilms.length];
+
+  const isTomInde = player.user_id === 'u-tom';
+  const isInesHeist = player.user_id === 'u-ines';
+
+  const casePool: Array<{ code: string; name: string; tier: number }> = [
+    { code: 'holo_gold', name: 'Gold', tier: 3 },
+    { code: 'holo_prismatic', name: 'Prismatique', tier: 2 },
+    { code: 'holo_foil', name: 'Foil', tier: 1 },
+    { code: 'none', name: 'Standard', tier: 0 },
+    { code: 'holo_glitch', name: 'Glitch', tier: 4 },
+  ];
+
+  const stickerPool = [
+    { code: 'copie_zero', name: 'Copie zéro', family: 'acquis' },
+    { code: 'bouche_a_oreille', name: 'Bouche-à-oreille', family: 'pari' },
+    { code: 'seance_privee', name: 'Séance privée', family: 'pari' },
+    { code: 'ticket_stub', name: 'Talon de ticket', family: 'acquis' },
+  ];
+
+  const rooms: BoxOfficePlayerLineupRoom[] = [0, 1, 2, 3, 4].map((slotIdx) => {
+    const filmIndex = isInesHeist
+      ? slotIdx
+      : isTomInde
+        ? 4 + slotIdx
+        : (playerIdx * 2 + slotIdx) % testFilms.length;
+    const f = pickFilm(filmIndex);
+    const chosenCase = isInesHeist && slotIdx === 0
+      ? { code: 'holo_gold', name: 'Gold', tier: 3 }
+      : isTomInde
+        ? casePool[(slotIdx + 1) % 4]
+        : casePool[(playerIdx + slotIdx) % casePool.length];
+    const rarity = isTomInde
+      ? (['rare', 'uncommon', 'epic', 'rare', 'common'] as const)[slotIdx]
+      : isInesHeist && slotIdx === 0
+        ? 'legendary'
+        : (['legendary', 'epic', 'rare', 'uncommon', 'common'] as const)[(playerIdx + slotIdx) % 5];
+    const boRank = isTomInde ? 6 + slotIdx : slotIdx === 0 ? 1 + (playerIdx % 3) : 4 + ((playerIdx + slotIdx) % 14);
+    const chips = Math.max(110, Math.round((player.total_chips ?? 1150) * ([0.32, 0.23, 0.19, 0.15, 0.11][slotIdx])));
+    const stickers =
+      slotIdx === 0
+        ? [stickerPool[0], stickerPool[1]]
+        : slotIdx === 1
+          ? [stickerPool[(playerIdx + 2) % stickerPool.length]]
+          : slotIdx === 2
+            ? [stickerPool[3]]
+            : [];
+
+    return {
+      room_number: slotIdx + 1,
+      title: f?.title || `Film ${slotIdx + 1}`,
+      poster_path: f?.poster_url ?? null,
+      rarity,
+      case_finish_code: chosenCase.code,
+      case_display_name: chosenCase.name,
+      case_tier: chosenCase.tier,
+      stickers,
+      chips,
+      box_office_rank: boRank,
+    };
+  });
+
+  const combos = isTomInde
+    ? [
+        { code: 'exception_culturelle', display_name: 'Exception Culturelle', multi_add: 1.0 },
+        { code: 'circuit_inde', display_name: 'Circuit Indé', multi_add: 0.6 },
+      ]
+    : isInesHeist
+      ? [
+          { code: 'affiche_complete', display_name: 'Affiche Complète', multi_add: 0.8 },
+          { code: 'coups_de_coeur', display_name: 'Coups de Cœur', multi_add: 0.5 },
+        ]
+      : [
+          { code: 'quinte_genre', display_name: 'Quinte de genre', multi_add: 1.0 },
+          { code: 'tour_du_monde', display_name: 'Tour du monde', multi_add: 0.6 },
+        ];
+
+  return {
+    week_key: weekKey || demo.box_office.week_key || '2026-W48',
+    user_id: player.user_id,
+    handle: player.handle,
+    avatar: player.avatar ?? null,
+    rank: player.rank,
+    final_score: player.score,
+    total_chips: player.total_chips ?? 1200,
+    total_multi: player.total_multi ?? 4.2,
+    is_auto_renewed: false,
+    combos,
+    rooms,
   };
 }
 
@@ -974,7 +952,6 @@ export function simulateDemoPackOpening(): BoosterOpening {
     remaining_booster_charges: 1,
     remaining_bonus_boosters: 1,
     remaining_shards_balance: 1240,
-    remaining_fragments: 3,
   };
 }
 
@@ -987,6 +964,19 @@ export const FALLBACK_HALL_OF_FAME: HallOfFameEntry[] = [
     video_id: testFilms[0]?.youtube_trailer_id || 'film-1',
     rarity: 'iconic',
     holo_variant: 'holo_glitch',
+    case_finish_code: 'holo_glitch',
+    case_display_name: 'Glitch',
+    case_tier: 4,
+    poster_path: testFilms[0]?.poster_url ?? null,
+    director: testFilms[0]?.director ?? null,
+    release_year: testFilms[0]?.release_year ?? null,
+    genres: testFilms[0]?.genres ?? [],
+    origin_country: testFilms[0]?.origin_country?.[0] ?? null,
+    runtime_minutes: testFilms[0]?.runtime_minutes ?? null,
+    stickers: [
+      { code: 'copie_zero', name: 'Copie zéro', family: 'acquis', zone: 'case_front', x: 65, y: -110, rot: 0.14, scale: 1.0 },
+      { code: 'bouche_a_oreille', name: 'Bouche-à-oreille', family: 'pari', zone: 'case_front', x: -62, y: 105, rot: -0.12, scale: 0.96 },
+    ],
     serial_number: null,
     edition_name: null,
     pulled_at: new Date(Date.now() - 1800 * 1000).toISOString(),
@@ -994,21 +984,57 @@ export const FALLBACK_HALL_OF_FAME: HallOfFameEntry[] = [
   {
     id: 'hof-2',
     username: 'Tom',
-    pull_type: 'serial_1',
+    pull_type: 'mythic',
     card_title: testFilms[1]?.title || 'Dune : Deuxième Partie',
     video_id: testFilms[1]?.youtube_trailer_id || 'film-2',
-    rarity: 'legendary',
+    rarity: 'mythic',
     holo_variant: 'holo_gold',
-    serial_number: 1,
-    edition_name: 'Avant-Première Hiver',
+    case_finish_code: 'holo_gold',
+    case_display_name: 'Gold',
+    case_tier: 3,
+    poster_path: testFilms[1]?.poster_url ?? null,
+    director: testFilms[1]?.director ?? null,
+    release_year: testFilms[1]?.release_year ?? null,
+    genres: testFilms[1]?.genres ?? [],
+    origin_country: testFilms[1]?.origin_country?.[0] ?? null,
+    runtime_minutes: testFilms[1]?.runtime_minutes ?? null,
+    stickers: [
+      { code: 'seance_privee', name: 'Séance privée', family: 'pari', zone: 'case_front', x: 58, y: 98, rot: -0.1, scale: 1.0 },
+    ],
+    serial_number: null,
+    edition_name: null,
     pulled_at: new Date(Date.now() - 5400 * 1000).toISOString(),
+  },
+  {
+    id: 'hof-3',
+    username: 'Inès',
+    pull_type: 'mythic',
+    card_title: testFilms[2]?.title || 'Projet Dernière Chance',
+    video_id: testFilms[2]?.youtube_trailer_id || 'film-3',
+    rarity: 'mythic',
+    holo_variant: 'holo_prismatic',
+    case_finish_code: 'holo_prismatic',
+    case_display_name: 'Prismatique',
+    case_tier: 2,
+    poster_path: testFilms[2]?.poster_url ?? null,
+    director: testFilms[2]?.director ?? null,
+    release_year: testFilms[2]?.release_year ?? null,
+    genres: testFilms[2]?.genres ?? [],
+    origin_country: testFilms[2]?.origin_country?.[0] ?? null,
+    runtime_minutes: testFilms[2]?.runtime_minutes ?? null,
+    stickers: [
+      { code: 'ticket_stub', name: 'Talon de ticket', family: 'acquis', zone: 'case_front', x: -55, y: -95, rot: 0.11, scale: 0.98 },
+    ],
+    serial_number: null,
+    edition_name: null,
+    pulled_at: new Date(Date.now() - 12_600 * 1000).toISOString(),
   },
 ];
 
 export const FALLBACK_EVENT: ActiveEventData = {
   slug: 'boitiers-hiver-2026',
   name: 'Boîtiers d’Hiver',
-  sponsor_name: 'filmarena',
+  sponsor_name: 'FilmIsland',
   max_supply: 500,
   minted_count: 312,
   starts_at: new Date(Date.now() - 2 * 86400 * 1000).toISOString(),

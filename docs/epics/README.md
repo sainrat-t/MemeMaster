@@ -1,4 +1,4 @@
-# Documentation fonctionnelle — EPICs du pivot **filmarena**
+# Documentation fonctionnelle — EPICs du pivot **FilmIsland**
 
 > **Statut :** Mis à jour le **6 décembre 2026** (Phase manuelle `M§2.5`, lexique `M§1.1`, wireframes v3 + brief **v0 prête pour la DA village B3** + [`PLAN_FRONT.md`](../../design/pivot-boxoffice/PLAN_FRONT.md)). Prêt pour relecture par Thibaut avant `GO`.
 > **Sources de vérité :**
@@ -20,7 +20,7 @@ Ce découpage permet d'attribuer chaque User Story / livrable au bon agent sans 
 | **Game Design & UX-UI** | **Claude Code** | Règles du jeu, lexique, équilibrage, modèles chiffrés, mise à jour de [`MANIFESTE_GAME_DESIGN.md`](../MANIFESTE_GAME_DESIGN.md) et [`SPEC_V1.md`](../SPEC_V1.md), wireframes, maquettes haute fidélité, briefs d'intégration, textes et parcours UX/onboarding/quêtes. **N'écrit pas le code applicatif.** |
 | **Lead Tech, 3D & Full-Stack** | **Google Antigravity** | Architecture, schéma DB & migrations réversibles, import TMDB + back-office pool (Phase 1) puis pipeline auto (Phase 2), backend FastAPI, moteur de tirage & moteur de score (`entrees` + `seances`), scène 3D & shaders, Case Opening, intégration Front React/Vite. **N'invente aucune règle de Game Design ni d'UX-UI absente des briefs.** |
 
-> **Rappel lexique (`M§1.1` ✅ 03/12)** : **filmarena** · Cassette · Coque · Boîtier · Jaquette · Sticker bonus / Sticker décoratif · Exemplaire / Doublon · Pack · Vidéothèque · Rayons · Bobines · Mon Top 5 (*Mon Top 5 en salle* / *Mon prochain Top 5*) · Verrouiller · Jetons × Multi · Combo · Recycler · Échange · Cinéma · `ARCHIVED` · `EN SALLE MERCREDI PROCHAIN`. Les identifiants techniques du code (`tape`, `caddy`, `booster`, `shards`…) peuvent rester tels quels.
+> **Rappel lexique (`M§1.1` ✅ 03/12)** : **FilmIsland** · Cassette · Coque · Boîtier · Jaquette · Sticker bonus / Sticker décoratif · Exemplaire / Doublon · Pack · Vidéothèque · Rayons · Bobines · Mon Top 5 (*Mon Top 5 en salle* / *Mon prochain Top 5*) · Verrouiller · Jetons × Multi · Combo · Recycler · Échange · Cinéma · `ARCHIVED` · `EN SALLE MERCREDI PROCHAIN`. Les identifiants techniques du code (`tape`, `caddy`, `booster`, `shards`…) peuvent rester tels quels.
 
 ---
 
@@ -43,7 +43,7 @@ Ce découpage permet d'attribuer chaque User Story / livrable au bon agent sans 
 
 ## 3. Synthèse des décisions à arbitrer
 
-> **Déjà tranchés les 03–06/12 :** langue de l'app = **français** (`M§1.1`), nom temporaire **filmarena**, **Mon Top 5** en 5 salles `1..5`, étiquette orange avant-sortie permanente (sans `REPORTÉ`), **Phase manuelle des playtests** (`M§2.5`), **wireframes v3 « petit cinéma »**, **DA B3 « Le village pour de vrai »** et **`PLAN_FRONT.md`** (`shard_ledger` OK, `Segment` & `CompteurScore` OK, `avatar_json` plus tard, pas de migration `antigravity.css` en v0).
+> **Déjà tranchés les 03–06/12 :** langue de l'app = **français** (`M§1.1`), nom **FilmIsland** (01/01/2027), **Mon Top 5** en 5 salles `1..5`, étiquette orange avant-sortie permanente (sans `REPORTÉ`), **Phase manuelle des playtests** (`M§2.5`), **wireframes v3 « petit cinéma »**, **DA B3 « Le village pour de vrai »** et **`PLAN_FRONT.md`** (`shard_ledger` OK, `Segment` & `CompteurScore` OK, `avatar_json` plus tard, pas de migration `antigravity.css` en v0).
 
 ### 🔴 Bloquant dès maintenant (pour lancer le 1er playtest)
 
@@ -81,7 +81,7 @@ Ce découpage permet d'attribuer chaque User Story / livrable au bon agent sans 
 
 - Comportement / formulation de `echo` en semaine 1 (`M§20`).
 - Rayons de la Vidéothèque par statut (`MERCREDI PROCHAIN · EN SALLE · ARCHIVES`).
-- Packs thématiques (par genre ou origine à 320 Bobines), avenir des Box Sets dormants (`/box/:slug`), mentions « caméscope » hors lecteur de bande-annonce.
+- Avenir des Box Sets dormants (`/box/:slug`), mentions « caméscope » hors lecteur de bande-annonce.
 
 ---
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { accessoireValide, chapeauValide, tenueValide } from '../poc/scene/village/vestiaire.js';
 import { Lock } from 'lucide-react';
 import * as THREE from 'three';
 import type {
@@ -18,6 +19,7 @@ import { TENUES_JOUEUR } from '../poc/scene/village/tenues.js';
 import { sound } from '../poc/sound.js';
 import { Bouton, Etiquette } from '../ui';
 import s from './LogeVillageois3D.module.css';
+import { libererRendu } from '../poc/scene/rendu3d.js';
 
 export interface LogeVillageois3DProps {
   initialAvatar: AvatarConfig | null;
@@ -41,14 +43,9 @@ function sanitizeInitialAvatar(raw: AvatarConfig | null): VillageoisAvatarConfig
   const spec = getEspeceSpec(raw.espece);
   const maxFur = Math.max(0, (spec.fourrures?.length || 1) - 1);
   const fourrure = Math.max(0, Math.min(maxFur, Number.isFinite(raw.fourrure) ? raw.fourrure : 0));
-  const allowedTenues = new Set<string>(['aucune', 'ouvreur', 'projectionniste', 'confiseur']);
-  const tenue = (allowedTenues.has(raw.tenue) ? raw.tenue : 'ouvreur') as TenueJoueurId;
-  const chapeau =
-    raw.chapeau === 'casquette' || raw.chapeau === 'beret' ? (raw.chapeau as ChapeauJoueurId) : null;
-  const accessoire =
-    raw.accessoire === 'popcorn' || raw.accessoire === 'ticket' || raw.accessoire === 'cassette'
-      ? (raw.accessoire as AccessoireJoueurId)
-      : null;
+  const tenue = tenueValide(raw.tenue);
+  const chapeau = chapeauValide(raw.chapeau);
+  const accessoire = accessoireValide(raw.accessoire);
 
   return {
     espece: raw.espece as EspeceJoueurId,
@@ -221,7 +218,7 @@ export function LogeVillageois3D({
       }
       padGeo.dispose();
       padMat.dispose();
-      renderer.dispose();
+      libererRendu(renderer);
       sceneRef.current = null;
     };
   }, [webglFailed, reducedMotion]);

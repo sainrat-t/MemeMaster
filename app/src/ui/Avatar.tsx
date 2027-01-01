@@ -17,10 +17,8 @@ const TAILLE_CLASS = {
   lg: s.avatarLg,
 };
 
-export function Avatar({ playerId, pseudo, avatar = null, taille = 'md' }: AvatarProps) {
-  const clean = (pseudo || '').replace(/^@/, '').trim();
-  const initial = clean ? clean[0].toUpperCase() : 'F';
-
+/** Le portrait 3D d'un joueur, calculé hors du premier affichage. */
+export function usePortrait(avatar: AvatarProps['avatar']): string | null {
   const espece = avatar && typeof avatar === 'object' ? (avatar as Record<string, unknown>).espece : null;
   const fourrure = avatar && typeof avatar === 'object' ? (avatar as Record<string, unknown>).fourrure : 0;
   const tenue = avatar && typeof avatar === 'object' ? (avatar as Record<string, unknown>).tenue : 'ouvreur';
@@ -49,6 +47,15 @@ export function Avatar({ playerId, pseudo, avatar = null, taille = 'md' }: Avata
       window.cancelAnimationFrame(raf);
     };
   }, [espece, fourrure, tenue, chapeau]);
+
+  return portraitUrl;
+}
+
+export function Avatar({ playerId, pseudo, avatar = null, taille = 'md' }: AvatarProps) {
+  const clean = (pseudo || '').replace(/^@/, '').trim();
+  const initial = clean ? clean[0].toUpperCase() : 'F';
+
+  const portraitUrl = usePortrait(avatar);
 
   return (
     <span

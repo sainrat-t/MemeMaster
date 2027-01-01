@@ -109,7 +109,6 @@ export interface TmdbPreview {
   release_date: string | null;
   inferred_status: string;
   inferred_week_number: number;
-  mdblist_critic_score: number | null;
   tmdb_popularity: number | null;
 }
 
@@ -133,6 +132,7 @@ export interface AdminFilm {
   release_date: string | null;
   effective_release_date: string | null;
   release_copies: number | null;
+  first_day_seances: number | null;
   status: 'UPCOMING' | 'IN_THEATERS' | 'POSTPONED' | 'ARCHIVED';
   week_number: number;
   current_rarity: string;
@@ -148,8 +148,6 @@ export interface AdminFilm {
     needs_review?: boolean;
     formula_version?: string;
   } | null;
-  critic_score: number | null;
-  critic_score_source: string | null;
   archived_at: string | null;
   last_showing_date: string | null;
   source: string;
@@ -207,7 +205,7 @@ export const adminPoolApi = {
       tmdb_id: number;
       rarity?: string;
       release_copies?: number | null;
-      critic_score?: number | null;
+      first_day_seances?: number | null;
       status?: string | null;
       week_number?: number | null;
     }>,
@@ -226,7 +224,7 @@ export const adminPoolApi = {
     payload: {
       current_rarity?: string;
       release_copies?: number | null;
-      critic_score?: number | null;
+      first_day_seances?: number | null;
       status?: string;
       effective_release_date?: string | null;
       week_number?: number;
@@ -264,16 +262,6 @@ export const adminPoolApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  refreshCriticScores: (payload?: { only_missing?: boolean; film_ids?: string[] }) =>
-    adminFetch<{
-      checked: number;
-      updated: number;
-      unchanged: number;
-      missing_on_mdblist: number;
-    }>('/api/admin/pool/films/refresh-critic-scores', {
-      method: 'POST',
-      body: JSON.stringify(payload || { only_missing: true }),
-    }),
   saveWeeklyStats: (payload: {
     week_key?: string;
     week_start_date?: string;
@@ -284,7 +272,6 @@ export const adminPoolApi = {
       seances?: number | null;
       salles?: number | null;
       rank?: number | null;
-      critic_score?: number | null;
     }>;
     session_duration_seconds?: number;
     notes?: string;
@@ -359,6 +346,11 @@ export const adminPoolApi = {
     }),
   triggerAutoDailyShowtimes: (payload?: { target_date?: string }) =>
     adminFetch<Record<string, unknown>>('/api/admin/pool/auto/daily-showtimes', {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    }),
+  triggerAutoFirstDaySeances: (payload?: { release_date?: string }) =>
+    adminFetch<Record<string, unknown>>('/api/admin/pool/auto/first-day-seances', {
       method: 'POST',
       body: JSON.stringify(payload || {}),
     }),
@@ -462,6 +454,8 @@ export interface StagedTapeReportPreview {
   staged_stats_count: number;
   locked_lineups_count: number;
   missing_stats_films: Array<{ film_id: string; title: string }>;
+  alignment_stats_missing?: boolean;
+  alignment_stats_warning?: string | null;
   score_summary: { min: number | null; median: number | null; max: number | null };
   player_previews: Array<{
     lineup_id: string;
@@ -498,6 +492,8 @@ export interface PublishTapeReportResult {
   notified_players?: number;
   pushes_created?: number;
   recalc_count: number;
+  alignment_stats_missing?: boolean;
+  alignment_stats_warning?: string | null;
   metric_used: string | null;
   config_version: string | null;
   published_at: string | null;

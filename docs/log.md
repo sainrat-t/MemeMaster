@@ -2,6 +2,199 @@
 
 Historique chronologique des évolutions du bundle de documentation **ShortMasters** (du plus récent au plus ancien).
 
+## 2027-01-01 (La visite du cinéma remplace l'ancien tutoriel)
+- **Thibaut** : l'ancien tutoriel est trop linéaire et dit parfois faux. Boby doit présenter le cinéma en se déplaçant avec le joueur, sans SKIP : un pack, un film programmé, la collection, puis le téléphone. Le jeu s'appelle FilmIsland.
+- **Claude** : codé (`monde/accueil.ts`, `VisiteCinema.tsx`, `TutorialPage.tsx`). La page d'accueil montre un palace, la visite le vrai cinéma.
+- **Thibaut** : « Le tuto est très bien. » Il manque le but, les combos, le multi et la semaine, à comprendre avant le premier pack. Idée : une séance d'Erickson façon « C'est pas sorcier », avec une pub pour son blog, et la précision que ce sont les entrées en France.
+- **Claude** : film « C'est pas piquant ! » codé, dix phrases, une maquette chacune. Aussi : le carton du bureau ouvre la Vidéothèque pour de bon, la bulle de la cabine n'apparaît qu'en haut de l'escalier, et choisir un film pour une salle se fait sur les étagères actuelles de la Vidéothèque. Verdict attendu sur le film.
+
+## 2027-01-01 (Dialogues au toucher ; Boby à la maison, à la poste et au port)
+- **Thibaut** : les phrases ne doivent pas passer toutes seules, on touche pour lire la suite. Faire ensuite la maison, la poste et le port.
+- **Claude** : fait pour tous les dialogues du village (Boby, Floyd, Joseph, Émile). S'éloigner coupe l'histoire ; après la dernière phrase, partir suffit. Trois rencontres codées. Boby change de place au village seulement quand on ne le voit pas. Verdict attendu. Restent : bureau, hall et première salle.
+
+## 2027-01-01 (Boby croisé par hasard : vidéoclub et Ciné-Club)
+- **Thibaut** : « Oui, passe à Boby », après avoir vu la façade du cinéma de départ.
+- **Claude** : deux premières rencontres codées (`monde/rencontres.ts`, `i18n/repliquesRencontres.ts`), retenues sur le compte (`boby_met` dans les préférences, sans migration). Coupé par le téléphone, Boby reprend à la phrase interrompue. Un joueur qui a déjà un club entend « Donne plutôt le code de ton club à tes amis ! ». Verdict attendu. Restent : maison, poste, port, bureau, hall et première salle.
+
+## 2027-01-01 (Le cinéma de départ)
+- **Thibaut** : le premier cinéma doit être bricolé et un peu de travers, fierté de Boby. On en achètera d'autres ensuite, purement cosmétiques, avec toujours le bureau et les 5 salles. Hall et salles : « vraiment nickel ». Tout le monde repart de celui-ci, ses objets appartiennent au joueur, et chacun des trois niveaux aura sa façade.
+- **Claude** : codé et branché partout (`cinemas.ts`) : village, hall, salles, « Ma programmation », Tape Report, accueil, photos du Piquant. Première façade : une grange au pignon de planches. Les dix objets du hall sont séparés du bâtiment (`objetsCinema.ts`) ; l'écran pour les déplacer et l'inventaire restent à faire. Façade acceptée par Thibaut.
+
+## 2027-01-01 (La cabine du « Chat Mouillé »)
+- **Thibaut** : une cabine du capitaine à visiter, avec de quoi dormir, manger, des toilettes et une salle de bain. Joseph y dort de temps en temps : Lazare et lui sont colocataires, et on doit voir que deux personnages y vivent.
+- **Claude** : codé (`cabineLazare.ts`, `mobilierBateau.ts`, `sieste.ts`). La cabine du bateau est un peu plus haute au port et pendant la traversée, avec une vraie porte. Joseph dort environ 3 fois sur 10 le jour et 6 sur 10 la nuit ; il n'est alors plus au quai. Cinq répliques ajoutées sur leur vie à deux, cinq paroles en dormant. Verdict attendu.
+
+## 2026-12-30 (Visites d'îles : Lazare et le billet)
+- **Thibaut** : où déclencher une visite sans noyer le jeu ? Choix : Lazare, plus un billet au Courrier. Demande aussi une fausse attente animée, le bateau en 3D sur une mer de dessin animé.
+- **Claude** : codé sur la base d'Antigravity. Le Ciné-Club se visite librement, les autres sur invitation (7 jours). Retirés : le bouton de FloydBook, la section des Paramètres et la saisie d'un code. Corrigé : un lien d'invitation ouvert sans être connecté perdait l'île.
+- **Thibaut** : traversée « très très bien », sauf la bouée de la proue, qui traverse le mur, et l'écume, trop cheap. La feuille de Lazare doit avoir le haut en silhouette de bateau et un son de corde, de vague et de cloche. Inviter ne marche qu'avec le pseudo exact, et le partage de lien ne marche pas.
+- **Thibaut** : pas de recherche par premières lettres, pour éviter les invitations à tout va.
+- **Claude** : fait, avec pseudo exact (5 invitations au plus, une par jour et par joueur) et QR code. Le lien visait une ancienne adresse Wi-Fi, et sa confirmation s'affichait derrière la feuille. **Thibaut** : le haut de la feuille est validé ; les vagues du bas sont retirées à sa demande.
+
+## 2026-12-30 (Tri de colis : le tampon, les tapis roulants, les fonds)
+- **Thibaut** : Floyd donne un tampon à la première rencontre, comme Joseph sa canne ; on l'a en main quand le tri se lance ; des tapis roulants à la place du stand ; un fond qui change de couleur à chaque niveau, avec subtilité, plutôt derrière Floyd.
+- **Claude** : codé. Migration `0029_postal_stamp` : ceux qui ont déjà joué doivent aussi aller chercher leur tampon. Sept fonds pour sept niveaux : « rouge irisé » et « rouge brillant » n'en font qu'un. Planche : `design/tri-colis/fonds-par-niveau.png`.
+- **Thibaut** : que les casiers derrière Floyd se remplissent au fil des niveaux, en partant d'un seul petit colis.
+- **Claude** : codé. Colis, lettres, cadeaux, rouleaux, peluches de flamant, puis des piles de chaque côté de Floyd ; ils surgissent juste après l'annonce du niveau.
+
+## 2026-12-30 (Harmonisation pêche / tri de colis & retrait des packs à thème)
+- **Thibaut** : après test sur 6 parties (90 Bobines à la pêche vs 373 au tri de colis), remonter le milieu de courbe de la pêche et baisser très légèrement les derniers niveaux du tri de colis. Confirme aussi qu'il n'y a pas de pack à thème.
+- **Antigravity** :
+  - Pêche (`fishing_prices`, manifeste §22.9) : Common `8`, Uncommon `15`, Rare `30`, Epic `50`, Legendary `85`, Mythic `150`, Iconic `300`, et exceptionnels `200 / 350 / 1 000`.
+  - Tri de colis (`postal_pay` & `PAIE_DEFAUT`, manifeste §22.10) : `[1, 1, 2, 3, 5, 7, 9]` Bobines par colis (-1 sur les niveaux 5 à 7).
+  - Mentions de packs à thème / thématiques supprimées du manifeste, de `SPEC_V1.md` et des epics.
+
+## 2026-12-30 (Tri de colis : la difficulté)
+- **Thibaut** : 80 colis d'affilée, une partie sans fin. Les défauts se voient trop (le timbre manquant est en rouge), tous les colis sont des cubes, le temps gagné est trop large, et « Commun » ou le nombre de colis ne se comprennent pas.
+- **Claude** : 7 niveaux, à 0, 5, 10, 16, 23, 31 et 40 colis, chacun annoncé avec sa nouveauté : 11 formes de colis, autocollants barrés, faux timbres au canard, défauts de plus en plus petits. Le temps rendu passe de 2,6 s à 0,5 s, puis à zéro au 55e colis ; chrono de 30 s au plus ; une erreur coûte 5 s. Les raretés disparaissent : chaque colis rapporte des Bobines, selon le niveau.
+- **Thibaut** : baisser la paie des premiers colis, trop faciles ; le reste est très bien. Paie retenue, du niveau 1 au 7 : 1, 1, 2, 3, 6, 8, 10 Bobines par colis.
+- **Claude** : calculé, sans joueur réel : un joueur qui atteint les faux timbres (16 à 22 colis) à chacune de ses 3 tournées gagne environ 95 Bobines par jour.
+
+## 2026-12-29 (Tri de colis chez Floyd)
+- **Antigravity** : première version du mini-jeu, du registre de la Poste, des tournées côté serveur (3 par jour, migration `0028_postal`) et des trophées Pêcheur et Postier.
+- **Thibaut** : les colis ne sont pas beaux et sont trop zoomés ; vérifier le gameplay, et rendre « Renvoyer » vraiment satisfaisant.
+- **Claude** : colis, cadrage et animations refaits. Corrigé : le premier « Renvoyer » faisait disparaître la 3D et gelait le chrono. Le tampon de Floyd frappe le colis en 3D ; le chrono attend pendant les animations ; la bonne réponse s'éclaire après une erreur ; une croix termine la tournée et garde les colis triés. Seuils, temps et gains inchangés.
+
+## 2026-12-29 (Box Office — « Le Piquant » dans l'app)
+- **Thibaut** : feu vert pour coder le blog ; les objets attendront.
+- **Claude** : page `/box-office` refaite (la une et sa photo 3D, « Ton cinéma », exploits, top 10, tirages, journal de voyage), Bobines du top 10 à prendre sur la page, « Attention, spoiler » avant la séance, « Blog hors ligne » sans serveur. Migration `0025_box_office_rewards`. Essayé sur une copie de la base : 48 semaines et 41 cinémas inventés.
+- **Thibaut** : l'aperçu du journal montre les 3 dernières semaines strictes, avec une photo par semaine même pour un même gagnant ; le pseudo s'ajoute sur chaque photo, aperçu et grande carte.
+- **Thibaut** : le matériel de reporter d'Erickson dans un coin du vidéoclub, et à la télé une fausse interview du dernier gagnant, chacun dans sa chaise de réalisateur.
+- **Claude** : les deux sont codés. La télé reste sur la neige tant que le joueur n'a pas vu son Tape Report.
+- **Thibaut** : le coin d'Erickson passe à gauche, avec de l'espace autour ; le Rayon des échanges, moins important, passe à droite.
+- **Thibaut** : Le Piquant se lit au bureau d'Erickson ; le panneau Box Office quitte le hall du cinéma. L'icône du téléphone devient le logo du blog, au trait des autres icônes. L'appli s'appelle « Le Piquant » partout ; « box-office » ne désigne plus que le vrai classement des films.
+- À trancher : le maximum de 5 000 Bobines au-delà de 1 000 joueurs, et l'égalité (les deux gagnent). Pas codés : objets, page de festival, décor du Nouvel An.
+
+## 2026-12-29 (La pêche)
+- **Thibaut** : lancement de la pêche. Joseph donne la canne au premier contact, on pêche tout le long du ponton, et un mini-jeu en 2D façon Super Nintendo (grille de 20 × 20) fait diriger le ver. Plus on descend, plus le poisson est rare. Des appâts à gagner, en nombre limité par jour. Le reste du gameplay est laissé à Claude.
+- **Thibaut, après essai** : « c'est très bien ». Le ver n'est pas mangé : c'est lui qui agrippe le poisson et le remonte. Une musique tropicale.
+- **Claude** : mini-jeu, lancer et prise en 3D, 16 espèces, musique marimba et kalimba, serveur (migration `0026_fishing`). Règles au manifeste §22.9. Équilibre vérifié sur 300 parties simulées par profil : un joueur qui fonce atteint 38 m en moyenne ; un robot très prudent atteint 103 m et trouve l'iconique dans 8 % des parties.
+- **Thibaut, deuxième essai** : pas de ver en 3D autour de la prise (« vraiment trop moche »), seulement le poisson. Plus de difficulté : deux étages par rareté. Des poissons très rares, absents de la plupart des parties.
+- **Claude** : 14 étages, trois poissons exceptionnels (Thon d'or, Requin fantôme, Mégalodon). Sur 300 parties simulées, un robot très prudent descend à 155 m en moyenne en 79 secondes, prend un mythique dans 14 % des parties et un iconique dans 1 %.
+- **Thibaut** : des modèles 3D de poissons plus sympas.
+- **Claude** : les 19 poissons refaits en figurines, chacun avec sa silhouette, son regard, sa bouche et ses nageoires ; ils ondulent dans les mains du joueur. Verdict attendu.
+- **Thibaut** : le but est de battre son record. Un carnet chez Joseph (collection et historique). Chaque prise donne son prix en Bobines, sans vente, et la taille ne sert qu'au record. Tarifs validés.
+- **Claude** : carnet `/peche` et fiche `/peche/:espece`, gain à chaque prise, poissons exceptionnels tirés au sort par le serveur (migration `0027_fishing_bobines`).
+- **Thibaut** : dessins en pixels à refaire d'après les figurines ; les trois poissons uniques doivent sauter aux yeux ; le compteur de Bobines doit grimper avec des « cling » ; dans le carnet, le prix est secondaire.
+- **Claude** : 19 dessins en pixels refaits, entrée en scène, halo et sillage des trois poissons uniques, compteur qui grimpe après une prise, prix discret dans le carnet. Verdict attendu.
+- **Thibaut** : le fil ne doit plus traverser le personnage, à tester sur toutes les espèces (héron, crocodile) ; les PNJ proches applaudissent une prise.
+- **Claude** : la canne s'arme sur le côté. Mesuré sur les 10 espèces, sans chapeau et avec 12 chapeaux : ni le fil, ni le bouchon, ni la canne ne touche le corps. Les habitants proches se rassemblent derrière le joueur et applaudissent.
+- **Thibaut** : « c'est vraiment parfait ». **Joseph et la pêche validés le 29/12.**
+- **Claude** : manifeste §22.9 mis au propre (tableau des 19 poissons : profondeur, taille, gain).
+- **Thibaut** : dans le carnet, les poissons ne s'affichent pas toujours ; la partie remplie de la jauge pourrait être un poisson.
+- **Claude** : corrigé, la photo des figurines gardait la courbure du village et le poisson sortait du cadre quand on venait du port. La jauge est un poisson vert qui s'allonge avec le record.
+- **Thibaut** : on ne pêche plus depuis le ponton, seulement au bord du quai, à côté de Joseph. **Fait.**
+- À trancher : comment gagner des vers, le nombre par jour. Avant le lancement : le serveur croit l'app sur l'espèce ordinaire et la profondeur.
+
+## 2026-12-29 (Lazare)
+- **Thibaut** : une longue-vue dans la main de Lazare, à la place de la canne à pêche. **Validée.**
+
+## 2026-12-29 (Joseph, le pêcheur)
+- **Thibaut** : nouveau PNJ, Joseph le serpent, marin pêcheur très sympa qui zozote, à lunettes, intello de la pêche et grand ami de Lazare. Il donnera au joueur la canne à pêche ; le système de pêche viendra plus tard.
+- **Claude** : Joseph modelé en code (`app/src/poc/scene/village/joseph.js`) et posé au bord du quai, avec 13 répliques zozotées. Lazare a deux répliques de plus, sur leur amitié. **Validé par Thibaut le 29/12**, apparence, place et répliques.
+
+## 2026-12-28 (Lazare et son port)
+- **Thibaut** : nouveau PNJ, Lazare le jaguar, capitaine qui déteste l'eau. Look validé. Il se tient sur son bateau, accessible par un long ponton en bois qui mène à une petite zone portuaire.
+- **Claude** : port construit dans le village 3D (`app/src/monde/port.ts`, `portPlan.ts`), Lazare à bord avec 13 répliques. Propositions à valider : le nom du bateau (« Le Chat Mouillé »), les répliques. Les traversées restent à concevoir.
+- **Thibaut, retouches** : phare agrandi, faisceau adouci, parapluie accroché au mât comme un abri. On entre dans la cabane et dans le phare, vides pour le moment (`interieursPort.ts`) ; un sens interdit barre l'escalier du phare. Cordes du mât dégagées du parapluie, crabe de la plage masqué depuis le port. **Port validé par Thibaut le 28/12.**
+- **Thibaut** : ondes à plat autour des poteaux du port, petites, discrètes et un peu ondulées, pour ancrer le ponton dans l'eau. **Validées.** Planches du quai refaites : joints toujours décalés d'une rangée à l'autre. **Validées.**
+
+## 2026-12-28 (Box Office — idéation du blog d'Erickson)
+- **Thibaut** : le Box Office devient le blog d'Erickson, geek des cinémas des îles de l'archipel. Il ne parle pas des films et n'affiche jamais le vrai Top 20. Les vainqueurs recevront une récompense, nature à trancher. Sans serveur : message « blog hors ligne », pas de données inventées. Manifeste §11.2. Rien n'est codé.
+- **Thibaut, angle choisi** : Erickson reporter, qui va chaque mercredi au cinéma vainqueur (photo 3D avec le gagnant), et collectionneur en second trait. Le nom du joueur accompagne toujours celui de son cinéma. Pas de nom de cinéma à choisir : « Le cinéma de @pseudo ».
+- **Thibaut, look choisi** : « le blog du geek », avec les exploits, les tirages et une version pour un événement de Nouvel An. Maquettes dans `design/blog-erickson/`, à valider.
+- **Thibaut, retour** : les textes ne faisaient pas assez blog ciné, et il faut une page d'événement avec des objets spéciaux (mobilier, tenues). Maquettes refaites : textes en critique de cinéma, titres en panneau de fronton, page « Festival du Nouvel An ». Propositions à valider : 4 objets débloqués par les points cumulés (2 000 à 14 000, seuils non calibrés) et un meuble réservé aux 3 premiers. Objets 3D d'essai dans `design/blog-erickson/objets-festival.js`, hors de l'app.
+- **Thibaut, règles du festival** : un objet gratuit pour avoir rejoint l'événement, des paliers de points pour d'autres, le plus rare aux 5 % de tête. Et une rareté pour tous les objets, vêtements et mobilier.
+- **Claude** : carte des îles en parchemin de pirate, moteur de textes prototypé et rejoué sur les semaines 43 à 51 de la base de test, échelle de rareté proposée (manifeste §22.3). Rien dans l'app.
+- **Thibaut, la carte** : moins pirate, un archipel de beaucoup de petites îles, zoomé dans le blog et en plein écran au toucher, toutes les semaines de l'année, remise à zéro au Nouvel An, retour sur une île déjà visitée. Maquette refaite avec 53 îles rendues par le moteur 3D (`archipel-3d.js`, `annee.py`, `carte_archipel.py`).
+- Trajets corrigés : le ferry va d'un rivage à l'autre et contourne les îles (`routes.py`). Les vieilles routes se regroupent, les récentes s'écartent.
+- **Thibaut, la carte devient le journal de voyage d'Erickson** : seulement les îles numéro 1 de l'année, le trajet de l'une à l'autre, une photo d'Erickson sur chaque île, et un dézoom au fil des semaines. Maquettes des semaines 2, 20 et 50 (`annee.py`, `cadrages.py`, `carte_journal.py`, `journal-3d.js`, qui remplacent `carte_archipel.py` et `archipel-3d.js`). Rien dans l'app.
+- **Thibaut : « encore difficilement lisible »**. Version allégée en prototype jouable (`design/blog-erickson/prototype/`) : îles rangées en spirale dans l'ordre du voyage, passé pâli, quatre photos et trois trajets seulement, toutes les photos d'une île au toucher, semaines à rembobiner. **Validée par Thibaut le 28/12**. Le canevas et les aperçus du blog reprennent cette carte ; `cadrages.py` et `vues.json` supprimés. Rien dans l'app.
+- **Thibaut, quatre décisions** : le blog s'appelle « Le Piquant » ; le numéro 1 gagne des Bobines et un objet ; les objets ont les sept raretés des cassettes, et les pièces communes ne sont plus toutes offertes ; première victoire et semaine ordinaire sont des cas courants, donc beaucoup de phrases différentes.
+- **Claude** : textes réécrits en phrases simples (`textes.mjs`), récompense ajoutée à la une, page « Quand c'est toi le numéro 1 », deux objets d'essai en 3D (`prix.js`). Propositions à valider : la une encadrée (Mythic), Le Piquant de cristal (Iconic). Rien dans l'app.
+- **Thibaut** : 250 Bobines, trop peu pour battre 1 000 joueurs. Le numéro 1 en gagne 5 000. Calcul selon le nombre de joueurs : validé ensuite (5 Bobines par cinéma classé, 500 au minimum).
+- **Thibaut** : tout le top 10 gagne des Bobines (2 500, 1 250, puis 500 du 4e au 10e, pour 1 000 joueurs). Ajouté au classement et à la carte « Ton cinéma » des maquettes. Rien dans l'app.
+
+## 2026-12-28 (stickers — surcharges utiles et noms à l'affiche)
+- **Thibaut** : une surcharge ne doit pas ajouter une propriété que le film a déjà ; l'acteur ou le réalisateur ajouté doit être à l'affiche en ce moment sur un autre film.
+- **Codé** : `sticker_service.py` (`FilmTraits`, `blocked_sticker_codes`, `specs_for_film`, `load_parametric_sticker_pools`), appelé par `booster_service.py`. Manifeste §5.1 et §5.3, SPEC_V1 §2.5. Les exemplaires déjà tirés ne changent pas.
+
+## 2026-12-23 (Tape Report — la séance)
+- **Demande de Thibaut** : revoir la philosophie du Tape Report et le rendre bien plus juteux, d'après les mécaniques de score de *Balatro*.
+- **Codé, à valider** 📝 : la séance, les cassettes qui changent, puis le bilan (`components/rapport/`, `pages/TapeReportPage.tsx`), vue 3D `seance`, sons `score…` dans `poc/sound.js`. Le record vient des semaines du serveur, plus du navigateur. Manifeste §15.
+- **Corrigé** : `Cassette3D.js` donnait un vernis à un matériau toon, dont le shader ne compilait plus ; la coque d'une cassette qui monte de rareté reprend sa couleur.
+- **Bilan** : « Tes meilleurs coups » devient « Ce qui t’a fait gagner le plus » : image de l’objet (boîtier, sticker, affiches du combo), nom, points gagnés, raison en clair. Le choix de la semaine passe sous l’en-tête (il coupait le titre) et porte le même libellé que BobyOS, « Semaine du 16 décembre ».
+- **Trio** : les trois personnages fêtent aussi les bons coups dans les salles.
+- **Accès au Tape Report** : plus de bouton en haut de l’écran du village, il n’ouvrait que des résultats déjà vus. Restent le lancement automatique, le téléphone, BobyOS, le Courrier et FloydBook. Le télégramme de FloydBook se touche : chez soi il ouvre le Tape Report de la semaine (la flèche ramène au profil), chez un autre ses cinq salles.
+- **Corrigé** : la fiche des cinq salles d’un joueur affichait « 0 jetons » et les codes des stickers à la place de leurs noms.
+- **Mur de FloydBook** : les publications (programmation, télégramme, timbres) sont triées de la plus récente à la plus ancienne. La lettre scellée d’un autre joueur reste en tête, la publicité en bas.
+- **Historique de test** : `python -m app.db.demo_historique` ajoute les semaines 43 à 50 à JeanPipou et à ses rivaux (46 sans programmation pour JeanPipou), avec le vrai moteur de score ; `--effacer` les enlève.
+- **Données de test** : `python -m app.db.demo_tape_report` (développement seulement) crée la semaine 51 et laisse le rapport de JeanPipou non lu ; `--rejouer` le remet non lu.
+- **Corrigé** : un film archivé joue sa « Dernière séance » dans un seul Tape Report. Avant, il revenait chaque semaine. Un film ressorti puis archivé à nouveau redevient une nouvelle (`_archives_deja_annoncees`, `tests/test_archives_une_seule_fois.py`).
+- **Thibaut** : la version livrée est bien et sert de base, mais il manquait une phase d'idéation. Elle s'ouvre maintenant ; rien de plus à coder avant ses choix.
+- **Thibaut, premiers choix d'idéation** : regarder les combos s'enchaîner, c'est déjà jouer. Pas de score à battre affiché dès le début ; la jauge reste à la fin. En lecture normale, laisser plus de temps pour comprendre les stickers et les combos. Passer d'un film à l'autre par un travelling très rapide, de gauche à droite, de la salle 1 à la salle 5. Mettre les membres du club dans la salle et les faire interagir. À maquetter 📝.
+- **Maquette animée, à valider** 📝 : https://claude.ai/artifact/9cYWqgKidBZ3m44kUjEY4o (sources `design/tape-report/seance/`, hors de l'app). Une salle par film avec sa couleur, travelling filé, sticker qui se décolle et monte sur l'écran avec son effet, cinéma en coupe pour les combos, trois membres du club dans la salle. Durée réglable : 51 s par défaut, 44 s avec des stickers déjà vus.
+- **Thibaut** : maquette validée (« très, très bien comme ça »). Les amis assis avec le joueur sont tirés au sort dans son Ciné-Club ; les autres membres sont assis dans les salles 1 à 5 et peuvent réagir.
+- **Codé, à valider** 📝 : la séance salle par salle dans l'app (`chronologie.ts`, `projecteur.ts`, `public.ts`, `monde/seance.ts`). Le joueur est au milieu, un membre de chaque côté. Au score final, tout le club est dans la grande salle. Un sticker déjà expliqué une fois sur l'appareil reste moins longtemps à l'écran. Réactions automatiques.
+- **Thibaut**, après essai dans l'app : les salles doivent être pleines ou vides selon les entrées du film ; l'attente se fait devant les salles, pas dans la salle 1 ; un sticker déjà vu passe plus vite ; les personnages étaient saccadés.
+- **Codé, à valider** 📝 : public selon le palier d'entrées (`affluence`), attente dans le hall devant les cinq portes puis entrée par la porte de la première salle, lecture des stickers en 4 temps (1,25 s, 0,9 s, 0,65 s, 0,42 s), trio en 3D (`monde/rangee.ts`) et public en vignettes animées (`monde/foule.ts`).
+- **Codé** : sans programmation, le Tape Report joue quand même les cassettes du joueur qui changent (essai : `/tape-report?demo=1&sans=programmation`).
+
+## 2026-12-23 (monnaie — nouvelle Bobine « pièce frappée » et harmonisation des CTA Île C)
+- **Thibaut** : validation de la **proposition 2 (« Pièce frappée »)** comme visuel unique de la Bobine (face dorée `#f9c846`, tranche ambre cannelée `#c77e14`, contour/ajours encre cacao `#4c3c33`, moyeu crème `#f7f3e1`, viewBox 64) et du pack d'harmonisation des CTA Île C (**Option A** bouton or + timbre `--ink`, **Variante 1** capsule sombre `ilec-reels--header`, **Option 3A** capsule La Place → `/shop`).
+- **Design system & docs** : `app/public/ile-c/bobine.svg`, `design/ile-c/design-system/project/assets/Bobine/bobine.svg` & `README.md`, `design/bobine/bobine.svg` & `README.md`, `design/ile-c/design-system/build/tokens_src.py` (`--reel-edge`, `--reel-line`), `bundle.base.css` (`ilec-reels--header`, `ilec-btn--price`, `ilec-chip--price`, `ilec-pill--reels`), `components.py` (`CompteurBobines`, `Bouton`, `Pastille`), `project/README.md`, maquettes `Main.dc.html` & `Telephone.dc.html`, régénération + synchronisation `app/src/styles/ile-c/`.
+- **Code app** : briques unifiées dans `app/src/ui/CompteurBobines.tsx` (`CompteurBobines`, `BoutonBobines`, `PuceActionBobines`, `PastilleBobines`), suppression des anciens SVG doublons (`IconeBobine`, `BobineIconSmall`, `SpoolIcon`/`ShardIcon` migré vers `/ile-c/bobine.svg`), harmonisation de `HomePage`, `TapesCaddyPage`, `ShopPage` (suppression du doublon sous-titre), `OpenBoosterPage`, `TapeDetailPage` (feuille de recyclage migrée en Île C), `QuestsPage`, `CraftPage`, `SwapPage` / `Comptoir` / `pieces.tsx`, nettoyage de `BoxSetCompleteSheet` (fin de `SPOOLS`), `homeKit.tsx` (`HeaderShardsLink`) et des `useBobines()` inutilisés dans les pages Programmation.
+
+## 2026-12-23 (packs — stock max 3 et ordre de consommation gratuits avant bonus)
+- **Thibaut** : le stock maximal de packs gratuits passe à **3** (toujours 1 toutes les 4 h) et les **packs gratuits en stock sont désormais consommés en premier** à l'ouverture, avant d'entamer le stock de packs bonus (pour relancer la jauge de recharge immédiatement).
+- **Codé** : `booster_service.py` (mode `auto`), `constants.py` (`booster_max_charges = 3`), migration `0023_booster_max_charges_3.py`, `OpenBoosterPage.tsx` (`packs.charges > 0 ? 'recharge' : 'bonus'`), `usePacks.ts`, tests unitaires et d'intégration. Manifeste §0.2 et §6.1, SPEC_V1 §3.1 mis à jour.
+
+## 2026-12-22 (game design — le Ciné-Club est un salon)
+- **Thibaut** : le Ciné-Club est un lieu de rencontre, pas une ligue. Tableau avec ses clubs, classement pour regarder les autres, post-it, entrée par code et départ libre, scores du club au Tape Report. Visite de l'île d'un ami en décalé, avec les cosmétiques.
+- **Duels retirés pour le moment**, avec la saison, les points et le champion. Le code serveur reste en place.
+- **À trancher** : présence en direct dans la maison du club.
+- Manifeste §11.3, §20 et §22.5 ; SPEC_V1 §4.2 marquée à refondre.
+- **Thibaut, après la première maquette** : toute la messagerie passe par les post-it d'un seul grand tableau où l'on se déplace. On choisit où poser, même par-dessus les autres. Une couleur unique par membre, donnée à l'arrivée, sans changement possible. Rien chez les membres. La programmation d'un membre réutilise le composant du Box Office (feuille de `BoxOfficePage.tsx`). Le reste est validé.
+- Maquette v2 (11 planches) : https://claude.ai/artifact/8M1j3yFLLZaWw4aS1wB5Cj.
+- **Thibaut** : on peut retirer son post-it, jamais celui d'un autre ; le tableau garde les 100 derniers. La couleur tirée au sort est un secret : jamais annoncée ni expliquée dans l'app.
+- **Codé** : `/cinema` (tableau, classement), `/cinema/clubs`, `/cinema/creer`, `/cinema/rejoindre/:code` ; scores des clubs à l'étape Classement du Tape Report ; vrais post-it sur le tableau 3D de la maison du club ; pastille sur le téléphone quand un post-it est nouveau. La feuille « Programmation » est sortie du Box Office (`components/FeuilleProgrammation.tsx`) et sert aux deux.
+- Serveur : `club_board_service.py`, routes `club_board.py`, migration `0021_club_board`, tests `test_club_board.py`. Les duels sont éteints par `cine_club.duels_enabled`. Les codes d'invitation ont toujours 8 caractères, sans 0/O ni 1/I/L.
+- **Tableau 3D allégé** : des traits à la place du texte et une image deux fois plus petite. Avec 100 post-it, le premier dessin passe d'environ 90 ms à 4 ms (Mac M1, pas encore mesuré sur téléphone).
+- **Proposé, à valider** 📝 : le plus ancien membre remplace un créateur qui part, un club vide ferme, quitter un club annule l'offre d'échange qu'on y avait, on retrouve sa couleur en revenant sauf si elle a été reprise.
+- Une visite ne laisse plus de mot chez l'ami (§22.5) : tout passe par le tableau.
+
+## 2026-12-22 (village — stand d'ouverture, PNJ, téléphone)
+- **`/open`** : un seul décor, le stand, du pack fermé à la dernière cassette, avec Boby derrière le comptoir (`monde/BobyComptoir.tsx`). Trois tons (bois, vert d'eau, crème), validés par Thibaut. Le guichet du village et la Boutique reprennent le même stand. L'ancien `TicketBoothStage` est supprimé.
+- **Plus de sticker garanti par pack** (retrait de la décision du 07/12) : 10 % par cassette, tirage indépendant. Manifeste §5.1 et §6.1.
+- **Floyd et Erickson** répondent quand on les touche (`i18n/repliquesPnj.ts`), sans jamais donner d'information de jeu.
+- **Terrain** : embouchure de la rivière et plage redessinées, plus de coquillages.
+- **Téléphone** : le personnage le sort de sa poche avant que l'écran s'ouvre, et le range à la fermeture ; sans animation si le joueur a réduit les mouvements.
+
+## 2026-12-22 (refonte — appli Box Office en design system Île C)
+- **Thibaut valide le contenu de l'appli Box Office** (`/box-office`, alias `/club/hall-of-fame`, 100 % jetons Île C, `BoxOfficePage.tsx`) :
+  - **Semaine** : positionnement perso du dernier Tape Report (`Top 1 / 5 / 15 / 50 %`), **Top 10 joueurs de la semaine** (portrait villageois 3D avec tenue/chapeau + pastille de rang), et 2 exploits (**Meilleur Coup Indé** sans Top 3 ni Legendary/Mythic/Iconic, et **Plus Gros Braquage** en contribution marginale d'une cassette, avec avatar du gagnant). **Box-Office King** est masqué car redondant avec le #1 du Top 10. Cliquer sur un joueur du Top 10 ou un exploit ouvre sa programmation complète des 5 salles.
+  - **Événements** : suivi du classement cumulé des événements mensuels à thème (opt-in) ; si aucun événement n'est en cours, **Boby explique** les événements dans sa bulle (`BulleBoby`).
+  - **Tirages** : tirages **Iconic** (pastille blanc nacré à reflets bleus) et **Mythic** uniquement, avec cassette (boîtier + stickers), joueur et heure ; cliquer sur un tirage **rejoue l'animation 3D** (`StudioStage3D` : cassette → boîtier → stickers). **Aucun God Pack affiché** (feature secrète).
+- **Serveur & API** : `GET /api/box-office-hebdo` renvoie `top_players` (Top 10 actifs hors reconductions auto, avec `avatar`) ; `GET /api/hall-of-fame/weekly` renvoie aussi `avatar` ; nouvel endpoint `GET /api/box-office-hebdo/lineup/{user_id}` (semaines publiées uniquement, avec `avatar`) ; `GET /api/hall-of-fame` exclut définitivement `god_pack`, supporte `pull_type=pulls` et enrichit chaque tirage avec boîtier, stickers (+ positions), affiche et métadonnées film pour le replay 3D. Aperçu BobyOS aligné sur `pulls`.
+- Manifeste §11.2 et §11.4, SPEC_V1 §4.1, §4.3 et §4.7, et `PROMPT_ANTIGRAVITY_NAVIGATION_ILE_C.md` mis à jour.
+
+## 2026-12-22 (game design — échanges au comptoir d'Erickson)
+- **Thibaut** : une offre pour tout le monde et une dans le Ciné-Club au plus ; offre directe à un membre ; cassettes débloquées à l'expiration ; retrait de la file à l'aveugle ; l'autre joueur prévenu d'un refus ou d'une annulation ; programmée et en échange s'excluent ; Bobines une fois par jour ; **fin des fragments de pack** ; choix de la cassette dans la Vidéothèque.
+- **Proposé, à valider** : l'échange en décalé, le nom « Rayon des échanges », l'aveugle dans la place « pour tout le monde », 24 h de plus pour valider une réponse, les réponses en attente comptées dans les 5 du jour.
+- Serveur : `trade_service.py`, `trade_locks.py`, migration `0020_trade_counter`, tests `test_trade_counter.py`. Manifeste §8 et §12, SPEC_V1 §4.4. Maquette : https://claude.ai/artifact/26w9gXrtZFgXP2RmNqC4F6.
+- **Retour chez Erickson** : un échange conclu en l'absence d'un joueur l'attend au comptoir ; il prend sa cassette à son retour, et c'est là que l'animation se joue (`POST /api/trades/{code}/collect`).
+- **Écrans codés** d'après la maquette : comptoir, « À qui ? », Rayon des échanges, réponse, validation, retour, aveugle, et l'animation de l'échange. Anciennes pages `SwapLinkPage` et `SwapReceivedPage` remplacées par `SwapOffrePage`.
+- **Joueur sans compte lié** : même comptoir, Erickson l'invite à lier son compte (l'ancien écran verrouillé `GuestLockWall` est supprimé). L'offre au Ciné-Club est possible même seul dans son club. La tête du joueur accompagne son nom au Rayon et à l'échange.
+- **Thibaut** : le meuble au milieu du vidéoclub ouvre directement le Rayon des échanges, sans enseigne, avec trois cassettes proposées au plus, tirées au hasard ; un film de ses souhaits passe toujours d'abord.
+
+## 2026-12-22 (game design — stickers sans Score Critique, Séance Express)
+- **Thibaut retire le Score Critique du jeu** : Presse unanime devient **Séance privée**, **Navet d'or** change de condition. **File d'attente** et **Ventre mou** entrent au catalogue, qui passe à 23. Coude à coude et Petit Poucet sont écartés.
+- **Copie zéro** passe de ×1,5 à **+0,6 multi** (addition demandée par Thibaut, valeur 🧪).
+- **Non-stop** devient une surcharge de −45 min, au service d'un combo inverse de Marathon : **Séance Express** (≤ 8 h, +0,5, valeurs 🧪 calées sur le modèle).
+- **Circuit Indé** se lit sur les séances du premier jour (moins de 500, seuil à calibrer), plus sur le nombre de salles.
+- **4 dessins validés** : Non-stop, Séance privée, File d'attente, Ventre mou (planche `design/stickers/collection-jeu.html`).
+- Manifeste §2.3 à §2.5, §5, §9 ; SPEC_V1 ; [`design/stickers/README.md`](../design/stickers/README.md). Brief : [`PROMPT_ANTIGRAVITY_STICKERS_V2.md`](../design/stickers/PROMPT_ANTIGRAVITY_STICKERS_V2.md).
+
 ## 2026-12-07 (lexique — « Mon Top 5 » devient « Ma programmation »)
 - **Constat de Thibaut** : même hors des effets, l'onglet TOP 5 se confond avec le vrai Top 20 du box-office. Il veut un nom tiré du métier de gérant de cinéma.
 - **Décision** : **Ma programmation** ; **Programmation en cours** (verrouillée) et **Prochaine programmation** (à composer) ; onglet **PROGRAMME** ; verbe **programmer** ; effets « sur toute ta programmation ». Écartés : À l'affiche (« affiche » = l'affiche du film), Mes séances et Mes 5 salles (données réelles), la marquise (peu connu). Manifeste (§1.1, §8, §22 et toutes les mentions), SPEC_V1, wireframes v3 et leur README, brief lexique mis à jour.

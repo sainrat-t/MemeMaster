@@ -13,6 +13,7 @@ import {
   FALLBACK_NOTIFICATIONS,
   FALLBACK_PUBLIC_SUBMISSIONS,
   FALLBACK_QUESTS,
+  getDemoBoxOfficeLineup,
   getDemoCineClubState,
   getDemoCurrentLineups,
   getDemoInventory,
@@ -35,26 +36,49 @@ import type {
   WeeklyTapeReportResponse,
 } from './playtestApi';
 import type {
+  FloydbookProfil,
   AchievementItem,
   ActiveEventData,
   AuthTokenResponse,
   AvatarConfig,
   BoosterOpening,
   BoosterStatus,
+  BlogPiquant,
+  BoxOfficeHebdoSummary,
+  BoxOfficePlayerLineup,
   BoxSetDetail,
   BoxSetSummary,
   CineClubInvitePreview,
   CineClubMemberLineup,
   CineClubState,
+  ClubPostIt,
+  ClubTableau,
   CollectionStats,
   CosmeticItem,
   CraftCardResult,
   CraftStatus,
   DailyQuestBonus,
-  HallNoteItem,
   HallOfFameEntry,
+  HallOfFameWeeklyEntry,
   HubOfferItem,
   HubPresenceUser,
+  IslandDestination,
+  IslandGuestCandidate,
+  IslandInvitationItem,
+  IslandInvitationsResponse,
+  FishingCast,
+  FishingCastResult,
+  FishingLogEntry,
+  FishingState,
+  PostalShiftResult,
+  PostalShiftStart,
+  CabinSessionEnd,
+  CabinSessionResult,
+  CabinSessionStart,
+  CabinLogbook,
+  CabinState,
+  PostalState,
+  IslandSnapshot,
   MonthlyEventDetail,
   MonthlyEventSummary,
   NotificationItem,
@@ -62,15 +86,17 @@ import type {
   QuestItem,
   QuestsData,
   ShortMeta,
-  ShowcaseData,
   StickerDropItem,
   SubmissionItem,
   TapeReportPending,
+  TradeAudience,
   TradeItem,
+  TradeStatus,
   UserCard,
   UserPreferences,
   UserProfile,
   VillageoisAvatarConfig,
+  MesClubs,
 } from './types';
 
 function isMissingEndpoint(err: unknown): boolean {
@@ -333,7 +359,7 @@ export const api = {
 
   async openBooster(
     boosterType = 'global',
-    paymentMode: 'auto' | 'bonus' | 'recharge' | 'shards' | 'fragments' = 'auto',
+    paymentMode: 'auto' | 'bonus' | 'recharge' | 'shards' = 'auto',
   ): Promise<BoosterOpening> {
     try {
       return await apiRequest<BoosterOpening>('/api/boosters/open', {
@@ -857,14 +883,7 @@ export const api = {
     return apiRequest<TradeItem[]>('/api/trades');
   },
 
-  async getTradeStatus(): Promise<{
-    daily_trades_used: number;
-    daily_trades_limit: number;
-    daily_bonus_available: boolean;
-    daily_bonus_shards: number;
-    daily_bonus_fragments: number;
-    feature_cost_shards: number;
-  }> {
+  async getTradeStatus(): Promise<TradeStatus> {
     try {
       return await apiRequest('/api/trades/status');
     } catch (err) {
@@ -875,7 +894,6 @@ export const api = {
           daily_trades_limit: 5,
           daily_bonus_available: true,
           daily_bonus_shards: 50,
-          daily_bonus_fragments: 1,
           feature_cost_shards: 50,
         };
       }
@@ -883,15 +901,30 @@ export const api = {
     }
   },
 
-  async createTrade(initiatorCardId: string, desiredVideoId?: string | null, featureOffer = false): Promise<TradeItem> {
+  async createTrade(
+    initiatorCardId: string,
+    offre: { audience?: TradeAudience; clubId?: string | null; targetUserId?: string | null; desiredVideoId?: string | null } = {},
+  ): Promise<TradeItem> {
     return apiRequest<TradeItem>('/api/trades', {
       method: 'POST',
       body: JSON.stringify({
         initiator_card_id: initiatorCardId,
-        desired_video_id: desiredVideoId || null,
-        is_featured: featureOffer,
+        desired_video_id: offre.desiredVideoId || null,
+        audience: offre.audience ?? 'public',
+        club_id: offre.clubId || null,
+        target_user_id: offre.targetUserId || null,
       }),
     });
+  },
+
+  /** Le Rayon des échanges : les offres des autres joueurs, films souhaités d'abord. */
+  async getMarket(scope: TradeAudience): Promise<TradeItem[]> {
+    return apiRequest<TradeItem[]>(`/api/trades/market?scope=${scope}&limit=100`);
+  },
+
+  /** Refuse une offre reçue, ou reprend la cassette proposée en réponse. */
+  async declineTrade(shareCode: string): Promise<TradeItem> {
+    return apiRequest<TradeItem>(`/api/trades/${encodeURIComponent(shareCode)}/decline`, { method: 'POST' });
   },
 
   async featureTrade(shareCode: string): Promise<TradeItem> {
@@ -913,11 +946,26 @@ export const api = {
     return apiRequest<TradeItem>(`/api/trades/${encodeURIComponent(shareCode)}/accept`, { method: 'POST' });
   },
 
+  /** Échange conclu en l'absence du joueur : il prend sa cassette au comptoir. */
+  async collectTrade(shareCode: string): Promise<TradeItem> {
+    return apiRequest<TradeItem>(`/api/trades/${encodeURIComponent(shareCode)}/collect`, { method: 'POST' });
+  },
+
   async cancelTrade(shareCode: string): Promise<TradeItem> {
     return apiRequest<TradeItem>(`/api/trades/${encodeURIComponent(shareCode)}/cancel`, { method: 'POST' });
   },
 
-  async startMysteryTrade(cardId: string): Promise<{ status: 'queued' | 'matched'; received_card?: UserCard; message: string }> {
+  async withdrawMystery(): Promise<void> {
+    await apiRequest('/api/trades/mystery', { method: 'DELETE' });
+  },
+
+  async startMysteryTrade(cardId: string): Promise<{
+    status: 'queued' | 'matched';
+    received_card?: UserCard;
+    share_code?: string;
+    bonus_shards?: number;
+    message: string;
+  }> {
     return apiRequest('/api/trades/mystery', {
       method: 'POST',
       body: JSON.stringify({ card_id: cardId }),
@@ -977,8 +1025,13 @@ export const api = {
       const qs = filter && filter !== 'all' ? `?pull_type=${encodeURIComponent(filter)}` : '';
       return await apiRequest<HallOfFameEntry[]>(`/api/hall-of-fame${qs}`);
     } catch (err) {
-      if (isMissingEndpoint(err)) {
+      if (isMissingEndpoint(err) || isOfflineOrMissing(err)) {
         markSimulated('hall-of-fame');
+        if (filter === 'pulls') {
+          return FALLBACK_HALL_OF_FAME.filter(
+            (e) => e.pull_type === 'iconic' || e.pull_type === 'mythic',
+          );
+        }
         return filter && filter !== 'all'
           ? FALLBACK_HALL_OF_FAME.filter((e) => e.pull_type === filter)
           : FALLBACK_HALL_OF_FAME;
@@ -1076,84 +1129,23 @@ export const api = {
     }
   },
 
-  // ---------------- Showcase & Referrals ----------------
-  async getShowcase(username: string): Promise<ShowcaseData> {
-    const raw = await apiRequest<{
-      username: string;
-      profile_title?: string | null;
-      collection_score: number;
-      unique_cards_owned: number;
-      total_cards_owned: number;
-      max_slots?: number;
-      badges?: string[];
-      cards: UserCard[];
-      wishlist?: ShortMeta[];
-      current_lineup?: ShowcaseData['current_lineup'];
-      best_scores?: ShowcaseData['best_scores'];
-      equipped_avatar_cosmetic?: string | null;
-      avatar?: AvatarConfig;
-      story_export_url: string;
-      og_export_url: string;
-    }>(`/api/showcase/${encodeURIComponent(username)}`);
-    return {
-      username: raw.username,
-      profile_title: raw.profile_title ?? null,
-      collection_score: raw.collection_score,
-      unique_shorts: raw.unique_cards_owned,
-      total_cards: raw.total_cards_owned,
-      max_slots: raw.max_slots ?? 6,
-      badges: raw.badges || [],
-      slots: raw.cards || [],
-      wishlist: raw.wishlist || [],
-      current_lineup: raw.current_lineup ?? null,
-      best_scores: raw.best_scores || [],
-      equipped_avatar_cosmetic: raw.equipped_avatar_cosmetic,
-      avatar: raw.avatar ?? null,
-      export_story_url: raw.story_export_url,
-      export_og_url: raw.og_export_url,
-    };
+  // ---------------- FloydBook & Referrals ----------------
+  /** `null` : son propre profil. */
+  async getFloydbook(username: string | null): Promise<FloydbookProfil> {
+    return apiRequest(username ? `/api/floydbook/players/${encodeURIComponent(username)}` : '/api/floydbook/me');
   },
 
-  async updateShowcase(cardIds: string[]): Promise<ShowcaseData> {
-    const raw = await apiRequest<{
-      username: string;
-      profile_title?: string | null;
-      collection_score: number;
-      unique_cards_owned: number;
-      total_cards_owned: number;
-      max_slots?: number;
-      badges?: string[];
-      cards: UserCard[];
-      wishlist?: ShortMeta[];
-      current_lineup?: ShowcaseData['current_lineup'];
-      best_scores?: ShowcaseData['best_scores'];
-      avatar?: AvatarConfig;
-      story_export_url: string;
-      og_export_url: string;
-    }>('/api/showcase', {
-      method: 'PUT',
-      body: JSON.stringify({ card_ids: cardIds }),
-    });
-    return {
-      username: raw.username,
-      profile_title: raw.profile_title ?? null,
-      collection_score: raw.collection_score,
-      unique_shorts: raw.unique_cards_owned,
-      total_cards: raw.total_cards_owned,
-      max_slots: raw.max_slots ?? 6,
-      badges: raw.badges || [],
-      slots: raw.cards || [],
-      wishlist: raw.wishlist || [],
-      current_lineup: raw.current_lineup ?? null,
-      best_scores: raw.best_scores || [],
-      avatar: raw.avatar ?? null,
-      export_story_url: raw.story_export_url,
-      export_og_url: raw.og_export_url,
-    };
+  /** Une liste vide rend le choix à Floyd : l'Album redevient automatique. */
+  async setFloydbookAlbum(cardIds: string[]): Promise<void> {
+    await apiRequest('/api/floydbook/me/album', { method: 'PUT', body: JSON.stringify({ card_ids: cardIds }) });
   },
 
-  async buyShowcaseSlot(): Promise<{ showcase_max_slots: number; shards_balance: number }> {
-    return apiRequest('/api/showcase/slots/buy', { method: 'POST' });
+  async setFloydbookMood(mood: string | null): Promise<void> {
+    await apiRequest('/api/floydbook/me/mood', { method: 'PUT', body: JSON.stringify({ mood }) });
+  },
+
+  async coupDeBec(username: string): Promise<void> {
+    await apiRequest(`/api/floydbook/players/${encodeURIComponent(username)}/coup-de-bec`, { method: 'POST' });
   },
 
   async getMyReferrals(): Promise<{
@@ -1348,19 +1340,102 @@ export const api = {
     );
   },
 
-  async getClubHallNotes(clubId: string, targetUserId?: string | null): Promise<HallNoteItem[]> {
-    const qs = targetUserId ? `?target_user_id=${encodeURIComponent(targetUserId)}` : '';
-    return apiRequest<HallNoteItem[]>(`/api/cine-club/${encodeURIComponent(clubId)}/hall-notes${qs}`);
+  async getMesClubs(weekKey?: string | null): Promise<MesClubs> {
+    return apiRequest<MesClubs>(`/api/cine-club/mine${weekKey ? `?week_key=${encodeURIComponent(weekKey)}` : ''}`);
   },
 
-  async postClubHallNote(
-    clubId: string,
-    payload: { target_user_id: string; emoji: string; message: string },
-  ): Promise<HallNoteItem> {
-    return apiRequest<HallNoteItem>(`/api/cine-club/${encodeURIComponent(clubId)}/hall-notes`, {
+  async getClubTableau(clubId: string): Promise<ClubTableau> {
+    return apiRequest<ClubTableau>(`/api/cine-club/${encodeURIComponent(clubId)}/board`);
+  },
+
+  async epinglerPostIt(clubId: string, payload: { x: number; y: number; message: string }): Promise<ClubPostIt> {
+    return apiRequest<ClubPostIt>(`/api/cine-club/${encodeURIComponent(clubId)}/board`, {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  },
+
+  async retirerPostIt(clubId: string, noteId: string): Promise<void> {
+    await apiRequest(`/api/cine-club/${encodeURIComponent(clubId)}/board/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
+  },
+
+  async marquerTableauLu(clubId: string): Promise<void> {
+    await apiRequest(`/api/cine-club/${encodeURIComponent(clubId)}/board/seen`, { method: 'POST' });
+  },
+
+  async quitterClub(clubId: string): Promise<void> {
+    await apiRequest(`/api/cine-club/${encodeURIComponent(clubId)}/leave`, { method: 'POST' });
+  },
+
+  /** Le Piquant : sans serveur, la page dit « Blog hors ligne ». Jamais de données inventées. */
+  async getBlogPiquant(): Promise<BlogPiquant> {
+    return apiRequest<BlogPiquant>('/api/box-office-hebdo/blog');
+  },
+
+  async claimBoxOfficeRewards(): Promise<{ bobines: number; shards_balance: number }> {
+    return apiRequest('/api/box-office-hebdo/rewards/claim', { method: 'POST' });
+  },
+
+  async getProgrammationPubliee(userId: string, weekKey?: string | null): Promise<BoxOfficePlayerLineup> {
+    const qs = weekKey ? `?week_key=${encodeURIComponent(weekKey)}` : '';
+    return apiRequest<BoxOfficePlayerLineup>(`/api/box-office-hebdo/lineup/${encodeURIComponent(userId)}${qs}`);
+  },
+
+  async getTirages(filtre: 'pulls' | 'iconic' | 'mythic' = 'pulls'): Promise<HallOfFameEntry[]> {
+    const l = await apiRequest<HallOfFameEntry[]>(`/api/hall-of-fame?pull_type=${filtre}`);
+    return l.filter((e) => e.pull_type === 'iconic' || e.pull_type === 'mythic');
+  },
+
+  async getBoxOfficeHebdo(weekKey?: string | null): Promise<BoxOfficeHebdoSummary> {
+    try {
+      const qs = weekKey ? `?week_key=${encodeURIComponent(weekKey)}` : '';
+      return await apiRequest<BoxOfficeHebdoSummary>(`/api/box-office-hebdo${qs}`);
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('box-office-hebdo');
+        return getDemoCineClubState().box_office;
+      }
+      throw err;
+    }
+  },
+
+  async getWeeklyHallOfFame(weekKey?: string | null): Promise<{
+    week_key: string | null;
+    entries: HallOfFameWeeklyEntry[];
+  }> {
+    try {
+      const qs = weekKey ? `?week_key=${encodeURIComponent(weekKey)}` : '';
+      return await apiRequest<{ week_key: string | null; entries: HallOfFameWeeklyEntry[] }>(
+        `/api/hall-of-fame/weekly${qs}`,
+      );
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        markSimulated('hall-of-fame-weekly');
+        const demo = getDemoCineClubState();
+        return { week_key: demo.box_office.week_key, entries: demo.hall_of_fame_weekly };
+      }
+      throw err;
+    }
+  },
+
+  async getBoxOfficePlayerLineup(
+    userId: string,
+    weekKey?: string | null,
+  ): Promise<BoxOfficePlayerLineup> {
+    if (userId.startsWith('u-')) {
+      return getDemoBoxOfficeLineup(userId, weekKey);
+    }
+    try {
+      const qs = weekKey ? `?week_key=${encodeURIComponent(weekKey)}` : '';
+      return await apiRequest<BoxOfficePlayerLineup>(
+        `/api/box-office-hebdo/lineup/${encodeURIComponent(userId)}${qs}`,
+      );
+    } catch (err) {
+      if (isOfflineOrMissing(err)) {
+        return getDemoBoxOfficeLineup(userId, weekKey);
+      }
+      throw err;
+    }
   },
 
   async listMonthlyEvents(): Promise<MonthlyEventSummary[]> {
@@ -1394,5 +1469,135 @@ export const api = {
       method: 'DELETE',
       body: JSON.stringify(token ? { token } : {}),
     });
+  },
+
+  // ---------------- Pêche ----------------
+  async getFishing(): Promise<FishingState> {
+    return apiRequest<FishingState>('/api/fishing');
+  },
+
+  async takeFishingRod(): Promise<FishingState> {
+    return apiRequest<FishingState>('/api/fishing/rod', { method: 'POST' });
+  },
+
+  /** Les dernières prises, de la plus récente à la plus ancienne. */
+  async getFishingCatches(species?: string): Promise<FishingLogEntry[]> {
+    return apiRequest<FishingLogEntry[]>(`/api/fishing/catches${species ? `?species=${encodeURIComponent(species)}` : ''}`);
+  },
+
+  async castFishingLine(): Promise<FishingCast> {
+    return apiRequest<FishingCast>('/api/fishing/casts', { method: 'POST' });
+  },
+
+  async endFishingCast(castId: string, payload: { species: string | null; depth: number }): Promise<FishingCastResult> {
+    return apiRequest<FishingCastResult>(`/api/fishing/casts/${encodeURIComponent(castId)}`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  // ---------------- La Poste (Tri chez Floyd) ----------------
+  async getPostal(): Promise<PostalState> {
+    return apiRequest<PostalState>('/api/postal');
+  },
+
+  async takePostalStamp(): Promise<PostalState> {
+    return apiRequest<PostalState>('/api/postal/stamp', { method: 'POST' });
+  },
+
+  async startPostalShift(): Promise<PostalShiftStart> {
+    return apiRequest<PostalShiftStart>('/api/postal/shifts', { method: 'POST' });
+  },
+
+  async endPostalShift(
+    shiftId: string,
+    payload: { sorted_count: number; errors_count: number; best_combo: number },
+  ): Promise<PostalShiftResult> {
+    return apiRequest<PostalShiftResult>(`/api/postal/shifts/${encodeURIComponent(shiftId)}`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  // ---------------- La cabine de projection (« En cabine ! », chez Émile) ----------------
+  async getCabin(): Promise<CabinState> {
+    return apiRequest<CabinState>('/api/cabin');
+  },
+
+  async takeCabinHeadphones(): Promise<CabinState> {
+    return apiRequest<CabinState>('/api/cabin/headphones', { method: 'POST' });
+  },
+
+  async getCabinLogbook(): Promise<CabinLogbook> {
+    return apiRequest<CabinLogbook>('/api/cabin/logbook');
+  },
+
+  async startCabinSession(machine: number): Promise<CabinSessionStart> {
+    return apiRequest<CabinSessionStart>('/api/cabin/sessions', { method: 'POST', body: JSON.stringify({ machine }) });
+  },
+
+  async endCabinSession(sessionId: string, payload: CabinSessionEnd): Promise<CabinSessionResult> {
+    return apiRequest<CabinSessionResult>(`/api/cabin/sessions/${encodeURIComponent(sessionId)}`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  // ---------------- Island Visits ----------------
+  async getIsland(username: string, code?: string | null): Promise<IslandSnapshot> {
+    const handle = username.trim().replace(/^@/, '');
+    const qs = code ? `?code=${encodeURIComponent(code.trim())}` : '';
+    return apiRequest<IslandSnapshot>(`/api/islands/${encodeURIComponent(handle)}${qs}`);
+  },
+
+  async getIslandInventory(
+    username: string,
+    params?: { code?: string | null; video_id?: string; limit?: number },
+  ): Promise<UserCard[]> {
+    const handle = username.trim().replace(/^@/, '');
+    const q = new URLSearchParams();
+    if (params?.code) q.set('code', params.code.trim());
+    if (params?.video_id) q.set('video_id', params.video_id);
+    if (params?.limit != null) q.set('limit', String(params.limit));
+    const qs = q.toString() ? `?${q.toString()}` : '';
+    return apiRequest<UserCard[]>(`/api/islands/${encodeURIComponent(handle)}/inventory${qs}`);
+  },
+
+  async getIslandCardDetail(username: string, cardId: string, code?: string | null): Promise<UserCard> {
+    const handle = username.trim().replace(/^@/, '');
+    const qs = code ? `?code=${encodeURIComponent(code.trim())}` : '';
+    return apiRequest<UserCard>(
+      `/api/islands/${encodeURIComponent(handle)}/cards/${encodeURIComponent(cardId)}${qs}`,
+    );
+  },
+
+  async getMyIslandInvitations(): Promise<IslandInvitationsResponse> {
+    return apiRequest<IslandInvitationsResponse>('/api/islands/me/invitations');
+  },
+
+  /** Pseudo exact seulement : le serveur ne propose jamais de liste. */
+  async findIslandGuest(username: string): Promise<IslandGuestCandidate | null> {
+    return apiRequest<IslandGuestCandidate | null>(`/api/islands/me/guest?username=${encodeURIComponent(username)}`);
+  },
+
+  async createMyIslandInvitation(payload?: {
+    guest_username?: string | null;
+    expires_in_hours?: number | null;
+    max_uses?: number | null;
+  }): Promise<IslandInvitationItem> {
+    return apiRequest<IslandInvitationItem>('/api/islands/me/invitations', {
+      method: 'POST',
+      body: JSON.stringify(payload ?? {}),
+    });
+  },
+
+  async revokeMyIslandInvitation(invitationId: string): Promise<void> {
+    await apiRequest<void>(`/api/islands/me/invitations/${encodeURIComponent(invitationId)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async getIslandDestinations(): Promise<IslandDestination[]> {
+    return apiRequest<IslandDestination[]>('/api/islands/me/destinations');
   },
 };

@@ -538,3 +538,61 @@ async def test_put_draft_lineup_sequential_updates_return_fresh_slots(
     )
     assert r4.status_code == 200, r4.text
     assert _room_map(r4.json()) == {1: None, 2: None, 3: None, 4: str(card_b.id), 5: None}
+
+
+@pytest.mark.asyncio
+async def test_put_draft_lineup_keeps_film_archived_after_being_programmed(
+    client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """Un film archivé après avoir été programmé ne bloque pas les autres salles.
+
+    Il garde sa salle, sans rien rapporter ; on ne peut ni l'y remettre, ni le changer de salle.
+    """
+    headers, uid = await _create_user_and_auth(client, "dana")
+    user_uuid = uuid.UUID(uid)
+    parti = await _seed_film(db_session, tmdb_id=92001, title="Film Parti", country="FR", genres=["DRA"])
+    autre = await _seed_film(db_session, tmdb_id=92002, title="Film Autre", country="US", genres=["COM"])
+    carte_partie = await _give_card(
+        db_session, user_id=user_uuid, film=parti, case_finish=HoloVariant.HOLO_GOLD.value
+    )
+    double_parti = await _give_card(db_session, user_id=user_uuid, film=parti)
+    carte_autre = await _give_card(db_session, user_id=user_uuid, film=autre)
+    await db_session.commit()
+
+    async def programmer(salles: dict[int, UserCard]):
+        return await client.put(
+            "/api/lineup/draft",
+            headers=headers,
+            json={
+                "week_key": "2026-W50",
+                "slots": [
+                    {"room_number": n, "user_card_id": str(salles[n].id) if n in salles else None}
+                    for n in range(1, 6)
+                ],
+            },
+        )
+
+    r = await programmer({5: carte_partie})
+    assert r.status_code == 200, r.text
+    assert r.json()["preview"]["static_total_multi"] > 1.0
+
+    parti.status = FilmStatus.ARCHIVED.value
+    await db_session.commit()
+
+    # Une autre salle se remplit, la salle 5 garde le film archivé sans son boîtier Gold
+    r = await programmer({1: carte_autre, 5: carte_partie})
+    assert r.status_code == 200, r.text
+    salles = {s["room_number"]: s["slot"] for s in r.json()["rooms"]}
+    assert salles[1]["user_card_id"] == str(carte_autre.id)
+    assert salles[5]["user_card_id"] == str(carte_partie.id)
+    assert salles[5]["film_status"] == FilmStatus.ARCHIVED.value
+    assert r.json()["preview"]["static_total_multi"] == pytest.approx(1.0)
+
+    # Ni changement de salle, ni autre exemplaire
+    assert (await programmer({1: carte_autre, 2: carte_partie})).status_code == 422
+    assert (await programmer({1: carte_autre, 5: double_parti})).status_code == 422
+
+    # Une fois retiré, il ne revient pas
+    assert (await programmer({1: carte_autre})).status_code == 200
+    assert (await programmer({1: carte_autre, 5: carte_partie})).status_code == 422

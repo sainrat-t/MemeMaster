@@ -1,0 +1,1 @@
+La Place de jour (`app/public/scenes/la-place-jour.jpg`), la scène du monde derrière les tuiles et le téléphone. Plein écran, `background-position: center 30%`. Dans l'app, prends les variantes jour, soir et nuit de `app/public/scenes`.

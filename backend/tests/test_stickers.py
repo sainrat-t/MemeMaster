@@ -1,11 +1,11 @@
-"""Unit & statistical tests for the 21 game stickers (Fantasy Box-Office V1) and God Pack conditional stamp."""
+"""Unit & statistical tests for the 23 game stickers (Fantasy Box-Office V2, 22/12) and God Pack conditional stamp."""
 
 from __future__ import annotations
 
 import math
 import random
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from app.core.constants import (
     DEFAULT_STICKERS,
@@ -14,15 +14,20 @@ from app.core.constants import (
     STICKER_PARAM_SAMPLE_NAMES,
     StickerPoolType,
 )
+from app.models.film import Film
 from app.services.card_presenter import compute_recycle_shards
 from app.services.sticker_service import (
+    FilmTraits,
     StickerSpec,
+    _is_now_showing,
+    blocked_sticker_codes,
     build_sticker_placements,
     default_sticker_specs,
     roll_stickers_for_card,
     roll_weighted_bonus_sticker,
     select_god_pack_sticker_indices,
     select_guaranteed_sticker_assignments,
+    specs_for_film,
 )
 
 EXPECTED_GAME_STICKER_RATES: dict[str, float] = {
@@ -32,12 +37,14 @@ EXPECTED_GAME_STICKER_RATES: dict[str, float] = {
     "visa_cnc": 0.0105,
     "prime_time": 0.01,
     "prolongation": 0.009,
-    # Uncommon (5 · 2.60%)
-    "version_us": 0.0062,
-    "sceau_critique": 0.0056,
-    "frisson": 0.0052,
-    "director_cut": 0.0048,
-    "echo": 0.0042,
+    # Uncommon (7 · 2.60%)
+    "version_us": 0.0046,
+    "seance_privee": 0.004,
+    "frisson": 0.004,
+    "file_attente": 0.0036,
+    "director_cut": 0.0036,
+    "ventre_mou": 0.0032,
+    "echo": 0.003,
     # Rare (4 · 1.30%)
     "increvable": 0.004,
     "plaisir_coupable": 0.0034,
@@ -56,10 +63,10 @@ EXPECTED_GAME_STICKER_RATES: dict[str, float] = {
 }
 
 
-def test_default_21_game_stickers_catalog_and_rates() -> None:
+def test_default_23_game_stickers_catalog_and_rates() -> None:
     specs = default_sticker_specs()
     permanent = [s for s in specs if s.pool_type == StickerPoolType.PERMANENT.value]
-    assert len(permanent) == 21
+    assert len(permanent) == 23
     assert {s.code for s in permanent} == set(EXPECTED_GAME_STICKER_RATES.keys())
 
     # Exact sum = 10.00%
@@ -72,13 +79,14 @@ def test_default_21_game_stickers_catalog_and_rates() -> None:
         assert s.recycle_bonus == 0.0
         assert s.code in STICKER_METADATA_BY_CODE
 
-    # Llama copieur is Epic (0.0011), family joker
+    # Llama copieur is Epic (0.0011), family joker; prime_time is now Surcharge
     assert STICKER_METADATA_BY_CODE["llama"]["rarity"] == "epic"
     assert STICKER_METADATA_BY_CODE["llama"]["family"] == "joker"
+    assert STICKER_METADATA_BY_CODE["prime_time"]["family"] == "surcharge"
 
-    # Legacy cosmetic / Founder / First Tape / Day One stickers are removed from active defaults
+    # Legacy cosmetic / Founder / First Tape / Day One / sceau_critique stickers are removed from active defaults
     codes = {s.code for s in specs}
-    for removed in ("rewind", "price_tag", "first_tape", "day_one", "og", "founders_seal"):
+    for removed in ("rewind", "price_tag", "first_tape", "day_one", "og", "founders_seal", "sceau_critique"):
         assert removed not in codes
 
     # Conditional god_pull remains active for God Packs
@@ -371,3 +379,90 @@ def test_weighted_guaranteed_sticker_draw_and_priority_cap() -> None:
         slot_hits[idx] += 1
     for i in range(5):
         assert 850 <= slot_hits[i] <= 1150
+
+
+NOW = datetime(2026, 12, 28, 12, 0, tzinfo=timezone.utc)
+
+
+def _film(**kw) -> Film:
+    base = {
+        "origin_country": "DE",
+        "genres_json": ["DRA"],
+        "cast_json": ["Nina Hoss"],
+        "directors_json": ["Christian Petzold"],
+        "first_day_seances": 900,
+    }
+    return Film(**{**base, **kw})
+
+
+def _blocked(film: Film) -> set[str]:
+    return blocked_sticker_codes(
+        default_sticker_specs(),
+        FilmTraits.from_film(film),
+        actor_pool=["Omar Sy"],
+        director_pool=["Justine Triet"],
+    )
+
+
+def test_surcharge_never_adds_a_trait_the_film_already_has() -> None:
+    assert _blocked(_film()) == set()
+    assert _blocked(_film(origin_country="FR")) == {"visa_cnc"}
+    assert _blocked(_film(origin_country="us")) == {"version_us"}
+    assert _blocked(_film(genres_json=["DRA", "Horreur"])) == {"frisson"}
+    assert _blocked(_film(first_day_seances=120)) == {"label_art_essai"}
+    assert _blocked(_film(first_day_seances=None, release_copies=80)) == {"label_art_essai"}
+    # Petite sortie inconnue : rien ne permet d'écarter Art et Essai
+    assert _blocked(_film(first_day_seances=None)) == set()
+
+
+def test_blocked_sticker_rate_goes_to_same_rarity() -> None:
+    specs = default_sticker_specs()
+    kept = specs_for_film(specs, {"visa_cnc", "marquee_cameo", "cyanotype_auteur"}, NOW)
+    assert not {"visa_cnc", "marquee_cameo", "cyanotype_auteur"} & {s.code for s in kept}
+
+    def by_rarity(rows: list[StickerSpec]) -> dict[str, float]:
+        out: dict[str, float] = {}
+        for s in rows:
+            if s.pool_type == StickerPoolType.PERMANENT.value:
+                key = STICKER_METADATA_BY_CODE[s.code]["rarity"]
+                out[key] = out.get(key, 0.0) + s.drop_rate
+        return out
+
+    before, after = by_rarity(specs), by_rarity(kept)
+    assert before.keys() == after.keys()
+    for key, rate in before.items():
+        assert math.isclose(after[key], rate, rel_tol=1e-9)
+
+
+def test_cameo_and_auteur_never_pick_the_film_own_people() -> None:
+    specs = [
+        StickerSpec(code=c, name=c, pool_type=StickerPoolType.PERMANENT.value, drop_rate=1.0)
+        for c in ("marquee_cameo", "cyanotype_auteur")
+    ]
+    traits = FilmTraits.from_film(_film(cast_json=["Léa Seydoux"], directors_json=["Justine Triet"]))
+
+    def roll(actors: list[str], directors: list[str]) -> dict[str, str]:
+        rolled = roll_stickers_for_card(
+            specs, now=NOW, rng=random.Random(3), actor_pool=actors, director_pool=directors, film_traits=traits
+        )
+        return {r["id"]: r["name"] for r in rolled}
+
+    assert roll(["LEA SEYDOUX", "Omar Sy"], ["Justine Triet", "Jacques Audiard"]) == {
+        "marquee_cameo": "Omar Sy",
+        "cyanotype_auteur": "Jacques Audiard",
+    }
+    # Personne d'autre à l'affiche : pas de sticker, plutôt qu'un nom inventé ou déjà au générique
+    assert roll(["Léa Seydoux"], []) == {}
+
+
+def test_now_showing_follows_the_release_date() -> None:
+    today = date(2026, 12, 28)
+
+    def showing(status: str, release: date | None) -> bool:
+        return _is_now_showing(Film(status=status, week_number=1, release_date=release), today)
+
+    assert showing("IN_THEATERS", date(2026, 12, 16))
+    assert showing("UPCOMING", date(2026, 12, 23))  # sorti, statut pas encore mis à jour
+    assert not showing("UPCOMING", date(2027, 1, 6))
+    assert not showing("ARCHIVED", date(2026, 9, 2))
+    assert not showing("POSTPONED", None)

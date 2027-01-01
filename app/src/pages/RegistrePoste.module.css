@@ -1,0 +1,185 @@
+/* Le Registre de la Poste chez Floyd : carte tamponnée, niveaux et Hall of Fame aux jetons d'Île C */
+.page {
+  min-height: 100%;
+  background: var(--page);
+  color: var(--ink);
+}
+
+.corps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-5) calc(env(safe-area-inset-bottom, 0px) + 92px);
+}
+
+.message {
+  margin: 0;
+  font: 700 16px/1.4 var(--font-text);
+  color: var(--ink-muted);
+}
+
+.cartePostale {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-row);
+  background: var(--surface);
+}
+
+.cartePostale > button,
+.partageMsg {
+  grid-column: 1 / -1;
+}
+
+.cachet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 112px;
+  border: 4px solid #c8342d;
+  border-radius: 50%;
+  outline: 2px dashed rgba(200, 52, 45, 0.7);
+  outline-offset: -8px;
+  color: #c8342d;
+  background: rgba(255, 244, 236, 0.7);
+  transform: rotate(-7deg);
+  text-align: center;
+}
+
+.cachetHaut {
+  font: 800 10px/1.1 var(--font-text);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.cachetScore {
+  font: 600 34px/1 var(--font-display);
+}
+
+.cachetBas {
+  font: 800 11px/1.1 var(--font-text);
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.statLigne {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font: 700 14px/1.3 var(--font-text);
+}
+
+.statLigne span {
+  color: var(--ink-muted);
+}
+
+.partageMsg {
+  margin: 0;
+  text-align: center;
+  font: 800 13px/1.3 var(--font-text);
+  color: var(--lagoon);
+}
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.liste :global(.ilec-row__text) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.niveau[data-atteint='false'] {
+  border-style: dashed;
+  opacity: 0.68;
+}
+
+.paie {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.paie small {
+  font: 700 12px/1.2 var(--font-text);
+  color: var(--ink-muted);
+}
+
+.prix {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 700 13px/1.3 var(--font-text);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.prix img {
+  opacity: 0.65;
+}
+
+.liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hofLigne[data-moi='true'] {
+  border-color: var(--lagoon);
+  box-shadow: 0 0 0 2px rgba(47, 156, 149, 0.18);
+}
+
+.rang {
+  min-width: 34px;
+  font: 600 18px/1 var(--font-display);
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.rang[data-top='true'] {
+  color: #b87a12;
+}
+
+.lien {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.lien:hover {
+  text-decoration: underline;
+}
+
+.hofDroite {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.hofScore {
+  font: 600 20px/1 var(--font-display);
+}
+
+.titreLigne {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}

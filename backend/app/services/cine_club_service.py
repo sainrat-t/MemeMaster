@@ -2,7 +2,8 @@
 
 Key guarantees:
   - Box-Office Hebdo (M§11.2): percentiles (Top 1 / 5 / 15 / 50 %) reset every Tape Report,
-    strictly exclude `is_auto_renewed = True` lineups from thresholds & ranks, zero P2W rewards.
+    strictly exclude `is_auto_renewed = True` lineups from thresholds & ranks. Bobines of the
+    top 10: see `box_office_blog_service`.
   - Hall of Fame hebdo (M§11.4): 3 categories recomputed idempotently at Tape Report & recalc:
       * Box-Office King (best overall lineup score)
       * Meilleur Coup Indé (best lineup with no Top 3 film and no Legendary+ cassette)
@@ -10,7 +11,7 @@ Key guarantees:
   - Ciné-Clubs (M§11.3): 4–20 members, invite code/link, 8-week season closed at S1 lock,
     dualisable model storing & computing BOTH cumulative top 6/8 AND 1v1 duels (3/1/0,
     draw <= 1 %, ghost 'Le Projectionniste' at club median), cosmetic-only champion rewards
-    (decorative sticker + profile title), and strict Tuesday 17h01 Europe/Paris fog-lift privacy.
+    (decorative sticker + profile title), and strict Sunday 20h01 Europe/Paris fog-lift privacy.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.constants import DEFAULT_GAME_CONFIGS, RARITY_RANK
+from app.core.constants import DEFAULT_GAME_CONFIGS, DEFAULT_STICKERS, RARITY_RANK
 from app.core.game_config import get_all_game_configs
 from app.models.cine_club import (
     CineClub,
@@ -76,6 +77,34 @@ GHOST_PLAYER_ID = "00000000-0000-0000-0000-000000000000"
 
 def _fmt_int_fr(n: int) -> str:
     return f"{int(n):,}".replace(",", "\u202f")
+
+
+def player_handle(user: User | None, user_id: uuid.UUID) -> str:
+    return user.username if user and user.username else f"joueur_{str(user_id)[:6]}"
+
+
+STICKER_NAMES = {s["code"]: s["name"] for s in DEFAULT_STICKERS}
+
+
+def _slot_stickers(snap: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for st in snap.get("stickers") or snap.get("bonus_stickers") or []:
+        if isinstance(st, dict):
+            code = str(st.get("code") or st.get("id") or "")
+            if not code:
+                continue
+            out.append(
+                {
+                    "code": code,
+                    "name": str(st.get("name") or STICKER_NAMES.get(code, code)),
+                    "family": st.get("family"),
+                    "actor_name": st.get("actor_name"),
+                    "director_name": st.get("director_name"),
+                }
+            )
+        elif isinstance(st, str) and st:
+            out.append({"code": st, "name": STICKER_NAMES.get(st, st)})
+    return out
 
 
 def _upsert_decorative_sticker(card: UserCard, entry: dict[str, Any]) -> bool:
@@ -412,6 +441,7 @@ async def compute_hall_of_fame_for_week(
                     sticker_params_map=sticker_params,
                     metric_override=metric_used,
                     config_version=config_version,
+                    week_rankings_loaded=any(s.rank is not None for s in stats_by_film.values()),
                 )
                 score_without = int(res_without.final_score)
             else:
@@ -423,6 +453,7 @@ async def compute_hall_of_fame_for_week(
 
     if best_heist is not None:
         delta, _, _, heist_l, heist_slot, full_s, without_s = best_heist
+        heist_film = films_by_id.get(uuid.UUID(heist_slot.film_id)) if heist_slot.film_id else None
         case_part = (
             f"Boîtier {heist_slot.case_display_name}"
             if heist_slot.case_display_name and heist_slot.case_tier > 0
@@ -444,6 +475,7 @@ async def compute_hall_of_fame_for_week(
                 "film_id": heist_slot.film_id,
                 "video_id": heist_slot.video_id,
                 "title": heist_slot.title,
+                "poster_path": heist_film.poster_path if heist_film else None,
                 "room_number": heist_slot.room_number,
                 "case_display_name": heist_slot.case_display_name,
                 "score_with": full_s,
@@ -469,6 +501,7 @@ def serialize_hof_entry(entry: WeeklyHallOfFameEntry) -> dict[str, Any]:
         "category": entry.category,
         "category_label": meta["label"],
         "subtitle": entry.subtitle,
+        "user_id": str(entry.user_id),
         "handle": entry.username,
         "score_value": int(entry.score_value),
         "score_label": score_label,
@@ -563,6 +596,14 @@ async def get_cine_club_invite_preview(
     latest_season = club.seasons[0] if club.seasons else None
     owner = await session.get(User, club.owner_user_id)
     members_count = len(club.members)
+    member_rows = (
+        await session.execute(
+            select(User)
+            .join(CineClubMember, CineClubMember.user_id == User.id)
+            .where(CineClubMember.club_id == club.id)
+            .order_by(CineClubMember.joined_at)
+        )
+    ).scalars().all()
     registrations_open = bool(
         members_count < max_m
         and (
@@ -579,6 +620,7 @@ async def get_cine_club_invite_preview(
         "club_name": club.name,
         "invite_code": club.invite_code,
         "owner_handle": (owner.username if owner and owner.username else "Fondateur"),
+        "members": [{"user_id": str(u.id), "handle": player_handle(u, u.id), "avatar": u.avatar_json} for u in member_rows],
         "members_count": members_count,
         "min_members": min_m,
         "max_members": max_m,
@@ -686,6 +728,8 @@ async def lock_cine_clubs_for_week(
     target_wed = wednesday_from_week_key(target_wk)
     configs = await get_all_game_configs(session)
     club_cfg = configs.get("cine_club") or DEFAULT_GAME_CONFIGS["cine_club"]
+    if not club_cfg.get("duels_enabled", False):  # M§11.3, 22/12
+        return {"seasons_started": 0, "seasons_deferred": 0}
     min_m = int(club_cfg.get("min_members", 2))
     max_m = int(club_cfg.get("max_members", 20))
     allow_mid_join = bool(club_cfg.get("allow_mid_season_join", True))
@@ -904,7 +948,8 @@ async def recompute_cine_clubs_for_week(
     target_wed = wednesday_from_week_key(target_wk)
     all_cfg = configs or await get_all_game_configs(session)
     club_cfg = all_cfg.get("cine_club") or DEFAULT_GAME_CONFIGS["cine_club"]
-
+    if not club_cfg.get("duels_enabled", False):  # M§11.3, 22/12
+        return {"seasons_updated": 0, "seasons_completed": 0}
     draw_margin_pct = float(club_cfg.get("duel_draw_margin_pct", 1.0))
     pts_win = int(club_cfg.get("duel_points_win", 3))
     pts_draw = int(club_cfg.get("duel_points_draw", 1))
@@ -1170,12 +1215,13 @@ async def recompute_cine_clubs_for_week(
 async def get_box_office_hebdo_summary(
     session: AsyncSession,
     *,
-    user: User,
+    user: User | None = None,
     week_key: str | None = None,
 ) -> dict[str, Any]:
     configs = await get_all_game_configs(session)
     bo_cfg = configs.get("box_office_hebdo") or DEFAULT_GAME_CONFIGS["box_office_hebdo"]
     tier_pcts = list(bo_cfg.get("percentile_tiers") or [1, 5, 15, 50])
+    exclude_auto = bool(bo_cfg.get("exclude_auto_renewed", True))
 
     target_wk = week_key.strip().upper() if week_key else None
     if target_wk is None:
@@ -1199,20 +1245,23 @@ async def get_box_office_hebdo_summary(
             "my_score": None,
             "is_auto_renewed": False,
             "tiers": compute_percentile_tiers([], tier_pcts),
+            "top_players": [],
         }
 
     snap = await session.get(WeeklyBoxOfficeSnapshot, target_wk)
-    my_row = (
-        await session.execute(
-            select(LineupScore, Lineup)
-            .join(Lineup, Lineup.id == LineupScore.lineup_id)
-            .where(
-                LineupScore.week_key == target_wk,
-                LineupScore.user_id == user.id,
-                LineupScore.is_published.is_(True),
+    my_row = None
+    if user is not None:
+        my_row = (
+            await session.execute(
+                select(LineupScore, Lineup)
+                .join(Lineup, Lineup.id == LineupScore.lineup_id)
+                .where(
+                    LineupScore.week_key == target_wk,
+                    LineupScore.user_id == user.id,
+                    LineupScore.is_published.is_(True),
+                )
             )
-        )
-    ).one_or_none()
+        ).one_or_none()
 
     my_score = int(my_row[0].final_score) if my_row else None
     my_rank = my_row[0].rank_position if my_row else None
@@ -1226,6 +1275,40 @@ async def get_box_office_hebdo_summary(
                 my_tier_label = f"Top {p} %"
                 break
 
+    top_stmt = (
+        select(LineupScore, User)
+        .join(Lineup, Lineup.id == LineupScore.lineup_id)
+        .join(User, User.id == LineupScore.user_id)
+        .where(
+            LineupScore.week_key == target_wk,
+            LineupScore.is_published.is_(True),
+        )
+    )
+    if exclude_auto:
+        top_stmt = top_stmt.where(Lineup.is_auto_renewed.is_(False))
+    top_rows = (
+        await session.execute(
+            top_stmt.order_by(
+                LineupScore.rank_position.asc().nullslast(),
+                LineupScore.final_score.desc(),
+            ).limit(10)
+        )
+    ).all()
+
+    top_players = [
+        {
+            "rank": int(sc.rank_position) if sc.rank_position is not None else idx,
+            "user_id": str(sc.user_id),
+            "handle": u.username if u.username else f"joueur_{str(sc.user_id)[:6]}",
+            "avatar": u.avatar_json,
+            "score": int(sc.final_score),
+            "total_chips": int(sc.total_chips),
+            "total_multi": round(float(sc.total_multi), 2),
+            "is_me": bool(user is not None and sc.user_id == user.id),
+        }
+        for idx, (sc, u) in enumerate(top_rows, start=1)
+    ]
+
     return {
         "week_key": target_wk,
         "my_percentile": my_pct,
@@ -1235,6 +1318,7 @@ async def get_box_office_hebdo_summary(
         "my_score": my_score,
         "is_auto_renewed": is_auto,
         "tiers": list(snap.tiers_json) if snap else compute_percentile_tiers([], tier_pcts),
+        "top_players": top_players,
     }
 
 
@@ -1265,9 +1349,134 @@ async def get_weekly_hall_of_fame(
     ).scalars().all()
     order = {"box_office_king": 0, "meilleur_coup_inde": 1, "plus_gros_braquage": 2}
     rows_sorted = sorted(rows, key=lambda r: order.get(r.category, 99))
+
+    uids = list({r.user_id for r in rows_sorted if r.user_id})
+    avatars_by_uid: dict[uuid.UUID, Any] = {}
+    if uids:
+        u_rows = (await session.execute(select(User).where(User.id.in_(uids)))).scalars().all()
+        avatars_by_uid = {u.id: u.avatar_json for u in u_rows}
+
+    entries_out = []
+    for r in rows_sorted:
+        serialized = serialize_hof_entry(r)
+        serialized["avatar"] = avatars_by_uid.get(r.user_id)
+        entries_out.append(serialized)
     return {
         "week_key": target_wk,
-        "entries": [serialize_hof_entry(r) for r in rows_sorted],
+        "entries": entries_out,
+    }
+
+
+async def get_box_office_player_lineup(
+    session: AsyncSession,
+    *,
+    target_user_id: uuid.UUID,
+    week_key: str | None = None,
+) -> dict[str, Any]:
+    """Return a player's published 5-room programmation for a completed Tape Report week."""
+    target_wk = week_key.strip().upper() if week_key else None
+    if target_wk is None:
+        latest_run = (
+            await session.execute(
+                select(WeeklyTapeReportRun)
+                .where(WeeklyTapeReportRun.status == "published")
+                .order_by(WeeklyTapeReportRun.week_start_date.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        target_wk = latest_run.week_key if latest_run else None
+
+    if target_wk is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Aucun Tape Report publié pour le moment.",
+        )
+
+    row = (
+        await session.execute(
+            select(LineupScore, Lineup, User)
+            .join(Lineup, Lineup.id == LineupScore.lineup_id)
+            .join(User, User.id == LineupScore.user_id)
+            .where(
+                LineupScore.week_key == target_wk,
+                LineupScore.user_id == target_user_id,
+                LineupScore.is_published.is_(True),
+            )
+        )
+    ).one_or_none()
+
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Programmation publiée introuvable pour ce joueur.",
+        )
+
+    score_obj, lineup_obj, user_obj = row
+    slots = sorted(list(lineup_obj.slots or []), key=lambda sl: sl.room_number)
+
+    film_ids = [sl.film_id for sl in slots if sl.film_id]
+    films_by_id: dict[uuid.UUID, Film] = {}
+    if film_ids:
+        f_rows = (await session.execute(select(Film).where(Film.id.in_(film_ids)))).scalars().all()
+        films_by_id = {f.id: f for f in f_rows}
+
+    breakdown = score_obj.breakdown_json if isinstance(score_obj.breakdown_json, dict) else {}
+    slot_scores_by_room: dict[int, dict[str, Any]] = {}
+    for s_item in breakdown.get("slots") or []:
+        if isinstance(s_item, dict) and s_item.get("room_number") is not None:
+            slot_scores_by_room[int(s_item["room_number"])] = s_item
+
+    rooms: list[dict[str, Any]] = []
+    for sl in slots:
+        snap = sl.snapshot_json if isinstance(sl.snapshot_json, dict) else {}
+        film_obj = films_by_id.get(sl.film_id) if sl.film_id else None
+        sb = slot_scores_by_room.get(int(sl.room_number), {})
+        rooms.append(
+            {
+                "room_number": int(sl.room_number),
+                "title": str(
+                    snap.get("title")
+                    or (film_obj.title if film_obj else None)
+                    or sb.get("title")
+                    or "Film"
+                ),
+                "poster_path": (film_obj.poster_path if film_obj else None) or snap.get("poster_path"),
+                "rarity": str(
+                    snap.get("current_rarity")
+                    or (film_obj.current_rarity if film_obj else None)
+                    or "common"
+                ),
+                "case_finish_code": str(snap.get("case_finish_code") or "none"),
+                "case_display_name": str(snap.get("case_display_name") or "Standard"),
+                "case_tier": int(snap.get("case_tier") or 0),
+                "stickers": _slot_stickers(snap),
+                "chips": int(sb.get("slot_total_chips") or 0) if sb else None,
+                "box_office_rank": sb.get("rank") if sb else None,
+            }
+        )
+
+    combos = [
+        {
+            "code": str(c.get("code") or ""),
+            "display_name": str(c.get("display_name") or ""),
+            "multi_add": float(c.get("multi_add") or 0.0),
+        }
+        for c in (score_obj.combos_json or [])
+        if isinstance(c, dict) and c.get("display_name")
+    ]
+
+    return {
+        "week_key": target_wk,
+        "user_id": str(user_obj.id),
+        "handle": user_obj.username if user_obj.username else f"joueur_{str(user_obj.id)[:6]}",
+        "avatar": user_obj.avatar_json,
+        "rank": score_obj.rank_position,
+        "final_score": int(score_obj.final_score),
+        "total_chips": int(score_obj.total_chips),
+        "total_multi": round(float(score_obj.total_multi), 2),
+        "is_auto_renewed": bool(lineup_obj.is_auto_renewed),
+        "combos": combos,
+        "rooms": rooms,
     }
 
 
@@ -1280,10 +1489,10 @@ async def get_cine_club_member_lineup(
     week_key: str | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Return a Ciné-Club member's locked programmation for `week_key` ONLY after Tuesday 17h01 Europe/Paris.
+    """Return a Ciné-Club member's locked programmation for `week_key` ONLY after Sunday 20h01 Europe/Paris.
 
-    - Before Tuesday 17h01 Europe/Paris -> HTTP 403 Forbidden (privacy fog).
-    - After Tuesday 17h01 -> returns 5 rooms + `% d'alignement`, with ZERO scores or in-progress numbers.
+    - Before Sunday 20h01 Europe/Paris -> HTTP 403 Forbidden (privacy fog).
+    - After Sunday 20h01 -> returns 5 rooms + `% d'alignement`, with ZERO scores or in-progress numbers.
     """
     members = (
         await session.execute(
@@ -1353,6 +1562,9 @@ async def get_cine_club_member_lineup(
                     "poster_path": snap.get("poster_path"),
                     "rarity": snap.get("current_rarity") or "common",
                     "case_display_name": snap.get("case_display_name") or "Standard",
+                    "case_finish_code": str(snap.get("case_finish_code") or "none"),
+                    "case_tier": int(snap.get("case_tier") or 0),
+                    "stickers": _slot_stickers(snap),
                     "genres": list(snap.get("genres") or []),
                     "stickers_count": len(snap.get("bonus_stickers") or []),
                     "alignment_pct": align_info.get("pct") if isinstance(align_info, dict) else None,
@@ -1475,6 +1687,7 @@ async def get_cine_club_state_for_user(
 
     season = selected_club.seasons[0] if selected_club.seasons else None
     member_ids = [m.user_id for m in selected_club.members]
+    member_set = set(member_ids)
     u_rows = (
         await session.execute(select(User).where(User.id.in_(member_ids)))
     ).scalars().all()
@@ -1512,6 +1725,8 @@ async def get_cine_club_state_for_user(
 
     if season and season.standings:
         for st in sorted(season.standings, key=lambda r: (r.cumulative_rank, str(r.user_id))):
+            if st.user_id not in member_set:  # left the club
+                continue
             standings_out.append(
                 {
                     "rank": st.cumulative_rank,

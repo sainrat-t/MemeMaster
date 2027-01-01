@@ -19,8 +19,10 @@ from app.services.scoring_engine import (
     SlotSnapshotInput,
     SlotWeeklyData,
     StickerInput,
+    compute_alignment_ranking_from_stats,
     compute_metric_chips,
     compute_top20_chips,
+    evaluate_combo_progress,
     evaluate_combos,
     evaluate_draft_preview,
     score_lineup,
@@ -36,12 +38,12 @@ def _slot(
     genres: tuple[str, ...] = ("ACT",),
     cast: tuple[str, ...] = (),
     directors: tuple[str, ...] = (),
-    runtime: int = 110,
+    runtime: int | None = 110,
     copies: int | None = 450,
+    first_day_seances: int | None = None,
     week: int = 2,
     rarity: str = "common",
     pull_rarity: str = "common",
-    critic: int | None = 65,
     case_code: str = "none",
     case_tier: int = 0,
     case_add: float = 0.0,
@@ -54,6 +56,9 @@ def _slot(
     prev_entrees: int | None = None,
     prev_seances: int | None = None,
     prev_rank: int | None = None,
+    alignment_count: int | None = None,
+    alignment_pct: float | None = None,
+    alignment_rank: int | None = None,
 ) -> SlotSnapshotInput:
     return SlotSnapshotInput(
         room_number=room,
@@ -67,10 +72,10 @@ def _slot(
         directors=directors or (f"Director {room}",),
         runtime_minutes=runtime,
         release_copies=copies,
+        first_day_seances=first_day_seances,
         week_number=week,
         current_rarity=rarity,
         rarity_at_pull=pull_rarity,
-        critic_score=critic,
         case_finish_code=case_code,
         case_tier=case_tier,
         case_display_name=case_code,
@@ -82,10 +87,12 @@ def _slot(
             seances=seances,
             salles=salles,
             rank=rank,
-            critic_score=critic,
             prev_entrees=prev_entrees,
             prev_seances=prev_seances,
             prev_rank=prev_rank,
+            alignment_count=alignment_count,
+            alignment_pct=alignment_pct,
+            alignment_rank=alignment_rank,
         ),
     )
 
@@ -235,37 +242,30 @@ def test_all_10_combos_and_surcharge_cap_and_family_max() -> None:
     assert any(c.code == "double_real" and c.multi_add == pytest.approx(0.6) for c in evaluate_combos(slots_dir))
 
 
-def test_prime_time_and_prolongation_both_metrics_and_zero_salles_guard() -> None:
-    # Under `entrees`: prime_time >= 800 entrees/salle; prolongation entrees > prev_entrees
+def test_prolongation_both_metrics() -> None:
+    # Under `entrees`: prolongation entrees > prev_entrees; under `seances`: seances > prev_seances
     slots_ok = [
         _slot(
             1,
             country="FR",
             genres=("COM",),
             entrees=160_000,
-            salles=200,  # 800/salle -> True
+            salles=200,
             prev_entrees=150_000,  # 160k > 150k -> True
-            seances=4_000,  # 4000 / (200*7) = 2.86 < 4.5 -> False under seances!
+            seances=4_000,
             prev_seances=5_000,  # 4000 < 5000 -> False under seances!
-            stickers=(StickerInput("prime_time"), StickerInput("prolongation")),
+            stickers=(StickerInput("prolongation"),),
         ),
-        _slot(2, country="US", genres=("DRA",), entrees=50_000, salles=0, stickers=(StickerInput("prime_time"),)),  # 0 salles guard!
     ]
 
     res_entrees = score_lineup(slots_ok, metric_override="entrees")
     s1_e = {st.code: st for st in res_entrees.slots[0].stickers}
-    s2_e = {st.code: st for st in res_entrees.slots[1].stickers}
-    assert s1_e["prime_time"].triggered is True and s1_e["prime_time"].multi_add == pytest.approx(0.2)
     assert s1_e["prolongation"].triggered is True and s1_e["prolongation"].multi_add == pytest.approx(0.3)
-    assert s2_e["prime_time"].triggered is False
 
-    # Same lineup under `seances`: both fail!
     res_seances = score_lineup(slots_ok, metric_override="seances")
     s1_s = {st.code: st for st in res_seances.slots[0].stickers}
-    assert s1_s["prime_time"].triggered is False
     assert s1_s["prolongation"].triggered is False
 
-    # Now make seances succeed: 7000 / (200 * 7) = 5.0 >= 4.5 and 7000 > 6000
     slots_s_ok = [
         _slot(
             1,
@@ -274,12 +274,11 @@ def test_prime_time_and_prolongation_both_metrics_and_zero_salles_guard() -> Non
             seances=7_000,
             salles=200,
             prev_seances=6_000,
-            stickers=(StickerInput("prime_time"), StickerInput("prolongation")),
+            stickers=(StickerInput("prolongation"),),
         )
     ]
     res_s_ok = score_lineup(slots_s_ok, metric_override="seances")
     s1_s_ok = {st.code: st for st in res_s_ok.slots[0].stickers}
-    assert s1_s_ok["prime_time"].triggered is True
     assert s1_s_ok["prolongation"].triggered is True
 
 
@@ -308,7 +307,7 @@ def test_all_remaining_bonus_stickers_echo_immunite_increvable_guilty_outsider_c
             prev_rank=5,  # +100 chips -> prev total 350 -> 20% = 70
             stickers=(StickerInput("echo"), StickerInput("immunite_cut")),
         ),
-        # S5: increvable (+0.5), sceau_critique (82 >= 75 -> +0.3), outsider (pulled uncommon, rank #12 -> +0.5)
+        # S5: increvable (+0.5), seance_privee (pct 8.0 < 10 -> +0.3), outsider (pulled uncommon, rank #12 -> +0.5)
         _slot(
             3,
             country="JP",
@@ -316,21 +315,23 @@ def test_all_remaining_bonus_stickers_echo_immunite_increvable_guilty_outsider_c
             week=5,
             entrees=50_000,  # 120 chips
             rank=12,  # +50 chips
-            critic=82,
             pull_rarity="uncommon",
             rarity="rare",
-            stickers=(StickerInput("increvable"), StickerInput("sceau_critique"), StickerInput("outsider")),
+            alignment_count=4,
+            alignment_pct=8.0,
+            stickers=(StickerInput("increvable"), StickerInput("seance_privee"), StickerInput("outsider")),
         ),
-        # S3: increvable (+0.3), plaisir_coupable (critic 42 < 50 & rank #18 -> +0.5), copie_zero (x1.5)
+        # S2: plaisir_coupable (pulled epic, S2, rank #18 > 10 -> +0.5), ventre_mou (rank #18 in 11..20 -> +0.3), copie_zero (+0.6)
         _slot(
             4,
             country="KR",
             genres=("THR",),
-            week=3,
+            week=2,
             entrees=30_000,  # 90 chips
             rank=18,  # +50 chips
-            critic=42,
-            stickers=(StickerInput("increvable"), StickerInput("plaisir_coupable"), StickerInput("copie_zero")),
+            pull_rarity="epic",
+            rarity="epic",
+            stickers=(StickerInput("plaisir_coupable"), StickerInput("ventre_mou"), StickerInput("copie_zero")),
         ),
         # carte_blanche (wildcard + x1.5)
         _slot(
@@ -360,18 +361,17 @@ def test_all_remaining_bonus_stickers_echo_immunite_increvable_guilty_outsider_c
     assert res.slots[4].slot_total_chips == 60
     assert res.total_chips == 200 + 280 + 170 + 140 + 60
 
-    # Times multi: copie_zero (1.5) * carte_blanche (1.5) = 2.25
-    assert res.times_multi == pytest.approx(2.25)
-    # Sticker additive multi: 0.2 + 0.1 + 0.3 + 0.5 + 0.3 + 0.5 + 0.3 + 0.5 = 2.7
-    assert res.sticker_multi_add == pytest.approx(2.7)
-    # Combos: Tour du Monde (+0.8, 5 distinct countries) + Cycle Acteur x2 (+0.6 via carte_blanche)
+    # Times multi: ONLY carte_blanche (1.5); copie_zero is additive (+0.6)!
+    assert res.times_multi == pytest.approx(1.5)
+    # Sticker additive multi: 0.2 + 0.1 + 0.3 + 0.5 + 0.3 + 0.5 + 0.5 + 0.3 + 0.6 = 3.3
+    assert res.sticker_multi_add == pytest.approx(3.3)
     combo_codes = {c.code for c in res.combos}
     assert "tour_du_monde" in combo_codes
     assert res.final_score == round(res.total_chips * res.total_multi)
 
 
 def test_llama_maximizes_final_score_and_ignores_llama_and_carte_blanche() -> None:
-    # Slot 1 has llama; Slot 2 has copie_zero (x1.5) & ticket_stub (+0.1); Slot 3 has carte_blanche (must NOT be copied!)
+    # Slot 1 has llama; Slot 2 has copie_zero (+0.6) & ticket_stub (+0.1); Slot 3 has carte_blanche (must NOT be copied!)
     slots = [
         _slot(1, country="FR", genres=("COM",), entrees=200_000, rank=2, stickers=(StickerInput("llama"),)),
         _slot(2, country="US", genres=("DRA",), entrees=200_000, rank=3, stickers=(StickerInput("copie_zero"), StickerInput("ticket_stub"))),
@@ -384,8 +384,9 @@ def test_llama_maximizes_final_score_and_ignores_llama_and_carte_blanche() -> No
     llama4 = res.slots[3].stickers[0]
     assert llama1.code == "llama" and llama1.copied_code == "copie_zero" and llama1.copied_from_room == 2
     assert llama4.code == "llama" and llama4.copied_code == "copie_zero" and llama4.copied_from_room == 2
-    # Times multi: copie_zero (1.5) * carte_blanche (1.5) * llama1 (1.5) * llama4 (1.5) = 1.5^4
-    assert res.times_multi == pytest.approx(1.5 ** 4)
+    # Times multi: only carte_blanche (1.5); copie_zero + 2x llama = +1.8 additive + ticket_stub (+0.1) = +1.9
+    assert res.times_multi == pytest.approx(1.5)
+    assert res.sticker_multi_add == pytest.approx(1.9)
 
     # Also test llama copying a surcharge (`visa_cnc`) to unlock Exception Culturelle (+1.0) over ticket_stub (+0.1)!
     slots_surch = [
@@ -541,3 +542,244 @@ def test_echo_awards_floor_chips_in_s2_plus_when_prev_week_unranked() -> None:
         assert res.slots[1].echo_chips == 12
         assert res.slots[1].stickers[0].triggered is True
         assert res.slots[1].slot_total_chips == expected_metric_chips + 12
+
+
+# =============================================================================
+# Stickers V2 (22/12) — Complete test matrix from PROMPT_ANTIGRAVITY_STICKERS_V2.md
+# =============================================================================
+
+
+def test_v2_copie_zero_additive_and_llama_copy() -> None:
+    """Copie zéro: 1 000 jetons, multi de base 1, un seul sticker -> 1 600. Avec un Lama qui la copie -> 2 200."""
+    # 5 slots × 200 chips (entrees=125_000) = 1 000 chips, zero combos (FR/FR/US/JP/KR, distinct genres)
+    base_slots = [
+        _slot(1, country="FR", genres=("COM",), entrees=125_000, stickers=(StickerInput("copie_zero"),)),
+        _slot(2, country="FR", genres=("DRA",), entrees=125_000),
+        _slot(3, country="US", genres=("THR",), entrees=125_000),
+        _slot(4, country="JP", genres=("ANI",), entrees=125_000),
+        _slot(5, country="KR", genres=("SF",), entrees=125_000),
+    ]
+    res_single = score_lineup(base_slots, metric_override="entrees")
+    assert res_single.total_chips == 1000
+    assert res_single.combo_multi_add == pytest.approx(0.0)
+    assert res_single.times_multi == pytest.approx(1.0)
+    assert res_single.total_multi == pytest.approx(1.6)
+    assert res_single.final_score == 1600
+
+    # Preview also counts copie_zero as +0.6 additive, NOT x1.5
+    preview = evaluate_draft_preview(base_slots)
+    assert preview["static_sticker_multi_add"] == pytest.approx(0.6)
+    assert preview["static_times_multi"] == pytest.approx(1.0)
+    assert preview["static_total_multi"] == pytest.approx(1.6)
+
+    # With a Lama on room 2 copying copie_zero -> +0.6 + 0.6 = +1.2 -> total_multi 2.2 -> 2 200
+    with_llama = [
+        base_slots[0],
+        _slot(2, country="FR", genres=("DRA",), entrees=125_000, stickers=(StickerInput("llama"),)),
+        base_slots[2],
+        base_slots[3],
+        base_slots[4],
+    ]
+    res_llama = score_lineup(with_llama, metric_override="entrees")
+    assert res_llama.total_chips == 1000
+    assert res_llama.times_multi == pytest.approx(1.0)
+    assert res_llama.total_multi == pytest.approx(2.2)
+    assert res_llama.final_score == 2200
+
+
+def test_v2_seance_privee_thresholds_and_solo_player() -> None:
+    """Séance privée: 9,9 % oui, 10 % non, seul joueur sur 3 oui, stats absentes non."""
+    slots = [
+        _slot(1, country="FR", genres=("COM",), alignment_count=9, alignment_pct=9.9, stickers=(StickerInput("seance_privee"),)),
+        _slot(2, country="FR", genres=("DRA",), alignment_count=10, alignment_pct=10.0, stickers=(StickerInput("seance_privee"),)),
+        _slot(3, country="US", genres=("THR",), alignment_count=1, alignment_pct=33.3, stickers=(StickerInput("seance_privee"),)),
+        _slot(4, country="JP", genres=("ANI",), alignment_count=None, alignment_pct=None, stickers=(StickerInput("seance_privee"),)),
+    ]
+    res = score_lineup(slots, metric_override="entrees")
+    assert res.slots[0].stickers[0].triggered is True and res.slots[0].stickers[0].multi_add == pytest.approx(0.3)
+    assert res.slots[1].stickers[0].triggered is False
+    assert res.slots[2].stickers[0].triggered is True and res.slots[2].stickers[0].multi_add == pytest.approx(0.3)
+    assert res.slots[3].stickers[0].triggered is False
+
+
+def test_v2_file_attente_top3_ties_min_count_and_mixed_alignment_json() -> None:
+    """File d'attente: ex æquo au 3e rang oui, film programmé par 1 seul joueur non, clés vidéo ignorées."""
+    fid1 = "11111111-1111-1111-1111-111111111111"
+    fid2 = "22222222-2222-2222-2222-222222222222"
+    fid3a = "33333333-3333-3333-3333-333333333333"
+    fid3b = "44444444-4444-4444-4444-444444444444"
+    fid5 = "55555555-5555-5555-5555-555555555555"
+    # Mixed film UUID + video_id keys (exactly like lock_week_lineups writes)
+    mixed_json = {
+        fid1: {"count": 10, "pct": 50.0},
+        "film_1": {"count": 10, "pct": 50.0},
+        fid2: {"count": 7, "pct": 35.0},
+        "film_2": {"count": 7, "pct": 35.0},
+        fid3a: {"count": 5, "pct": 25.0},
+        "film_3a": {"count": 5, "pct": 25.0},
+        fid3b: {"count": 5, "pct": 25.0},
+        "film_3b": {"count": 5, "pct": 25.0},
+        fid5: {"count": 3, "pct": 15.0},
+        "film_5": {"count": 3, "pct": 15.0},
+    }
+    ranking = compute_alignment_ranking_from_stats(mixed_json)
+    assert set(ranking.keys()) == {fid1, fid2, fid3a, fid3b, fid5}
+    assert ranking[fid1]["rank"] == 1
+    assert ranking[fid2]["rank"] == 2
+    assert ranking[fid3a]["rank"] == 3
+    assert ranking[fid3b]["rank"] == 3  # Tie for 3rd place!
+    assert ranking[fid5]["rank"] == 5
+
+    slots = [
+        _slot(1, country="FR", genres=("COM",), alignment_count=5, alignment_pct=25.0, alignment_rank=3, stickers=(StickerInput("file_attente"),)),
+        _slot(2, country="FR", genres=("DRA",), alignment_count=3, alignment_pct=15.0, alignment_rank=5, stickers=(StickerInput("file_attente"),)),
+        # Single player on film (rank 1, count 1 < 2 -> MUST NOT trigger!)
+        _slot(3, country="US", genres=("THR",), alignment_count=1, alignment_pct=100.0, alignment_rank=1, stickers=(StickerInput("file_attente"),)),
+        # Missing stats -> MUST NOT trigger!
+        _slot(4, country="JP", genres=("ANI",), alignment_count=None, alignment_pct=None, alignment_rank=None, stickers=(StickerInput("file_attente"),)),
+    ]
+    res = score_lineup(slots, metric_override="entrees")
+    assert res.slots[0].stickers[0].triggered is True and res.slots[0].stickers[0].multi_add == pytest.approx(0.3)
+    assert res.slots[1].stickers[0].triggered is False
+    assert res.slots[2].stickers[0].triggered is False
+    assert res.slots[3].stickers[0].triggered is False
+
+
+def test_v2_ventre_mou_ranks_11_to_20() -> None:
+    """Ventre mou: rangs 11 et 20 oui, 10 et 21 non."""
+    slots = [
+        _slot(1, country="FR", genres=("COM",), rank=10, stickers=(StickerInput("ventre_mou"),)),
+        _slot(2, country="FR", genres=("DRA",), rank=11, stickers=(StickerInput("ventre_mou"),)),
+        _slot(3, country="US", genres=("THR",), rank=20, stickers=(StickerInput("ventre_mou"),)),
+        _slot(4, country="JP", genres=("ANI",), rank=21, stickers=(StickerInput("ventre_mou"),)),
+        _slot(5, country="KR", genres=("SF",), rank=None, stickers=(StickerInput("ventre_mou"),)),
+    ]
+    res = score_lineup(slots, metric_override="entrees")
+    assert res.slots[0].stickers[0].triggered is False
+    assert res.slots[1].stickers[0].triggered is True and res.slots[1].stickers[0].multi_add == pytest.approx(0.3)
+    assert res.slots[2].stickers[0].triggered is True and res.slots[2].stickers[0].multi_add == pytest.approx(0.3)
+    assert res.slots[3].stickers[0].triggered is False
+    assert res.slots[4].stickers[0].triggered is False
+
+
+def test_v2_navet_dor_epic_plus_s1_s2_and_rankings_loaded_guard() -> None:
+    """Navet d'or: Epic S1 rang 11 oui, rang 10 non, S3 non, tiré Rare non, rang absent vérifie chargement."""
+    slots = [
+        _slot(1, country="FR", genres=("COM",), week=1, pull_rarity="epic", rank=11, stickers=(StickerInput("plaisir_coupable"),)),
+        _slot(2, country="FR", genres=("DRA",), week=1, pull_rarity="epic", rank=10, stickers=(StickerInput("plaisir_coupable"),)),
+        _slot(3, country="US", genres=("THR",), week=3, pull_rarity="epic", rank=11, stickers=(StickerInput("plaisir_coupable"),)),
+        _slot(4, country="JP", genres=("ANI",), week=1, pull_rarity="rare", rank=11, stickers=(StickerInput("plaisir_coupable"),)),
+        _slot(5, country="KR", genres=("SF",), week=2, pull_rarity="legendary", rank=None, stickers=(StickerInput("plaisir_coupable"),)),
+    ]
+    res = score_lineup(slots, metric_override="entrees", week_rankings_loaded=True)
+    assert res.slots[0].stickers[0].triggered is True and res.slots[0].stickers[0].multi_add == pytest.approx(0.5)
+    assert res.slots[1].stickers[0].triggered is False
+    assert res.slots[2].stickers[0].triggered is False
+    assert res.slots[3].stickers[0].triggered is False
+    assert res.slots[4].stickers[0].triggered is True
+
+    # Missing rank MUST NOT count as outside Top 10 if week rankings were NOT loaded
+    unranked_only = [
+        _slot(1, country="FR", genres=("COM",), week=1, pull_rarity="mythic", rank=None, stickers=(StickerInput("plaisir_coupable"),)),
+    ]
+    res_no_ranks = score_lineup(unranked_only, metric_override="entrees", week_rankings_loaded=False)
+    assert res_no_ranks.slots[0].stickers[0].triggered is False
+    res_with_ranks = score_lineup(unranked_only, metric_override="entrees", week_rankings_loaded=True)
+    assert res_with_ranks.slots[0].stickers[0].triggered is True
+
+
+def test_v2_seance_express_and_marathon_separated_durations() -> None:
+    """Séance Express: 480 oui, 481 non; 570 + 2 Non-stop oui; 615 + 3 Non-stop non; durée vide non. Marathon: 660 + 1 Non-stop oui."""
+    # 480 min exact -> YES
+    s_480 = [_slot(i + 1, country="FR", genres=(f"G{i}",), runtime=96) for i in range(5)]
+    assert any(c.code == "seance_express" and c.multi_add == pytest.approx(0.5) for c in evaluate_combos(s_480))
+    prog_480 = {p["code"]: p for p in evaluate_combo_progress(s_480)}
+    assert prog_480["seance_express"]["triggered"] is True
+
+    # 481 min -> NO
+    s_481 = [*[_slot(i + 1, country="FR", genres=(f"G{i}",), runtime=96) for i in range(4)], _slot(5, country="FR", genres=("G4",), runtime=97)]
+    assert not any(c.code == "seance_express" for c in evaluate_combos(s_481))
+
+    # 570 min with 2 Non-stop (-90 -> 480) -> YES
+    s_570_2pt = [
+        _slot(1, country="FR", genres=("G0",), runtime=114, stickers=(StickerInput("prime_time"),)),
+        _slot(2, country="US", genres=("G1",), runtime=114, stickers=(StickerInput("prime_time"),)),
+        _slot(3, country="JP", genres=("G2",), runtime=114),
+        _slot(4, country="KR", genres=("G3",), runtime=114),
+        _slot(5, country="UK", genres=("G4",), runtime=114),
+    ]
+    c_570 = evaluate_combos(s_570_2pt)
+    assert any(c.code == "seance_express" and c.surcharges_used == 2 for c in c_570)
+
+    # 615 min with 3 Non-stop (capped at 2 -> 615 - 90 = 525 > 480) -> NO
+    s_615_3pt = [
+        _slot(1, country="FR", genres=("G0",), runtime=123, stickers=(StickerInput("prime_time"),)),
+        _slot(2, country="US", genres=("G1",), runtime=123, stickers=(StickerInput("prime_time"),)),
+        _slot(3, country="JP", genres=("G2",), runtime=123, stickers=(StickerInput("prime_time"),)),
+        _slot(4, country="KR", genres=("G3",), runtime=123),
+        _slot(5, country="UK", genres=("G4",), runtime=123),
+    ]
+    assert not any(c.code == "seance_express" for c in evaluate_combos(s_615_3pt))
+
+    # Missing / zero duration on 1 film -> MUST NOT trigger Séance Express!
+    s_missing_dur = [
+        _slot(1, country="FR", genres=("G0",), runtime=90),
+        _slot(2, country="US", genres=("G1",), runtime=90),
+        _slot(3, country="JP", genres=("G2",), runtime=90),
+        _slot(4, country="KR", genres=("G3",), runtime=90),
+        _slot(5, country="UK", genres=("G4",), runtime=0),
+    ]
+    assert not any(c.code == "seance_express" for c in evaluate_combos(s_missing_dur))
+    prog_missing = {p["code"]: p for p in evaluate_combo_progress(s_missing_dur)}
+    assert prog_missing["seance_express"]["triggered"] is False
+
+    # Marathon: 660 min with 1 Non-stop -> YES (Non-stop never hurts Marathon!)
+    s_mar_with_pt = [
+        _slot(1, country="FR", genres=("G0",), runtime=132, stickers=(StickerInput("prime_time"),)),
+        _slot(2, country="US", genres=("G1",), runtime=132),
+        _slot(3, country="JP", genres=("G2",), runtime=132),
+        _slot(4, country="KR", genres=("G3",), runtime=132),
+        _slot(5, country="UK", genres=("G4",), runtime=132),
+    ]
+    assert any(c.code == "marathon" and c.multi_add == pytest.approx(0.3) for c in evaluate_combos(s_mar_with_pt))
+
+    # Séance Express: 480 min with 1 Version longue (director_cut) -> YES (Version longue never hurts Séance Express!)
+    s_exp_with_dc = [
+        _slot(1, country="FR", genres=("G0",), runtime=96, stickers=(StickerInput("director_cut"),)),
+        *[_slot(i + 2, country="US", genres=(f"G{i + 1}",), runtime=96) for i in range(4)],
+    ]
+    assert any(c.code == "seance_express" for c in evaluate_combos(s_exp_with_dc))
+
+
+def test_v2_circuit_inde_first_day_seances_and_fallback() -> None:
+    """Circuit Indé: 499 oui, 500 non; repli sur release_copies < 300 quand first_day_seances manque; vide non."""
+    # 5 films with first_day_seances = 499 -> YES (even if release_copies is high!)
+    s_499 = [
+        _slot(i + 1, country="FR", genres=(f"G{i}",), copies=600, first_day_seances=499)
+        for i in range(5)
+    ]
+    assert any(c.code == "circuit_inde" and c.multi_add == pytest.approx(0.6) for c in evaluate_combos(s_499))
+
+    # 1 film with first_day_seances = 500 -> NO (even if release_copies < 300!)
+    s_500 = [
+        *[_slot(i + 1, country="FR", genres=(f"G{i}",), first_day_seances=499) for i in range(4)],
+        _slot(5, country="US", genres=("G4",), copies=150, first_day_seances=500),
+    ]
+    assert not any(c.code == "circuit_inde" for c in evaluate_combos(s_500))
+
+    # Fallback on release_copies < 300 when first_day_seances is None
+    s_fallback = [
+        _slot(1, country="FR", genres=("G0",), first_day_seances=320),
+        _slot(2, country="US", genres=("G1",), first_day_seances=None, copies=299),
+        _slot(3, country="JP", genres=("G2",), first_day_seances=None, copies=180),
+        _slot(4, country="KR", genres=("G3",), first_day_seances=900, stickers=(StickerInput("label_art_essai"),)),
+        _slot(5, country="UK", genres=("G4",), first_day_seances=None, copies=None, stickers=(StickerInput("label_art_essai"),)),
+    ]
+    assert any(c.code == "circuit_inde" and c.surcharges_used == 2 for c in evaluate_combos(s_fallback))
+
+    # Both None without surcharge -> NO
+    s_none = [
+        *[_slot(i + 1, country="FR", genres=(f"G{i}",), first_day_seances=200) for i in range(4)],
+        _slot(5, country="US", genres=("G4",), first_day_seances=None, copies=None),
+    ]
+    assert not any(c.code == "circuit_inde" for c in evaluate_combos(s_none))

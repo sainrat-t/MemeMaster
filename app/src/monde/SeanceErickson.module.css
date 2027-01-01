@@ -1,0 +1,156 @@
+/* La salle éteinte, et la toile rafistolée du cinéma de départ */
+.salle {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  padding: max(var(--space-5), env(safe-area-inset-top)) var(--space-4) max(var(--space-6), env(safe-area-inset-bottom));
+  background: radial-gradient(circle at 50% 38%, #4a3226, #1d1411 72%);
+  cursor: pointer;
+  animation: eteindre 0.5s ease both;
+}
+
+.toile {
+  position: relative;
+  flex: 0 1 auto;
+  width: min(100%, 480px, 62dvh);
+  aspect-ratio: 0.8;
+  max-height: 62dvh;
+  transform: rotate(-0.6deg);
+  box-shadow: 0 0 70px rgb(255 226 168 / 28%);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 6px solid #fff6e2;
+  border-radius: 6px;
+  box-sizing: border-box;
+  background: #245f5a;
+  animation: papillote 3.1s steps(1) infinite;
+}
+
+.titre {
+  position: absolute;
+  inset: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  background: #245f5a;
+  color: #fff6e2;
+  text-align: center;
+  animation: paraitre 0.4s ease both;
+}
+
+.titre p {
+  margin: 0;
+  padding: 0 var(--space-4);
+  font: 600 clamp(38px, 12vw, 56px) / 1 var(--font-display);
+  color: #ffe08a;
+  transform: rotate(-4deg);
+}
+
+.titre span {
+  font: 700 17px/1.2 var(--font-text);
+}
+
+/* Le voile du projecteur : des bords plus sombres, une trame légère */
+.grain {
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 45%, transparent 62%, rgb(40 22 10 / 30%)),
+    repeating-linear-gradient(0deg, rgb(255 246 226 / 5%) 0 1px, transparent 1px 3px);
+}
+
+.ruban {
+  position: absolute;
+  width: 46px;
+  height: 17px;
+  background: #b9b3a8;
+  opacity: 0.94;
+}
+
+.hg {
+  top: -2px;
+  left: -14px;
+  transform: rotate(-42deg);
+}
+
+.hd {
+  top: -2px;
+  right: -14px;
+  transform: rotate(40deg);
+}
+
+.bg {
+  bottom: -2px;
+  left: -14px;
+  transform: rotate(44deg);
+}
+
+.bd {
+  right: -14px;
+  bottom: -2px;
+  transform: rotate(-39deg);
+}
+
+/* Place gardée pour la plus longue phrase : la toile ne bouge pas d'une phrase à l'autre */
+.parole {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  width: min(100%, 400px);
+  min-height: 150px;
+}
+
+.parole > * {
+  width: 100%;
+}
+
+@keyframes eteindre {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes paraitre {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes papillote {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+
+  47% {
+    filter: brightness(1.035);
+  }
+
+  52% {
+    filter: brightness(0.985);
+  }
+
+  78% {
+    filter: brightness(1.02);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .salle,
+  .titre,
+  .image {
+    animation: none;
+  }
+}

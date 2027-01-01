@@ -110,6 +110,12 @@ export function MobileBridge(): null {
     });
 
     void CapApp.addListener('backButton', ({ canGoBack }) => {
+      // Close open Telephone sheet first
+      if (document.querySelector('[role="dialog"][aria-label="Téléphone"]')) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        return;
+      }
+
       // Close top-most open native <dialog> (<Feuille> bottom sheet or modal) first
       const openDialogs = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog[open]'));
       if (openDialogs.length > 0) {

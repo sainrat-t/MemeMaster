@@ -67,7 +67,7 @@ export function PlaytestTapeReportPage() {
       <main className={styles.page}>
         <div className={styles.container}>
           <div className={styles.card}>
-            <h1 className={styles.title}>filmarena — Tape Report</h1>
+            <h1 className={styles.title}>FilmIsland — Tape Report</h1>
             <p className={styles.muted}>Connecte-toi pour consulter ton Tape Report hebdomadaire.</p>
             <div className={styles.navLinks}>
               <button

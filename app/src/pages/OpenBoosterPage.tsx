@@ -1,11 +1,15 @@
 // Lieu village (B3) : Le guichet
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Info, Play, Share2 } from 'lucide-react';
+import { Info, Play, Share2, Trash2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/api';
 import { HOLO_LABELS, normalizeRarity, RARITY_LABELS, rarityRank, userCardToPocTape } from '../api/cardMapper';
 import type { BoosterOpening, BoxReward, UserCard } from '../api/types';
 import { BoxSetCompleteSheet } from '../components/BoxSetCompleteSheet';
+import {
+  analyserRecyclageSensible,
+  BobyRecycleConfirmDialog,
+} from '../components/BobyRecycleConfirmDialog';
 import { CamcorderPlayer } from '../components/CamcorderPlayer';
 import {
   OpenBoosterOverlaySlot,
@@ -13,7 +17,7 @@ import {
   type OpenBoosterOverlayContext,
 } from '../components/OpenBoosterOverlaySlot';
 import { StudioStage3D, type StudioStage3DHandle } from '../components/StudioStage3D';
-import { TicketBoothStage } from '../components/TicketBoothStage';
+import { PopcornRechargeGauge } from '../components/PopcornRechargeGauge';
 import { WalkoutOverlay } from '../components/WalkoutOverlay';
 import {
   getTutorialStage,
@@ -42,10 +46,12 @@ import {
 } from '../poc/cinemaMeta.js';
 type StickerFamilyId = StickerFamilyMeta['id'];
 import { resolvePackSkin } from '../poc/boosterSkin.js';
-import { getBobyPortraitUrl } from '../poc/scene/village/portraitRenderer.js';
+import { REPLIQUES } from '../i18n/repliques';
 import { sound } from '../poc/sound.js';
-import { Feuille } from '../ui';
+import { BoutonBobines, BoutonFermer, BulleBoby, Feuille, PuceActionBobines } from '../ui';
 import { trackEvent } from '../utils/analytics';
+import { BobyComptoir } from '../monde/BobyComptoir';
+import { DecorMonde } from '../monde/DecorMonde';
 import dec from './OpenBoosterDecorum.module.css';
 
 interface RevealStageState {
@@ -120,8 +126,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     | 'auto'
     | 'bonus'
     | 'recharge'
-    | 'shards'
-    | 'fragments';
+    | 'shards';
   const themeCount = config.themes.length || undefined;
   const packSkin = useMemo(() => resolvePackSkin(boosterType, false, themeCount), [boosterType, themeCount]);
   const lastBoosterTypeRef = useRef(boosterType);
@@ -138,6 +143,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const [watchedIds, setWatchedIds] = useState<Set<string>>(new Set());
   const [recycledIds, setRecycledIds] = useState<Set<string>>(new Set());
   const [recycling, setRecycling] = useState(false);
+  const [pendingRecycleCard, setPendingRecycleCard] = useState<UserCard | null>(null);
   const [harvestBurst, setHarvestBurst] = useState<{ id: number; amount: number; color: string } | null>(null);
   const [revealPop, setRevealPop] = useState<{
     id: number;
@@ -160,11 +166,13 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const revealPopTimerRef = useRef<number | undefined>(undefined);
   const revealSeqRef = useRef(0);
   const pendingRevealCardRef = useRef<UserCard | null>(null);
+  const [bulleFermee, setBulleFermee] = useState(false);
+  const [touchesBoby, setTouchesBoby] = useState(0);
   const [walkoutCard, setWalkoutCard] = useState<UserCard | null>(null);
   const [detailsSheetOpen, setDetailsSheetOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [completeReward, setCompleteReward] = useState<BoxReward | null>(null);
-  const [pendingAfterComplete, setPendingAfterComplete] = useState<'exit' | 'next_pack' | null>(null);
+  const [pendingAfterComplete, setPendingAfterComplete] = useState<'exit' | 'next_pack' | 'shop' | null>(null);
   const boxHandledOpeningRef = useRef<string | null>(null);
   const completeShownOpeningRef = useRef<string | null>(null);
 
@@ -508,13 +516,18 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       : (boosterStatus?.theme_booster_cost_shards ?? 320);
   const canAffordShards = shardsBalance >= packCostShards;
 
+  // Tout achat en Bobines (mode=shards, pack thématique payant ou tirage débité en shards)
+  // est à usage unique : pour en racheter un, il faut toujours repasser par la Boutique.
+  const isPaidMode =
+    !fromTutorial && (paymentMode === 'shards' || (boosterType !== 'global' && paymentMode !== 'bonus'));
+  const isPaidOpening = isPaidMode || opening?.source === 'shards';
+
   const canOpenCurrentMode = useMemo(() => {
     if (fromTutorial) return true;
     if (boosterType !== 'global') {
       return paymentMode === 'bonus' ? packs.bonus > 0 : canAffordShards;
     }
     if (paymentMode === 'shards') return canAffordShards;
-    if (paymentMode === 'fragments') return packs.fragments >= packs.fragmentsRequis;
     if (paymentMode === 'bonus') return packs.bonus > 0;
     if (paymentMode === 'recharge') return packs.charges > 0;
     // Mode guichet standard ('auto') : ouvre uniquement si au moins 1 pack gratuit/bonus est dispo
@@ -526,17 +539,25 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     packs.bonus,
     packs.charges,
     packs.disponibles,
-    packs.fragments,
-    packs.fragmentsRequis,
     canAffordShards,
   ]);
 
-  const startOpen = useCallback(
-    async (overrideMode?: 'shards') => {
+  // Jamais de "PACK SUIVANT" dans le cadre d'un achat de booster : retour obligatoire par /shop
+  const canOpenNextPack = !isPaidOpening && canOpenCurrentMode;
+
+  const startOpen = useCallback(async () => {
       if (screen === 'opening' || screen === 'god_showcase' || screen === 'playing') return;
-      const effectiveMode = overrideMode ?? paymentMode;
-      const allowed = overrideMode === 'shards' ? canAffordShards : canOpenCurrentMode;
-      if (!allowed) return;
+      if (screen === 'recap' && isPaidOpening) return;
+      if (!canOpenCurrentMode) return;
+      // En mode guichet gratuit ('auto'), on envoie explicitement 'recharge' ou 'bonus' afin que le backend
+      // ne bascule jamais silencieusement sur un achat en Bobines si l'état client est périmé.
+      // Manifeste §6.1 : les packs gratuits (recharge, max 3) sont consommés en premier avant les bonus.
+      const effectiveMode: 'auto' | 'bonus' | 'recharge' | 'shards' =
+        !fromTutorial && boosterType === 'global' && paymentMode === 'auto'
+          ? packs.charges > 0
+            ? 'recharge'
+            : 'bonus'
+          : paymentMode;
       revealSeqRef.current += 1;
       pendingRevealCardRef.current = null;
       pendingGodTapesRef.current = null;
@@ -555,7 +576,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         prependCardsToVideothequeCache(res.cards);
         if (fromTutorial && res.tutorial_pack_number === 1) {
           resetPackGuidedFlags();
-          setTutorialStage('pack');
+          setTutorialStage('boite');
         }
         // Manifeste §6.1: rarest tape ALWAYS last (index 4)
         const sorted = [...res.cards].sort((a, b) => rarityRank(a.current_rarity) - rarityRank(b.current_rarity));
@@ -565,6 +586,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         setSelectedIdx(-1);
         setWatchedIds(new Set());
         setRecycledIds(new Set());
+        setPendingRecycleCard(null);
 
         const pocTapes = sorted.map((c) => userCardToPocTape(c));
 
@@ -615,9 +637,10 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     },
     [
       boosterType,
-      canAffordShards,
       canOpenCurrentMode,
       fromTutorial,
+      isPaidOpening,
+      packs.charges,
       paymentMode,
       refreshAll,
       screen,
@@ -678,7 +701,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         fromTutorial &&
         idx === 0 &&
         !hasGuidedRevealCompleted() &&
-        getTutorialStage() === 'pack' &&
+        getTutorialStage() === 'boite' &&
         opening?.tutorial_pack_number === 1;
 
       if (shouldTriggerWalkout(card, config.walkout_thresholds) && !shouldRunGuided) {
@@ -749,7 +772,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     if (!scene) return;
 
     if (inspectStage === 'in_case') {
-      if (fromTutorial && getTutorialStage() === 'pack' && selectedIdx === 0) {
+      if (fromTutorial && getTutorialStage() === 'boite' && selectedIdx === 0) {
         trackEvent('tuto_play_step', { action: 'open_case' });
       }
       setInspectStage('transitioning');
@@ -761,7 +784,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     } else if (inspectStage === 'out_of_case') {
       const trailerKey = String(activeCard.short.trailer_youtube_key || activeCard.video_id || '').trim();
       if (!trailerKey) return;
-      if (fromTutorial && getTutorialStage() === 'pack' && selectedIdx === 0) {
+      if (fromTutorial && getTutorialStage() === 'boite' && selectedIdx === 0) {
         trackEvent('tuto_play_step', { action: 'play' });
       }
       setCamSoundBlocked(false);
@@ -789,7 +812,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
 
   const handleEjectPlayer = () => {
     const card = activeCard;
-    if (fromTutorial && getTutorialStage() === 'pack' && selectedIdx === 0) {
+    if (fromTutorial && getTutorialStage() === 'boite' && selectedIdx === 0) {
       trackEvent('tuto_play_step', { action: 'eject' });
     }
     setCamSoundBlocked(false);
@@ -801,9 +824,8 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     }
   };
 
-  const handleRecycleActive = async () => {
-    if (!activeCard || recycledIds.has(activeCard.id) || recycling || inspectStage === 'transitioning') return;
-    const cardToRecycle = activeCard;
+  const executeRecycleCard = async (cardToRecycle: UserCard) => {
+    if (recycledIds.has(cardToRecycle.id) || recycling || inspectStage === 'transitioning') return;
     const optimisticGain = cardToRecycle.recycle_value_shards;
     setRecycling(true);
     setInspectStage('transitioning');
@@ -878,12 +900,22 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     }
   };
 
+  const handleRecycleActive = () => {
+    if (!activeCard || recycledIds.has(activeCard.id) || recycling || inspectStage === 'transitioning') return;
+    if (analyserRecyclageSensible(activeCard).sensible) {
+      sound.click(0.9);
+      setPendingRecycleCard(activeCard);
+      return;
+    }
+    void executeRecycleCard(activeCard);
+  };
+
   const handleSharePull = async () => {
     const best = packCards[packCards.length - 1];
     if (!best) return;
-    const text = `Je viens de tirer « ${best.short.clean_title} » (${normalizeRarity(best.current_rarity).toUpperCase()}) dans filmarena !`;
+    const text = `Je viens de tirer « ${best.short.clean_title} » (${normalizeRarity(best.current_rarity).toUpperCase()}) dans FilmIsland !`;
     if (navigator.share) {
-      await navigator.share({ title: 'Tirage filmarena', text }).catch(() => {});
+      await navigator.share({ title: 'Tirage FilmIsland', text }).catch(() => {});
     } else {
       await navigator.clipboard?.writeText(text).catch(() => {});
       showToast('Résumé du tirage copié !');
@@ -894,6 +926,10 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     if (walkoutCard || mode === 'walkout') return;
     if (guidedActive || guidedStop) {
       if (guidedStop) advanceGuidedStop();
+      return;
+    }
+    if (mode === 'a_cote') {
+      setTouchesBoby((n) => n + 1);
       return;
     }
     if (screen === 'ready') {
@@ -1017,7 +1053,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     }
     if (fromTutorial) {
       const stage = getTutorialStage();
-      if (stage === 'pack' && allRevealed) {
+      if (stage === 'boite' && allRevealed) {
         setTutorialStage('programme');
       }
       navigate('/tutorial', { replace: true });
@@ -1026,8 +1062,22 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     navigate('/');
   }, [allRevealed, fromTutorial, getPendingCompleteReward, navigate, opening, screen]);
 
+  const goToShop = useCallback(() => {
+    if (screen === 'opening' || screen === 'god_showcase') return;
+    if (screen === 'recap') {
+      const pendingComplete = getPendingCompleteReward();
+      if (pendingComplete && opening) {
+        completeShownOpeningRef.current = opening.opening_id;
+        setPendingAfterComplete('shop');
+        setCompleteReward(pendingComplete);
+        return;
+      }
+    }
+    navigate('/shop');
+  }, [getPendingCompleteReward, navigate, opening, screen]);
+
   const handleOpenNextPack = useCallback(() => {
-    if (!canOpenCurrentMode) return;
+    if (!canOpenNextPack) return;
     if (screen === 'recap') {
       const pendingComplete = getPendingCompleteReward();
       if (pendingComplete && opening) {
@@ -1038,7 +1088,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       }
     }
     void startOpen();
-  }, [canOpenCurrentMode, getPendingCompleteReward, opening, screen, startOpen]);
+  }, [canOpenNextPack, getPendingCompleteReward, opening, screen, startOpen]);
 
   const overlayCtx: OpenBoosterOverlayContext = {
     fromTutorial,
@@ -1066,12 +1116,33 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     exit,
   };
 
-  const bobyGuichetUrl = useMemo(() => getBobyPortraitUrl('accueil'), []);
-  const decorumClass =
-    screen === 'ready' ? dec.guichetScreen : screen === 'playing' ? '' : dec.salleVelours;
 
   const isBoothReady = screen === 'ready' && !fromTutorial;
   const walkoutActive = Boolean(walkoutCard && opening);
+  // Le walkout et la lecture couvrent tout l'écran avec leur propre décor
+  const surComptoir = screen !== 'playing' && !walkoutActive;
+  const sansPack = isBoothReady && !canOpenCurrentMode;
+  // Tant que le stock n'est pas chargé, on n'annonce pas un guichet vide
+  const guichetVide = sansPack && Boolean(boosterStatus);
+  const replique = guichetVide
+    ? REPLIQUES.guichetVide(packs.countdownLibelle)
+    : sansPack
+      ? null
+      : boosterType === 'global' && packs.disponibles > 0
+        ? REPLIQUES.guichetPrets(packs.disponibles)
+        : REPLIQUES.guichetOuvert;
+
+  // La bulle montre la mallette, juste dessous. Sur un écran court, la place manque : elle passe en haut, vers Boby.
+  const ecranCourt = window.innerHeight < 720;
+  const bulle = replique && !bulleFermee && (
+    <BulleBoby
+      className={ecranCourt ? dec.bulleHaut : dec.bulleBas}
+      texte={replique.texte}
+      expression={replique.expression}
+      pointe={ecranCourt ? { vers: 'bas', x: 128 } : { vers: 'haut' }}
+      onClick={() => setBulleFermee(true)}
+    />
+  );
 
   const activeDetails = useMemo(() => {
     if (!activeCard) return null;
@@ -1130,40 +1201,20 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
 
   return (
     <div
-      className={`poc-open-screen ${decorumClass}${walkoutActive ? ' is-walkout' : ''}`}
+      className={`poc-open-screen${screen === 'playing' ? '' : ` ${dec.comptoir}`}${surComptoir ? ` ${dec.isole}` : ''}${walkoutActive ? ' is-walkout' : ''}`}
       style={{
         position: 'relative',
-        ...(fromTutorial ? { paddingTop: 'calc(94px + env(safe-area-inset-top, 0px))' } : {}),
       }}
     >
-      {isBoothReady && (
-        <TicketBoothStage
-          boosterType={boosterType}
-          reducedMotion={prefs.reduced_motion}
-          hasPack={canOpenCurrentMode}
-          onTapPack={canOpenCurrentMode ? () => void startOpen() : undefined}
-          popcornGauge={{
-            progression: packs.progression,
-            charges: packs.charges,
-            maxCharges: packs.maxCharges,
-            estPlein: packs.estPlein,
-            countdownCourt: packs.countdownCourt,
-            ariaLabel: packs.estPlein
-              ? `Boîte de pop-corn pleine : ${packs.charges}/${packs.maxCharges} packs gratuits prêts`
-              : `Boîte de pop-corn à ${Math.round(packs.progression * 100)} % : prochain pack gratuit dans ${packs.countdownLibelle}`,
-            onTap: () => {
-              if (packs.estPlein) {
-                showToast(
-                  `Pop-corn plein (${packs.charges}/${packs.maxCharges}) · Ouvre un pack pour relancer la recharge (${packs.intervalHeures} h).`,
-                );
-              } else {
-                showToast(
-                  `Prochain pack gratuit dans ${packs.countdownLibelle} (1 pack toutes les ${packs.intervalHeures} h, max ${packs.maxCharges}).`,
-                );
-              }
-            },
-          }}
-        />
+      {surComptoir && (
+        <div className={dec.decor} aria-hidden="true">
+          <DecorMonde vue="comptoir" secours="" draggable={false} />
+          <BobyComptoir
+            etat={revealStage || activeCard ? 'cache' : screen === 'ready' ? 'accueil' : 'ouverture'}
+            reaction={touchesBoby}
+            reducedMotion={prefs.reduced_motion}
+          />
+        </div>
       )}
       {walkoutCard && opening && (
         <WalkoutOverlay
@@ -1188,20 +1239,26 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         />
       )}
 
-      {/* Compact POC Sub-Header (hidden in tutorial since StepBar occupies the top bar) */}
-      {!fromTutorial && (
+      {/* Compact POC Sub-Header (hidden during the first visit: nothing to leave) */}
+      {isBoothReady && (
+        <div className={dec.entete}>
+          <h1 className={dec.titreCache}>
+            {packSkin.code === 'global' ? 'Pack de 5 cassettes' : `${packSkin.text.title} ${packSkin.text.corner}`}
+          </h1>
+          <BoutonFermer
+            float
+            onClick={isPaidMode ? goToShop : exit}
+            ariaLabel={isPaidMode ? 'Retour à la Boutique' : 'Retour à La Place'}
+          />
+          {ecranCourt && bulle}
+        </div>
+      )}
+      {!fromTutorial && !isBoothReady && (
       <div className="back-row" style={{ flex: 'none', position: 'relative', zIndex: 5 }}>
         <div className={dec.guichetHeaderTitle}>
-          {screen === 'ready' && bobyGuichetUrl && (
-            <img src={bobyGuichetUrl} alt="Boby au guichet" className={dec.bobyMini} />
-          )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
             <h2 className={dec.guichetTitleText}>
-              {screen === 'ready'
-                ? packSkin.code === 'global'
-                  ? 'AU GUICHET · PACK 5 CASSETTES'
-                  : `${packSkin.text.title} ${packSkin.text.corner}`
-                : screen === 'god_showcase'
+              {screen === 'god_showcase'
                   ? '★ GOD PACK · 5 CASSETTES EPIC+'
                   : screen === 'opening'
                     ? opening?.is_god_pack
@@ -1339,7 +1396,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       </div>
       )}
 
-      {/* FULL-HEIGHT 3D WEBGL STAGE (Boby au guichet plein écran sur ready -> cascade 3D StudioStage3D dès OPEN !) */}
+      {/* La même mallette 3D du comptoir jusqu'à la cascade : rien ne saute quand on touche OPEN */}
       <div
         style={{
           position: walkoutActive || screen === 'playing' ? 'static' : 'relative',
@@ -1347,17 +1404,40 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
           minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
-          opacity: isBoothReady && !walkoutActive ? 0 : 1,
-          pointerEvents: isBoothReady && !walkoutActive ? 'none' : 'auto',
           ...(walkoutActive || screen === 'playing' ? {} : { zIndex: 2 }),
         }}
       >
+        {guichetVide && (
+          <div className={dec.jauge}>
+            <PopcornRechargeGauge
+              progression={packs.progression}
+              charges={packs.charges}
+              maxCharges={packs.maxCharges}
+              estPlein={packs.estPlein}
+              countdownCourt={packs.countdownCourt}
+              ariaLabel={
+                packs.estPlein
+                  ? `Boîte de pop-corn pleine : ${packs.charges}/${packs.maxCharges} packs gratuits prêts`
+                  : `Boîte de pop-corn à ${Math.round(packs.progression * 100)} % : prochain pack gratuit dans ${packs.countdownLibelle}`
+              }
+              reducedMotion={prefs.reduced_motion}
+              onTap={() =>
+                showToast(
+                  packs.estPlein
+                    ? `Pop-corn plein (${packs.charges}/${packs.maxCharges}) · Ouvre un pack pour relancer la recharge (${packs.intervalHeures} h).`
+                    : `Prochain pack gratuit dans ${packs.countdownLibelle} (1 pack toutes les ${packs.intervalHeures} h, max ${packs.maxCharges}).`,
+                )
+              }
+            />
+          </div>
+        )}
+        <div className={`${dec.scene}${sansPack ? ` ${dec.sceneVide}` : ''}`}>
         <StudioStage3D
           ref={stageRef}
           fullStage
           vcrPlaybackActive={screen === 'playing'}
           reducedMotion={prefs.reduced_motion}
-          onReady={(scene) => scene.showBooster({ boosterType, isGodPack: false, themeCount })}
+          onReady={(scene) => scene.showBooster({ boosterType, isGodPack: false, themeCount, posee: true })}
           onTapObject={handleStageTap}
         >
           {screen === 'playing' && activeCard && (
@@ -1382,6 +1462,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             />
           )}
         </StudioStage3D>
+        </div>
       </div>
 
       {/* Bottom Stage Footer Rail (hidden during guided pauses A-E, booth ready, and walkout) */}
@@ -1507,64 +1588,61 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       {/* Bottom Deck: READY */}
       {screen === 'ready' && (
         <div className={dec.readyDeck}>
-          {!fromTutorial && (
-            <div
-              className={dec.packStockBar}
-              aria-label={`Packs gratuits ${packs.charges} sur ${packs.maxCharges} maximum${packs.bonus > 0 ? `, plus ${packs.bonus} bonus` : ''}`}
+          {isBoothReady && !ecranCourt && bulle}
+          {!fromTutorial && !sansPack && (
+            <p
+              className={dec.stock}
+              aria-label={`Packs gratuits ${packs.charges} sur ${packs.maxCharges} maximum${packs.estPlein ? '' : `, prochain dans ${packs.countdownLibelle}`}${packs.bonus > 0 ? `, plus ${packs.bonus} bonus` : ''}`}
             >
-              <span className={dec.packStockGroup}>
-                <span className={dec.packStockPips} aria-hidden="true">
-                  {Array.from({ length: Math.max(1, packs.maxCharges) }).map((_, i) => (
-                    <span
-                      key={i}
-                      className={`${dec.packStockPip} ${i < packs.charges ? dec.packStockPipReady : ''}`}
-                    />
-                  ))}
-                </span>
-                <span className={dec.packStockText}>
-                  Gratuits <strong>{packs.charges}/{packs.maxCharges}</strong>
-                </span>
-                <span className={`${dec.packStockMeta} ${packs.estPlein ? dec.packStockMetaFull : ''}`}>
-                  {packs.estPlein ? 'MAX' : packs.countdownCourt}
-                </span>
-              </span>
-
-              {packs.bonus > 0 && (
-                <span className={dec.packBonusChip}>+{packs.bonus} bonus</span>
-              )}
-            </div>
+              Gratuits {packs.charges}/{packs.maxCharges} · {packs.estPlein ? 'max' : packs.countdownCourt}
+              {packs.bonus > 0 && ` · +${packs.bonus} bonus`}
+            </p>
           )}
 
-          <button
-            type="button"
-            className={`${dec.openGoldBtn} ${!canOpenCurrentMode ? dec.openGoldBtnDisabled : ''}`}
-            style={{ maxWidth: 250 }}
-            disabled={!canOpenCurrentMode}
-            data-tuto-target="eject-pack"
-            onClick={() => void startOpen()}
-          >
-            {canOpenCurrentMode
-              ? paymentMode === 'shards'
-                ? `OPEN · ${packCostShards} BOBINES`
-                : !fromTutorial && packs.disponibles > 0
+          {paymentMode === 'shards' ? (
+            <BoutonBobines
+              libelle={canOpenCurrentMode ? 'OPEN' : 'Solde insuffisant'}
+              montant={
+                canOpenCurrentMode
+                  ? packCostShards
+                  : `${shardsBalance.toLocaleString('fr-FR')}/${packCostShards.toLocaleString('fr-FR')}`
+              }
+              disabled={!canOpenCurrentMode}
+              className={dec.boutonOpen}
+              dataTutoTarget="eject-pack"
+              ariaLabel={
+                canOpenCurrentMode
+                  ? `OPEN · ${packCostShards} Bobines`
+                  : `Bobines insuffisantes (${shardsBalance} sur ${packCostShards} Bobines)`
+              }
+              onClick={() => void startOpen()}
+            />
+          ) : (
+            <button
+              type="button"
+              className={`ilec-btn ilec-btn--block ${dec.boutonOpen}`}
+              disabled={!canOpenCurrentMode}
+              data-tuto-target="eject-pack"
+              onClick={() => void startOpen()}
+            >
+              {canOpenCurrentMode
+                ? !fromTutorial && packs.disponibles > 0
                   ? `OPEN · ${packs.disponibles}`
                   : 'OPEN'
-              : paymentMode === 'shards'
-                ? `BOBINES INSUFFISANTES (${shardsBalance}/${packCostShards})`
-                : `AUCUN PACK · ${packs.countdownCourt}`}
-          </button>
+                : `Aucun pack · ${packs.countdownCourt}`}
+            </button>
+          )}
 
           {!fromTutorial &&
             !canOpenCurrentMode &&
             paymentMode === 'auto' &&
-            boosterType === 'global' &&
-            canAffordShards && (
+            boosterType === 'global' && (
               <button
                 type="button"
-                className={dec.buyShardsBtn}
-                onClick={() => void startOpen('shards')}
+                className="ilec-btn ilec-btn--s"
+                onClick={() => navigate('/shop')}
               >
-                OUVRIR AVEC {packCostShards} BOBINES
+                Aller à la Boutique
               </button>
             )}
         </div>
@@ -1748,22 +1826,22 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
                   <span>INFOS</span>
                 </button>
                 {allRevealed && !fromTutorial && (
-                  <button
-                    type="button"
-                    className={dec.guichetBackBtn}
-                    data-tuto-target="recycle-active"
+                  <PuceActionBobines
+                    libelle={recycling ? '…' : 'Recycler'}
+                    icone={<Trash2 size={15} aria-hidden="true" />}
+                    montant={activeCard.recycle_value_shards}
+                    signe="+"
+                    dataTutoTarget="recycle-active"
                     disabled={recycling || inspectStage === 'transitioning'}
+                    ariaLabel={`Recycler cette cassette pour ${activeCard.recycle_value_shards} Bobines`}
                     onClick={handleRecycleActive}
-                    style={{ minHeight: 32, padding: '0 9px' }}
-                  >
-                    {recycling ? '…' : `RECYCLER +${activeCard.recycle_value_shards}`}
-                  </button>
+                  />
                 )}
               </div>
             </div>
           )}
 
-          {/* Primary Bottom Action: RÉVÉLER CASSETTE X/5 OR PROGRAMMER UN FILM / PACK SUIVANT */}
+          {/* Primary Bottom Action: RÉVÉLER CASSETTE X/5 OR PROGRAMMER UN FILM / RETOUR BOUTIQUE / PACK SUIVANT */}
           {!allRevealed ? (
             <button
               type="button"
@@ -1775,9 +1853,13 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             </button>
           ) : fromTutorial ? (
             <button type="button" className="hw-btn" data-tuto-target="done" onClick={exit}>
-              PROGRAMMER UN FILM →
+              REVENIR DANS LA SALLE
             </button>
-          ) : canOpenCurrentMode ? (
+          ) : isPaidOpening ? (
+            <button type="button" className="hw-btn" onClick={goToShop}>
+              RETOUR À LA BOUTIQUE
+            </button>
+          ) : canOpenNextPack ? (
             <button type="button" className="hw-btn" onClick={handleOpenNextPack}>
               {remainingFree > 0 ? `PACK SUIVANT · ${remainingFree}` : 'PACK SUIVANT'}
             </button>
@@ -1917,6 +1999,15 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         )}
       </Feuille>
 
+      <BobyRecycleConfirmDialog
+        card={pendingRecycleCard}
+        onAnnuler={() => setPendingRecycleCard(null)}
+        onConfirmer={(card) => {
+          setPendingRecycleCard(null);
+          void executeRecycleCard(card);
+        }}
+      />
+
       <BoxSetCompleteSheet
         reward={completeReward}
         reducedMotion={Boolean(prefs.reduced_motion)}
@@ -1929,8 +2020,10 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
           const nextAction = pendingAfterComplete;
           setCompleteReward(null);
           setPendingAfterComplete(null);
-          if (nextAction === 'next_pack') {
+          if (nextAction === 'next_pack' && canOpenNextPack) {
             void startOpen();
+          } else if (nextAction === 'shop') {
+            navigate('/shop');
           } else {
             navigate('/');
           }

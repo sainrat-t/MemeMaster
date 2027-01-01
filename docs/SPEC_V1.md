@@ -1,4 +1,4 @@
-# SPEC V1 — filmarena (nom temporaire ; ex-Fantasy Box-Office, ex-MemeMasters)
+# SPEC V1 — FilmIsland (ex-filmarena, ex-Fantasy Box-Office, ex-MemeMasters)
 
 > **Statut :** cahier des charges de la V1, refondu le 2 décembre 2026 pour le pivot cinéma. Il dit **ce que la V1 doit faire** : périmètre, fonctionnalités, écrans, critères d'acceptation, besoins techniques.
 > **Règles et barèmes :** ils vivent dans le [manifeste](./MANIFESTE_GAME_DESIGN.md), qui fait référence. Cette spec y renvoie par numéro de section (`M§9.3`) au lieu de recopier les chiffres : une seule source à régler pendant les playtests.
@@ -16,7 +16,7 @@ Statuts repris du manifeste : ✅ acté · 🧪 valeurs à régler en playtest �
 
 > **Chaque semaine, compose ta programmation : les 5 cassettes qui feront le plus gros box-office.**
 
-Chaque cassette est un **film en salle en France**. On les tire dans des packs, on les collectionne dans la Vidéothèque, on les échange. Le mardi à 17h, on verrouille 5 films ; le mercredi suivant à 15h, les vraies séances et le vrai Top 20 du box-office donnent le score : **jetons × multi**, façon *Balatro*. Un film vaut par ce qu'il apporte à la programmation, pas seulement par ses propres chiffres (M§0).
+Chaque cassette est un **film en salle en France**. On les tire dans des packs, on les collectionne dans la Vidéothèque, on les échange. Le dimanche à 20h, on verrouille 5 films ; le mercredi suivant à 15h, les vraies séances et le vrai Top 20 du box-office donnent le score : **jetons × multi**, façon *Balatro*. Un film vaut par ce qu'il apporte à la programmation, pas seulement par ses propres chiffres (M§0).
 
 | Sujet | V1 |
 |---|---|
@@ -27,13 +27,12 @@ Chaque cassette est un **film en salle en France**. On les tire dans des packs, 
 | Vidéo | Bande-annonce officielle YouTube en embed, 16:9. Aucune vidéo hébergée |
 | Prix | 100 % gratuit. Aucune vente contre de l'argent réel (M§19) ♻️ |
 
-### 1.2 Les trois boucles
+### 1.2 Les deux boucles
 
 | Boucle | Rythme | Ce que fait le joueur |
 |---|---|---|
 | Quotidienne | Chaque jour | Ouvrir ses packs gratuits, faire la routine (quêtes), recycler, échanger |
-| **Hebdomadaire** | **Verrouillage mardi 17h00 → Tape Report mercredi 15h00** | Composer et verrouiller sa programmation, découvrir celles des amis au verrouillage, recevoir son score |
-| Saison | 8 semaines | Jouer la saison de son Ciné-Club |
+| **Hebdomadaire** | **Verrouillage dimanche 20h00 → Tape Report mercredi 15h00** | Composer et verrouiller sa programmation, découvrir celles des amis au verrouillage, recevoir son score |
 
 ### 1.3 Les trois briques
 
@@ -48,13 +47,13 @@ Chaque cassette est un **film en salle en France**. On les tire dans des packs, 
 | Packs, reveal, Vidéothèque, fiche film avec bande-annonce | **Location** d'un film qu'on ne possède pas (M§8) ✅ |
 | Boîtiers et stickers bonus, stickers décoratifs | Classement global permanent (M§11.1) ✅ |
 | **Ma programmation, verrouillage, score jetons × multi, Tape Report** | Poules de 20 avec montées et descentes (M§11.5) ✅ |
-| Box-Office Hebdo en percentiles, Hall of Fame | Packs thématiques par genre ou origine (M§6.4), sauf s'ils sont conçus à temps |
-| Ciné-Clubs | Battle pass (M§18, en attente) |
-| Échanges 1v1, craft, recyclage | Marketplace publique, appli native, autres pays |
-| Onboarding, quêtes du jour, succès | Toute vente contre de l'argent réel |
-| Vitrine publique, parrainage | |
+| Box-Office Hebdo en percentiles, Hall of Fame | Battle pass (M§18, en attente) |
+| Ciné-Clubs | Marketplace publique, appli native, autres pays |
+| Échanges 1v1, craft, recyclage | Toute vente contre de l'argent réel |
+| Onboarding, quêtes du jour, succès | |
+| Profil public (FloydBook), parrainage | |
 
-**Supprimé avec le pivot** : soumission de Shorts par les joueurs, votes et suggestions du club, jury IA, Lost Media, archétypes et leurs 9 packs thématiques.
+**Supprimé avec le pivot** : soumission de Shorts par les joueurs, votes et suggestions du club, jury IA, Lost Media, archétypes.
 
 ---
 
@@ -78,7 +77,7 @@ Une cassette est **l'exemplaire d'un film**. Deux exemplaires du même film peuv
 
 **Ce que montre une cassette** (mise en page validée le 02/12 au soir, piste D : affiche sur la face avant de la cassette, fiche du film sur la jaquette, au dos du boîtier ; brief [`design/cassette-affiche/PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md`](../design/cassette-affiche/PROMPT_ANTIGRAVITY_CASSETTE_AFFICHE.md)) :
 - titre, affiche (2:3, affiche FR d'abord), accroche TMDB, réalisation (tous les réalisateurs), durée, année, bande-annonce ;
-- **traits de jeu** : pays (un seul), 2 genres, 3 premiers rôles, réalisation, durée, combinaison de sortie, semaine d'exploitation (M§2.3) ; visa et langue originale, affichés sans effet de jeu ;
+- **traits de jeu** : pays (un seul), 2 genres, 3 premiers rôles, réalisation, durée, séances du premier jour, semaine d'exploitation (M§2.3) ; visa et langue originale, affichés sans effet de jeu ;
 - le nombre d'exemplaires possédés (×N), du reveal à la Vidéothèque ;
 - chiffres de la semaine écoulée (séances, rang Top 20), publiés au Tape Report ;
 - une fois `ARCHIVED` : chiffres de carrière (meilleur rang, séances totales, semaines en salle).
@@ -107,11 +106,12 @@ Une cassette est **l'exemplaire d'un film**. Deux exemplaires du même film peuv
 
 ### 2.5 Les stickers bonus
 
-- **21 stickers bonus** : Acquis, Paris, Surcharges, Jokers (M§5.2, catalogue au M§5.3). Planche validée le 02/12, brief : [`design/stickers/PROMPT_ANTIGRAVITY_STICKERS_JEU.md`](../design/stickers/PROMPT_ANTIGRAVITY_STICKERS_JEU.md).
-- **1 sticker garanti par pack**, sur une cassette tirée au hasard, pondéré par les taux du catalogue (Epic et plus compris) ; **plus** un tirage indépendant sur chaque cassette, densité totale 10 % ; 3 au maximum par boîtier, sans doublon (M§5.1). Le nombre de stickers garantis par pack est **en configuration**.
+- **23 stickers bonus** ✅ 22/12 : Acquis, Paris, Surcharges, Jokers (M§5.2, catalogue au M§5.3). Planche validée le 02/12, brief : [`design/stickers/PROMPT_ANTIGRAVITY_STICKERS_JEU.md`](../design/stickers/PROMPT_ANTIGRAVITY_STICKERS_JEU.md), modifié le 22/12 par [`PROMPT_ANTIGRAVITY_STICKERS_V2.md`](../design/stickers/PROMPT_ANTIGRAVITY_STICKERS_V2.md).
+- **Tirage indépendant sur chaque cassette** (aucun sticker garanti par pack ✅ 22/12), densité totale 10 % ; 3 au maximum par boîtier, sans doublon (M§5.1).
 - Un sticker agit sur **toute la programmation** ; sa condition se vérifie **sur son propre film**, au Tape Report.
 - **Exigence produit — la règle s'affiche dans l'app, jamais sur le visuel** : chaque sticker a une ligne de règle courte et chiffrée, visible au reveal, dans la fiche et dans la programmation. Changer une valeur ne touche pas aux assets 3D.
-- **Stickers paramétriques** (`marquee_cameo`, `cyanotype_auteur`) : le nom de l'acteur ou du réalisateur est **pioché au tirage et stocké sur l'exemplaire**, puis affiché sur le sticker.
+- **Stickers paramétriques** (`marquee_cameo`, `cyanotype_auteur`) : le nom de l'acteur ou du réalisateur est **pioché au tirage parmi les autres films en salle et stocké sur l'exemplaire**, puis affiché sur le sticker.
+- **Une surcharge n'ajoute jamais un trait que le film a déjà** ✅ 28/12 (M§5.1).
 - **Une cassette craftée n'a ni sticker ni boîtier autre que Standard** ✅.
 
 ### 2.6 Les stickers décoratifs
@@ -127,7 +127,7 @@ Une cassette est **l'exemplaire d'un film**. Deux exemplaires du même film peuv
 | Règle | Valeur |
 |---|---|
 | Taille | 5 cassettes ✅ |
-| Gratuits | 1 toutes les 3 h, 2 en stock au maximum ✅ 17/12 |
+| Gratuits | 1 toutes les 4 h, 3 en stock au maximum ; consommés en premier avant le stock de packs bonus ✅ 23/12 |
 | Routine | 1 pack payé par la routine du jour (250 Bobines) ♻️ |
 | Achat en Bobines | 250 Bobines, **sans plafond** ✅ |
 | Onboarding | Packs offerts, en nombre suffisant pour aligner 5 films dès le premier verrouillage (§3.8) |
@@ -158,7 +158,7 @@ Les taux sont au M§3.4, M§4.2 et M§5.1. L'ordre des étapes, lui, est une exi
 
 L'écran central de la V1. C'est un nouvel écran.
 
-**Deux programmations coexistent et ne doivent jamais se confondre** (M§8) ✅ : la **programmation en cours** (verrouillée le mardi précédent, scorée au prochain Tape Report, 8 jours en tout, rien de chiffré n'en est montré) et la **prochaine programmation** (composée pendant la semaine pour le prochain verrouillage). Un même exemplaire peut être dans les deux.
+**Une seule programmation à la fois, sur la semaine en cours** (M§0.3, M§8) ✅ 17/12 : composée jusqu'au dimanche 20h00, puis verrouillée et scorée au Tape Report du mercredi suivant. Rien de chiffré n'en est montré entre les deux.
 
 | Exigence | Détail |
 |---|---|
@@ -167,17 +167,17 @@ L'écran central de la V1. C'est un nouvel écran.
 | Multi affiché | Le multi de la programmation est calculable et affiché avant le verrouillage (traits figés, boîtiers, stickers inconditionnels et surcharges). **Les jetons ne le sont pas** : ils dépendent de la semaine |
 | Conditionnels | Affichés comme des paris (« +0,3 si Top 20 »), sans prédiction |
 | Alertes | Film `SORTIE REPORTÉE` ou `ARCHIVED` dans la programmation, programmation incomplète |
-| **Verrouillage mardi 17h00** | Heure de Paris. Après le verrouillage, plus aucune modification ✅ |
+| **Verrouillage dimanche 20h00** | Heure de Paris. Après le verrouillage, plus aucune modification ✅ |
 | **Gel** | Les 5 exemplaires alignés ne s'échangent pas, ne se recyclent pas et ne peuvent pas faire l'objet d'une offre, du verrouillage au Tape Report. Boîtier, stickers et surcharges sont figés au verrouillage 📝 |
 | Reconduction | Sans action du joueur, la programmation précédente est reconduite, avec alerte pour les films qui ne marqueront rien ✅ |
-| Brouillard | À 17h01, les programmations des amis et de l'adversaire de Ciné-Club deviennent visibles ; sur chaque film, la part des joueurs qui l'ont programmé 📝 |
+| Brouillard | Dimanche à 20h01, les programmations des amis du Ciné-Club deviennent visibles ; sur chaque film, la part des joueurs qui l'ont programmé 📝 |
 
 ### 3.5 Le score et le Tape Report
 
 - **Formule** : `Score = Jetons × Multi` (M§9). Jetons = paliers de séances + palier Top 20 par film, plus les jetons de stickers. Multi = 1 + combos + Σ des +multi, puis × les ×multi. Pas de plafond.
 - **Rien n'est affiché sur la programmation en cours entre son verrouillage et son Tape Report** : ni score partiel, ni projection, ni indicateur de forme ✅.
-- **Le score est ultra juicy, façon Balatro, dans le thème cinéma** (M§15) ✅ : chaque temps de la séquence est nommé (Jetons, Multi, Score, Duel, Classement, Ta collection).
-- **Tape Report le mercredi à 15h00** (M§15) : séquence film par film (jetons puis conditions), montée du multi (combos, boîtiers, stickers, ×multi en dernier), score final, duel de Ciné-Club, percentile, montées de rareté, archivages. Une seule push.
+- **Le score est ultra juicy, façon Balatro, dans le thème cinéma** (M§15) ✅ : chaque temps de la séquence est nommé (Jetons, Multi, Score, Classement, Ta collection).
+- **Tape Report le mercredi à 15h00** (M§15) : séquence film par film (jetons puis conditions), montée du multi (combos, boîtiers, stickers, ×multi en dernier), score final, percentile et scores du Ciné-Club, montées de rareté, archivages. Une seule push.
 - **Critères d'acceptation** :
   - le joueur peut **revoir le détail de son score** après coup, ligne par ligne ;
   - chaque score garde la **version du barème** avec laquelle il a été calculé, puisque le barème bouge pendant les playtests ;
@@ -207,34 +207,50 @@ Un film qui quitte le pool passe `ARCHIVED` au Tape Report (M§14) : plus de dro
 
 ## 4. Social
 
-### 4.1 Box-Office Hebdo ✅
+### 4.1 Box-Office Hebdo & Événements mensuels ✅ 22/12
 
-Classement de tous les joueurs, remis à zéro chaque mercredi, **affiché en percentiles** (Top 1 %, 5 %, 15 %, 50 %). Récompenses plates ou cosmétiques, **jamais de packs ni de Bobines au rang**. Les programmations reconduites sans modification n'entrent pas dans les percentiles 📝.
+L'appli **Le Piquant** (`/box-office`, alias `/club/hall-of-fame` ; « Box Office » jusqu'au 29/12) est **le blog d'Erickson** ✅ 28/12 (M§11.2), avec son propre look. Le blog tient en un appel, `GET /api/box-office-hebdo/blog`. Sans serveur, il affiche « Blog hors ligne ». Si le joueur n'a pas vu sa séance, il affiche « Attention, spoiler ».
+- **Semaine** : classement de tous les joueurs remis à zéro chaque mercredi, affiché par le **Top 10 des cinémas** et le rang du joueur (« Ton cinéma »). Les percentiles restent calculés par le serveur, mais la page ne les montre plus. Cliquer sur un joueur du Top 10 ouvre sa programmation publiée (`GET /api/box-office-hebdo/lineup/{user_id}`). **Tout le top 10 gagne des Bobines** : 5 par cinéma classé pour le premier (500 au minimum, 5 000 au maximum 📝), puis la moitié, le quart et un dixième du 4e au 10e. Le joueur les prend sur la page (`POST /api/box-office-hebdo/rewards/claim`), à partir de la semaine 52. **Jamais de packs au rang.** Les programmations reconduites automatiquement n'entrent ni dans les percentiles ni dans le Top 10.
+- **Événements** : classement cumulé opt-in des événements mensuels à thème (`GET /api/monthly-events`). L'encart n'apparaît dans le blog que pendant un événement (`?vue=evenements`).
+- **Tirages** : étagère dans le blog, liste complète sur `?vue=tirages`, voir §4.3.
+- **Journal de voyage** : la carte des îles numéro 1 de l'année, en plein écran sur `?vue=carte`.
 
-### 4.2 Ciné-Clubs 📝
+### 4.2 Ciné-Clubs ✅ 22/12
 
-| Exigence | Détail |
-|---|---|
-| Création | Un joueur crée un club et invite par lien ; 4 à 20 membres |
-| Saison | 8 semaines ; inscriptions closes au verrouillage de la semaine 1 |
-| Format | **À trancher** (M§20, P1) : duels 1v1 hebdo (3/1/0, fantôme « Le Projectionniste » si nombre impair, départage au cumul) ou cumul des 6 meilleures semaines sur 8. Prévoir les deux classements |
-| Moment fort | Mardi 17h01 : la programmation de l'adversaire se dévoile |
-| Récompenses | Cosmétiques : sticker décoratif « Champion du Ciné-Club », titre de profil |
+Un salon, pas une ligue : les règles sont dans M§11.3.
 
-### 4.3 Hall of Fame hebdo ✅
+| Élément | Spécification |
+| --- | --- |
+| Entrée | Code de 8 caractères ou lien `/cinema/rejoindre/:code` ; 2 à 20 membres ; plusieurs clubs possibles |
+| Tableau | 1600 × 990 px, commun au club, 100 post-it de 140 caractères au plus, relu toutes les 30 s |
+| Couleur | 20 papiers, un par membre, tiré au sort à l'arrivée, sans changement ; jamais annoncé dans l'app |
+| Classement | Scores du dernier Tape Report, sans cumul ; un membre ouvre la feuille « Programmation » du Piquant |
+| Départ | Libre ; les post-it restent, l'offre d'échange au club est annulée |
+| Duels, saison, champion | Éteints (`cine_club.duels_enabled`), code serveur gardé |
 
-Box-Office King, Meilleur Coup Indé, Plus Gros Braquage (définition à préciser avec jetons × multi, M§11.4).
+### 4.3 Exploits hebdo & Tirages Mythic / Iconic ✅ 22/12
+
+- **Exploits de la semaine** (« Les scènes cultes » du Piquant, avec avatar villageois du gagnant) : **Meilleur Coup Indé** (sans film du Top 3 ni Legendary, Mythic ou Iconic) et **Plus Gros Braquage** (delta marginal d'une seule cassette : score avec − score sans). *Box-Office King* est masqué car porté par le #1 du Top 10. Chaque exploit ouvre la programmation complète du joueur.
+- **Tirages Mythic et Iconic** (« Arrêt sur image » du Piquant, `GET /api/hall-of-fame?pull_type=pulls`) : affiche chaque tirage avec sa cassette (boîtier + stickers + affiche), le pseudo du joueur et l'heure ; cliquer sur un tirage rejoue l'animation 3D (`StudioStage3D`). Les **God Packs ne sont jamais exposés** par l'API publique ni dans l'interface (mécanique secrète).
 
 ### 4.4 Échanges 1v1 ♻️
 
-Par lien ou code, compte lié, **rareté égale**, 5 par jour, cassettes bloquées dès l'offre, transfert atomique, bonus d'échange quotidien (M§12). Avec le pivot :
+Au comptoir d'Erickson (M§12, règles du 22/12) : une offre pour tout le monde (Rayon des échanges et lien) et une offre dans le Ciné-Club au plus, compte lié, **rareté égale**, 5 échanges par jour, cassettes bloquées dès l'offre et débloquées à l'expiration (24 h), transfert atomique, 50 Bobines une fois par jour. En plus :
 - **l'échange porte sur un exemplaire précis** : l'offre montre le boîtier, les stickers et leurs règles ;
-- les cassettes alignées sont gelées du verrouillage au Tape Report ;
-- une montée de rareté annule les offres ouvertes concernées.
+- une cassette programmée ne s'échange pas, une cassette en échange ne se programme pas ;
+- un échange conclu en l'absence d'un joueur l'attend au comptoir : il prend sa cassette à son retour, et l'animation se joue à ce moment-là ;
+- une montée de rareté annule les offres ouvertes concernées ;
+- le Rayon des échanges (`/swap/rayon`, `GET /api/trades/market?scope=public|club`) s'ouvre aussi depuis le meuble face au comptoir du vidéoclub, qui expose 3 offres au plus, au hasard, les souhaits d'abord ;
+- les actions d'une offre : `propose`, `accept`, `decline`, `cancel`, `collect` (`POST /api/trades/{code}/…`) ; l'aveugle se pose et se retire sur `/api/trades/mystery` ;
+- un joueur sans compte lié voit le comptoir, avec l'invitation à lier son compte.
 
-### 4.5 Vitrine et partage
+### 4.5 FloydBook et partage
 
-- Page publique `/@pseudo` : programmation en cours (visible après le verrouillage), meilleurs scores, vitrine de cassettes favorites, badges ♻️.
+- **FloydBook** (manifeste §22.8) : `/floydbook` est sa propre page, `/@pseudo` la page publique d'un joueur, lisible sans compte. Quatre onglets : Mur, Infos, Album, Trophées.
+- L'**Album** (6 cassettes) se choisit dans la Vidéothèque (`/tapes?album=1`). Une cassette exposée ne s'échange pas et ne se recycle pas.
+- **Trophées** : 6 familles, 3 métaux, sous forme de timbres. Le serveur envoie le palier atteint à tout le monde, le total et la jauge au joueur seulement, et jamais le seuil suivant.
+- **Souhaits** (`/api/wishlist`, 4 au plus, limite tenue par le serveur) : montrés en bas de l'onglet Infos. Un souhait est retiré quand le film arrive par un pack, une fabrication ou un échange récupéré. Dans une offre d'échange, le film demandé en retour peut être n'importe quel film de même rareté.
+- API : `GET /api/floydbook/me`, `PUT /api/floydbook/me/album`, `PUT /api/floydbook/me/mood`, `GET /api/floydbook/players/{username}`, `POST /api/floydbook/players/{username}/coup-de-bec`. Migration `0022_floydbook`.
 - **Partage du Tape Report** : image de la programmation, du score et du multi, à poster 📝. C'est le moment viral de la semaine, plus que la collection.
 
 ### 4.6 Parrainage ♻️
@@ -257,17 +273,17 @@ Lecture des routes de `app/src/App.tsx` au 02/12. Les maquettes viendront écran
 | `/library/:videoId` | **Adapter** : fiche d'un film non possédé |
 | — | **Nouveau : Ma programmation**, onglet PROGRAMME (composer, combos, verrouillage) |
 | `/tape-report` | **Adapter** : nouvelle séquence (§3.5) |
-| — | **Nouveau : Box-Office Hebdo** (percentile, Hall of Fame) |
-| `/club` | **Refaire** : devient le **Cinéma** du joueur (M§1.1), où ses amis le visitent. La place du hub de Ciné-Club (saison, duel, classement) est à trancher |
-| `/club/hall-of-fame` | **Adapter** au Hall of Fame hebdo |
+| `/box-office` (alias `/club/hall-of-fame`) | **« Le Piquant »**, le blog d'Erickson : la une et sa photo, récompenses du top 10, exploits, tirages Mythic/Iconic avec replay 3D et zéro God Pack, journal de voyage (M§11.2, §11.4) |
+| `/cinema`, `/cinema/clubs`, `/cinema/creer`, `/cinema/rejoindre/:code` (alias `/club`) | **Fait** ✅ 22/12 : appli **Ciné-Club** — tableau de post-it, classement, mes clubs, création et entrée par code (§4.2) |
 | `/club/vote`, `/club/suggest` | **Retirer** (votes et suggestions de Shorts) |
-| `/swap/*`, `/t/:code` | **Adapter** : exemplaire précis, gel des cassettes alignées |
-| `/shop` | **Adapter** : packs en Bobines ; thématiques hors V1 |
+| `/swap/*`, `/t/:code` | **Refondre** : comptoir d'Erickson, Rayon des échanges, choix dans la Vidéothèque (M§12) |
+| `/shop` | **Adapter** : packs en Bobines |
 | `/quests` | **Adapter** une fois les quêtes refaites |
 | `/box/:slug` Box sets | **À trancher** : les coffrets fermés de 12 titres (décision du 30/11) n'ont pas encore d'équivalent cinéma |
 | `/event/:slug` | Garder (événements, boîtiers saisonniers) |
 | `/welcome`, `/tutorial` | **Refaire** avec l'onboarding |
-| `/me`, `/me/showcase`, `/:handle`, `/account`, `/settings`, `/notifications` | Garder, contenu à adapter |
+| `/me`, `/account`, `/settings`, `/notifications` | Garder, contenu à adapter |
+| `/:handle` (`/@pseudo`), `/floydbook` | **FloydBook**, le profil. `/me/showcase` disparaît et y renvoie |
 | `/admin/curation` | **Refaire** en back-office du pool (§5.6) |
 
 ---
@@ -281,11 +297,10 @@ Lecture des routes de `app/src/App.tsx` au 02/12. Les maquettes viendront écran
 | Besoin | Source prévue (M§2.4) | Remarque |
 |---|---|---|
 | Sorties FR de la semaine suivante, affiche, casting, réalisation, durée, pays, genres | TMDB | Licence commerciale à vérifier (M§19) |
-| Score Critique sur 100 | MDBList | Moyenne sur les seules sources présentes |
 | Séances par film et par jour | api-cinema.com | **Relevé quotidien**, du mercredi au mardi ; avant-premières exclues |
 | Top 20 hebdo France | **Source à confirmer (P0)** | Plan B à prévoir : rang calculé sur les séances seules |
 | Bande-annonce et ses vues | YouTube | Vues = signal d'attente pour la rareté |
-| Combinaison de sortie | api-cinema, semaine 1 | Figée ensuite |
+| Séances du premier jour | api-cinema, jour de sortie | Figées ensuite, servent à Circuit Indé |
 
 - **Filtre des non-films** à l'entrée : reprises, ressorties, captations, séances événementielles, moins de 60 min (P0, à spécifier).
 - **Traits figés à l'injection** : un instantané par film, que plus rien ne modifie. Les combos et les scores passés en dépendent.
@@ -299,10 +314,10 @@ Tous les horaires sont en heure de Paris, changements d'heure compris.
 | Moment | Traitement |
 |---|---|
 | Chaque jour | Relevé des séances |
-| **Mardi 17h00** | Verrouillage des programmations, gel des cassettes, reconduction des programmations oubliées, instantané des boîtiers et stickers alignés |
-| Mardi 17h01 | Brouillard levé ; injection des nouveautés si M§10.2 est retenu (sinon mercredi 15h) |
+| **Dimanche 20h00** | Verrouillage des programmations, gel des cassettes, reconduction des programmations oubliées, instantané des boîtiers et stickers alignés |
+| Dimanche 20h01 | Brouillard levé |
 | Avant mercredi 15h | Calcul des scores de la semaine écoulée, sans rien publier |
-| **Mercredi 15h00** | Publication du Tape Report : scores, percentiles, duels, montées de rareté, stickers décoratifs, archivages, push |
+| **Mercredi 15h00** | Publication du Tape Report : scores, percentiles, scores des Ciné-Clubs, montées de rareté, stickers décoratifs, archivages, push |
 
 ### 5.3 Ce que le modèle de données doit porter
 
@@ -315,12 +330,12 @@ Liste de besoins, pas un schéma.
 - **Exemplaires** : film, rareté au tirage, boîtier, stickers bonus, stickers décoratifs, verrou d'échange, **verrou de programmation**.
 - **Programmation** : une par joueur et par semaine, avec l'instantané au verrouillage (films, boîtiers, stickers, traits) et l'indicateur de reconduction.
 - **Scores** : le détail ligne par ligne (jetons par film, conditions résolues, combos, multi) et la version du barème.
-- **Ciné-Clubs** : clubs, membres, saisons, calendrier des duels, résultats.
+- **Ciné-Clubs** : clubs, membres, papier de chaque membre, post-it du tableau. Les tables de saisons et de duels restent, sans servir.
 - **Compteurs** : pity par joueur, quotas d'échange, craft du jour.
 
 ### 5.4 Exigences d'intégrité
 
-- Le verrouillage, le gel et la reconduction sont **atomiques** à 17h00 : aucune modification de programmation acceptée après.
+- Le verrouillage, le gel et la reconduction sont **atomiques** au verrouillage : aucune modification de programmation acceptée après.
 - Un exemplaire aligné ne peut être ni échangé, ni recyclé, ni proposé dans une offre jusqu'au Tape Report.
 - **Rien ne fuit entre le verrouillage et le Tape Report** : l'API n'expose ni séances en cours ni score partiel.
 - Le calcul du score est **déterministe et rejouable** à partir de l'instantané du verrouillage et des données de la semaine.
@@ -360,11 +375,10 @@ Jury IA Gemini et son benchmark, contrôle `HEAD /shorts/{id}`, filtres anti-com
 | 🔴 P0 | Filtre des non-films | L'entrée dans le pool |
 | 🔴 P0 | Licence TMDB et droits des affiches (M§19) | Le lancement public |
 | 🔴 P0 | **Playtests du fun jetons × multi** (Thibaut) | Les valeurs de tous les barèmes |
-| 🟠 P1 | Injection des nouveautés : mardi 17h01 ou mercredi 15h | Le calendrier (§5.2) |
-| 🟠 P1 | Format des Ciné-Clubs | Le hub de club |
+| 🟠 P1 | Injection des nouveautés : au verrouillage ou mercredi 15h (M§10.2, à revoir avec le verrouillage du dimanche) | Le calendrier (§5.2) |
 | 🟠 P1 | Signal d'attente et seuils de montée de rareté | La rareté |
 | 🟠 P1 | Onboarding, quêtes | Les écrans `/tutorial`, `/quests` |
-| 🟡 P2 | Packs thématiques, box sets | — |
+| 🟡 P2 | Box sets | — |
 
 ---
 
@@ -390,4 +404,4 @@ Dans cet ordre, pour avoir la boucle hebdo le plus tôt possible :
 
 ### Phase 2 — Après la V1
 
-Location, poules de 20 avec montées et descentes, packs thématiques, battle pass, appli native, puis monétisation après revue juridique (M§19).
+Location, poules de 20 avec montées et descentes, battle pass, appli native, puis monétisation après revue juridique (M§19).

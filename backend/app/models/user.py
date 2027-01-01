@@ -30,6 +30,10 @@ class User(Base, TimestampMixin):
         CheckConstraint("bonus_boosters >= 0", name="bonus_boosters_non_negative"),
         CheckConstraint("booster_fragments >= 0", name="booster_fragments_non_negative"),
         CheckConstraint("showcase_max_slots >= 6 AND showcase_max_slots <= 8", name="showcase_max_slots_range"),
+        CheckConstraint(
+            "island_access_mode IN ('invite_only', 'club_only', 'open')",
+            name="user_island_access_mode_valid",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -75,7 +79,14 @@ class User(Base, TimestampMixin):
     last_quest_reroll_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     last_trade_bonus_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     last_craft_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Kept for old rows only: the Album has 6 slots for everybody (M§22.8)
     showcase_max_slots: Mapped[int] = mapped_column(Integer, nullable=False, default=6)
+    floydbook_mood: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    floydbook_visits: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # Kept for old rows only: Ciné-Club mates and invited players visit, there is no setting (M§22.5)
+    island_access_mode: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="invite_only", server_default="invite_only"
+    )
     first_iconic_pulled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     first_trade_referral_bonus_paid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # Hub & cosmetics & preferences

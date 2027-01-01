@@ -20,6 +20,7 @@ from app.core.constants import (
     ShortStatus,
 )
 from app.core.game_config import get_all_game_configs, get_game_config
+from app.models.cabin import CabinPlayer
 from app.models.catalog import ShortCatalog, StickerDefinition
 from app.models.config import ThemeDefinition
 from app.models.film import Film
@@ -54,6 +55,8 @@ from app.services.case_service import load_case_finishes, load_case_tiers
 from app.services.ledger_service import record_shard_movement
 from app.services.quest_service import record_quest_progress, unlock_achievement
 from app.services.tape_report_service import get_copies_left_map
+from app.services.trade_locks import ALBUM_RECYCLE_ERROR, ensure_not_in_album, waiting_at_counter
+from app.services.wishlist_service import fulfil_wishes
 
 
 async def _load_sticker_params_map(session: AsyncSession) -> dict[str, dict]:
@@ -103,7 +106,7 @@ async def list_user_inventory(
     stmt = (
         select(UserCard)
         .join(ShortCatalog, ShortCatalog.video_id == UserCard.video_id)
-        .where(UserCard.user_id == user_id, UserCard.is_recycled.is_(False))
+        .where(UserCard.user_id == user_id, UserCard.is_recycled.is_(False), ~waiting_at_counter())
         .order_by(UserCard.pulled_at.desc(), UserCard.id.desc())
     )
     if video_id:
@@ -144,6 +147,7 @@ async def list_user_inventory(
         discoverer_map = {u.id: u.username for u in u_rows}
 
     video_counts = Counter(c.video_id for c in rows) if duplicates_only else None
+    in_album = await album_card_ids(session, user_id)
     serialized: list[UserCardOut] = []
     for card in rows:
         proposed_by = (
@@ -163,6 +167,7 @@ async def list_user_inventory(
             sticker_effect_params=sticker_params,
             walkout_cfg=walkout_cfg,
         )
+        item.in_album = card.id in in_album
         if early_pull_only and not item.is_early_pull:
             continue
         if duplicates_only and video_counts is not None and video_counts[card.video_id] < 2:
@@ -187,6 +192,7 @@ async def compute_collection_stats(
         .where(
             UserCard.user_id == user_id,
             UserCard.is_recycled.is_(False),
+            ~waiting_at_counter(),
             ShortCatalog.is_dev_simulation.is_(False),
         )
     )
@@ -364,6 +370,7 @@ async def recycle_card_atomic(
             status_code=status.HTTP_409_CONFLICT,
             detail="Cette cassette est gelée dans une programmation verrouillée jusqu'à la publication du Tape Report.",
         )
+    await ensure_not_in_album(session, [card.id], ALBUM_RECYCLE_ERROR)
 
     short = await session.get(ShortCatalog, card.video_id)
     assert short is not None
@@ -516,6 +523,7 @@ async def recycle_cards_bulk_atomic(
                 detail="Une ou plusieurs cassettes sont gelées dans une programmation verrouillée jusqu'à la publication du Tape Report.",
             )
 
+    await ensure_not_in_album(session, unique_ids, ALBUM_RECYCLE_ERROR)
     frozen_in_lineup = (
         await session.execute(
             select(LineupSlot.user_card_id)
@@ -702,7 +710,7 @@ async def get_user_card_detail(
         )
         for h in hist_rows
     ]
-    return serialize_user_card(
+    out = serialize_user_card(
         card,
         economy_cfg=eco,
         proposed_by_username=proposed_by,
@@ -714,6 +722,13 @@ async def get_user_card_detail(
         case_finishes=case_finishes,
         walkout_cfg=walkout_cfg,
     )
+    out.in_album = card.id in await album_card_ids(session, user_id)
+    return out
+
+
+async def album_card_ids(session: AsyncSession, user_id: uuid.UUID) -> set[uuid.UUID]:
+    rows = await session.execute(select(ShowcaseSlot.user_card_id).where(ShowcaseSlot.user_id == user_id))
+    return set(rows.scalars().all())
 
 
 async def mark_card_watched_atomic(
@@ -851,36 +866,61 @@ async def get_catalog_short_detail(
     )
 
 
+SUB_BADGER_DECORATIVE_STICKER: dict[str, str] = {
+    "code": "sub_badger",
+    "label": "Sticker promo SubBadger™",
+}
+
+
+def _resolve_workshop_settings(configs: dict) -> tuple[list[str], list[str], dict[str, int]]:
+    ws = configs.get("workshop") or {}
+    eco = configs.get("economy") or {}
+    allowed_rarities = [
+        str(r).lower()
+        for r in (
+            ws.get("allowed_rarities")
+            or ["common", "uncommon", "rare", "epic", "legendary", "mythic", "iconic"]
+        )
+    ]
+    allowed_statuses = [
+        str(st).upper()
+        for st in (
+            ws.get("allowed_film_statuses")
+            or [FilmStatus.IN_THEATERS.value, FilmStatus.UPCOMING.value]
+        )
+    ]
+    raw_costs = ws.get("costs_by_rarity") or {}
+    recycle_map = eco.get("recycle_shards") or {}
+    costs_by_rarity: dict[str, int] = {}
+    for r in allowed_rarities:
+        if r in raw_costs:
+            costs_by_rarity[r] = int(raw_costs[r])
+        else:
+            costs_by_rarity[r] = int(round(float(recycle_map.get(r, 25)) * 20))
+    return allowed_rarities, allowed_statuses, costs_by_rarity
+
+
+async def _has_met_emile(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    row = await session.get(CabinPlayer, user_id)
+    return row is not None and row.headphones_at is not None
+
+
 async def get_craft_status(
     session: AsyncSession,
     *,
     user: User,
     now: datetime | None = None,
 ) -> CraftStatusOut:
-    """Return daily craft eligibility, costs (20x recycle), and IN_THEATERS craftable films (M§13.4)."""
-    ref_now = now or datetime.now(timezone.utc)
-    today = ref_now.date()
+    """Return Émile's workshop status, costs by rarity, and droppable films (M§13.4)."""
     configs = await get_all_game_configs(session)
-    eco = configs["economy"]
-
-    daily_limit = int(eco.get("craft_daily_limit", 1))
-    cost_mult = int(eco.get("craft_cost_multiplier", 20))
-    allowed_rarities = [
-        str(r).lower() for r in (eco.get("craft_allowed_rarities") or ["rare", "epic", "legendary"])
-    ]
-    recycle_map = eco.get("recycle_shards") or {}
-    costs_by_rarity = {
-        r: int(round(float(recycle_map.get(r, 25)) * cost_mult))
-        for r in allowed_rarities
-    }
-
-    can_craft_today = daily_limit > 0 and (user.last_craft_date != today)
+    allowed_rarities, allowed_statuses, costs_by_rarity = _resolve_workshop_settings(configs)
+    has_met_emile = await _has_met_emile(session, user.id)
 
     films = (
         await session.execute(
             select(Film)
             .where(
-                Film.status == FilmStatus.IN_THEATERS.value,
+                Film.status.in_(allowed_statuses),
                 Film.current_rarity.in_(allowed_rarities),
             )
             .order_by(Film.title.asc())
@@ -905,7 +945,8 @@ async def get_craft_status(
             "title": f.title,
             "poster_path": f.poster_path,
             "current_rarity": f.current_rarity,
-            "cost_shards": costs_by_rarity.get(f.current_rarity, 500),
+            "status": f.status,
+            "cost_shards": costs_by_rarity.get(f.current_rarity, 400),
             "origin_country": f.origin_country,
             "genres": list(f.genres_json or []),
             "week_number": f.week_number,
@@ -915,9 +956,10 @@ async def get_craft_status(
     ]
 
     return CraftStatusOut(
-        can_craft_today=can_craft_today,
-        daily_limit=daily_limit,
-        cost_multiplier=cost_mult,
+        can_craft_today=has_met_emile,
+        has_met_emile=has_met_emile,
+        daily_limit=None,
+        cost_multiplier=0,
         allowed_rarities=allowed_rarities,
         costs_by_rarity=costs_by_rarity,
         shards_balance=int(user.shards_balance),
@@ -933,14 +975,15 @@ async def craft_card_atomic(
     video_id: str | None = None,
     now: datetime | None = None,
 ) -> CraftCardResponse:
-    """Atomic cassette crafting (M§13.4 & EPIC-08 E8-S3).
+    """Atomic cassette crafting at Émile's workshop (M§13.4).
 
-    Strict rules enforced:
-      - Films strictly `IN_THEATERS` (`EN SALLE` uniquement — rejects UPCOMING, POSTPONED, ARCHIVED).
-      - Allowed rarities from `game_config["economy"]["craft_allowed_rarities"]` (Rare, Epic, Legendary).
-      - Cost = `craft_cost_multiplier` (20) × standard recycle value (500 / 1 000 / 2 500 Bobines).
-      - Daily cap: 1 craft/day (`user.last_craft_date` under `SELECT ... FOR UPDATE`).
-      - Boîtier Standard (`none`), 0 bonus stickers, NO Early Pull / orange pre-release sticker.
+    Rules enforced:
+      - Requires having met Émile in his cabin (`CabinPlayer.headphones_at is not None`).
+      - Films currently in packs (`IN_THEATERS` or `UPCOMING` — rejects `POSTPONED`, `ARCHIVED`).
+      - All 7 rarities allowed (`common` -> `iconic`), fixed Bobines schedule strictly > recycle value.
+      - No daily cap (regulated by Bobines cost).
+      - Boîtier Standard (`none`), 0 bonus stickers, NO Early Pull / orange pre-release tag,
+        carries Émile's promotional decorative sticker `sub_badger` (cosmetic, travels with trades).
       - Never modifies personal pity counters.
       - Movement recorded in `shard_ledger` with motif `craft`.
     """
@@ -951,19 +994,17 @@ async def craft_card_atomic(
         )
 
     ref_now = now or datetime.now(timezone.utc)
-    today = ref_now.date()
     configs = await get_all_game_configs(session)
     eco = configs["economy"]
     weekly_metric = str(configs.get("weekly_metric", {}).get("metric", "entrees"))
     walkout_cfg = configs.get("walkout_thresholds")
-    daily_limit = int(eco.get("craft_daily_limit", 1))
-    cost_mult = int(eco.get("craft_cost_multiplier", 20))
-    allowed_rarities = [
-        str(r).lower() for r in (eco.get("craft_allowed_rarities") or ["rare", "epic", "legendary"])
-    ]
-    allowed_statuses = [
-        str(st).upper() for st in (eco.get("craft_allowed_film_statuses") or [FilmStatus.IN_THEATERS.value])
-    ]
+    allowed_rarities, allowed_statuses, costs_by_rarity = _resolve_workshop_settings(configs)
+
+    if not await _has_met_emile(session, user_id):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Parle d'abord à Émile dans sa cabine.",
+        )
 
     # Resolve target Film
     film: Film | None = None
@@ -985,7 +1026,7 @@ async def craft_card_atomic(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
-                f"Seuls les films EN SALLE peuvent être fabriqués "
+                f"Seuls les films présents dans les packs peuvent être fabriqués "
                 f"(statut actuel : {film_status_upper})."
             ),
         )
@@ -995,24 +1036,17 @@ async def craft_card_atomic(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
-                f"Rareté '{rarity}' non éligible au craft "
+                f"Rareté '{rarity}' non éligible à l'atelier "
                 f"(autorisées : {', '.join(allowed_rarities)})."
             ),
         )
 
-    recycle_base = float((eco.get("recycle_shards") or {}).get(rarity, 25))
-    cost_shards = int(round(recycle_base * cost_mult))
+    cost_shards = int(costs_by_rarity[rarity])
 
-    # Lock User row to prevent concurrent double-craft on the same day
+    # Lock User row to prevent concurrent overdraft (no daily craft cap, M§13.4)
     user = (
         await session.execute(select(User).where(User.id == user_id).with_for_update())
     ).scalar_one()
-
-    if daily_limit <= 0 or user.last_craft_date == today:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Tu as déjà utilisé ton craft quotidien (1 craft par jour maximum).",
-        )
 
     if user.shards_balance < cost_shards:
         raise HTTPException(
@@ -1027,9 +1061,8 @@ async def craft_card_atomic(
 
         short = await sync_film_to_short_catalog(session, film)
 
-    # Deduct Bobines, mark daily craft used, create plain Standard exemplar (0 stickers, no Early Pull, untouched pity)
+    # Deduct Bobines, create Standard exemplar with Émile's SubBadger™ decorative promo sticker (0 bonus stickers, untouched pity)
     user.shards_balance -= cost_shards
-    user.last_craft_date = today
 
     card = UserCard(
         user_id=user.id,
@@ -1040,7 +1073,7 @@ async def craft_card_atomic(
         case_finish_code=HoloVariant.NONE.value,
         stickers_json=[],
         sticker_params_json={},
-        decorative_stickers_json=[],
+        decorative_stickers_json=[dict(SUB_BADGER_DECORATIVE_STICKER)],
         pulled_before_release=False,
         acquisition_source="craft",
         pulled_at=ref_now,
@@ -1057,6 +1090,7 @@ async def craft_card_atomic(
         ref_id=str(card.id),
     )
 
+    await fulfil_wishes(session, user.id, [card.video_id])
     await session.commit()
     await session.refresh(card)
 

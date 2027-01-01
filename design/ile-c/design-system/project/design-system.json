@@ -1,0 +1,147 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-21T09:25:34Z"
+ },
+ "title": "Île C — navigation filmarena",
+ "namespace": "IleC",
+ "libraries": [],
+ "sections": {},
+ "groups": [
+  "Icones",
+  "Bobine",
+  "Boby",
+  "Scenes"
+ ],
+ "assetGroups": {
+  "Icones": {
+   "name": "Icones",
+   "tile": "m",
+   "order": [
+    "programme.svg",
+    "videotheque.svg",
+    "cineclub.svg",
+    "tapereport.svg",
+    "boutique.svg",
+    "boxoffice.svg",
+    "loge.svg",
+    "parametres.svg",
+    "courrier.svg"
+   ],
+   "files": {
+    "programme.svg": {
+     "name": "programme.svg",
+     "blob": "d1ddecb7b21317454a02ca68ffdd35f3",
+     "size": 13883,
+     "type": "image/svg+xml"
+    },
+    "videotheque.svg": {
+     "name": "videotheque.svg",
+     "blob": "0375cd8aa9f8e58b4641e0cacfaf3f66",
+     "size": 12029,
+     "type": "image/svg+xml"
+    },
+    "cineclub.svg": {
+     "name": "cineclub.svg",
+     "blob": "c239077878fee2cd733088eb7af079e5",
+     "size": 13132,
+     "type": "image/svg+xml"
+    },
+    "tapereport.svg": {
+     "name": "tapereport.svg",
+     "blob": "1632271f0766b34aa46cbd9842f4b2a2",
+     "size": 9574,
+     "type": "image/svg+xml"
+    },
+    "boutique.svg": {
+     "name": "boutique.svg",
+     "blob": "91b648f94c9f685fa79eb8b91b69d546",
+     "size": 11806,
+     "type": "image/svg+xml"
+    },
+    "boxoffice.svg": {
+     "name": "boxoffice.svg",
+     "blob": "b722c37d2d7bccd7bf449eda8a9b7a13",
+     "size": 9064,
+     "type": "image/svg+xml"
+    },
+    "loge.svg": {
+     "name": "loge.svg",
+     "blob": "5ff512fbcd78d617c4fb3396470aa370",
+     "size": 5573,
+     "type": "image/svg+xml"
+    },
+    "parametres.svg": {
+     "name": "parametres.svg",
+     "blob": "b3e0aa5d4edd1fcb8a60473dc20e477a",
+     "size": 6205,
+     "type": "image/svg+xml"
+    },
+    "courrier.svg": {
+     "name": "courrier.svg",
+     "blob": "efc34e0c69f14a4674ce9ca21a1ae95a",
+     "size": 7515,
+     "type": "image/svg+xml"
+    }
+   }
+  },
+  "Bobine": {
+   "name": "Bobine",
+   "tile": "s",
+   "order": [
+    "bobine.svg"
+   ],
+   "files": {
+    "bobine.svg": {
+     "name": "bobine.svg",
+     "blob": "cbc3fc5034e48670fd93c1ff05785058",
+     "size": 451,
+     "type": "image/svg+xml"
+    }
+   }
+  },
+  "Boby": {
+   "name": "Boby",
+   "tile": "m",
+   "order": [
+    "boby-portrait.png"
+   ],
+   "files": {
+    "boby-portrait.png": {
+     "name": "boby-portrait.png",
+     "blob": "eaf6cde562876e162afa189b69bb9acf",
+     "size": 38751,
+     "type": "image/png"
+    }
+   }
+  },
+  "Scenes": {
+   "name": "Scenes",
+   "tile": "l",
+   "order": [
+    "la-place-jour.jpg"
+   ],
+   "files": {
+    "la-place-jour.jpg": {
+     "name": "la-place-jour.jpg",
+     "blob": "8f50e04ae29db8658a61783390cf4352",
+     "size": 252100,
+     "type": "image/jpeg"
+    }
+   }
+  }
+ },
+ "blobs": {},
+ "docs": {
+  "readme": "project/README.md",
+  "sections": []
+ },
+ "lastChange": {
+  "by": "Thibaut",
+  "at": "2026-12-22T11:50:45Z",
+  "via": "Claude Code",
+  "note": "Téléphone redessiné : châssis, fond d'écran lagon, widgets, dock, croix flottante."
+ }
+}

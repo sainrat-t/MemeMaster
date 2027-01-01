@@ -31,6 +31,8 @@ export interface UserPreferences {
   sound_enabled: boolean;
   notifications_enabled: boolean;
   timezone?: string | null;
+  /** Les lieux où Boby a déjà tout raconté. */
+  boby_met?: string[];
 }
 
 export interface UserProfile {
@@ -40,12 +42,10 @@ export interface UserProfile {
   shards_balance: number;
   booster_charges: number;
   bonus_boosters: number;
-  booster_fragments?: number;
   tutorial_completed: boolean;
   referral_code: string;
   role: string;
   login_streak?: number;
-  showcase_max_slots?: number;
   pity?: {
     epic: number;
     legendary: number;
@@ -184,6 +184,7 @@ export interface ShortMeta {
   runtime_minutes?: number | null;
   release_year?: number | null;
   release_copies?: number | null;
+  first_day_seances?: number | null;
   week_number?: number | null;
   last_week_entrees?: number | null;
   last_week_screenings?: number | null;
@@ -197,7 +198,6 @@ export interface ShortMeta {
   career_total_entrees?: number | null;
   career_total_screenings?: number | null;
   career_weeks?: number | null;
-  critic_score?: number | null;
 }
 
 export interface CaseSticker {
@@ -287,8 +287,11 @@ export interface UserCard {
   sticker_impacts?: StickerImpact[];
   decorative_stickers?: Array<{ code?: string; label?: string; [k: string]: unknown }>;
   pulled_before_release?: boolean;
+  acquisition_source?: string | null;
   locked_in_top5_week?: string | null;
   is_locked_for_trade_or_recycle?: boolean;
+  /** Exposée dans l'Album : ni échange, ni recyclage (M§22.8). */
+  in_album?: boolean;
   weekly_metric?: 'entrees' | 'seances' | string;
   walkout_triggered?: boolean;
   walkout_reason?: string | null;
@@ -301,8 +304,6 @@ export interface BoosterStatus {
   booster_charges: number;
   max_charges: number;
   bonus_boosters: number;
-  booster_fragments?: number;
-  fragments_per_booster?: number;
   shards_balance: number;
   recharge_interval_hours: number;
   next_recharge_in_seconds: number;
@@ -339,7 +340,6 @@ export interface BoosterOpening {
   remaining_booster_charges: number;
   remaining_bonus_boosters: number;
   remaining_shards_balance: number;
-  remaining_fragments?: number;
   is_first_iconic?: boolean;
   tutorial_pack_number?: number | null;
   box_rewards?: BoxReward[];
@@ -375,7 +375,6 @@ export interface QuestItem {
   target: number;
   reward_shards: number;
   reward_boosters: number;
-  reward_fragments?: number;
   completed: boolean;
   claimed_at: string | null;
 }
@@ -420,6 +419,34 @@ export interface TradeItem {
   expires_at: string;
   created_at: string;
   completed_at: string | null;
+  /** Vide tant que le joueur n'est pas passé chez Erickson prendre sa cassette. */
+  initiator_collected_at?: string | null;
+  recipient_collected_at?: string | null;
+  bonus_shards?: number;
+  audience?: TradeAudience | 'blind';
+  club_id?: string | null;
+  target_user_id?: string | null;
+  target_username?: string | null;
+  initiator_avatar?: AvatarConfig | null;
+  recipient_avatar?: AvatarConfig | null;
+  target_avatar?: AvatarConfig | null;
+}
+
+/** Une seule offre à la fois de chaque sorte. */
+export type TradeAudience = 'public' | 'club';
+
+export interface TradeStatus {
+  daily_trades_used: number;
+  daily_trades_limit: number;
+  daily_bonus_available: boolean;
+  daily_bonus_shards: number;
+  feature_cost_shards: number;
+  public_offer_code?: string | null;
+  club_offer_code?: string | null;
+  /** Échanges conclus en l'absence du joueur : ses cassettes l'attendent chez Erickson. */
+  pickup_codes?: string[];
+  /** L'offre à l'aveugle occupe la place de l'offre pour tout le monde. */
+  blind_offer?: { card_id: string; rarity: string; expires_at: string } | null;
 }
 
 export interface SubmissionItem {
@@ -439,51 +466,85 @@ export interface SubmissionItem {
   title_preview?: string | null;
 }
 
-export interface ShowcaseLineupRoom {
-  room_number: number;
-  title: string;
-  poster_path?: string | null;
-  rarity: string;
-  genres: string[];
-  case_display_name: string;
-  case_tier: number;
-  stickers_count: number;
-  bonus_stickers: string[];
+/** M§22.8 : la page FloydBook d'un joueur. Une donnée sans matière est absente. */
+export type FamilleTrophee = 'habitue' | 'enchaineur' | 'coupe' | 'denicheur' | 'collectionneur' | 'troqueur' | 'pecheur' | 'postier';
+export type MetalTrophee = 'bronze' | 'argent' | 'or';
+
+export interface FloydbookTrophee {
+  family: FamilleTrophee;
+  tier: MetalTrophee;
+  level: 1 | 2 | 3;
+  earned_at: string;
+  week_key: string | null;
+  /** Le palier qui a fait gagner ce métal. */
+  goal: number;
+  /** Sur son propre profil seulement : le total, et l'avancement vers le métal suivant (0 à 1). Le seuil suivant reste secret. */
+  count?: number | null;
+  progress?: number;
 }
 
-export interface ShowcaseCurrentLineup {
+export interface FloydbookSalle extends BoxOfficePlayerLineupRoom {
+  card: UserCard | null;
+}
+
+export interface FloydbookFaits {
+  couple?: { title: string; weeks: number; card?: UserCard | null };
+  fan?: { name: string; times: number };
+  complicated?: { genre: string; films: number };
+  best_shot?: { title: string; chips: number; week_key: string; card?: UserCard | null };
+  nose?: { title: string; from: string; to: string; card?: UserCard | null };
+  signature?: { name: string; weeks: number; out_of: number };
+  genres?: Array<{ genre: string; pct: number }>;
+  countries?: number;
+}
+
+export interface FloydbookProfil {
+  /** Absent chez un invité, qui n'a pas encore choisi de pseudo */
+  username: string | null;
+  user_id: string;
+  is_me: boolean;
+  is_guest: boolean;
+  avatar: AvatarConfig | null;
+  mood: string | null;
+  visits: number;
   week_key: string;
-  fog_lifted: boolean;
-  fog_lifted_at?: string | null;
-  is_auto_renewed?: boolean;
-  rooms: ShowcaseLineupRoom[];
+  programmation: { week_key: string; rooms: FloydbookSalle[] } | null;
+  /** La prochaine programmation, encore sous enveloppe. */
+  letter: { week_key: string; opens_at: string };
+  record: {
+    week_key: string;
+    final_score: number;
+    total_chips: number;
+    total_multi: number;
+    percentile_rank: number | null;
+    published_at: string;
+  } | null;
+  trophies: FloydbookTrophee[];
+  facts: FloydbookFaits;
+  common: {
+    record: number | null;
+    my_record: number | null;
+    films: number;
+    same_week?: { title: string; week_key: string; count: number; card?: UserCard | null };
+  } | null;
+  /** Les films recherchés, 4 au plus. */
+  wishes: ShortMeta[];
+  album: { chosen: boolean; cards: Array<{ card: UserCard; on_screen: boolean }> };
+  poked_today: boolean;
+  neighbours?: number;
 }
 
-export interface ShowcasePublishedScore {
-  week_key: string;
-  final_score: number;
-  total_chips: number;
-  total_multi: number;
-  percentile_rank?: number | null;
-  combos_count: number;
-}
-
-export interface ShowcaseData {
-  username: string;
-  profile_title?: string | null;
-  collection_score: number;
-  unique_shorts: number;
-  total_cards: number;
-  max_slots?: number;
-  badges?: string[];
-  slots: UserCard[];
-  wishlist?: ShortMeta[];
-  current_lineup?: ShowcaseCurrentLineup | null;
-  best_scores?: ShowcasePublishedScore[];
-  equipped_avatar_cosmetic?: string | null;
-  avatar?: AvatarConfig;
-  export_story_url: string;
-  export_og_url: string;
+export interface HallOfFamePullSticker {
+  code: string;
+  name: string;
+  family?: string | null;
+  actor_name?: string | null;
+  director_name?: string | null;
+  zone?: string;
+  x?: number;
+  y?: number;
+  rot?: number;
+  scale?: number;
 }
 
 export interface HallOfFameEntry {
@@ -497,6 +558,16 @@ export interface HallOfFameEntry {
   serial_number: number | null;
   edition_name: string | null;
   pulled_at: string;
+  poster_path?: string | null;
+  director?: string | null;
+  release_year?: number | null;
+  genres?: string[];
+  origin_country?: string | null;
+  runtime_minutes?: number | null;
+  case_finish_code?: string | null;
+  case_display_name?: string | null;
+  case_tier?: number;
+  stickers?: HallOfFamePullSticker[];
 }
 
 export interface ActiveEventData {
@@ -528,7 +599,9 @@ export interface NotificationItem {
     | 'event'
     | 'box_complete'
     | 'admin_gift'
-    | 'system';
+    | 'system'
+    | 'floydbook'
+    | 'island';
   title: string;
   body: string;
   link_path: string;
@@ -616,9 +689,15 @@ export type EspeceJoueurId =
   | 'oiseau'
   | 'heron';
 
-export type TenueJoueurId = 'aucune' | 'ouvreur' | 'projectionniste' | 'confiseur';
-export type ChapeauJoueurId = 'casquette' | 'beret';
-export type AccessoireJoueurId = 'popcorn' | 'ticket' | 'cassette';
+export type TenueJoueurId =
+  | 'aucune' | 'ouvreur' | 'projectionniste' | 'confiseur'
+  | 'mariniere' | 'cire' | 'pull' | 'hawai' | 'teddy' | 'robe' | 'pyjama' | 'carreaux' | 'trench' | 'survetement';
+export type ChapeauJoueurId =
+  | 'casquette' | 'beret'
+  | 'bob' | 'bonnet' | 'paille' | 'sport' | 'melon' | 'feutre' | 'fleurs' | 'noeud' | 'suroit' | 'fete';
+export type AccessoireJoueurId =
+  | 'popcorn' | 'ticket' | 'cassette'
+  | 'soda' | 'ballon' | 'clap' | 'esquimau' | 'lampe' | 'lunettes' | 'lunettes3d' | 'echarpe' | 'sac' | 'photo';
 
 export interface VillageoisAvatarConfig {
   espece: EspeceJoueurId;
@@ -632,7 +711,7 @@ export interface VillageoisAvatarConfig {
 export type AvatarConfig = VillageoisAvatarConfig | null;
 
 /** Réservation règle 9 B3 : motif des mouvements de Bobines (`shard_ledger`). */
-export type BobinesMotif = 'pack' | 'recyclage' | 'echange' | 'quete' | 'craft' | 'cosmetique';
+export type BobinesMotif = 'pack' | 'recyclage' | 'echange' | 'quete' | 'craft' | 'cosmetique' | 'peche';
 
 export interface BobinesMouvement {
   id: string;
@@ -664,6 +743,9 @@ export interface CineClubRoomSummary {
   genres?: string[];
   stickers_count?: number;
   alignment_pct?: number | null;
+  case_finish_code?: string | null;
+  case_tier?: number;
+  stickers?: HallOfFamePullSticker[];
 }
 
 export interface CineClubDuel {
@@ -718,6 +800,64 @@ export interface CineClubInvitePreview {
   season_status: 'recruiting' | 'active' | 'completed' | string;
   start_week_key: string | null;
   registrations_open: boolean;
+  members?: Array<{ user_id: string; handle: string; avatar?: AvatarConfig | null }>;
+}
+
+/** Un membre du club : son papier et son score au Tape Report demandé, sans cumul. */
+export interface ClubMembre {
+  user_id: string;
+  handle: string;
+  avatar?: AvatarConfig | null;
+  is_me: boolean;
+  paper: number;
+  score: number | null;
+  first_film: string | null;
+}
+
+export interface ClubResume {
+  club_id: string;
+  name: string;
+  invite_code: string;
+  members: ClubMembre[];
+  new_notes: number;
+  has_trade_offer: boolean;
+}
+
+export interface MesClubs {
+  clubs: ClubResume[];
+  week_key: string | null;
+  published_at: string | null;
+  max_members: number;
+}
+
+export interface ClubPostIt {
+  id: string;
+  author_user_id: string;
+  handle: string;
+  avatar?: AvatarConfig | null;
+  paper: number;
+  /** Centre du post-it sur le tableau. */
+  x: number;
+  y: number;
+  tilt: number;
+  message: string;
+  created_at: string;
+  is_mine: boolean;
+  is_new: boolean;
+}
+
+export interface ClubTableau {
+  club_id: string;
+  name: string;
+  invite_code: string;
+  members: ClubMembre[];
+  week_key: string | null;
+  published_at: string | null;
+  /** Semaine en cours, dès que les programmations sont dévoilées. */
+  live_week_key: string | null;
+  fog_lifted_at: string;
+  /** Du plus ancien au plus récent : le dernier est posé sur les autres. */
+  notes: ClubPostIt[];
 }
 
 export interface CineClubMemberLineup {
@@ -732,6 +872,17 @@ export interface CineClubMemberLineup {
   rooms: CineClubRoomSummary[];
 }
 
+export interface BoxOfficeTopPlayer {
+  rank: number;
+  user_id: string;
+  handle: string;
+  avatar?: AvatarConfig | null;
+  score: number;
+  total_chips?: number;
+  total_multi?: number;
+  is_me: boolean;
+}
+
 export interface BoxOfficeHebdoSummary {
   week_key: string | null;
   my_percentile: number | null;
@@ -741,16 +892,75 @@ export interface BoxOfficeHebdoSummary {
   my_score: number | null;
   is_auto_renewed?: boolean;
   tiers: Array<{ label: string; threshold_pct: number; min_score: number }>;
+  top_players?: BoxOfficeTopPlayer[];
+}
+
+export interface BoxOfficePlayerLineupRoom {
+  room_number: number;
+  title: string;
+  poster_path?: string | null;
+  rarity: string;
+  case_finish_code?: string | null;
+  case_display_name: string;
+  case_tier: number;
+  stickers: HallOfFamePullSticker[];
+  chips?: number | null;
+  box_office_rank?: number | null;
+}
+
+export interface BoxOfficePlayerLineup {
+  week_key: string;
+  user_id: string;
+  handle: string;
+  avatar?: AvatarConfig | null;
+  rank: number | null;
+  final_score: number;
+  total_chips: number;
+  total_multi: number;
+  is_auto_renewed?: boolean;
+  combos: Array<{ code: string; display_name: string; multi_add: number }>;
+  rooms: BoxOfficePlayerLineupRoom[];
 }
 
 export interface HallOfFameWeeklyEntry {
   category: 'box_office_king' | 'meilleur_coup_inde' | 'plus_gros_braquage';
   category_label: string;
   subtitle: string;
+  user_id?: string;
   handle: string;
+  avatar?: AvatarConfig | null;
   score_value?: number;
   score_label: string;
   detail: string;
+  metadata?: Record<string, unknown>;
+}
+
+/** Une semaine publiée, pour les unes et le journal de voyage du Piquant (M§11.2). */
+export interface SemainePiquant {
+  week_key: string;
+  /** Le mercredi du Tape Report. */
+  date: string;
+  players: number;
+  winner: { user_id: string; handle: string; avatar?: AvatarConfig | null } | null;
+  score: number | null;
+  second: number | null;
+  combos: string[];
+}
+
+export interface GainBoxOffice {
+  week_key: string;
+  place: number;
+  bobines: number;
+}
+
+export interface BlogPiquant {
+  week: BoxOfficeHebdoSummary;
+  exploits: Array<HallOfFameWeeklyEntry & { combos?: string[] }>;
+  weeks: SemainePiquant[];
+  /** Bobines de la 1re à la 10e place cette semaine. Vide avant l'ouverture des gains. */
+  rewards: number[];
+  /** Gains du joueur pas encore pris, toutes semaines confondues. */
+  pending: GainBoxOffice[];
 }
 
 export interface HallNoteItem {
@@ -840,6 +1050,7 @@ export interface CraftFilmOption {
   title: string;
   poster_path?: string | null;
   current_rarity: string;
+  status?: string;
   cost_shards: number;
   origin_country?: string | null;
   genres?: string[];
@@ -849,7 +1060,8 @@ export interface CraftFilmOption {
 
 export interface CraftStatus {
   can_craft_today: boolean;
-  daily_limit: number;
+  has_met_emile?: boolean;
+  daily_limit: number | null;
   cost_multiplier: number;
   allowed_rarities: string[];
   costs_by_rarity: Record<string, number>;
@@ -878,4 +1090,281 @@ export interface PublicGameConfig {
   economy: Record<string, unknown>;
   social_limits: Record<string, unknown>;
   feature_flags: Record<string, boolean>;
+}
+
+// ---------------- Island Visits (Lot 1..3) ----------------
+
+/** Une île où l'on peut aller tout de suite : un ami du Ciné-Club, ou une invitation en cours. */
+/** Le joueur qui porte exactement ce pseudo. */
+export interface IslandGuestCandidate {
+  user_id: string;
+  username: string;
+  avatar: VillageoisAvatarConfig | null;
+  /** Pourquoi il n'y a rien à envoyer : il est du club, déjà invité, ou déjà invité puis annulé aujourd'hui. */
+  access: 'club' | 'invited' | 'today' | null;
+}
+
+export interface IslandDestination {
+  user_id: string;
+  username: string;
+  avatar: VillageoisAvatarConfig | null;
+  reason: 'club' | 'invitation';
+  /** Fin de l'invitation. Absente pour un ami du club. */
+  expires_at: string | null;
+}
+
+export interface IslandRoomItem {
+  room_number: number;
+  card_id: string | null;
+  video_id: string;
+  title: string;
+  poster_path: string | null;
+  trailer_youtube_key: string | null;
+  rarity: string;
+  case_finish_code: string;
+  case_display_name: string;
+  case_tier: number;
+  stickers: Array<{ code: string; name: string; display_name?: string; effect_label?: string | null; actor_name?: string | null; director_name?: string | null; is_decorative?: boolean }>;
+}
+
+export interface IslandOfferItem {
+  trade_id: string;
+  share_code: string;
+  audience: string;
+  required_rarity: string;
+  card_id: string;
+  video_id: string;
+  title: string;
+  poster_path: string | null;
+  rarity: string;
+  expires_at: string;
+}
+
+export interface IslandFriendItem {
+  user_id: string;
+  username: string;
+  avatar: VillageoisAvatarConfig | null;
+}
+
+export interface IslandSnapshot {
+  access_reason: 'owner' | 'club' | 'invitation';
+  host: {
+    user_id: string;
+    username: string;
+    is_me: boolean;
+    avatar: VillageoisAvatarConfig | null;
+    mood: string | null;
+    timezone: string;
+    poked_today: boolean;
+  };
+  programming: {
+    week_key: string;
+    fog_lifted: boolean;
+    secret: boolean;
+    opens_at: string;
+    rooms: IslandRoomItem[];
+  };
+  offers: IslandOfferItem[];
+  friends: IslandFriendItem[];
+  decor: string[];
+}
+
+export interface IslandInvitationItem {
+  id: string;
+  code: string;
+  guest_user_id: string | null;
+  guest_username: string | null;
+  expires_at: string | null;
+  revoked_at: string | null;
+  max_uses: number | null;
+  use_count: number;
+  created_at: string;
+}
+
+export interface IslandInvitationsResponse {
+  invitations: IslandInvitationItem[];
+}
+
+export interface IslandInviteRequiredPayload {
+  code: 'ISLAND_INVITE_REQUIRED';
+  message: string;
+  host: {
+    username: string;
+    avatar: VillageoisAvatarConfig | null;
+  };
+}
+
+// ---------------- Pêche ----------------
+export interface FishingCatch {
+  species: string;
+  count: number;
+  best_cm: number;
+}
+
+export interface FishingState {
+  has_rod: boolean;
+  baits: number;
+  daily_baits: number;
+  best_depth: number;
+  catches: FishingCatch[];
+  /** Bobines gagnées à chaque prise, par espèce. */
+  prices: Record<string, number>;
+}
+
+/** Une prise du passé, telle qu'elle était ce jour-là. */
+export interface FishingLogEntry {
+  species: string;
+  size_cm: number;
+  depth: number;
+  /** `null` : pêchée avant que les prises ne rapportent. */
+  bobines: number | null;
+  caught_at: string;
+  is_first: boolean;
+  is_record: boolean;
+}
+
+export interface FishingCast {
+  cast_id: string;
+  baits: number;
+  /** Les poissons exceptionnels présents cette fois. */
+  rares: string[];
+}
+
+export interface FishingCastResult {
+  species: string | null;
+  size_cm: number | null;
+  bobines: number;
+  shards_balance: number;
+  is_first: boolean;
+  is_record: boolean;
+}
+
+export interface CabinState {
+  /** Émile a donné un casque : sans lui, pas de séance. */
+  has_headphones: boolean;
+  sessions: number;
+  daily_sessions: number;
+  /** Bobines par échange réussi, à chaque niveau. */
+  pay: number[];
+}
+
+export interface CabinSessionStart {
+  session_id: string;
+  sessions: number;
+  seed: number;
+}
+
+export interface CabinSessionEnd {
+  /** Échanges réussis à chaque niveau, de 0 à 3. */
+  passed: number[];
+  perfect: number;
+  excellent: number;
+  good: number;
+  misses: number;
+  best_streak: number;
+  finished: boolean;
+}
+
+export interface CabinSessionResult {
+  finished: boolean;
+  level: number;
+  /** De 0 à 100. */
+  precision: number;
+  best_streak: number;
+  bobines: number;
+  shards_balance: number;
+  is_record: boolean;
+  /** Séances jouées avec cette machine, celle-ci comprise. */
+  machine_sessions: number;
+}
+
+export interface CabinSessionLog {
+  id: string;
+  machine: number;
+  finished: boolean;
+  /** La cassette a bourré ; sinon, une séance pas finie a été quittée. */
+  jammed: boolean;
+  level: number;
+  precision: number;
+  best_streak: number;
+  bobines: number;
+  ended_at: string;
+}
+
+export interface CabinHallEntry {
+  rank: number;
+  username: string;
+  avatar: AvatarConfig | null;
+  bobines: number;
+  level: number;
+  precision: number;
+  sessions_played: number;
+  is_me: boolean;
+}
+
+/** Le carnet de cabine : les séances du joueur et le classement du village. */
+export interface CabinLogbook {
+  best: CabinSessionLog | null;
+  my_rank: number | null;
+  total_sessions: number;
+  best_streak: number;
+  favourite: { machine: number; sessions: number } | null;
+  recent: CabinSessionLog[];
+  hall_of_fame: CabinHallEntry[];
+}
+
+export interface PostalShiftLog {
+  id: string;
+  sorted_count: number;
+  errors_count: number;
+  best_combo: number;
+  level: number;
+  bobines: number;
+  ended_at: string;
+}
+
+export interface PostalHallEntry {
+  rank: number;
+  username: string;
+  avatar: AvatarConfig | null;
+  best_sorted: number;
+  best_level: number;
+  total_sorted: number;
+  shifts_played: number;
+  is_me: boolean;
+}
+
+export interface PostalState {
+  /** Floyd a donné son tampon : sans lui, pas de tournée. */
+  has_stamp: boolean;
+  shifts: number;
+  daily_shifts: number;
+  best_sorted: number;
+  best_level: number;
+  total_sorted: number;
+  total_shifts: number;
+  best_combo: number;
+  my_rank: number | null;
+  /** Colis triés qui ouvrent chaque niveau, et Bobines par colis à ce niveau. */
+  thresholds: number[];
+  pay: number[];
+  recent_shifts: PostalShiftLog[];
+  hall_of_fame: PostalHallEntry[];
+}
+
+export interface PostalShiftStart {
+  shift_id: string;
+  shifts: number;
+  seed: number;
+}
+
+export interface PostalShiftResult {
+  sorted_count: number;
+  errors_count: number;
+  best_combo: number;
+  level: number;
+  bobines: number;
+  shards_balance: number;
+  is_record: boolean;
+  best_sorted: number;
 }

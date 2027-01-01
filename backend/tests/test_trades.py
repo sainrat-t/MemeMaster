@@ -118,6 +118,9 @@ async def test_trade_1v1_full_lifecycle_and_equal_rarity_enforcement(
     assert acc_resp.status_code == 200
     assert acc_resp.json()["status"] == "completed"
 
+    # B was away: the tape waits at the counter until collected
+    assert (await client.post(f"/api/trades/{share_code}/collect", headers=headers_b)).status_code == 200
+
     # Verify ownership swapped cleanly & locks cleared
     async with session_factory() as db:
         refreshed_a = await db.get(UserCard, cid_a)

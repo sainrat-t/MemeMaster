@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventaire UI filmarena</title>
+<meta name="claude:search" content="Inventaire des composants d'interface d'une app mobile de jeu de cinéma, relevé dans le code : couleurs, formes, typographie et états de chaque bouton, carte et pilule. Chaque écran a un schéma de téléphone numéroté relié à un tableau de composants. Suivent les incohérences relevées et des propositions d'amélioration classées. Style parchemin, bois et velours.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f5eee0,#24160d);--card:light-dark(#fbf6eb,#33211a);--card2:light-dark(#fffdf8,#3d2a20);
+--ink:light-dark(#3c2618,#f6ead4);--dim:light-dark(#745842,#cdb595);--line:light-dark(#d9c7a6,#5a4232);
+--green:light-dark(#3d7a47,#8fca8a);--velvet:light-dark(#74222c,#e8a0a2);--brass:#e4b65b;
+--warn:light-dark(#b03a2e,#ff9b8a);--warnbg:light-dark(#fbe9e3,#4a2620)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.08;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(4vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+code{font:600 .85em/1.3 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+
+/* tête */
+header{background:#4b2d1b;color:#f6ead4;border-bottom:4px solid #311c10}
+header .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,56px);align-items:center}
+header h1{font-size:clamp(34px,5vw,52px);color:#f9e3a8;font-weight:700}
+header p{color:#e3c8b2;max-width:56ch;margin:14px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:22px}
+.kpi{background:#3a2214;border:1.5px solid #6e4429;border-radius:14px;padding:10px 12px}
+.kpi b{display:block;font:700 28px/1.05 Fredoka,sans-serif;color:#f9e3a8}
+.kpi span{font-size:13.5px;color:#e3c8b2}
+.wall{background:#fbf6eb;border-radius:22px;padding:18px;box-shadow:0 4px 0 #311c10;color:#3c2618}
+.wall h2{font-size:19px;font-weight:600}
+.wall p{color:#745842;font-size:14px;margin:4px 0 14px}
+.greens{display:flex;flex-wrap:wrap;gap:12px 10px;align-items:flex-end}
+.greens figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.greens figcaption{font-size:13px;color:#745842;text-align:center;line-height:1.2}
+.btn{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border:0}
+nav.toc{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1.5px solid var(--line)}
+nav.toc .in{display:flex;gap:6px;padding:8px max(4vw,16px);overflow-x:auto}
+nav.toc a{flex:none;font:600 15px Fredoka,sans-serif;color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--card)}
+section h2{font-size:clamp(28px,3.6vw,40px);font-weight:600}
+.lead{color:var(--dim);max-width:70ch;margin:10px 0 24px}
+
+/* socle */
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px}
+.panel h3{font-size:18px;font-weight:600;margin-bottom:10px}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.pal div{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--card2)}
+.pal i{display:block;height:44px}
+.pal span{display:block;padding:5px 8px;font-size:13px;line-height:1.25}
+.pal small{color:var(--dim);display:block}
+.radii{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.radii div{width:58px;height:44px;background:#e9f2e4;border:2px solid #3d7a47}
+.radii div.off{background:var(--warnbg);border-color:var(--warn)}
+.radii figure{margin:0;text-align:center;font-size:13px;color:var(--dim)}
+.sizes{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-family:Fredoka,sans-serif}
+.sizes span.off{color:var(--warn)}
+.bwall{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:14px}
+.bcell{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 12px 10px;display:flex;flex-direction:column;gap:10px}
+.bcell .demo{min-height:62px;display:flex;align-items:center;justify-content:center;background:#f5eee0;border-radius:12px;padding:8px}
+.bcell b{font:600 15px Fredoka,sans-serif}
+.bcell span{font-size:13.5px;color:var(--dim);line-height:1.3}
+.tag{display:inline-block;font:700 12px/1 Nunito,sans-serif;padding:4px 8px;border-radius:999px;vertical-align:2px;margin-right:6px}
+.tK{background:#e1efdc;color:#2c5e35}.tL{background:#e2e6f3;color:#2c3c74}.tH{background:#f8e1d7;color:#8f3524}
+
+/* écrans */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.tabs button{font:600 15px Fredoka,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:#4b2d1b;border-color:#4b2d1b;color:#fdf5de}
+.tabs button:focus-visible,.toc a:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.screen{display:grid;grid-template-columns:236px minmax(0,1fr);gap:22px;padding:22px 0;border-top:1.5px solid var(--line)}
+.screen[hidden]{display:none}
+@media(min-width:601px){.screen table{min-width:900px}}
+.screen h3{font-size:24px;font-weight:600}
+.meta{font-size:14px;color:var(--dim);margin:4px 0 12px}
+.meta code{color:var(--ink)}
+@media(max-width:760px){.screen{grid-template-columns:minmax(0,1fr)}.phone{margin:0 auto}header .in{grid-template-columns:minmax(0,1fr)}}
+
+.phone{width:236px;height:470px;border-radius:30px;background:#1b120c;padding:8px;box-shadow:0 10px 24px rgba(49,28,16,.22);position:sticky;top:76px}
+.ph{width:100%;height:100%;border-radius:23px;overflow:hidden;display:flex;flex-direction:column;background:#f5eee0;font:600 10.5px/1.2 Fredoka,sans-serif;color:#3c2618}
+.z{display:flex;gap:4px;padding:6px;min-height:0;overflow:hidden;position:relative}
+.z.top{flex-wrap:wrap;align-content:flex-start;align-items:center}
+.z.bottom{flex-wrap:wrap;align-content:flex-end;align-items:flex-end}
+.z.center{flex-direction:column;align-items:stretch;justify-content:center}
+.z.stack{flex-direction:column;align-items:stretch;justify-content:flex-start}
+.b-scene{background:linear-gradient(#a9d9f2,#e5f4fc 55%,#86b95c 56%,#679944)}
+.b-wood{background:linear-gradient(#6e4429,#4b2d1b);color:#f9e3a8}
+.b-parch{background:#faf4e6;border-bottom:2px solid #e2d3b5;align-items:center}
+.b-cream{background:#f5eee0}
+.b-sky{background:linear-gradient(#a9d9f2,#e5f4fc)}
+.b-velvet{background:radial-gradient(#74222c,#4e1820);color:#fbf6eb}
+.b-dark{background:radial-gradient(#3a3d46,#101114)}
+.b-vhs{background:radial-gradient(#2a2440,#111219);color:#c9c2dc}
+.b-navy{background:#462a18;box-shadow:inset 0 0 0 4px #1b2952;color:#f6ead4}
+.w{position:relative;display:flex;align-items:center;justify-content:center;padding:3px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;transition:outline-color .15s}
+.w.hl,.w:hover{outline:2.5px solid #d86f54;outline-offset:1px;z-index:2}
+.w[data-n]::after{content:attr(data-n);position:absolute;top:-1px;right:-1px;background:#d86f54;color:#fff;font:700 8.5px/1 Nunito,sans-serif;border-radius:999px;padding:2px 4px}
+.w.prim{background:linear-gradient(#529459,#387240);color:#fffdf8;border-radius:999px;min-height:22px;box-shadow:0 2px 0 #264f2c}
+.w.gold{background:linear-gradient(#f3cd74,#d89b37);color:#3c2618;border-radius:999px;min-height:24px;border:1.5px solid #4b2d1b}
+.w.sec{background:#fbf6eb;border:1.5px solid #d4c1a0;border-radius:999px;min-height:20px;box-shadow:0 2px 0 #d4c1a0;color:#3c2618}
+.w.ghost{background:#fbf6eb;border:1.5px solid #e6dac3;border-radius:999px;min-height:20px;color:#3c2618}
+.w.danger{background:#c74b3a;color:#fffdf8;border-radius:999px;min-height:22px}
+.w.key{background:linear-gradient(#529459,#387240);color:#fffdf8;border-radius:5px;min-height:26px;letter-spacing:.08em;font-weight:500}
+.w.keyw{background:#4b2d1b;color:#f9e3a8;border-radius:5px;min-height:22px;box-shadow:inset 0 0 0 1px #b58152;letter-spacing:.06em}
+.w.keyd{background:#fffdf8;color:#3c2618;border-radius:5px;min-height:22px;box-shadow:inset 0 0 0 1px #d4c1a0}
+.w.glass{background:rgba(251,246,235,.92);border:1.5px solid #d9c7a6;border-radius:999px;min-height:18px;color:#3c2618}
+.w.honey{background:#fdf5de;border:1.5px solid #e0bd72;border-radius:999px;min-height:18px;color:#3c2618}
+.w.chip{background:#fffdf8;border:1px solid #e6dac3;border-radius:999px;color:#3c2618;font-size:9.5px}
+.w.wood{background:#4b2d1b;color:#f9e3a8;border:1.5px solid #e4b65b;border-radius:999px;min-height:18px}
+.w.dark{background:rgba(49,28,16,.78);color:#fdf5de;border:1px solid rgba(228,182,91,.5);border-radius:999px;min-height:18px}
+.w.card{background:#fbf6eb;border:1.5px solid #d9c7a6;border-radius:9px;min-height:30px;justify-content:flex-start;color:#3c2618;box-shadow:0 2px 0 #d4c1a0}
+.w.velvet{background:#74222c;color:#f9e3a8;border:1.5px solid #e4b65b;border-radius:6px;min-height:22px;justify-content:flex-start}
+.w.boby{background:#fffaf0;border:2px solid #6e4429;border-radius:9px;min-height:30px;justify-content:flex-start;color:#3c2618}
+.w.input{background:#fbf6eb;border:1.5px solid #d4c1a0;border-radius:9px;min-height:22px;color:#745842;justify-content:flex-start;font-weight:500}
+.w.lcd{background:#fdf5de;color:#3d7a47;border-radius:6px;min-height:26px;box-shadow:inset 0 0 0 1px #d4c1a0,inset 0 2px 4px rgba(0,0,0,.35)}
+.w.seg{background:#fbf6eb;border:1.5px solid #d9c7a6;border-radius:999px;min-height:22px;color:#745842}
+.w.bar{height:7px;min-height:7px;padding:0;border-radius:999px;background:linear-gradient(90deg,#3d7a47 55%,#e6dac3 55%)}
+.w.poster{flex:1;min-height:60px;border:1.5px dashed rgba(60,38,24,.45);border-radius:10px;color:#3c2618;white-space:normal;text-align:center;background:rgba(255,253,248,.35)}
+.b-dark .w.poster,.b-vhs .w.poster{color:#e8e6e1;border-color:rgba(232,230,225,.45);background:rgba(255,255,255,.06)}
+.w.back{width:22px;height:22px;border-radius:999px;background:#fbf6eb;border:1.5px solid #d4c1a0;color:#3c2618;padding:0}
+.w.txt{background:none;padding:2px 2px;white-space:normal}
+.w.fab{width:46px;height:46px;border-radius:12px;background:rgba(251,246,235,.95);box-shadow:inset 0 0 0 3px #e4b65b;margin-left:auto;white-space:normal;text-align:center;font-size:9px}
+.w.screen{flex:1;background:#efe6d3;border:2px solid #e4b65b;border-radius:10px;color:#e4b65b;font-size:15px;white-space:normal;text-align:center;margin:8px}
+.w.score{background:#4e1820;border:1.5px solid #e4b65b;border-radius:9px;min-height:26px;color:#e4b65b}
+.w.toast{background:#3c2618;color:#fffdf8;border:1.5px solid #b58152;border-radius:999px;align-self:center;margin-top:auto}
+.w.avatar{width:34px;height:34px;border-radius:999px;background:#f3e6cc;border:2px solid #b58152;align-self:center;padding:0}
+.w.spines{min-height:46px;padding:0;background:repeating-linear-gradient(90deg,#3d7bff 0 9px,#462a18 9px 11px,#24b46a 11px 20px,#462a18 20px 22px,#9352ff 22px 31px,#462a18 31px 33px,#e7c256 33px 42px,#462a18 42px 44px,#8a8e96 44px 53px,#462a18 53px 55px);border-radius:6px 6px 0 0}
+.w.doors{min-height:44px;padding:0;background:repeating-linear-gradient(90deg,#f6ead4 0 30px,transparent 30px 38px);border-radius:6px;box-shadow:inset 0 0 0 2px #b58152}
+.navbar{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:4px;background:#faf4e6;border-top:2px solid #e4b65b}
+.navbar span{height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:7.5px;color:#7d5d43}
+.navbar span.on{background:#4b2d1b;color:#fdf5de}
+
+table{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--card);border-radius:14px;overflow:hidden}
+th{font:600 13.5px Fredoka,sans-serif;text-align:start;color:var(--dim);padding:9px 10px;border-bottom:1.5px solid var(--line);background:var(--card2)}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.35}
+tr:last-child td{border-bottom:0}
+td.n{font:700 13px Fredoka,sans-serif;width:28px}
+td.n span{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;background:#d86f54;color:#fff}
+tr.hl td{background:light-dark(#fdf0e2,#4a2f22)}
+td.c{min-width:150px}
+td.r{min-width:210px}
+td.r.warn{color:var(--warn);font-weight:700}
+td.r.warn::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--warn);margin-right:6px;vertical-align:1px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.25);margin:0 3px 0 1px;vertical-align:-1px}
+.zone{color:var(--dim);font-size:13px;display:block}
+
+/* écarts & propositions */
+.issues{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.issue{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px}
+.issue h3{font-size:18.5px;font-weight:600;margin:8px 0 6px}
+.issue p{margin:0 0 8px}
+.issue .where{font-size:13.5px;color:var(--dim)}
+.sev{font:700 12.5px/1 Nunito,sans-serif;padding:5px 9px;border-radius:999px;display:inline-block}
+.s3{background:#c74b3a;color:#fffdf8}.s2{background:#e4b65b;color:#3c2618}.s1{background:var(--card2);color:var(--dim);border:1px solid var(--line)}
+.fixes{counter-reset:f;display:grid;gap:12px;padding:0;margin:0;list-style:none}
+.fixes li{counter-increment:f;display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:14px;align-items:start;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px}
+.fixes li::before{content:counter(f);font:700 30px/1 Fredoka,sans-serif;color:var(--green);text-align:center}
+.fixes h3{font-size:19px;font-weight:600;margin-bottom:4px}
+.fixes p{margin:0}
+.fixes .gain{color:var(--dim);font-size:14.5px;margin-top:6px}
+.eff{font:700 13px Fredoka,sans-serif;border:2px solid var(--green);color:var(--green);border-radius:999px;padding:4px 10px;white-space:nowrap}
+@media(max-width:600px){.fixes li{grid-template-columns:34px minmax(0,1fr)}.fixes .eff{grid-column:2;justify-self:start}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim);font-weight:700}.stack td:empty{display:none}}
+footer{background:#311c10;color:#e3c8b2;font-size:14.5px}
+footer h2{color:#f9e3a8;font-size:22px;font-weight:600;margin-bottom:8px}
+footer ul{margin:0;padding-left:18px;max-width:90ch}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+  <div class="in">
+    <div>
+      <h1>Inventaire UI de filmarena</h1>
+      <p>Tous les composants visibles de l'app joueur, relevés dans le code (thème village, lumière de jour), écran par écran, avec leurs couleurs, formes et typos. Les écarts sont marqués en rouge dans chaque tableau, puis regroupés avec des propositions à la fin.</p>
+      <div class="kpis">
+        <div class="kpi"><b>27</b><span>écrans, 210 composants relevés</span></div>
+        <div class="kpi"><b>2 kits</b><span>de boutons + ≈150 classes locales</span></div>
+        <div class="kpi"><b>39</b><span>tailles de police</span></div>
+        <div class="kpi"><b>330</b><span>couleurs hex en dur</span></div>
+        <div class="kpi"><b>≈40</b><span>cibles tactiles sous 44 px</span></div>
+      </div>
+    </div>
+    <div class="wall">
+      <h2>Le même bouton vert, 7 fois</h2>
+      <p>Même dégradé #529459 → #387240, sept hauteurs, trois formes, deux graisses. Rendu avec les valeurs exactes du code.</p>
+      <div class="greens" id="greens"></div>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections"><div class="in">
+  <a href="#socle">Le socle</a><a href="#ecrans">Écran par écran</a><a href="#ecarts">Écarts</a><a href="#propositions">Propositions</a><a href="#methode">Méthode</a>
+</div></nav>
+
+<section class="band" id="socle"><div class="in">
+  <h2>Le socle : des jetons propres, peu suivis</h2>
+  <p class="lead"><code>styles/tokens.css</code> définit une palette par rôle et un kit village (<code>src/ui</code>) qui n'utilise que ces jetons. Le reste de l'app les contourne souvent : l'ancien kit VHS (<code>components/ui</code>), <code>antigravity.css</code> et une vingtaine de feuilles locales.</p>
+  <div class="grid3">
+    <div class="panel"><h3>Palette village (jetons principaux)</h3><div class="pal" id="pal"></div></div>
+    <div class="panel">
+      <h3>Rayons</h3>
+      <div class="radii" id="radii"></div>
+      <p class="lead" style="margin:12px 0 0;font-size:14.5px">En vert les 4 jetons. En rouge les valeurs écrites à la main, ≈200 occurrences.</p>
+      <h3 style="margin-top:18px">Tailles de police relevées</h3>
+      <div class="sizes" id="sizes"></div>
+      <p class="lead" style="margin:10px 0 0;font-size:14.5px">Aucun jeton de taille. En rouge, sous 11 px. Polices chargées : Fredoka 500–700 et Nunito 500, 700, 800 ; les graisses 400, 800, 900 de Fredoka et 600 de Nunito sont demandées mais pas chargées.</p>
+    </div>
+  </div>
+  <h3 style="font-size:22px;font-weight:600;margin-top:30px">Toutes les familles de boutons</h3>
+  <p class="lead" style="margin-bottom:0"><span class="tag tK">kit</span>kit village <code>src/ui</code> · <span class="tag tL">legacy</span>ancien kit VHS <code>components/ui</code> · <span class="tag tH">hors kit</span>classe locale ou style inline</p>
+  <div class="bwall" id="bwall"></div>
+</div></section>
+
+<section class="band" id="ecrans" style="background:var(--card2)"><div class="in">
+  <h2>Écran par écran</h2>
+  <p class="lead">Le schéma à gauche situe chaque composant ; son numéro renvoie à la ligne du tableau. Survoler une ligne allume le composant dans le schéma. Les schémas montrent la disposition et les couleurs, pas l'illustration ni la 3D.</p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="screens"></div>
+</div></section>
+
+<section class="band" id="ecarts"><div class="in">
+  <h2>Écarts relevés, du plus grave au plus léger</h2>
+  <p class="lead">Gravité forte : le joueur le voit ou ne peut pas l'utiliser (contraste, cible trop petite, composant manquant). Moyenne : incohérence visible d'un écran à l'autre. Faible : dette sans effet visible immédiat.</p>
+  <div class="issues" id="issues"></div>
+</div></section>
+
+<section class="band" id="propositions" style="background:var(--card2)"><div class="in">
+  <h2>Propositions, dans l'ordre</h2>
+  <p class="lead">L'ordre suit le rapport gain / effort : d'abord réparer, ensuite unifier les boutons et compléter le kit, puis migrer les écrans VHS. Effort : S = une passe ciblée, M = plusieurs écrans touchés. Le code reste à Antigravity ; ces points deviendront un brief.</p>
+  <ol class="fixes" id="fixes"></ol>
+</div></section>
+
+<footer class="band" id="methode"><div class="in">
+  <h2>Méthode et limites</h2>
+  <ul>
+    <li>Relevé statique de <code>app/src</code> sur la branche pivot/box-office le 19/12/2026, copie de travail incluse (modifications non commitées).</li>
+    <li>Valeurs résolues pour <code>data-theme="village"</code> et le moment « jour ». Les variantes soir et nuit et le thème VHS ne sont pas détaillés.</li>
+    <li>Hors périmètre : Lab, Playtest, back-office admin, rendu 3D et illustrations (seulement signalés).</li>
+    <li>Hauteurs marquées « ≈ » : estimées depuis le padding et la taille de texte, sans hauteur déclarée.</li>
+    <li>Contrastes estimés à partir des couleurs, pas mesurés sur capture.</li>
+    <li>Ne sont pas comptés comme écarts les termes anglais gardés par le lexique : OPEN, EJECT, Tape Report, Reveal, Walkout, God Pack, ARCHIVED et les noms de rareté.</li>
+  </ul>
+</div></footer>
+
+<script src="data.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const swatch = s => esc(s).replace(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g, m => `<i class="sw" style="background:${m}"></i>${m}`);
+const TAGS = {K:['tK','kit'],L:['tL','legacy'],H:['tH','hors kit']};
+const impl = s => { const k = s[0]; if (TAGS[k] && s[1] === ' ') return `<span class="tag ${TAGS[k][0]}">${TAGS[k][1]}</span>${esc(s.slice(2))}`; return esc(s); };
+
+/* mur des verts */
+const greens = BUTTONS.filter(b => /529459/.test(b[3]));
+$('#greens').innerHTML = greens.map(b => `<figure><span class="btn" style="${b[3]}">${esc(b[2])}</span><figcaption>${esc(b[1])}<br>${esc(b[4])}</figcaption></figure>`).join('');
+
+/* palette */
+const PAL = [['Parchemin','surface','#fbf6eb'],['Page','bg-page','#f5eee0'],['Expresso','ink','#3c2618'],['Encre douce','ink-dim','#745842'],['Filet','line','#d4c1a0'],['Sapin','accent','#3d7a47'],['Vert bouton','btn-primary','#529459'],['Noyer foncé','wood-dark','#4b2d1b'],['Noyer','wood-mid','#6e4429'],['Velours','velvet-mid','#74222c'],['Laiton','brass','#e4b65b'],['Laiton clair','brass-light','#f9e3a8'],['Miel','bobines-bg','#fdf5de'],['Ambre','warning','#d89b37'],['Danger','danger','#c74b3a'],['Ciel','bg-scene','#bfe3f5']];
+$('#pal').innerHTML = PAL.map(p => `<div><i style="background:${p[2]}"></i><span>${p[0]}<small>--${p[1]} ${p[2]}</small></span></div>`).join('');
+const RAD = [[12,1],[18,1],[22,1],[999,1],[2],[3],[4],[5],[6],[7],[8],[9],[10],[14],[16]];
+$('#radii').innerHTML = RAD.map(r => `<figure><div class="${r[1]?'':'off'}" style="border-radius:${Math.min(r[0],22)}px"></div>${r[0]===999?'pilule':r[0]}</figure>`).join('');
+const SIZES = [6.5,7,7.5,8,8.5,9,9.5,10,10.5,11,11.5,12,12.5,13,13.5,14,14.5,15,16,17,18,19,20,21,22,24,26,28,30,32,34,36,38,40,42,44,46,56];
+$('#sizes').innerHTML = SIZES.map(z => `<span class="${z<11?'off':''}" style="font-size:${Math.min(z,30)}px">${String(z).replace('.',',')}</span>`).join('');
+
+/* mur des boutons */
+$('#bwall').innerHTML = BUTTONS.map(b => `<div class="bcell"><div class="demo"><span class="btn" style="${b[3]}">${esc(b[2])}</span></div><b><span class="tag ${TAGS[b[0]][0]}">${TAGS[b[0]][1]}</span>${esc(b[1])}</b><span>${esc(b[4])} · ${esc(b[5])}</span></div>`).join('');
+
+/* écrans */
+const phone = sc => {
+  const zones = sc.zones.map(z => {
+    const items = z[3].map(it => `<span class="w ${it[1]}"${it[0]?` data-n="${it[0]}"`:''}>${esc(it[2])}</span>`).join('');
+    return `<div class="z ${z[2]} b-${z[0]}" style="flex:${z[1]}">${items}</div>`;
+  }).join('');
+  const nav = sc.nav ? `<div class="navbar">${['ACCUEIL','PROG.','VIDÉO.','CINÉMA','MOI'].map((t,i)=>`<span class="${TABS.findIndex(x=>x[0]===sc.tab)-1===i?'on':''}">${t}</span>`).join('')}</div>` : '';
+  return `<div class="phone" aria-hidden="true"><div class="ph">${zones}${nav}</div></div>`;
+};
+const table = sc => `<div class="scroll"><table class="stack"><thead><tr><th>N°</th><th>Composant</th><th>Implémentation</th><th>Couleurs</th><th>Forme</th><th>Typo</th><th>Remarque</th></tr></thead><tbody>${
+  sc.rows.map(r => `<tr data-n="${r[0]}"><td class="n"><span>${r[0]}</span></td><td><span class="zone">${esc(r[1])}</span>${esc(r[2])}</td><td>${impl(r[3])}</td><td class="c">${swatch(r[4])}</td><td>${esc(r[5])}</td><td>${esc(r[6])}</td><td class="r${r[7].startsWith('!')?' warn':''}">${esc(r[7].replace(/^!/,''))}</td></tr>`).join('')
+}</tbody></table></div>`;
+$('#screens').innerHTML = SCREENS.map(sc => `<article class="screen" data-tab="${sc.tab}" id="s-${sc.id}">${phone(sc)}<div><h3>${esc(sc.name)}</h3><p class="meta"><code>${esc(sc.route)}</code> · ${esc(sc.files)} · ${sc.rows.filter(r=>r[7].startsWith('!')).length} écarts</p>${table(sc)}</div></article>`).join('');
+
+/* liaison schéma ↔ tableau */
+document.querySelectorAll('.screen').forEach(art => {
+  const on = (n, v) => art.querySelectorAll(`[data-n="${n}"]`).forEach(e => e.classList.toggle('hl', v));
+  art.addEventListener('mouseover', e => { const t = e.target.closest('[data-n]'); if (t) on(t.dataset.n, true); });
+  art.addEventListener('mouseout', e => { const t = e.target.closest('[data-n]'); if (t) on(t.dataset.n, false); });
+});
+
+/* onglets */
+let cur = 'accueil';
+try { cur = localStorage.getItem('uiaudit-tab') || cur; } catch (e) {}
+const show = t => {
+  cur = t;
+  document.querySelectorAll('.screen').forEach(a => a.hidden = a.dataset.tab !== t);
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+  try { localStorage.setItem('uiaudit-tab', t); } catch (e) {}
+};
+$('#tabs').innerHTML = TABS.map(t => `<button role="tab" data-t="${t[0]}">${t[1]} · ${SCREENS.filter(s=>s.tab===t[0]).length}</button>`).join('');
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.t); });
+$('#tabs').addEventListener('keydown', e => {
+  if (!['ArrowRight','ArrowLeft'].includes(e.key)) return;
+  const i = TABS.findIndex(t => t[0] === cur), n = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length][0];
+  show(n); $(`#tabs button[data-t="${n}"]`).focus();
+});
+show(TABS.some(t => t[0] === cur) ? cur : 'accueil');
+
+/* écarts & propositions */
+const SEV = {3:['s3','Forte'],2:['s2','Moyenne'],1:['s1','Faible']};
+$('#issues').innerHTML = [...ISSUES].sort((a,b)=>b[1]-a[1]).map(i => `<div class="issue"><span class="sev ${SEV[i[1]][0]}">Gravité ${SEV[i[1]][1].toLowerCase()}</span><h3>${esc(i[0])}</h3><p>${esc(i[2])}</p><p class="where">${esc(i[3])}</p></div>`).join('');
+$('#fixes').innerHTML = FIXES.map(f => `<li><div><h3>${esc(f[0])}</h3><p>${esc(f[1])}</p><p class="gain">${esc(f[2])}</p></div><span class="eff">Effort ${f[3]}</span></li>`).join('');
+
+/* export Markdown : toutes les lignes, tous onglets */
+addEventListener('claude:export', e => {
+  const rows = [];
+  SCREENS.forEach(sc => sc.rows.forEach(r => rows.push({'Écran': sc.name, 'Route': sc.route, 'N°': r[0], 'Zone': r[1], 'Composant': r[2], 'Implémentation': r[3], 'Couleurs': r[4], 'Forme': r[5], 'Typo': r[6], 'Remarque': r[7].replace(/^!/, 'ÉCART : ')})));
+  e.detail.setRows('#screens', rows);
+});
+}
+</script>
+</body>
+</html>

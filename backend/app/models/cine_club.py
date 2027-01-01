@@ -1,4 +1,4 @@
-"""Sprint 4 filmarena models: Box-Office Hebdo, Weekly Hall of Fame, and Ciné-Clubs (EPIC-07).
+"""Sprint 4 FilmIsland models: Box-Office Hebdo, Weekly Hall of Fame, and Ciné-Clubs (EPIC-07).
 
 Dualisable Ciné-Club model:
   - Always computes & persists BOTH cumulative standings (top 6 best weeks out of 8)
@@ -31,7 +31,8 @@ from app.db.base import Base, TimestampMixin, utcnow
 
 
 def generate_club_invite_code() -> str:
-    return secrets.token_urlsafe(6).replace("-", "").replace("_", "").upper()[:8]
+    # 8 characters read aloud without a doubt: no 0/O, no 1/I/L
+    return "".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(8))
 
 
 class WeeklyBoxOfficeSnapshot(Base):
@@ -47,6 +48,22 @@ class WeeklyBoxOfficeSnapshot(Base):
     )
     computed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+
+class BoxOfficeReward(Base):
+    """Bobines taken by a top 10 player for one published week (M§11.2). One row per player and week."""
+
+    __tablename__ = "box_office_rewards"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    week_key: Mapped[str] = mapped_column(String(16), primary_key=True)
+    place: Mapped[int] = mapped_column(Integer, nullable=False)
+    bobines: Mapped[int] = mapped_column(Integer, nullable=False)
+    claimed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, server_default=text("now()"), nullable=False
     )
 
 
@@ -148,7 +165,7 @@ class CineClubMember(Base):
 
 
 class CineClubSeason(Base, TimestampMixin):
-    """8-week Ciné-Club season, closed for registration at week 1 Tuesday 17h00 lock."""
+    """8-week Ciné-Club season, closed for registration at week 1 Sunday 20h00 lock."""
 
     __tablename__ = "cine_club_seasons"
     __table_args__ = (
@@ -345,6 +362,45 @@ class CineClubHallNote(Base):
     )
     week_key: Mapped[str] = mapped_column(String(16), nullable=False)
     emoji: Mapped[str] = mapped_column(String(16), nullable=False, default="🎬")
+    message: Mapped[str] = mapped_column(String(140), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+
+class CineClubPaper(Base):
+    """Post-it colour of a player in a club (M§11.3). Outlives membership: whoever comes back finds it again."""
+
+    __tablename__ = "cine_club_papers"
+
+    club_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cine_clubs.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    paper: Mapped[int] = mapped_column(Integer, nullable=False)
+    board_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class CineClubBoardNote(Base):
+    """Post-it pinned on the club board: `x`, `y` are its centre, `tilt` its angle in degrees."""
+
+    __tablename__ = "cine_club_board_notes"
+    __table_args__ = (Index("ix_cine_club_board_notes_club_created", "club_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    club_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cine_clubs.id", ondelete="CASCADE"), nullable=False
+    )
+    author_user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    x: Mapped[int] = mapped_column(Integer, nullable=False)
+    y: Mapped[int] = mapped_column(Integer, nullable=False)
+    tilt: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     message: Mapped[str] = mapped_column(String(140), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False

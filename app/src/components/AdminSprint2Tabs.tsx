@@ -43,8 +43,8 @@ const EDITABLE_CONFIG_KEYS: Array<{ key: string; label: string; hint: string }> 
   },
   {
     key: 'booster_probabilities',
-    label: 'Drops Packs (7 raretés, God Pack, 1 sticker garanti, tête de gondole)',
-    hint: 'Probabilités de rareté, slot nouveauté, guaranteed_stickers_per_pack, cas limites 40-60 films.',
+    label: 'Drops Packs (7 raretés, God Pack, tête de gondole)',
+    hint: 'Probabilités de rareté, slot nouveauté, cas limites 40-60 films.',
   },
   {
     key: 'pity_thresholds',
@@ -58,8 +58,8 @@ const EDITABLE_CONFIG_KEYS: Array<{ key: string; label: string; hint: string }> 
   },
   {
     key: 'economy',
-    label: 'Économie Bobines & Cadence Packs (3h / cap 2)',
-    hint: 'Recharge 3h, stock max 2, prix packs (250/320), valeurs recyclage.',
+    label: 'Économie Bobines & Cadence Packs (4h / cap 3)',
+    hint: 'Recharge 4h, stock max 3 (gratuits avant bonus), prix packs (250/320), valeurs recyclage.',
   },
   {
     key: 'pool_rules',
@@ -345,7 +345,7 @@ export function AdminTapeReportTab({
                 )
               }
             >
-              🎬 Ingérer vague auto (TMDB+YT+MDBList)
+              🎬 Ingérer vague auto (TMDB+YT)
             </button>
             <button
               type="button"
@@ -358,6 +358,18 @@ export function AdminTapeReportTab({
               }
             >
               📽 Relevé séances du jour (api-cinema)
+            </button>
+            <button
+              type="button"
+              className={styles.btn}
+              disabled={busy}
+              onClick={() =>
+                void handleAutoJob('Séances premier jour (api-cinema)', () =>
+                  adminPoolApi.triggerAutoFirstDaySeances({}),
+                )
+              }
+            >
+              🎟 Séances J1 nouvelles sorties
             </button>
             <button
               type="button"
@@ -481,6 +493,12 @@ export function AdminTapeReportTab({
               </div>
             </div>
           </div>
+
+          {preview.alignment_stats_warning && (
+            <div className={`${styles.notice} ${styles.noticeError}`}>
+              <strong>Alignement manquant :</strong> {preview.alignment_stats_warning}
+            </div>
+          )}
 
           {preview.missing_stats_films.length > 0 && (
             <div className={`${styles.notice} ${styles.noticeError}`}>
@@ -970,7 +988,7 @@ export function AdminPlaytestMetricsTab({
           <div className={styles.statValue}>{drops.total_packs_opened}</div>
         </div>
         <div className={styles.statCard}>
-          <div className={styles.statLabel}>Packs avec ≥ 1 sticker (cible 100 %)</div>
+          <div className={styles.statLabel}>Packs avec ≥ 1 sticker (cible ~41 %)</div>
           <div className={styles.statValue}>
             {drops.packs_with_sticker_pct} % ({drops.avg_bonus_stickers_per_pack}/pack)
           </div>

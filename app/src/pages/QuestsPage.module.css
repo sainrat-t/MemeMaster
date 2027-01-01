@@ -71,23 +71,6 @@
   white-space: nowrap;
 }
 
-.fragGrille {
-  display: grid;
-  gap: 5px;
-}
-
-.fragSlot {
-  height: 10px;
-  border-radius: var(--radius-s);
-  background: var(--surface-deep);
-  border: 1px solid var(--line);
-}
-
-.fragSlotPlein {
-  background: var(--gold);
-  border-color: var(--gold);
-}
-
 .resetLigne {
   display: flex;
   align-items: center;

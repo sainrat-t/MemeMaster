@@ -1,0 +1,64 @@
+/* Vidéothèque (/tapes) : trois étagères à balayer, qui tiennent dans l'écran. */
+.page {
+  /* Hauteur d'une tranche : ce qui reste une fois l'en-tête, les filtres et les planches posés */
+  --dos: clamp(140px, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 338px) / 3), 170px);
+  min-height: 100%; display: flex; flex-direction: column; background: var(--page); color: var(--ink);
+}
+
+/* Pour une salle : deux étagères seulement, des tranches plus hautes */
+.salle { --dos: clamp(150px, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 320px) / 2), 210px); }
+
+.filtres { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 12px 10px; overflow-x: auto; scrollbar-width: none; }
+.filtres::-webkit-scrollbar { display: none; }
+.filtres > * { flex: none; }
+.filtres :global(.ilec-chip) { padding: 0 13px; text-decoration: none; white-space: nowrap; }
+.filtres :global(.ilec-chip--icon) { padding: 0; }
+.trait { width: 2px; height: 24px; margin: 0 4px; border-radius: 1px; background: var(--line); }
+.champ {
+  flex: none; box-sizing: border-box; height: var(--size-touch); margin: 0 12px 10px; padding: 0 16px;
+  border: 2px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font: 700 16px/1 var(--font-text);
+}
+.champ:focus-visible { outline: 3px solid var(--cocoa); outline-offset: 1px; }
+.bulle { flex: none; padding: 0 12px 12px; }
+.combos { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }
+.message { margin: 0; padding: 32px 24px; text-align: center; font: 700 16px/1.35 var(--font-text); color: var(--ink-muted); }
+.meuble { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
+.meuble::before { content: ""; flex: none; height: 10px; background: linear-gradient(180deg, #dba871, #a8713f); box-shadow: 0 3px 5px rgba(20, 12, 6, 0.25); position: relative; z-index: 5; }
+
+/* Petit écran : le titre tient à côté du compteur */
+@media (max-width: 400px) { .page :global(.ilec-apphead__title) { font-size: 22px; } }
+
+/* ---------- La tranche allégée : la matière d'avant (styles/antigravity.css), les genres, un grand titre, la semaine, la rareté ---------- */
+.page :global(.caddy-spine-v2) { height: var(--dos); transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 75ms ease; }
+.page :global(.caddy-spine-v2.part-left) { transform: translateX(var(--gauche, -34px)); }
+.page :global(.caddy-spine-v2.part-right) { transform: translateX(var(--droite, 34px)); }
+.page :global(.cs2-genre-chip) { flex: none; height: 15px; font-size: 10px; font-weight: 600; }
+.page :global(.cs2-title) { font-size: 13px; line-height: 14px; font-weight: 500; max-height: calc(var(--dos) - 86px); max-width: 30px; }
+.page :global(.cs2-genre-stack:not(:has(> :nth-child(2))) + .cs2-title-wrap .cs2-title) { max-height: calc(var(--dos) - 71px); }
+.page :global(.cs2-meta-foot) { padding: 0; border-top: 0; }
+.page :global(.cs2-lcd) { box-sizing: border-box; height: 18px; padding: 0; border-radius: 0; font: 600 12px/18px var(--font-display); letter-spacing: 0; }
+.page :global(.cs2-rarity-cap) { height: 16px; }
+.page :global(.cs2-rarity-code) { font-size: 11px; font-weight: 600; }
+.page :global(.cs2-dup-badge) {
+  top: -9px; left: auto; right: -5px; z-index: 7; padding: 2px 6px; border: 2px solid var(--ink); border-radius: 10px;
+  background: var(--reel-gold); color: var(--ink); font: 700 12px/13px var(--font-display); transform: none; box-shadow: none;
+}
+/* Petit téléphone : la tranche est plus courte, un mot long doit encore tenir */
+@media (max-height: 760px) {
+  .page :global(.cs2-genre-chip) { height: 13px; font-size: 9px; }
+  .page :global(.cs2-title) { font-size: 12px; line-height: 13px; max-height: calc(var(--dos) - 72px); }
+  .page :global(.cs2-genre-stack:not(:has(> :nth-child(2))) + .cs2-title-wrap .cs2-title) { max-height: calc(var(--dos) - 59px); }
+  .page :global(.cs2-lcd) { height: 15px; line-height: 15px; }
+  .page :global(.cs2-rarity-cap) { height: 14px; }
+}
+
+/* Le titre de la cassette sortie, posé sur la planche : un appui ouvre sa fiche */
+.page :global(.caddy-hover-3d-pill) {
+  bottom: auto; top: calc(100% - var(--sous-tranche, 0px) + 1px); min-height: var(--size-touch); max-width: 100%; padding: 0 12px; gap: 8px;
+  border-radius: 10px;
+}
+.page :global(.caddy-shelf-peek-dot) { width: 12px; height: 12px; box-shadow: none; }
+.page :global(.caddy-shelf-peek-title) { font: 600 16px/1.2 var(--font-display); color: var(--on-dark); }
+.page :global(.caddy-shelf-peek-meta) { display: none; }
+.page :global(.caddy-hover-3d-pill svg) { width: 18px; height: 18px; color: var(--on-dark) !important; }
+@media (prefers-reduced-motion: reduce) { .page :global(.caddy-spine-v2) { transition: none; } }

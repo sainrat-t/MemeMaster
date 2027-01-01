@@ -12,8 +12,10 @@
  */
 
 import * as THREE from 'three';
+import { ACCESSOIRES, CHAPEAUX, TENUES } from './vestiaire.js';
 import { createVillageois } from './Villageois3D.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
+import { libererRendu } from '../rendu3d.js';
 
 const ROOM_ACCENT_HEX = ['#C67D56', '#567EA8', '#7D679E', '#D17888', '#DCA242'];
 
@@ -1183,11 +1185,11 @@ export class CinemaFacadeScene3D {
       typeof cfg.fourrure === 'number'
         ? Math.max(0, Math.min(maxFur, Math.round(cfg.fourrure)))
         : 0;
-    const allowedTenues = new Set(['aucune', 'ouvreur', 'projectionniste', 'confiseur']);
+    const allowedTenues = new Set(TENUES);
     const tenue = allowedTenues.has(cfg.tenue) ? cfg.tenue : 'ouvreur';
-    const allowedHats = new Set(['casquette', 'beret']);
+    const allowedHats = new Set(CHAPEAUX);
     const chapeau = allowedHats.has(cfg.chapeau) ? cfg.chapeau : null;
-    const allowedAcc = new Set(['popcorn', 'ticket', 'cassette']);
+    const allowedAcc = new Set(ACCESSOIRES);
     const objet = allowedAcc.has(cfg.accessoire) ? cfg.accessoire : null;
 
     const v = createVillageois({
@@ -1306,6 +1308,6 @@ export class CinemaFacadeScene3D {
       this._glowTex = null;
     }
     disposeTree(this.scene);
-    this.renderer.dispose();
+    libererRendu(this.renderer);
   }
 }

@@ -17,7 +17,7 @@ const LEXICON = [
 /** Pseudo réservés (réponse dédiée plutôt que "déjà pris"). */
 const RESERVED: Record<string, string> = {
   admin: 'BIEN ESSAYÉ',
-  filmarena: 'C’EST NOUS',
+  filmisland: 'C’EST NOUS',
 };
 
 export type NameStatus = 'empty' | 'short' | 'chars' | 'reserved' | 'checking' | 'free' | 'taken';

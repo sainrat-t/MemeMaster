@@ -122,7 +122,7 @@ export function EventPage() {
             <Replique
               qui="boby"
               expression="accueil"
-              texte="Entre deux festivals, chaque mercredi remet les compteurs du Box-Office Hebdo à zéro."
+              texte="Entre deux festivals, chaque mercredi remet le classement du Piquant à zéro."
             />
           </>
         ) : (

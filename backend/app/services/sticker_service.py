@@ -9,14 +9,17 @@ Supports three sticker pools stored in the `stickers` table:
 
 All stickers are capped at `STICKER_MAX_PER_CARD` (3) per case and assigned non-overlapping
 safe-zone placements matching `app/src/poc/scene/CassetteTextures.js` (768x1152 outer jewel-case lid).
+
+Une surcharge n'ajoute jamais un trait que le film a déjà (M§5.1) : `blocked_sticker_codes` l'écarte du
+tirage et `specs_for_film` reporte son taux sur les autres stickers de même rareté.
 """
 
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Iterable
+from dataclasses import dataclass, replace
+from datetime import date, datetime, timezone
+from typing import Any, Iterable
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,6 +28,7 @@ from app.core.constants import (
     DEFAULT_STICKER_EFFECT_PARAMS,
     DEFAULT_STICKERS,
     DROPPABLE_FILM_STATUSES,
+    FilmStatus,
     RARITY_RANK,
     STICKER_MAX_PER_CARD,
     STICKER_METADATA_BY_CODE,
@@ -36,6 +40,13 @@ from app.models.catalog import StickerDefinition
 from app.models.film import Film, FilmWeeklyStat
 from app.schemas import StickerDefinitionOut
 from app.services.case_service import format_sticker_rule_line
+from app.services.release_status import displayed_status_and_week, paris_today
+from app.services.scoring_engine import (
+    is_natural_indie,
+    normalize_country,
+    normalize_genre,
+    normalize_person,
+)
 
 
 @dataclass(frozen=True)
@@ -49,6 +60,112 @@ class StickerSpec:
     ends_at: datetime | None = None
     recycle_bonus: float = 0.0
     is_active: bool = True
+    effect_params: dict[str, Any] | None = None
+
+    @property
+    def params(self) -> dict[str, Any]:
+        return self.effect_params or DEFAULT_STICKER_EFFECT_PARAMS.get(self.code) or {}
+
+
+@dataclass(frozen=True)
+class FilmTraits:
+    """Traits réels d'un film, normalisés comme dans le moteur de score."""
+
+    country: str | None = None
+    genres: frozenset[str] = frozenset()
+    cast: frozenset[str] = frozenset()
+    directors: frozenset[str] = frozenset()
+    first_day_seances: int | None = None
+    release_copies: int | None = None
+
+    @classmethod
+    def from_film(cls, film: Film) -> "FilmTraits":
+        return cls(
+            country=normalize_country(film.origin_country),
+            genres=frozenset(normalize_genre(g) for g in film.genres_json or [] if g),
+            cast=frozenset(normalize_person(a) for a in film.cast_json or [] if a),
+            directors=frozenset(normalize_person(d) for d in film.directors_json or [] if d),
+            first_day_seances=film.first_day_seances,
+            release_copies=film.release_copies,
+        )
+
+
+def _names_absent_from(pool: Iterable[str], present: frozenset[str]) -> list[str]:
+    return [name for name in pool if normalize_person(name) not in present]
+
+
+def blocked_sticker_codes(
+    specs: Iterable[StickerSpec],
+    traits: FilmTraits | None,
+    *,
+    actor_pool: list[str] | None = None,
+    director_pool: list[str] | None = None,
+) -> set[str]:
+    """Surcharges sans objet pour ce film : trait déjà présent, ou aucun nom à ajouter.
+
+    `actor_pool` et `director_pool` sont déjà débarrassés des noms du film ; `None` = vivier inconnu.
+    """
+    blocked: set[str] = set()
+    for spec in specs:
+        params = spec.params
+        kind = params.get("kind")
+        if kind == "surcharge_actor":
+            useless = actor_pool is not None and not actor_pool
+        elif kind == "surcharge_director":
+            useless = director_pool is not None and not director_pool
+        elif traits is None:
+            useless = False
+        elif kind == "surcharge_country":
+            useless = traits.country == normalize_country(params.get("country"))
+        elif kind == "surcharge_genre":
+            useless = normalize_genre(params.get("genre", "")) in traits.genres
+        elif kind == "surcharge_indie":
+            useless = is_natural_indie(
+                traits,
+                int(params.get("max_first_day_seances", 500)),
+                int(params.get("max_release_copies", 300)),
+            )
+        else:
+            useless = False
+        if useless:
+            blocked.add(spec.code)
+    return blocked
+
+
+def specs_for_film(
+    specs: Iterable[StickerSpec], blocked: set[str], now: datetime
+) -> list[StickerSpec]:
+    """Retire les stickers bloqués et reporte leur taux sur ceux de même rareté (densité inchangée)."""
+    spec_list = list(specs)
+    if not blocked:
+        return spec_list
+
+    def rarity(spec: StickerSpec) -> str | None:
+        return (STICKER_METADATA_BY_CODE.get(spec.code) or {}).get("rarity")
+
+    def shares_rate(spec: StickerSpec) -> bool:
+        return spec.pool_type == StickerPoolType.PERMANENT.value and is_sticker_eligible_at(spec, now)
+
+    total: dict[str | None, float] = {}
+    kept: dict[str | None, float] = {}
+    for spec in spec_list:
+        if not shares_rate(spec):
+            continue
+        key = rarity(spec)
+        total[key] = total.get(key, 0.0) + spec.drop_rate
+        if spec.code not in blocked:
+            kept[key] = kept.get(key, 0.0) + spec.drop_rate
+
+    out: list[StickerSpec] = []
+    for spec in spec_list:
+        if spec.code in blocked:
+            continue
+        if shares_rate(spec):
+            key = rarity(spec)
+            if total[key] > kept[key]:
+                spec = replace(spec, drop_rate=min(1.0, spec.drop_rate * total[key] / kept[key]))
+        out.append(spec)
+    return out
 
 
 def _ensure_utc(dt: datetime | None) -> datetime | None:
@@ -94,6 +211,7 @@ async def load_sticker_specs(session: AsyncSession) -> list[StickerSpec]:
             ends_at=_ensure_utc(r.ends_at),
             recycle_bonus=float(r.recycle_bonus),
             is_active=bool(r.is_active),
+            effect_params=r.effect_params_json or None,
         )
         for r in rows
     ]
@@ -127,17 +245,49 @@ def is_sticker_eligible_at(spec: StickerSpec, now: datetime) -> bool:
     return False
 
 
+def _is_now_showing(film: Film, today: date) -> bool:
+    status, _ = displayed_status_and_week(
+        film.status, film.week_number, film.effective_release_date or film.release_date, today
+    )
+    return status == FilmStatus.IN_THEATERS.value
+
+
+def _unique_names(films: Iterable[Film], attr: str) -> list[str]:
+    names: dict[str, str] = {}
+    for film in films:
+        for raw in getattr(film, attr) or []:
+            name = str(raw).strip()
+            if name:
+                names.setdefault(normalize_person(name), name)
+    return list(names.values())
+
+
 async def load_parametric_sticker_pools(
     session: AsyncSession,
+    *,
+    today: date | None = None,
 ) -> tuple[list[str], list[str], str]:
-    """Load actor & director pools for `marquee_cameo` & `cyanotype_auteur` (E3-S1 validated 06/12).
+    """Acteurs et réalisateurs à l'affiche en ce moment, pour `marquee_cameo` et `cyanotype_auteur`.
 
-    Priority:
-      1. Latest published Top 20 (`FilmWeeklyStat.is_published == True`, `rank <= 20`).
-      2. Fallback before 1st Top 20 entered: active pool (`UPCOMING` / `IN_THEATERS`) sorted by highest rarity first.
-      3. Last-resort fallback (empty `films` table / legacy Shorts tests): `STICKER_PARAM_SAMPLE_NAMES`.
+    Seuls comptent les films en salle aujourd'hui : ni à venir, ni reportés, ni archivés.
+      1. Films du dernier Top 20 publié encore en salle.
+      2. Sinon, films en salle, les plus rares d'abord.
+      3. Aucun film en salle : viviers vides, ces deux stickers ne se tirent pas.
     Returns `(actors, directors, source_label)`.
     """
+    ref_day = today or paris_today()
+    showing = [
+        f
+        for f in (
+            await session.execute(select(Film).where(Film.status.in_(DROPPABLE_FILM_STATUSES)))
+        ).scalars()
+        if _is_now_showing(f, ref_day)
+    ]
+    showing.sort(key=lambda f: (-RARITY_RANK.get(f.current_rarity, 0), f.title))
+    rare_first = showing[:20]
+    fallback_actors = _unique_names(rare_first, "cast_json")
+    fallback_directors = _unique_names(rare_first, "directors_json")
+
     latest_wk = (
         await session.execute(
             select(FilmWeeklyStat.week_key)
@@ -151,14 +301,10 @@ async def load_parametric_sticker_pools(
         )
     ).scalar_one_or_none()
 
-    actors: list[str] = []
-    directors: list[str] = []
-
     if latest_wk is not None:
-        top20_films = (
+        ranked_ids = (
             await session.execute(
-                select(Film)
-                .join(FilmWeeklyStat, FilmWeeklyStat.film_id == Film.id)
+                select(FilmWeeklyStat.film_id)
                 .where(
                     FilmWeeklyStat.week_key == latest_wk,
                     FilmWeeklyStat.is_published.is_(True),
@@ -168,56 +314,15 @@ async def load_parametric_sticker_pools(
                 .order_by(FilmWeeklyStat.rank.asc())
             )
         ).scalars().all()
-        for f in top20_films:
-            for a in f.cast_json or []:
-                s = str(a).strip()
-                if s and s not in actors:
-                    actors.append(s)
-            for d in f.directors_json or []:
-                s = str(d).strip()
-                if s and s not in directors:
-                    directors.append(s)
+        showing_by_id = {f.id: f for f in showing}
+        top20 = [showing_by_id[fid] for fid in ranked_ids if fid in showing_by_id]
+        actors = _unique_names(top20, "cast_json")
+        directors = _unique_names(top20, "directors_json")
         if actors or directors:
-            return (
-                actors or list(STICKER_PARAM_SAMPLE_NAMES["marquee_cameo"]),
-                directors or list(STICKER_PARAM_SAMPLE_NAMES["cyanotype_auteur"]),
-                f"top20:{latest_wk}",
-            )
+            return actors or fallback_actors, directors or fallback_directors, f"top20:{latest_wk}"
 
-    # Fallback before 1st Top 20: active pool ordered by highest rarity first (arbitrated 06/12)
-    active_films = (
-        await session.execute(
-            select(Film).where(Film.status.in_(DROPPABLE_FILM_STATUSES))
-        )
-    ).scalars().all()
-    if active_films:
-        active_sorted = sorted(
-            active_films,
-            key=lambda f: (-RARITY_RANK.get(f.current_rarity, 0), f.title),
-        )
-        # Prioritize top-tier / rarest half of the active pool when sufficiently populated
-        priority_slice = active_sorted[: max(10, min(20, len(active_sorted)))]
-        for f in priority_slice:
-            for a in f.cast_json or []:
-                s = str(a).strip()
-                if s and s not in actors:
-                    actors.append(s)
-            for d in f.directors_json or []:
-                s = str(d).strip()
-                if s and s not in directors:
-                    directors.append(s)
-        if actors or directors:
-            return (
-                actors or list(STICKER_PARAM_SAMPLE_NAMES["marquee_cameo"]),
-                directors or list(STICKER_PARAM_SAMPLE_NAMES["cyanotype_auteur"]),
-                "active_pool_rare_first",
-            )
-
-    return (
-        list(STICKER_PARAM_SAMPLE_NAMES["marquee_cameo"]),
-        list(STICKER_PARAM_SAMPLE_NAMES["cyanotype_auteur"]),
-        "sample_fallback",
-    )
+    source = "now_showing_rare_first" if (fallback_actors or fallback_directors) else "none"
+    return fallback_actors, fallback_directors, source
 
 
 def build_sticker_placements(
@@ -294,13 +399,13 @@ def build_sticker_placements(
         }
         if code == "marquee_cameo":
             override = (param_overrides or {}).get(code)
-            pool_a = actor_pool or list(STICKER_PARAM_SAMPLE_NAMES["marquee_cameo"])
+            pool_a = actor_pool if actor_pool is not None else list(STICKER_PARAM_SAMPLE_NAMES["marquee_cameo"])
             chosen_actor = override or gen.choice(pool_a)
             entry["name"] = chosen_actor
             entry["actor_name"] = chosen_actor
         elif code == "cyanotype_auteur":
             override = (param_overrides or {}).get(code)
-            pool_d = director_pool or list(STICKER_PARAM_SAMPLE_NAMES["cyanotype_auteur"])
+            pool_d = director_pool if director_pool is not None else list(STICKER_PARAM_SAMPLE_NAMES["cyanotype_auteur"])
             chosen_dir = override or gen.choice(pool_d)
             entry["name"] = chosen_dir
             entry["director_name"] = chosen_dir
@@ -517,6 +622,7 @@ def roll_stickers_for_card(
     max_stickers: int = STICKER_MAX_PER_CARD,
     actor_pool: list[str] | None = None,
     director_pool: list[str] | None = None,
+    film_traits: FilmTraits | None = None,
 ) -> list[dict]:
     """
     Rolls case stickers for a single pulled cassette:
@@ -526,16 +632,32 @@ def roll_stickers_for_card(
          sticker against its own `drop_rate`.
       4. Deduplicates (no duplicate code on a case) and caps total stickers at `max_stickers` (3).
       5. Assigns persistent non-overlapping safe-zone placements (identical for guaranteed & random).
+
+    With `film_traits`, a surcharge never adds a trait the film already has, and a drawn actor or
+    director is never one of its own.
     """
     gen = rng or random.SystemRandom()
     ref = _ensure_utc(now) or datetime.now(timezone.utc)
+
+    if film_traits is not None:
+        if actor_pool is not None:
+            actor_pool = _names_absent_from(actor_pool, film_traits.cast)
+        if director_pool is not None:
+            director_pool = _names_absent_from(director_pool, film_traits.directors)
+    specs = list(specs)
+    blocked = blocked_sticker_codes(
+        specs, film_traits, actor_pool=actor_pool, director_pool=director_pool
+    )
+    specs = specs_for_film(specs, blocked, ref)
 
     conditions = set(active_conditions or ())
     if is_god_pack:
         conditions.add("god_pack")
 
     conditional_hits: list[str] = []
-    guaranteed_hits: list[str] = [str(c) for c in (guaranteed_codes or ()) if c]
+    guaranteed_hits: list[str] = [
+        str(c) for c in (guaranteed_codes or ()) if c and c not in blocked
+    ]
     random_hits: list[str] = []
 
     for spec in specs:

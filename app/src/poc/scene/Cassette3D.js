@@ -24,7 +24,7 @@ import {
   resolveToyShellMaterialParams,
 } from './cassetteToyBuilder.js';
 import { RARITIES, STICKER_CATALOG, THEMES } from '../catalog.js';
-import { hasPreReleaseTag } from '../cinemaMeta.js';
+import { hasPreReleaseTag, hasSubBadgerPromo } from '../cinemaMeta.js';
 import {
   ANIMATED_STICKER_IDS,
   BESPOKE_3D_STICKER_IDS,
@@ -34,6 +34,7 @@ import {
   createGhostSlotsOverlayTexture,
   createLlamaVelvet3DAssets,
   createPreReleaseStickerTexture,
+  createSubBadgerPromoStickerTexture,
   createSerialStampStickerTexture,
   createSingleStickerTexture,
   redrawSingleStickerTexture,
@@ -1118,7 +1119,7 @@ export class Cassette3D {
     const hasCaseHolo = holo !== 'none';
 
     const statusUpper = String(this.tape.filmStatus || this.tape.status || '').toUpperCase();
-    const hasStatusMark = statusUpper === 'ARCHIVED' || hasPreReleaseTag(this.tape);
+    const hasStatusMark = statusUpper === 'ARCHIVED' || hasPreReleaseTag(this.tape) || hasSubBadgerPromo(this.tape);
 
     const hasStickers =
       (Array.isArray(this.tape.stickers) && this.tape.stickers.length > 0) ||
@@ -1791,6 +1792,7 @@ export class Cassette3D {
             skipDecorative: true,
             skipSerial: true,
             skipPreRelease: true,
+            skipSubBadger: true,
           }),
         );
         const mechMat = this._track(
@@ -3083,7 +3085,8 @@ export class Cassette3D {
     });
     const hasSerial = Boolean(this.tape.serial);
     const hasPreRelease = hasPreReleaseTag(this.tape);
-    if ((valid.length === 0 && !hasSerial && !hasPreRelease) || !this.slapGroup) return [];
+    const hasSubBadger = hasSubBadgerPromo(this.tape);
+    if ((valid.length === 0 && !hasSerial && !hasPreRelease && !hasSubBadger) || !this.slapGroup) return [];
 
     // Hide static unified & live animated sticker layers while individual 3D stickers slap onto the case
     if (this.stickerPlane) this.stickerPlane.visible = false;
@@ -3105,7 +3108,7 @@ export class Cassette3D {
         const def = STICKER_CATALOG[id];
         const rMeta = RARITIES[def?.rarity] || RARITIES.common;
         const tf = resolveStickerTransform(item, globalScale);
-        return { item, id, def, rMeta, tf, isSerial: false, isPreRelease: false };
+        return { item, id, def, rMeta, tf, isSerial: false, isPreRelease: false, isSubBadger: false };
       })
       .sort((a, b) => (a.rMeta.rank ?? 0) - (b.rMeta.rank ?? 0));
 
@@ -3119,6 +3122,21 @@ export class Cassette3D {
         tf: resolvePreReleaseTagTransform(this.tape),
         isSerial: false,
         isPreRelease: true,
+        isSubBadger: false,
+      });
+    }
+
+    // Émile's promotional SubBadger™ sticker (crafted cassettes, M§13.4)
+    if (hasSubBadger) {
+      entries.push({
+        item: null,
+        id: '__sub_badger__',
+        def: { name: 'SubBadger™' },
+        rMeta: { id: 'rare', rank: 2, glowHex: '#ff9b3d' },
+        tf: { x: 574, y: 178, rot: -0.11, scale: 1 },
+        isSerial: false,
+        isPreRelease: false,
+        isSubBadger: true,
       });
     }
 
@@ -3132,11 +3150,12 @@ export class Cassette3D {
         tf: { x: 580, y: 1006, rot: -0.1, scale: 1 },
         isSerial: true,
         isPreRelease: false,
+        isSubBadger: false,
       });
     }
 
     return entries.map((entry, idx) => {
-      const { id, def, rMeta, tf, isSerial, isPreRelease } = entry;
+      const { id, def, rMeta, tf, isSerial, isPreRelease, isSubBadger } = entry;
       const w = (320 / 768) * lidW * tf.scale;
       const h = (240 / 1152) * lidH * tf.scale;
       const targetX = (tf.x / 768 - 0.5) * lidW;
@@ -3146,7 +3165,7 @@ export class Cassette3D {
 
       const geo = new THREE.PlaneGeometry(w, h, 8, 2);
       const basePositions = new Float32Array(geo.attributes.position.array);
-      const isAnimated = !isSerial && !isPreRelease && ANIMATED_STICKER_IDS.has(id);
+      const isAnimated = !isSerial && !isPreRelease && !isSubBadger && ANIMATED_STICKER_IDS.has(id);
       const initialState = isAnimated ? computeAnimatedStickerState(id, 0, 0, this._reducedMotion) : null;
       const meta = {
         pulledAt: this.tape?.pulledAt,
@@ -3159,7 +3178,9 @@ export class Cassette3D {
         ? createSerialStampStickerTexture(this.tape.serial, this.tape.holo || 'none')
         : isPreRelease
           ? createPreReleaseStickerTexture(this.tape)
-          : createSingleStickerTexture(id, initialState, meta);
+          : isSubBadger
+            ? createSubBadgerPromoStickerTexture()
+            : createSingleStickerTexture(id, initialState, meta);
       const mat = createStandardMaterial({
         map: tex,
         transparent: true,
@@ -3192,6 +3213,7 @@ export class Cassette3D {
         glowHex: rMeta.glowHex,
         isSerial,
         isPreRelease,
+        isSubBadger,
         serial: isSerial ? this.tape.serial : null,
         isAnimated,
         tex,
@@ -3432,8 +3454,11 @@ export class Cassette3D {
         this.cassetteBodyMat.opacity = 1.0;
         this.cassetteBodyMat.roughness = toyParams.roughness;
         this.cassetteBodyMat.metalness = toyParams.metalness;
-        this.cassetteBodyMat.clearcoat = toyParams.clearcoat;
-        this.cassetteBodyMat.clearcoatRoughness = toyParams.clearcoatRoughness;
+        // Un matériau toon n'a pas de vernis : lui en donner un empêche son shader de compiler
+        if ('clearcoat' in this.cassetteBodyMat) {
+          this.cassetteBodyMat.clearcoat = toyParams.clearcoat;
+          this.cassetteBodyMat.clearcoatRoughness = toyParams.clearcoatRoughness;
+        }
         if ('iridescence' in this.cassetteBodyMat) {
           this.cassetteBodyMat.iridescence = toyParams.iridescence ?? 0;
           this.cassetteBodyMat.iridescenceIOR = toyParams.iridescenceIOR ?? 1.3;
@@ -3459,8 +3484,10 @@ export class Cassette3D {
         this.cassetteBodyMat.opacity = rarity.opacity ?? 0.92;
         this.cassetteBodyMat.roughness = isIconic ? 0.1 : isLegendary ? 0.2 : 0.24;
         this.cassetteBodyMat.metalness = isLegendary ? 0.86 : isIconic ? 0.22 : 0.08;
-        this.cassetteBodyMat.clearcoat = isIconic ? 1.0 : 0.72;
-        this.cassetteBodyMat.clearcoatRoughness = isIconic ? 0.04 : 0.2;
+        if ('clearcoat' in this.cassetteBodyMat) {
+          this.cassetteBodyMat.clearcoat = isIconic ? 1.0 : 0.72;
+          this.cassetteBodyMat.clearcoatRoughness = isIconic ? 0.04 : 0.2;
+        }
         this.cassetteBodyMat.needsUpdate = true;
         this._baseShellColor = nextCol.clone();
         this._baseShellEmissive = this.cassetteBodyMat.emissive.clone();

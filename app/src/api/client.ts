@@ -99,10 +99,12 @@ export function clearStoredTokens() {
 export class ApiError extends Error {
   status: number;
   detail: string;
-  constructor(status: number, detail: string) {
+  data?: unknown;
+  constructor(status: number, detail: string, data?: unknown) {
     super(detail);
     this.status = status;
     this.detail = detail;
+    this.data = data;
   }
 }
 
@@ -178,10 +180,18 @@ export async function apiRequest<T>(
   }
 
   if (!res.ok) {
-    const detail =
+    const rawDetail =
       typeof json === 'object' && json !== null && 'detail' in json
-        ? String((json as { detail: unknown }).detail)
-        : `HTTP ${res.status}`;
+        ? (json as { detail: unknown }).detail
+        : null;
+    if (typeof rawDetail === 'object' && rawDetail !== null) {
+      const msg =
+        'message' in rawDetail && typeof (rawDetail as { message?: unknown }).message === 'string'
+          ? String((rawDetail as { message: string }).message)
+          : `HTTP ${res.status}`;
+      throw new ApiError(res.status, msg, rawDetail);
+    }
+    const detail = rawDetail != null ? String(rawDetail) : `HTTP ${res.status}`;
     throw new ApiError(res.status, detail);
   }
 

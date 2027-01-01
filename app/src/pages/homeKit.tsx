@@ -1,11 +1,9 @@
 /* Shared bits of the HOME-tab screens (home, shop, quests, notifications, event).
-   Candidates for the UI kit: header shards chip, mini caddy, countdown formats. */
+   Candidates for the UI kit: mini caddy, countdown formats. */
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import type { PublicGameConfig, QuestItem } from '../api/types';
-import { ShardIcon, formatCountdown } from '../components/ui';
+import { formatCountdown } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { sound } from '../poc/sound.js';
 import k from './homeKit.module.css';
 
 /** Reads a numeric game value from the config bags; null when the server did not send it. */
@@ -109,29 +107,11 @@ export function timeAgo(iso: string, now: number): string {
   return days === 1 ? 'YESTERDAY' : `${days} DAYS AGO`;
 }
 
-/** Quest reward split into shards and the rest (+1 PACK, +1 FRAG). */
-export function questReward(q: Pick<QuestItem, 'reward_shards' | 'reward_boosters' | 'reward_fragments'>) {
+/** Quest reward split into shards and the rest (+1 PACK). */
+export function questReward(q: Pick<QuestItem, 'reward_shards' | 'reward_boosters'>) {
   const extra: string[] = [];
   if (q.reward_boosters > 0) extra.push(`+${q.reward_boosters} PACK`);
-  if (q.reward_fragments) extra.push(`+${q.reward_fragments} FRAG`);
   return { shards: q.reward_shards > 0 ? q.reward_shards : 0, extra: extra.join(' ') };
-}
-
-/** Shards LCD in a sub-screen header, leading to the shop. */
-export function HeaderShardsLink({ shards }: { shards: number }) {
-  return (
-    <Link
-      to="/shop"
-      className={k.shardsHit}
-      aria-label={`${shards} spools, open the shop`}
-      onClick={() => sound.click(1.05)}
-    >
-      <span className={k.shardsChip}>
-        <ShardIcon size={12} />
-        {shards}
-      </span>
-    </Link>
-  );
 }
 
 /** Small 2D caddy (shop, fragments). `latch` draws the red latch, otherwise the outlined label. */

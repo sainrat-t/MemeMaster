@@ -1,6 +1,6 @@
 /**
  * Module unique du temps et du calendrier hebdomadaire (règle 7 B3 / EPIC-04).
- * Horaires lus depuis la config serveur (défaut : mardi 17h00, mercredi 15h00, Europe/Paris).
+ * Horaires lus depuis la config serveur (défaut : dimanche 20h00, mercredi 15h00, Europe/Paris).
  * Expose `momentDuJour()` : jour < 17h, soir 17h–22h, nuit >= 22h (seuils configurables).
  */
 
@@ -139,6 +139,11 @@ export function getProchainVerrouillage(now: Date = new Date(), cfg?: SemaineCon
 export function getProchainTapeReport(now: Date = new Date(), cfg?: SemaineConfig | null): Date {
   const c = resolveSemaineConfig(cfg);
   return nextWeeklyOccurrence(now, c.tapeReportDay, c.tapeReportHour, c.tapeReportMinute, c.timezone);
+}
+
+/** Rang de la semaine du jeu, qui tourne au Tape Report du mercredi. Sert aux rotations hebdomadaires. */
+export function numeroSemaine(now: Date = new Date(), cfg?: SemaineConfig | null): number {
+  return Math.floor(getProchainTapeReport(now, cfg).getTime() / (7 * 86_400_000));
 }
 
 export function formatCompteARebours(target: Date | string | null | undefined, now: Date = new Date()): string {

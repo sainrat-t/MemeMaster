@@ -9,9 +9,11 @@
  */
 
 import * as THREE from 'three';
+import { ACCESSOIRES, CHAPEAUX, TENUES } from './vestiaire.js';
 import { createStandardMaterial } from '../materialFactory.js';
 import { createVillageois } from './Villageois3D.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
+import { libererRendu } from '../rendu3d.js';
 
 function toonMat(params) {
   return createStandardMaterial(params, { mode: 'toon' });
@@ -328,11 +330,11 @@ export class LogeScene3D {
       typeof cfg.fourrure === 'number'
         ? Math.max(0, Math.min(maxFur, Math.round(cfg.fourrure)))
         : 0;
-    const allowedTenues = new Set(['aucune', 'ouvreur', 'projectionniste', 'confiseur']);
+    const allowedTenues = new Set(TENUES);
     const tenue = allowedTenues.has(cfg.tenue) ? cfg.tenue : 'ouvreur';
-    const allowedHats = new Set(['casquette', 'beret']);
+    const allowedHats = new Set(CHAPEAUX);
     const chapeau = allowedHats.has(cfg.chapeau) ? cfg.chapeau : null;
-    const allowedAcc = new Set(['popcorn', 'ticket', 'cassette']);
+    const allowedAcc = new Set(ACCESSOIRES);
     const objet = allowedAcc.has(cfg.accessoire) ? cfg.accessoire : null;
 
     const v = createVillageois({
@@ -417,6 +419,6 @@ export class LogeScene3D {
       this.villager = null;
     }
     disposeTree(this.scene);
-    this.renderer.dispose();
+    libererRendu(this.renderer);
   }
 }

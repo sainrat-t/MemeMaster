@@ -65,7 +65,7 @@ export const REPLIQUES = {
     id: 'report_pret',
     qui: 'boby' as const,
     expression: 'fier' as const,
-    texte: 'La grande salle est prête : découvre ton Tape Report de la semaine.',
+    texte: 'Ton Tape Report de la semaine est prêt.',
   },
   tapeReportRecord: {
     id: 'report_record',
@@ -79,16 +79,88 @@ export const REPLIQUES = {
     expression: 'surpris' as const,
     texte: 'Ta vidéothèque est encore vide. Ouvre un premier pack pour remplir tes rayons.',
   },
-  cineClubAccueil: {
-    id: 'cineclub_accueil',
+  vitrineVide: {
+    id: 'vitrine_vide',
     qui: 'boby' as const,
     expression: 'fier' as const,
-    texte: 'Affronte un ami chaque semaine en duel 1v1, laisse des mots dans son Hall et grimpe au Box-Office !',
+    texte: 'Je prépare encore cette vitrine : tes trophées arriveront dans une prochaine mise à jour.',
   },
-  cineClubVide: {
-    id: 'cineclub_vide',
+  guichetPrets: (packs: number): RepliqueMessage => ({
+    id: 'guichet_prets',
+    qui: 'boby',
+    expression: 'fier',
+    texte: `Tu as ${packs} pack${packs > 1 ? 's' : ''} à ouvrir. Touche la mallette !`,
+  }),
+  guichetOuvert: {
+    id: 'guichet_ouvert',
     qui: 'boby' as const,
-    expression: 'accueil' as const,
-    texte: 'Crée ton Ciné-Club privé (2 à 20 amis) ou rejoins celui de tes proches à tout moment.',
+    expression: 'fier' as const,
+    texte: 'Ta mallette est prête. Touche-la pour l’ouvrir !',
   },
+  guichetVide: (attente: string): RepliqueMessage => ({
+    id: 'guichet_vide',
+    qui: 'boby',
+    expression: 'accueil',
+    texte: `Plus de mallette pour l’instant. Prochain pack gratuit dans ${attente}.`,
+  }),
 } as const;
+
+export interface RepliqueConfirmationRecyclage {
+  id: string;
+  expression: BobyExpression;
+  texte: string;
+}
+
+/** 10 répliques de Boby qui tournent quand le joueur clique sur Recycler pour une cassette sensible (/open). */
+export const REPLIQUES_CONFIRMATION_RECYCLAGE: readonly RepliqueConfirmationRecyclage[] = [
+  {
+    id: 'recyclage_kepi',
+    expression: 'surpris',
+    texte: 'Holà ! Doucement sur le broyeur, j’ai failli avaler mon képi. Tu veux vraiment recycler cette cassette ?',
+  },
+  {
+    id: 'recyclage_rayons',
+    expression: 'surpris',
+    texte: 'Minute papillon ! Celle-là ne court pas les rayons. Tu es sûr de vouloir la réduire en Bobines ?',
+  },
+  {
+    id: 'recyclage_etiquette',
+    expression: 'calcul',
+    texte: 'Attends voir… J’ai vérifié deux fois l’étiquette, ce n’est pas une cassette ordinaire. On recycle quand même ?',
+  },
+  {
+    id: 'recyclage_pouce',
+    expression: 'surpris',
+    texte: 'Stop la bobine ! Un mauvais coup de pouce, c’est vite arrivé. Tu confirmes le recyclage ?',
+  },
+  {
+    id: 'recyclage_comptoir',
+    expression: 'fatigue',
+    texte: 'Ouh là, j’ai eu un petit coup de chaud derrière mon comptoir. Tu es certain de vouloir la sacrifier ?',
+  },
+  {
+    id: 'recyclage_rembobiner',
+    expression: 'calcul',
+    texte: 'Je préfère te le demander en face : une fois recyclée, impossible de la rembobiner. On y va ?',
+  },
+  {
+    id: 'recyclage_flair',
+    expression: 'surpris',
+    texte: 'Hep ! Mon flair de panda roux me dit que tu pourrais le regretter. Tu veux vraiment la recycler ?',
+  },
+  {
+    id: 'recyclage_au_chaud',
+    expression: 'calcul',
+    texte: 'Elle a quelque chose en plus, celle-ci… Je la garde bien au chaud ou je la passe au recyclage ?',
+  },
+  {
+    id: 'recyclage_sous_verre',
+    expression: 'surpris',
+    texte: 'Ho ho, pas si vite ! J’allais la ranger sous verre, moi. Tu confirmes que tu veux la recycler ?',
+  },
+  {
+    id: 'recyclage_doigt',
+    expression: 'fatigue',
+    texte: 'Dis-moi que ton doigt a glissé ! Sinon, confirme-moi que je peux vraiment recycler cette cassette.',
+  },
+];

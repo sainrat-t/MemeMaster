@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { createStandardMaterial } from '../materialFactory.js';
+import { libererRendu } from '../rendu3d.js';
 
 const ROOM_ACCENT_HEX = ['#B8734B', '#466E9C', '#6B558F', '#C96B7C', '#D89B37'];
 
@@ -535,6 +536,6 @@ export class ProgrammeWallScene3D {
     this.canvas?.removeEventListener('pointerdown', this._onPointerDown);
     this.canvas?.removeEventListener('pointerup', this._onPointerUp);
     disposeTree(this.scene);
-    this.renderer.dispose();
+    libererRendu(this.renderer);
   }
 }

@@ -367,6 +367,14 @@ export function hasPreReleaseTag(tape) {
   return false;
 }
 
+/** True when the cassette carries Émile's decorative promotional SubBadger™ sticker (crafted at his workshop). */
+export function hasSubBadgerPromo(tape) {
+  if (!tape) return false;
+  if (tape.hasSubBadgerPromo === true) return true;
+  const list = tape.decorativeStickers || tape.decorative_stickers;
+  return Array.isArray(list) && list.some((d) => d && d.code === 'sub_badger');
+}
+
 /** Formats a French integer with narrow non-breaking spaces ("2 140"). */
 export function formatFrenchInt(val) {
   if (val == null || !Number.isFinite(Number(val))) return '—';

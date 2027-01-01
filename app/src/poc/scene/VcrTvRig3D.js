@@ -3,8 +3,8 @@
  *
  * Clean, sculptural toy-vinyl aesthetic aligned with the Village Cinema DA (b3.html & villageMaterials):
  *   - Compact, uncluttered magnétoscope (cream pearl body, slate lid, simple wooden trim)
- *   - Simplified iconic village cinema projector (clean rounded slate body, twin minimalist spinning
- *     film reels, simple lens barrel projecting a symmetrical warm golden volumetric beam)
+ *   - Village cinema projector in three-quarter view (water-green body, wooden base, brass reels),
+ *     its lens raised towards the screen, with a warm beam passing behind the reels
  *   - Clean 16:9 village cinema screen with smooth scalloped terracotta valance & animated curtains
  *
  * Exposes exact world-space corner markers for the 16:9 cinema screen & magnétoscope button bay.
@@ -27,6 +27,10 @@ export const RIG_TOTAL_H = 4.74;
 export const RIG_TOTAL_W = 3.74;
 
 const OUTLINE_COLOR = TOY_OUTLINE_DEFAULT; // '#543728'
+
+// Projecteur : inclinaison de la tête, puis de l'objectif par rapport à elle
+const PROJ_INCLINAISON = 0.16;
+const PROJ_OBJECTIF = 0.75;
 
 function createVcrLcdTexture() {
   const canvas = document.createElement('canvas');
@@ -83,18 +87,19 @@ function createDustSpriteTexture() {
  * Symmetrical volumetric golden projector light fan shader (computed in local coordinates
  * to avoid trapezoid UV diagonal seams).
  */
-function createProjectorBeamMaterial(bottomW, topW, height) {
+function createProjectorBeamMaterial(bottomW, topW, height, shift) {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
     uniforms: {
-      uColorCore: { value: new THREE.Color('#fff6d8') },
-      uColorEdge: { value: new THREE.Color('#f7c96d') },
+      uColorCore: { value: new THREE.Color('#ffe9ac') },
+      uColorEdge: { value: new THREE.Color('#f5b04a') },
       uBottomHalfW: { value: bottomW * 0.5 },
       uTopHalfW: { value: topW * 0.5 },
       uHeight: { value: height },
+      uShift: { value: shift },
       uIntensity: { value: 0.0 },
       uTime: { value: 0.0 },
     },
@@ -112,6 +117,7 @@ function createProjectorBeamMaterial(bottomW, topW, height) {
       uniform float uBottomHalfW;
       uniform float uTopHalfW;
       uniform float uHeight;
+      uniform float uShift;
       uniform float uIntensity;
       uniform float uTime;
 
@@ -120,51 +126,34 @@ function createProjectorBeamMaterial(bottomW, topW, height) {
 
         float fracY = clamp(vLocalPos.y / max(0.001, uHeight), 0.0, 1.0);
         float halfW = mix(uBottomHalfW, uTopHalfW, fracY);
-        float distFromCenter = abs(vLocalPos.x) / max(0.001, halfW);
+        float lane = (vLocalPos.x - uShift * fracY) / max(0.001, halfW);
+        float distFromCenter = abs(lane);
 
-        float horizSoft = pow(clamp(1.0 - distFromCenter, 0.0, 1.0), 1.45);
+        float horizSoft = smoothstep(0.0, 0.7, 1.0 - distFromCenter);
         float startFade = smoothstep(0.0, 0.05, fracY);
-        float endFade = smoothstep(1.0, 0.56, fracY);
-        float density = mix(0.86, 0.30, fracY);
+        float density = mix(1.0, 0.5, fracY);
+        float rays = 0.88 + 0.12 * sin(lane * 11.0 + uTime * 0.7) * sin(lane * 5.0 - uTime * 0.4);
 
         float flicker = 0.95 + 0.05 * sin(uTime * 18.0) * cos(uTime * 6.7);
         vec3 col = mix(uColorEdge, uColorCore, horizSoft * (1.0 - fracY * 0.35));
-        float alpha = horizSoft * startFade * endFade * density * flicker * uIntensity * 0.54;
+        float alpha = horizSoft * startFade * density * rays * flicker * uIntensity * 0.8;
 
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.64));
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.8));
       }
     `,
   });
 }
 
-function createProjectorBeamGeometry(bottomW, topW, height, zShift) {
-  const positions = [];
-  const indices = [];
-
-  const addFanPlane = (zOffset, widthScale) => {
-    const baseIdx = positions.length / 3;
-    const bw = bottomW * widthScale * 0.5;
-    const tw = topW * widthScale * 0.5;
-    positions.push(
-      -bw, 0, zOffset,
-      bw, 0, zOffset,
-      tw, height, zShift + zOffset,
-      -tw, height, zShift + zOffset,
-    );
-    indices.push(
-      baseIdx, baseIdx + 1, baseIdx + 2,
-      baseIdx, baseIdx + 2, baseIdx + 3,
-    );
-  };
-
-  addFanPlane(0.0, 1.0);
-  addFanPlane(0.05, 0.88);
-  addFanPlane(-0.05, 0.92);
-
+function createProjectorBeamGeometry(bottomW, topW, height, shift) {
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
+  geo.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(
+      [-bottomW / 2, 0, 0, bottomW / 2, 0, 0, shift + topW / 2, height, 0, shift - topW / 2, height, 0],
+      3,
+    ),
+  );
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
   return geo;
 }
 
@@ -190,7 +179,9 @@ export class VcrTvRig3D {
     this._lcdTex = null;
     this._lastLcdKey = '';
 
-    // Minimalist projector refs
+    // Projector refs
+    this._projTete = null;
+    this._ventMat = null;
     this._projectorBody = null;
     this._reelLeft = null;
     this._reelRight = null;
@@ -394,182 +385,157 @@ export class VcrTvRig3D {
   }
 
   /**
-   * 2. Minimalist Iconic Village Cinema Projector (directly inspired by b3.html!)
-   * Just 4 clean shapes: simple stand, smooth rounded slate body, twin clean spinning reels,
-   * and a single clean upward lens shooting the symmetrical golden light cone.
+   * 2. Le petit projecteur du village : vu de trois quarts, le nez levé vers l'écran.
+   * Mêmes tons que le stand (bois, vert d'eau, crème, laiton) pour se détacher du capot gris.
    */
   _buildProjector() {
-    const projZ = VCR_FRONT_Z - 0.52;
-
-    const slateBodyMat = this._vinylMat(0x5a6475, { roughness: 0.80 });
-    const slateDarkMat = this._vinylMat(0x3f4a5c, { roughness: 0.82 });
-    const slateDeepMat = this._vinylMat(0x2b3d59, { roughness: 0.78 });
-    const reelAccentMat = this._vinylMat(0xe9e3da, { roughness: 0.84 });
+    const vert = this._vinylMat(0x378478, { roughness: 0.8 });
+    const vertFonce = this._vinylMat(0x2b635d, { roughness: 0.82 });
+    const creme = this._vinylMat(0xfff6e2, { roughness: 0.84 });
+    const bois = this._vinylMat(0xa0683c, { roughness: 0.86 });
+    const laiton = this._vinylMat(0xd9992c, { roughness: 0.62 });
+    const pellicule = this._vinylMat(0x3a2b33, { roughness: 0.7 });
 
     this._projectorBody = new THREE.Group();
-    this._projectorBody.position.set(0, -0.86, projZ);
+    this._projectorBody.position.set(0, -0.86, VCR_FRONT_Z - 0.46);
     this.projectorGroup.add(this._projectorBody);
 
     const chassis = new THREE.Group();
-    chassis.scale.setScalar(0.84);
+    chassis.position.x = -0.2;
+    chassis.rotation.y = -0.32;
     this._projectorBody.add(chassis);
 
-    // 1. Simple clean foot & neck (2 primitives)
-    this._addOutlinedMesh(
-      chassis,
-      new THREE.CylinderGeometry(0.24, 0.30, 0.06, 20),
-      slateDarkMat,
-      { outline: 'thin', pos: [0, 0.03, 0] },
+    // Socle et rotule
+    this._addOutlinedMesh(chassis, new RoundedBoxGeometry(0.66, 0.09, 0.42, 3, 0.04), bois, { outline: 'thin', pos: [0, 0.045, 0] });
+    this._addOutlinedMesh(chassis, new THREE.CylinderGeometry(0.09, 0.13, 0.12, 18), laiton, { outline: 'thin', pos: [0, 0.14, 0] });
+
+    // La tête : tout ce qui vibre quand le film tourne
+    const tete = new THREE.Group();
+    tete.position.set(0, 0.37, 0);
+    tete.rotation.z = PROJ_INCLINAISON;
+    chassis.add(tete);
+    this._projTete = tete;
+
+    this._addOutlinedMesh(tete, new RoundedBoxGeometry(0.76, 0.38, 0.36, 5, 0.12), vert, { outline: 'med' });
+    this._addOutlinedMesh(tete, new RoundedBoxGeometry(0.44, 0.22, 0.05, 3, 0.024), creme, { outline: 'thin', pos: [-0.08, -0.01, 0.18] });
+
+    // Fentes de la lampe : elles s'éclairent avec elle
+    this._ventMat = this._track(
+      new THREE.MeshStandardMaterial({ color: 0x6b4a36, emissive: 0xffa63d, emissiveIntensity: 0, roughness: 0.7 }),
     );
-    this._addOutlinedMesh(
-      chassis,
-      new THREE.CylinderGeometry(0.10, 0.11, 0.14, 16),
-      slateDarkMat,
-      { outline: 'thin', pos: [0, 0.12, 0] },
-    );
+    const fente = this._track(new RoundedBoxGeometry(0.035, 0.12, 0.02, 2, 0.009));
+    for (let i = 0; i < 3; i++) {
+      const m = new THREE.Mesh(fente, this._ventMat);
+      m.position.set(-0.22 + i * 0.07, -0.01, 0.207);
+      tete.add(m);
+    }
+    const bouton = this._track(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 18));
+    bouton.rotateX(Math.PI / 2);
+    const molette = new THREE.Mesh(bouton, laiton);
+    molette.position.set(0.05, -0.01, 0.21);
+    tete.add(molette);
 
-    // 2. Smooth, uncluttered rounded slate projector body (1 primitive!)
-    this._addOutlinedMesh(
-      chassis,
-      new RoundedBoxGeometry(0.84, 0.40, 0.44, 4, 0.11),
-      slateBodyMat,
-      { outline: 'med', pos: [0, 0.36, 0] },
-    );
-
-    // 3. Two clean, graphic village film reels (like b3.html: dark disc + 3 simple cream dots)
-    const buildSimpleReel = (radius = 0.22) => {
-      const reel = new THREE.Group();
-
-      const discGeo = new THREE.CylinderGeometry(radius, radius, 0.068, 26);
-      discGeo.rotateX(Math.PI / 2);
-      this._addOutlinedMesh(reel, discGeo, slateDarkMat, { outline: 'thin' });
-
-      // 3 simple cream dots (directly matching the clean b3.html projector silhouette)
-      const dotGeo = this._track(new THREE.CylinderGeometry(radius * 0.19, radius * 0.19, 0.076, 14));
-      dotGeo.rotateX(Math.PI / 2);
-      for (let i = 0; i < 3; i++) {
-        const ang = (i * Math.PI * 2) / 3 + Math.PI / 2;
-        const dot = new THREE.Mesh(dotGeo, reelAccentMat);
-        dot.position.set(Math.cos(ang) * radius * 0.48, Math.sin(ang) * radius * 0.48, 0);
-        reel.add(dot);
+    // Bobines : disque de laiton, cinq trous, moyeu crème
+    const bobine = (r, x, y) => {
+      const g = new THREE.Group();
+      g.position.set(x, y, 0.06);
+      const galette = new THREE.CylinderGeometry(r * 0.9, r * 0.9, 0.05, 28);
+      galette.rotateX(Math.PI / 2);
+      this._addOutlinedMesh(g, galette, pellicule, { outline: null, pos: [0, 0, -0.04] });
+      const disque = new THREE.CylinderGeometry(r, r, 0.045, 32);
+      disque.rotateX(Math.PI / 2);
+      this._addOutlinedMesh(g, disque, laiton, { outline: 'thin' });
+      const trou = this._track(new THREE.CylinderGeometry(r * 0.2, r * 0.2, 0.052, 16));
+      trou.rotateX(Math.PI / 2);
+      for (let i = 0; i < 5; i++) {
+        const a = (i * Math.PI * 2) / 5;
+        const m = new THREE.Mesh(trou, pellicule);
+        m.position.set(Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6, 0);
+        g.add(m);
       }
-
-      // Small clean center axle dot
-      const hubGeo = this._track(new THREE.CylinderGeometry(radius * 0.14, radius * 0.14, 0.082, 14));
-      hubGeo.rotateX(Math.PI / 2);
-      reel.add(new THREE.Mesh(hubGeo, slateBodyMat));
-
-      return reel;
+      const moyeu = this._track(new THREE.CylinderGeometry(r * 0.2, r * 0.2, 0.08, 16));
+      moyeu.rotateX(Math.PI / 2);
+      g.add(new THREE.Mesh(moyeu, creme));
+      tete.add(g);
+      return g;
     };
+    this._reelLeft = bobine(0.255, -0.3, 0.42);
+    this._reelRight = bobine(0.19, 0.17, 0.36);
 
-    this._reelLeft = buildSimpleReel(0.225);
-    this._reelLeft.position.set(-0.27, 0.70, -0.02);
-    chassis.add(this._reelLeft);
-
-    this._reelRight = buildSimpleReel(0.21);
-    this._reelRight.position.set(0.27, 0.69, -0.02);
-    chassis.add(this._reelRight);
-
-    // 4. Single clean upward-angled lens barrel + glowing glass
-    const lensGroup = new THREE.Group();
-    lensGroup.position.set(0, 0.48, 0.18);
-    lensGroup.rotation.x = 0.24;
-    chassis.add(lensGroup);
-
-    this._addOutlinedMesh(
-      lensGroup,
-      new THREE.CylinderGeometry(0.14, 0.115, 0.20, 20),
-      slateDeepMat,
-      { outline: 'thin', pos: [0, 0.08, 0] },
-    );
-
+    // Objectif, relevé vers l'écran
+    const objectif = new THREE.Group();
+    objectif.position.set(0.32, 0.07, 0);
+    objectif.rotation.z = PROJ_OBJECTIF - Math.PI / 2;
+    tete.add(objectif);
+    this._addOutlinedMesh(objectif, new THREE.CylinderGeometry(0.1, 0.12, 0.16, 22), vertFonce, { outline: 'thin', pos: [0, 0.08, 0] });
+    this._addOutlinedMesh(objectif, new THREE.CylinderGeometry(0.145, 0.115, 0.1, 24), creme, { outline: 'thin', pos: [0, 0.2, 0] });
+    const bague = this._track(new THREE.TorusGeometry(0.128, 0.022, 10, 26));
+    bague.rotateX(Math.PI / 2);
+    const mBague = new THREE.Mesh(bague, laiton);
+    mBague.position.y = 0.25;
+    objectif.add(mBague);
     this._lensGlassMat = this._track(
-      new THREE.MeshStandardMaterial({
-        color: 0x3b485c,
-        emissive: 0xfff2c2,
-        emissiveIntensity: 0.0,
-        roughness: 0.18,
-      }),
+      new THREE.MeshStandardMaterial({ color: 0x3b485c, emissive: 0xfff2c2, emissiveIntensity: 0, roughness: 0.18 }),
     );
-    const lensGlass = new THREE.Mesh(
-      this._track(new THREE.CylinderGeometry(0.115, 0.115, 0.03, 18)),
-      this._lensGlassMat,
-    );
-    lensGlass.position.set(0, 0.175, 0);
-    lensGroup.add(lensGlass);
+    const verre = new THREE.Mesh(this._track(new THREE.CylinderGeometry(0.115, 0.115, 0.02, 22)), this._lensGlassMat);
+    verre.position.y = 0.25;
+    objectif.add(verre);
 
-    // Warm lamp PointLight
+    // Le bout de l'objectif, dans le repère du projecteur : la lumière part de là
+    this.projectorGroup.updateMatrixWorld(true);
+    const bout = this._projectorBody.worldToLocal(objectif.localToWorld(new THREE.Vector3(0, 0.26, 0)));
+
     this._projectorLight = new THREE.PointLight(0xffe4a0, 0, 5.2, 1.5);
-    this._projectorLight.position.set(0, 0.78, 0.34);
+    this._projectorLight.position.set(bout.x, bout.y + 0.16, bout.z + 0.12);
     this._projectorBody.add(this._projectorLight);
 
-    // Soft glowing lens flare right at lens aperture
     const dustTex = this._track(createDustSpriteTexture());
     this._lensFlareMat = this._track(
       new THREE.MeshBasicMaterial({
-        map: dustTex,
-        color: 0xfff8dc,
-        transparent: true,
-        opacity: 0.0,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        map: dustTex, color: 0xfff8dc, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
       }),
     );
-    this._lensFlareMesh = new THREE.Mesh(
-      this._track(new THREE.PlaneGeometry(0.46, 0.46)),
-      this._lensFlareMat,
-    );
-    this._lensFlareMesh.position.set(0, 0.56, 0.24);
+    this._lensFlareMesh = new THREE.Mesh(this._track(new THREE.PlaneGeometry(0.34, 0.34)), this._lensFlareMat);
+    this._lensFlareMesh.position.set(bout.x, bout.y + 0.02, bout.z + 0.02);
     this._lensFlareMesh.renderOrder = 8;
     this._lensFlareMesh.visible = false;
     this._projectorBody.add(this._lensFlareMesh);
 
-    // Symmetrical 3D Volumetric Golden Projector Light Cone
-    const beamBottomW = 0.22;
-    const beamTopW = TV_SCREEN_W * 1.0;
-    const beamHeight = 1.06;
-    this._beamMat = this._track(createProjectorBeamMaterial(beamBottomW, beamTopW, beamHeight));
-    const beamGeo = this._track(
-      createProjectorBeamGeometry(beamBottomW, beamTopW, beamHeight, 0.28),
-    );
-    this._beamMesh = new THREE.Mesh(beamGeo, this._beamMat);
-    this._beamMesh.position.set(0, 0.54, 0.22);
+    // Faisceau : du bout de l'objectif au bas de l'écran, derrière les bobines
+    const bas = 0.2;
+    const haut = TV_SCREEN_W * 0.82;
+    const hauteur = TV_SCREEN_CY - TV_SCREEN_H / 2 - 0.1 + 0.86 - bout.y;
+    const versCentre = -bout.x;
+    this._beamMat = this._track(createProjectorBeamMaterial(bas, haut, hauteur, versCentre));
+    this._beamMesh = new THREE.Mesh(this._track(createProjectorBeamGeometry(bas, haut, hauteur, versCentre)), this._beamMat);
+    this._beamMesh.position.set(bout.x, bout.y, bout.z - 0.02);
     this._beamMesh.renderOrder = 6;
     this._beamMesh.visible = false;
     this._projectorBody.add(this._beamMesh);
 
-    // Delicate floating golden dust motes inside the cone (b3.html detail)
+    // Poussières dans la lumière
     const dustCount = 24;
     const dustPos = new Float32Array(dustCount * 3);
     this._dustSeeds = [];
     for (let i = 0; i < dustCount; i++) {
-      const fracY = (i + 0.5) / dustCount;
-      const spreadX = THREE.MathUtils.lerp(0.14, TV_SCREEN_W * 0.42, fracY);
-      const laneX = (((i * 73) % 100) / 100 - 0.5) * 2 * spreadX;
-      const zOff = 0.24 + fracY * 0.24 + (((i * 37) % 100) / 100 - 0.5) * 0.12;
+      const f = 0.15 + (0.8 * (i + 0.5)) / dustCount;
+      const demi = THREE.MathUtils.lerp(bas, haut, f) * 0.36;
+      const baseX = bout.x + versCentre * f + (((i * 73) % 100) / 100 - 0.5) * 2 * demi;
+      const baseY = bout.y + hauteur * f;
+      const baseZ = bout.z + 0.02;
       this._dustSeeds.push({
-        baseX: laneX,
-        baseY: 0.62 + fracY * 0.72,
-        baseZ: zOff,
+        baseX, baseY, baseZ,
         speed: 0.45 + ((i * 29) % 100) * 0.008,
         phase: i * 1.37,
         ampX: 0.045 + ((i * 19) % 10) * 0.006,
       });
-      dustPos[i * 3] = laneX;
-      dustPos[i * 3 + 1] = 0.62 + fracY * 0.72;
-      dustPos[i * 3 + 2] = zOff;
+      dustPos.set([baseX, baseY, baseZ], i * 3);
     }
     const dustGeo = this._track(new THREE.BufferGeometry());
     dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
     this._dustMat = this._track(
       new THREE.PointsMaterial({
-        map: dustTex,
-        color: 0xfff6d8,
-        size: 0.095,
-        transparent: true,
-        opacity: 0.0,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        map: dustTex, color: 0xfff6d8, size: 0.07, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
       }),
     );
     this._dustPoints = new THREE.Points(dustGeo, this._dustMat);
@@ -732,7 +698,7 @@ export class VcrTvRig3D {
     }
     if (this._lensFlareMesh && this._lensFlareMat) {
       this._lensFlareMesh.visible = on;
-      this._lensFlareMat.opacity = this._beamIntensity * 0.85;
+      this._lensFlareMat.opacity = this._beamIntensity * 0.7;
     }
     if (this._dustPoints && this._dustMat) {
       this._dustPoints.visible = on;
@@ -742,6 +708,7 @@ export class VcrTvRig3D {
       this._lensGlassMat.color.setHex(on ? 0xfff8de : 0x3b485c);
       this._lensGlassMat.emissiveIntensity = this._beamIntensity * 2.4;
     }
+    if (this._ventMat) this._ventMat.emissiveIntensity = this._beamIntensity * 1.6;
     if (this._projectorLight) {
       this._projectorLight.intensity = this._beamIntensity * 2.0;
     }
@@ -787,16 +754,23 @@ export class VcrTvRig3D {
     }
   }
 
-  update(dt, elapsed = 0) {
+  /** `calme` : mouvement réduit, le mécanisme reste immobile. */
+  update(dt, elapsed = 0, calme = false) {
     if (!this.root.visible) return;
 
-    const targetSpeed = this._projectorOn ? 2.75 : 0;
+    const targetSpeed = this._projectorOn && !calme ? 2.75 : 0;
     const accel = this._projectorOn ? 4.5 : 6.0;
     this._reelSpeed += (targetSpeed - this._reelSpeed) * Math.min(1, dt * accel);
 
     if (this._reelSpeed > 0.005) {
       if (this._reelLeft) this._reelLeft.rotation.z -= dt * this._reelSpeed;
-      if (this._reelRight) this._reelRight.rotation.z -= dt * this._reelSpeed * 1.1;
+      if (this._reelRight) this._reelRight.rotation.z -= dt * this._reelSpeed * 1.35;
+    }
+    if (this._projTete) {
+      // Le moteur ronronne : à peine quelques millièmes, au rythme des bobines
+      const k = this._reelSpeed / 2.75;
+      this._projTete.position.y = 0.37 + Math.sin(elapsed * 31) * 0.0035 * k;
+      this._projTete.rotation.z = PROJ_INCLINAISON + Math.sin(elapsed * 17) * 0.005 * k;
     }
 
     if (this._beamMat && this._beamIntensity > 0.01) {

@@ -1,0 +1,118 @@
+/* Fiche d'une cassette. `--tour` vient de la 3D à chaque image : 0 côté jeu, 1 côté film.
+   La feuille monte et change de face avec la cassette, sans jamais redimensionner le canvas. */
+.fiche {
+  --tour: 0;
+  --scene: clamp(340px, 49dvh, 430px);
+  --monte: calc(var(--scene) * 0.36);
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  background: var(--page);
+  color: var(--ink);
+  font: 700 16px/1.35 var(--font-text);
+}
+.defile { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; }
+.fiche button { cursor: pointer; }
+.fiche button:focus-visible { outline: 3px solid var(--cocoa); outline-offset: 2px; }
+
+/* ---------- La cassette, devant les étagères du vidéoclub ---------- */
+.scene { position: relative; height: var(--scene); overflow: hidden; background: var(--ink); }
+.scene:focus { outline: none; }
+/* Pendant la bande-annonce, la scène prend tout l'écran */
+.projection { overflow: visible; }
+.decor {
+  position: absolute; inset: -14px; width: calc(100% + 28px); height: calc(100% + 28px);
+  object-fit: cover; object-position: 50% 44%; filter: blur(5px) brightness(0.42) saturate(0.85);
+}
+.voile { position: absolute; inset: 0; background: radial-gradient(70% 62% at 50% 44%, transparent, color-mix(in srgb, var(--ink) 62%, transparent)); }
+.canvas { position: absolute; inset: 0; display: flex; }
+
+/* ---------- La feuille ---------- */
+.feuille {
+  position: relative; z-index: 2; margin-top: -20px; min-height: calc(100% - var(--scene) + 20px); box-sizing: border-box;
+  padding: 16px 16px 120px; background: var(--page); border-radius: 20px 20px 0 0;
+  transform: translateY(calc(var(--tour) * -1 * var(--monte)));
+}
+.feuille[data-face='verso'] { margin-bottom: calc(-1 * var(--monte)); min-height: calc(100% - var(--scene) + 20px + var(--monte)); }
+.face { display: flex; flex-direction: column; gap: 12px; }
+/* Une face a fini de s'effacer quand la cassette est de profil : c'est là qu'elles s'échangent */
+.feuille[data-face='recto'] .face { opacity: calc(1 - var(--tour) * 2.1); }
+.feuille[data-face='verso'] .face { opacity: calc(var(--tour) * 2.1 - 1.1); }
+.pastilles { position: absolute; left: 16px; right: 16px; top: -56px; display: flex; justify-content: center; gap: 8px; }
+.pastilles button {
+  height: var(--size-touch); padding: 0 16px; border: 0; border-radius: var(--radius-pill); background: var(--surface); color: var(--ink);
+  box-shadow: var(--shadow-float); font: 600 17px/1 var(--font-display); display: flex; align-items: center; gap: 8px; white-space: nowrap;
+}
+
+/* ---------- Côté jeu ---------- */
+.copies { display: flex; align-items: center; gap: 12px; }
+.rangee { min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: -2px; }
+.copie {
+  flex: none; width: 56px; height: 64px; padding: 3px; box-sizing: border-box; border: 2px solid var(--line); border-radius: 16px;
+  background: var(--surface); display: flex; align-items: center; justify-content: center;
+}
+.copie[aria-pressed='true'] { border-color: var(--cocoa); box-shadow: inset 0 0 0 1px var(--cocoa); }
+.copie img, .vignette img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.copie > span, .vignette > span { height: 100%; display: flex; align-items: center; justify-content: center; }
+.rang { flex: none; font: 700 14px/1.3 var(--font-text); color: var(--ink-muted); }
+.titre { display: flex; align-items: flex-start; gap: 10px; }
+.titre h1 { margin: 0; flex: 1; min-width: 0; font: 600 26px/1.1 var(--font-display); overflow-wrap: anywhere; }
+.titre > span { margin-top: 3px; }
+.meta { margin: 4px 0 0; font-size: 14px; line-height: 1.3; color: var(--ink-muted); }
+.reperes { display: flex; gap: 10px; }
+.reperes > div { min-width: 84px; padding: 10px 14px; box-sizing: border-box; border-radius: var(--radius-row); background: var(--surface-sunk); }
+.reperes > div:last-child { flex: 1; }
+.reperes strong { display: block; font: 600 20px/1.1 var(--font-display); }
+.reperes span { font-size: 13px; line-height: 1.3; }
+.apports { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.apports li {
+  min-height: 72px; padding: 8px 12px 8px 8px; box-sizing: border-box; border: 2px solid var(--line); border-radius: var(--radius-row);
+  background: var(--surface); display: flex; align-items: center; gap: 10px;
+}
+.vignette { flex: none; width: 68px; height: 54px; display: flex; align-items: center; justify-content: center; }
+.texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.texte strong { font: 800 16px/1.2 var(--font-text); }
+.texte span { font-size: 14px; line-height: 1.3; color: var(--ink-muted); }
+.gain { flex: none; padding: 7px 10px; border-radius: 14px; font: 600 16px/1 var(--font-display); white-space: nowrap; background: var(--app-programme); }
+.gain[data-sorte='pari'] { background: none; box-shadow: inset 0 0 0 2px var(--gold); }
+.gain[data-sorte='trait'] { background: var(--rarity-uncommon-bg); }
+.actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.actions button {
+  min-height: 78px; padding: 10px 4px; box-sizing: border-box; border: 2px solid var(--line); border-radius: var(--radius-row);
+  background: var(--surface); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+}
+.actions button:disabled { border-style: dashed; background: none; color: var(--ink-muted); cursor: default; }
+.actions strong { font: 600 17px/1 var(--font-display); }
+.actions span { display: flex; align-items: center; gap: 4px; font: 800 13px/1.2 var(--font-text); color: var(--ink-muted); }
+.actions span img { width: 15px; height: 15px; }
+
+/* ---------- Côté film ---------- */
+.jaquette { border: 2px solid var(--line); border-radius: 6px 20px 6px 6px; background: var(--surface); overflow: hidden; }
+.bandes { display: flex; font: 600 17px/1 var(--font-display); }
+.bandes span { flex: 1; padding: 11px 16px; }
+.jaquette h1 { margin: 14px 16px 0; font: 400 30px/1.1 'Permanent Marker', var(--font-display); overflow-wrap: anywhere; }
+.jaquette p { margin: 6px 16px 0; color: var(--ink-muted); }
+.jaquette dl { margin: 10px 16px 4px; }
+.jaquette dl > div { padding: 11px 0; border-top: 2px solid var(--line); display: flex; gap: 12px; }
+.jaquette dt { flex: none; width: 92px; font-size: 14px; line-height: 22px; color: var(--ink-muted); }
+.jaquette dd { margin: 0; min-width: 0; font: 800 16px/22px var(--font-text); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.jaquette dd > span > span { display: block; }
+.jaquette dd img { height: 40px; max-width: 150px; object-fit: contain; margin: -4px 0; transform: rotate(-2deg); filter: drop-shadow(0 2px 3px rgba(51, 38, 28, 0.35)); }
+.histoire h2 { margin: 4px 0 8px; font: 600 18px/1.1 var(--font-display); }
+.histoire ul { margin: 0; padding: 12px 16px; list-style: none; border: 2px solid var(--line); border-radius: var(--radius-row); background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+
+/* ---------- Au-dessus de tout le reste ---------- */
+.haut {
+  position: absolute; z-index: 5; left: 16px; right: 16px; top: max(14px, env(safe-area-inset-top)); display: flex; gap: 8px; pointer-events: none;
+}
+.haut > * { pointer-events: auto; }
+.haut > :last-child:not(:nth-child(2)) { margin-left: auto; }
+.pied {
+  position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; pointer-events: none;
+  padding: 26px 88px max(var(--space-6), calc(env(safe-area-inset-bottom) + var(--space-4))) 16px;
+  background: linear-gradient(transparent, var(--page) 42%);
+}
+.pied button { pointer-events: auto; width: 100%; padding: 0 12px; white-space: nowrap; }
+.pied button:disabled { background: var(--surface-sunk); color: var(--ink-muted); box-shadow: none; cursor: default; }
+.absente { padding: 120px 16px; text-align: center; font: 600 22px/1.2 var(--font-display); }
+.conseil { padding: 12px 16px; border: 2px solid var(--line); border-radius: var(--radius-row); background: var(--surface-sunk); color: var(--ink); font: 700 14px/1.35 var(--font-text); text-align: left; }

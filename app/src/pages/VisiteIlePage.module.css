@@ -1,0 +1,164 @@
+.hudHost {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  padding: 6px 14px 6px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow-float);
+}
+
+.hudHostText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.hudHostTitle {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.hudHostSub {
+  white-space: nowrap;
+  font-family: var(--font-text);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.btnRentrer {
+  flex: none;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--size-touch);
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  background: var(--cocoa);
+  color: var(--surface);
+  border: 2px solid var(--cocoa);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  cursor: pointer;
+  box-shadow: var(--shadow-float);
+}
+
+.btnRentrer:focus-visible,
+.hudHost:focus-visible {
+  outline: 3px solid var(--cocoa);
+  outline-offset: 3px;
+}
+
+.ecranEtat {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+  background: var(--page);
+  color: var(--ink);
+}
+
+.carteEtat {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-4);
+  padding: 24px var(--space-5);
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  border: 2px solid var(--line);
+}
+
+.titreEtat {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 24px;
+  color: var(--ink);
+}
+
+.texteEtat {
+  margin: 0;
+  font-family: var(--font-text);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.actionsEtat {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.listeOffres {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+.ligneOffre {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 12px 14px;
+  border-radius: var(--radius-row);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  min-height: var(--size-touch);
+}
+
+.afficheOffre {
+  width: 44px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--page);
+  flex-shrink: 0;
+}
+
+.metaOffre {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.titreOffre {
+  font-family: var(--font-text);
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sousOffre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-text);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--ink-muted);
+}

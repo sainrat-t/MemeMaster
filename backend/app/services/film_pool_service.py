@@ -30,7 +30,6 @@ from app.models.game import UserCard
 from app.services.tmdb_service import (
     TmdbFilmTraits,
     extract_tmdb_traits,
-    fetch_mdblist_critic_score,
     fetch_tmdb_movie,
 )
 
@@ -206,12 +205,12 @@ async def sync_film_to_short_catalog(
         "runtime_minutes": runtime_min,
         "release_year": eff_release.year if eff_release else None,
         "release_copies": film.release_copies,
+        "first_day_seances": film.first_day_seances,
         "week_number": film.week_number,
         "last_week_entrees": last_week_entrees,
         "last_week_screenings": last_week_seances,
         "last_week_salles": last_week_salles,
         "last_week_rank": last_week_rank,
-        "critic_score": film.critic_score,
         "film_status": film.status,
         "release_date": release_str,
         "new_release_date": new_release_str,
@@ -271,9 +270,8 @@ async def preview_tmdb_film(
     tmdb_id: int,
     *,
     tmdb_payload: dict[str, Any] | None = None,
-    fetch_mdblist: bool = True,
 ) -> dict[str, Any]:
-    """Fetch TMDB traits + optional MDBList critic score without writing to DB."""
+    """Fetch TMDB traits without writing to DB."""
     try:
         raw = tmdb_payload if tmdb_payload is not None else await fetch_tmdb_movie(tmdb_id)
     except LookupError as exc:
@@ -284,11 +282,6 @@ async def preview_tmdb_film(
         raise HTTPException(status_code=502, detail=f"Erreur TMDB : {exc}") from exc
 
     traits = extract_tmdb_traits(raw)
-    mdblist_score = (
-        await fetch_mdblist_critic_score(traits.tmdb_id)
-        if (fetch_mdblist and tmdb_payload is None)
-        else None
-    )
     inferred_status, inferred_week = _infer_default_status(traits.release_date)
 
     return {
@@ -308,7 +301,6 @@ async def preview_tmdb_film(
         "release_date": traits.release_date.isoformat() if traits.release_date else None,
         "inferred_status": inferred_status,
         "inferred_week_number": inferred_week,
-        "mdblist_critic_score": mdblist_score,
         "tmdb_popularity": traits.tmdb_popularity,
     }
 
@@ -320,16 +312,14 @@ async def import_film_from_tmdb(
     actor: str,
     rarity: str = "common",
     release_copies: int | None = None,
-    critic_score: int | None = None,
+    first_day_seances: int | None = None,
     film_status: str | None = None,
     week_number: int | None = None,
     wave_key: str | None = None,
     wave_rank: int | None = None,
     hype_signal_json: dict[str, Any] | None = None,
-    critic_score_source: str | None = None,
     source: str = "manual",
     tmdb_payload: dict[str, Any] | None = None,
-    fetch_mdblist: bool = True,
 ) -> tuple[Film, bool]:
     """Import a film by TMDB ID, automatically freezing 100% of M§2.3 traits.
 
@@ -347,8 +337,8 @@ async def import_film_from_tmdb(
             changes["current_rarity"] = norm_rarity
         if release_copies is not None and existing.release_copies != release_copies:
             changes["release_copies"] = release_copies
-        if critic_score is not None and existing.critic_score != critic_score:
-            changes["critic_score"] = critic_score
+        if first_day_seances is not None and existing.first_day_seances != first_day_seances:
+            changes["first_day_seances"] = first_day_seances
         if film_status is not None:
             norm_st = _normalize_status(film_status)
             if existing.status != norm_st:
@@ -381,18 +371,6 @@ async def import_film_from_tmdb(
 
     traits: TmdbFilmTraits = extract_tmdb_traits(raw)
 
-    resolved_critic = critic_score
-    critic_source: str | None = (
-        critic_score_source
-        if critic_score_source is not None
-        else ("manual" if critic_score is not None else None)
-    )
-    if resolved_critic is None and fetch_mdblist and tmdb_payload is None:
-        mdblist_val = await fetch_mdblist_critic_score(traits.tmdb_id)
-        if mdblist_val is not None:
-            resolved_critic = mdblist_val
-            critic_source = "mdblist"
-
     inferred_st, inferred_wk = _infer_default_status(traits.release_date)
     resolved_status = _normalize_status(film_status, default=inferred_st)
     resolved_week = int(week_number) if week_number is not None else (
@@ -421,6 +399,7 @@ async def import_film_from_tmdb(
         release_date=traits.release_date,
         effective_release_date=traits.release_date,
         release_copies=release_copies,
+        first_day_seances=first_day_seances,
         status=resolved_status,
         week_number=resolved_week,
         current_rarity=norm_rarity,
@@ -435,8 +414,6 @@ async def import_film_from_tmdb(
             if hype_signal_json is not None
             else ({"tmdb_popularity": traits.tmdb_popularity} if traits.tmdb_popularity is not None else None)
         ),
-        critic_score=resolved_critic,
-        critic_score_source=critic_source,
         source=source,
     )
     session.add(film)
@@ -458,7 +435,7 @@ async def import_film_from_tmdb(
             "rarity": film.current_rarity,
             "status": film.status,
             "release_copies": film.release_copies,
-            "critic_score": film.critic_score,
+            "first_day_seances": film.first_day_seances,
             "source": source,
         },
     )
@@ -507,7 +484,7 @@ async def update_film_pool_fields(
     allowed = {
         "current_rarity",
         "release_copies",
-        "critic_score",
+        "first_day_seances",
         "status",
         "effective_release_date",
         "week_number",
@@ -590,19 +567,6 @@ async def update_film_pool_fields(
             old_val = getattr(film, field_name)
             if raw_val != old_val:
                 setattr(film, field_name, raw_val)
-                if field_name == "critic_score":
-                    if raw_val is not None:
-                        film.critic_score_source = "manual"
-                    staged_rows = (
-                        await session.execute(
-                            select(FilmWeeklyStat).where(
-                                FilmWeeklyStat.film_id == film.id,
-                                FilmWeeklyStat.is_published.is_(False),
-                            )
-                        )
-                    ).scalars().all()
-                    for st_row in staged_rows:
-                        st_row.critic_score_snapshot = raw_val
                 _add_audit(
                     session,
                     actor=actor,
@@ -701,22 +665,6 @@ async def upsert_weekly_stats_batch(
         new_seances = row.get("seances")
         new_salles = row.get("salles")
         new_rank = row.get("rank")
-        new_critic = row.get("critic_score")
-        if new_critic is not None and film.critic_score != int(new_critic):
-            old_c = film.critic_score
-            film.critic_score = int(new_critic)
-            film.critic_score_source = "manual"
-            _add_audit(
-                session,
-                actor=actor,
-                action="update_film",
-                entity_type="film",
-                entity_id=str(film.id),
-                field_name="critic_score",
-                old_value=old_c,
-                new_value=int(new_critic),
-                notes=notes,
-            )
 
         if existing is None:
             stat = FilmWeeklyStat(
@@ -727,7 +675,6 @@ async def upsert_weekly_stats_batch(
                 seances=int(new_seances) if new_seances is not None else None,
                 salles=int(new_salles) if new_salles is not None else None,
                 rank=int(new_rank) if new_rank is not None else None,
-                critic_score_snapshot=film.critic_score,
                 source=source,
                 is_published=False,
             )
@@ -773,7 +720,6 @@ async def upsert_weekly_stats_batch(
 
             if field_changes:
                 existing.source = source
-                existing.critic_score_snapshot = film.critic_score
                 updated_count += 1
                 if is_after_pub:
                     post_publication_edits += 1
@@ -946,7 +892,6 @@ async def import_csv_or_tsv(
                         "seances": _parse_int_opt(r.get("seances") or r.get("séances")),
                         "salles": _parse_int_opt(r.get("salles") or r.get("copies")),
                         "rank": _parse_int_opt(r.get("rank") or r.get("rang")),
-                        "critic_score": _parse_int_opt(r.get("critic_score") or r.get("score_critique")),
                     }
                 )
             except ValueError as exc:
@@ -977,7 +922,7 @@ async def import_csv_or_tsv(
                     continue
                 rarity = r.get("rarity") or r.get("rarete") or r.get("rareté") or "common"
                 copies = _parse_int_opt(r.get("release_copies") or r.get("salles_s1") or r.get("copies"))
-                critic = _parse_int_opt(r.get("critic_score") or r.get("score_critique"))
+                first_day = _parse_int_opt(r.get("first_day_seances") or r.get("seances_j1"))
                 st = r.get("status") or r.get("statut") or None
                 wk_num = _parse_int_opt(r.get("week_number") or r.get("semaine"))
                 wv_key = r.get("wave_key") or r.get("vague") or None
@@ -988,7 +933,7 @@ async def import_csv_or_tsv(
                     actor=actor,
                     rarity=rarity,
                     release_copies=copies,
-                    critic_score=critic,
+                    first_day_seances=first_day,
                     film_status=st,
                     week_number=wk_num,
                     wave_key=wv_key,
@@ -1122,6 +1067,7 @@ async def serialize_film_for_admin(
             film.effective_release_date.isoformat() if film.effective_release_date else None
         ),
         "release_copies": film.release_copies,
+        "first_day_seances": film.first_day_seances,
         "status": film.status,
         "week_number": film.week_number,
         "current_rarity": film.current_rarity,
@@ -1130,8 +1076,6 @@ async def serialize_film_for_admin(
         "wave_key": film.wave_key,
         "wave_rank": film.wave_rank,
         "hype_signal": film.hype_signal_json,
-        "critic_score": film.critic_score,
-        "critic_score_source": film.critic_score_source,
         "archived_at": film.archived_at.isoformat() if film.archived_at else None,
         "last_showing_date": (
             film.last_showing_date.isoformat() if film.last_showing_date else None
@@ -1294,95 +1238,4 @@ async def bulk_delete_films_from_pool(
         "skipped_owned_count": len(skipped_titles),
         "deleted_titles": deleted_titles,
         "skipped_titles": skipped_titles,
-    }
-
-
-async def refresh_critic_scores_from_mdblist(
-    session: AsyncSession,
-    *,
-    actor: str,
-    only_missing: bool = True,
-    film_ids: list[uuid.UUID] | None = None,
-) -> dict[str, Any]:
-    """Enrich `critic_score` from MDBList (M§2.4: Letterboxd + RT + TMDB over present sources only)."""
-    from app.core.config import get_settings
-
-    if not (get_settings().MDBLIST_API_KEY or "").strip():
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="MDBLIST_API_KEY est vide dans .env.",
-        )
-
-    stmt = select(Film)
-    if film_ids:
-        stmt = stmt.where(Film.id.in_(film_ids))
-    elif only_missing:
-        stmt = stmt.where(Film.critic_score.is_(None))
-    films = (await session.execute(stmt)).scalars().all()
-    if not films:
-        return {"checked": 0, "updated": 0, "unchanged": 0, "missing_on_mdblist": 0}
-
-    sem = asyncio.Semaphore(6)
-    scores_by_tmdb: dict[int, int | None] = {}
-
-    async def _fetch_score(tid: int) -> None:
-        async with sem:
-            scores_by_tmdb[tid] = await fetch_mdblist_critic_score(tid)
-
-    await asyncio.gather(*(_fetch_score(f.tmdb_id) for f in films))
-
-    updated = 0
-    unchanged = 0
-    missing = 0
-
-    for film in films:
-        score = scores_by_tmdb.get(film.tmdb_id)
-        if score is None:
-            missing += 1
-            continue
-        if film.critic_score != score:
-            old_val = film.critic_score
-            film.critic_score = score
-            film.critic_score_source = "mdblist"
-            updated += 1
-            staged_rows = (
-                await session.execute(
-                    select(FilmWeeklyStat).where(
-                        FilmWeeklyStat.film_id == film.id,
-                        FilmWeeklyStat.is_published.is_(False),
-                    )
-                )
-            ).scalars().all()
-            for st_row in staged_rows:
-                st_row.critic_score_snapshot = score
-            _add_audit(
-                session,
-                actor=actor,
-                action="refresh_critic_score_mdblist",
-                entity_type="film",
-                entity_id=str(film.id),
-                field_name="critic_score",
-                old_value=old_val,
-                new_value=score,
-            )
-            career = await session.get(FilmCareerStat, film.id)
-            latest_pub = (
-                await session.execute(
-                    select(FilmWeeklyStat)
-                    .where(FilmWeeklyStat.film_id == film.id, FilmWeeklyStat.is_published.is_(True))
-                    .order_by(FilmWeeklyStat.week_start_date.desc())
-                    .limit(1)
-                )
-            ).scalar_one_or_none()
-            await sync_film_to_short_catalog(
-                session, film, latest_published_stat=latest_pub, career=career
-            )
-        else:
-            unchanged += 1
-
-    return {
-        "checked": len(films),
-        "updated": updated,
-        "unchanged": unchanged,
-        "missing_on_mdblist": missing,
     }

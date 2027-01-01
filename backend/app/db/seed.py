@@ -95,7 +95,7 @@ DEFAULT_ACHIEVEMENTS: list[dict] = [
     {
         "code": "first_booster",
         "title": "Premier pack",
-        "description": "Ouvre ton tout premier pack sur filmarena",
+        "description": "Ouvre ton tout premier pack sur FilmIsland",
         "reward_shards": 50,
         "reward_boosters": 0,
     },
@@ -153,7 +153,7 @@ DEFAULT_ACHIEVEMENTS: list[dict] = [
 CONFIG_DESCRIPTIONS: dict[str, str] = {
     "weekly_metric": "Phase 1 (entrees, M§2.5) vs Phase 2 (seances, M§9.1) scoring tiers and Top 20 bonus",
     "combos": "Manifeste §9.3 — 10 Top 5 combos across 4 families (1 max/family, 2 surcharges max/combo)",
-    "schedule_and_rules": "Lock schedule (Tue 17h00), Tape Report publish mode, momentDuJour (17h/22h), rarity upgrades & dead-slot rules",
+    "schedule_and_rules": "Lock schedule (Sun 20h00), Tape Report publish mode, momentDuJour (17h/22h), rarity upgrades & dead-slot rules",
     "config_meta": "Auto-incremented config version metadata for scoring & playtest auditability",
     "pool_rules": "Pool size target (40-60), wave quotas (M§3.2), auto-archive & runtime thresholds",
     "booster_probabilities": "Manifeste §3.4 & §6 standard 7-rarity, God Pack, novelty slot, headliner weights & pool edge cases",
@@ -161,7 +161,8 @@ CONFIG_DESCRIPTIONS: dict[str, str] = {
     "walkout_thresholds": "Manifeste §7 Walkout trigger (cassette shell rarity only, Legendary+)",
     "holo_probabilities": "Manifeste §4.1-4.2 independent case finish drop rates across all rarities",
     "rarity_thresholds": "Legacy view thresholds (kept for compatibility)",
-    "economy": "Manifeste §6.1 & §13 Bobines cadence (4h/cap 2), pack pricing, recycling, craft",
+    "economy": "Manifeste §6.1 & §13 Bobines cadence (4h/cap 3, gratuits avant bonus), pack pricing, recycling",
+    "workshop": "Manifeste §13.4 — L'Atelier d'Émile : les 7 raretés, films dans les packs, barème fixe, sans limite quotidienne",
     "social_limits": "Anti-abuse caps and rewards for trades, votes, submissions, and referrals",
     "feature_flags": "Configurable game switches (first watch reward, etc.)",
     "box_sets": "Box Sets test switches (pinned_slot_enabled) and milestone Spool rewards",
@@ -195,10 +196,10 @@ async def seed_core_config(session: AsyncSession) -> None:
                 existing.value_json = {"min_rarity": str(existing.value_json.get("min_rarity") or "legendary")}
                 existing.description = CONFIG_DESCRIPTIONS.get(key, existing.description)
         elif key == "booster_probabilities" and isinstance(existing.value_json, dict):
-            # Backfill newly added pack config keys (e.g. guaranteed_stickers_per_pack) without overwriting overrides
-            if "guaranteed_stickers_per_pack" not in existing.value_json:
+            # Manifeste §5.1 & §6.1 (22/12): prune deprecated guaranteed bonus sticker per pack
+            if "guaranteed_stickers_per_pack" in existing.value_json:
                 merged = dict(existing.value_json)
-                merged["guaranteed_stickers_per_pack"] = value["guaranteed_stickers_per_pack"]
+                merged.pop("guaranteed_stickers_per_pack", None)
                 existing.value_json = merged
         elif key == "economy" and isinstance(existing.value_json, dict):
             merged = dict(existing.value_json)
@@ -233,6 +234,29 @@ async def seed_core_config(session: AsyncSession) -> None:
             merged = dict(existing.value_json)
             if "allow_mid_season_join" not in merged and "allow_mid_season_join" in value:
                 merged["allow_mid_season_join"] = value["allow_mid_season_join"]
+                existing.value_json = merged
+        elif key == "combos" and isinstance(existing.value_json, dict):
+            merged = dict(existing.value_json)
+            changed = False
+            for sub_key in ("indie_max_first_day_seances", "seance_express_max_minutes"):
+                if sub_key not in merged and sub_key in value:
+                    merged[sub_key] = value[sub_key]
+                    changed = True
+            items = dict(merged.get("items") or {})
+            if "seance_express" not in items and "seance_express" in (value.get("items") or {}):
+                items["seance_express"] = dict(value["items"]["seance_express"])
+                merged["items"] = items
+                changed = True
+            if (
+                isinstance(items.get("circuit_inde"), dict)
+                and "300 copies" in str(items["circuit_inde"].get("condition") or "")
+            ):
+                ci = dict(items["circuit_inde"])
+                ci["condition"] = value["items"]["circuit_inde"]["condition"]
+                items["circuit_inde"] = ci
+                merged["items"] = items
+                changed = True
+            if changed:
                 existing.value_json = merged
         elif key == "feature_flags" and isinstance(existing.value_json, dict):
             merged = dict(existing.value_json)
@@ -283,18 +307,31 @@ async def seed_core_config(session: AsyncSession) -> None:
             existing.ends_at = sticker_data["ends_at"]
             existing.recycle_bonus = sticker_data["recycle_bonus"]
             existing.is_active = sticker_data["is_active"]
-            if existing.family is None:
-                existing.family = meta.get("family")
-            if existing.rarity is None:
-                existing.rarity = meta.get("rarity")
-            if existing.effect_params_json is None:
+            existing.family = meta.get("family") or existing.family
+            existing.rarity = meta.get("rarity") or existing.rarity
+            cur_params = existing.effect_params_json if isinstance(existing.effect_params_json, dict) else None
+            if (
+                cur_params is None
+                or cur_params.get("kind") != effect_params.get("kind")
+                or (
+                    sticker_data["code"] == "plaisir_coupable"
+                    and "max_critic_score" in cur_params
+                )
+                or (
+                    sticker_data["code"] == "label_art_essai"
+                    and "max_first_day_seances" not in cur_params
+                )
+            ):
                 existing.effect_params_json = effect_params
 
-    # Deactivate any legacy Shorts / Founder sticker rows instead of deleting them (brief §6)
+    # Deactivate any legacy Shorts / Founder / retired sticker rows instead of deleting them (brief §6)
     all_stickers = (await session.execute(select(StickerDefinition))).scalars().all()
     for row in all_stickers:
-        if row.code not in active_sticker_codes and row.is_active:
-            row.is_active = False
+        if row.code not in active_sticker_codes:
+            if row.is_active:
+                row.is_active = False
+            if row.code == "sceau_critique" and float(row.drop_rate or 0.0) != 0.0:
+                row.drop_rate = 0.0
 
     active_quest_codes = {q["code"] for q in DEFAULT_QUESTS}
     for quest_data in DEFAULT_QUESTS:

@@ -8,15 +8,14 @@
  */
 
 import * as THREE from 'three';
+import { CHAPEAUX, TENUES } from './vestiaire.js';
 import { createVillageois } from './Villageois3D.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
+import { creerRenduPartage } from '../rendu3d.js';
 
 const PORTRAIT_SIZE = 192;
 const portraitCache = new Map();
 
-let sharedRenderer = null;
-let sharedScene = null;
-let sharedCamera = null;
 let webglBroken = false;
 
 const BOBY_EXPRESSION_MAP = {
@@ -30,11 +29,8 @@ const BOBY_EXPRESSION_MAP = {
   joyeux: 'joyeux',
 };
 
-function ensureSharedStage() {
+const ensureSharedStage = creerRenduPartage(() => {
   if (webglBroken || typeof document === 'undefined') return null;
-  if (sharedRenderer && sharedScene && sharedCamera) {
-    return { renderer: sharedRenderer, scene: sharedScene, camera: sharedCamera };
-  }
   try {
     const canvas = document.createElement('canvas');
     canvas.width = PORTRAIT_SIZE;
@@ -71,17 +67,14 @@ function ensureSharedStage() {
 
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
 
-    sharedRenderer = renderer;
-    sharedScene = scene;
-    sharedCamera = camera;
     return { renderer, scene, camera };
   } catch {
     webglBroken = true;
     return null;
   }
-}
+});
 
-function renderPortraitDataUrl(config, { isBoby = false } = {}) {
+function renderPortraitDataUrl(config, { isBoby = false, casquette = false } = {}) {
   const stage = ensureSharedStage();
   if (!stage) return null;
 
@@ -96,10 +89,12 @@ function renderPortraitDataUrl(config, { isBoby = false } = {}) {
     const headBaseY = 0.55 * bodyScaleY;
     const headCenterY = headBaseY + 0.22;
     const isRabbit = config.espece === 'lapin';
-    const hasHat = Boolean(config.chapeau) || isBoby;
+    const hasHat = Boolean(config.chapeau) || isBoby || casquette;
 
-    const targetY = headCenterY + (isRabbit ? 0.065 : hasHat ? 0.03 : 0.01);
-    const camZ = isRabbit ? 1.56 : isBoby ? 1.38 : 1.42;
+    // Cornes et toison : le cadre recule
+    const isSheep = config.espece === 'mouton';
+    const targetY = headCenterY + (isRabbit ? 0.065 : hasHat ? (isSheep ? 0.065 : 0.03) : 0.01);
+    const camZ = isSheep ? (hasHat ? 1.86 : 1.7) : isRabbit ? 1.56 : isBoby ? 1.38 : 1.42;
     const camX = isBoby ? 0.18 : 0.16;
     const camY = targetY + 0.08;
 
@@ -117,6 +112,14 @@ function renderPortraitDataUrl(config, { isBoby = false } = {}) {
       villager.dispose();
     }
   }
+}
+
+/** Lazare, le capitaine : son portrait d'expéditeur au Courrier. */
+export function getLazarePortraitUrl() {
+  if (portraitCache.has('lazare')) return portraitCache.get('lazare');
+  const url = renderPortraitDataUrl({ espece: 'jaguar', fourrure: 0, tenue: 'capitaine', chapeau: null, expression: 'neutre', objet: null }, { casquette: true });
+  if (url) portraitCache.set('lazare', url);
+  return url;
 }
 
 /**
@@ -158,13 +161,13 @@ export function getVillagerPortraitUrl(avatar) {
       ? Math.max(0, Math.min(maxFur, Math.round(avatar.fourrure)))
       : 0;
 
-  const allowedTenues = new Set(['aucune', 'ouvreur', 'projectionniste', 'confiseur']);
+  const allowedTenues = new Set(TENUES);
   const tenue =
     typeof avatar.tenue === 'string' && allowedTenues.has(avatar.tenue)
       ? avatar.tenue
       : 'ouvreur';
 
-  const allowedHats = new Set(['casquette', 'beret']);
+  const allowedHats = new Set(CHAPEAUX);
   const chapeau =
     typeof avatar.chapeau === 'string' && allowedHats.has(avatar.chapeau)
       ? avatar.chapeau

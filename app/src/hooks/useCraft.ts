@@ -4,8 +4,8 @@ import type { CraftCardResult, CraftStatus } from '../api/types';
 import { markVideothequeDirty } from '../state/playerDataStore';
 
 /**
- * Hook métier de fabrication de cassette (Craft M§13.4 · règle 6 B3).
- * Strictement limité aux films EN SALLE, 1/jour, coût 20× recyclage, boîtier Standard, 0 sticker.
+ * Hook métier de l'Atelier d'Émile (M§13.4) : les 7 raretés, films en salle ou mercredi prochain,
+ * sans limite quotidienne, boîtier Standard, 0 sticker bonus, sticker décoratif promo SubBadger™.
  */
 export function useCraft() {
   const [status, setStatus] = useState<CraftStatus | null>(null);

@@ -17,16 +17,17 @@ export interface LineupSlotSnapshot {
   directors: string[];
   runtime_minutes: number;
   release_copies?: number | null;
+  first_day_seances?: number | null;
   week_number: number;
   current_rarity: string;
   rarity_at_pull: string;
-  critic_score?: number | null;
   case_finish_code: string;
   case_tier: number;
   case_display_name: string;
   case_multi_add: number;
   case_multi_times: number;
   stickers: Array<{
+    is_decorative?: boolean;
     code: string;
     family?: string | null;
     rarity?: string | null;
@@ -183,7 +184,6 @@ export interface SlotBreakdownOut {
   metric_value: number | null;
   salles: number | null;
   rank: number | null;
-  critic_score: number | null;
   metric_chips: number;
   top20_chips: number;
   immunite_floor_applied: boolean;

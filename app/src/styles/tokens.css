@@ -1,5 +1,5 @@
 /* ==========================================================================
-   filmarena — Jetons de design par rôle (source unique de vérité · B3 règle 1)
+   FilmIsland — Jetons de design par rôle (source unique de vérité · B3 règle 1)
    Thème officiel par défaut : [data-theme="village"] (DA B3 « Le village pour de vrai »)
    Variations lumière        : [data-moment="jour" | "soir" | "nuit"]
    Thème rétro conservé      : [data-theme="vhs"] (accessible via ?theme=vhs ou /lab)
@@ -212,24 +212,27 @@
   --rarity-common: #8a8e96;
   --rarity-common-fg: #ffffff;
   --rarity-common-bg: linear-gradient(90deg, #6f737b 0%, #8a8e96 45%, #6f737b 100%);
+  --rarity-common-grad: linear-gradient(90deg, #6f737b 0%, #8a8e96 45%, #6f737b 100%);
   --rarity-uncommon: #24b46a;
   --rarity-uncommon-fg: #ffffff;
   --rarity-uncommon-bg: linear-gradient(90deg, #1a8f52 0%, #24b46a 45%, #1a8f52 100%);
+  --rarity-uncommon-grad: linear-gradient(90deg, #1a8f52 0%, #24b46a 45%, #1a8f52 100%);
   --rarity-rare: #3d7bff;
   --rarity-rare-fg: #ffffff;
   --rarity-rare-bg: linear-gradient(90deg, #2c5bc9 0%, #3d7bff 45%, #2c5bc9 100%);
+  --rarity-rare-grad: linear-gradient(90deg, #2c5bc9 0%, #3d7bff 45%, #2c5bc9 100%);
   --rarity-epic: #9352ff;
   --rarity-epic-fg: #ffffff;
-  --rarity-epic-bg: linear-gradient(90deg, #6e3fcb 0%, #9b5cff 45%, #6e3fcb 100%);
+  --rarity-epic-grad: linear-gradient(90deg, #6e3fcb 0%, #9b5cff 45%, #6e3fcb 100%);
   --rarity-legendary: #e7c256;
   --rarity-legendary-fg: #141518;
-  --rarity-legendary-bg: linear-gradient(90deg, #8c6a2e 0%, #f4dc97 45%, #a8823a 70%, #e9cb7e 100%);
+  --rarity-legendary-grad: linear-gradient(90deg, #8c6a2e 0%, #f4dc97 45%, #a8823a 70%, #e9cb7e 100%);
   --rarity-mythic: #ff2e5b;
   --rarity-mythic-fg: #ffffff;
-  --rarity-mythic-bg: linear-gradient(90deg, #a31036 0%, #ff2e5b 45%, #ff6b9d 75%, #c9184a 100%);
+  --rarity-mythic-grad: linear-gradient(90deg, #a31036 0%, #ff2e5b 45%, #ff6b9d 75%, #c9184a 100%);
   --rarity-iconic: #faf8f2;
   --rarity-iconic-fg: #141518;
-  --rarity-iconic-bg: linear-gradient(90deg, #e8d9b5 0%, #ffffff 45%, #ead8a8 100%);
+  --rarity-iconic-grad: linear-gradient(90deg, #e8d9b5 0%, #ffffff 45%, #ead8a8 100%);
 
   /* ---- 18 couleurs de rayons par genre cinéma (B3 règle 1) ---- */
   --genre-act: #e4572e;

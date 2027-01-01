@@ -9,6 +9,7 @@ export const MOTIFS_BOBINES: readonly BobinesMotif[] = [
   'quete',
   'craft',
   'cosmetique',
+  'peche',
 ];
 
 /**

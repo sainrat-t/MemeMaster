@@ -1,0 +1,119 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-20T18:31:52Z"
+ },
+ "title": "Île — filmarena",
+ "namespace": "Ile",
+ "libraries": [],
+ "sections": {},
+ "groups": [
+  "Bobine",
+  "Boby",
+  "Scenes",
+  "Formes"
+ ],
+ "assetGroups": {
+  "Bobine": {
+   "name": "Bobine",
+   "tile": "m",
+   "order": [
+    "bobine.svg"
+   ],
+   "files": {
+    "bobine.svg": {
+     "name": "bobine.svg",
+     "blob": "91d94edd27e75bf3da0806dfe5e19885",
+     "size": 506,
+     "type": "image/svg+xml"
+    }
+   }
+  },
+  "Boby": {
+   "name": "Boby",
+   "tile": "m",
+   "order": [
+    "boby-portrait.png"
+   ],
+   "files": {
+    "boby-portrait.png": {
+     "name": "boby-portrait.png",
+     "blob": "1c48007b0c3cae4362483f62ef245edf",
+     "size": 38751,
+     "type": "image/png"
+    }
+   }
+  },
+  "Scenes": {
+   "name": "Scenes",
+   "tile": "l",
+   "order": [
+    "le-guichet.jpg",
+    "le-mur-prochaine.jpg"
+   ],
+   "files": {
+    "le-guichet.jpg": {
+     "name": "le-guichet.jpg",
+     "blob": "0514decde06cd82aeb1b5351cf590057",
+     "size": 224301,
+     "type": "image/jpeg"
+    },
+    "le-mur-prochaine.jpg": {
+     "name": "le-mur-prochaine.jpg",
+     "blob": "ba882a9075b57c6f960a771578498ac0",
+     "size": 233007,
+     "type": "image/jpeg"
+    }
+   }
+  },
+  "Formes": {
+   "name": "Formes",
+   "tile": "s",
+   "order": [
+    "galet-creme.svg",
+    "galet-jaune.svg",
+    "galet-nuit.svg",
+    "feston.svg"
+   ],
+   "files": {
+    "galet-creme.svg": {
+     "name": "galet-creme.svg",
+     "blob": "ceda451f6741f7334e1a47c186a2d227",
+     "size": 271,
+     "type": "image/svg+xml"
+    },
+    "galet-jaune.svg": {
+     "name": "galet-jaune.svg",
+     "blob": "c29b65331bd56182f5f90f7c7d02c17e",
+     "size": 269,
+     "type": "image/svg+xml"
+    },
+    "galet-nuit.svg": {
+     "name": "galet-nuit.svg",
+     "blob": "be99d600c8e757841be2a7d7e78148de",
+     "size": 271,
+     "type": "image/svg+xml"
+    },
+    "feston.svg": {
+     "name": "feston.svg",
+     "blob": "19c3a387baa4e4239c9121e4fd5bda71",
+     "size": 140,
+     "type": "image/svg+xml"
+    }
+   }
+  }
+ },
+ "blobs": {},
+ "docs": {
+  "readme": "project/README.md",
+  "sections": []
+ },
+ "lastChange": {
+  "by": "Thibaut",
+  "at": "2026-12-20T19:53:48Z",
+  "via": "Claude Code",
+  "note": "Bobine : version plate retenue, les autres propositions retirées"
+ }
+}

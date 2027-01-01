@@ -1,0 +1,17 @@
+/* Le Piquant, le blog d'Erickson : une appli hors d'Île C, avec ses propres couleurs (M§11.2). */
+:root {
+  --pq-vert: #2c6a4c;
+  --pq-marine: #1f2a4d;
+  --pq-jaune: #ffcf3f;
+  --pq-rouge: #c8322a;
+  --pq-papier: #fffdf6;
+  --pq-creme: #fff6d6;
+  --pq-trait: #e6dfc8;
+  --pq-gris: #5a6076;
+  --pq-eau: #cfe6d6;
+  --pq-mer: #56c5d0;
+  --pq-noir: #1b1a1f;
+  --pq-titre: 'Anton', Impact, sans-serif;
+  --pq-texte: 'Rubik', system-ui, sans-serif;
+  --pq-pixel: 'Pixelify Sans', 'VT323', monospace;
+}

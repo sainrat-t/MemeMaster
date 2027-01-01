@@ -1,8 +1,9 @@
 // Lieu village (B3) : Boutique & Guichet (/shop)
-// Suit la DA réelle de l'app : décor /scenes/le-guichet.jpg, Boby 3D, vrai modèle 3D BoosterCase3D,
+// Suit la DA réelle de l'app : décor du guichet (vue 3D du village), Boby 3D, vrai modèle 3D BoosterCase3D,
 // jauge PopcornRechargeGauge, et modèles 3D de mobilier (DA vinyle + contours bruns) en vitrine WIP.
 import React, { useEffect, useState } from 'react';
-import { Lock, Sparkles, Ticket } from 'lucide-react';
+import { DecorMonde } from '../monde/DecorMonde';
+import { Lock, Ticket } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { PopcornRechargeGauge } from '../components/PopcornRechargeGauge';
 import { useApp } from '../context/AppContext';
@@ -16,7 +17,7 @@ import {
   type ShopFurnitureCode,
 } from '../poc/scene/village/shopAssetsRenderer.js';
 import { sound } from '../poc/sound.js';
-import { Bouton, CompteurBobines, Feuille, LieuScreen, Replique } from '../ui';
+import { Bouton, BoutonBobines, CompteurBobines, Feuille, LieuScreen, PastilleBobines, Replique } from '../ui';
 import { num } from './homeKit';
 import st from './ShopPage.module.css';
 
@@ -73,18 +74,6 @@ const WIP_ITEMS: readonly WipFurnitureItem[] = [
 
 const BOBY_WIP_DEFAULT =
   "J'installe encore les étagères déco et les tenues du staff ! Pour l'instant, tes Bobines servent uniquement aux packs au guichet.";
-
-function BobineIconSmall() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.22" />
-      <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
-      <circle cx="12" cy="6.8" r="2" fill="currentColor" />
-      <circle cx="7.4" cy="13.8" r="2" fill="currentColor" />
-      <circle cx="16.6" cy="13.8" r="2" fill="currentColor" />
-    </svg>
-  );
-}
 
 export function ShopPage(_props: ShopPageProps = {}) {
   const navigate = useNavigate();
@@ -150,10 +139,15 @@ export function ShopPage(_props: ShopPageProps = {}) {
     setBobyExpr(item.expression);
   };
 
+  const sousTitreBoutique = hasFreeOrBonus
+    ? `${packs.disponibles} pack${packs.disponibles > 1 ? 's' : ''} prêt${packs.disponibles > 1 ? 's' : ''}`
+    : `Prochain pack dans ${packs.countdownCourt}`;
+
   return (
     <LieuScreen
-      titre="BOUTIQUE"
-      onRetour={() => navigate('/')}
+      appId="boutique"
+      titre="Boutique"
+      sousTitre={sousTitreBoutique}
       actionEntete={<CompteurBobines solde={solde} />}
       panneau={
         <>
@@ -188,11 +182,19 @@ export function ShopPage(_props: ShopPageProps = {}) {
 
           {onglet === 'packs' ? (
             <>
+              {/* Au-dessus du guichet : la pointe tombe sur Boby */}
+              <Replique
+                expression="accueil"
+                pointe={{ vers: 'bas', x: 64 }}
+                texte="Recycle tes doublons dans la Vidéothèque pour gagner des Bobines et ouvrir plus de packs !"
+              />
+
               {/* 1. CARTE HÉROÏQUE : PACK GRATUIT DU GUICHET (1 / 4H) AVEC VRAI MODÈLE 3D BoosterCase3D */}
               <section className={st.heroCard} aria-label="Pack gratuit du guichet">
                 <div className={st.boothStage}>
-                  <img
-                    src="/scenes/le-guichet.jpg"
+                  <DecorMonde
+                    vue="comptoir"
+                    secours="/scenes/le-guichet.jpg"
                     alt=""
                     aria-hidden="true"
                     className={st.boothBackdropImg}
@@ -255,7 +257,7 @@ export function ShopPage(_props: ShopPageProps = {}) {
                   <div>
                     <h2 className={st.heroTitle}>Pack Gratuit du Guichet</h2>
                     <p className={st.heroSub}>
-                      1 pack gratuit toutes les {rechargeHours} h (max {packs.maxCharges}) · 5 cassettes dont 1 sticker bonus garanti
+                      1 pack gratuit toutes les {rechargeHours} h (max {packs.maxCharges}) · 5 cassettes
                     </p>
                   </div>
 
@@ -310,36 +312,24 @@ export function ShopPage(_props: ShopPageProps = {}) {
                     <p className={st.packBuyDesc}>
                       5 cassettes de films actuellement en salle en France.
                     </p>
-                    <span className={st.packBuyMeta}>
-                      <Sparkles size={13} aria-hidden="true" />
-                      <span>1 sticker bonus garanti</span>
-                    </span>
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  className={st.goldBuyBtn}
+                <BoutonBobines
+                  libelle={canPayGlobal ? 'Acheter' : 'Il manque'}
+                  montant={canPayGlobal ? globalCost : globalCost - solde}
                   disabled={!canPayGlobal}
+                  ariaLabel={
+                    canPayGlobal
+                      ? `Acheter un Pack Cinéma pour ${globalCost.toLocaleString('fr-FR')} ${FR.bobines}`
+                      : `Solde insuffisant, il manque ${(globalCost - solde).toLocaleString('fr-FR')} ${FR.bobines}`
+                  }
                   onClick={() => {
                     sound.click(1.06);
                     setConfirmAchatOuvert(true);
                   }}
-                >
-                  <BobineIconSmall />
-                  <span>
-                    {canPayGlobal
-                      ? `Acheter · ${globalCost.toLocaleString('fr-FR')} ${FR.bobines}`
-                      : `Il manque ${(globalCost - solde).toLocaleString('fr-FR')} ${FR.bobines}`}
-                  </span>
-                </button>
+                />
               </section>
-
-              <Replique
-                qui="boby"
-                expression="accueil"
-                texte="Recycle tes doublons dans la Vidéothèque pour gagner des Bobines et ouvrir plus de packs !"
-              />
             </>
           ) : (
             <>
@@ -388,30 +378,24 @@ export function ShopPage(_props: ShopPageProps = {}) {
           <Feuille
             ouverte={confirmAchatOuvert}
             onFermer={() => setConfirmAchatOuvert(false)}
-            titre={`Pack Cinéma · ${globalCost.toLocaleString('fr-FR')} ${FR.bobines}`}
+            titre="Pack Cinéma"
           >
             <div className={st.confirmBox}>
               <div className={st.confirmBalanceRow}>
                 <span>Solde après achat</span>
-                <span className={st.confirmBalanceVal}>
-                  {soldeApresAchat.toLocaleString('fr-FR')} {FR.bobines}
-                </span>
+                <PastilleBobines montant={soldeApresAchat} />
               </div>
               <div className={st.confirmActions}>
-                <button
-                  type="button"
-                  className={st.goldBuyBtn}
+                <BoutonBobines
+                  libelle="Confirmer"
+                  montant={globalCost}
+                  ariaLabel={`Confirmer l'achat pour ${globalCost.toLocaleString('fr-FR')} ${FR.bobines}`}
                   onClick={() => {
                     sound.click(1.1);
                     setConfirmAchatOuvert(false);
                     navigate('/open?type=global&mode=shards');
                   }}
-                >
-                  <BobineIconSmall />
-                  <span>
-                    Confirmer · {globalCost.toLocaleString('fr-FR')} {FR.bobines}
-                  </span>
-                </button>
+                />
                 <Bouton
                   variante="secondaire"
                   plein

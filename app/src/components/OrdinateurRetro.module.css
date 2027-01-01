@@ -1,0 +1,413 @@
+/* L'ordinateur du bureau. Composant hors système, dessiné avec les jetons d'Île C.
+   Le relief « à l'ancienne » : un bord clair en haut à gauche, un bord sombre en bas à droite. */
+.poste {
+  --relief: inset 2px 2px 0 var(--surface), inset -2px -2px 0 var(--ring-mid);
+  --creux: inset 2px 2px 0 var(--line), inset -2px -2px 0 var(--surface);
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-4) max(var(--space-3), env(safe-area-inset-bottom));
+  background: linear-gradient(160deg, var(--page) 0%, var(--surface-sunk) 45%, var(--line) 100%);
+  color: var(--ink);
+  outline: none;
+  animation: allumer 0.24s ease-out;
+}
+
+/* De retour d'une appli, l'écran est déjà là : pas de fondu */
+.poste[data-allume='true'],
+.poste[data-allume='true'] .fenetre {
+  animation: none;
+}
+
+.poste button {
+  cursor: pointer;
+  color: inherit;
+}
+
+.poste button:focus-visible {
+  outline: 3px solid var(--cocoa);
+  outline-offset: 2px;
+}
+
+.tube {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 9px solid var(--cocoa);
+  border-radius: 34px / 30px;
+  background: var(--app-cineclub);
+}
+
+/* Lignes du tube et reflet dans l'angle */
+.reflet {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  border-radius: 24px / 20px;
+  background:
+    radial-gradient(60% 34% at 18% 0%, rgba(255, 255, 255, 0.26), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(51, 38, 28, 0.045) 0 1px, transparent 1px 3px);
+  box-shadow: inset 0 0 26px rgba(29, 73, 69, 0.3);
+}
+
+.demarrage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  border: 0;
+  background: var(--lagoon-deep);
+}
+
+/* 4 px écran par pixel du dessin : un multiple entier, sinon le trait bave */
+.logo {
+  width: 212px;
+  height: 144px;
+  /* La traînée part à gauche : on recentre la pastille */
+  margin-left: -68px;
+}
+
+.marque {
+  width: 248px;
+  height: 64px;
+}
+
+.charge {
+  width: 172px;
+  height: 20px;
+  padding: 4px;
+  box-sizing: border-box;
+  background: var(--page);
+}
+
+.charge span {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--gold) 0 12px, transparent 12px 16px);
+  animation: charger 1.6s steps(10) both;
+}
+
+/* Fond d'écran à pois, comme un tissu */
+.bureau {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.3) 0 4px, transparent 4.5px) 0 0 / 34px 34px,
+    radial-gradient(circle at 50% 50%, rgba(46, 109, 104, 0.14) 0 3px, transparent 3.5px) 17px 17px / 34px 34px,
+    var(--app-cineclub);
+}
+
+.icones {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1);
+}
+
+.icone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+}
+
+.icone img {
+  width: 58px;
+  height: 58px;
+}
+
+.icone span {
+  padding: 3px 6px;
+  border-radius: 6px;
+  font: 800 13px/1.1 var(--font-text);
+}
+
+.icone[aria-pressed='true'] span {
+  background: var(--lagoon-deep);
+  color: var(--on-dark);
+}
+
+.fenetre {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 5px;
+  border: 2px solid var(--cocoa);
+  border-radius: 14px;
+  background: var(--surface-sunk);
+  box-shadow: var(--relief), 5px 6px 0 rgba(29, 73, 69, 0.28);
+  animation: ouvrir 0.2s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.titre {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding-left: var(--space-2);
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--lagoon-deep), var(--lagoon));
+  color: var(--on-dark);
+}
+
+.titre img {
+  width: 24px;
+  height: 24px;
+}
+
+.titre h2 {
+  flex: 1;
+  margin: 0;
+  font: 600 18px/1 var(--font-display);
+}
+
+/* Bouton carré de 28 px dans une zone de toucher de 44 px */
+.croix {
+  width: var(--size-touch);
+  height: var(--size-touch);
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: none;
+}
+
+.croix span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--page);
+  color: var(--ink);
+  box-shadow: var(--relief);
+}
+
+.contenu {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2) var(--space-2);
+  overflow-y: auto;
+}
+
+.info {
+  margin: 0;
+  font: 800 14px/1.3 var(--font-text);
+}
+
+.bouton,
+.demarrer,
+.marche {
+  min-height: var(--size-touch);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-5);
+  border: 2px solid var(--cocoa);
+  border-radius: 12px;
+  background: var(--page);
+  font: 600 17px/1 var(--font-display);
+  box-shadow: var(--relief);
+}
+
+.bouton {
+  flex: none;
+  background: var(--gold);
+  box-shadow: inset 2px 2px 0 var(--ring-light), inset -2px -2px 0 var(--gold-deep);
+}
+
+.bouton:active,
+.marche:active,
+.demarrer[aria-expanded='true'] {
+  box-shadow: var(--creux);
+  translate: 1px 1px;
+}
+
+.liste {
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--creux);
+}
+
+.liste li + li {
+  border-top: 2px dotted var(--line);
+}
+
+.liste button,
+.tirage {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  box-sizing: border-box;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: 800 15px/1.2 var(--font-text);
+}
+
+.liste strong {
+  flex: none;
+  font: 600 16px/1 var(--font-display);
+  color: var(--lagoon);
+}
+
+.tirage small {
+  display: block;
+  font: 700 13px/1.2 var(--font-text);
+  color: var(--ink-muted);
+}
+
+.vide {
+  padding: var(--space-4) var(--space-3);
+  font: 700 14px/1.35 var(--font-text);
+}
+
+.barre {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px var(--space-3);
+  background: var(--surface-sunk);
+  border-top: 2px solid var(--cocoa);
+  box-shadow: inset 0 2px 0 var(--surface);
+}
+
+.demarrer {
+  padding: 0 var(--space-4) 0 var(--space-2);
+}
+
+.demarrer img {
+  width: 36px;
+  height: 36px;
+}
+
+.horloge {
+  padding: 9px var(--space-3);
+  border-radius: 9px;
+  font: 600 16px/1 var(--font-display);
+  box-shadow: var(--creux);
+}
+
+.menu {
+  position: absolute;
+  left: var(--space-2);
+  bottom: 62px;
+  z-index: 4;
+  width: 216px;
+  padding: 6px;
+  border: 2px solid var(--cocoa);
+  border-radius: 14px;
+  background: var(--surface-sunk);
+  box-shadow: var(--relief), 5px 6px 0 rgba(29, 73, 69, 0.28);
+}
+
+.menu button {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font: 600 17px/1 var(--font-display);
+}
+
+.menu button:hover {
+  background: var(--lagoon-deep);
+  color: var(--on-dark);
+}
+
+.menu img,
+.menu svg {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+
+.menu svg {
+  padding: 4px;
+  box-sizing: border-box;
+}
+
+.menu button:last-child {
+  margin-top: 6px;
+  box-shadow: 0 -4px 0 -2px var(--line);
+}
+
+.socle {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: 0 var(--space-2);
+}
+
+.fentes {
+  flex: 1;
+  max-width: 128px;
+  height: 22px;
+  border-radius: 5px;
+  background: repeating-linear-gradient(0deg, var(--ink-muted) 0 4px, transparent 4px 9px);
+}
+
+@keyframes allumer {
+  from {
+    opacity: 0;
+    scale: 1.06;
+  }
+}
+
+@keyframes charger {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes ouvrir {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poste,
+  .fenetre {
+    animation: none;
+  }
+}

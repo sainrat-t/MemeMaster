@@ -1,0 +1,79 @@
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 14px;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-text);
+}
+
+.titre {
+  margin: 0;
+  font: inherit;
+}
+
+.rang {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mesure {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ligne {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font: 800 16px/1.2 var(--font-text);
+}
+
+.nom {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.score {
+  flex: none;
+  font: 600 18px/1.1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.absent {
+  flex: none;
+  font: 700 14px/1.3 var(--font-text);
+  color: var(--ink-muted);
+}
+
+.piste,
+.barre {
+  height: 12px;
+  border-radius: var(--radius-pill);
+}
+
+.piste {
+  background: var(--surface-sunk);
+}
+
+.barre {
+  background: var(--app-cineclub);
+}
+
+.moi {
+  background: var(--gold);
+}
+
+.poser {
+  min-height: 52px;
+  gap: 10px;
+}

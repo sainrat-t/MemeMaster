@@ -16,6 +16,8 @@ class UserPreferencesIn(BaseModel):
     sound_enabled: bool | None = None
     notifications_enabled: bool | None = None
     timezone: str | None = None
+    # Places where Boby has already explained himself (manifesto §22.6); only ever grows
+    boby_met: list[Literal["videoclub", "cineclub", "maison", "poste", "port"]] | None = Field(default=None, max_length=8)
 
 
 class UserPreferencesOut(BaseModel):
@@ -24,6 +26,7 @@ class UserPreferencesOut(BaseModel):
     sound_enabled: bool = True
     notifications_enabled: bool = True
     timezone: str | None = None
+    boby_met: list[str] = []
 
 
 class AvatarConfigIn(BaseModel):
@@ -58,13 +61,11 @@ class UserProfileOut(BaseModel):
     shards_balance: int
     booster_charges: int
     bonus_boosters: int
-    booster_fragments: int = 0
     last_booster_recharge_at: datetime
     tutorial_completed: bool
     referral_code: str
     role: str
     login_streak: int = 0
-    showcase_max_slots: int = 6
     equipped_avatar_cosmetic: str | None = None
     equipped_case_cosmetic: str | None = None
     avatar: AvatarConfigOut | None = None
@@ -197,12 +198,12 @@ class ShortMetaOut(BaseModel):
     runtime_minutes: int | None = None
     release_year: int | None = None
     release_copies: int | None = None
+    first_day_seances: int | None = None
     week_number: int | None = None
     last_week_entrees: int | None = None
     last_week_screenings: int | None = None
     last_week_salles: int | None = None
     last_week_rank: int | None = None
-    critic_score: int | None = None
     film_status: str | None = None
     release_date: str | None = None
     new_release_date: str | None = None
@@ -316,7 +317,7 @@ class UserCardOut(BaseModel):
     erased_at: datetime | None = None
     recycle_value_shards: int
     owned_copies: int | None = None
-    # filmarena exemplar & Impact fields (E2-S5, E2-S6, E3-S5, E3-S6)
+    # FilmIsland exemplar & Impact fields (E2-S5, E2-S6, E3-S5, E3-S6)
     film_id: uuid.UUID | None = None
     case_finish_code: str | None = None
     case_tier: int = 0
@@ -324,8 +325,11 @@ class UserCardOut(BaseModel):
     sticker_impacts: list[StickerImpactOut] = []
     decorative_stickers: list[dict] = []
     pulled_before_release: bool = False
+    acquisition_source: str | None = None
     locked_in_top5_week: str | None = None
     is_locked_for_trade_or_recycle: bool = False
+    # On show in the FloydBook Album: neither exchanged nor recycled (M§22.8)
+    in_album: bool = False
     weekly_metric: str = "entrees"
     walkout_triggered: bool = False
     walkout_reason: str | None = None
@@ -340,7 +344,7 @@ class OpenBoosterRequest(BaseModel):
         default="global",
         description="'global' or 'theme:<theme_code>' (e.g., 'theme:science')",
     )
-    payment_mode: Literal["auto", "bonus", "recharge", "shards", "fragments"] = "auto"
+    payment_mode: Literal["auto", "bonus", "recharge", "shards"] = "auto"
 
 
 class BoosterOpeningOut(BaseModel):
@@ -353,7 +357,6 @@ class BoosterOpeningOut(BaseModel):
     remaining_booster_charges: int
     remaining_bonus_boosters: int
     remaining_shards_balance: int
-    remaining_fragments: int = 0
     is_first_iconic: bool = False
     tutorial_pack_number: int | None = None
     box_rewards: list[BoxRewardOut] = []
@@ -363,8 +366,6 @@ class BoosterStatusOut(BaseModel):
     booster_charges: int
     max_charges: int
     bonus_boosters: int
-    booster_fragments: int = 0
-    fragments_per_booster: int = 5
     shards_balance: int
     recharge_interval_hours: int
     next_recharge_in_seconds: int
@@ -411,8 +412,9 @@ class CraftCardResponse(BaseModel):
 
 class CraftStatusOut(BaseModel):
     can_craft_today: bool
-    daily_limit: int = 1
-    cost_multiplier: int = 20
+    has_met_emile: bool = True
+    daily_limit: int | None = None
+    cost_multiplier: int = 0
     allowed_rarities: list[str]
     costs_by_rarity: dict[str, int]
     shards_balance: int
@@ -452,6 +454,9 @@ class CreateTradeRequest(BaseModel):
     initiator_card_id: uuid.UUID
     desired_video_id: str | None = None
     is_featured: bool = False
+    audience: Literal["public", "club"] = "public"
+    club_id: uuid.UUID | None = None
+    target_user_id: uuid.UUID | None = None
 
 
 class ProposeTradeRequest(BaseModel):
@@ -479,9 +484,19 @@ class TradeOut(BaseModel):
     required_rarity: str
     status: str
     is_featured: bool = False
+    audience: str = "public"
+    club_id: uuid.UUID | None = None
+    target_user_id: uuid.UUID | None = None
+    target_username: str | None = None
     expires_at: datetime
     created_at: datetime
     completed_at: datetime | None
+    initiator_collected_at: datetime | None = None
+    recipient_collected_at: datetime | None = None
+    initiator_avatar: AvatarConfigOut | None = None
+    recipient_avatar: AvatarConfigOut | None = None
+    target_avatar: AvatarConfigOut | None = None
+    bonus_shards: int = 0  # Bobines just won by the acting player (accept / collect responses only)
 
 
 # --- Quests & Achievements ---
@@ -573,7 +588,7 @@ class ReferralStatusOut(BaseModel):
 
 # --- Showcase ---
 class UpdateShowcaseRequest(BaseModel):
-    card_ids: list[uuid.UUID] = Field(min_length=1, max_length=8)
+    card_ids: list[uuid.UUID] = Field(max_length=6)
 
 
 class ShowcaseLineupRoomOut(BaseModel):
@@ -601,7 +616,7 @@ class ShowcasePublishedScoreOut(BaseModel):
     final_score: int
     total_chips: int
     total_multi: float
-    percentile_rank: int | None = None
+    percentile_rank: float | None = None
     combos_count: int = 0
 
 
@@ -611,7 +626,6 @@ class ShowcaseOut(BaseModel):
     collection_score: int
     unique_cards_owned: int
     total_cards_owned: int
-    max_slots: int = 6
     badges: list[str]
     cards: list[UserCardOut]
     wishlist: list[ShortMetaOut] = []
@@ -635,6 +649,19 @@ class CosmeticOut(BaseModel):
     equipped: bool = False
 
 
+class HallOfFameStickerOut(BaseModel):
+    code: str
+    name: str
+    family: str | None = None
+    actor_name: str | None = None
+    director_name: str | None = None
+    zone: str = "case_front"
+    x: int = 0
+    y: int = 0
+    rot: float = 0.0
+    scale: float = 1.0
+
+
 class HallOfFameOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -648,6 +675,16 @@ class HallOfFameOut(BaseModel):
     serial_number: int | None
     edition_name: str | None
     pulled_at: datetime
+    poster_path: str | None = None
+    director: str | None = None
+    release_year: int | None = None
+    genres: list[str] = Field(default_factory=list)
+    origin_country: str | None = None
+    runtime_minutes: int | None = None
+    case_finish_code: str | None = None
+    case_display_name: str | None = None
+    case_tier: int = 0
+    stickers: list[HallOfFameStickerOut] = Field(default_factory=list)
 
 
 class NotificationOut(BaseModel):

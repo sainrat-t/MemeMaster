@@ -52,7 +52,7 @@ Cela crée **192 Shorts actifs** répartis sur les **8 thèmes** et les **6 rare
    - **`POST /api/cards/{card_id}/recycle`** — recyclage atomique en `Shards` avec multiplicateurs Holo et bonus `Lost Media` (`x2.5`, cumulables).
    - **`POST /api/auth/oauth/google/callback`** (avec `{"mock_provider_user_id": "demo-user-1"}` en mode `development`) — promeut le compte Invité en compte permanent **sans aucune perte d'inventaire**, débloquant :
      - **`PATCH /api/auth/me/username`** (choix du `@username`)
-     - **`PUT /api/showcase`** + **`GET /@{username}`** + **`GET /@{username}/export.png?format=story|og`** (carte de dresseur `9:16` / `16:9` générée en PNG)
+     - **`GET /api/floydbook/me`** (profil FloydBook : Mur, Infos, Album, Trophées) + **`PUT /api/floydbook/me/album`** (6 cassettes) + **`GET /@{username}`** + **`GET /@{username}/export.png?format=story|og`** (image du profil `9:16` / `16:9` générée en PNG)
      - **`POST /api/trades`** / `propose` / `accept` / `cancel` (échanges 1v1 atomiques à rareté égale, max 5/jour)
      - **`POST /api/submissions`** (soumission communautaire de Shorts, max 3/jour)
      - **`GET /api/referrals/me`** (parrainage récompensé uniquement après tutoriel + OAuth, max 20/mois)

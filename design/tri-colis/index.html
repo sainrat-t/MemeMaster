@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Tri de colis : tous les écrans</title>
+<meta name="claude:search" content="Planche de captures d'un mini-jeu de tri de colis à la poste : bulles, règles, écran de jeu, erreurs, annonces de niveau, bilan et registre. On parcourt les écrans par étape et on touche une capture pour l'agrandir. Inventaire d'interface de jeu mobile, crème et vert.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root{--bg:#faf4e6;--ink:#33261c;--muted:#6a5848;--line:#e3d7bb;--lagoon:#2e6d68;--gold:#f2b53a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:light;font:500 16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+header,section{padding:28px max(16px,calc((100vw - 1240px)/2))}
+header{background:var(--lagoon);color:#fffdf7}
+h1,h2{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,6vw,48px)}
+h2{font-size:28px;margin-bottom:18px}
+header p{margin:10px 0 0;max-width:60ch}
+nav{display:flex;gap:8px;overflow-x:auto;margin-top:18px}
+nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:99px;background:#fffdf7;color:var(--ink);font-weight:800;text-decoration:none}
+section:nth-of-type(even){background:#f1e8d2}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,44%),1fr));gap:22px 14px}
+figure{margin:0}
+figure button{display:block;width:100%;padding:0;border:2px solid var(--line);border-radius:20px;overflow:hidden;background:#fffdf7;cursor:zoom-in}
+img{display:block;width:100%;height:auto}
+figcaption{margin-top:9px;font-size:14px;color:var(--muted)}
+figcaption b{display:block;font-size:16px;font-weight:800;color:var(--ink);line-height:1.2;margin-bottom:2px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+dialog{border:0;padding:0;background:none;max-width:none;max-height:none;margin:auto}
+dialog::backdrop{background:rgba(34,22,16,.82)}
+dialog button{display:block;border:0;padding:0;background:none;cursor:zoom-out}
+dialog img{width:auto;height:auto;max-width:94vw;max-height:94vh;max-height:94dvh;border-radius:20px}
+</style></head><body>
+<header><h1>Tri de colis : tous les écrans</h1>
+<p>Vraies captures du jeu, dans l’ordre où le joueur les voit. Touche une image pour l’agrandir.</p><nav id="nav"></nav></header>
+<main id="m"></main>
+<dialog id="d" aria-label="Capture agrandie"><button id="f" aria-label="Fermer"><img id="i" alt=""></button></dialog>
+<script>{
+const S=[
+['poste','À la poste',[
+['stand','Le stand','La bulle donne le nombre de tournées qui restent.'],
+['demain','Plus de tournée','Après les 3 tournées du jour.'],
+['floyd','La bulle de Floyd','Une réplique et l’accès au Registre.']]],
+['partie','Pendant la partie',[
+['regles','Les règles','Seulement la toute première fois.'],
+['jeu','L’écran de jeu','Chrono, colis triés, Bobines gagnées, niveau.'],
+['coup','Le coup de tampon','Quand on touche Renvoyer.'],
+['renvoye','Colis renvoyé','La marque reste, puis le colis s’envole.'],
+['erreur','L’erreur','5 secondes en moins, la raison, et le bon bouton entouré.'],
+['serie','La série','À partir de 3 bons tris d’affilée.'],
+['urgence','Le temps presse','Le chrono passe au rouge sous 8 secondes.']]],
+['niveaux','Les annonces de niveau',[
+['n2','Niveau 2','Au 5e colis.'],['n3','Niveau 3','Au 10e colis.'],['n4','Niveau 4','Au 16e colis. Le texte de Renvoyer change aussi.'],
+['n5','Niveau 5','Au 23e colis.'],['n6','Niveau 6','Au 31e colis.'],['n7','Niveau 7','Au 40e colis.']]],
+['fin','La fin',[
+['termine','Terminé','Le chrono est à zéro.'],
+['bilan','Le bilan','Les Bobines grimpent en haut à gauche.'],
+['bilan0','Le bilan à zéro','Aucun colis trié.']]],
+['registre','Le Registre',[
+['reg-niveaux','Niveaux','Ce que paie chaque niveau. En pointillé : pas encore atteint.'],
+['reg-hof','Hall of Fame','Le classement. Joueurs inventés ici.'],
+['reg-histo','Historique','Les dernières tournées. Exemples inventés ici.'],
+['carte','La carte à partager','L’image envoyée par « Partager mon tampon de score ».']]]];
+const $=i=>document.getElementById(i);
+$('nav').innerHTML=S.map(([id,t])=>`<a href="#${id}">${t}</a>`).join('');
+$('m').innerHTML=S.map(([id,t,l])=>`<section id="${id}"><h2>${t}</h2><div class="g">${l.map(([f,n,d])=>`<figure><button data-f="${f}" aria-label="Agrandir : ${n}"><img src="img/${f}.jpg" alt="${n}" width="658" height="${f==='carte'?658:1422}" loading="lazy"></button><figcaption><b>${n}</b>${d}</figcaption></figure>`).join('')}</div></section>`).join('');
+$('m').onclick=e=>{const b=e.target.closest('[data-f]');if(b){$('i').src=`img/${b.dataset.f}.jpg`;$('d').showModal()}};
+$('d').onclick=()=>$('d').close();
+}</script></body></html>

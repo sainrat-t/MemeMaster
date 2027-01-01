@@ -156,7 +156,6 @@ async def test_showcase_handle_content_negotiation_json_vs_spa_html(
         collection_score=420,
         unique_cards_owned=9,
         total_cards_owned=12,
-        max_slots=6,
         badges=[],
         cards=[],
         avatar=None,
@@ -177,7 +176,7 @@ async def test_showcase_handle_content_negotiation_json_vs_spa_html(
         fake_dist = tmp_path / "dist"
         fake_dist.mkdir()
         (fake_dist / "index.html").write_text(
-            "<!doctype html><html><head><title>filmarena</title></head><body><div id='root'></div></body></html>",
+            "<!doctype html><html><head><title>FilmIsland</title></head><body><div id='root'></div></body></html>",
             encoding="utf-8",
         )
         monkeypatch.setattr(get_settings(), "FRONTEND_DIST_DIR", str(fake_dist))
@@ -193,7 +192,7 @@ async def test_showcase_handle_content_negotiation_json_vs_spa_html(
             r_html = await ac.get("/@alice_cine", headers={"Accept": "text/html,application/xhtml+xml"})
             assert r_html.status_code == 200
             assert "text/html" in r_html.headers["content-type"]
-            assert "Vitrine de @alice_cine · filmarena" in r_html.text
+            assert "@alice_cine sur FloydBook · FilmIsland" in r_html.text
             assert "https://filmarena.studiolamarck.fr/@alice_cine/export.png?format=og" in r_html.text
     finally:
         fastapi_app.dependency_overrides.clear()

@@ -1,0 +1,130 @@
+:root {
+  color-scheme: dark;
+  --page: #fbf6ea; --ink: #33261c; --cocoa: #4c3c33; --lagoon: #2e6d68; --gold: #f2b53a; --gold-deep: #a8761a; --ring: #f9e3a8; --rouge: #c8322a;
+  --reel-gold: #f9c846; --nuit: #35101a; --velours: #4e1820; --velours2: #74222c;
+  --icon-teal: #59c9c0; --icon-cream: #f7f3e1; --icon-coral: #fc736d; --icon-yellow: #ffdd36; --flame-1: #b03a2e; --flame-2: #e8773a; --flame-3: #ffd05a;
+  --titre: Fredoka, Nunito, system-ui, sans-serif; --texte: Nunito, system-ui, sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--nuit); color: #fff; font: 700 16px/1.5 var(--texte); overflow-x: clip; }
+main { display: flex; justify-content: center; align-items: center; gap: 56px; min-height: 100vh; padding: 20px; }
+#cadre { position: relative; flex: none; width: calc(390px * var(--k, 1)); height: calc(844px * var(--k, 1)); }
+#tel { position: absolute; width: 390px; height: 844px; transform: scale(var(--k, 1)); transform-origin: 0 0; overflow: hidden; border-radius: 44px; background: var(--velours); user-select: none; -webkit-user-select: none; box-shadow: 0 0 0 9px #1c0a0e, 0 30px 80px #0008; }
+#effets { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#tel > * { position: absolute; }
+
+/* Salles côte à côte */
+#monde { top: 0; left: 0; height: 844px; display: flex; will-change: transform; }
+.salle { position: relative; flex: none; width: 475px; height: 844px; }
+.salle > img { width: 100%; height: 100%; display: block; }
+.mur { position: relative; flex: none; width: 64px; height: 844px; background: linear-gradient(90deg, #24140f, #6a4530 14%, #7d543a 50%, #6a4530 86%, #24140f); z-index: 1; }
+.mur b { position: absolute; top: 236px; left: -14px; width: 92px; height: 92px; display: grid; place-items: center; border-radius: 50%; border: 6px solid var(--ring); font: 700 54px/1 var(--titre); }
+#vent { inset: 0; opacity: 0; background: repeating-linear-gradient(180deg, transparent 0 34px, #fff3 35px 37px, transparent 38px 83px, #ffe9b022 84px 90px, transparent 91px 120px); }
+.ecran { position: absolute; left: 16.21%; top: 21.9%; width: 67.58%; height: 22.4%; overflow: hidden; border-radius: 6px; background: #1d1216; }
+.fond { position: absolute; left: 37%; top: 37%; width: 26%; height: 26%; object-fit: cover; transform: scale(4.6); filter: blur(4px) brightness(.42); }
+.ecran.eteint { opacity: 0; }
+.affiche { position: absolute; left: 12px; top: 12px; height: 165px; width: 110px; object-fit: cover; border-radius: 6px; }
+.mots { position: absolute; left: 134px; right: 10px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.mots b { font: 600 23px/1.08 var(--titre); text-wrap: balance; }
+.mots span { font: 800 16px/1.25 var(--texte); text-wrap: pretty; }
+.mots em { align-self: flex-start; padding: 4px 11px 5px; border-radius: 99px; font: 800 16px/1.25 var(--texte); }
+.mots em.oui { background: var(--ring); color: var(--ink); }
+.mots em.non { background: var(--cocoa); }
+
+/* Cassette de la salle */
+.tape { position: absolute; left: 50%; top: 474px; width: 142px; height: 202px; margin-left: -71px; }
+.tape > img { position: absolute; left: -14%; top: -14%; width: 128%; height: 128%; object-fit: contain; filter: drop-shadow(0 12px 12px #0007); }
+.tape .brille { position: absolute; inset: 0; opacity: 0; background: linear-gradient(105deg, transparent 35%, #fffc 50%, transparent 65%) no-repeat -160px 0 / 160px 100%; mix-blend-mode: screen; }
+.colles { position: absolute; left: -14px; right: -14px; bottom: -10px; display: flex; justify-content: center; align-items: end; }
+.colles img { height: 60px; max-width: 92px; object-fit: contain; margin: 0 -3px; filter: drop-shadow(0 2px 3px #0009); }
+.colles img.parti { opacity: .22; filter: grayscale(1) brightness(.4); }
+.rate { filter: grayscale(1) brightness(.62) !important; transform: rotate(18deg) translateY(5px); }
+#vol { inset: 0; pointer-events: none; }
+#vol img { position: absolute; object-fit: contain; filter: drop-shadow(0 14px 12px #0009); }
+#vol span { position: absolute; padding: 5px 12px 6px; border: 2px solid var(--ring); border-radius: 99px; font: 600 24px/1 var(--titre); white-space: nowrap; }
+
+/* Compteurs */
+#compteurs { left: 14px; right: 14px; top: 386px; height: 76px; display: flex; gap: 10px; }
+.bloc { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 3px solid var(--ring); border-radius: 22px; box-shadow: 0 5px 0 #0006; }
+.bloc span { font: 800 14px/1.2 var(--texte); }
+.bloc b { font: 600 36px/1 var(--titre); font-variant-numeric: tabular-nums; }
+.jetons { background: var(--lagoon); } .multi { background: var(--rouge); }
+.score { display: none; background: var(--gold); color: var(--ink); box-shadow: 0 5px 0 var(--gold-deep), 0 0 40px #f2b53a77; }
+.score b { font-size: 46px; }
+#tel.fini .jetons, #tel.fini .multi { display: none; } #tel.fini .score { display: flex; }
+
+/* Le cinéma en coupe */
+#coupe { left: 0; top: 0; width: 390px; height: 844px; opacity: 0; background: radial-gradient(circle at 50% 28%, #6d2a3c, #2b0d17 70%); }
+.immeuble { position: absolute; left: 5px; top: 142px; width: 380px; height: 224px; padding: 24px 5px 12px; display: flex; gap: 5px; border-radius: 14px 14px 4px 4px; background: #6a4530; box-shadow: 0 0 0 3px #24140f, 0 14px 30px #0008; }
+.immeuble::before { content: ''; position: absolute; left: -4px; right: -4px; top: -10px; height: 24px; border-radius: 10px; background: radial-gradient(circle at 10px 12px, #fff3c4 0 4px, transparent 5px) 0 0 / 20px 24px, #a8762f; box-shadow: 0 0 0 3px #24140f; }
+.piece { position: relative; flex: 1; height: 100%; overflow: hidden; border-radius: 5px; background: #000; transition: filter .3s; }
+.piece > img { position: absolute; left: 50%; top: -20px; width: 104px; margin-left: -52px; }
+.piece .toile { position: absolute; left: 1px; right: 1px; top: 24px; height: 44px; display: grid; place-items: center; text-align: center; font: 800 13px/1.05 var(--texte); color: var(--ink); background: #1d1216; }
+.piece .toile img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.piece .toile b { position: absolute; inset: 0; display: grid; place-items: center; background: var(--ring); font: inherit; opacity: 0; }
+.piece.on .toile b { opacity: 1; }
+.piece.on { box-shadow: 0 0 0 3px var(--ring), 0 0 22px var(--ring); }
+.piece.off { filter: brightness(.38) saturate(.6); }
+#fils path { fill: none; stroke: var(--ring); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 6px var(--gold)); }
+#fils { inset: 0; pointer-events: none; }
+#combo { left: 0; right: 0; top: 46px; height: 82px; display: flex; flex-direction: column; justify-content: center; text-align: center; font: 600 36px/1.05 var(--titre); }
+#combo span { font: 800 16px/1.3 var(--texte); }
+#rang { left: 8px; right: 8px; top: 486px; display: flex; justify-content: space-between; opacity: 0; }
+.mini { position: relative; width: 71px; text-align: center; transition: opacity .2s, filter .2s; }
+.mini > img { width: 90px; height: 122px; object-fit: contain; margin: -10px 0 -8px -10px; display: block; }
+.mini .colles { bottom: 22px; left: -4px; right: -4px; } .mini .colles img { height: 31px; max-width: 44px; margin: 0 -5px; }
+.mini i { display: inline-block; padding: 4px 9px; border-radius: 99px; background: var(--lagoon); font: 600 15px/1 var(--titre); }
+.mini.off { opacity: .4; } #tel.silence .mini:not(.cible) { opacity: .12; } #tel.silence #compteurs { opacity: .2; }
+
+/* Le public */
+#voile { inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 47%, #35101a77 62%, #2b0d17cc 100%); }
+#public { left: 0; right: 0; bottom: -26px; height: 190px; pointer-events: none; }
+.ami { position: absolute; bottom: 0; width: 158px; height: 198px; margin-left: -79px; }
+.ami img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; visibility: hidden; }
+.ami img.vu { visibility: visible; }
+.dossier { position: absolute; bottom: -22px; width: 122px; height: 88px; margin-left: -61px; border-radius: 24px 24px 0 0; border: 3px solid #2b1410; background: linear-gradient(180deg, var(--clair), var(--fonce) 40%); transition: background .3s; }
+.nom { position: absolute; bottom: 38px; transform: translateX(-50%); padding: 4px 9px; border-radius: 99px; background: var(--page); color: var(--ink); font: 800 13px/1.2 var(--texte); }
+
+/* ×multi et fin */
+#fois { inset: 0; display: grid; place-items: center; pointer-events: none; font: 600 190px/1 var(--titre); color: var(--reel-gold); -webkit-text-stroke: 10px var(--ink); paint-order: stroke fill; }
+#finale { inset: 0; opacity: 0; } #finale > img { position: absolute; left: -42.5px; width: 475px; height: 844px; }
+#finale .ecran { left: 34px; width: 321px; }
+.tableau { display: flex; flex-direction: column; align-items: center; padding: 26px 22px; background: radial-gradient(circle at 50% 30%, #962f3b, var(--velours)); }
+#place { font: 600 32px/1.1 var(--titre); } #sous { font: 800 15px/1.4 var(--texte); color: var(--ring); }
+#piste { position: absolute; left: 24px; right: 24px; bottom: 22px; height: 14px; border-radius: 9px; background: #0006; }
+#barre { display: block; width: 0; height: 100%; border-radius: 9px; background: var(--gold); box-shadow: 0 0 14px var(--gold); }
+.borne { position: absolute; bottom: 20px; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; border: 2px solid var(--ring); background: var(--page); display: grid; place-items: center; color: var(--ink); font: 800 15px/1 var(--texte); }
+.borne.rec { width: auto; margin-left: -28px; padding: 0 8px; border-radius: 99px; font-size: 13px; height: 26px; }
+.borne.passe { filter: grayscale(.7) brightness(.8); transform: rotate(-9deg) scale(.88); }
+#lancer { left: 20px; right: 20px; bottom: 28px; height: 60px; border: 0; border-radius: 99px; background: var(--gold); color: var(--ink); font: 600 21px/1 var(--titre); box-shadow: 0 5px 0 var(--gold-deep); cursor: pointer; z-index: 5; }
+
+/* Réglages */
+#panneau { width: 430px; }
+h1 { margin: 0 0 8px; font: 600 38px/1.05 var(--titre); text-wrap: balance; }
+h2 { margin: 22px 0 8px; font: 600 19px/1.2 var(--titre); }
+#panneau p { margin: 0 0 14px; }
+.ligne { display: flex; flex-wrap: wrap; gap: 8px; }
+#panneau button { min-height: 44px; padding: 0 16px; border: 2px solid #ffffff40; border-radius: 99px; background: transparent; color: #fff; font: 800 16px/1 var(--texte); cursor: pointer; }
+#panneau button[aria-pressed=true] { background: var(--ring); border-color: var(--ring); color: var(--ink); }
+#panneau button.or { background: var(--gold); border-color: var(--gold); color: var(--ink); min-width: 104px; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#temps { height: 10px; margin: 18px 0 8px; border-radius: 9px; background: #0006; overflow: hidden; } #temps i { display: block; height: 100%; width: 0; background: var(--gold); }
+@media (max-width: 900px) { main { flex-direction: column; gap: 26px; padding: 14px; } #panneau { width: 100%; max-width: 430px; } h1 { font-size: 32px; } }
+#file { position: absolute; left: 0; top: 0; width: 2695px; height: 844px; opacity: 0; z-index: 2; pointer-events: none; }
+.salle, .mur { z-index: auto; }
+.grand .affiche { display: none; }
+.grand .mots { left: 12px; right: 12px; top: 112px; justify-content: flex-start; align-items: center; text-align: center; gap: 3px; }
+.grand .mots b { font-size: 21px; } .grand .mots em { align-self: center; margin-top: 4px; }
+.grand .fond { filter: blur(4px) brightness(.24); }
+#vol img, #vol span { left: 0; top: 0; }
+.borne { overflow: hidden; } .borne img { width: 100%; height: 100%; object-fit: cover; }
+#voile { background: linear-gradient(180deg, transparent 80%, #2b0d17aa 100%); }
+.salle::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 50%, #35101a80 66%, #2b0d17b0 100%); }
+.ecran, .tape { z-index: 1; }
+#lancer { bottom: 20px; }
+.immeuble { height: 200px; }
+.piece .toile { height: 84px; } .piece .toile img { position: absolute; inset: 0; } .piece .toile b { bottom: auto; height: 44px; }
+#fils path { stroke-width: 6; } #fils circle { fill: var(--ring); stroke: var(--ink); stroke-width: 3; }
+.mini .colles { bottom: 34px; }
+.borne.passe { filter: brightness(.72); }
+#score span { font-size: 15px; }

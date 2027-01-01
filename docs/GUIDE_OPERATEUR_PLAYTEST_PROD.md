@@ -1,4 +1,4 @@
-# Guide Opérateur — Mise en PROD & Playtest #1 (**filmarena**)
+# Guide Opérateur — Mise en PROD & Playtest #1 (**FilmIsland**)
 
 > **Objectif :** Lancer le **Playtest #1 en production dès le mercredi 9 décembre 2026** et piloter sereinement toute la boucle hebdomadaire (Phase 1 manuelle) sans jamais avoir à toucher au code ni à la base SQL.
 > **Périmètre :** Console d'admin `/admin/pool` (8 onglets), écrans joueurs Playtest (`/open`, `/lab/programme`, `/lab/tape-report`), barèmes à chaud (`game_config`) et métriques `M§20`.
@@ -36,7 +36,7 @@ flowchart LR
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│  FILMARENA · BACK-OFFICE POOL (PHASE 1 MANUELLE)         ⏱ 04:12  [Reset]   │
+│  FILMISLAND · BACK-OFFICE POOL (PHASE 1 MANUELLE)         ⏱ 04:12  [Reset]   │
 │  Pool actif : 48 films  |  En salle: 40 / Mercredi: 8  |  Corrections: 0    │
 ├──────────┬──────────┬──────────────┬───────────┬─────────┬───────────────────┤
 │ 1.Import │ 2.Pool   │ 3.Saisie     │ 4.CSV/TSV │ 5.Audit │ 6.Verrouillage &  │
@@ -114,7 +114,7 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     participant T as Thibaut (/admin/pool)
-    participant B as Backend filmarena
+    participant B as Backend FilmIsland
     participant J as Joueurs
     T->>B: Onglet 6 → 🔒 Verrouiller la programmation (week_key)
     B->>B: Transaction atomique :<br/>1. Fige instantané JSON des 5 salles<br/>2. Reconduit auto les absents de S-1<br/>3. Gèle les 5 exemplaires (anti-échange/recyclage)<br/>4. Calcule les % d'alignement

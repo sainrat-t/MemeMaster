@@ -69,7 +69,6 @@ def _slot(
         week_number=2,
         current_rarity="common",
         rarity_at_pull="common",
-        critic_score=75,
         case_finish_code="none",
         case_tier=0,
         case_display_name="none",
@@ -163,7 +162,7 @@ def test_combo_progress_and_draft_preview_gauges() -> None:
 def test_dec17_default_constants() -> None:
     econ = DEFAULT_GAME_CONFIGS["economy"]
     assert econ["booster_recharge_hours"] == 4
-    assert econ["booster_max_charges"] == 2
+    assert econ["booster_max_charges"] == 3
     assert econ["global_booster_cost_shards"] == 250
 
     sched = DEFAULT_GAME_CONFIGS["schedule_and_rules"]
@@ -202,6 +201,7 @@ async def test_config_exposes_sunday_lock_and_4h_recharge(client: AsyncClient) -
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("duels_on")
 async def test_cine_club_mid_season_join_duels_and_hall_notes(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:

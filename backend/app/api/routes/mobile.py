@@ -38,7 +38,7 @@ def _build_trailer_relay_html(youtube_key: str) -> str:
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <title>filmarena trailer relay</title>
+    <title>FilmIsland trailer relay</title>
     <style>
       html, body {{
         margin: 0;
@@ -217,6 +217,7 @@ async def apple_app_site_association() -> JSONResponse:
                         "/cinema/rejoindre/*",
                         "/swap/*",
                         "/t/*",
+                        "/ile/*",
                         "/@*",
                         "/welcome*",
                         "/tape-report*",
@@ -225,6 +226,7 @@ async def apple_app_site_association() -> JSONResponse:
                         {"/": "/cinema/rejoindre/*"},
                         {"/": "/swap/*"},
                         {"/": "/t/*"},
+                        {"/": "/ile/*"},
                         {"/": "/@*"},
                         {"/": "/welcome*"},
                         {"/": "/tape-report*"},

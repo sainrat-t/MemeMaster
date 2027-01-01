@@ -8,7 +8,7 @@ import { GameStickerBadge } from '../components/GameStickerBadge';
 import { ProgrammeWallStage } from '../components/ProgrammeWallStage';
 import { ProgrammationEnCoursPage } from './ProgrammationEnCoursPage';
 import { useApp } from '../context/AppContext';
-import { useBobines } from '../hooks/useBobines';
+import { inferCaseTier, resolveCaseTone } from '../domain/boitier';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
 import { resolveStatutFilm, useVideotheque } from '../hooks/useVideotheque';
@@ -29,8 +29,8 @@ import { sound } from '../poc/sound.js';
 import {
   Bouton,
   Carte,
-  CompteurBobines,
   CompteurScore,
+  EnTeteAppli,
   Etiquette,
   Feuille,
   LigneCarte,
@@ -38,34 +38,6 @@ import {
 } from '../ui';
 import d from './DioramaScreens.module.css';
 import s from './V0Screens.module.css';
-
-function inferCaseTier(finishCode?: string | null, explicitTier?: number | null): number {
-  if (typeof explicitTier === 'number' && Number.isFinite(explicitTier)) return explicitTier;
-  const c = String(finishCode || '').toLowerCase();
-  if (!c || c === 'none') return 0;
-  if (c.includes('glitch') || c.includes('diam')) return 4;
-  if (c.includes('gold')) return 3;
-  if (c.includes('prism') || c.includes('holo')) return 2;
-  return 1;
-}
-
-function resolveCaseTone(
-  finishCode?: string | null,
-  explicitTier?: number | null,
-  displayName?: string | null,
-): 'standard' | 'foil' | 'prisme' | 'gold' | 'diamant' | 'noir' {
-  const c = String(finishCode || '').toLowerCase();
-  const n = String(displayName || '').toLowerCase();
-  const t = inferCaseTier(finishCode, explicitTier);
-  if ((!c || c === 'none') && t <= 0) return 'standard';
-  if (c.includes('noir') || n.includes('noir')) return 'noir';
-  if (c.includes('glitch') || c.includes('diam') || n.includes('diam') || n.includes('glitch') || t >= 4) {
-    return 'diamant';
-  }
-  if (c.includes('gold') || n.includes('gold') || n.includes('or') || t === 3) return 'gold';
-  if (c.includes('prism') || c.includes('holo') || n.includes('prism') || t === 2) return 'prisme';
-  return 'foil';
-}
 
 function getStickerTriggerHint(family?: string | null): string {
   switch (family) {
@@ -84,7 +56,6 @@ export function ProchaineProgrammationPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { prefs } = useApp();
-  const { solde } = useBobines();
   const semaine = useSemaine();
   const prog = useProgrammation();
   const vid = useVideotheque();
@@ -327,50 +298,29 @@ export function ProchaineProgrammationPage() {
         />
       </div>
 
-      {/* En-tête parchemin fin (programmation unique semaine en cours) */}
-      <header className={d.parchmentHeader}>
-        <div>
-          <h1 className={d.parchmentTitle}>MA PROGRAMMATION</h1>
-          <span className={d.parchmentSub}>
-            {prog.prochaineProgrammation?.week_key
-              ? `${prog.prochaineProgrammation.week_key} · `
-              : ''}
-            {prog.nbSallesRemplies}/5 salles · {semaine.compteAReboursVerrouillage}
-          </span>
-        </div>
-
-        <div className={d.hudRight}>
-          <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
+      {/* En-tête Île C : pas de bandeau */}
+      <EnTeteAppli
+        appId="programme"
+        titre="Programme"
+        sousTitre={`Verrouillage ${semaine.libelleVerrouillageCourt} · ${prog.nbSallesRemplies}/5`}
+        droite={
           <button
             type="button"
-            className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}${multiPop ? ` ${d.multiPop}` : ''}`}
+            className={`ilec-pill ilec-pill--multi${multiPop ? ` ${d.multiPop}` : ''}`}
+            style={{ border: 0, cursor: 'pointer' }}
             onClick={() => {
               sound.click(1.02);
               setCombosOuvert(true);
             }}
             aria-label="Voir le multiplicateur et les jauges de combos"
           >
-            <Sparkles size={12} aria-hidden="true" />
-            <span>×{multiStr}</span>
+            ×{multiStr}
           </button>
-          {forceNextDraft && prog.semaineVerrouillee && (
-            <button
-              type="button"
-              className={`${d.hudPill} ${d.hudPillCompact}`}
-              onClick={() => {
-                sound.click(1.0);
-                navigate('/programme');
-              }}
-            >
-              <Lock size={11} aria-hidden="true" />
-              <span>Verrouillée</span>
-            </button>
-          )}
-        </div>
-      </header>
+        }
+      />
 
       {/* Zone basse flottante : jauges Balatro + synergies actives + CTA programmation */}
-      <div className={d.hudBottom}>
+      <div className={`${d.hudBottom} ilec-hud-beside-phone`}>
         <div className={d.hudBottomCenter}>
           {celebrateCombo && (
             <div className={d.comboCelebrateBanner} role="status" aria-live="polite">
@@ -451,9 +401,9 @@ export function ProchaineProgrammationPage() {
           </span>
 
           {manquantes > 0 && (
-            <div className={d.hudBottomActions}>
-              <button type="button" className={d.programmeCta} onClick={handleProgrammerCta}>
-                Programmer un film
+            <div className={`${d.hudBottomActions} ilec-diorama-bottom-actions`}>
+              <button type="button" className={`${d.programmeCta} ilec-btn ilec-btn--block`} onClick={handleProgrammerCta}>
+                Programmer ({prog.nbSallesRemplies}/5)
               </button>
             </div>
           )}

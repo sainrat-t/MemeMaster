@@ -92,20 +92,19 @@ export function LockIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-/** Cassette spool + trailing magnetic ribbon glyph ("Spools" / bouts de bobine). */
-export function SpoolIcon({ size = 12, color = 'currentColor' }: { size?: number; color?: string }) {
+/** Bobine (monnaie du jeu · pièce frappée Île C). */
+export function SpoolIcon({ size = 16 }: { size?: number; color?: string }) {
+  const px = Math.max(16, size);
   return (
-    <svg aria-hidden="true" className={s.shard} width={size} height={size} viewBox="0 0 24 24">
-      <path
-        fill={color}
-        fillRule="evenodd"
-        d="M10.5 2.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm0 5.4a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2Zm0-3.4a1.35 1.35 0 1 1 0 2.7 1.35 1.35 0 0 1 0-2.7Zm-4.9 8.2a1.35 1.35 0 1 1 0 2.7 1.35 1.35 0 0 1 0-2.7Zm9.8 0a1.35 1.35 0 1 1 0 2.7 1.35 1.35 0 0 1 0-2.7Z"
-      />
-      <path
-        fill={color}
-        d="M10.5 16.9h11.3a1.2 1.2 0 0 1 0 2.4H10.5v-2.4Z"
-      />
-    </svg>
+    <img
+      src="/ile-c/bobine.svg"
+      alt=""
+      aria-hidden="true"
+      className={s.shard}
+      width={px}
+      height={px}
+      draggable={false}
+    />
   );
 }
 

@@ -85,63 +85,6 @@
   gap: 10px;
 }
 
-.card {
-  padding: 16px 16px 14px;
-  border-radius: var(--radius-l);
-  background: var(--surface);
-  border: 2.5px solid var(--wood-mid);
-  box-shadow: var(--shadow-card);
-  color: var(--ink);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.bobyBadge {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 12px 4px 4px;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-family: var(--font-title);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-}
-
-.bobyAvatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1.5px solid var(--surface);
-  background: var(--surface);
-}
-
-.titre {
-  margin: 0;
-  font-family: var(--font-title);
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--wood-dark);
-}
-
-.sousTitre {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.46;
-  color: var(--ink);
-}
-
-.sousTitre strong {
-  color: var(--accent);
-  font-weight: 800;
-}
-
 .actions {
   display: flex;
   flex-direction: column;

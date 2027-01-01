@@ -1,40 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api/api';
 import {
-  getDemoCineClubState,
+  getDemoMesClubs,
   getDemoPublishedWeeks,
   getDemoWeeklyTapeReport,
 } from '../api/mockFallback';
 import type { PublishedWeekSummary, WeeklyTapeReportResponse } from '../api/playtestApi';
-import type { CineClubDuel } from '../api/types';
-
-const BEST_SCORE_KEY = 'filmarena_personal_best_score';
-
-function readPersonalBest(): number {
-  try {
-    const raw = window.localStorage.getItem(BEST_SCORE_KEY);
-    return raw ? Number(raw) || 0 : 0;
-  } catch {
-    return 0;
-  }
-}
-
-function savePersonalBest(score: number): void {
-  try {
-    window.localStorage.setItem(BEST_SCORE_KEY, String(Math.round(score)));
-  } catch {
-    // ignore storage errors
-  }
-}
+import type { ClubResume } from '../api/types';
 
 /**
  * Hook métier du Tape Report hebdomadaire (EPIC-05 E5-S6 & règle 6 B3).
  */
-export function useTapeReport(weekKey?: string, forceDemo = false) {
+export function useTapeReport(weekKey?: string, forceDemo = false, sansProgrammation = false) {
   const [semaines, setSemaines] = useState<PublishedWeekSummary[]>([]);
   const [report, setReport] = useState<WeeklyTapeReportResponse | null>(null);
-  const [duel, setDuel] = useState<CineClubDuel | null>(null);
-  const [estRecord, setEstRecord] = useState(false);
+  const [clubs, setClubs] = useState<ClubResume[]>([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -42,35 +22,33 @@ export function useTapeReport(weekKey?: string, forceDemo = false) {
     setChargement(true);
     setErreur(null);
     try {
-      const [weeks, rep, club] = forceDemo
-        ? [getDemoPublishedWeeks(), getDemoWeeklyTapeReport(weekKey), getDemoCineClubState()]
+      const [weeks, rep, mes] = forceDemo
+        ? [getDemoPublishedWeeks(), getDemoWeeklyTapeReport(weekKey), getDemoMesClubs()]
         : await Promise.all([
             api.listPublishedWeeks(),
             api.getWeeklyTapeReport(weekKey),
-            api.getCineClubState().catch(() => null),
+            api.getMesClubs(weekKey).catch(() => null),
           ]);
       setSemaines(weeks);
-      setReport(rep);
-      setDuel(club?.duel ?? null);
-
-      const finalScore = rep.lineup_score?.final_score ?? 0;
-      const prevBest = readPersonalBest();
-      if (finalScore > 0 && finalScore >= prevBest) {
-        setEstRecord(true);
-        if (!forceDemo) savePersonalBest(finalScore);
-      } else {
-        setEstRecord(false);
-      }
+      setReport(sansProgrammation ? { ...rep, played: false, lineup_score: null } : rep);
+      // Un club d'une seule personne n'a rien à comparer
+      setClubs((mes?.clubs ?? []).filter((c) => c.members.length > 1));
     } catch (err) {
       setErreur(err instanceof Error ? err.message : 'Impossible de charger le Tape Report.');
     } finally {
       setChargement(false);
     }
-  }, [weekKey, forceDemo]);
+  }, [weekKey, forceDemo, sansProgrammation]);
 
   useEffect(() => {
     void actualiser();
   }, [actualiser]);
+
+  // Le meilleur score des semaines d'avant celle-ci, 0 s'il n'y en a pas
+  const record = useMemo(
+    () => (report?.week_key ? Math.max(0, ...semaines.filter((w) => w.week_key < report.week_key!).map((w) => w.final_score ?? 0)) : 0),
+    [semaines, report?.week_key],
+  );
 
   const exporterImagePartage = useCallback(
     async (format: 'story' | 'og' = 'story'): Promise<Blob> => {
@@ -82,8 +60,8 @@ export function useTapeReport(weekKey?: string, forceDemo = false) {
   return {
     semaines,
     report,
-    duel,
-    estRecord,
+    clubs,
+    record,
     chargement,
     erreur,
     actualiser,

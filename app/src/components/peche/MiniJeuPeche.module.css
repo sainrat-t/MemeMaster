@@ -1,0 +1,277 @@
+/* Le mini-jeu de pêche : une console, hors d'Île C, avec ses propres couleurs. */
+.console {
+  --encre: #1b1430;
+  --coque: #2a2350;
+  --coque-claire: #4a3f82;
+  --creme: #fff6dc;
+  --vif: #ffe56b;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  background:
+    linear-gradient(var(--coque), var(--coque)) center / 100% 100%,
+    var(--coque);
+  color: var(--creme);
+  font: 500 18px/1.2 'Pixelify Sans', monospace;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  animation: allumer 0.32s steps(5);
+}
+
+@keyframes allumer {
+  from {
+    clip-path: circle(0 at 50% 60%);
+  }
+  to {
+    clip-path: circle(120% at 50% 60%);
+  }
+}
+
+.haut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: var(--cote);
+}
+
+.profondeur {
+  font-size: 30px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.etage {
+  padding: 5px 10px 6px;
+  background: var(--fond, #ece8e1);
+  color: var(--texte, #4f4a43);
+  font-size: 17px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.brins {
+  display: flex;
+  gap: 4px;
+}
+
+.brin {
+  width: 9px;
+  height: 26px;
+  border: 3px solid var(--encre);
+  background: var(--creme);
+}
+
+.brin[data-coupe='true'] {
+  background: linear-gradient(var(--creme) 0 5px, transparent 5px 15px, var(--creme) 15px);
+  opacity: 0.55;
+}
+
+.quitter {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px 0 -6px -6px;
+  border: 0;
+  background: none;
+  color: var(--creme);
+  cursor: pointer;
+}
+
+.quitter:focus-visible,
+.bouton:focus-visible {
+  outline: 3px solid var(--vif);
+  outline-offset: 2px;
+}
+
+.ecran {
+  position: relative;
+  width: var(--cote);
+  height: var(--cote);
+  box-shadow: 0 0 0 4px var(--encre), 0 0 0 8px var(--coque-claire), 0 0 0 12px var(--encre);
+  margin: 12px 0;
+}
+
+.ecran canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.panneau {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px;
+  background: rgba(27, 20, 48, 0.86);
+  text-align: center;
+}
+
+.regles {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  font-size: 18px;
+}
+
+.regles strong {
+  color: var(--vif);
+  font-weight: 500;
+}
+
+.bouton {
+  min-height: 48px;
+  padding: 0 24px;
+  border: 4px solid var(--encre);
+  background: var(--vif);
+  box-shadow: inset 0 -5px 0 #d9a92e;
+  color: var(--encre);
+  font: 500 22px/1 'Pixelify Sans', monospace;
+  cursor: pointer;
+}
+
+.annonce {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 34%;
+  padding: 10px 0 12px;
+  background: var(--encre);
+  color: var(--creme);
+  font-size: 28px;
+  line-height: 1.1;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* L'entrée d'un poisson unique : son nom, sous la bande où il passe */
+.entree {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 65%;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  text-align: center;
+  pointer-events: none;
+  animation: entree 0.3s steps(4) 0.2s backwards;
+}
+
+.entree span {
+  padding: 4px 10px 6px;
+  background: var(--aura);
+  color: var(--encre);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.entree strong {
+  color: var(--creme);
+  font-size: calc(var(--cote) * 0.105);
+  font-weight: 500;
+  line-height: 1.05;
+  text-shadow: 3px 3px 0 var(--encre);
+}
+
+@keyframes entree {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+.vedette {
+  padding-inline: 7px;
+  color: var(--encre);
+  font-size: 15px;
+  animation: vedette 0.9s steps(1) infinite;
+}
+
+@keyframes vedette {
+  50% {
+    background: #fff;
+  }
+}
+
+/* Croix directionnelle : le pouce glisse d'une branche à l'autre sans se lever */
+.croix {
+  position: relative;
+  flex: none;
+  width: 186px;
+  height: 186px;
+}
+
+.branche {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border: 4px solid var(--encre);
+  background: var(--coque-claire);
+  box-shadow: inset 0 -5px 0 rgba(27, 20, 48, 0.4);
+  color: var(--creme);
+}
+
+.branche[data-dir='haut'] { left: 62px; top: 0; }
+.branche[data-dir='bas'] { left: 62px; bottom: 0; }
+.branche[data-dir='gauche'] { left: 0; top: 62px; }
+.branche[data-dir='droite'] { right: 0; top: 62px; }
+
+.branche[data-actif='true'] {
+  background: var(--vif);
+  box-shadow: inset 0 5px 0 #d9a92e;
+  color: var(--encre);
+}
+
+.coeur {
+  position: absolute;
+  left: 58px;
+  top: 58px;
+  width: 70px;
+  height: 70px;
+  background: var(--coque-claire);
+}
+
+/* En paysage, la croix passe à droite de l'écran */
+@media (orientation: landscape) and (max-height: 620px) {
+  .console {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0 34px;
+  }
+
+  .haut {
+    flex-direction: column;
+    align-items: flex-start;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console,
+  .entree,
+  .vedette {
+    animation: none;
+  }
+}

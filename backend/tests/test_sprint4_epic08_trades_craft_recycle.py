@@ -176,10 +176,13 @@ async def test_trade_serializes_full_exemplar_and_records_echange_ledger(
     assert pr.json()["recipient_username"] == "bob_e8"
     assert pr.json()["recipient_card"]["case_impact"]["display_name"] == "Foil"
 
-    # 4. Alice accepts -> atomic swap, provenance set, daily trade bonus (+50 Bobines + 1 fragment) logged in shard_ledger!
+    # 4. Alice accepts -> atomic swap, provenance set, daily trade bonus (+50 Bobines) logged in shard_ledger!
     ac = await client.post(f"/api/trades/{code}/accept", headers=h_alice)
     assert ac.status_code == 200, ac.text
     assert ac.json()["status"] == TradeStatus.COMPLETED.value
+    assert ac.json()["bonus_shards"] == 50
+    col = await client.post(f"/api/trades/{code}/collect", headers=h_bob)
+    assert col.status_code == 200 and col.json()["bonus_shards"] == 50
 
     await db_session.refresh(alice)
     await db_session.refresh(bob)
@@ -191,9 +194,7 @@ async def test_trade_serializes_full_exemplar_and_records_echange_ledger(
     assert card_b.traded_from_username == "bob_e8"
     # 500 + 50 (daily trade bonus) + 100 (first_trade achievement) = 650
     assert alice.shards_balance == 650
-    assert alice.booster_fragments == 1
     assert bob.shards_balance == 650
-    assert bob.booster_fragments == 1
 
     ledger_rows = (
         await db_session.execute(
@@ -331,50 +332,73 @@ async def test_rarity_upgrade_at_tape_report_cancels_trades_and_notifies_both(
 async def test_craft_in_theaters_only_daily_cap_plain_exemplar_and_ledger(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
-    headers, user = await _mk_linked_user(client, db_session, "crafter_e8", shards=3000)
+    headers, user = await _mk_linked_user(client, db_session, "crafter_e8", shards=6000)
     user.pity_epic = 12
     user.pity_legendary = 33
     await db_session.commit()
 
     f_in = await _mk_film(db_session, tmdb_id=8831, title="En Salle Rare", rarity="rare", status=FilmStatus.IN_THEATERS.value)
-    f_up = await _mk_film(db_session, tmdb_id=8832, title="Mercredi Prochain", rarity="rare", status=FilmStatus.UPCOMING.value)
+    f_up = await _mk_film(db_session, tmdb_id=8832, title="Mercredi Prochain", rarity="common", status=FilmStatus.UPCOMING.value)
     f_post = await _mk_film(db_session, tmdb_id=8833, title="Reporté", rarity="epic", status=FilmStatus.POSTPONED.value)
     f_arch = await _mk_film(db_session, tmdb_id=8834, title="Archivé", rarity="legendary", status=FilmStatus.ARCHIVED.value)
-    f_common = await _mk_film(db_session, tmdb_id=8835, title="Common En Salle", rarity="common", status=FilmStatus.IN_THEATERS.value)
+    f_iconic = await _mk_film(db_session, tmdb_id=8835, title="Iconic En Salle", rarity="iconic", status=FilmStatus.IN_THEATERS.value)
     await db_session.commit()
 
-    # Status only lists IN_THEATERS films of allowed rarities
+    # Before meeting Émile: status reports has_met_emile=False and POST /api/cards/craft rejects with 409
+    st_before = await client.get("/api/cards/craft/status", headers=headers)
+    assert st_before.status_code == 200
+    assert st_before.json()["has_met_emile"] is False
+    assert st_before.json()["can_craft_today"] is False
+    locked = await client.post("/api/cards/craft", json={"film_id": str(f_in.id)}, headers=headers)
+    assert locked.status_code == 409
+
+    # Meet Émile (receive headphones) -> unlocks the workshop
+    meet = await client.post("/api/cabin/headphones", headers=headers)
+    assert meet.status_code == 200
+
+    # Status lists IN_THEATERS + UPCOMING across all 7 rarities with the recalibrated Bobines schedule
     st = await client.get("/api/cards/craft/status", headers=headers)
     assert st.status_code == 200
     st_data = st.json()
+    assert st_data["has_met_emile"] is True
     assert st_data["can_craft_today"] is True
-    assert st_data["costs_by_rarity"] == {"rare": 500, "epic": 1000, "legendary": 2500}
+    assert st_data["daily_limit"] is None
+    assert st_data["costs_by_rarity"] == {
+        "common": 100,
+        "uncommon": 200,
+        "rare": 400,
+        "epic": 750,
+        "legendary": 1500,
+        "mythic": 3000,
+        "iconic": 5000,
+    }
     listed_ids = {f["film_id"] for f in st_data["films"]}
     assert str(f_in.id) in listed_ids
-    assert str(f_up.id) not in listed_ids
+    assert str(f_up.id) in listed_ids
+    assert str(f_iconic.id) in listed_ids
     assert str(f_post.id) not in listed_ids
     assert str(f_arch.id) not in listed_ids
-    assert str(f_common.id) not in listed_ids
 
-    # Reject UPCOMING, POSTPONED, ARCHIVED, Common
-    for bad_film in (f_up, f_post, f_arch, f_common):
+    # Reject POSTPONED and ARCHIVED
+    for bad_film in (f_post, f_arch):
         bad = await client.post("/api/cards/craft", json={"film_id": str(bad_film.id)}, headers=headers)
         assert bad.status_code == 400, f"Expected 400 for {bad_film.title}, got {bad.status_code}"
 
-    # Craft IN_THEATERS Rare -> 500 Bobines (20x recycle), Standard case, 0 stickers, no Early Pull, pity untouched
+    # Craft IN_THEATERS Rare -> 400 Bobines, Standard case, 0 bonus stickers, SubBadger™ decorative sticker, no Early Pull, pity untouched
     ok = await client.post("/api/cards/craft", json={"film_id": str(f_in.id)}, headers=headers)
     assert ok.status_code == 200, ok.text
     res = ok.json()
-    assert res["cost_shards"] == 500
-    assert res["new_shards_balance"] == 2500
+    assert res["cost_shards"] == 400
+    assert res["new_shards_balance"] == 5600
     card = res["card"]
     assert card["holo_variant"] == HoloVariant.NONE.value
     assert card["case_tier"] == 0
     assert card["stickers"] == []
     assert card["sticker_impacts"] == []
-    assert card["decorative_stickers"] == []
+    assert card["decorative_stickers"] == [{"code": "sub_badger", "label": "Sticker promo SubBadger™"}]
     assert card["pulled_before_release"] is False
     assert card["is_early_pull"] is False
+    assert card["acquisition_source"] == "craft"
 
     await db_session.refresh(user)
     assert user.pity_epic == 12
@@ -389,13 +413,21 @@ async def test_craft_in_theaters_only_daily_cap_plain_exemplar_and_ledger(
             )
         )
     ).scalar_one()
-    assert ledger.delta == -500
-    assert ledger.balance_after == 2500
+    assert ledger.delta == -400
+    assert ledger.balance_after == 5600
     assert ledger.ref_id == card["id"]
 
-    # Second craft same day -> 429
-    again = await client.post("/api/cards/craft", json={"film_id": str(f_in.id)}, headers=headers)
-    assert again.status_code == 429
+    # No daily limit: can craft UPCOMING Common (100 Bobines) and IN_THEATERS Iconic (5000 Bobines) the same day
+    ok_up = await client.post("/api/cards/craft", json={"film_id": str(f_up.id)}, headers=headers)
+    assert ok_up.status_code == 200, ok_up.text
+    assert ok_up.json()["cost_shards"] == 100
+    assert ok_up.json()["card"]["pulled_before_release"] is False
+    assert ok_up.json()["card"]["decorative_stickers"] == [{"code": "sub_badger", "label": "Sticker promo SubBadger™"}]
+
+    ok_iconic = await client.post("/api/cards/craft", json={"film_id": str(f_iconic.id)}, headers=headers)
+    assert ok_iconic.status_code == 200, ok_iconic.text
+    assert ok_iconic.json()["cost_shards"] == 5000
+    assert ok_iconic.json()["new_shards_balance"] == 500
 
 
 @pytest.mark.asyncio

@@ -1,0 +1,71 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-23T22:40:00Z"
+ },
+ "title": "Vidéothèque — l'étagère",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Presentoir.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "D. Le présentoir",
+   "is_interactive": true
+  },
+  "Tourniquet.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "E. Le tourniquet",
+   "is_interactive": true
+  },
+  "PisteB.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "B. Tranches seules",
+   "is_interactive": true
+  },
+  "PresentoirPetit.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "D, petite collection",
+   "is_interactive": true
+  },
+  "TourniquetPetit.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "E, petite collection",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Presentoir.dc.html",
+  "Tourniquet.dc.html",
+  "PisteB.dc.html",
+  "PresentoirPetit.dc.html",
+  "TourniquetPetit.dc.html"
+ ],
+ "notes": {},
+ "designSystems": [
+  {
+   "title": "Île C — navigation filmarena",
+   "namespace": "ile-c",
+   "artifact": "https://claude.ai/artifact/VdQLHssHDhQ15MNtqMcck6",
+   "version": null,
+   "copiedAt": "2026-12-23T22:40:00Z"
+  }
+ ]
+}

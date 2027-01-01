@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Journal de voyage d’Erickson</title>
+<meta name="claude:search" content="Prototype jouable d’une carte de jeu : un archipel en 3D dessiné semaine par semaine. On rembobine ou on relance l’année, le ferry va d’île en île, la carte dézoome quand de nouvelles îles apparaissent, et on touche une île pour voir ses photos.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--nuit:#1f2a4d;--or:#ffcf3f;--mer:#56c5d0;--papier:#fffdf6;--rouge:#c8322a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#141b36;color:var(--nuit);font:16px/1.35 Rubik,system-ui,sans-serif;overflow:hidden}
+#app{position:relative;max-width:440px;height:100dvh;max-height:920px;margin:0 auto;background:var(--mer);overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;cursor:pointer}
+header{position:absolute;inset:0 0 auto;height:68px;padding:9px 16px;background:var(--nuit);color:#fff;border-bottom:4px solid var(--or)}
+h1{margin:0;font:400 25px/1.15 Anton,Impact,sans-serif}
+header p{margin:2px 0 0;font-size:15px;line-height:1.2}
+.fiche{position:absolute;left:12px;right:12px;bottom:12px;padding:10px 12px 12px;background:var(--papier);border:3px solid var(--nuit);border-radius:14px;box-shadow:0 6px 16px rgba(10,30,50,.35)}
+.rang{display:flex;align-items:center;gap:6px}
+.rang>div{flex:1;text-align:center}
+.rang b{display:block;font-size:18px;line-height:1.2}
+.rang span{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{min-height:44px;padding:0 12px;border:3px solid var(--nuit);border-radius:10px;background:#fff;color:var(--nuit);font:700 16px/1 Rubik,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--rouge);outline-offset:2px}
+.rond{flex:none;width:44px;padding:0}
+.touches{display:flex;gap:8px}
+.touches button{flex:1}
+[aria-pressed=true]{background:var(--or)}
+svg{flex:none}
+input[type=range]{display:block;width:100%;height:36px;margin:2px 0 0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+input::-webkit-slider-runnable-track{height:10px;border:2px solid var(--nuit);border-radius:9px;background:linear-gradient(90deg,var(--or) var(--p,100%),#fff var(--p,100%))}
+input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border:3px solid var(--nuit);border-radius:50%;background:var(--or)}
+input::-moz-range-track{height:6px;border:2px solid var(--nuit);border-radius:9px;background:#fff}
+input::-moz-range-progress{height:6px;background:var(--or)}
+input::-moz-range-thumb{width:22px;height:22px;border:3px solid var(--nuit);border-radius:50%;background:var(--or)}
+.mois{display:flex;justify-content:space-between;margin:-4px 0 8px;font-size:13px}
+.photos{display:flex;gap:10px;margin:10px -12px -12px;padding:4px 12px 14px;overflow-x:auto}
+.photos button{flex:none;display:block;min-height:0;padding:5px 5px 7px;border-width:2px;border-radius:4px;background:#fff;font-size:15px}
+.photos i{display:block;width:88px;height:88px;margin-bottom:6px;background:url(journal-photos.jpg) 0 0/528px 528px}
+[hidden]{display:none!important}
+#attente{position:absolute;inset:0;display:grid;place-items:center;font-weight:700}
+</style>
+</head>
+<body>
+<main id="app">
+<canvas id="carte" role="img" aria-label="Carte des îles visitées par Erickson"></canvas>
+<p id="attente">Le ferry arrive…</p>
+<header><h1>Journal de voyage 2026</h1><p id="resume">52 semaines</p></header>
+<section class="fiche" id="semaines" aria-label="Semaines">
+<div class="rang"><button class="rond" id="avant" aria-label="Semaine précédente"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L4 8l6 5"/></svg></button><div><b id="titre"></b><span id="qui"></span></div><button class="rond" id="apres" aria-label="Semaine suivante"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l6 5-6 5"/></svg></button></div>
+<input type="range" id="bande" min="1" max="52" step="0.01" value="52" aria-label="Semaine de l’année">
+<div class="mois" aria-hidden="true"><span>janv.</span><span>avr.</span><span>juil.</span><span>oct.</span><span>déc.</span></div>
+<div class="touches"><button id="retour" aria-pressed="false"><svg width="20" height="14" viewBox="0 0 20 14" fill="currentColor"><path d="M9 0v14L0 7zM19 0v14l-9-7z"/></svg>Rembobiner</button><button id="lire" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M2 0v14l11-7z"/></svg>Lecture</button></div>
+</section>
+<section class="fiche" id="ile" hidden aria-label="Île choisie">
+<div class="rang"><div style="text-align:left"><b id="nom"></b><span id="fois"></span></div><button class="rond" id="fermer" aria-label="Fermer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+<div class="photos" id="album"></div>
+</section>
+</main>
+<script src="carte.js"></script>
+</body>
+</html>

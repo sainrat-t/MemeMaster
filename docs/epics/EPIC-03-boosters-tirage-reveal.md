@@ -20,10 +20,10 @@ Rendre l'ouverture (`OPEN`) de chaque **pack** cinéma **excitante, lisible et m
 
 | IN | OUT |
 |---|---|
-| Cadence : 2 packs gratuits/jour (1 / 12h, stock max 2), routine du jour (250 Bobines), achat en Bobines illimité | Packs thématiques par genre/origine à 320 Bobines (hors V1 sauf décision ultérieure) |
-| Algorithme de tirage serveur complet en 8 étapes (`SPEC §3.2`), **testé et robuste sur un pool de 40 à 60 films** | Algorithme de recommandation / tri de films (interdit par M§0.3) |
-| Pioche dynamique du paramètre pour `marquee_cameo` (acteur du **Top 20 saisi** en phase manuelle / Top 20 actif en phase auto) et `cyanotype_auteur` (réalisateur) | Comparaison « meilleur boîtier possédé » au Reveal (supprimée) |
-| Journal d'ouverture reproductible (seed + snapshot des probabilités/résultats) | Séquence du Tape Report (traitée dans [EPIC-05](./EPIC-05-tape-report-hebdomadaire.md)) |
+| Cadence : 2 packs gratuits/jour (1 / 12h, stock max 2), routine du jour (250 Bobines), achat en Bobines illimité | Algorithme de recommandation / tri de films (interdit par M§0.3) |
+| Algorithme de tirage serveur complet en 8 étapes (`SPEC §3.2`), **testé et robuste sur un pool de 40 à 60 films** | Comparaison « meilleur boîtier possédé » au Reveal (supprimée) |
+| Pioche dynamique du paramètre pour `marquee_cameo` (acteur du **Top 20 saisi** en phase manuelle / Top 20 actif en phase auto) et `cyanotype_auteur` (réalisateur) | Séquence du Tape Report (traitée dans [EPIC-05](./EPIC-05-tape-report-hebdomadaire.md)) |
+| Journal d'ouverture reproductible (seed + snapshot des probabilités/résultats) | |
 | Reveal 3 étapes avec catégorie **Impact** séparée des infos **Film**, données actuelles sur les Paris, Walkout élargi à la valeur de jeu | |
 | Script/test de simulation de 10 000 tirages (sur pool 40–60 films ET sur pool 200 films) | |
 
@@ -85,7 +85,6 @@ Rendre l'ouverture (`OPEN`) de chaque **pack** cinéma **excitante, lisible et m
 | **Cas limites pool 40–60 films** : (1) God Pack si < 5 Epic+ actifs ; (2) descente de niveau après exclusion anti-doublon ; (3) slot nouveauté si semaine 0 sans film `EN SALLE MERCREDI PROCHAIN` ; (4) pity Mythic/Iconic réinitialisée ou conservée si descente faute de film | 🟠 **P1 (avant Sprint 1)** | **Thibaut** + **Claude Code** |
 | Seuils exacts du **Walkout sur valeur de jeu** (ex. Gold/Glitch ou 2+ stickers sur Common–Epic ?) | 🟠 **P1** | **Claude Code** + **Thibaut** |
 | Repli de `marquee_cameo` si aucun Top 20 n'a encore été saisi avant la toute première semaine de playtest (saisir un Top 20 initial de la semaine N-1 ou piocher dans le casting des films actifs ?) | 🟠 **P1 (avant Sprint 1)** | **Thibaut** + **Claude Code** |
-| Sort des packs thématiques par genre/origine (hors V1 ou V1.1 ?) | 🟡 **P2** | **Thibaut** |
 
 ---
 

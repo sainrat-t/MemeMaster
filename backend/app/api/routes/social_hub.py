@@ -8,9 +8,18 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.api.deps import get_current_user, get_current_user_optional, require_non_guest
-from app.core.constants import AUTHORIZED_TAGS, RARITY_ORDER, ShortStatus, TradeStatus
+from app.core.constants import (
+    AUTHORIZED_TAGS,
+    DEFAULT_STICKERS,
+    RARITY_ORDER,
+    STICKER_METADATA_BY_CODE,
+    ShortStatus,
+    TradeAudience,
+    TradeStatus,
+)
 from app.core.game_config import get_all_game_configs
 from app.services.case_service import (
     compute_effective_case_distribution,
@@ -20,6 +29,7 @@ from app.services.case_service import (
 from app.db.session import get_db
 from app.models.catalog import ShortCatalog, SpecialEdition
 from app.models.config import ThemeDefinition
+from app.models.film import Film
 from app.models.game import ShowcaseSlot, Trade, UserCard
 from app.models.social import (
     CosmeticItem,
@@ -32,17 +42,19 @@ from app.models.user import User
 from app.schemas import (
     CosmeticOut,
     HallOfFameOut,
+    HallOfFameStickerOut,
     HubEmoteRequest,
     NotificationOut,
     ShortMetaOut,
     UserProfileOut,
 )
-from app.services.card_presenter import serialize_short
 from app.services.lineup_service import resolve_lock_schedule_params
 from app.services.tape_report_service import (
     build_erased_notification_body,
     get_copies_left_map,
 )
+from app.services.trade_locks import release_my_expired_trades
+from app.services.wishlist_service import add_wish, get_wishes
 
 router = APIRouter(prefix="/api", tags=["social-hub"])
 
@@ -241,16 +253,7 @@ async def get_my_wishlist(
     user: User = Depends(require_non_guest),
     db: AsyncSession = Depends(get_db),
 ) -> list[ShortMetaOut]:
-    rows = (
-        await db.execute(
-            select(ShortCatalog)
-            .join(WishlistEntry, WishlistEntry.video_id == ShortCatalog.video_id)
-            .where(WishlistEntry.user_id == user.id)
-            .order_by(WishlistEntry.created_at.desc())
-        )
-    ).scalars().all()
-    copies_map = await get_copies_left_map(db, (s.video_id for s in rows))
-    return [serialize_short(s, copies_left=copies_map.get(s.video_id, 0)) for s in rows]
+    return await get_wishes(db, user.id)
 
 
 @router.post("/wishlist/{video_id}", response_model=list[ShortMetaOut])
@@ -262,11 +265,8 @@ async def add_to_wishlist(
     short = await db.get(ShortCatalog, video_id)
     if short is None:
         raise HTTPException(status_code=404, detail="Short not found in catalog.")
-    existing = await db.get(WishlistEntry, (user.id, video_id))
-    if existing is None:
-        db.add(WishlistEntry(user_id=user.id, video_id=video_id))
-        await db.commit()
-    return await get_my_wishlist(user=user, db=db)
+    await add_wish(db, user.id, video_id)
+    return await get_wishes(db, user.id)
 
 
 @router.delete("/wishlist/{video_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -283,22 +283,38 @@ async def remove_from_wishlist(
     await db.commit()
 
 
-# ---------------- Hall of Fame (§6.4 & §19.3: Lost Media title masked) ----------------
+# ---------------- Hall of Fame (§6.4 & §19.3: Lost Media title masked; God Packs kept secret) ----------------
+_HOF_STICKER_NAME_BY_CODE: dict[str, str] = {s["code"]: s["name"] for s in DEFAULT_STICKERS}
+
+
 @router.get("/hall-of-fame", response_model=list[HallOfFameOut])
 async def get_hall_of_fame(
     pull_type: str | None = Query(default=None),
     limit: int = Query(default=30, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
 ) -> list[HallOfFameOut]:
-    stmt = select(HallOfFameEntry).order_by(HallOfFameEntry.pulled_at.desc()).limit(limit)
-    if pull_type and pull_type != "all":
+    # Les God Packs restent une mécanique secrète : jamais exposés dans le fil public.
+    if pull_type == "god_pack":
+        return []
+
+    stmt = (
+        select(HallOfFameEntry)
+        .where(HallOfFameEntry.pull_type != "god_pack")
+        .order_by(HallOfFameEntry.pulled_at.desc())
+        .limit(limit)
+    )
+    if pull_type == "pulls":
+        stmt = stmt.where(HallOfFameEntry.pull_type.in_(("iconic", "mythic")))
+    elif pull_type and pull_type != "all":
         stmt = stmt.where(HallOfFameEntry.pull_type == pull_type)
     rows = (await db.execute(stmt)).scalars().all()
     if not rows:
         return []
 
     vids = list({r.video_id for r in rows if r.video_id})
+    uids = list({r.user_id for r in rows if r.user_id})
     lost_vids: set[str] = set()
+    films_by_vid: dict[str, Film] = {}
     if vids:
         lost_rows = (
             await db.execute(
@@ -310,11 +326,122 @@ async def get_hall_of_fame(
         ).scalars().all()
         lost_vids = set(lost_rows)
 
+        film_rows = (
+            await db.execute(select(Film).where(Film.video_id.in_(vids)))
+        ).scalars().all()
+        for f in film_rows:
+            if f.video_id:
+                films_by_vid[f.video_id] = f
+
+    # Resolve matching UserCards (case finish + stickers) by (user_id, video_id) + closest pulled_at
+    cards_by_key: dict[tuple[uuid.UUID, str], list[UserCard]] = {}
+    if uids and vids:
+        card_rows = (
+            await db.execute(
+                select(UserCard)
+                .options(selectinload(UserCard.card_stickers))
+                .where(
+                    UserCard.user_id.in_(uids),
+                    UserCard.video_id.in_(vids),
+                )
+            )
+        ).scalars().all()
+        for c in card_rows:
+            cards_by_key.setdefault((c.user_id, c.video_id), []).append(c)
+
+    finishes = await load_case_finishes(db)
+    finish_by_code = {f.code: f for f in finishes}
+
+    def _match_card(entry: HallOfFameEntry) -> UserCard | None:
+        candidates = cards_by_key.get((entry.user_id, entry.video_id)) or []
+        if not candidates:
+            return None
+        entry_ts = entry.pulled_at.timestamp() if entry.pulled_at else 0.0
+        best = min(
+            candidates,
+            key=lambda c: abs((c.pulled_at.timestamp() if c.pulled_at else 0.0) - entry_ts),
+        )
+        return best
+
+    def _extract_stickers(card: UserCard | None) -> list[HallOfFameStickerOut]:
+        if card is None:
+            return []
+        result: list[HallOfFameStickerOut] = []
+        rel_stickers = list(getattr(card, "card_stickers", None) or [])
+        if rel_stickers:
+            for cs in sorted(rel_stickers, key=lambda x: x.slot_index):
+                if getattr(cs, "is_decorative", False):
+                    continue
+                code = str(cs.sticker_code)
+                meta = STICKER_METADATA_BY_CODE.get(code, {})
+                result.append(
+                    HallOfFameStickerOut(
+                        code=code,
+                        name=_HOF_STICKER_NAME_BY_CODE.get(code) or meta.get("name") or code,
+                        family=meta.get("family"),
+                        actor_name=cs.actor_name,
+                        director_name=cs.director_name,
+                        zone=str(cs.zone or "case_front"),
+                        x=int(cs.x or 0),
+                        y=int(cs.y or 0),
+                        rot=float(cs.rot or 0.0),
+                        scale=float(cs.scale or 1.0),
+                    )
+                )
+            return result
+        for raw in card.stickers_json or []:
+            if not isinstance(raw, dict):
+                continue
+            code = str(raw.get("id") or raw.get("code") or "").strip()
+            if not code:
+                continue
+            meta = STICKER_METADATA_BY_CODE.get(code, {})
+            if meta.get("collection") == "conditional":
+                continue
+            result.append(
+                HallOfFameStickerOut(
+                    code=code,
+                    name=_HOF_STICKER_NAME_BY_CODE.get(code) or meta.get("name") or code,
+                    family=meta.get("family"),
+                    actor_name=raw.get("actor_name"),
+                    director_name=raw.get("director_name"),
+                    zone=str(raw.get("zone") or "case_front"),
+                    x=int(raw.get("x") or 0),
+                    y=int(raw.get("y") or 0),
+                    rot=float(raw.get("rot") or 0.0),
+                    scale=float(raw.get("scale") or 1.0),
+                )
+            )
+        return result
+
     out: list[HallOfFameOut] = []
     for r in rows:
         item = HallOfFameOut.model_validate(r)
+        matched_card = _match_card(r)
+        finish_code = (
+            (matched_card.case_finish_code if matched_card else None)
+            or (matched_card.holo_variant if matched_card else None)
+            or r.holo_variant
+            or "none"
+        )
+        fin_spec = finish_by_code.get(finish_code)
+        item.case_finish_code = finish_code
+        item.case_display_name = fin_spec.display_name if fin_spec else ("Standard" if finish_code == "none" else finish_code)
+        item.case_tier = fin_spec.tier if fin_spec else 0
+        item.stickers = _extract_stickers(matched_card)
         if r.video_id in lost_vids:
             item.card_title = ""
+            item.poster_path = None
+        else:
+            f = films_by_vid.get(r.video_id)
+            if f is not None:
+                item.poster_path = f.poster_path
+                sortie = f.effective_release_date or f.release_date
+                item.director = " · ".join(f.directors_json or []) or None
+                item.release_year = sortie.year if sortie else None
+                item.genres = list(f.genres_json or [])
+                item.origin_country = f.origin_country
+                item.runtime_minutes = f.runtime_minutes
         out.append(item)
     return out
 
@@ -388,7 +515,11 @@ async def get_event_by_slug(slug: str, db: AsyncSession = Depends(get_db)) -> di
 
 
 # ---------------- Notifications (§19.3 & §19.4: never expose Lost Media title) ----------------
-@router.get("/notifications", response_model=list[NotificationOut])
+@router.get(
+    "/notifications",
+    response_model=list[NotificationOut],
+    dependencies=[Depends(release_my_expired_trades)],
+)
 async def get_notifications(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -547,7 +678,11 @@ async def get_hub_offers(
         .join(User, User.id == Trade.initiator_user_id)
         .join(UserCard, UserCard.id == Trade.initiator_card_id)
         .join(ShortCatalog, ShortCatalog.video_id == UserCard.video_id)
-        .where(Trade.status == TradeStatus.OPEN.value, Trade.expires_at > now)
+        .where(
+            Trade.status == TradeStatus.OPEN.value,
+            Trade.audience == TradeAudience.PUBLIC.value,
+            Trade.expires_at > now,
+        )
         .order_by(Trade.is_featured.desc(), Trade.created_at.desc())
         .limit(20)
     )

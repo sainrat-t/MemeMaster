@@ -21,7 +21,7 @@ export interface VillageoisState {
 
 export interface VillageoisInstance {
   group: THREE.Group;
-  rig: Record<string, THREE.Object3D | null>;
+  rig: Record<string, THREE.Object3D | null> & { telPose?: { u: number; assis: boolean } | null; peche?: { arme?: number; tend?: number; tire?: number; montre?: number } | null; tampon?: { leve?: number; frappe?: number } | null; casque?: { leve?: number; pose?: number } | null; cabine?: { cote?: 1 | -1; leve?: number; frappe?: number; temps?: number; sens?: number; joie?: number; peine?: number } | null };
   espece: string;
   getState(): VillageoisState;
   setExpression(expr: string): void;
@@ -30,7 +30,10 @@ export interface VillageoisInstance {
   setFourrure(index: number): void;
   setObjet(objet: string | null): void;
   play(animName: string): void;
-  update(dt: number): void;
+  /** `vitesse` (unités/s) : trottine par-dessus l'animation en cours. `virage` (rad/s) : penche dans la courbe. */
+  update(dt: number, allure?: { vitesse?: number; virage?: number }): void;
+  /** Pattes posées en marchant, depuis le début : augmente d'un à chaque pas. */
+  readonly pas: number;
   getTriangleCount(): number;
   dispose(): void;
 }

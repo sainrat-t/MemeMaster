@@ -1,0 +1,226 @@
+.page {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-text);
+}
+
+.clubs {
+  position: relative;
+}
+
+.vues,
+.semaines {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+
+.vues {
+  padding: 4px 16px 12px;
+}
+
+.corps {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 8px 16px 104px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.corps > * {
+  flex: none;
+}
+
+.corps > :global(.ilec-chip) {
+  align-self: flex-start;
+}
+
+.aere {
+  gap: 20px;
+}
+
+.message {
+  margin: 0;
+  font: 700 15px/1.4 var(--font-text);
+}
+
+.titre {
+  margin: 0;
+  font: inherit;
+}
+
+.membre {
+  gap: 12px;
+  cursor: pointer;
+}
+
+.rang {
+  flex: none;
+  min-width: 18px;
+  font: 600 18px/1 var(--font-display);
+  text-align: center;
+}
+
+.ligne {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bloc {
+  display: block;
+}
+
+.score {
+  flex: none;
+  font: 600 18px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.tetes {
+  flex: none;
+  display: flex;
+  padding-left: 8px;
+}
+
+.tetes > * {
+  margin-left: -8px;
+}
+
+.actif {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 14px;
+  border: 2px solid var(--cocoa);
+  border-radius: var(--radius-row);
+  background: var(--surface);
+}
+
+.actifHaut,
+.code {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.code {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--surface-sunk);
+}
+
+.codeLibelle {
+  display: block;
+  font: 800 13px/1.2 var(--font-text);
+}
+
+.codeValeur {
+  display: block;
+  margin-top: 4px;
+  font: 600 26px/1.1 var(--font-display);
+  letter-spacing: 0.06em;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.partager {
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.quitter {
+  align-self: flex-start;
+  height: var(--size-touch);
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--notif-badge);
+  font: 800 15px/1 var(--font-text);
+  cursor: pointer;
+}
+
+.confirme {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.confirme p {
+  margin: 0;
+  font: 700 14px/1.35 var(--font-text);
+}
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.boutons > .danger {
+  background: var(--notif-badge);
+  border-color: var(--notif-badge);
+  color: var(--on-dark);
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font: 600 18px/1.2 var(--font-display);
+}
+
+.saisieCode,
+.saisieNom {
+  width: 100%;
+  height: 64px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 2px solid var(--cocoa);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 22px/1 var(--font-display);
+}
+
+.saisieCode {
+  font-size: 26px;
+  letter-spacing: 0.14em;
+  text-align: center;
+}
+
+.formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.apercu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 14px;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.apercuNom {
+  font: 600 22px/1.1 var(--font-display);
+}

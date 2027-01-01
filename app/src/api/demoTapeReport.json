@@ -1,0 +1,475 @@
+{
+ "report": {
+  "published": true,
+  "status": "published",
+  "week_key": "2026-W51",
+  "week_start_date": "2026-12-16",
+  "published_at": "2026-12-23T14:00:00+00:00",
+  "metric_used": "entrees",
+  "config_version": "v1",
+  "recalc_count": 0,
+  "last_recalc_at": null,
+  "played": true,
+  "lineup_score": {
+   "lineup_id": "demo-w51",
+   "is_auto_renewed": false,
+   "metric_used": "entrees",
+   "config_version": "v1",
+   "total_chips": 1922,
+   "base_multi": 4.0,
+   "times_multi": 1.5,
+   "total_multi": 6.0,
+   "final_score": 11532,
+   "percentile_rank": 12.5,
+   "rank_position": 1,
+   "active_players_count": 8,
+   "combos": [
+    {
+     "code": "quinte_de_genre",
+     "detail": "5 films ANI",
+     "family": "programme",
+     "multi_add": 1.0,
+     "display_name": "Quinte de genre",
+     "room_numbers": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "surcharges_used": 0
+    },
+    {
+     "code": "cycle_acteur_3",
+     "detail": "Christian Clavier (3+ films)",
+     "family": "lien",
+     "multi_add": 1.0,
+     "display_name": "Cycle Acteur (×3)",
+     "room_numbers": [
+      2,
+      4,
+      5
+     ],
+     "surcharges_used": 2
+    }
+   ],
+   "breakdown": {
+    "slots": [
+     {
+      "rank": 9,
+      "title": "Léo, le chant des océans",
+      "salles": 402,
+      "film_id": "f0747d15-22cc-435c-9c58-0e07aec2bb08",
+      "is_dead": false,
+      "stickers": [
+       {
+        "code": "premiere_seance",
+        "name": "Première séance",
+        "family": "pari",
+        "reason": "Semaine S1 (cible S1)",
+        "chips_add": 0,
+        "multi_add": 0.2,
+        "triggered": true,
+        "multi_times": 1.0
+       }
+      ],
+      "video_id": "film_677558",
+      "case_tier": 2,
+      "echo_chips": 0,
+      "dead_reason": null,
+      "film_status": "IN_THEATERS",
+      "poster_path": "https://image.tmdb.org/t/p/w500/23g34ZNq9bzwh5by7tAS3AvOoFz.jpg",
+      "room_number": 1,
+      "top20_chips": 100,
+      "week_number": 1,
+      "metric_chips": 200,
+      "metric_value": 148900,
+      "case_multi_add": 0.2,
+      "current_rarity": "uncommon",
+      "rarity_at_pull": "uncommon",
+      "case_finish_code": "holo_prismatic",
+      "case_multi_times": 1.0,
+      "slot_total_chips": 300,
+      "case_display_name": "Prismatique",
+      "immunite_floor_applied": false
+     },
+     {
+      "rank": null,
+      "title": "Le Mystère Lucy Lost",
+      "salles": 96,
+      "film_id": "bc68606b-f70a-480d-84ba-9a8c00437392",
+      "is_dead": false,
+      "stickers": [
+       {
+        "code": "marquee_cameo",
+        "name": "Caméo",
+        "family": "surcharge",
+        "reason": "Surcharge active (Christian Clavier)",
+        "chips_add": 0,
+        "multi_add": 0.0,
+        "triggered": true,
+        "multi_times": 1.0
+       },
+       {
+        "code": "echo",
+        "name": "Bouche-à-oreille",
+        "family": "pari",
+        "reason": "+12 jetons (20 % des 60 jetons S-1 · plancher hors classement)",
+        "chips_add": 12,
+        "multi_add": 0.0,
+        "triggered": true,
+        "multi_times": 1.0
+       }
+      ],
+      "video_id": "film_1217954",
+      "case_tier": 3,
+      "echo_chips": 12,
+      "dead_reason": null,
+      "film_status": "IN_THEATERS",
+      "poster_path": "https://image.tmdb.org/t/p/w500/x8nQb8yJuQsnaniRrtAujAGO0fC.jpg",
+      "room_number": 2,
+      "top20_chips": 0,
+      "week_number": 8,
+      "metric_chips": 60,
+      "metric_value": 22640,
+      "case_multi_add": 0.4,
+      "current_rarity": "epic",
+      "rarity_at_pull": "epic",
+      "case_finish_code": "holo_gold",
+      "case_multi_times": 1.0,
+      "slot_total_chips": 72,
+      "case_display_name": "Gold",
+      "immunite_floor_applied": false
+     },
+     {
+      "rank": 3,
+      "title": "Le Chat Chapeauté",
+      "salles": 540,
+      "film_id": "a8229f43-95ff-492f-b227-de78e0e94e11",
+      "is_dead": false,
+      "stickers": [
+       {
+        "code": "outsider",
+        "name": "Outsider",
+        "family": "pari",
+        "reason": "Tirée rare · Rang #3",
+        "chips_add": 0,
+        "multi_add": 0.0,
+        "triggered": false,
+        "multi_times": 1.0
+       }
+      ],
+      "video_id": "film_1117898",
+      "case_tier": 1,
+      "echo_chips": 0,
+      "dead_reason": null,
+      "film_status": "IN_THEATERS",
+      "poster_path": "https://image.tmdb.org/t/p/w500/jBcFgdERUGw0au9fYZc5X9M8Dfs.jpg",
+      "room_number": 3,
+      "top20_chips": 150,
+      "week_number": 2,
+      "metric_chips": 300,
+      "metric_value": 312450,
+      "case_multi_add": 0.1,
+      "current_rarity": "rare",
+      "rarity_at_pull": "rare",
+      "case_finish_code": "holo_foil",
+      "case_multi_times": 1.0,
+      "slot_total_chips": 450,
+      "case_display_name": "Foil",
+      "immunite_floor_applied": false
+     },
+     {
+      "rank": 1,
+      "title": "Astérix : Le Royaume de Nubie",
+      "salles": 812,
+      "film_id": "4dd76e95-1889-4a98-a1c0-8c2e9f5488a8",
+      "is_dead": false,
+      "stickers": [
+       {
+        "code": "file_attente",
+        "name": "File d'attente",
+        "family": "pari",
+        "reason": "#5 le plus programmé (2 joueurs)",
+        "chips_add": 0,
+        "multi_add": 0.0,
+        "triggered": false,
+        "multi_times": 1.0
+       },
+       {
+        "code": "ticket_stub",
+        "name": "Talon de ticket",
+        "family": "acquis",
+        "reason": "Acquis : +0.1 multi",
+        "chips_add": 0,
+        "multi_add": 0.1,
+        "triggered": true,
+        "multi_times": 1.0
+       }
+      ],
+      "video_id": "film_1084728",
+      "case_tier": 0,
+      "echo_chips": 0,
+      "dead_reason": null,
+      "film_status": "IN_THEATERS",
+      "poster_path": "https://image.tmdb.org/t/p/w500/p6PFYB8TSFrVcF2eFTIt39cL4eK.jpg",
+      "room_number": 4,
+      "top20_chips": 200,
+      "week_number": 3,
+      "metric_chips": 400,
+      "metric_value": 642300,
+      "case_multi_add": 0.0,
+      "current_rarity": "mythic",
+      "rarity_at_pull": "mythic",
+      "case_finish_code": "none",
+      "case_multi_times": 1.0,
+      "slot_total_chips": 600,
+      "case_display_name": "Standard",
+      "immunite_floor_applied": false
+     },
+     {
+      "rank": 2,
+      "title": "Billie, à la croisée des mondes",
+      "salles": 655,
+      "film_id": "206a19f5-b179-4984-957f-5282bc55e045",
+      "is_dead": false,
+      "stickers": [
+       {
+        "code": "llama",
+        "name": "Lama copieur",
+        "family": "joker",
+        "reason": "Surcharge active (Christian Clavier)",
+        "chips_add": 0,
+        "multi_add": 0.0,
+        "triggered": true,
+        "copied_code": "marquee_cameo",
+        "copied_name": "Caméo",
+        "multi_times": 1.0,
+        "copied_from_room": 2
+       }
+      ],
+      "video_id": "film_1538497",
+      "case_tier": 4,
+      "echo_chips": 0,
+      "dead_reason": null,
+      "film_status": "IN_THEATERS",
+      "poster_path": "https://image.tmdb.org/t/p/w500/oifSgkd0jb7ycHUld3IKRVCvmyZ.jpg",
+      "room_number": 5,
+      "top20_chips": 150,
+      "week_number": 4,
+      "metric_chips": 350,
+      "metric_value": 431800,
+      "case_multi_add": 0.0,
+      "current_rarity": "mythic",
+      "rarity_at_pull": "mythic",
+      "case_finish_code": "holo_glitch",
+      "case_multi_times": 1.5,
+      "slot_total_chips": 500,
+      "case_display_name": "Glitch",
+      "immunite_floor_applied": false
+     }
+    ],
+    "combos": [
+     {
+      "code": "quinte_de_genre",
+      "detail": "5 films ANI",
+      "family": "programme",
+      "multi_add": 1.0,
+      "display_name": "Quinte de genre",
+      "room_numbers": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "surcharges_used": 0
+     },
+     {
+      "code": "cycle_acteur_3",
+      "detail": "Christian Clavier (3+ films)",
+      "family": "lien",
+      "multi_add": 1.0,
+      "display_name": "Cycle Acteur (×3)",
+      "room_numbers": [
+       2,
+       4,
+       5
+      ],
+      "surcharges_used": 2
+     }
+    ],
+    "base_multi": 4.0,
+    "final_score": 11532,
+    "metric_used": "entrees",
+    "times_multi": 1.5,
+    "total_chips": 1922,
+    "total_multi": 6.0,
+    "case_multi_add": 0.7,
+    "config_version": "v1",
+    "combo_multi_add": 2.0,
+    "sticker_multi_add": 0.3
+   },
+   "recalc_count": 0
+  },
+  "collection_events": {
+   "upgrades": [
+    {
+     "rank": 3,
+     "title": "Le Chat Chapeauté",
+     "film_id": "a8229f43-95ff-492f-b227-de78e0e94e11",
+     "video_id": "film_1117898",
+     "new_rarity": "legendary",
+     "old_rarity": "rare",
+     "cards_stamped": 12,
+     "cancelled_trades": 0,
+     "owned_copies": 4,
+     "lowest_pull_rarity": "rare",
+     "upgraded_label": "UPGRADED — was Rare"
+    },
+    {
+     "rank": 9,
+     "title": "Léo, le chant des océans",
+     "film_id": "f0747d15-22cc-435c-9c58-0e07aec2bb08",
+     "video_id": "film_677558",
+     "new_rarity": "epic",
+     "old_rarity": "uncommon",
+     "cards_stamped": 6,
+     "cancelled_trades": 0,
+     "owned_copies": 3,
+     "lowest_pull_rarity": "uncommon",
+     "upgraded_label": "UPGRADED — was Uncommon"
+    },
+    {
+     "rank": 14,
+     "title": "Behemoth!",
+     "film_id": "3e45bb07-733f-4b7f-848e-7aba990d1987",
+     "video_id": "film_1452168",
+     "new_rarity": "rare",
+     "old_rarity": "uncommon",
+     "cards_stamped": 10,
+     "cancelled_trades": 0,
+     "owned_copies": 2,
+     "lowest_pull_rarity": "uncommon",
+     "upgraded_label": "UPGRADED — was Uncommon"
+    }
+   ],
+   "archives": [
+    {
+     "label": "DERNIÈRE SÉANCE 22/12/2026",
+     "title": "Louve, une vie dans les Alpes",
+     "film_id": "516c1a5e-d7b6-4a0d-ba7b-eadd3b9b3c09",
+     "video_id": "film_1782593",
+     "career_stats": {
+      "best_rank": null,
+      "peak_salles": null,
+      "total_entrees": 0,
+      "total_seances": 0,
+      "weeks_in_theaters": 0
+     },
+     "cards_stamped": 5,
+     "last_showing_date": "2026-12-22",
+     "owned_copies": 3
+    }
+   ]
+  }
+ },
+ "weeks": [
+  {
+   "week_key": "2026-W51",
+   "week_start_date": "2026-12-16",
+   "published_at": "2026-12-23T14:00:00+00:00",
+   "metric_used": "entrees",
+   "config_version": "v1",
+   "recalc_count": 0,
+   "played": true,
+   "final_score": 11532,
+   "total_chips": 1922,
+   "total_multi": 6.0,
+   "percentile_rank": 12.5
+  },
+  {
+   "week_key": "2026-W50",
+   "week_start_date": "2026-12-09",
+   "published_at": "2026-12-16T14:00:00+00:00",
+   "metric_used": "entrees",
+   "config_version": "v1",
+   "recalc_count": 0,
+   "played": true,
+   "final_score": 8232,
+   "total_chips": 1960,
+   "total_multi": 4.2,
+   "percentile_rank": 20.0
+  }
+ ],
+ "clubs": {
+  "clubs": [
+   {
+    "club_id": "demo-club",
+    "name": "Les Navets",
+    "invite_code": "NAVETS",
+    "members": [
+     {
+      "user_id": "demo-0",
+      "handle": "JeanPipou",
+      "avatar": {
+       "tenue": "mariniere",
+       "espece": "renard",
+       "chapeau": "bob",
+       "fourrure": 0,
+       "accessoire": "lunettes"
+      },
+      "is_me": true,
+      "paper": 0,
+      "score": 11532,
+      "first_film": null
+     },
+     {
+      "user_id": "demo-1",
+      "handle": "lea_cinema",
+      "avatar": {
+       "tenue": "confiseur",
+       "espece": "chat",
+       "chapeau": "casquette",
+       "fourrure": 1,
+       "accessoire": "ticket"
+      },
+      "is_me": false,
+      "paper": 1,
+      "score": 5792,
+      "first_film": null
+     },
+     {
+      "user_id": "demo-2",
+      "handle": "thibaut_test",
+      "avatar": {
+       "tenue": "ouvreur",
+       "espece": "lapin",
+       "chapeau": "beret",
+       "fourrure": 0,
+       "accessoire": "popcorn"
+      },
+      "is_me": false,
+      "paper": 2,
+      "score": 2160,
+      "first_film": null
+     },
+     {
+      "user_id": "demo-3",
+      "handle": "lowres_hero",
+      "avatar": null,
+      "is_me": false,
+      "paper": 3,
+      "score": 1197,
+      "first_film": null
+     }
+    ],
+    "new_notes": 0,
+    "has_trade_offer": false
+   }
+  ],
+  "week_key": "2026-W51",
+  "published_at": "2026-12-23T14:00:00+00:00",
+  "max_members": 20
+ }
+}

@@ -1,0 +1,191 @@
+@import url("https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap");
+/* Île — composants. Charger après tokens.css. */
+/* ---------- Galets : fond irrégulier sans contour ni ombre ---------- */
+.ile-galet { position: relative; isolation: isolate; color: var(--ink); --ile-galet-fill: var(--surface); }
+.ile-galet::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ile-galet-fill);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M12 2C38 -1 66 -1 89 3C97 5 100 14 100 32C100 56 99 74 97 87C95 97 88 99 77 99C58 100 40 100 22 99C9 98 3 95 1 84C-1 66 0 38 2 18C3 7 6 3 12 2Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M12 2C38 -1 66 -1 89 3C97 5 100 14 100 32C100 56 99 74 97 87C95 97 88 99 77 99C58 100 40 100 22 99C9 98 3 95 1 84C-1 66 0 38 2 18C3 7 6 3 12 2Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.ile-galet--jaune { --ile-galet-fill: var(--highlight); color: var(--ink-strong); }
+.ile-galet--jaune::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M14 3C38 0 66 0 88 4C97 6 100 16 100 36C100 60 99 76 96 88C93 97 86 99 74 99C56 100 40 100 24 99C11 98 4 94 2 82C0 64 0 40 2 22C4 9 7 4 14 3Z'/%3E%3C/svg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M14 3C38 0 66 0 88 4C97 6 100 16 100 36C100 60 99 76 96 88C93 97 86 99 74 99C56 100 40 100 24 99C11 98 4 94 2 82C0 64 0 40 2 22C4 9 7 4 14 3Z'/%3E%3C/svg%3E");
+}
+.ile-galet--nuit { --ile-galet-fill: var(--night); color: var(--on-night); }
+.ile-galet--menthe { --ile-galet-fill: var(--mint); color: var(--on-mint); }
+
+/* Étiquette penchée qui nomme (Boby, Impact, En salle…) */
+.ile-tag {
+  position: absolute; top: -15px; left: 22px; z-index: 1; padding: 3px 16px; border-radius: var(--radius-pill);
+  background: var(--tag); color: var(--ink-deep); font: 800 15px/1.3 var(--font-display); transform: rotate(-5deg); white-space: nowrap;
+}
+.ile-tag--s { top: -12px; left: 16px; font-size: 13px; }
+/* Triangle « suite » en bas à droite d'une bulle */
+.ile-next { position: absolute; right: 26px; bottom: 10px; width: 16px; height: 11px; background: var(--action); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+/* Trait de feutre sous le choix actif */
+.ile-mark { background: linear-gradient(transparent 50%, var(--marker) 50%, var(--marker) 92%, transparent 92%); border-radius: 6px; padding: 3px 6px; margin: 0 -6px; line-height: 1.3; }
+
+/* ---------- Boutons ---------- */
+.ile-btn {
+  height: var(--size-control); padding: 0 20px; border: 0; border-radius: var(--radius-pill); box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3);
+  background: var(--tan); color: var(--ink); font: 800 16px/1 var(--font-display); text-decoration: none; cursor: pointer;
+}
+.ile-btn:focus-visible, .ile-chip:focus-visible, .ile-seg__opt:focus-visible, .ile-nav__item:focus-visible, .ile-menu__item:focus-visible { outline: 3px solid var(--night); outline-offset: 3px; }
+.ile-btn--action { height: var(--size-control-l); font-size: 18px; background: var(--action); color: var(--ink-deep); }
+.ile-btn--buy { height: var(--size-control-l); font-size: 18px; background: var(--buy); color: var(--on-buy); }
+.ile-btn--danger { color: var(--danger-ink); }
+.ile-btn--float { box-shadow: var(--shadow-action); }
+.ile-btn--block { width: 100%; }
+.ile-btn--round { width: var(--size-control); padding: 0; border-radius: 50%; flex: none; }
+.ile-btn--raised { background: var(--surface-raised); }
+.ile-btn--waiting, .ile-btn:disabled { background: transparent; border: 2px dashed var(--line-dashed); color: var(--ink-muted); font-weight: 700; cursor: default; }
+.ile-btn svg { flex: none; }
+
+/* ---------- Pastilles et étiquettes ---------- */
+.ile-pill {
+  height: var(--size-pill); padding: 0 12px; border-radius: var(--radius-pill); box-sizing: border-box;
+  display: inline-flex; align-items: center; gap: 6px; background: var(--page); color: var(--ink);
+  font: 900 13px/1 var(--font-text); white-space: nowrap;
+}
+.ile-pill--raised { background: var(--surface-raised); }
+.ile-pill--dot { padding-left: 6px; }
+.ile-pill__dot { width: 18px; height: 18px; border-radius: var(--radius-icon); flex: none; }
+.ile-pill--mint { background: var(--mint); color: var(--on-mint); }
+.ile-pill--tan { background: var(--tan); color: var(--ink); }
+.ile-pill--night { background: var(--night); color: var(--on-night); }
+.ile-pill--highlight { background: var(--highlight); color: var(--ink-deep); }
+.ile-pill--action { background: var(--action); color: var(--ink-deep); font-family: var(--font-display); font-weight: 800; font-size: 14px; }
+.ile-pill--combo { height: 34px; background: var(--surface); color: var(--ink-strong); font-size: 12px; box-shadow: var(--shadow-pill); }
+.ile-pill--combo b { font: 800 13px/1 var(--font-display); }
+
+/* ---------- Compteurs (Bobines, multi) ---------- */
+.ile-counter {
+  height: var(--size-control-s); padding: 0 14px 0 8px; border-radius: var(--radius-pill); box-sizing: border-box; flex: none;
+  display: inline-flex; align-items: center; gap: 6px; background: var(--surface-raised); color: var(--ink-strong);
+  font: 800 18px/1 var(--font-display); text-decoration: none;
+}
+.ile-counter img { width: 28px; height: 28px; }
+.ile-counter--compact { padding: 0 10px 0 6px; gap: 4px; font-size: 16px; }
+.ile-counter--compact img { width: 24px; height: 24px; }
+.ile-counter--multi { padding: 0 12px; background: var(--action); color: var(--ink-deep); font-size: 16px; }
+.ile-counter__add { width: 30px; height: 30px; margin-right: -8px; border-radius: 50%; background: var(--buy); color: var(--on-buy); display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---------- Bandeau d'écran (une couleur par appli) ---------- */
+.ile-band {
+  position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: var(--space-4);
+  padding: 14px var(--space-6) 18px; background: var(--band); color: var(--on-band);
+}
+.ile-band::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 12px;
+  background: radial-gradient(ellipse 15px 12px at 15px 0, var(--band) 98%, transparent 100%) 0 0 / 30px 12px repeat-x;
+}
+.ile-band--wrap { flex-wrap: wrap; row-gap: 0; padding-top: 10px; }
+.ile-band__title { flex: 1; min-width: 0; margin: 0; font: 800 24px/1.05 var(--font-display); color: var(--on-band); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ile-band__meta { flex-basis: 100%; margin-top: -4px; font: 800 13px/1.3 var(--font-text); color: var(--on-band); }
+
+/* ---------- Barre de navigation flottante ---------- */
+.ile-nav {
+  height: var(--size-nav); border-radius: var(--radius-nav); background: var(--surface-raised); padding: 6px; box-sizing: border-box;
+  display: flex; gap: 2px; box-shadow: var(--shadow-float);
+}
+.ile-nav__item { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ink); text-decoration: none; font: 700 12px/1.1 var(--font-display); border-radius: 18px; }
+.ile-nav__tile { width: 44px; height: 36px; border-radius: var(--radius-icon); display: flex; align-items: center; justify-content: center; }
+.ile-nav__item[aria-current="page"] { font-weight: 800; }
+.ile-nav__item[aria-current="page"] .ile-nav__tile { background: var(--band); color: var(--on-band); }
+.ile-nav__dot { position: absolute; top: 2px; left: calc(50% + 12px); width: 12px; height: 12px; border-radius: 50%; background: var(--notif); box-shadow: 0 0 0 3px var(--surface-raised); }
+
+/* ---------- Sélecteur ---------- */
+.ile-seg { height: var(--size-control); border-radius: var(--radius-pill); background: var(--tan); padding: var(--space-1); box-sizing: border-box; display: flex; gap: var(--space-1); }
+.ile-seg__opt { flex: 1; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink); font: 700 16px/1 var(--font-display); display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.ile-seg__opt[aria-selected="true"] { background: var(--surface-raised); color: var(--ink-strong); font-weight: 800; }
+
+/* ---------- Filtres et recherche ---------- */
+.ile-chip {
+  height: var(--size-control-s); padding: 0 16px; border-radius: var(--radius-pill); border: 2px solid var(--line); box-sizing: border-box; flex: none;
+  background: var(--surface-raised); color: var(--ink); font: 800 15px/1 var(--font-display); display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+}
+.ile-chip[aria-pressed="true"] { background: var(--action); border-color: var(--action); color: var(--ink-deep); }
+.ile-search { height: var(--size-control); border-radius: var(--radius-pill); background: var(--page); padding: 0 18px; box-sizing: border-box; display: flex; align-items: center; gap: var(--space-3); color: var(--ink-muted); }
+.ile-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: 800 15px var(--font-text); color: var(--ink); }
+.ile-search input::placeholder { color: var(--ink-muted); }
+
+/* ---------- Menu de choix (galet jaune) ---------- */
+.ile-menu { padding: 14px 22px; display: flex; flex-direction: column; }
+.ile-menu__item { height: var(--size-control-s); border: 0; background: transparent; padding: 0 0 0 20px; text-align: left; display: flex; align-items: center; gap: 8px; color: var(--ink); font: 700 17px/1 var(--font-display); cursor: pointer; }
+.ile-menu__item[aria-checked="true"] { padding-left: 0; color: var(--ink-strong); font-weight: 800; }
+.ile-menu__item[aria-checked="true"]::before { content: ""; width: 12px; height: 14px; flex: none; background: var(--tag); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+
+/* ---------- Bulle de Boby ---------- */
+.ile-replique { margin-top: 12px; padding: 22px 26px 20px; display: flex; gap: var(--space-4); align-items: center; }
+.ile-replique__portrait { width: 44px; height: 44px; flex: none; border-radius: var(--radius-icon); background: var(--app-accueil); object-fit: cover; }
+.ile-replique__texte { margin: 0; font: 800 16px/1.45 var(--font-text); color: var(--ink); }
+.ile-replique__texte em { font-style: normal; color: var(--buy); }
+
+/* ---------- Message du jeu ---------- */
+.ile-message { padding: 18px 20px; font: 800 15px/1.4 var(--font-text); }
+
+/* ---------- Carte ---------- */
+.ile-card { margin-top: 14px; padding: 22px 18px 14px; display: flex; flex-direction: column; gap: 6px; }
+.ile-card__row { display: flex; justify-content: space-between; gap: var(--space-4); font: 700 15px/1.4 var(--font-text); color: var(--ink); }
+.ile-card__row > span:first-child { white-space: nowrap; }
+.ile-card__row b { font: 800 15px/1.4 var(--font-display); color: var(--ink-deep); text-align: right; }
+.ile-card__note { font: 700 13px/1.4 var(--font-text); color: var(--ink); }
+.ile-card--feature { padding: 12px; margin-top: 0; }
+.ile-card--feature > .ile-galet { padding: 14px 16px; display: flex; gap: 12px; align-items: center; }
+
+/* ---------- Feuille ---------- */
+.ile-scrim { position: absolute; inset: 0; background: var(--scrim); }
+.ile-sheet { background: var(--page); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding: 14px 14px 18px; display: flex; flex-direction: column; gap: var(--space-5); }
+.ile-sheet__head { display: flex; align-items: center; gap: var(--space-4); padding-left: 6px; }
+.ile-sheet__title { flex: 1; margin: 0; font: 800 21px/1.2 var(--font-display); color: var(--ink-strong); }
+.ile-sheet__close { width: var(--size-control-s); height: var(--size-control-s); }
+
+/* ---------- Cadre de salle (sur le mur de Ma programmation) ---------- */
+.ile-frame { position: relative; display: block; text-decoration: none; }
+.ile-frame__empty { position: absolute; inset: 0; border-radius: var(--radius-poster); background: var(--surface); border: 2px dashed var(--wood-lip-light); display: flex; align-items: center; justify-content: center; color: var(--wood-lip); }
+.ile-frame__poster { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-poster); display: block; }
+.ile-frame__case { position: absolute; top: -10px; left: -6px; height: 22px; padding: 0 8px; font-size: 11px; }
+.ile-frame__num { position: absolute; left: 50%; bottom: -16px; margin-left: -14px; width: 28px; height: 28px; border-radius: 50%; background: var(--action); color: var(--ink-deep); font: 800 15px/28px var(--font-display); text-align: center; box-shadow: 0 0 0 3px var(--surface-raised); }
+
+/* ---------- Étagère (Vidéothèque, Cadre) ---------- */
+.ile-shelf { position: relative; border-radius: var(--radius-media); background: var(--wood); padding: 26px 10px 12px; box-shadow: inset 0 0 0 4px var(--wood-edge); }
+.ile-shelf .ile-tag { top: -14px; left: 16px; font-size: 14px; }
+.ile-shelf__count { position: absolute; top: -12px; right: 16px; min-width: 30px; height: 30px; padding: 0 8px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--surface-raised); color: var(--ink-strong); font: 800 15px/30px var(--font-display); text-align: center; box-shadow: 0 0 0 3px var(--wood); }
+.ile-shelf__bay { height: 196px; border-radius: 16px; background: var(--wood-deep); box-shadow: inset 0 6px 10px rgba(0, 0, 0, 0.35); padding: 8px 10px 0; display: flex; gap: 8px; align-items: flex-end; overflow-x: auto; }
+.ile-shelf__lip { height: 12px; margin: 0 -2px; border-radius: 0 0 10px 10px; background: var(--wood-lip); box-shadow: inset 0 3px 0 var(--wood-lip-light); }
+.ile-shelf__empty { align-self: center; margin: 0 auto; font: 800 14px var(--font-display); color: var(--wood-lip-light); }
+
+@media (prefers-reduced-motion: reduce) { .ile-btn, .ile-chip, .ile-seg__opt { transition: none; } }
+
+/* ---------- Générés depuis tokens_src.py ---------- */
+.ile-app--accueil { --band: var(--app-accueil); --on-band: var(--on-app-accueil); }
+.ile-app--programme { --band: var(--app-programme); --on-band: var(--on-app-programme); }
+.ile-app--videotheque { --band: var(--app-videotheque); --on-band: var(--on-app-videotheque); }
+.ile-app--cinema { --band: var(--app-cinema); --on-band: var(--on-app-cinema); }
+.ile-app--moi { --band: var(--app-moi); --on-band: var(--on-app-moi); }
+.ile-dot--common { background: var(--rarity-common); }
+.ile-dot--uncommon { background: var(--rarity-uncommon); }
+.ile-dot--rare { background: var(--rarity-rare); }
+.ile-dot--epic { background: var(--rarity-epic); }
+.ile-dot--legendary { background: var(--rarity-legendary); }
+.ile-dot--mythic { background: var(--rarity-mythic); }
+.ile-dot--iconic { background: linear-gradient(135deg, var(--rarity-iconic) 0%, var(--rarity-iconic) 34%, var(--rarity-iconic-glint) 50%, var(--rarity-iconic) 64%, var(--rarity-iconic-glint) 100%); box-shadow: inset 0 0 0 1.5px var(--rarity-iconic-edge); }
+.ile-genre--act { background: var(--genre-act); color: var(--genre-act-ink); }
+.ile-genre--ave { background: var(--genre-ave); color: var(--genre-ave-ink); }
+.ile-genre--ani { background: var(--genre-ani); color: var(--genre-ani-ink); }
+.ile-genre--com { background: var(--genre-com); color: var(--genre-com-ink); }
+.ile-genre--cri { background: var(--genre-cri); color: var(--genre-cri-ink); }
+.ile-genre--doc { background: var(--genre-doc); color: var(--genre-doc-ink); }
+.ile-genre--dra { background: var(--genre-dra); color: var(--genre-dra-ink); }
+.ile-genre--fam { background: var(--genre-fam); color: var(--genre-fam-ink); }
+.ile-genre--fan { background: var(--genre-fan); color: var(--genre-fan-ink); }
+.ile-genre--gue { background: var(--genre-gue); color: var(--genre-gue-ink); }
+.ile-genre--his { background: var(--genre-his); color: var(--genre-his-ink); }
+.ile-genre--hor { background: var(--genre-hor); color: var(--genre-hor-ink); }
+.ile-genre--mus { background: var(--genre-mus); color: var(--genre-mus-ink); }
+.ile-genre--mys { background: var(--genre-mys); color: var(--genre-mys-ink); }
+.ile-genre--rom { background: var(--genre-rom); color: var(--genre-rom-ink); }
+.ile-genre--thr { background: var(--genre-thr); color: var(--genre-thr-ink); }
+.ile-genre--wes { background: var(--genre-wes); color: var(--genre-wes-ink); }

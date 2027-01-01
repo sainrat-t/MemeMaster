@@ -16,6 +16,7 @@ import { RARITIES } from '../catalog.js';
 import { Cassette3D, CASE_W, CASE_H } from './Cassette3D.js';
 import { getCassetteStyle } from './cassetteStyle.js';
 import { getMaterialMode } from './materialFactory.js';
+import { libererRendu } from './rendu3d.js';
 
 const MAX_CACHE = 6;
 const CAM_FOV = 26;
@@ -341,6 +342,6 @@ export class HoverCassetteStage {
     this.cache.clear();
     this.activeCassette = null;
     this.envTexture?.dispose?.();
-    this.renderer.dispose();
+    libererRendu(this.renderer);
   }
 }

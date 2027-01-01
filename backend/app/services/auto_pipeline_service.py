@@ -31,7 +31,6 @@ from app.services.cinema_tape_report_service import (
 )
 from app.services.film_pool_service import (
     import_film_from_tmdb,
-    refresh_critic_scores_from_mdblist,
     serialize_film_for_admin,
     sync_film_to_short_catalog,
 )
@@ -48,7 +47,6 @@ from app.services.tmdb_service import (
     evaluate_non_film_filter,
     extract_fr_trailer_candidates,
     extract_tmdb_traits,
-    fetch_mdblist_critic_score,
     fetch_tmdb_movie,
 )
 
@@ -360,7 +358,6 @@ async def ingest_french_release_wave(
     now: datetime | None = None,
     tmdb_discover_fn: Callable[..., Awaitable[list[dict[str, Any]]]] | None = None,
     tmdb_movie_fn: Callable[[int], Awaitable[dict[str, Any]]] | None = None,
-    mdblist_fn: Callable[[int], Awaitable[int | None]] | None = None,
     yt_stats_fn: Callable[[list[str]], Awaitable[dict[str, dict[str, Any]]]] | None = None,
 ) -> dict[str, Any]:
     """E1-A3 — Automated weekly ingestion of French theatrical releases into canonical `films`.
@@ -369,7 +366,7 @@ async def ingest_french_release_wave(
       1. Resolve target Wednesday (explicit or via `pool_rules.novelty_injection_timing`).
       2. Discover FR theatrical releases on TMDB and fetch full details (`credits,release_dates,images,videos,keywords`).
       3. Apply non-film filter R1..R7 (`pool_rules.non_film_filter`).
-      4. Enrich kept films with MDBList critic score (present sources only, `votes >= 5`) + YouTube FR views (`videos.list`).
+      4. Enrich kept films with YouTube FR views (`videos.list`).
       5. Compute wave hype score, wave rank, quotas + Legendary floor + Mythic/Iconic absolute thresholds.
       6. Persist into `films` (`source='auto'`, `status='UPCOMING'`, `week_number=0`, frozen M§2.3 traits)
          and sync `shorts_catalog`, writing full `AdminAuditLog` trail.
@@ -397,7 +394,6 @@ async def ingest_french_release_wave(
 
     discover_fn = tmdb_discover_fn or discover_tmdb_fr_releases
     movie_fn = tmdb_movie_fn or fetch_tmdb_movie
-    critic_fn = mdblist_fn or fetch_mdblist_critic_score
     yt_fn = yt_stats_fn or fetch_youtube_videos_stats
 
     window_before = int(filter_cfg.get("release_window_days_before", 0))
@@ -459,18 +455,6 @@ async def ingest_french_release_wave(
         except Exception:
             yt_stats = {}
 
-    # Enrich MDBList critic scores in bounded concurrency
-    critic_by_tid: dict[int, int | None] = {}
-
-    async def _fetch_critic(tid: int) -> None:
-        async with sem:
-            try:
-                critic_by_tid[tid] = await critic_fn(tid)
-            except Exception:
-                critic_by_tid[tid] = None
-
-    await asyncio.gather(*(_fetch_critic(tid) for tid, _, _ in kept_payloads))
-
     # Build hype candidates & compute wave rank + rarities
     min_yt_dur = int(hype_cfg.get("yt_min_duration_sec", 25))
     yt_top_n = int(hype_cfg.get("yt_top_n_videos", 4))
@@ -525,7 +509,6 @@ async def ingest_french_release_wave(
             persisted_films.append(await serialize_film_for_admin(session, existing, week_key=wave_key))
             continue
 
-        critic_val = critic_by_tid.get(tid)
         initial_status = (
             FilmStatus.UPCOMING.value if wed > today_paris else FilmStatus.IN_THEATERS.value
         )
@@ -536,8 +519,6 @@ async def ingest_french_release_wave(
             tmdb_id=tid,
             actor=actor,
             rarity=item["final_rarity"],
-            critic_score=critic_val,
-            critic_score_source="mdblist" if critic_val is not None else None,
             film_status=initial_status,
             week_number=initial_week,
             wave_key=wave_key,
@@ -545,7 +526,6 @@ async def ingest_french_release_wave(
             hype_signal_json=item["hype_signal_json"],
             source="auto",
             tmdb_payload=payload_map[tid],
-            fetch_mdblist=False,
         )
         # Ensure release_date matches target wave Wednesday when TMDB payload lacks an earlier date
         if film.release_date is None:
@@ -758,6 +738,176 @@ async def fetch_api_cinema_showtimes_for_date(
         if own_client:
             await client.aclose()
     return items
+
+
+async def fetch_api_cinema_first_day_seances_count(
+    tmdb_id: int,
+    release_date: date,
+    *,
+    api_key: str | None = None,
+    max_rate_limit_retries: int = 4,
+    http_client: httpx.AsyncClient | None = None,
+) -> int | None:
+    """Single lightweight `api-cinema.com` request (`from=to=release_date`, `limit=1`) reading `meta.total`.
+
+    Used on the day after release (before the ~7-day history window expires) to freeze `films.first_day_seances`
+    for Circuit Indé (M§2.3 & §9.3, 22/12).
+    """
+    key = (api_key if api_key is not None else get_settings().API_CINEMA_KEY or "").strip()
+    if not key:
+        raise HTTPException(
+            status_code=503,
+            detail="API_CINEMA_KEY manquante dans .env (recréer le conteneur backend si .env vient d'être modifié).",
+        )
+
+    headers = {"Authorization": f"Bearer {key}", "Accept": "application/json"}
+    day_iso = release_date.isoformat()
+    params: dict[str, Any] = {
+        "country": "FR",
+        "from": day_iso,
+        "to": day_iso,
+        "tmdb_id": int(tmdb_id),
+        "limit": 1,
+    }
+
+    own_client = http_client is None
+    client = http_client or httpx.AsyncClient(timeout=20.0)
+    try:
+        resp: httpx.Response | None = None
+        for attempt in range(max_rate_limit_retries + 1):
+            resp = await client.get(
+                f"{API_CINEMA_BASE}/v1/showtimes", headers=headers, params=params
+            )
+            if resp.status_code != 429:
+                break
+            weekly_rem = _parse_int_header(resp.headers, "X-Weekly-Quota-Remaining")
+            weekly_lim = _parse_int_header(resp.headers, "X-Weekly-Quota-Limit")
+            if weekly_rem is not None and weekly_rem <= 0:
+                raise HTTPException(
+                    status_code=429,
+                    detail=f"Quota hebdomadaire api-cinema.com épuisé (0/{weekly_lim or '?'} requêtes restantes).",
+                )
+            if attempt >= max_rate_limit_retries:
+                raise HTTPException(
+                    status_code=429,
+                    detail="Limite de requêtes par minute api-cinema.com atteinte après plusieurs tentatives.",
+                )
+            retry_after = (
+                _parse_int_header(resp.headers, "Retry-After")
+                or _parse_int_header(resp.headers, "X-RateLimit-Reset")
+                or min(60, 2 ** (attempt + 1))
+            )
+            await asyncio.sleep(min(65.0, max(1.0, float(retry_after) + 1.0)))
+
+        assert resp is not None
+        resp.raise_for_status()
+        payload = resp.json()
+        meta = payload.get("meta") or {}
+        raw_total = meta.get("total")
+        if raw_total is not None:
+            try:
+                val = int(raw_total)
+                return max(0, val)
+            except (TypeError, ValueError):
+                return None
+        batch = payload.get("data")
+        if isinstance(batch, list):
+            return len(batch)
+        return None
+    finally:
+        if own_client:
+            await client.aclose()
+
+
+async def freeze_first_day_seances_for_releases(
+    session: AsyncSession,
+    *,
+    release_date: date | None = None,
+    actor: str = "auto_pipeline",
+    fetch_count_fn: Callable[[int, date], Awaitable[int | None]] | None = None,
+    now: datetime | None = None,
+    max_history_days: int = 6,
+) -> dict[str, Any]:
+    """Fetch & freeze `films.first_day_seances` for newly released films (1 api-cinema req/film, reading `meta.total`).
+
+    Intended to run on the day after release (Thursday for Wednesday releases) while inside api-cinema's
+    ~7-day history window. Never overwrites a film whose `first_day_seances` is already frozen.
+    """
+    ref_now = now or datetime.now(timezone.utc)
+    if ref_now.tzinfo is None:
+        ref_now = ref_now.replace(tzinfo=timezone.utc)
+    today_paris = ref_now.astimezone(PARIS_TZ).date()
+
+    films = (
+        await session.execute(
+            select(Film).where(
+                Film.first_day_seances.is_(None),
+                Film.status.in_([FilmStatus.UPCOMING.value, FilmStatus.IN_THEATERS.value]),
+            )
+        )
+    ).scalars().all()
+
+    eligible: list[tuple[Film, date]] = []
+    for f in films:
+        eff_rel = f.effective_release_date or f.release_date
+        if eff_rel is None:
+            continue
+        if release_date is not None:
+            if eff_rel == release_date:
+                eligible.append((f, eff_rel))
+        else:
+            delta_days = (today_paris - eff_rel).days
+            if 1 <= delta_days <= max_history_days:
+                eligible.append((f, eff_rel))
+
+    fetcher = fetch_count_fn or fetch_api_cinema_first_day_seances_count
+    frozen: list[dict[str, Any]] = []
+    skipped_missing: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+
+    for film, eff_rel in eligible:
+        try:
+            total = await fetcher(film.tmdb_id, eff_rel)
+        except Exception as exc:
+            errors.append({"film_id": str(film.id), "tmdb_id": film.tmdb_id, "error": str(exc)})
+            continue
+        if total is None:
+            skipped_missing.append(
+                {"film_id": str(film.id), "tmdb_id": film.tmdb_id, "title": film.title}
+            )
+            continue
+        film.first_day_seances = int(total)
+        session.add(
+            AdminAuditLog(
+                actor=actor,
+                action="freeze_first_day_seances",
+                entity_type="film",
+                entity_id=str(film.id),
+                field_name="first_day_seances",
+                old_value_json=None,
+                new_value_json=int(total),
+                notes=f"Séances premier jour ({eff_rel.isoformat()}) figées via api-cinema meta.total",
+            )
+        )
+        await sync_film_to_short_catalog(session, film)
+        frozen.append(
+            {
+                "film_id": str(film.id),
+                "tmdb_id": film.tmdb_id,
+                "title": film.title,
+                "release_date": eff_rel.isoformat(),
+                "first_day_seances": int(total),
+            }
+        )
+
+    await session.flush()
+    return {
+        "checked_count": len(eligible),
+        "frozen_count": len(frozen),
+        "frozen": frozen,
+        "skipped_missing": skipped_missing,
+        "errors": errors,
+    }
 
 
 async def recompute_seances_ranks_for_week(
@@ -1009,7 +1159,6 @@ async def ingest_daily_showtimes_for_date(
                 week_start_date=week_wed,
                 seances=total_seances,
                 salles=total_salles,
-                critic_score_snapshot=film.critic_score,
                 source="api_cinema",
                 is_published=False,
             )
@@ -1017,21 +1166,41 @@ async def ingest_daily_showtimes_for_date(
         else:
             stat.seances = total_seances
             stat.salles = total_salles
-            if stat.critic_score_snapshot is None and film.critic_score is not None:
-                stat.critic_score_snapshot = film.critic_score
             if stat.source != "manual":
                 stat.source = "api_cinema"
 
-        # Freeze S1 release_copies once observed during release week (never overwritten in S2+, M§2.3)
+        # Freeze S1 release_copies and first_day_seances once observed (never overwritten later, M§2.3)
         eff_release = film.effective_release_date or film.release_date
         is_s1 = (
             film.week_number <= 1
             and eff_release is not None
             and week_wed <= eff_release <= week_tue
         )
+        frozen_changed = False
+        if (
+            eff_release is not None
+            and target_date == eff_release
+            and film.first_day_seances is None
+            and daily_seances.get(fid, 0) > 0
+        ):
+            film.first_day_seances = int(daily_seances[fid])
+            frozen_changed = True
+            session.add(
+                AdminAuditLog(
+                    actor=actor,
+                    action="freeze_first_day_seances",
+                    entity_type="film",
+                    entity_id=str(film.id),
+                    field_name="first_day_seances",
+                    old_value_json=None,
+                    new_value_json=int(daily_seances[fid]),
+                    notes=f"Séances premier jour figées depuis relevé quotidien ({target_date.isoformat()})",
+                )
+            )
         if is_s1 and film.release_copies is None and total_salles > 0:
             film.release_copies = total_salles
             s1_copies_frozen += 1
+            frozen_changed = True
             session.add(
                 AdminAuditLog(
                     actor=actor,
@@ -1044,6 +1213,7 @@ async def ingest_daily_showtimes_for_date(
                     notes=f"Combinaison S1 figée depuis api-cinema ({week_key})",
                 )
             )
+        if frozen_changed:
             await sync_film_to_short_catalog(session, film)
 
     await session.flush()
@@ -1419,7 +1589,6 @@ async def run_auto_tape_report_tick(
     week_key: str | None = None,
     actor: str = "auto_scheduler",
     now: datetime | None = None,
-    refresh_critics: bool | None = None,
     backfill_showtimes: bool | None = None,
     showtimes_fetch_fn: Callable[[date], Awaitable[list[dict[str, Any]]]] | None = None,
 ) -> dict[str, Any]:
@@ -1484,7 +1653,7 @@ async def run_auto_tape_report_tick(
         }
 
     # Before pre-compute or publish in production (or when explicitly enabled), backfill any missed
-    # daily showtime sweep across the 7 closed days and refresh MDBList critic scores + snapshots.
+    # daily showtime sweep across the 7 closed days.
     settings = get_settings()
     is_live_env = settings.APP_ENV != "test"
     wm_cfg = configs.get("weekly_metric") or DEFAULT_GAME_CONFIGS["weekly_metric"]
@@ -1504,35 +1673,6 @@ async def run_auto_tape_report_tick(
             now=ref_now,
         )
         await session.flush()
-
-    should_refresh_critics = (
-        refresh_critics
-        if refresh_critics is not None
-        else (is_live_env and bool((settings.MDBLIST_API_KEY or "").strip()))
-    )
-    if should_refresh_critics:
-        try:
-            active_fids = list(
-                (
-                    await session.execute(
-                        select(Film.id).where(
-                            Film.status.in_(
-                                [FilmStatus.IN_THEATERS.value, FilmStatus.UPCOMING.value]
-                            )
-                        )
-                    )
-                ).scalars().all()
-            )
-            if active_fids:
-                await refresh_critic_scores_from_mdblist(
-                    session,
-                    actor=actor,
-                    only_missing=False,
-                    film_ids=active_fids,
-                )
-                await session.flush()
-        except Exception:
-            pass
 
     # Ensure Plan B ranks are up to date before pre-compute or publish
     ranks_updated = 0

@@ -12,7 +12,7 @@
 
 ## 1. Objectif fonctionnel & valeur projet
 
-Sécuriser intégralement l'historique et le travail YouTube Shorts avant le pivot vers **filmarena**, isoler les briques obsolètes sans aucune perte de code ni de données, repartir sur une branche propre (`pivot/box-office`) avec une base de test cinéma fonctionnelle, et solder les derniers reliquats de l'ancienne mécanique « aide au choix ».
+Sécuriser intégralement l'historique et le travail YouTube Shorts avant le pivot vers **FilmIsland**, isoler les briques obsolètes sans aucune perte de code ni de données, repartir sur une branche propre (`pivot/box-office`) avec une base de test cinéma fonctionnelle, et solder les derniers reliquats de l'ancienne mécanique « aide au choix ».
 
 ---
 
@@ -33,7 +33,7 @@ Sécuriser intégralement l'historique et le travail YouTube Shorts avant le piv
 
 - **Règle d'or de non-destruction** : tout code Shorts obsolète est déplacé dans `archive/shorts/` en conservant son chemin d'origine et reste exclu du build, des tests et du lint.
 - **Principe M§0.3 #1 (« Le joueur trouve les combos lui-même »)** : aucun lien acteur/réalisateur partagé (fil rouge) ne doit être calculé ni affiché sur les tranches 2D/3D ou sous la **Vidéothèque**, et aucune bulle de comparaison avec les exemplaires possédés ne doit subsister au **Reveal**.
-- **Lexique officiel (M§1.1 ✅ 03/12)** : les identifiants techniques (`tape`, `caddy`, `booster`, `shards`…) peuvent rester dans le code ; les textes visibles côté joueur suivent le lexique français (**filmarena**, Cassette, Boîtier, Jaquette, Pack, Vidéothèque, Bobines, Mon Top 5, Combo, Verrouiller, Cinéma).
+- **Lexique officiel (M§1.1 ✅ 03/12)** : les identifiants techniques (`tape`, `caddy`, `booster`, `shards`…) peuvent rester dans le code ; les textes visibles côté joueur suivent le lexique français (**FilmIsland**, Cassette, Boîtier, Jaquette, Pack, Vidéothèque, Bobines, Mon Top 5, Combo, Verrouiller, Cinéma).
 - **Séparation stricte des sessions parallèles** : les fichiers de design/docs tenus par Claude Code (`design/app-boxoffice/`, `.claude/launch.json`, etc.) et le code applicatif d'Antigravity doivent être commités proprement sans écrasement mutuel.
 
 ---

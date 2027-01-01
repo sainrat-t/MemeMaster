@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { createPhysicalMaterial, getMaterialMode } from './materialFactory.js';
 import { getCassetteStyleConfig } from './cassetteStyle.js';
 import { HOLO_META, RARITIES, RARITY_LIST, STICKER_CATALOG, THEMES } from '../catalog.js';
-import { hasPreReleaseTag, resolveFilmGenres } from '../cinemaMeta.js';
+import { hasPreReleaseTag, hasSubBadgerPromo, resolveFilmGenres } from '../cinemaMeta.js';
 import { BoosterCase3D } from './BoosterCase3D.js';
 import { resolvePackSkin } from '../boosterSkin.js';
 import { Cassette3D, createEmptyParadeCase } from './Cassette3D.js';
@@ -26,6 +26,7 @@ import {
   VCR_FRONT_Z,
   VcrTvRig3D,
 } from './VcrTvRig3D.js';
+import { libererRendu } from './rendu3d.js';
 
 /**
  * Soft-edged 3D volumetric stadium spotlight cone shader (zero hard polygon silhouettes).
@@ -310,6 +311,9 @@ export class StudioScene {
     this.zoomScale = 1.0;
     this.targetZoom = 1.0;
 
+    // Fiche cassette : la cassette se retourne au doigt et la page suit son angle (voir `suivreRetournement`)
+    this._retour = null;
+
     // Transition animation helpers
     this.swapProgress = 1;
     this.swapDir = 1;
@@ -378,6 +382,9 @@ export class StudioScene {
 
   _bindEvents() {
     const el = this.canvas;
+    // Une scène fermée rend son canvas sans y laisser d'écouteurs
+    this._ecoutes = new AbortController();
+    const { signal } = this._ecoutes;
 
     el.addEventListener('pointerdown', (e) => {
       if (this.mode === 'opening' || this.mode === 'playing_locked' || this.mode === 'vcr_playback' || this.mode === 'recycling') return;
@@ -388,9 +395,10 @@ export class StudioScene {
       this.pointerMoved = 0;
       this.velX = 0;
       this.velY = 0;
+      if (this._retour) this._retour.t = e.timeStamp;
       el.setPointerCapture?.(e.pointerId);
       el.classList.add('grabbing');
-    });
+    }, { signal });
 
     el.addEventListener('pointermove', (e) => {
       if (!this.isDragging || e.pointerId !== this.activePointerId) return;
@@ -412,39 +420,56 @@ export class StudioScene {
       this.pointerMoved += Math.hypot(dx, dy);
 
       const sens = 0.0082;
+      if (this._retour) {
+        this._glisser(dx, dy, e.timeStamp);
+        return;
+      }
       this.velY = dx * sens;
       this.velX = dy * sens;
       this.targetRotY += this.velY;
       const minX = this.mode === 'booster' ? -0.45 : this.mode === 'booster_inspect' ? -0.85 : -1.15;
       const maxX = this.mode === 'booster' ? 1.05 : this.mode === 'booster_inspect' ? 1.25 : 1.15;
       this.targetRotX = THREE.MathUtils.clamp(this.targetRotX + this.velX, minX, maxX);
-    });
+    }, { signal });
 
     const endDrag = (e) => {
       if (!this.isDragging || e.pointerId !== this.activePointerId) return;
       this.isDragging = false;
       this.activePointerId = null;
       el.classList.remove('grabbing');
+      if (this._retour && this.mode === 'inspect') {
+        if (this.pointerMoved >= 10 || e.type === 'pointercancel') {
+          this._poserFace(e.timeStamp);
+          return;
+        }
+      }
+      // Le navigateur reprend la main pour défiler la page : ce n'est pas un toucher
+      if (this._retour && e.type === 'pointercancel') return;
 
       // Short tap (not a drag) triggers contextual primary action (open booster / play tape)
+      // Un pack ouvert est consommé : sur le comptoir, seul un toucher sur la mallette compte
+      if (this.mode === 'booster' && this._mallettePosee && !this._toucheMallette(e.clientX, e.clientY)) {
+        if (this.pointerMoved < 10) this.onTapObject?.('a_cote');
+        return;
+      }
       if (this.pointerMoved < 10 && this.onTapObject) {
         this.onTapObject(this.mode);
       }
     };
 
-    el.addEventListener('pointerup', endDrag);
-    el.addEventListener('pointercancel', endDrag);
+    el.addEventListener('pointerup', endDrag, { signal });
+    el.addEventListener('pointercancel', endDrag, { signal });
 
     // Subtle scroll-wheel zoom when inspecting the 3D cassette or God Pack caddy on desktop
     el.addEventListener(
       'wheel',
       (e) => {
-        if (this.mode !== 'inspect' && this.mode !== 'booster_inspect') return;
+        if (this._retour || (this.mode !== 'inspect' && this.mode !== 'booster_inspect')) return;
         e.preventDefault();
         const maxZoom = this.mode === 'booster_inspect' ? 1.42 : 1.32;
         this.targetZoom = THREE.MathUtils.clamp(this.targetZoom - e.deltaY * 0.0008, 0.82, maxZoom);
       },
-      { passive: false },
+      { passive: false, signal },
     );
 
     this._onResize = () => this.resize();
@@ -930,13 +955,52 @@ export class StudioScene {
     }
   }
 
-  /** Show the interactive 3D 5-Cassette Booster Caddy on the Home stage */
-  showBooster({ boosterType = 'global', isGodPack = false, themeCount } = {}) {
+  /** Ombre au pied de la mallette : elle tourne et se déplace avec elle. */
+  _poserOmbreMallette() {
+    if (!this._mallettePosee || !this.booster) return;
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const ctx = c.getContext('2d');
+    // Emprise de la mallette (2,95 × 2,26) dans un plan de 5 × 4,4, floutée
+    // (l'ombre d'un rectangle hors cadre : Safari ne connaît pas ctx.filter)
+    ctx.shadowColor = 'rgba(28, 14, 6, 0.78)';
+    ctx.shadowBlur = 34;
+    ctx.shadowOffsetX = 1000;
+    ctx.fillRect(48 - 1000, 58, 160, 140);
+    const map = this.booster._track(new THREE.CanvasTexture(c));
+    const mat = this.booster._track(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+    const ombre = new THREE.Mesh(this.booster._track(new THREE.PlaneGeometry(5, 4.4)), mat);
+    ombre.rotation.x = -Math.PI / 2;
+    ombre.position.y = -0.98;
+    ombre.renderOrder = -1;
+    this.booster.root.add(ombre);
+  }
+
+  /** Vrai si le point de l'écran tombe sur la mallette. */
+  _toucheMallette(clientX, clientY) {
+    if (!this.booster) return false;
+    const r = this.canvas.getBoundingClientRect();
+    const p = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, 1 - ((clientY - r.top) / r.height) * 2);
+    const rayon = new THREE.Raycaster();
+    rayon.setFromCamera(p, this.camera);
+    const boite = new THREE.Vector3(2.95, 1.92, 2.26).multiplyScalar(0.54);
+    // Dans le repère de la mallette : un simple test contre son volume
+    rayon.ray.applyMatrix4(this.booster.root.matrixWorld.clone().invert());
+    return rayon.ray.intersectsBox(new THREE.Box3(boite.clone().negate(), boite.clone().setY(boite.y + 0.36)));
+  }
+
+  /**
+   * Show the interactive 3D 5-Cassette Booster Caddy on the Home stage.
+   * `posee` : la mallette repose sur un comptoir (ombre au pied, pas de lévitation).
+   */
+  showBooster({ boosterType = 'global', isGodPack = false, themeCount, posee = this._mallettePosee ?? false } = {}) {
     this._clearStage();
+    this._mallettePosee = posee;
     this.mode = 'booster';
     const skin = resolvePackSkin(boosterType, isGodPack, themeCount);
     this.booster = new BoosterCase3D({ skin });
     this.stageRoot.add(this.booster.root);
+    this._poserOmbreMallette();
 
     this.rotX = 0.42;
     this.rotY = -0.42;
@@ -948,6 +1012,14 @@ export class StudioScene {
     this.targetStageOffsetY = 0.2;
     this.raritySpot.intensity = isGodPack ? 1.8 : 0.4;
     this.raritySpot.color.set(skin.glow);
+    if (posee && !isGodPack) {
+      // Lumière chaude de la lampe du comptoir, à la place du reflet bleu du studio
+      this.raritySpot.color.set('#FFE6BC');
+      this.raritySpot.intensity = 5;
+      // Plus bas sur le plateau : Boby se tient derrière
+      this.targetStageOffsetY = -0.5;
+      this.stageOffsetY = -0.5;
+    }
     this.resize();
   }
 
@@ -1042,6 +1114,7 @@ export class StudioScene {
       this.booster.prepareMysteryUnboxing({ isGodPack: true });
       this.booster._targetGlow = 2.4;
       this.stageRoot.add(this.booster.root);
+      this._poserOmbreMallette();
 
       this.raritySpot.color.set('#FFD43B');
       this.raritySpot.intensity = anim.reduced ? 2.6 : 4.8;
@@ -1259,6 +1332,76 @@ export class StudioScene {
     const viewingBack = Math.abs(normY) > Math.PI * 0.5;
     this.targetRotY = viewingBack ? -0.18 : Math.PI - 0.12;
     this.targetRotX = 0.04;
+  }
+
+  /**
+   * Branche la cassette sur une page qui se retourne avec elle. À chaque image, `surTour` reçoit `tour` :
+   * 0 côté jeu, 1 côté film, et tout ce qu'il y a entre les deux pendant le geste.
+   * `haut` et `taille` cadrent la cassette de chaque côté : part du canvas dont elle remonte, et son échelle.
+   */
+  suivreRetournement({ surTour, recto, verso }) {
+    this._retour = { surTour, recto, verso, tour: 0, envoye: -1, cadre: 1, vit: 0, vitDoigt: 0, t: 0 };
+    this.canvas.style.touchAction = 'pan-y';
+  }
+
+  /** Angle de repos de la face `n` (paire : devant, impaire : dos). */
+  _reposFace(n) {
+    return n * Math.PI + (n % 2 ? -0.1 : -0.22);
+  }
+
+  /** Un doigt qui traverse l'écran fait un peu plus d'un demi-tour ; la bascule verticale reste légère. */
+  _glisser(dx, dy, t) {
+    const pas = (dx / Math.max(1, this.canvas.clientWidth)) * Math.PI * 1.25;
+    const dt = Math.max(0.004, (t - this._retour.t) / 1000);
+    this._retour.t = t;
+    this._retour.vitDoigt = THREE.MathUtils.lerp(this._retour.vitDoigt, pas / dt, 0.4);
+    this.targetRotY += pas;
+    this.targetRotX = THREE.MathUtils.clamp(this.targetRotX + dy * 0.003, -0.3, 0.4);
+  }
+
+  /** Au lâcher : la face la plus proche, ou la suivante si le geste était lancé. */
+  _poserFace(t) {
+    const lancer = t - this._retour.t < 80 ? THREE.MathUtils.clamp(this._retour.vitDoigt * 0.16, -1.5, 1.5) : 0;
+    this._retour.vit = this.reducedMotion ? 0 : THREE.MathUtils.clamp(this._retour.vitDoigt, -9, 9);
+    this._retour.vitDoigt = 0;
+    this.targetRotY = this._reposFace(Math.round((this.targetRotY + lancer) / Math.PI));
+    this.targetRotX = 0.05;
+  }
+
+  /** Retourne la cassette, toujours dans le même sens. */
+  retourner() {
+    if (!this._retour || this.mode !== 'inspect') return;
+    this.targetRotY = this._reposFace(Math.round(this.targetRotY / Math.PI) + 1);
+    this.targetRotX = 0.05;
+  }
+
+  /** Ressort de la rotation, puis `tour` et cadrage de la cassette sur la part visible du décor. */
+  _stepRetournement(dt) {
+    const r = this._retour;
+    const libre = this.mode === 'inspect';
+    if (libre) this.targetStageOffsetY = 0.06;
+    if (libre && !this.isDragging && !this.reducedMotion) {
+      // Deux demi-pas : le ressort reste stable quand le téléphone saute des images
+      for (let i = 0; i < 2; i++) {
+        r.vit += ((this.targetRotY - this.rotY) * 62 - r.vit * 13.5) * (dt / 2);
+        this.rotY += r.vit * (dt / 2);
+      }
+    } else {
+      this.rotY += (this.targetRotY - this.rotY) * Math.min(1, dt * (this.reducedMotion ? 60 : libre ? 26 : 11));
+      r.vit = 0;
+    }
+    // Hors du geste (ouverture, bande-annonce), le retour à la face avant se fait en douceur
+    r.tour = libre ? THREE.MathUtils.smoothstep((1 - Math.cos(this.rotY)) / 2, 0.06, 0.94) : Math.max(0, r.tour - dt * 4);
+    r.cadre += ((this.mode === 'vcr_playback' ? 0 : 1) - r.cadre) * Math.min(1, dt * 10);
+    if (Math.abs(r.tour - r.envoye) > 0.0005 || (r.tour !== r.envoye && (r.tour === 0 || r.tour === 1))) {
+      r.envoye = r.tour;
+      r.surTour(r.tour);
+    }
+    const w = this._lastW;
+    const h = this._lastH;
+    const haut = THREE.MathUtils.lerp(r.recto.haut, r.verso.haut, r.tour) * r.cadre;
+    this.camera.setViewOffset(w, h, 0, haut * h, w, h);
+    return THREE.MathUtils.lerp(1, THREE.MathUtils.lerp(r.recto.taille, r.verso.taille, r.tour), r.cadre);
   }
 
   toggleLidPeek() {
@@ -2269,15 +2412,20 @@ export class StudioScene {
     });
     const hasSerial = Boolean(tape.serial);
     const hasPreRelease = hasPreReleaseTag(tape);
+    const hasSubBadger = hasSubBadgerPromo(tape);
     const decorativeCount = validStickers.length;
-    const stickerCount = decorativeCount + (hasSerial ? 1 : 0) + (hasPreRelease ? 1 : 0);
+    const stickerCount = decorativeCount + (hasSerial ? 1 : 0) + (hasPreRelease ? 1 : 0) + (hasSubBadger ? 1 : 0);
     const decorativeMaxRank = validStickers.reduce((best, item) => {
       const id = typeof item === 'string' ? item : item?.id;
       const def = STICKER_CATALOG[id];
       const sr = RARITIES[def?.rarity]?.rank ?? 0;
       return Math.max(best, sr);
     }, 0);
-    const stickerMaxRank = hasSerial ? Math.max(decorativeMaxRank, 5) : decorativeMaxRank;
+    const stickerMaxRank = Math.max(
+      decorativeMaxRank,
+      hasSerial ? 5 : 0,
+      hasSubBadger ? 2 : 0,
+    );
 
     // Lock orbit drag while keeping short taps responsive to skip
     this.mode = 'revealing';
@@ -4873,13 +5021,14 @@ export class StudioScene {
     // Smooth rotational & positional damping
     const rotK = this.mode === 'playing_locked' || this.mode === 'vcr_playback' ? Math.min(1, dt * 14) : Math.min(1, dt * 11);
     this.rotX += (this.targetRotX - this.rotX) * rotK;
-    this.rotY += (this.targetRotY - this.rotY) * rotK;
+    const cadrage = this._retour ? this._stepRetournement(dt) : 1;
+    if (!this._retour) this.rotY += (this.targetRotY - this.rotY) * rotK;
     this.zoomScale += (this.targetZoom - this.zoomScale) * Math.min(1, dt * 9);
     this.stageOffsetY += (this.targetStageOffsetY - this.stageOffsetY) * Math.min(1, dt * 8);
 
     // Subtle studio levitation only when NOT locked for flat video playback or recycling
     const floatY =
-      this.mode === 'playing_locked' || this.mode === 'vcr_playback' || this.mode === 'recycling' || this.reducedMotion
+      this.mode === 'playing_locked' || this.mode === 'vcr_playback' || this.mode === 'recycling' || this.reducedMotion || (this.booster && this._mallettePosee)
         ? 0
         : Math.sin(this._elapsed * 1.9) * (this.mode === 'booster' || this.mode === 'booster_inspect' ? 0.06 : 0.045);
 
@@ -4916,7 +5065,7 @@ export class StudioScene {
     const bobyShiftX = bobyActive ? -0.68 : 0;
     this.stageRoot.position.set(bobyShiftX + swapOffsetX + this._godShakeX, this.stageOffsetY + floatY + this._godShakeY, 0);
     this.stageRoot.rotation.set(this.rotX, this.rotY + idleYaw, 0);
-    this.stageRoot.scale.setScalar(this.zoomScale);
+    this.stageRoot.scale.setScalar(this.zoomScale * cadrage);
 
     // Smooth camera distance & vertical framing update (disabled while Walkout owns 3D camera cuts & dollies)
     if (this.baseCamZ && !this._walkoutAnim) {
@@ -4952,7 +5101,7 @@ export class StudioScene {
 
     // Update active 3D entity
     if (this.vcrRig && this.vcrRig.root.visible) {
-      this.vcrRig.update(dt, this._elapsed);
+      this.vcrRig.update(dt, this._elapsed, this.reducedMotion);
     }
     if (this.booster) {
       this.booster.update(dt);
@@ -5002,6 +5151,7 @@ export class StudioScene {
 
   dispose() {
     cancelAnimationFrame(this._raf);
+    this._ecoutes.abort();
     window.removeEventListener('resize', this._onResize);
     if (this._resizeObserver) {
       this._resizeObserver.disconnect();
@@ -5036,6 +5186,6 @@ export class StudioScene {
       this.vcrRig.dispose();
       this.vcrRig = null;
     }
-    this.renderer.dispose();
+    libererRendu(this.renderer);
   }
 }

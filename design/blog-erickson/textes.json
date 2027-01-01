@@ -1,0 +1,182 @@
+{
+ "reelles": [
+  {
+   "sem": 43,
+   "qui": "jeanpipou",
+   "angle": "combo",
+   "titre": "Trois salles, un genre",
+   "texte": "1 919 points : c’est le meilleur score de la semaine. Trois salles du même genre : c’est un Trio de genre."
+  },
+  {
+   "sem": 44,
+   "qui": "jeanpipou",
+   "angle": "ecrase",
+   "titre": "Loin devant",
+   "texte": "2 044 points, plus du double du deuxième. Le Trio de genre est réussi."
+  },
+  {
+   "sem": 45,
+   "qui": "jeanpipou",
+   "angle": "serie3",
+   "titre": "Et de 3",
+   "texte": "3 victoires de suite, cette fois avec 1 638 points. Trois films vont ensemble, et le Trio de genre compte."
+  },
+  {
+   "sem": 46,
+   "qui": "thibaut_test",
+   "angle": "premiere",
+   "titre": "Première victoire",
+   "texte": "451 points et une première place. J’ai ajouté l’île à ma carte. Il n’y a aucun combo dans la programmation."
+  },
+  {
+   "sem": 47,
+   "qui": "jeanpipou",
+   "angle": "record",
+   "titre": "Record battu",
+   "texte": "2 379 points : c’est le nouveau record de l’archipel. L’ancien était de 2 044 points. Un Trio de genre complète la programmation."
+  },
+  {
+   "sem": 48,
+   "qui": "jeanpipou",
+   "angle": "ecrase",
+   "titre": "Une victoire écrasante",
+   "texte": "Victoire avec 2 613 points. Le deuxième est à 1 502 points. J’ai compté trois salles du même genre : Trio de genre."
+  },
+  {
+   "sem": 49,
+   "qui": "lea_cinema",
+   "angle": "premiere",
+   "titre": "Un nouveau cinéma en tête",
+   "texte": "Première victoire pour ce cinéma, avec 4 077 points. Le même genre dans trois salles, donc un Trio de genre."
+  },
+  {
+   "sem": 50,
+   "qui": "lea_cinema",
+   "angle": "record",
+   "titre": "Le meilleur score de l’archipel",
+   "texte": "Le record était de 4 077 points. Il passe à 5 249 points. Toute la programmation tient en huit heures : c’est une Séance Express."
+  },
+  {
+   "sem": 51,
+   "qui": "jeanpipou",
+   "angle": "retour",
+   "titre": "De retour en tête",
+   "texte": "Ce cinéma avait déjà gagné. Il revient en tête avec 11 532 points. Le même genre dans les cinq salles : c’est une Quinte de genre."
+  }
+ ],
+ "rares": [
+  {
+   "nom": "Deux cinémas à égalité",
+   "angle": "egalite",
+   "titre": "Égalité parfaite",
+   "texte": "Deux cinémas finissent à 6 240 points. J’ai recompté trois fois. La même signature dans deux salles : c’est un Double Réal."
+  },
+  {
+   "nom": "Moins de 3 % d’avance",
+   "angle": "mince",
+   "titre": "Gagné de justesse",
+   "texte": "6 240 points, et seulement 37 points d’avance sur le deuxième. Nuit US dans les cinq salles."
+  },
+  {
+   "nom": "Troisième victoire de suite",
+   "angle": "serie3",
+   "titre": "Et de 3",
+   "texte": "3 victoires de suite, cette fois avec 6 240 points. Plus de onze heures de programme : c’est un Marathon."
+  },
+  {
+   "nom": "Personne n’a joué",
+   "angle": "relache",
+   "titre": "Pas de séance",
+   "texte": "Aucun cinéma n’a joué cette semaine. Je suis resté au vidéoclub."
+  }
+ ],
+ "premieres": [
+  {
+   "angle": "premiere",
+   "titre": "Première victoire",
+   "texte": "6 240 points et une première place. J’ai ajouté l’île à ma carte. Il n’y a aucun combo dans la programmation."
+  },
+  {
+   "angle": "premiere",
+   "titre": "Un nouveau cinéma en tête",
+   "texte": "Première victoire pour ce cinéma, avec 5 870 points. Trois salles du même genre : c’est un Trio de genre."
+  },
+  {
+   "angle": "premiere",
+   "titre": "Une nouvelle île sur ma carte",
+   "texte": "Ce cinéma n’avait jamais gagné. C’est fait, avec 7 015 points. Sans combo : les films ont suffi."
+  },
+  {
+   "angle": "premiere",
+   "titre": "Bienvenue à la une",
+   "texte": "Je ne connaissais pas cette île. Le score : 6 480 points. Un pays différent dans chaque salle : c’est un Tour du Monde."
+  },
+  {
+   "angle": "premiere",
+   "titre": "Je découvre cette île",
+   "texte": "5 390 points pour une première victoire. J’ai fait la photo devant l’entrée. Le Trio de genre est réussi."
+  },
+  {
+   "angle": "premiere",
+   "titre": "Un cinéma à découvrir",
+   "texte": "C’est la 15e île de mon journal cette année. Le score : 7 260 points. Pas de combo cette semaine, juste de bons choix."
+  }
+ ],
+ "ordinaires": [
+  {
+   "angle": "ordinaire",
+   "titre": "La première place",
+   "texte": "6 240 points : c’est le meilleur score de la semaine. Il n’y a aucun combo dans la programmation."
+  },
+  {
+   "angle": "ordinaire",
+   "titre": "En tête cette semaine",
+   "texte": "Première place avec 5 870 points. Le deuxième est à 660 points. Sans combo : les films ont suffi."
+  },
+  {
+   "angle": "ordinaire",
+   "titre": "Le cinéma de la semaine",
+   "texte": "Ce cinéma termine en tête avec 7 015 points. Pas de combo cette semaine, juste de bons choix."
+  },
+  {
+   "angle": "ordinaire",
+   "titre": "Cap sur cette île",
+   "texte": "Il fallait faire mieux que 4 950 points. C’est fait, avec 6 480 points. Et sans un seul combo."
+  },
+  {
+   "angle": "ordinaire",
+   "titre": "Le meilleur score",
+   "texte": "Personne n’a fait mieux que 5 390 points cette semaine. Aucun combo : chaque film a compté pour lui-même."
+  },
+  {
+   "angle": "ordinaire",
+   "titre": "Numéro 1",
+   "texte": "J’ai pris le premier ferry. Sur place : 7 260 points et une photo. Je n’ai trouvé aucun combo dans les salles."
+  }
+ ],
+ "suite": {
+  "1": {
+   "angle": "retour",
+   "titre": "Un retour réussi",
+   "texte": "8 125 points et une nouvelle victoire. J’étais déjà venu ici. Un pays différent dans chaque salle : c’est un Tour du Monde."
+  },
+  "52": {
+   "angle": "combo",
+   "titre": "Le même nom sur deux affiches",
+   "texte": "Première place avec 9 240 points. Le deuxième est à 1 425 points. Le même nom à l’affiche dans deux salles : c’est un Cycle Acteur."
+  },
+  "53": {
+   "angle": "serie2",
+   "titre": "Deux de suite",
+   "texte": "Deuxième victoire de suite, avec 8 900 points. La Séance Express est réussie. J’ai eu le temps de rentrer pour dîner."
+  }
+ },
+ "maquettes": {
+  "braquage": "« Billie », en boîtier Glitch, rapporte plus de la moitié des points. Sans cette cassette, le score serait de 4 124.",
+  "braquage52": "« Astérix », dans un boîtier tout simple. Sans cette cassette, le score serait de 4 110.",
+  "inde": "Un petit film, mais un bon score. Avec un Tour du Monde et un Trio de genre.",
+  "inde52": "Une petite sortie, beaucoup de points. Avec un Circuit Indé.",
+  "ouvert": "Rejoins le festival et reçois le Haut-de-forme de minuit. Les autres objets se gagnent avec tes points.",
+  "encours": "4 870 points au total. Encore 130 points pour gagner : Machine à confettis."
+ }
+}

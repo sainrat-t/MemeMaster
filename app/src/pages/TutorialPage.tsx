@@ -1,163 +1,131 @@
-// Parcours tutoriel filmarena :
-// Prologue Boby & Personnage -> 1. Ouvrir un seul pack -> 2. Programmer un film
-// -> 3. Visiter la Vidéothèque -> 4. Présenter le Cinéma (en construction) -> Création de compte Boby
-import React, { useCallback, useState } from 'react';
+// La première visite du cinéma avec Boby (manifeste §16) : personnage, pack, film à l'affiche, cassettes, téléphone, compte.
+// Elle ne se saute pas ; `App.tsx` y ramène tant que `tutorial_completed` est faux.
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/api';
+import { eteindreOrdinateur, OrdinateurRetro, ordinateurAllume } from '../components/OrdinateurRetro';
 import { AccountFlow } from '../components/ui/onboarding/AccountFlow';
-import { BobyStoryOnboarding } from '../components/ui/onboarding/BobyStoryOnboarding';
-import { TutorialCinemaStep } from '../components/ui/onboarding/TutorialCinemaStep';
-import { TutorialLibraryStep } from '../components/ui/onboarding/TutorialLibraryStep';
-import { TutorialProgrammeStep } from '../components/ui/onboarding/TutorialProgrammeStep';
+import { ChoixPersonnage } from '../components/ui/onboarding/ChoixPersonnage';
+import { VisiteCinema } from '../components/ui/onboarding/VisiteCinema';
 import {
   clearTutorialStage,
   getTutorialStage,
   setTutorialStage,
+  TUTORIAL_STAGES,
   type TutorialStage,
 } from '../components/ui/onboarding/tutorialStage';
 import { useApp } from '../context/AppContext';
+import { usePacks } from '../hooks/usePacks';
+import { useProgrammation } from '../hooks/useProgrammation';
+import { useSemaine } from '../hooks/useSemaine';
+import { useVideotheque } from '../hooks/useVideotheque';
+import type { FilmSalle } from '../monde/types';
+import { resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
 import { trackEvent } from '../utils/analytics';
+import { TapesCaddyPage } from './TapesCaddyPage';
 
-const PREVIEW_STAGES: readonly TutorialStage[] = [
-  'story',
-  'character',
-  'programme',
-  'library',
-  'cinema',
-  'account',
-];
+const rang = (e: TutorialStage) => TUTORIAL_STAGES.indexOf(e);
+const auMoins = (e: TutorialStage, min: TutorialStage) => (rang(e) < rang(min) ? min : e);
 
-function resolvePreviewStage(raw: string | null): TutorialStage {
-  if (raw && (PREVIEW_STAGES as readonly string[]).includes(raw)) {
-    return raw as TutorialStage;
-  }
-  return 'story';
+/** « dimanche, 20 h » */
+function jourEtHeure(d: Date, timeZone: string): string {
+  const jour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', timeZone }).format(d);
+  const [h, min] = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(d).split(':');
+  return `${jour}, ${Number(h)} h${min === '00' ? '' : ` ${min}`}`;
 }
 
 export function TutorialPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { user, refreshAll, showToast } = useApp();
+  const { user, prefs, refreshAll, showToast } = useApp();
+  const vid = useVideotheque();
+  const prog = useProgrammation();
+  const packs = usePacks();
+  const semaine = useSemaine();
+  const [memoire, setMemoire] = useState(getTutorialStage);
+  const [ordinateur, setOrdinateur] = useState(ordinateurAllume);
+  const cassettes = params.get('vue') === 'cassettes';
 
-  const isPreview = params.get('preview') === '1';
-  const requestedStep = params.get('step');
+  // Ce que le joueur a déjà fait compte, même sur un autre appareil
+  let etape = memoire;
+  if (user?.avatar?.espece) etape = auMoins(etape, 'boite');
+  if (vid.cassettes.length) etape = auMoins(etape, 'programme');
+  if (prog.nbSallesRemplies && vid.cassettes.length) etape = auMoins(etape, 'collection');
+  if (cassettes && rang(etape) >= rang('collection')) etape = auMoins(etape, 'telephone');
 
-  const [stage, setStageState] = useState<TutorialStage>(() => {
-    if (isPreview) {
-      return resolvePreviewStage(requestedStep);
+  useEffect(() => {
+    setTutorialStage(etape);
+    setMemoire(etape);
+    trackEvent('tuto_step_view', { step: rang(etape), name: etape });
+    if (rang(etape) > rang('programme')) {
+      eteindreOrdinateur();
+      setOrdinateur(false);
     }
-    const stored = getTutorialStage();
-    // Si le joueur a déjà verrouillé son personnage et revient sur story/character, avancer directement au pack
-    if (user?.avatar?.espece && (stored === 'story' || stored === 'character')) {
-      setTutorialStage('pack');
-      return 'pack';
-    }
-    return stored;
-  });
+  }, [etape]);
 
-  const updateStage = useCallback(
-    (next: TutorialStage) => {
-      if (!isPreview) {
-        setTutorialStage(next);
-      }
-      setStageState(next);
-    },
-    [isPreview],
+  const films = useMemo<FilmSalle[]>(
+    () =>
+      prog.sallesProchaines.map(({ salle, slot, cardId }) => ({
+        salle,
+        titre: slot?.title ?? null,
+        url: slot?.poster_path ? resolveTmdbPosterUrl(slot.poster_path) : null,
+        carte: cardId,
+      })),
+    [prog.sallesProchaines],
   );
 
-  const completeAndExit = useCallback(
-    async (skipped: boolean, skipStep?: number, destination = '/') => {
-      if (isPreview) {
-        navigate(destination, { replace: true });
-        return;
-      }
-      if (skipped) {
-        trackEvent('tuto_skip', { step: skipStep ?? 4, stop: null });
-      }
-      trackEvent('tuto_complete', { skipped });
-      try {
-        if (user && !user.tutorial_completed) {
-          await api.completeTutorial();
-          await refreshAll();
-        }
-      } catch (err) {
-        showToast(err instanceof Error ? err.message : 'Impossible de terminer le tutoriel');
-      }
+  const termine = useRef(false);
+  const terminer = async () => {
+    if (termine.current) return;
+    termine.current = true;
+    try {
+      await api.completeTutorial();
+      await refreshAll();
+      trackEvent('tuto_complete', { skipped: false });
       clearTutorialStage();
-      navigate(destination, { replace: true });
-    },
-    [isPreview, user, refreshAll, showToast, navigate],
-  );
+      navigate('/', { replace: true });
+    } catch (err) {
+      // On reste là : un nouvel essai suffit
+      termine.current = false;
+      showToast(err instanceof Error ? err.message : 'Connexion impossible. Réessaie dans un instant.');
+    }
+  };
 
-  if (user?.tutorial_completed && !isPreview) return <Navigate to="/" replace />;
+  if (!user || user.tutorial_completed) return <Navigate to="/" replace />;
 
-  // Prologue Boby + choix unique du personnage animal
-  if (stage === 'story' || stage === 'character') {
-    return (
-      <BobyStoryOnboarding
-        mode={stage}
-        previewOnly={isPreview}
-        onAdvanceToCharacter={() => {
-          if (!isPreview && user?.avatar?.espece) {
-            updateStage('pack');
-          } else {
-            updateStage('character');
-          }
-        }}
-        onCompleteCharacter={() => {
-          if (isPreview) {
-            updateStage('programme');
-            return;
-          }
-          updateStage('pack');
-        }}
-        onSkip={() => void completeAndExit(true, 0, '/')}
-      />
-    );
-  }
+  if (etape === 'character') return <ChoixPersonnage onChoisi={() => setMemoire('boite')} />;
+  if (etape === 'account') return <AccountFlow laterLabel="Plus tard" doneLabel="Entrer dans mon cinéma" onDone={() => void terminer()} />;
+  if (cassettes) return <TapesCaddyPage tutorialMode onFermer={() => navigate('/tutorial', { replace: true })} />;
 
-  // Étape 1/4 : Ouverture d'un seul pack
-  if (stage === 'pack') {
-    return <Navigate to="/open?from=tutorial&type=global&mode=bonus" replace />;
-  }
-
-  // Étape 2/4 : Programmer un film dans une salle
-  if (stage === 'programme') {
-    return (
-      <TutorialProgrammeStep
-        onNext={() => updateStage('library')}
-        onSkip={() => void completeAndExit(true, 2, '/')}
-      />
-    );
-  }
-
-  // Étape 3/4 : Visiter la Vidéothèque (« la bibli »)
-  if (stage === 'library') {
-    return (
-      <TutorialLibraryStep
-        onNext={() => updateStage('cinema')}
-        onSkip={() => void completeAndExit(true, 3, '/')}
-      />
-    );
-  }
-
-  // Étape 4/4 : Présenter le Cinéma (en cours de construction)
-  if (stage === 'cinema') {
-    return (
-      <TutorialCinemaStep
-        onCreateAccount={() => updateStage('account')}
-        onFinish={() => void completeAndExit(false, undefined, '/')}
-        onSkip={() => void completeAndExit(true, 4, '/')}
-      />
-    );
-  }
-
-  // Étape finale : Création de compte guidée par Boby (pseudo -> email/mdp)
+  const choisi = films.find((f) => f.titre);
   return (
-    <AccountFlow
-      laterLabel="Plus tard"
-      doneLabel="Entrer dans mon cinéma"
-      onDone={() => void completeAndExit(false, undefined, '/')}
-    />
+    <div style={{ position: 'fixed', inset: 0 }}>
+      <VisiteCinema
+        cle={user.id}
+        accueil={{
+          etape,
+          film: choisi ? { titre: choisi.titre!, salle: choisi.salle } : null,
+          verrou: jourEtHeure(semaine.prochainVerrouillage, semaine.timezone),
+          packs: packs.disponibles,
+          fini: () => (user.is_guest ? setMemoire('account') : void terminer()),
+        }}
+        avatar={(user.avatar ?? null) as unknown as Record<string, unknown> | null}
+        pseudo={user.username?.replace(/^@/, '') || 'Ma loge'}
+        moment={semaine.moment}
+        films={films}
+        mouvementReduit={prefs.reduced_motion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)}
+        couvert={ordinateur}
+        onOuvrirPack={() => navigate('/open?from=tutorial&type=global&mode=bonus')}
+        onOrdinateur={() => setOrdinateur(true)}
+        onCassettes={() => navigate('/tutorial?vue=cassettes')}
+      />
+      {ordinateur && etape === 'programme' && (
+        <OrdinateurRetro
+          seule="programme"
+          onEteindre={() => setOrdinateur(false)}
+          onChoisirSalle={(n) => navigate(`/programme/choisir/${n}`, { state: { retour: '/tutorial', retourLabel: "Revenir à l'ordinateur" } })}
+        />
+      )}
+    </div>
   );
 }

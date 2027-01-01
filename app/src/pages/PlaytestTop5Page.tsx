@@ -144,7 +144,7 @@ export function PlaytestTop5Page() {
       <main className={styles.page}>
         <div className={styles.container}>
           <div className={styles.card}>
-            <h1 className={styles.title}>filmarena — Playtest #1 · Ma programmation</h1>
+            <h1 className={styles.title}>FilmIsland — Playtest #1 · Ma programmation</h1>
             <p className={styles.muted}>
               Connecte-toi (ou crée une session invité) pour ouvrir des packs, préparer ta prochaine programmation et lire ton Tape Report.
             </p>
@@ -228,7 +228,7 @@ export function PlaytestTop5Page() {
         {/* Top bar */}
         <header className={styles.topbar}>
           <div className={styles.brandRow}>
-            <h1 className={styles.title}>filmarena · PROGRAMME (Playtest #1)</h1>
+            <h1 className={styles.title}>FilmIsland · PROGRAMME (Playtest #1)</h1>
             <span className={`${styles.badge} ${styles.badgeAccent}`}>
               {state?.weekly_metric === 'seances' ? 'Mesure : Séances' : 'Mesure : Entrées'}
             </span>
@@ -329,7 +329,7 @@ export function PlaytestTop5Page() {
           </div>
         ) : (
           <>
-            {/* 1. MON PROCHAIN TOP 5 (Draft — modifiable jusqu'au mardi 17h00) */}
+            {/* 1. MON PROCHAIN TOP 5 (Draft — modifiable jusqu'au dimanche 20h00) */}
             {state?.next_draft && (
               <section className={styles.card}>
                 <div className={styles.cardHeader}>
@@ -519,7 +519,7 @@ export function PlaytestTop5Page() {
               ) : (
                 <div className={styles.notice}>
                   Prépare ta <strong>Prochaine programmation</strong> ci-dessus avant le verrouillage du
-                  mardi 17h00.
+                  dimanche 20h00.
                 </div>
               )}
             </section>

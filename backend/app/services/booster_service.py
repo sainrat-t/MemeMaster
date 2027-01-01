@@ -12,8 +12,9 @@ Exact 8-step order (SPEC §3.2):
   5. Zero duplicate films within a single 5-card pack (strict step-down fallback).
   6. Case finish rolled independently of rarity from `case_tiers`/`case_finishes` (M§4.1–4.3).
   7. Bonus stickers (0–3, independent, 10% total density, no dup on case) + parametric
-     actor/director draw from published Top 20 (or rare-first active pool fallback, E3-S1).
-  8. Atomic PostgreSQL transaction: `SELECT ... FOR UPDATE`, 3h/cap 2 recharge, Bobines
+     actor/director draw from films now showing (published Top 20 first, else rarest, E3-S1).
+     A surcharge never adds a trait the film already has.
+  8. Atomic PostgreSQL transaction: `SELECT ... FOR UPDATE`, 4h/cap 3 recharge (free before bonus), Bobines
      ledger (`shard_ledger`), `UserCard`, `CardSticker`, `BoosterOpening`, and reproducible
      `BoosterOpenLog` (exact `rng_seed` + config/pool/pity snapshots).
 """
@@ -81,14 +82,15 @@ from app.services.ledger_service import record_shard_movement
 from app.services.quest_service import record_quest_progress, unlock_achievement
 from app.services.release_status import is_before_release, parse_iso_date
 from app.services.sticker_service import (
+    FilmTraits,
     StickerSpec,
     default_sticker_specs,
     load_parametric_sticker_pools,
     load_sticker_specs,
     roll_stickers_for_card,
     select_god_pack_sticker_indices,
-    select_guaranteed_sticker_assignments,
 )
+from app.services.wishlist_service import fulfil_wishes
 
 PARIS_TZ = ZoneInfo("Europe/Paris")
 
@@ -149,18 +151,9 @@ def resolve_guaranteed_stickers_per_pack(
     booster_probs: dict[str, Any] | None,
     configs: dict[str, Any] | None = None,
 ) -> int:
-    """Resolve `guaranteed_stickers_per_pack` from `game_configs` (M§5.1 07/12, default 1; 0 = legacy)."""
-    if configs and "guaranteed_stickers_per_pack" in configs:
-        raw = configs["guaranteed_stickers_per_pack"]
-        if isinstance(raw, dict):
-            raw = raw.get("value", raw.get("guaranteed_stickers_per_pack", 1))
-        return max(0, int(raw))
-    if booster_probs and "guaranteed_stickers_per_pack" in booster_probs:
-        return max(0, int(booster_probs["guaranteed_stickers_per_pack"]))
-    return max(
-        0,
-        int(DEFAULT_GAME_CONFIGS["booster_probabilities"].get("guaranteed_stickers_per_pack", 1)),
-    )
+    """Deprecated (M§5.1 & §6.1, 22/12): no guaranteed bonus sticker per pack — always 0."""
+    del booster_probs, configs
+    return 0
 
 
 def headliner_weight_for_film(
@@ -497,35 +490,30 @@ class BoosterRngEngine:
         # Sort ascending before rolling God Pack stickers & reveal order (rarest/climax ALWAYS last)
         assembled.sort(key=lambda item: (RARITY_RANK.get(item.actual_rarity, 0), item.case_tier))
 
-        # Step 7: Guaranteed sticker(s) per pack (M§5.1 07/12) + independent bonus stickers (10% total, 0..3)
+        # Step 7: Independent bonus stickers (10% total density per card, 0..3, no guaranteed sticker per pack)
         #         + parametric actor/director + Walkout evaluation
         god_indices = (
             select_god_pack_sticker_indices(len(assembled), stickers_cfg, now=now, rng=self.rng)
             if is_god_pack
             else set()
         )
-        guaranteed_count = resolve_guaranteed_stickers_per_pack(self.booster_probs)
-        guaranteed_assignments = select_guaranteed_sticker_assignments(
-            len(assembled),
-            stickers_cfg,
-            guaranteed_count=guaranteed_count,
-            now=now,
-            rng=self.rng,
-        )
         for idx, item in enumerate(assembled):
-            g_codes = guaranteed_assignments.get(idx, [])
             item.stickers = roll_stickers_for_card(
                 stickers_cfg,
                 is_god_pack=(idx in god_indices),
-                guaranteed_codes=g_codes,
+                guaranteed_codes=(),
                 allow_random=True,
                 now=now,
                 rng=self.rng,
                 actor_pool=actor_pool,
                 director_pool=director_pool,
+                film_traits=(
+                    FilmTraits.from_film(item.candidate.film_obj)
+                    if item.candidate.film_obj is not None
+                    else None
+                ),
             )
-            placed_ids = {st["id"] for st in item.stickers if isinstance(st, dict) and "id" in st}
-            item.guaranteed_sticker_codes = [c for c in g_codes if c in placed_ids]
+            item.guaranteed_sticker_codes = []
             bonus_codes = [
                 st["id"]
                 for st in item.stickers
@@ -619,10 +607,10 @@ def compute_recharge_state(
     economy_cfg: dict,
     now: datetime | None = None,
 ) -> tuple[int, datetime, int]:
-    """Compute free pack recharge gauge (M§6.1: 1 pack / 3h, stock cap 2 — from game_configs)."""
+    """Compute free pack recharge gauge (M§6.1: 1 pack / 4h, stock cap 3 — from game_configs)."""
     ref = now or datetime.now(timezone.utc)
-    max_charges = int(economy_cfg.get("booster_max_charges", 2))
-    interval_hours = int(economy_cfg.get("booster_recharge_hours", 3))
+    max_charges = int(economy_cfg.get("booster_max_charges", 3))
+    interval_hours = int(economy_cfg.get("booster_recharge_hours", 4))
     interval_sec = interval_hours * 3600
 
     charges = user.booster_charges
@@ -769,12 +757,10 @@ async def get_booster_status(session: AsyncSession, user: User) -> BoosterStatus
 
     return BoosterStatusOut(
         booster_charges=charges,
-        max_charges=int(eco.get("booster_max_charges", 2)),
+        max_charges=int(eco.get("booster_max_charges", 3)),
         bonus_boosters=user.bonus_boosters,
-        booster_fragments=user.booster_fragments,
-        fragments_per_booster=int(eco.get("fragments_per_booster", 5)),
         shards_balance=user.shards_balance,
-        recharge_interval_hours=int(eco.get("booster_recharge_hours", 3)),
+        recharge_interval_hours=int(eco.get("booster_recharge_hours", 4)),
         next_recharge_in_seconds=next_in,
         global_booster_cost_shards=int(eco.get("global_booster_cost_shards", 250)),
         theme_booster_cost_shards=int(eco.get("theme_booster_cost_shards", 320)),
@@ -793,16 +779,91 @@ async def get_booster_status(session: AsyncSession, user: User) -> BoosterStatus
         },
         probabilities={
             "booster": {
-                **DEFAULT_GAME_CONFIGS["booster_probabilities"],
-                **(configs.get("booster_probabilities") or {}),
-                "guaranteed_stickers_per_pack": resolve_guaranteed_stickers_per_pack(
-                    configs.get("booster_probabilities"),
-                    configs,
-                ),
+                k: v
+                for k, v in {
+                    **DEFAULT_GAME_CONFIGS["booster_probabilities"],
+                    **(configs.get("booster_probabilities") or {}),
+                }.items()
+                if k != "guaranteed_stickers_per_pack"
             },
             "holo": {"independent_distribution": case_dist},
             "walkout": configs.get("walkout_thresholds", DEFAULT_GAME_CONFIGS["walkout_thresholds"]),
         },
+    )
+
+
+def _debit_booster_payment(
+    user: User,
+    *,
+    target_theme: str | None,
+    payment_mode: str,
+    global_cost: int,
+    theme_cost: int,
+    max_charges: int,
+    now: datetime,
+) -> tuple[str, int]:
+    """Determine payment source & debit user balances in-place (M§6.1: free charges first, then bonus, then shards)."""
+    shards_spent = 0
+    if target_theme is not None:
+        if not user.tutorial_completed and payment_mode in ("auto", "bonus") and user.bonus_boosters > 0:
+            user.bonus_boosters -= 1
+            return BoosterSource.TUTORIAL.value, 0
+        if payment_mode not in ("auto", "shards"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Thematic boosters can only be purchased using Shards.",
+            )
+        if user.shards_balance < theme_cost:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Insufficient Shards ({user.shards_balance} < {theme_cost}).",
+            )
+        user.shards_balance -= theme_cost
+        shards_spent = theme_cost
+        return BoosterSource.SHARDS.value, shards_spent
+
+    if payment_mode == "bonus":
+        if user.bonus_boosters <= 0:
+            raise HTTPException(status_code=400, detail="No bonus boosters available.")
+        user.bonus_boosters -= 1
+        source = BoosterSource.TUTORIAL.value if not user.tutorial_completed else BoosterSource.BONUS.value
+        return source, 0
+    if payment_mode == "recharge":
+        if user.booster_charges <= 0:
+            raise HTTPException(status_code=400, detail="No recharged boosters available.")
+        was_full = user.booster_charges >= max_charges
+        user.booster_charges -= 1
+        if was_full:
+            user.last_booster_recharge_at = now
+        return BoosterSource.RECHARGE.value, 0
+    if payment_mode == "shards":
+        if user.shards_balance < global_cost:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Insufficient Shards ({user.shards_balance} < {global_cost}).",
+            )
+        user.shards_balance -= global_cost
+        shards_spent = global_cost
+        return BoosterSource.SHARDS.value, shards_spent
+
+    # payment_mode == "auto": consume free recharged packs (max 3) before dipping into bonus stock
+    if user.booster_charges > 0:
+        was_full = user.booster_charges >= max_charges
+        user.booster_charges -= 1
+        if was_full:
+            user.last_booster_recharge_at = now
+        return BoosterSource.RECHARGE.value, 0
+    if user.bonus_boosters > 0:
+        user.bonus_boosters -= 1
+        source = BoosterSource.TUTORIAL.value if not user.tutorial_completed else BoosterSource.BONUS.value
+        return source, 0
+    if user.shards_balance >= global_cost:
+        user.shards_balance -= global_cost
+        shards_spent = global_cost
+        return BoosterSource.SHARDS.value, shards_spent
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="No booster charges, bonus boosters, or sufficient Shards available.",
     )
 
 
@@ -819,14 +880,13 @@ async def open_booster_atomic(
     today_paris = now.astimezone(PARIS_TZ).date()
     configs = await get_all_game_configs(session)
     eco = configs["economy"]
-    guaranteed_stickers_per_pack = resolve_guaranteed_stickers_per_pack(
-        configs.get("booster_probabilities"),
-        configs,
-    )
     booster_probs = {
-        **DEFAULT_GAME_CONFIGS["booster_probabilities"],
-        **(configs.get("booster_probabilities") or {}),
-        "guaranteed_stickers_per_pack": guaranteed_stickers_per_pack,
+        k: v
+        for k, v in {
+            **DEFAULT_GAME_CONFIGS["booster_probabilities"],
+            **(configs.get("booster_probabilities") or {}),
+        }.items()
+        if k != "guaranteed_stickers_per_pack"
     }
     holo_probs = configs["holo_probabilities"]
     pity_cfg = configs.get("pity_thresholds", DEFAULT_GAME_CONFIGS["pity_thresholds"])
@@ -866,7 +926,7 @@ async def open_booster_atomic(
         "iconic": user.pity_iconic,
     }
 
-    # 2. Recompute continuous 3h recharge gauge (max 2 charges, M§6.1)
+    # 2. Recompute continuous 4h recharge gauge (max 3 charges, M§6.1)
     new_charges, new_last_at, _ = compute_recharge_state(user, eco, now=now)
     user.booster_charges = new_charges
     user.last_booster_recharge_at = new_last_at
@@ -891,79 +951,16 @@ async def open_booster_atomic(
     # 3. Determine payment source & debit atomically (NO cap on Shards purchases, M§6.1)
     global_cost = int(eco.get("global_booster_cost_shards", 250))
     theme_cost = int(eco.get("theme_booster_cost_shards", 320))
-    frags_cost = int(eco.get("fragments_per_booster", 5))
-    max_charges = int(eco.get("booster_max_charges", 2))
-    source: str
-    shards_spent = 0
-
-    if target_theme is not None:
-        if not user.tutorial_completed and payment_mode in ("auto", "bonus") and user.bonus_boosters > 0:
-            user.bonus_boosters -= 1
-            source = BoosterSource.TUTORIAL.value
-        else:
-            if payment_mode not in ("auto", "shards"):
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Thematic boosters can only be purchased using Shards.",
-                )
-            if user.shards_balance < theme_cost:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Insufficient Shards ({user.shards_balance} < {theme_cost}).",
-                )
-            user.shards_balance -= theme_cost
-            shards_spent = theme_cost
-            source = BoosterSource.SHARDS.value
-    else:
-        if payment_mode == "fragments":
-            if user.booster_fragments < frags_cost:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Need {frags_cost} fragments (have {user.booster_fragments}).",
-                )
-            user.booster_fragments -= frags_cost
-            source = BoosterSource.FRAGMENTS.value
-        elif payment_mode == "bonus":
-            if user.bonus_boosters <= 0:
-                raise HTTPException(status_code=400, detail="No bonus boosters available.")
-            user.bonus_boosters -= 1
-            source = BoosterSource.TUTORIAL.value if not user.tutorial_completed else BoosterSource.BONUS.value
-        elif payment_mode == "recharge":
-            if user.booster_charges <= 0:
-                raise HTTPException(status_code=400, detail="No recharged boosters available.")
-            was_full = user.booster_charges >= max_charges
-            user.booster_charges -= 1
-            if was_full:
-                user.last_booster_recharge_at = now
-            source = BoosterSource.RECHARGE.value
-        elif payment_mode == "shards":
-            if user.shards_balance < global_cost:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Insufficient Shards ({user.shards_balance} < {global_cost}).",
-                )
-            user.shards_balance -= global_cost
-            shards_spent = global_cost
-            source = BoosterSource.SHARDS.value
-        else:
-            if user.bonus_boosters > 0:
-                user.bonus_boosters -= 1
-                source = BoosterSource.TUTORIAL.value if not user.tutorial_completed else BoosterSource.BONUS.value
-            elif user.booster_charges > 0:
-                was_full = user.booster_charges >= max_charges
-                user.booster_charges -= 1
-                if was_full:
-                    user.last_booster_recharge_at = now
-                source = BoosterSource.RECHARGE.value
-            elif user.shards_balance >= global_cost:
-                user.shards_balance -= global_cost
-                shards_spent = global_cost
-                source = BoosterSource.SHARDS.value
-            else:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="No booster charges, bonus boosters, or sufficient Shards available.",
-                )
+    max_charges = int(eco.get("booster_max_charges", 3))
+    source, shards_spent = _debit_booster_payment(
+        user,
+        target_theme=target_theme,
+        payment_mode=payment_mode,
+        global_cost=global_cost,
+        theme_cost=theme_cost,
+        max_charges=max_charges,
+        now=now,
+    )
 
     # Deterministic seed recorded in booster_open_logs (E3-S4)
     actual_seed = rng_seed if rng_seed is not None else secrets.randbits(63)
@@ -1262,34 +1259,31 @@ async def open_booster_atomic(
             if is_god_pack
             else set()
         )
-        guaranteed_assignments = select_guaranteed_sticker_assignments(
-            len(created_cards),
-            sticker_specs,
-            guaranteed_count=guaranteed_stickers_per_pack,
-            now=now,
-            rng=draw_rng,
-        )
         await session.flush()
+        films_by_video_id = {
+            f.video_id: f
+            for f in (
+                await session.execute(select(Film).where(Film.video_id.in_(picked_video_ids)))
+            ).scalars()
+        }
 
         for final_idx, (card, s) in enumerate(created_cards):
-            g_codes = guaranteed_assignments.get(final_idx, [])
+            film_row = films_by_video_id.get(s.video_id)
             card.stickers_json = roll_stickers_for_card(
                 sticker_specs,
                 is_god_pack=(final_idx in god_pack_sticker_indices),
                 has_serial=card.serial_number is not None,
                 has_early_pull=False,
                 active_conditions=set(),
-                guaranteed_codes=g_codes,
+                guaranteed_codes=(),
                 allow_random=True,
                 now=now,
                 rng=draw_rng,
                 actor_pool=actor_pool,
                 director_pool=director_pool,
+                film_traits=FilmTraits.from_film(film_row) if film_row is not None else None,
             )
-            placed_ids = {
-                st["id"] for st in card.stickers_json if isinstance(st, dict) and "id" in st
-            }
-            applied_guaranteed = [c for c in g_codes if c in placed_ids]
+            applied_guaranteed: list[str] = []
             card.sticker_params_json = _extract_sticker_params_map(card.stickers_json)
             for st_idx, st in enumerate(card.stickers_json):
                 sid = st["id"]
@@ -1571,6 +1565,7 @@ async def open_booster_atomic(
         session, user_id=user.id, video_ids=[c.video_id for c, _ in created_cards]
     )
 
+    await fulfil_wishes(session, user.id, [c.video_id for c, _ in created_cards])
     await session.commit()
 
     # Compute live owned_copies per card so the yellow ×N badge displays immediately at Reveal (E3-S6)
@@ -1602,7 +1597,6 @@ async def open_booster_atomic(
         remaining_booster_charges=user.booster_charges,
         remaining_bonus_boosters=user.bonus_boosters,
         remaining_shards_balance=user.shards_balance,
-        remaining_fragments=user.booster_fragments,
         is_first_iconic=is_first_iconic,
         tutorial_pack_number=tutorial_pack_number,
         box_rewards=box_rewards,

@@ -1,4 +1,4 @@
-// Generates design/stickers/collection-jeu.html — the 20 gameplay stickers of the Fantasy Box-Office pivot
+// Generates design/stickers/collection-jeu.html — the 23 gameplay stickers of the Fantasy Box-Office pivot
 // (manifesto §5.3), the family grammar, a reveal mockup, variable-text templates and the cosmetic stamps (§5.4).
 // Rates are per-card drop rates, like the `stickers.drop_rate` column (independent roll on each card).
 import { writeFileSync } from 'node:fs';
@@ -74,7 +74,7 @@ const TROJAN = `<g fill="#8A5A2B">
   <g fill="#1A1712"><circle cx="-26" cy="23" r="3.6"/><circle cx="-8" cy="23" r="3.6"/><circle cx="8" cy="23" r="3.6"/><circle cx="21" cy="23" r="3.6"/></g>
   <circle cx="30" cy="-19" r="1.3" fill="#1A1712"/>`;
 
-/* ---------- the 21 game stickers (20 of §5.3 + llama) ---------- */
+/* ---------- the 23 game stickers of §5.3 ---------- */
 // Grammar: acquis = rectangle with perforations · pari = round seal · surcharge = cut-corner strip · joker = clapperboard.
 const ART = {
   /* ----- Common ----- */
@@ -97,25 +97,22 @@ const ART = {
   },
 
   prime_time: (u) => {
+    const d = band(98, 32, 12);
     let ticks = '';
-    for (let i = 0; i < 12; i++) {
-      const a = (i * Math.PI) / 6, q = i % 3 === 0;
-      const r1 = q ? 29 : 32.5;
-      ticks += `<line x1="${f(Math.cos(a) * r1)}" y1="${f(Math.sin(a) * r1)}" x2="${f(Math.cos(a) * 37)}" y2="${f(Math.sin(a) * 37)}" stroke-width="${q ? 3.2 : 1.8}"/>`;
-    }
-    return `<defs>${arcDefs(u, 'pt', 50.5)}</defs>
-      <circle r="68" fill="#FF6A1A"/>
-      <circle r="62" fill="none" stroke="#1A0E08" stroke-width="2.5"/>
-      <circle r="40" fill="#FFF3E0" stroke="#1A0E08" stroke-width="3"/>
-      <g stroke="#1A0E08" stroke-linecap="round">${ticks}
-        <line x1="0" y1="0" x2="-15" y2="-10" stroke-width="4.5"/>
-        <line x1="0" y1="0" x2="0" y2="-28" stroke-width="3"/>
+    for (let i = 3; i <= 12; i++) { const a = (i * Math.PI) / 6 - Math.PI / 2; ticks += `<line x1="${f(Math.cos(a) * 18.5)}" y1="${f(Math.sin(a) * 18.5)}" x2="${f(Math.cos(a) * 21.5)}" y2="${f(Math.sin(a) * 21.5)}"/>`; }
+    return `<defs><clipPath id="c-pt${u}"><path d="${d}"/></clipPath></defs>
+      <path d="${d}" fill="#FF6A1A"/>
+      ${grain(`c-pt${u}`, 0.12)}
+      <path d="${band(93, 27, 10)}" fill="none" stroke="#1A0E08" stroke-width="2"/>
+      <g transform="translate(-61,1)">
+        <path d="M0,0 L0,-24 A24,24 0 1 0 24,0 Z" fill="#FFF3E0" stroke="#1A0E08" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M4,-4 L4,-24 A20,20 0 0 1 24,-4 Z" fill="none" stroke="#1A0E08" stroke-width="1.7" stroke-dasharray="3.4 2.6" stroke-linejoin="round"/>
+        <g stroke="#1A0E08" stroke-width="1.8" stroke-linecap="round">${ticks}</g>
+        <g><line x1="0" y1="5" x2="0" y2="-17" stroke="#E0242F" stroke-width="2.4" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="8s" repeatCount="indefinite"/></g>
+        <circle r="2.8" fill="#1A0E08"/>
       </g>
-      <g><line x1="0" y1="7" x2="0" y2="-32" stroke="#E0242F" stroke-width="1.6" stroke-linecap="round"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="8s" repeatCount="indefinite"/></g>
-      <circle r="3.2" fill="#1A0E08"/>
-      <text class="t-dm" font-weight="700" font-size="11.5" letter-spacing="3" fill="#1A0E08"><textPath href="#ptt${u}" startOffset="50%">SÉANCES</textPath></text>
-      <text class="t-dm" font-weight="700" font-size="11.5" letter-spacing="3" fill="#1A0E08"><textPath href="#ptb${u}" startOffset="50%">NON-STOP</textPath></text>
-      <circle cx="-50.5" cy="0" r="2.6" fill="#1A0E08"/><circle cx="50.5" cy="0" r="2.6" fill="#1A0E08"/>`;
+      <text class="t-bb" font-size="36" letter-spacing="1.2" x="27" y="-5" fill="#1A0E08">NON-STOP</text>
+      <text class="t-dm" font-weight="700" font-size="9" letter-spacing="2.4" x="27" y="16" fill="#1A0E08">SANS ENTRACTE</text>`;
   },
 
   premiere_seance: (u) => {
@@ -157,25 +154,89 @@ const ART = {
   },
 
   /* ----- Uncommon ----- */
-  sceau_critique: (u) => {
-    let lobes = '';
-    for (let i = 0; i < 24; i++) { const a = (i * Math.PI * 2) / 24; lobes += `<circle cx="${f(Math.cos(a) * 60)}" cy="${f(Math.sin(a) * 60)}" r="9"/>`; }
-    const rosette = `<circle r="61"/>${lobes}`;
-    let stars = '';
-    for (let i = -2; i <= 2; i++) stars += `<path d="${starPath(i * 11, 28, 5, 5, 2.1)}"/>`;
-    return `<defs>${arcDefs(u, 'sc', 56)}<clipPath id="c-sc${u}">${rosette}</clipPath></defs>
-      <g fill="#7A1730">${rosette}</g>
-      <circle r="47" fill="#F3E6C8"/>
-      <circle r="43" fill="none" stroke="#7A1730" stroke-width="1.4"/>
-      <text class="t-dm" font-weight="700" font-size="9.5" letter-spacing="2.6" fill="#F3E6C8"><textPath href="#sct${u}" startOffset="50%">LA PRESSE</textPath></text>
-      <text class="t-dm" font-weight="700" font-size="9.5" letter-spacing="2.6" fill="#F3E6C8"><textPath href="#scb${u}" startOffset="50%">EST UNANIME</textPath></text>
-      <g transform="translate(4,-8)">
-        <path d="M-20,14 C-12,-2 4,-20 24,-28 C18,-12 4,4 -14,15 Z" fill="#7A1730"/>
-        <path d="M-18,13 C-4,-2 8,-14 20,-24" fill="none" stroke="#F3E6C8" stroke-width="1.2"/>
-        <path d="M-20,14 L-26,22" stroke="#1A0E08" stroke-width="2.4" stroke-linecap="round"/>
+  seance_privee: (u) => {
+    const post = (x) => `<g transform="translate(${x},0)"><ellipse cy="35" rx="10" ry="3.4" fill="#A8782A"/><rect x="-2.6" y="-4" width="5.2" height="38" fill="#E2B65A"/><rect x="-2.6" y="-4" width="1.8" height="38" fill="#FFE6A6"/><circle cy="-8" r="5.4" fill="#E2B65A"/><circle cx="-1.6" cy="-9.8" r="1.7" fill="#FFF3CF"/></g>`;
+    return `<defs>${arcDefs(u, 'sp', 55.5)}<clipPath id="c-sp${u}"><circle r="68"/></clipPath><clipPath id="c-spi${u}"><circle r="45"/></clipPath></defs>
+      <circle r="68" fill="#33194A"/>
+      <circle r="64.5" fill="none" stroke="#E2B65A" stroke-width="2"/>
+      <circle r="45" fill="#1D0E2C"/>
+      <g clip-path="url(#c-spi${u})">
+        <path d="M-7,-46 H7 L34,40 H-34 Z" fill="#FFE9B0" opacity=".24"/>
+        <ellipse cy="31" rx="30" ry="6.5" fill="#FFE9B0" opacity=".3"/>
+        <g transform="translate(0,-3)">
+          <path d="M-14,-23 Q-14,-30 -7,-30 H7 Q14,-30 14,-23 V8 H-14 Z" fill="#F4C95D"/>
+          <path d="M-9,-22 Q-9,-25 -6,-25 H6 Q9,-25 9,-22 V4 H-9 Z" fill="#FFDC86"/>
+          <rect x="-15" y="4" width="30" height="13" rx="4" fill="#F4C95D"/>
+          <rect x="-22" y="-5" width="9" height="25" rx="4" fill="#D9A336"/><rect x="13" y="-5" width="9" height="25" rx="4" fill="#D9A336"/>
+          <rect x="-18" y="20" width="4" height="9" fill="#7A5518"/><rect x="14" y="20" width="4" height="9" fill="#7A5518"/>
+        </g>
       </g>
-      <g fill="#C8901A">${stars}</g>
-      <rect x="-75" y="-75" width="150" height="150" fill="url(#g-puffy)" clip-path="url(#c-sc${u})"/>`;
+      <circle r="45" fill="none" stroke="#E2B65A" stroke-width="2.4"/>
+      <path d="M-37,0 C-24,30 24,30 37,0" fill="none" stroke="#7D0F20" stroke-width="9.5" stroke-linecap="round"/>
+      <path d="M-37,-0.6 C-24,28.6 24,28.6 37,-0.6" fill="none" stroke="#DB2A40" stroke-width="6.4" stroke-linecap="round"/>
+      ${post(-38)}${post(38)}
+      <text class="t-dm" font-weight="700" font-size="12" letter-spacing="4" fill="#F7E3B2"><textPath href="#spt${u}" startOffset="50%">SÉANCE</textPath></text>
+      <text class="t-dm" font-weight="700" font-size="12" letter-spacing="4" fill="#F7E3B2"><textPath href="#spb${u}" startOffset="50%">PRIVÉE</textPath></text>
+      <rect x="-70" y="-70" width="140" height="140" fill="url(#g-vinyl)" clip-path="url(#c-sp${u})"/>`;
+  },
+
+  file_attente: (u) => {
+    const coats = ['#E0475B', '#F5C542', '#2C4A8C', '#F2EEE2', '#E9803A', '#6B3F8F', '#F2A7B8', '#E0475B', '#2C4A8C', '#F5C542', '#F2EEE2'];
+    const skins = ['#F3C9A3', '#8A5A3C', '#E0A878', '#5C3A28'];
+    const hairs = ['#3A2418', '#1A1412', '#C9772E', '#2A1D3D'];
+    const N = coats.length;
+    let queue = '';
+    coats.forEach((c, i) => {
+      const a = f(38 + (i * 284) / (N - 1)), hat = i % 4 === 2;
+      const tall = [0, 2, -2][i % 3];
+      queue += `<g transform="rotate(${a}) translate(0,-38)">
+        <path d="M-8.2,1 V${-8 - tall} Q-8.2,${-14 - tall} 0,${-14 - tall} Q8.2,${-14 - tall} 8.2,${-8 - tall} V1 Z" fill="${c}" stroke="#12312F" stroke-width="1.6"/>
+        <circle cy="${-18.6 - tall}" r="5.6" fill="${skins[i % 4]}" stroke="#12312F" stroke-width="1.6"/>
+        ${hat ? `<path d="M-7.5,${-20 - tall} H7.5 M-4.5,${-20.6 - tall} V${-24 - tall} H4.5 V${-20.6 - tall}" fill="#12312F" stroke="#12312F" stroke-width="2.2" stroke-linejoin="round"/>` : `<path d="M-5.6,${-18.8 - tall} A5.6,5.6 0 0 1 5.6,${-18.8 - tall} Q0,${-22 - tall} -5.6,${-18.8 - tall} Z" fill="${hairs[(i + 1) % 4]}"/>`}
+      </g>`;
+    });
+    let awning = '';
+    for (let i = 0; i < 5; i++) awning += `<path d="M${-17 + i * 6.8},-61 h6.8 v7 a3.4,3.4 0 0 1 -6.8,0 Z" fill="${i % 2 ? '#FFFFFF' : '#E0242F'}"/>`;
+    return `<circle r="70" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="6"/>
+      <circle r="67" fill="#27A398"/>
+      <circle r="67" fill="none" stroke="#12312F" stroke-width="2.4"/>
+      ${queue}
+      <g stroke-linejoin="round">
+        <rect x="-14" y="-58" width="28" height="22" fill="#B5702F" stroke="#12312F" stroke-width="1.8"/>
+        <path d="M-8,-41 V-47 A8,6 0 0 1 8,-47 V-41 Z" fill="#FFE9A8" stroke="#12312F" stroke-width="1.4"/>
+        ${awning}
+        <path d="M-17,-61 H17 V-54 a3.4,3.4 0 0 1 -6.8,0 a3.4,3.4 0 0 1 -6.8,0 a3.4,3.4 0 0 1 -6.8,0 a3.4,3.4 0 0 1 -6.8,0 a3.4,3.4 0 0 1 -6.8,0 Z" fill="none" stroke="#12312F" stroke-width="1.6"/>
+      </g>
+      <circle r="37" fill="#FFF3E0" stroke="#12312F" stroke-width="2.4"/>
+      <text class="t-dm" font-weight="700" font-size="7.5" letter-spacing="2" y="-15" fill="#12312F">CE SOIR</text>
+      <text class="t-bb" font-size="21.5" letter-spacing=".6" y="3" fill="#E0242F">COMPLET</text>
+      <path d="M-20,18 H20" stroke="#12312F" stroke-width="2" stroke-linecap="round"/>`;
+  },
+
+  ventre_mou: (u) => {
+    let stripes = '', ticks = '';
+    for (let i = 0; i < 4; i++) stripes += `<path d="M-72,${-62 + i * 12} Q0,${-49 + i * 12} 72,${-62 + i * 12}" fill="none" stroke="#24407A" stroke-width="5"/>`;
+    for (let i = -10; i <= 10; i++) {
+      const x = i * 6.4, y = (k) => f(k + 11 * (1 - (x / 68) ** 2));
+      ticks += `<line x1="${f(x)}" y1="${y(8)}" x2="${f(x)}" y2="${y(i % 5 === 0 ? 14 : 11.5)}"/>`;
+    }
+    return `<defs><clipPath id="c-vm${u}"><circle r="67"/></clipPath><path id="vmt${u}" d="M-68,21 Q0,43 68,21"/></defs>
+      <circle r="67" fill="#F4C096"/>
+      <g clip-path="url(#c-vm${u})">
+        <path d="M-70,-70 H70 V-20 Q0,-2 -70,-20 Z" fill="#C98F68" opacity=".45" transform="translate(0,5)"/>
+        <path d="M-70,-70 H70 V-20 Q0,-2 -70,-20 Z" fill="#FBF6EA"/>
+        ${stripes}
+        <path d="M-70,-20 Q0,-2 70,-20" fill="none" stroke="#3B2416" stroke-width="2.2"/>
+        <path d="M-70,44 Q0,62 70,44 V72 H-70 Z" fill="#35588F"/>
+        <path d="M-70,44 Q0,62 70,44" fill="none" stroke="#3B2416" stroke-width="2.2"/>
+        <path d="M-70,49.5 Q0,67.5 70,49.5" fill="none" stroke="#F5C542" stroke-width="1.4" stroke-dasharray="4 3"/>
+        <path d="M-5,1.5 Q0,7 5,1.5" fill="none" stroke="#8A4B2A" stroke-width="3" stroke-linecap="round"/>
+        <path d="M-70,8 Q0,30 70,8 V31 Q0,53 -70,31 Z" fill="#FFD43B" stroke="#3B2416" stroke-width="2.2"/>
+        <g stroke="#3B2416" stroke-width="1.5">${ticks}</g>
+      </g>
+      <text class="t-bb" font-size="18.5" letter-spacing="2.6" fill="#3B2416"><textPath href="#vmt${u}" startOffset="50%">VENTRE MOU</textPath></text>
+      <rect x="-70" y="-70" width="140" height="140" fill="url(#g-puffy)" clip-path="url(#c-vm${u})"/>
+      <circle r="67" fill="none" stroke="#3B2416" stroke-width="2.6"/>`;
   },
 
   echo: (u) => {
@@ -555,6 +616,7 @@ const SYN = {
   trio: ['Trio de genre', '+0,3'],
   quinte: ['Quinte de genre', '+1,0'],
   mara: ['Marathon', '+0,3'],
+  express: ['Séance Express', '+0,5'],
   indie: ['Circuit Indé', '+0,6'],
   cycle: ['Cycle Acteur', '+0,6'],
   dreal: ['Double Réal', '+0,6'],
@@ -563,32 +625,34 @@ const SYN = {
 
 // rate = drop rate per card, in %. anim = needs a new animated state in computeAnimatedStickerState.
 const STICKERS = [
-  { id: 'ticket_stub', name: 'Talon de ticket', tier: 'common', fam: 'acquis', fx: 'Papier mat', rate: 1.3, rule: "+0,1 multi à l'affiche.", desc: "Le talon qu'on garde après la séance : l'entrée est payée, le bonus est acquis." },
+  { id: 'ticket_stub', name: 'Talon de ticket', tier: 'common', fam: 'acquis', fx: 'Papier mat', rate: 1.3, rule: '+0,1 multi sur toute ta programmation.', desc: "Le talon qu'on garde après la séance : l'entrée est payée, le bonus est acquis." },
   { id: 'premiere_seance', name: 'Première séance', tier: 'common', fam: 'pari', fx: 'Vinyle', rate: 1.15, rule: '+0,2 multi si ce film joue sa semaine de sortie.', desc: 'Pastille rouge des sorties du mercredi, le jour où les films arrivent en salle.' },
   { id: 'visa_cnc', name: 'Visa tricolore', tier: 'common', fam: 'surcharge', fx: 'Vinyle découpé', rate: 1.05, rule: 'Ce film compte aussi comme français.', syn: ['ec', 'tdm'], desc: "Bandeau tricolore de visa d'exploitation, sans numéro ni logo officiel." },
-  { id: 'prime_time', name: 'Non-stop', tier: 'common', fam: 'pari', fx: 'Papier fluo', rate: 1.0, anim: true, rule: '+0,2 multi si ce film fait en moyenne 4,5 séances ou plus par salle et par jour.', desc: 'Pastille fluo en forme d’horloge de hall, la trotteuse ne s’arrête jamais.' },
+  { id: 'prime_time', name: 'Non-stop', tier: 'common', fam: 'surcharge', fx: 'Papier fluo', rate: 1.0, anim: true, isNew: true, rule: '−45 min à la durée de ce film.', syn: ['express'], desc: "Bandeau fluo, le plus court de la collection. Une part de l'horloge a été coupée, la trotteuse continue." },
   { id: 'prolongation', name: 'Prolongation', tier: 'common', fam: 'pari', fx: 'Tampon encreur', rate: 0.9, rule: "+0,3 multi si ce film a plus de séances que la semaine d'avant.", desc: 'Tampon bleu du gérant : prolongé à la demande générale.' },
 
-  { id: 'version_us', name: 'Import US', tier: 'uncommon', fam: 'surcharge', fx: 'Vinyle', rate: 0.62, rule: 'Ce film compte aussi comme américain.', syn: ['nus', 'tdm'], desc: "Bandeau de cassette d'import : bannière étoilée et standard NTSC." },
-  { id: 'sceau_critique', name: 'Presse unanime', tier: 'uncommon', fam: 'pari', fx: 'Bombé', rate: 0.56, rule: '+0,3 multi si ce film a un Score Critique de 75 ou plus.', desc: 'Rosette de critique avec plume et étoiles, la phrase des affiches qui marchent.' },
-  { id: 'frisson', name: 'Âmes sensibles', tier: 'uncommon', fam: 'surcharge', fx: 'Vinyle découpé', rate: 0.52, rule: "Ce film compte aussi comme film d'horreur.", syn: ['trio', 'quinte'], desc: "Bandeau d'affiche d'horreur, découpé le long des coulures." },
-  { id: 'director_cut', name: 'Version longue', tier: 'uncommon', fam: 'surcharge', fx: 'Tampon encreur', rate: 0.48, rule: '+45 min à la durée de ce film.', syn: ['mara'], desc: 'Bandeau kraft tamponné, le plus long de la collection.' },
-  { id: 'echo', name: 'Bouche-à-oreille', tier: 'uncommon', fam: 'pari', fx: 'Rétroéclairé', rate: 0.42, anim: true, rule: "Ajoute en jetons 20 % de ce que ce film a fait la semaine d'avant.", desc: 'Écran LCD : une bouche, des ondes, une oreille. Les ondes partent en boucle.' },
+  { id: 'version_us', name: 'Import US', tier: 'uncommon', fam: 'surcharge', fx: 'Vinyle', rate: 0.46, rule: 'Ce film compte aussi comme américain.', syn: ['nus', 'tdm'], desc: "Bandeau de cassette d'import : bannière étoilée et standard NTSC." },
+  { id: 'seance_privee', name: 'Séance privée', tier: 'uncommon', fam: 'pari', fx: 'Vinyle', rate: 0.4, isNew: true, rule: '+0,3 multi si moins de 10 % des joueurs ont programmé ce film, ou si tu es le seul.', desc: 'Un seul fauteuil sous le projecteur, derrière le cordon rouge.' },
+  { id: 'frisson', name: 'Âmes sensibles', tier: 'uncommon', fam: 'surcharge', fx: 'Vinyle découpé', rate: 0.4, rule: "Ce film compte aussi comme film d'horreur.", syn: ['trio', 'quinte'], desc: "Bandeau d'affiche d'horreur, découpé le long des coulures." },
+  { id: 'file_attente', name: "File d'attente", tier: 'uncommon', fam: 'pari', fx: 'Vinyle découpé', rate: 0.36, isNew: true, rule: "+0,3 multi si ce film est l'un des 3 plus programmés par les joueurs.", desc: 'La queue fait le tour du guichet, et la séance affiche complet.' },
+  { id: 'director_cut', name: 'Version longue', tier: 'uncommon', fam: 'surcharge', fx: 'Tampon encreur', rate: 0.36, rule: '+45 min à la durée de ce film.', syn: ['mara'], desc: 'Bandeau kraft tamponné, le plus long de la collection.' },
+  { id: 'ventre_mou', name: 'Ventre mou', tier: 'uncommon', fam: 'pari', fx: 'Bombé', rate: 0.32, isNew: true, rule: '+0,3 multi si ce film finit entre la 11e et la 20e place du box-office.', desc: 'Un ventre rond sous une marinière trop courte, mètre ruban sans chiffres. Le relief bombé fait le reste.' },
+  { id: 'echo', name: 'Bouche-à-oreille', tier: 'uncommon', fam: 'pari', fx: 'Rétroéclairé', rate: 0.3, anim: true, rule: "Ajoute en jetons 20 % de ce que ce film a fait la semaine d'avant.", desc: 'Écran LCD : une bouche, des ondes, une oreille. Les ondes partent en boucle.' },
 
   { id: 'increvable', name: "Toujours à l'affiche", tier: 'rare', fam: 'pari', fx: 'Réfléchissant', rate: 0.4, rule: '+0,3 multi si ce film est en semaine 3 ou 4, +0,5 à partir de la semaine 5.', desc: 'Panneau rond réfléchissant, éphéméride sans date et signe infini.' },
-  { id: 'plaisir_coupable', name: "Navet d'or", tier: 'rare', fam: 'pari', fx: 'Vinyle brillant', rate: 0.34, rule: '+0,5 multi si ce film a un Score Critique sous 50 et entre dans le Top 20.', desc: 'Médaille en toc : un navet sur fausse dorure imprimée, ruban du prix du public.' },
-  { id: 'outsider', name: 'Outsider', tier: 'rare', fam: 'pari', fx: 'Miroir', rate: 0.3, rule: '+0,5 multi si ce film, tiré Common ou Uncommon, entre dans le Top 20.', desc: 'Cocarde de course verte, le cheval noir en miroir.' },
-  { id: 'passeport', name: 'VOSTF', tier: 'rare', fam: 'surcharge', fx: 'Glitch', rate: 0.26, anim: true, rule: "Ce film compte aussi pour un pays absent du reste de l'affiche.", syn: ['tdm'], desc: "Bas d'écran noir et sous-titre jaune ; le titre décroche comme une piste désynchronisée." },
+  { id: 'plaisir_coupable', name: "Navet d'or", tier: 'rare', fam: 'pari', fx: 'Vinyle brillant', rate: 0.34, rule: '+0,5 multi si ce film, tiré Epic ou plus, est hors du Top 10 du box-office pendant ses 2 premières semaines.', desc: 'Médaille en toc : un navet sur fausse dorure imprimée, ruban du prix du public.' },
+  { id: 'outsider', name: 'Outsider', tier: 'rare', fam: 'pari', fx: 'Miroir', rate: 0.3, rule: '+0,5 multi si ce film, tiré Common ou Uncommon, entre dans le Top 20 du box-office.', desc: 'Cocarde de course verte, le cheval noir en miroir.' },
+  { id: 'passeport', name: 'VOSTF', tier: 'rare', fam: 'surcharge', fx: 'Glitch', rate: 0.26, anim: true, rule: "Ce film compte aussi pour un pays absent de tes 4 autres films.", syn: ['tdm'], desc: "Bas d'écran noir et sous-titre jaune ; le titre décroche comme une piste désynchronisée." },
 
-  { id: 'immunite_cut', name: 'Laissez-passer', tier: 'epic', fam: 'acquis', fx: 'Irisé', rate: 0.17, rule: "+0,3 multi à l'affiche. Hors du Top 20, ce film marque quand même +50 jetons.", desc: 'Badge argent percé pour le cordon, perforations de pellicule et sceau holographique.' },
+  { id: 'immunite_cut', name: 'Laissez-passer', tier: 'epic', fam: 'acquis', fx: 'Irisé', rate: 0.17, rule: "+0,3 multi sur toute ta programmation. Hors du Top 20 du box-office, ce film marque quand même +50 jetons.", desc: 'Badge argent percé pour le cordon, perforations de pellicule et sceau holographique.' },
   { id: 'marquee_cameo', name: 'Caméo', tier: 'epic', fam: 'surcharge', fx: 'Phosphorescent', rate: 0.14, anim: true, param: 'acteur', rule: 'Ce film compte aussi {acteur} à son casting.', syn: ['cycle'], desc: 'Lettres de marquise sur caisson lumineux, ampoules en chenillard. Le nom change à chaque exemplaire.' },
-  { id: 'label_art_essai', name: 'Art et Essai', tier: 'epic', fam: 'surcharge', fx: 'Lenticulaire', rate: 0.12, anim: true, rule: 'Ce film compte aussi comme petite sortie (moins de 300 copies).', syn: ['indie'], desc: 'Bandeau crème en serif italique. En inclinant la case, un cheval de Troie apparaît.' },
+  { id: 'label_art_essai', name: 'Art et Essai', tier: 'epic', fam: 'surcharge', fx: 'Lenticulaire', rate: 0.12, anim: true, rule: 'Ce film compte aussi comme petite sortie (moins de 500 séances le premier jour).', syn: ['indie'], desc: 'Bandeau crème en serif italique. En inclinant la case, un cheval de Troie apparaît.' },
   { id: 'llama', name: 'Lama copieur', tier: 'epic', fam: 'joker', fx: 'Flocage velours', rate: 0.11, rule: "Copie sur ce film l'effet du meilleur sticker d'un autre film de ton affiche.", note: "Meilleur : celui qui rapporte le plus ici, calculé au Tape Report. Ne copie ni un autre lama ni Carte blanche.", desc: 'Le lama de la collection permanente, en velours noir, et sa copie carbone grise derrière lui.' },
 
   { id: 'cyanotype_auteur', name: 'Un film de…', tier: 'legendary', fam: 'surcharge', fx: 'Argent irisé', rate: 0.09, param: 'réalisateur', rule: 'Ce film compte aussi comme réalisé par {réalisateur}.', syn: ['dreal'], desc: 'Tirage cyanotype au pinceau, photogramme de bobine, nom du réalisateur en argent.' },
-  { id: 'copie_zero', name: 'Copie zéro', tier: 'legendary', fam: 'acquis', fx: 'Dorure à chaud', rate: 0.06, rule: "×1,5 multi à l'affiche.", desc: "Bande de pellicule à la feuille d'or : la première copie validée." },
+  { id: 'copie_zero', name: 'Copie zéro', tier: 'legendary', fam: 'acquis', fx: 'Dorure à chaud', rate: 0.06, rule: '+0,6 multi sur toute ta programmation.', desc: "Bande de pellicule à la feuille d'or : la première copie validée." },
 
-  { id: 'carte_blanche', name: 'Carte blanche', tier: 'mythic', fam: 'joker', fx: 'Holo pailleté', rate: 0.01, rule: "Compte comme n'importe quel trait pour chaque synergie, et ×1,5 multi à l'affiche.", syn: ['all'], desc: 'Clap nacré, bandes holographiques, tous les champs laissés vides.' },
+  { id: 'carte_blanche', name: 'Carte blanche', tier: 'mythic', fam: 'joker', fx: 'Holo pailleté', rate: 0.01, rule: "Compte comme n'importe quel trait pour chaque combo, et ×1,5 multi sur toute ta programmation.", syn: ['all'], desc: 'Clap nacré, bandes holographiques, tous les champs laissés vides.' },
 ];
 
 const STAMPS = [
@@ -598,9 +662,9 @@ const STAMPS = [
   { id: 'serial', name: 'No. XXX/NNN', when: 'Cartes numérotées.', note: 'Repris du code (drawSerialStampSticker).' },
 ];
 
-if (STICKERS.length !== 21) throw new Error('count ' + STICKERS.length);
+if (STICKERS.length !== 23) throw new Error('count ' + STICKERS.length);
 const SHARE = { common: 5.4, uncommon: 2.6, rare: 1.3, epic: 0.54, legendary: 0.15, mythic: 0.01 };
-const COUNT = { common: 5, uncommon: 5, rare: 4, epic: 4, legendary: 2, mythic: 1 };
+const COUNT = { common: 5, uncommon: 7, rare: 4, epic: 4, legendary: 2, mythic: 1 };
 for (const t of TIERS) {
   const list = STICKERS.filter((s) => s.tier === t.id);
   const sum = f(list.reduce((a, s) => a + s.rate, 0));
@@ -611,16 +675,16 @@ const POOL = f(STICKERS.reduce((a, s) => a + s.rate, 0));
 if (Math.abs(POOL - 10) > 1e-9) throw new Error('pool ' + POOL);
 
 /* ---------- maths ---------- */
-const pBooster = (r) => 1 - (1 - r / 100) ** CARDS_PER_BOOSTER;
-const pWeek = (r, pace) => 1 - (1 - r / 100) ** (CARDS_PER_BOOSTER * pace * WEEK);
+// Independent roll on each card + 1 guaranteed sticker per booster, weighted by the same rates (manifesto §5.1).
+const pBooster = (r) => 1 - (1 - r / 100) ** CARDS_PER_BOOSTER * (1 - r / POOL);
+const pWeek = (r, pace) => 1 - (1 - pBooster(r)) ** (pace * WEEK);
 const RATE_EPIC_PLUS = STICKERS.filter((s) => ['epic', 'legendary', 'mythic'].includes(s.tier)).reduce((a, s) => a + s.rate, 0);
-const RATE_XMULTI = STICKERS.filter((s) => ['copie_zero', 'carte_blanche'].includes(s.id)).reduce((a, s) => a + s.rate, 0);
+const RATE_ZERO = STICKERS.find((s) => s.id === 'copie_zero').rate;
 const stats = (pace) => {
-  const n = CARDS_PER_BOOSTER * pace * WEEK;
   return {
-    perWeek: (POOL / 100) * n,
-    epicPlus: 1 - (1 - RATE_EPIC_PLUS / 100) ** n,
-    xWeeks: 1 / ((RATE_XMULTI / 100) * CARDS_PER_BOOSTER * pace * WEEK),
+    perWeek: ((POOL / 100) * CARDS_PER_BOOSTER + 1) * pace * WEEK,
+    epicPlus: pWeek(RATE_EPIC_PLUS, pace),
+    xWeeks: 1 / (pBooster(RATE_ZERO) * pace * WEEK),
   };
 };
 
@@ -693,7 +757,7 @@ const rowsHtml = TIERS.map((t) => {
     const fx = FX[s.fx];
     return `<tr class="s-row" style="--tc:${t.color}">
       <td class="c-vis"><div class="vis">${svgFor(s.id, { label: `Sticker ${s.name}` })}</div></td>
-      <td class="c-name"><div class="nm">${esc(s.name)}</div><div class="meta"><code>${s.id}</code>${famChip(s.fam)}${s.param ? `<span class="st st-param">Texte variable</span>` : ''}</div><p class="desc">${s.desc}</p></td>
+      <td class="c-name"><div class="nm">${esc(s.name)}</div><div class="meta"><code>${s.id}</code>${famChip(s.fam)}${s.isNew ? '<span class="st st-new">Nouveau dessin</span>' : ''}${s.param ? `<span class="st st-param">Texte variable</span>` : ''}</div><p class="desc">${s.desc}</p></td>
       <td class="c-rule">${ruleHtml(s)}</td>
       <td class="c-fx"><div class="fx-name">${s.fx}</div><div class="fx-desc">${fx.desc}</div><div class="fx-code"><code>${fx.code}</code>${s.anim ? '<span class="st st-fx">Animation à créer</span>' : ''}</div></td>
       <td class="c-drop"><div class="pct">${rateTxt(s.rate)}</div><div class="bar" aria-hidden="true"><i style="width:${f((s.rate / maxRate) * 100)}%"></i></div></td>
@@ -724,7 +788,7 @@ const templatesHtml = TEMPLATES.map((t) => `<div class="tpl">
 
 /* llama options */
 const LLAMA_OPTS = [
-  { name: 'Lama copieur', pick: true, rarity: 'epic', rule: "Copie sur ce film l'effet du meilleur sticker d'un autre film de ton affiche.", why: "Le joker de Balatro qui copie son voisin. Il double n'importe quel sticker, donc chaque reveal devient une piste de combo : un lama à côté d'une Copie zéro, c'est ×1,5 deux fois.", limit: "Ne copie ni un autre lama ni Carte blanche." },
+  { name: 'Lama copieur', pick: true, rarity: 'epic', rule: "Copie sur ce film l'effet du meilleur sticker d'un autre film de ton affiche.", why: "Le joker de Balatro qui copie son voisin. Il double n'importe quel sticker, donc chaque reveal devient une piste de combo : un lama à côté d'une Copie zéro, c'est +0,6 deux fois.", limit: "Ne copie ni un autre lama ni Carte blanche." },
   { name: "L'intrus", rarity: 'rare', rule: '+0,6 multi si ce film ne partage ni genre ni pays avec les 4 autres films de ton affiche.', why: "Le lama au milieu du troupeau de vaches. Il paie le film qui ne colle à rien, en tension avec les synergies. Se lit au lock.", limit: '' },
   { name: 'Mascotte', rarity: 'rare', rule: '+0,1 multi par autre sticker posé sur ton affiche.', why: "La mascotte du vidéoclub, collée partout. Elle grandit avec la collection de stickers : de +0,3 en début de partie à plus de +1 sur une affiche chargée.", limit: '' },
   { name: 'Têtu', rarity: 'rare', rule: '+0,1 multi par semaine consécutive où ce film est sur ton affiche.', why: "Un lama ne bouge pas. Il récompense la fidélité à un film, jusqu'à son archivage. Demande de compter les semaines alignées par exemplaire.", limit: '' },
@@ -747,8 +811,8 @@ const stampsHtml = STAMPS.map((s) => `<li class="stamp">
 
 /* reveal mockup */
 const REVEALS = [
-  { key: 'acquis', id: 'ticket_stub', value: '+0,1 multi', cond: "à l'affiche", extra: '' },
-  { key: 'pari', id: 'sceau_critique', value: '+0,3 multi', cond: 'si ce film a un Score Critique de 75 ou plus', extra: 'Score Critique actuel : 81' },
+  { key: 'acquis', id: 'ticket_stub', value: '+0,1 multi', cond: 'sur toute ta programmation', extra: '' },
+  { key: 'pari', id: 'ventre_mou', value: '+0,3 multi', cond: 'si ce film finit entre la 11e et la 20e place du box-office', extra: 'La semaine dernière : 14e' },
   { key: 'surcharge', id: 'marquee_cameo', value: '+ Omar Sy', cond: 'au casting · débloque Cycle Acteur (+0,6)', extra: 'Omar Sy joue dans 2 films de ton Caddy' },
 ];
 const DEFAULT_REVEAL = 'pari';
@@ -810,9 +874,11 @@ const sharedDefs = `<svg class="defs" width="0" height="0" aria-hidden="true" fo
   ${posterDefs.replace(/^<defs>|<\/defs>$/g, '')}
 </defs></svg>`;
 
-const html = `<meta charset="utf-8">
+const html = `<!DOCTYPE html>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Stickers de jeu Fantasy Box-Office</title>
+<meta name="claude:search" content="Planche de design des 23 stickers de jeu d'un jeu de cassettes sur le box-office du cinéma. Un tableau montre chaque sticker dessiné, sa règle, sa finition et son taux de tirage, avec un choix de rythme de 2 ou 3 boosters par jour. Fond sombre, grammaire des quatre familles, maquette du reveal et tampons. Autres noms : catalogue de stickers, planche de bonus.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1119,9 +1185,9 @@ ${sharedDefs}
 
 <main class="page">
   <header>
-    <p class="eyebrow">Fantasy Box-Office · Stickers de case · v1 · décembre 2026</p>
+    <p class="eyebrow">Fantasy Box-Office · Stickers de case · v2 · 22 décembre 2026</p>
     <h1>Planche des stickers de jeu</h1>
-    <p class="lead">Les 21 stickers qui font monter le multi de toute l'affiche. <b>La forme dit la famille, la finition dit la rareté.</b> Aucun chiffre sur le visuel : la règle exacte s'affiche dans l'app, et on peut rééquilibrer sans toucher aux assets 3D.</p>
+    <p class="lead">Les 23 stickers qui font monter le multi de toute la programmation. <b>La forme dit la famille, la finition dit la rareté.</b> Aucun chiffre sur le visuel : la règle exacte s'affiche dans l'app, et on peut rééquilibrer sans toucher aux assets 3D.</p>
   </header>
 
   <section aria-labelledby="fam-title">
@@ -1141,9 +1207,9 @@ ${sharedDefs}
     <dl class="tiles">
       <div class="tile"><dt>Stickers reçus par semaine</dt><dd id="st-week">≈${nb}${Math.round(s0.perWeek)}</dd></div>
       <div class="tile"><dt>Au moins un Epic ou mieux dans la semaine</dt><dd id="st-epic">${chanceTxt(s0.epicPlus)}</dd></div>
-      <div class="tile"><dt>Un ×1,5 multi (Copie zéro ou Carte blanche)</dt><dd id="st-x" class="dd-sm">${weeksTxt(s0.xWeeks)}</dd></div>
+      <div class="tile"><dt>Une Copie zéro</dt><dd id="st-x" class="dd-sm">${weeksTxt(s0.xWeeks)}</dd></div>
     </dl>
-    <p class="hint">${rateTxt(POOL)} par carte, chaque sticker tiré indépendamment sur chaque carte, 5 cartes par booster. La dernière colonne suit le rythme choisi. Survolez un sticker (ou glissez dessus au doigt) pour incliner la case.</p>
+    <p class="hint">${rateTxt(POOL)} par carte, chaque sticker tiré indépendamment sur chaque carte, 5 cartes par booster, plus 1 sticker garanti par booster. La dernière colonne suit le rythme choisi. Survolez un sticker (ou glissez dessus au doigt) pour incliner la case.</p>
   </section>
 
   <div class="tbl-wrap">
@@ -1155,7 +1221,7 @@ ${sharedDefs}
 
   <section aria-labelledby="ll-title">
     <h2 id="ll-title">Le lama, deuxième Joker</h2>
-    <p class="sec-cap">Il revient de la collection permanente et rejoint Carte blanche dans la famille Joker. Pouvoir retenu le 2 décembre : Lama copieur, Epic, 0,11 % par carte. Il devient le 21e sticker ; son taux est pris sur la part Epic, la densité reste à 10 % par carte.</p>
+    <p class="sec-cap">Il revient de la collection permanente et rejoint Carte blanche dans la famille Joker. Pouvoir retenu le 2 décembre : Lama copieur, Epic, 0,11 % par carte. Son taux est pris sur la part Epic, la densité reste à 10 % par carte.</p>
     ${llamaHtml}
   </section>
 
@@ -1174,7 +1240,7 @@ ${sharedDefs}
         <ul class="rv-notes">
           <li><b>Le sticker se pose, puis la pastille du bas affiche sa valeur.</b> C'est la pastille <code>stage-callout-pill</code> du reveal actuel (« STICKER · NOM ») avec une ligne de plus : la règle, la valeur en jaune.</li>
           <li><b>Pari</b> : la ligne garde le « si… ». Quand la donnée existe déjà, une deuxième ligne la montre, pour que le joueur jauge ses chances.</li>
-          <li><b>Surcharge</b> : la valeur est le trait ajouté, suivi de la synergie qu'il débloque. Le lien avec le Caddy vient du §7.</li>
+          <li><b>Surcharge</b> : la valeur est le trait ajouté, suivi du combo qu'il débloque. Le lien avec le Caddy vient du §7.</li>
           <li>L'icône de famille précède le nom : la même que sur la fiche et dans le Caddy.</li>
         </ul>
       </div>
@@ -1192,10 +1258,10 @@ ${sharedDefs}
     <h2 id="notes-title">Calcul et branchement 3D</h2>
     <ul>
       <li><b>Taux</b> : chance par carte, comme la colonne <code>stickers.drop_rate</code>. Les parts par rareté sont celles du manifeste (5,4 / 2,6 / 1,3 / 0,54 / 0,15 / 0,01 %). Dans une rareté, le sticker le plus fort ou le plus combinable est le plus rare.</li>
-      <li><b>Fréquence</b> : 1 − (1 − taux)⁵ par booster. <b>Par semaine</b> : sur 7 jours au rythme choisi. Le plafond de 3 stickers par case ne change rien en pratique.</li>
+      <li><b>Fréquence</b> : par booster, sticker garanti compris. <b>Par semaine</b> : sur 7 jours au rythme choisi. Le plafond de 3 stickers par case ne change rien en pratique.</li>
       <li><b>Effets 3D</b> : les 18 finitions existent déjà dans le shader (dont le flocage du lama). 5 stickers demandent un état animé de plus (<code>computeAnimatedStickerState</code>) : trotteuse, ondes, chenillard, lenticulaire, glitch.</li>
       <li><b>Polices</b> : deux de plus dans le canvas, Bebas Neue (bandeaux, marquise) et DM Serif Display italique (Art et Essai, Un film de…, Fin).</li>
-      <li><b>Aucun chiffre</b> sur les 21 visuels, même décoratif : pas de numéro de visa, d'heure ou de date. Les chiffres restent aux tampons.</li>
+      <li><b>Aucun chiffre</b> sur les 23 visuels, même décoratif : pas de numéro de visa, d'heure ou de date. Les chiffres restent aux tampons.</li>
     </ul>
   </section>
 </main>
@@ -1203,15 +1269,16 @@ ${sharedDefs}
 <script>
 (() => {
   const CPB = ${CARDS_PER_BOOSTER}, WEEK = ${WEEK};
-  const POOL = ${POOL}, EPIC = ${f(RATE_EPIC_PLUS)}, XM = ${f(RATE_XMULTI)};
+  const POOL = ${POOL}, EPIC = ${f(RATE_EPIC_PLUS)}, ZERO = ${RATE_ZERO};
   const nb = '\\u202f';
   const fmt = (p) => p >= 0.995 ? '>' + nb + '99' + nb + '%' : p < 0.1 ? (p * 100).toFixed(1).replace('.', ',') + nb + '%' : Math.round(p * 100) + nb + '%';
-  const pw = (r, pace) => 1 - Math.pow(1 - r / 100, CPB * pace * WEEK);
+  const pb = (r) => 1 - Math.pow(1 - r / 100, CPB) * (1 - r / POOL);
+  const pw = (r, pace) => 1 - Math.pow(1 - pb(r), pace * WEEK);
   const apply = (pace) => {
     document.querySelectorAll('.ch').forEach((el) => { el.textContent = fmt(pw(parseFloat(el.dataset.rate), pace)); });
-    document.getElementById('st-week').textContent = '≈' + nb + Math.round(POOL / 100 * CPB * pace * WEEK);
+    document.getElementById('st-week').textContent = '≈' + nb + Math.round((POOL / 100 * CPB + 1) * pace * WEEK);
     document.getElementById('st-epic').textContent = fmt(pw(EPIC, pace));
-    document.getElementById('st-x').textContent = '≈' + nb + '1 toutes les ' + Math.round(1 / (XM / 100 * CPB * pace * WEEK)) + ' semaines';
+    document.getElementById('st-x').textContent = '≈' + nb + '1 toutes les ' + Math.round(1 / (pb(ZERO) * pace * WEEK)) + ' semaines';
   };
   document.querySelectorAll('input[name="pace"]').forEach((el) => el.addEventListener('change', () => apply(Number(el.value))));
   const checked = document.querySelector('input[name="pace"]:checked');
@@ -1265,6 +1332,6 @@ writeFileSync(OUT, html);
 console.log('written', OUT, (html.length / 1024).toFixed(1) + ' KB', 'pool', POOL);
 for (const p of PACES) {
   const s = stats(p);
-  console.log(`pace ${p}/day: ${s.perWeek.toFixed(1)} stickers/week, epic+ ${(s.epicPlus * 100).toFixed(1)}%/week, x1.5 every ${s.xWeeks.toFixed(1)} weeks`);
+  console.log(`pace ${p}/day: ${s.perWeek.toFixed(1)} stickers/week, epic+ ${(s.epicPlus * 100).toFixed(1)}%/week, Copie zéro every ${s.xWeeks.toFixed(1)} weeks`);
 }
 for (const s of STICKERS) console.log(s.id.padEnd(18), String(s.rate).padEnd(5), '1/' + Math.round(1 / pBooster(s.rate)), PACES.map((p) => (pWeek(s.rate, p) * 100).toFixed(1) + '%').join(' '));

@@ -1,4 +1,4 @@
-"""Integration & engine tests for Tutorial v2 and the 21-sticker game catalog."""
+"""Integration & engine tests for Tutorial v2 and the 23-sticker game catalog."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def test_tutorial_pack_2_engine_has_guaranteed_epic_no_god_pack() -> None:
 
 
 @pytest.mark.asyncio
-async def test_tutorial_v2_full_flow_with_21_game_stickers(
+async def test_tutorial_v2_full_flow_with_23_game_stickers(
     client: AsyncClient,
     session_factory: async_sessionmaker[AsyncSession],
 ) -> None:
@@ -54,12 +54,12 @@ async def test_tutorial_v2_full_flow_with_21_game_stickers(
     assert len(eligible_themes) >= 1
     chosen_theme = eligible_themes[0]
 
-    # 3. Sticker drop table exposes the 21 permanent game stickers (no legacy first_tape / day_one)
+    # 3. Sticker drop table exposes the 23 permanent game stickers (no legacy first_tape / day_one)
     stickers_resp = await client.get("/api/boosters/stickers")
     assert stickers_resp.status_code == 200
     stickers_by_code = {s["code"]: s for s in stickers_resp.json()}
     permanent_codes = [s["code"] for s in stickers_resp.json() if s["pool_type"] == "permanent" and s["is_active"]]
-    assert len(permanent_codes) == 21
+    assert len(permanent_codes) == 23
     assert stickers_by_code["ticket_stub"]["collection"] == "permanent"
     assert stickers_by_code["ticket_stub"]["rarity"] == "common"
     assert stickers_by_code["llama"]["rarity"] == "epic"

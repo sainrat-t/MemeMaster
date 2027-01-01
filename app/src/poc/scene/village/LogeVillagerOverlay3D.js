@@ -4,13 +4,15 @@
  * Superposé sur `/scenes/la-loge.jpg` (conteneur 9:16 synchronisé) :
  *  - Villageois 3D du joueur centré debout sur le tapis rond tressé
  *  - Orientable à 360° au glisser + micro-rotation douce au repos
- *  - Éclairage chaud venant du miroir à ampoules à gauche + `RoomEnvironment` PMREM + ombre de contact
+ *  - Éclairage chaud venant du miroir à ampoules à gauche + `eclairageStudio` + ombre de contact
  */
 
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { ACCESSOIRES, CHAPEAUX, TENUES } from './vestiaire.js';
+import { creerEclairageStudio } from './eclairageStudio.js';
 import { createVillageois } from './Villageois3D.js';
 import { getEspeceSpec, isEspeceLancement } from './especes.js';
+import { libererRendu } from '../rendu3d.js';
 
 function createContactShadowTexture() {
   const S = 128;
@@ -30,7 +32,7 @@ function createContactShadowTexture() {
 }
 
 export class LogeVillagerOverlay3D {
-  constructor(canvas, { avatar = null, reducedMotion = false } = {}) {
+  constructor(canvas, { avatar = null, reducedMotion = false, shiftLeft = false } = {}) {
     this.canvas = canvas;
     this.reducedMotion = Boolean(reducedMotion);
     this._disposed = false;
@@ -38,6 +40,8 @@ export class LogeVillagerOverlay3D {
     this.villager = null;
     this._yaw = 0.14;
     this._drag = { active: false, lastX: 0 };
+    this._camX = shiftLeft ? 0.38 : 0;
+    this._targetCamX = shiftLeft ? 0.38 : 0;
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
@@ -53,11 +57,7 @@ export class LogeVillagerOverlay3D {
 
     this.scene = new THREE.Scene();
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this._envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    this.scene.environment = this._envRT.texture;
-    this.scene.environmentIntensity = 0.36;
-    pmrem.dispose();
+    creerEclairageStudio(this.scene, 0.36);
 
     // Caméra synchronisée sur le tapis rond centré de la-loge.jpg
     this.camera = new THREE.PerspectiveCamera(32, 9 / 16, 0.1, 25);
@@ -152,11 +152,11 @@ export class LogeVillagerOverlay3D {
       typeof cfg.fourrure === 'number'
         ? Math.max(0, Math.min(maxFur, Math.round(cfg.fourrure)))
         : 0;
-    const allowedTenues = new Set(['aucune', 'ouvreur', 'projectionniste', 'confiseur']);
+    const allowedTenues = new Set(TENUES);
     const tenue = allowedTenues.has(cfg.tenue) ? cfg.tenue : 'ouvreur';
-    const allowedHats = new Set(['casquette', 'beret']);
+    const allowedHats = new Set(CHAPEAUX);
     const chapeau = allowedHats.has(cfg.chapeau) ? cfg.chapeau : null;
-    const allowedAcc = new Set(['popcorn', 'ticket', 'cassette']);
+    const allowedAcc = new Set(ACCESSOIRES);
     const objet = allowedAcc.has(cfg.accessoire) ? cfg.accessoire : null;
 
     const v = createVillageois({
@@ -175,8 +175,16 @@ export class LogeVillagerOverlay3D {
     this.villager = v;
   }
 
-  updateProps({ avatar, reducedMotion }) {
+  updateProps({ avatar, reducedMotion, shiftLeft }) {
     if (reducedMotion !== undefined) this.reducedMotion = Boolean(reducedMotion);
+    if (shiftLeft !== undefined) {
+      this._targetCamX = shiftLeft ? 0.38 : 0;
+      if (this.reducedMotion) {
+        this._camX = this._targetCamX;
+        this.camera.position.x = this._camX;
+        this.camera.lookAt(this._camX, 1.08, 0);
+      }
+    }
     if (avatar !== undefined) this.updateAvatar(avatar);
   }
 
@@ -194,6 +202,12 @@ export class LogeVillagerOverlay3D {
     if (this._disposed) return;
     this._raf = requestAnimationFrame(this._animate);
     const dt = Math.min(this._clock.getDelta(), 0.1);
+    const camDiff = this._targetCamX - this._camX;
+    if (Math.abs(camDiff) > 0.001) {
+      this._camX += this.reducedMotion ? camDiff : camDiff * Math.min(1, dt * 10);
+      this.camera.position.x = this._camX;
+      this.camera.lookAt(this._camX, 1.08, 0);
+    }
     if (!this.reducedMotion && this.villager) {
       this.villager.update(dt);
       if (!this._drag.active) {
@@ -222,7 +236,6 @@ export class LogeVillagerOverlay3D {
     this.shadow?.geometry?.dispose();
     this._shadowMat?.dispose();
     this._shadowTex?.dispose();
-    this._envRT?.dispose();
-    this.renderer.dispose();
+    libererRendu(this.renderer);
   }
 }

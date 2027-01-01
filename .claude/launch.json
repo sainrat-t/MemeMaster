@@ -154,6 +154,20 @@
         "--strictPort"
       ],
       "port": 5186
+    },
+    {
+      "name": "ui-audit",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4185",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "design/ui-audit"
+      ],
+      "port": 4185
     }
   ]
 }

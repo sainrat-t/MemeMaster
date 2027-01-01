@@ -5,7 +5,7 @@ export class StudioScene {
     canvas: HTMLCanvasElement,
     opts?: { onTapObject?: ((mode: string) => void) | null },
   );
-  showBooster(opts?: { boosterType?: string; isGodPack?: boolean; themeCount?: number; style?: string }): void;
+  showBooster(opts?: { boosterType?: string; isGodPack?: boolean; themeCount?: number; style?: string; posee?: boolean }): void;
   playGodPackReveal(opts?: {
     boosterType?: string;
     themeCount?: number;
@@ -80,6 +80,7 @@ export class StudioScene {
           glowHex: string;
           isSerial?: boolean;
           isPreRelease?: boolean;
+          isSubBadger?: boolean;
           serial?: string | null;
         }) => void)
       | null;
@@ -92,6 +93,7 @@ export class StudioScene {
           glowHex: string;
           isSerial?: boolean;
           isPreRelease?: boolean;
+          isSubBadger?: boolean;
           serial?: string | null;
         }) => void)
       | null;
@@ -102,6 +104,12 @@ export class StudioScene {
   setBobyCompanion(enabled: boolean): Promise<void>;
   resetCassettePose(): void;
   flipCassetteBack(): void;
+  suivreRetournement(o: {
+    surTour: (tour: number) => void;
+    recto: { haut: number; taille: number };
+    verso: { haut: number; taille: number };
+  }): void;
+  retourner(): void;
   toggleLidPeek(): boolean;
   extractCassetteFromCase(opts?: {
     onLidOpen?: (() => void) | null;
@@ -162,6 +170,7 @@ export class StudioScene {
           glowHex: string;
           isSerial?: boolean;
           isPreRelease?: boolean;
+          isSubBadger?: boolean;
           serial?: string | null;
         }) => void)
       | null;
@@ -174,6 +183,7 @@ export class StudioScene {
           glowHex: string;
           isSerial?: boolean;
           isPreRelease?: boolean;
+          isSubBadger?: boolean;
           serial?: string | null;
         }) => void)
       | null;

@@ -259,7 +259,7 @@ export function LabVillageoisPage() {
 
   useEffect(() => {
     const prevTitle = document.title;
-    document.title = 'filmarena — Labo Villageois 3D';
+    document.title = 'FilmIsland — Labo Villageois 3D';
     const meta = document.createElement('meta');
     meta.name = 'robots';
     meta.content = 'noindex, nofollow';

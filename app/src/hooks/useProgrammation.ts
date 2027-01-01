@@ -120,7 +120,6 @@ export function useProgrammation() {
     nbSallesRemplies,
     videoIdsProgrammes,
     reglesCombos: snap.reglesCombos,
-    dernierReport: snap.state?.latest_published_report ?? null,
     actualiser,
     assignerSalle,
     retirerSalle,

@@ -5,6 +5,6 @@ export { Panel, SectionLabel, SectionRow, ScreenHeader, SegTabs, Toggle } from '
 export { CassetteSpine, CassetteFace, cardToCassette } from './Cassette';
 export type { CassetteData } from './Cassette';
 export { Sheet } from './Sheet';
-export { Coach, StepBar, useTargetRect } from './Coach';
+export { Coach, useTargetRect } from './Coach';
 export { rarityBg, rarityFg, rarityCode, rarityName, labelBg, finishName } from './rarity';
 export { shareOrCopy } from './share';

@@ -12,7 +12,7 @@
 
 ## 1. Objectif fonctionnel & valeur joueur
 
-Bâtir la **coquille v0** de **filmarena** dans la DA actuelle (VHS, magnétoscope), autour des **5 onglets validés** (**ACCUEIL · TOP 5 · VIDÉOTHÈQUE · CINÉMA · MOI**) et des **10 écrans v0** des wireframes v3, en respectant les **10 règles de structure** qui permettront de poser la **DA « village » (B3)** par-dessus **sans réécrire ni les écrans, ni les routes, ni la logique**.
+Bâtir la **coquille v0** de **FilmIsland** dans la DA actuelle (VHS, magnétoscope), autour des **5 onglets validés** (**ACCUEIL · TOP 5 · VIDÉOTHÈQUE · CINÉMA · MOI**) et des **10 écrans v0** des wireframes v3, en respectant les **10 règles de structure** qui permettront de poser la **DA « village » (B3)** par-dessus **sans réécrire ni les écrans, ni les routes, ni la logique**.
 
 ---
 
@@ -32,7 +32,7 @@ Bâtir la **coquille v0** de **filmarena** dans la DA actuelle (VHS, magnétosco
 ## 3. Règles métier & les 10 règles de structure v0 prête pour B3
 
 - **5 principes M§0.3** : zéro suggestion d'alignement, deux Top 5 jamais confondus (**Mon Top 5 en salle** vs **Mon prochain Top 5**), détail d'**Impact** au Reveal, Tape Report juicy, informations toujours rangées en catégories constantes (**Impact · Film · Résultats**).
-- **Lexique officiel en français (M§1.1 ✅ 03/12, `PROMPT_ANTIGRAVITY_LEXIQUE.md`)** : **filmarena** (constante unique), Cassette, Coque, Boîtier, Jaquette, Pack, Vidéothèque, Rayons, Bobines, Mon Top 5, Combo, Verrouiller, Échange, Cinéma — et termes gardés en anglais (`Common`…`Iconic`, `Tape Report`, `Reveal`, `Walkout`, `God Pack`, `OPEN`, `EJECT`, `ARCHIVED`).
+- **Lexique officiel en français (M§1.1 ✅ 03/12, `PROMPT_ANTIGRAVITY_LEXIQUE.md`)** : **FilmIsland** (constante unique), Cassette, Coque, Boîtier, Jaquette, Pack, Vidéothèque, Rayons, Bobines, Mon Top 5, Combo, Verrouiller, Échange, Cinéma — et termes gardés en anglais (`Common`…`Iconic`, `Tape Report`, `Reveal`, `Walkout`, `God Pack`, `OPEN`, `EJECT`, `ARCHIVED`).
 - **Les 10 règles structurelles pour accueillir B3 sans réécriture (06/12)** :
   1. **Jetons par rôle uniquement (`styles/tokens.css`)** : `--surface`, `--surface-2`, `--ink`, `--ink-dim`, `--line`, `--accent`, `--on-accent`, `--danger`, `--radius-s|m|l`, `--shadow-1|2`, `--font-title`, `--font-body`, plus `--genre-<code>` et `--rarity-<niveau>`. Piloté par `<html data-theme="vhs">` + thème de test `<html data-theme="essai">` (palette B3 `#7BC952`, `#3B854F`, `#FAF8F2`, `#D86F54`, `#E8A825`, `#2B3D59`, `Fredoka`, `Nunito`). Aucune couleur hex en dur dans les fichiers neufs/réécrits.
   2. **Un seul kit de composants (`src/ui/`)** : `Bouton`, `Carte`, `Feuille`, `Etiquette`, `CompteurBobines`, `Replique(qui, texte)`, `Toast`, `PlaceTop5(salle 1–5, film|null, etat)`, `Avatar(id)`, `NavLieux`, **`Segment`** et **`CompteurScore`** (✅ 06/12). Aucun doublon stylé à la main dans une page.

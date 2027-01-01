@@ -5,7 +5,6 @@ import { useNavigate } from 'react-router-dom';
 import { GameStickerBadge } from '../components/GameStickerBadge';
 import { ProgrammeWallStage } from '../components/ProgrammeWallStage';
 import { useApp } from '../context/AppContext';
-import { useBobines } from '../hooks/useBobines';
 import { useCineClub } from '../hooks/useCineClub';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
@@ -13,7 +12,7 @@ import { CATEGORIES, FR } from '../i18n/fr';
 import { formatStickerRule, STICKER_CATALOG } from '../poc/catalog.js';
 import { getCaseRevealRuleText, STICKER_FAMILIES, type StickerFamilyMeta } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
-import { Carte, CompteurBobines, CompteurScore, Etiquette, Feuille, LigneCarte } from '../ui';
+import { Carte, CompteurScore, EnTeteAppli, Etiquette, Feuille, LigneCarte } from '../ui';
 import d from './DioramaScreens.module.css';
 
 function computeWeekProgress(lockedAt?: string | null, weekStartDate?: string | null, targetAt?: string | null) {
@@ -21,9 +20,9 @@ function computeWeekProgress(lockedAt?: string | null, weekStartDate?: string | 
   const targetMs = targetAt ? Date.parse(targetAt) : NaN;
   let startMs = lockedAt ? Date.parse(lockedAt) : NaN;
   if (!Number.isFinite(startMs) && weekStartDate) {
-    // Verrouillage le mardi soir (1 jour avant le mercredi d'ouverture)
+    // Verrouillage le dimanche à 20h00 (4 jours après le mercredi d'ouverture)
     const wedMs = Date.parse(`${weekStartDate}T00:00:00Z`);
-    if (Number.isFinite(wedMs)) startMs = wedMs - 7 * 3600 * 1000;
+    if (Number.isFinite(wedMs)) startMs = wedMs + (4 * 24 + 19) * 3600 * 1000;
   }
   if (!Number.isFinite(targetMs) || !Number.isFinite(startMs) || targetMs <= startMs) {
     return { pct: 50, label: 'Semaine d’exploitation en cours' };
@@ -39,7 +38,6 @@ function computeWeekProgress(lockedAt?: string | null, weekStartDate?: string | 
 export function ProgrammationEnCoursPage() {
   const navigate = useNavigate();
   const { prefs } = useApp();
-  const { solde } = useBobines();
   const semaine = useSemaine();
   const prog = useProgrammation();
   const club = useCineClub();
@@ -53,7 +51,20 @@ export function ProgrammationEnCoursPage() {
     const filled = prog.sallesEnCours.map((it) => it.slot).filter((s): s is NonNullable<typeof s> => Boolean(s));
     const caseAdd = filled.reduce((acc, s) => acc + (s.case_multi_add || 0), 0);
     const stAdd = filled.reduce(
-      (acc, s) => acc + s.stickers.filter((st) => st.family === 'acquis').length * 0.1,
+      (acc, s) =>
+        acc +
+        s.stickers.reduce(
+          (sa, st) =>
+            sa +
+            (st.code === 'copie_zero'
+              ? 0.6
+              : st.code === 'immunite_cut'
+                ? 0.3
+                : st.code === 'ticket_stub'
+                  ? 0.1
+                  : 0),
+          0,
+        ),
       0,
     );
     const base = Number((1 + caseAdd + stAdd).toFixed(2));
@@ -61,7 +72,9 @@ export function ProgrammationEnCoursPage() {
       filled
         .reduce(
           (acc, s) =>
-            acc * (s.case_multi_times > 1 ? s.case_multi_times : 1) * (s.stickers.some((st) => st.code === 'copie_zero') ? 1.5 : 1),
+            acc *
+            (s.case_multi_times > 1 ? s.case_multi_times : 1) *
+            (s.stickers.some((st) => st.code === 'carte_blanche') ? 1.5 : 1),
           1,
         )
         .toFixed(2),
@@ -93,9 +106,30 @@ export function ProgrammationEnCoursPage() {
   );
 
   return (
-    <div className={d.dioramaViewport} data-moment={semaine.moment}>
-      {/* Scène 3D plein écran : Les 5 portes bois + cadenas laiton + boîtiers & liens */}
-      <div className={d.dioramaCanvasLayer}>
+    <div className={`${d.dioramaViewport} ilec-diorama-flex`} data-moment={semaine.moment}>
+      {/* En-tête Île C : pas de bandeau */}
+      <EnTeteAppli
+        appId="programme"
+        titre="Programme"
+        sousTitre={`Verrouillée · ${CATEGORIES.tapeReport} : ${semaine.compteAReboursTapeReport}`}
+        droite={
+          <button
+            type="button"
+            className="ilec-pill ilec-pill--multi"
+            style={{ border: 0, cursor: 'pointer' }}
+            onClick={() => {
+              sound.click(1.02);
+              setMultiOuvert(true);
+            }}
+            aria-label="Voir le multiplicateur connu de cette session"
+          >
+            ×{multiStr}
+          </button>
+        }
+      />
+
+      {/* Scène 3D sous l'en-tête : Les 5 portes bois + cadenas laiton + boîtiers & liens */}
+      <div className={`${d.dioramaCanvasLayer} ilec-diorama-stage-fill`}>
         <ProgrammeWallStage
           mode="en-cours"
           salles={prog.sallesEnCours}
@@ -104,35 +138,8 @@ export function ProgrammationEnCoursPage() {
         />
       </div>
 
-      {/* En-tête parchemin fin (programmation unique verrouillée) */}
-      <header className={d.parchmentHeader}>
-        <div>
-          <h1 className={d.parchmentTitle}>MA PROGRAMMATION · VERROUILLÉE</h1>
-          <span className={d.parchmentSub}>
-            {enCours?.week_key ? `${enCours.week_key} · ` : ''}
-            {CATEGORIES.tapeReport} : {semaine.compteAReboursTapeReport}
-          </span>
-        </div>
-
-        <div className={d.hudRight}>
-          <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
-          <button
-            type="button"
-            className={`${d.hudPill} ${d.hudPillCompact} ${d.hudPillGold}`}
-            onClick={() => {
-              sound.click(1.02);
-              setMultiOuvert(true);
-            }}
-            aria-label="Voir le multiplicateur connu de cette session"
-          >
-            <Sparkles size={12} aria-hidden="true" />
-            <span>×{multiStr}</span>
-          </button>
-        </div>
-      </header>
-
       {/* Liste parchemin + barre d'avancement semaine + revêtements de cassettes (zéro score partiel, M§0.3 #2) */}
-      <div className={d.hudBottom}>
+      <div className={`${d.hudBottom} ilec-hud-above-phone`}>
         <div className={d.programmeSlotStrip}>
           <div className={d.weekProgressBlock}>
             <div className={d.weekProgressHead}>
@@ -219,7 +226,7 @@ export function ProgrammationEnCoursPage() {
               <span>Ciné-Club · {club.data.club_name}</span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 <Etiquette ton="or">
-                  {brouillardLeve ? 'Voir les salles' : FR.duel.cacheJusqua}
+                  {brouillardLeve ? 'Voir les salles' : 'Visible dimanche 20h01'}
                 </Etiquette>
                 <ChevronRight size={14} aria-hidden="true" />
               </span>

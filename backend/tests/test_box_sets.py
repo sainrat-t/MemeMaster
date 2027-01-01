@@ -53,6 +53,7 @@ from app.services.catalog_refresh_service import RefreshVideoSnapshot, run_catal
 from app.services.inventory_service import recycle_card_atomic
 from app.services.trade_service import (
     accept_trade_atomic,
+    collect_trade_atomic,
     create_trade_offer,
     propose_trade_counterpart,
 )
@@ -630,6 +631,7 @@ async def test_milestones_half_complete_concurrent_and_trade_recomplete(
         t1 = await create_trade_offer(s, initiator=alice_u, initiator_card_id=only_a1.id)
         await propose_trade_counterpart(s, share_code=t1.share_code, recipient=bob_u, recipient_card_id=bob_c.id)
         await accept_trade_atomic(s, share_code=t1.share_code, acting_user=alice_u)
+        await collect_trade_atomic(s, share_code=t1.share_code, acting_user=bob_u)
 
         detail_after_drop = await get_box_set_detail(s, slug=box_slug, user_id=alice_id)
         assert detail_after_drop.owned == 11
@@ -640,6 +642,9 @@ async def test_milestones_half_complete_concurrent_and_trade_recomplete(
         t2 = await create_trade_offer(s, initiator=bob_u, initiator_card_id=only_a1.id)
         await propose_trade_counterpart(s, share_code=t2.share_code, recipient=alice_u, recipient_card_id=bob_c.id)
         await accept_trade_atomic(s, share_code=t2.share_code, acting_user=bob_u)
+        # Still at Erickson's counter: the box is not complete yet
+        assert (await get_box_set_detail(s, slug=box_slug, user_id=alice_id)).owned == 11
+        await collect_trade_atomic(s, share_code=t2.share_code, acting_user=alice_u)
 
         await s.refresh(alice_u)
         assert alice_u.shards_balance == shards_before_drop

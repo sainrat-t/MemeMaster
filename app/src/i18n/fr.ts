@@ -1,9 +1,9 @@
 /**
- * Dictionnaire français officiel — filmarena (Manifeste §1.1, mise à jour 07/12/2026).
+ * Dictionnaire français officiel — FilmIsland (Manifeste §1.1, mise à jour 07/12/2026).
  * Source unique pour le nom du jeu, les 5 onglets, les catégories constantes et tous les libellés.
  */
 
-export const APP_NAME = 'filmarena';
+export const APP_NAME = 'FilmIsland';
 
 export const TABS = {
   accueil: 'ACCUEIL',
@@ -96,26 +96,6 @@ export const FR = {
     recents: 'Récents',
     doublons: 'Doublons',
     recherche: 'Recherche',
-  },
-  duel: {
-    victoire: 'Victoire +3',
-    nul: 'Nul +1',
-    defaite: 'Défaite 0',
-    tonAdversaire: 'Ton adversaire',
-    saProgrammation: 'Sa programmation',
-    cacheJusqua: 'Visible dimanche 20h01',
-  },
-  cineClub: {
-    creer: 'Créer un Ciné-Club',
-    rejoindre: 'Rejoindre avec un code',
-    copierLien: "Copier le lien d'invitation",
-    lienCopie: "Lien d'invitation copié !",
-    inscriptionsOuvertes: 'Entrée libre (2 à 20 amis)',
-    saisonEnCours: 'Duels 1v1 en cours',
-    saisonTerminee: 'Saison terminée',
-    cumulTitre: 'DUELS 1V1 HEBDOMADAIRES',
-    voirProgrammation: 'Voir sa programmation',
-    champion: 'Champion du Ciné-Club',
   },
   collection: {
     monteeRarete: 'Montée de rareté',

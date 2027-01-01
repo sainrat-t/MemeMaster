@@ -1,0 +1,1 @@
+Portrait de Boby, le panda roux groom, expression « accueil », rendu par l'app (`getBobyPortraitUrl`). À montrer à 44 px dans un squircle `app-accueil` (bulle) ou 72 px sur une scène. Dans l'app, demande le portrait au moteur avec l'expression du moment plutôt que ce fichier.

@@ -1,27 +1,36 @@
 /**
  * Tenues haute finition pour tous les villageois (coque sur le torse commun à +0,012 de rayon)
- * + tenue fixe Groom réservée exclusivement à Boby.
+ * + tenue fixe Groom réservée exclusivement à Boby (`boby.js`).
  *
  * Pièces 3D sculptées (col de chemise rabattu, revers en relief, poches à rabat,
- * poignets roulés, calot bombé sans arête vive) + textures peintes avec AO chaude
+ * poignets roulés) + textures peintes avec AO chaude
  * et contours bruns doux via villageMaterials.js.
  */
 
 import * as THREE from 'three';
+import { creerTenueDirecteur, PANTALON_DIRECTEUR } from './boby.js';
+import { enLaine } from './lazare.js';
+import { TENUES_PNJ } from './pnj.js';
 import { GABARIT } from './especes.js';
+import { anneau, fondre, forme, tour } from './fonte.js';
+import { ombrer, TENUES_COMMUNES } from './tenuesCommunes.js';
 import { createSculptMesh, createVillageMaterial } from './villageMaterials.js';
 
+/** @type {{ id: string, nom: string, pour: string, indice?: string, rarete?: string, reserveBoby?: boolean }[]} */
 export const TENUES_CATALOG = [
-  { id: 'aucune', nom: 'Sans tenue', pour: 'tous' },
-  { id: 'ouvreur', nom: 'Ouvreur·se', pour: 'joueur' },
-  { id: 'projectionniste', nom: 'Projectionniste', pour: 'joueur' },
-  { id: 'confiseur', nom: 'Confiseur·se', pour: 'joueur' },
+  { id: 'aucune', nom: 'Sans tenue', indice: 'Au naturel', pour: 'tous' },
+  { id: 'ouvreur', nom: 'Ouvreur·se', indice: 'Gilet velours', pour: 'joueur' },
+  { id: 'projectionniste', nom: 'Projectionniste', indice: 'Cabine 35 mm', pour: 'joueur' },
+  { id: 'confiseur', nom: 'Confiseur·se', indice: 'Tablier rayé', pour: 'joueur' },
+  ...TENUES_COMMUNES.map(({ id, nom, indice }) => ({ id, nom, indice, pour: 'joueur', rarete: 'commun' })),
   { id: 'groom', nom: 'Groom', pour: 'boby', reserveBoby: true },
 ];
 
 export const TENUES_JOUEUR = TENUES_CATALOG.filter((t) => t.pour !== 'boby');
 
 const textureCache = new Map();
+/** Tenues décrites par données : la garde-robe commune et les tenues de métier des PNJ. */
+const decrite = (id) => TENUES_COMMUNES.find((t) => t.id === id) ?? TENUES_PNJ.find((t) => t.id === id);
 
 /**
  * Géométrie du torse en cloche douce et lisse (28 segments radiaux, 12 points verticaux),
@@ -45,7 +54,13 @@ export function createTorsoLatheGeometry(radialOffset = 0, radialSegments = 28, 
     new THREE.Vector2((0.078 + off * 0.85) * sxz, 0.310 * sy),
     new THREE.Vector2(0.0, 0.310 * sy),
   ];
-  const geo = new THREE.LatheGeometry(pts, radialSegments, -Math.PI, Math.PI * 2);
+  // Profil lissé, sans changer le calage des tissus (v suit les points)
+  const courbe = new THREE.SplineCurve(pts);
+  const fin = Array.from({ length: 34 }, (_, i) => {
+    const p = courbe.getPoint(i / 33);
+    return new THREE.Vector2(Math.max(0, p.x), p.y);
+  });
+  const geo = new THREE.LatheGeometry(fin, Math.max(radialSegments, 36), -Math.PI, Math.PI * 2);
   geo.scale(1.0, 1.0, GABARIT.torseProfondeur);
   return geo;
 }
@@ -403,204 +418,6 @@ function getConfiseurTexture() {
   return tex;
 }
 
-function getGroomTexture() {
-  if (textureCache.has('groom_hd')) return textureCache.get('groom_hd');
-  const W = 1024;
-  const H = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
-
-  // Velours rouge profond avec AO douce en haut et en bas
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0.0, '#78161A');
-  bg.addColorStop(0.18, '#A1242A');
-  bg.addColorStop(0.78, '#8E1D22');
-  bg.addColorStop(1.0, '#6F1418');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  const cx = W / 2;
-
-  // Chemise blanche/crème au col
-  ctx.fillStyle = '#FFF9EC';
-  ctx.beginPath();
-  ctx.moveTo(cx - 94, 0);
-  ctx.lineTo(cx + 94, 0);
-  ctx.lineTo(cx, 152);
-  ctx.closePath();
-  ctx.fill();
-
-  // Revers bordeaux profond avec bordure or et trait illustré brun
-  ctx.fillStyle = '#6B1317';
-  ctx.strokeStyle = '#4A1814';
-  ctx.lineWidth = 8;
-
-  ctx.beginPath();
-  ctx.moveTo(cx - 94, 0);
-  ctx.lineTo(cx - 148, 26);
-  ctx.lineTo(cx - 112, 124);
-  ctx.lineTo(cx, 160);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(cx + 94, 0);
-  ctx.lineTo(cx + 148, 26);
-  ctx.lineTo(cx + 112, 124);
-  ctx.lineTo(cx, 160);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Liseré or le long du V
-  ctx.strokeStyle = '#E8B842';
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  ctx.moveTo(cx - 94, 4);
-  ctx.lineTo(cx, 154);
-  ctx.lineTo(cx + 94, 4);
-  ctx.stroke();
-
-  // Bande or en bas de la veste
-  ctx.fillStyle = '#E8B842';
-  ctx.fillRect(0, H - 34, W, 16);
-  ctx.strokeStyle = '#543728';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(0, H - 34);
-  ctx.lineTo(W, H - 34);
-  ctx.moveTo(0, H - 18);
-  ctx.lineTo(W, H - 18);
-  ctx.stroke();
-
-  // Brandebourgs dorés horizontaux
-  ctx.strokeStyle = '#E8B842';
-  ctx.lineWidth = 7;
-  for (const by of [200, 286, 372]) {
-    ctx.beginPath();
-    ctx.moveTo(cx - 72, by);
-    ctx.lineTo(cx + 72, by);
-    ctx.stroke();
-  }
-
-  // Couture centrale
-  ctx.strokeStyle = '#561013';
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  ctx.moveTo(cx, 156);
-  ctx.lineTo(cx, H - 34);
-  ctx.stroke();
-
-  // Poches latérales bordées d'or
-  for (const sx of [-1, 1]) {
-    const px = sx < 0 ? cx - 200 : cx + 104;
-    ctx.fillStyle = '#6E1317';
-    ctx.beginPath();
-    ctx.roundRect(px, 358, 96, 28, 6);
-    ctx.fill();
-    ctx.fillStyle = '#E8B842';
-    ctx.fillRect(px, 354, 96, 8);
-    ctx.strokeStyle = '#4A1814';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(px, 354, 96, 32);
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  textureCache.set('groom_hd', tex);
-  return tex;
-}
-
-function getDirecteurBadgeTexture() {
-  if (textureCache.has('badge_directeur_hd')) return textureCache.get('badge_directeur_hd');
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 96;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = '#F2C554';
-  ctx.fillRect(0, 0, 256, 96);
-  ctx.strokeStyle = '#6B4214';
-  ctx.lineWidth = 10;
-  ctx.strokeRect(5, 5, 246, 86);
-
-  ctx.fillStyle = '#3E1F0C';
-  ctx.font = 'bold 34px Fredoka, Nunito, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('DIRECTEUR', 128, 51);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  textureCache.set('badge_directeur_hd', tex);
-  return tex;
-}
-
-function getCalotTexture() {
-  if (textureCache.has('calot_groom_hd')) return textureCache.get('calot_groom_hd');
-  const W = 512;
-  const H = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
-
-  // Velours rouge riche (haut + côtés du Lathe calot)
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0.0, '#A5262B');
-  bg.addColorStop(0.55, '#8F1E23');
-  bg.addColorStop(1.0, '#721418');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // Bande or en bas du calot + fin galon supérieur
-  ctx.fillStyle = '#E8B842';
-  ctx.fillRect(0, H - 62, W, 38);
-  ctx.fillStyle = '#543728';
-  ctx.fillRect(0, H - 64, W, 4);
-  ctx.fillRect(0, H - 24, W, 4);
-
-  // Galon or autour du rebord supérieur
-  ctx.fillStyle = '#E8B842';
-  ctx.fillRect(0, 62, W, 12);
-
-  // Petit projecteur brodé or au centre avant (u = 0.5 -> x = 256)
-  const cx = W / 2;
-  const cy = 136;
-  ctx.fillStyle = '#F4C95A';
-  ctx.fillRect(cx - 24, cy - 11, 34, 24);
-  ctx.beginPath();
-  ctx.arc(cx - 15, cy - 20, 12, 0, Math.PI * 2);
-  ctx.arc(cx + 5, cy - 20, 12, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#8F1E23';
-  ctx.beginPath();
-  ctx.arc(cx - 15, cy - 20, 4.5, 0, Math.PI * 2);
-  ctx.arc(cx + 5, cy - 20, 4.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#F4C95A';
-  ctx.beginPath();
-  ctx.moveTo(cx + 10, cy - 6);
-  ctx.lineTo(cx + 28, cy - 14);
-  ctx.lineTo(cx + 28, cy + 16);
-  ctx.lineTo(cx + 10, cy + 8);
-  ctx.closePath();
-  ctx.fill();
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  textureCache.set('calot_groom_hd', tex);
-  return tex;
-}
-
 /**
  * Col de chemise 3D rabattu autour du cou (donne un vrai relief textile comme sur les planches).
  */
@@ -685,36 +502,90 @@ function buildSleeveMesh(colorHex, cuffColor = null, bodyScale = null) {
   return sleeveGroup;
 }
 
-/**
- * Calot rouge de groom sculpté en une seule Lathe douce à bords arrondis (contour parfait).
- */
-function buildGroomCalot() {
-  const group = new THREE.Group();
-  group.name = 'calot_groom';
-  const calotMat = createVillageMaterial({ map: getCalotTexture() });
+/** Bas des tenues d'origine. */
+const BAS = {
+  ouvreur: { c: '#5B4334', l: 0.88 },
+  projectionniste: { c: '#456FA0', l: 0.82, revers: '#8FB0D3' },
+  confiseur: { c: '#FFF3DF', l: 0.62 },
+  groom: PANTALON_DIRECTEUR,
+};
 
-  const pts = [
-    new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.086, 0.004),
-    new THREE.Vector2(0.089, 0.014),
-    new THREE.Vector2(0.087, 0.042),
-    new THREE.Vector2(0.084, 0.068),
-    new THREE.Vector2(0.072, 0.082),
-    new THREE.Vector2(0.042, 0.089),
-    new THREE.Vector2(0.0, 0.091),
+/** Jambe de pantalon ou de short, posée sur la jambe. `l` : part de la jambe couverte. */
+export function buildBas(tenueId, bodyScale = null) {
+  const bas = decrite(tenueId)?.bas ?? BAS[tenueId];
+  if (!bas) return null;
+  const sy = bodyScale?.y ?? 1;
+  const sxz = bodyScale?.xz ?? 1;
+  const y = -GABARIT.jambeHauteur * bas.l * 0.92;
+  const f = [
+    forme(tour([[0.03, y + 0.006], [0.0545, y], [0.057, y + 0.012], [0.058, y * 0.5], [0.0635, -0.012], [0.05, 0.004], [0, 0.006]], 20, 3), bas.c),
+    forme(anneau(0.0545, 0.0065, 6, 20), bas.revers ?? new THREE.Color(bas.c).multiplyScalar(0.8), [0, y + 0.008, 0], [Math.PI / 2, 0, 0]),
   ];
-  // phiStart = -Math.PI -> u = 0.5 plein face (+Z)
-  const calotGeo = new THREE.LatheGeometry(pts, 24, -Math.PI, Math.PI * 2);
-  const calot = createSculptMesh(calotGeo, calotMat, { outline: 0.0052 });
-  group.add(calot);
-
-  return group;
+  if (bas.bande) for (const s of [-1, 1]) f.push(forme(new THREE.BoxGeometry(0.008, -y * 0.86, 0.02), bas.bande, [s * 0.0575, y * 0.52, 0]));
+  const m = fondre(f, { contour: 0.0048 });
+  m.scale.set(sxz * (bas.large ?? 1), sy, sxz * (bas.large ?? 1));
+  return m;
 }
 
-export function buildTenuePieces(tenueId, bodyScale = null) {
+function mancheCommune({ c, poignet, rayures, laine, l = 1 }, bodyScale) {
+  const sy = bodyScale?.y ?? 1;
+  const sxz = bodyScale?.xz ?? 1;
+  const y = -0.134 * l;
+  const f = [forme(tour([[0.03, y + 0.004], [0.0485, y], [0.051, y + 0.014], [0.048, y * 0.45], [0.045, -0.012], [0.03, 0.012], [0, 0.017]], 18, 3), c)];
+  if (poignet) f.push(forme(anneau(0.047, 0.0085, 8, 18), poignet, [0, y + 0.008, 0], [Math.PI / 2, 0, 0]));
+  if (rayures) for (const h of [-0.108, -0.078, -0.048]) f.push(forme(anneau(0.0462, 0.0045, 6, 18), rayures, [0, h, 0], [Math.PI / 2, 0, 0], [1, 1, 1.7]));
+  const m = fondre(f, { contour: 0.0048 });
+  if (laine) enLaine(m);
+  m.scale.set(sxz, Math.max(0.68, sy * 1.12), sxz);
+  return m;
+}
+
+function tissu(t) {
+  if (textureCache.has(t.id)) return textureCache.get(t.id);
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 512;
+  const x = canvas.getContext('2d');
+  t.peindre(x);
+  ombrer(x);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  textureCache.set(t.id, tex);
+  return tex;
+}
+
+function tenueCommune(t, bodyScale, fur) {
+  const torsoGroup = new THREE.Group();
+  torsoGroup.name = `tenue_${t.id}`;
+  const coque = createTorsoLatheGeometry(GABARIT.coqueTenueDelta, 28, bodyScale);
+  torsoGroup.add(createSculptMesh(coque, createVillageMaterial({ map: tissu(t) }), { outline: 0.0062 }));
+  const relief = fondre(t.relief(), { contour: 0.0038 });
+  relief.scale.set(bodyScale?.xz ?? 1, bodyScale?.y ?? 1, bodyScale?.xz ?? 1);
+  torsoGroup.add(relief);
+  if (t.dos && fur) {
+    const dos = t.dos(fur);
+    dos.scale.copy(relief.scale);
+    torsoGroup.add(dos);
+  }
+  if (t.dessus) {
+    const dessus = t.dessus();
+    dessus.scale.copy(relief.scale);
+    torsoGroup.add(dessus);
+  }
+  return { torsoGroup, sleeveL: t.manche && mancheCommune(t.manche, bodyScale), sleeveR: t.manche && mancheCommune(t.manche, bodyScale), calot: t.coiffe?.() ?? null };
+}
+
+/** Couleurs de la manche d'une tenue, pour un bras dessiné de près (`components/poste/tampon3d.ts`). */
+export const couleursManche = (id) => decrite(id)?.manche ?? { c: '#FFF6DF', poignet: id === 'confiseur' ? '#F4C6D0' : '#E8D6B4' };
+
+/** `fur` : couleurs de l'espèce, pour les piquants qui traversent la chemise du hérisson. */
+export function buildTenuePieces(tenueId, bodyScale = null, fur = null) {
   if (!tenueId || tenueId === 'aucune') {
     return { torsoGroup: null, sleeveL: null, sleeveR: null, calot: null };
   }
+  const commune = decrite(tenueId);
+  if (commune) return tenueCommune(commune, bodyScale, fur);
 
   const sy = bodyScale?.y ?? 1.0;
   const sxz = bodyScale?.xz ?? 1.0;
@@ -829,72 +700,7 @@ export function buildTenuePieces(tenueId, bodyScale = null) {
     };
   }
 
-  if (tenueId === 'groom') {
-    const torsoGroup = new THREE.Group();
-    torsoGroup.name = 'tenue_groom';
-
-    const shellMat = createVillageMaterial({ map: getGroomTexture() });
-    const shell = createSculptMesh(shellGeo, shellMat, { outline: 0.0068 });
-    torsoGroup.add(shell);
-
-    torsoGroup.add(buildShirtCollar3D('#FFF9EC', bodyScale));
-
-    const bow = buildBowTie('#231F20');
-    bow.scale.setScalar(Math.max(0.84, sxz));
-    bow.position.set(0, 0.276 * sy, 0.118 * sxz);
-    torsoGroup.add(bow);
-
-    // Double rangée de 6 boutons or 3D (restent parfaitement ronds sur le buste 7/9e de Boby !)
-    const goldMat = createVillageMaterial({ color: '#EBB942', roughness: 0.45, metalness: 0.25 });
-    const btnGeo = new THREE.SphereGeometry(0.0095, 10, 8);
-    btnGeo.scale(1, 1, 0.48);
-    const btnRows = [
-      { y: 0.194, z: 0.132 },
-      { y: 0.142, z: 0.141 },
-      { y: 0.090, z: 0.148 },
-    ];
-    for (const row of btnRows) {
-      for (const sx of [-1, 1]) {
-        const btn = createSculptMesh(btnGeo, goldMat, { outline: 0.0024 });
-        btn.position.set(sx * 0.036 * sxz, row.y * sy, row.z * sxz);
-        torsoGroup.add(btn);
-      }
-    }
-
-    // Épaulettes or 3D sculptées
-    const epGeo = new THREE.CapsuleGeometry(0.013, 0.044 * sxz, 6, 10);
-    for (const sx of [-1, 1]) {
-      const ep = createSculptMesh(epGeo, goldMat, { outline: 0.0034 });
-      ep.position.set(sx * 0.122 * sxz, 0.268 * sy, 0.0);
-      ep.rotation.z = sx * -1.16;
-      ep.scale.set(1, 1, 0.68);
-      torsoGroup.add(ep);
-    }
-
-    // Badge « Directeur » or net et non déformé sur la poitrine gauche (+X)
-    const badgeGeo = new THREE.BoxGeometry(0.056, 0.021, 0.007);
-    const badgeFrontMat = createVillageMaterial({ map: getDirecteurBadgeTexture(), roughness: 0.55 });
-    const badge = new THREE.Mesh(badgeGeo, [
-      goldMat,
-      goldMat,
-      goldMat,
-      goldMat,
-      badgeFrontMat,
-      goldMat,
-    ]);
-    badge.castShadow = true;
-    badge.position.set(0.062 * sxz, 0.222 * sy, 0.119 * sxz);
-    badge.rotation.y = 0.44;
-    badge.rotation.x = -0.18;
-    torsoGroup.add(badge);
-
-    return {
-      torsoGroup,
-      sleeveL: buildSleeveMesh('#921E23', '#EBB942', bodyScale),
-      sleeveR: buildSleeveMesh('#921E23', '#EBB942', bodyScale),
-      calot: buildGroomCalot(),
-    };
-  }
+  if (tenueId === 'groom') return creerTenueDirecteur(bodyScale);
 
   return { torsoGroup: null, sleeveL: null, sleeveR: null, calot: null };
 }

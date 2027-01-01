@@ -33,7 +33,7 @@ export function formatRechargeLisible(totalSeconds: number): string {
 
 /**
  * Hook métier des packs disponibles au guichet (règle 6 B3, Manifeste §6.1).
- * Expose la progression temps réel (0 → 1) vers le prochain pack gratuit (cadence 3 h, stock max 2)
+ * Expose la progression temps réel (0 → 1) vers le prochain pack gratuit (cadence 4 h, stock max 3)
  * et déclenche automatiquement une synchronisation serveur lorsque le compteur atteint 0.
  */
 export function usePacks() {
@@ -41,7 +41,7 @@ export function usePacks() {
 
   const charges = boosterStatus?.booster_charges ?? user?.booster_charges ?? 0;
   const maxCharges =
-    boosterStatus?.max_charges ?? Number(config.economy?.booster_max_charges ?? 2);
+    boosterStatus?.max_charges ?? Number(config.economy?.booster_max_charges ?? 3);
   const intervalHeures =
     boosterStatus?.recharge_interval_hours ?? Number(config.economy?.booster_recharge_hours ?? 4);
   const baseNextSec = boosterStatus?.next_recharge_in_seconds ?? 0;
@@ -73,8 +73,6 @@ export function usePacks() {
 
   return useMemo(() => {
     const bonus = boosterStatus?.bonus_boosters ?? user?.bonus_boosters ?? 0;
-    const fragments = boosterStatus?.booster_fragments ?? user?.booster_fragments ?? 0;
-    const fragmentsRequis = boosterStatus?.fragments_per_booster ?? 5;
     const disponibles = charges + bonus;
     const intervalSec = Math.max(1, intervalHeures * 3600);
     const restantSec = estPlein ? 0 : Math.ceil(exactRestantSec);
@@ -95,8 +93,6 @@ export function usePacks() {
       maxCharges,
       bonus,
       disponibles,
-      fragments,
-      fragmentsRequis,
       intervalHeures,
       estPlein,
       enRecharge,

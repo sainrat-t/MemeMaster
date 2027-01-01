@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
 import { rarityRank } from '../api/cardMapper';
 import type { BoosterOpening, StickerDropItem, UserCard } from '../api/types';
@@ -7,12 +6,10 @@ import { useApp } from '../context/AppContext';
 import { STICKER_CATALOG } from '../poc/catalog.js';
 import { createSingleStickerTexture } from '../poc/scene/CassetteTextures.js';
 import { trackEvent } from '../utils/analytics';
-import { Coach, KeyLink, LcdChip, LockIcon, Sheet, StepBar, TextButton } from './ui';
+import { BulleBoby } from '../ui';
+import { Coach, KeyLink, LcdChip, LockIcon, Sheet, TextButton } from './ui';
 import { rarityName } from './ui/rarity';
-import {
-  clearTutorialStage,
-  getTutorialStage,
-} from './ui/onboarding/tutorialStage';
+import { getTutorialStage } from './ui/onboarding/tutorialStage';
 import s from './OpenBoosterOverlaySlot.module.css';
 
 export type GuidedStopId = 'A' | 'B' | 'C' | 'D' | 'E';
@@ -68,7 +65,7 @@ export interface OpenBoosterOverlayContext {
 
 /**
  * UI layer on top of OpenBoosterPage:
- *  - Tutorial v2 (Steps 1–3: guided first reveal A..E, playback coaching, Reveal the rest, Pick your pack)
+ *  - First visit with Boby: guided first reveal A..E, then reveal the rest. Never skippable
  *  - Post-tutorial one-time discovery bubbles (Day One)
  *  - Guest reminder sheet (pc-rappel) after a big pull, never during a walkout.
  */
@@ -200,10 +197,10 @@ function buildFriezeGroups(apiStickers: StickerDropItem[]): FriezeGroup[] {
    ========================================================================== */
 
 const GUIDED_SHELL_BAND: Array<{ code: string; bg?: string; fg?: string; current?: boolean }> = [
-  { code: 'C', bg: 'var(--rarity-common-bg)', fg: 'var(--rarity-common-fg)', current: true },
-  { code: 'U', bg: 'var(--rarity-uncommon-bg)', fg: 'var(--rarity-uncommon-fg)' },
-  { code: 'R', bg: 'var(--rarity-rare-bg)', fg: 'var(--rarity-rare-fg)' },
-  { code: 'E', bg: 'var(--rarity-epic-bg)', fg: 'var(--rarity-epic-fg)' },
+  { code: 'C', bg: 'var(--rarity-common-grad)', fg: 'var(--rarity-common-fg)', current: true },
+  { code: 'U', bg: 'var(--rarity-uncommon-grad)', fg: 'var(--rarity-uncommon-fg)' },
+  { code: 'R', bg: 'var(--rarity-rare-grad)', fg: 'var(--rarity-rare-fg)' },
+  { code: 'E', bg: 'var(--rarity-epic-grad)', fg: 'var(--rarity-epic-fg)' },
   { code: '?' },
   { code: '?' },
   { code: '?' },
@@ -332,9 +329,7 @@ function GuidedPauseOverlay({
           </div>
         )}
 
-        <div className={s.guidedBubble} role="note">
-          {meta.bubble}
-        </div>
+        <BulleBoby texte={meta.bubble} />
 
         {stop === 'A' && (
           <div className={s.rarityBox} aria-label="Sept niveaux de rareté, Common sélectionnée">
@@ -394,8 +389,7 @@ function GuidedPauseOverlay({
    ========================================================================== */
 
 function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
-  const navigate = useNavigate();
-  const { user, prefs, refreshAll, showToast } = useApp();
+  const { prefs } = useApp();
   const [apiStickers, setApiStickers] = useState<StickerDropItem[]>([]);
   const [tape5FoilCallout, setTape5FoilCallout] = useState(false);
 
@@ -418,13 +412,6 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
 
   const friezeGroups = useMemo(() => buildFriezeGroups(apiStickers), [apiStickers]);
 
-  const currentStep = 1;
-  const currentTitle = ctx.allRevealed
-    ? 'PACK OUVERT'
-    : ctx.revealedCount > 0
-      ? 'RÉVÈLE TES CASSETTES'
-      : 'OUVRE TON PACK';
-
   useEffect(() => {
     if (stepTrackedRef.current) return;
     stepTrackedRef.current = true;
@@ -444,48 +431,25 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
     return () => window.clearTimeout(tape5TimerRef.current);
   }, []);
 
-  const skipping = useRef(false);
-  const skip = async () => {
-    if (skipping.current) return;
-    skipping.current = true;
-    trackEvent('tuto_skip', { step: currentStep, stop: ctx.guidedStop });
-    trackEvent('tuto_complete', { skipped: true });
-    ctx.skipGuidedStop();
-    try {
-      if (user && !user.tutorial_completed) {
-        await api.completeTutorial();
-        await refreshAll();
-      }
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Impossible de passer le tutoriel');
-    }
-    clearTutorialStage();
-    navigate('/', { replace: true });
-  };
-
   if (ctx.walkoutActive) return null;
 
   // Guided pauses A..E on Tape 1 of Pack #1
   if (ctx.guidedStop) {
     return (
-      <>
-        <StepBar step={1} total={4} title="OUVRE TON PACK" onSkip={skip} />
-        <GuidedPauseOverlay
-          stop={ctx.guidedStop}
-          staticFrieze={Boolean(prefs.reduced_motion || prefs.fast_mode)}
-          friezeGroups={friezeGroups}
-          onAdvance={ctx.advanceGuidedStop}
-        />
-      </>
+      <GuidedPauseOverlay
+        stop={ctx.guidedStop}
+        staticFrieze={Boolean(prefs.reduced_motion || prefs.fast_mode)}
+        friezeGroups={friezeGroups}
+        onAdvance={ctx.advanceGuidedStop}
+      />
     );
   }
 
-  // Compute Step 1/4 coach spotlight
   let coachTarget: string | null = null;
   let coachText: string | null = null;
 
   const stage = getTutorialStage();
-  if (stage === 'pack') {
+  if (stage === 'boite') {
     if (ctx.screen === 'ready') {
       coachTarget = t('eject-pack');
       coachText = 'Ouvre ton premier pack ! La plus rare sort toujours en dernier.';
@@ -498,21 +462,17 @@ function TutorialOverlay(ctx: OpenBoosterOverlayContext) {
         coachText = 'Encore quatre cassettes ! La plus rare arrive en dernier.';
       } else if (ctx.allRevealed) {
         coachTarget = t('done');
-        coachText = 'Super tirage ! Maintenant, programmons un de tes films.';
+        coachText = 'Cinq films ! Boby t’attend dans la salle.';
       }
     }
   }
 
   return (
     <>
-      <StepBar step={currentStep} total={4} title={currentTitle} onSkip={skip} />
       {coachText && <Coach target={coachTarget} text={coachText} />}
       {tape5FoilCallout && (
         <div className={s.floatingBubbleWrap} aria-live="polite">
-          <div className={s.floatingBubbleStatic} role="note">
-            <span className={s.foilCaseTag}>BOÎTIER · FOIL</span>
-            <span>Boîtier Foil · +0,1 multi sur toute ta programmation.</span>
-          </div>
+          <BulleBoby texte="Boîtier Foil : +0,1 multi sur toute ta programmation." />
         </div>
       )}
     </>

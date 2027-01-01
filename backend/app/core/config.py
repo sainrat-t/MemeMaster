@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     DISCORD_CLIENT_SECRET: str = ""
     DISCORD_REDIRECT_URI: str = "http://localhost:8080/api/auth/oauth/discord/callback"
 
-    # Cinema APIs (filmarena)
+    # Cinema APIs (FilmIsland)
     TMDB_API_KEY: str = ""
     TMDB_READ_ACCESS_TOKEN: str = ""
     MDBLIST_API_KEY: str = ""

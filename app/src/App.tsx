@@ -3,36 +3,39 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from '
 import { AppShell } from './components/AppShell';
 import { AppProvider, useApp } from './context/AppContext';
 import { MobileBridge } from './native/MobileBridge';
+import { garderEscale, lireEscale } from './hooks/useVoyageIle';
 import { AccountPage } from './pages/AccountPage';
 // Box sets kept dormant in codebase until cinema equivalent is decided (SPEC §6 / Lot 0)
 // import { BoxSetPage } from './pages/BoxSetPage';
+import { BoxOfficePage } from './pages/BoxOfficePage';
+import { CarnetPechePage } from './pages/CarnetPechePage';
+import { RegistrePostePage } from './pages/RegistrePostePage';
+import { CarnetCabinePage } from './pages/CarnetCabinePage';
 import { ChoisirFilmPage } from './pages/ChoisirFilmPage';
 import { CineClubPage } from './pages/CineClubPage';
-import { ClubHallOfFamePage } from './pages/ClubHallOfFamePage';
 import { CompartmentPage } from './pages/CompartmentPage';
-import { CraftPage } from './pages/CraftPage';
 import { EventPage } from './pages/EventPage';
+import { FloydBookPage } from './pages/FloydBookPage';
 import { HomePage } from './pages/HomePage';
 import { LibraryTapePage } from './pages/LibraryTapePage';
-import { NotificationsPage } from './pages/NotificationsPage';
+import { CourrierPage } from './pages/CourrierPage';
 import { OpenBoosterPage } from './pages/OpenBoosterPage';
-import { PlayerProfilePage } from './pages/PlayerProfilePage';
 import { ProchaineProgrammationPage } from './pages/ProchaineProgrammationPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ProgrammationEnCoursPage } from './pages/ProgrammationEnCoursPage';
 import { QuestsPage } from './pages/QuestsPage';
 import { SettingsPage } from './pages/SettingsPage';
-import { ShowcaseEditPage } from './pages/ShowcaseEditPage';
 import { ShopPage } from './pages/ShopPage';
-import { SwapLinkPage } from './pages/SwapLinkPage';
 import { SwapNewPage } from './pages/SwapNewPage';
+import { SwapAveuglePage, SwapOffrePage } from './pages/SwapOffrePage';
 import { SwapPage } from './pages/SwapPage';
-import { SwapReceivedPage } from './pages/SwapReceivedPage';
+import { SwapRayonPage } from './pages/SwapRayonPage';
 import { TapeDetailPage } from './pages/TapeDetailPage';
 import { TapePlayPage } from './pages/TapePlayPage';
 import { TapeReportPage } from './pages/TapeReportPage';
 import { TapesCaddyPage } from './pages/TapesCaddyPage';
 import { TutorialPage } from './pages/TutorialPage';
+import { VisiteCassettePage, VisiteIlePage, VisiteVideothequePage } from './pages/VisiteIlePage';
 import { WelcomePage } from './pages/WelcomePage';
 import { applyAppTheme, applyMomentDuJour, normalizeThemeParam } from './styles/theme';
 import { useSemaine } from './hooks/useSemaine';
@@ -40,6 +43,21 @@ import { useSemaine } from './hooks/useSemaine';
 const LabPage = React.lazy(() => import('./pages/LabPage').then((m) => ({ default: m.LabPage })));
 const LabVillageoisPage = React.lazy(() =>
   import('./pages/LabVillageoisPage').then((m) => ({ default: m.LabVillageoisPage })),
+);
+const LabPechePage = React.lazy(() =>
+  import('./pages/LabPechePage').then((m) => ({ default: m.LabPechePage })),
+);
+const LabCabinePage = React.lazy(() =>
+  import('./pages/LabCabinePage').then((m) => ({ default: m.LabCabinePage })),
+);
+const LabPostePage = React.lazy(() =>
+  import('./pages/LabPostePage').then((m) => ({ default: m.LabPostePage })),
+);
+const LabTraverseePage = React.lazy(() =>
+  import('./pages/LabTraverseePage').then((m) => ({ default: m.LabTraverseePage })),
+);
+const LabMondePage = React.lazy(() =>
+  import('./pages/LabMondePage').then((m) => ({ default: m.LabMondePage })),
 );
 const PlaytestTop5Page = React.lazy(() =>
   import('./pages/PlaytestTop5Page').then((m) => ({ default: m.PlaytestTop5Page })),
@@ -53,12 +71,19 @@ const AdminPoolPage = React.lazy(() =>
 const LAB_ENABLED =
   (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env?.VITE_DISABLE_LAB !== 'true';
 
-const FULLSCREEN_PREFIXES = ['/welcome', '/tutorial', '/open', '/tape-report', '/account', '/signin'];
+const FULLSCREEN_PREFIXES = ['/welcome', '/tutorial', '/open', '/tape-report', '/account', '/signin', '/ile/'];
+
+/** Les écrans par lesquels passe la première visite du cinéma (manifeste §16). */
+const ecranDeVisite = (pathname: string, search: string) =>
+  pathname === '/tutorial' ||
+  (pathname === '/open' && new URLSearchParams(search).get('from') === 'tutorial') ||
+  pathname.startsWith('/programme/choisir/') ||
+  pathname.startsWith('/tape/');
 
 function HandleOrFallback() {
   const { handle = '' } = useParams();
   if (handle.startsWith('@')) {
-    return <PlayerProfilePage handleProp={handle} />;
+    return <FloydBookPage key={handle} />;
   }
   return <Navigate to="/" replace />;
 }
@@ -100,6 +125,11 @@ function AppRouter() {
         <Routes>
           <Route path="/lab" element={<LabPage />} />
           <Route path="/lab/villageois" element={<LabVillageoisPage />} />
+          <Route path="/lab/traversee" element={<LabTraverseePage />} />
+          <Route path="/lab/monde" element={<LabMondePage />} />
+          <Route path="/lab/peche" element={<LabPechePage />} />
+          <Route path="/lab/poste" element={<LabPostePage />} />
+          <Route path="/lab/cabine" element={<LabCabinePage />} />
           <Route path="/lab/programme" element={<PlaytestTop5Page />} />
           <Route path="/lab/top5" element={<Navigate to="/lab/programme" replace />} />
           <Route path="/lab/tape-report" element={<PlaytestTapeReportPage />} />
@@ -152,15 +182,27 @@ function AppRouter() {
     pathname.startsWith('/@') ||
     pathname.startsWith('/t/') ||
     pathname.startsWith('/library/') ||
+    pathname === '/box-office' ||
     pathname === '/club/hall-of-fame';
 
   if (!user && !isPublicRoute) {
+    // Un lien d'invitation : l'île attend qu'il ait un compte, et son code n'est pas un parrainage
+    if (pathname.startsWith('/ile/')) {
+      garderEscale(`${pathname}${search || ''}`);
+      return <Navigate to="/welcome" replace />;
+    }
     return <Navigate to={`/welcome${search || ''}`} replace />;
   }
 
-  if (user && !user.tutorial_completed && pathname === '/') {
+  // La première visite ne se saute pas : tant qu'elle dure, seuls ses écrans s'ouvrent
+  const enVisite = Boolean(user && !user.tutorial_completed);
+  if (enVisite && !isPublicRoute && !ecranDeVisite(pathname, search)) {
+    if (pathname.startsWith('/ile/')) garderEscale(`${pathname}${search || ''}`);
     return <Navigate to="/tutorial" replace />;
   }
+
+  const escale = user && pathname === '/' ? lireEscale() : null;
+  if (escale) return <Navigate to={escale} replace />;
 
   // Lancement automatique du Tape Report à la première ouverture après publication
   if (
@@ -177,15 +219,19 @@ function AppRouter() {
   }
 
   const isPlayRoute = /^\/tape\/[^/]+\/play$/.test(pathname);
-  const hideChrome = isPlayRoute || FULLSCREEN_PREFIXES.some((p) => pathname.startsWith(p));
+  const isIleTapesRoute = /^\/ile\/[^/]+\/tapes\/?$/.test(pathname);
+  const hideChrome = enVisite || isPlayRoute || FULLSCREEN_PREFIXES.some((p) => pathname.startsWith(p));
   const isDioramaFullscreen =
     pathname === '/' ||
+    (pathname.startsWith('/ile/') && !isIleTapesRoute) ||
     pathname === '/programme' ||
     pathname === '/programme/prochaine' ||
     pathname === '/programme/en-cours' ||
     pathname === '/cinema' ||
-    pathname.startsWith('/cinema/rejoindre/') ||
-    pathname === '/club' ||
+    pathname.startsWith('/cinema/') ||
+    pathname.startsWith('/swap') ||
+    pathname.startsWith('/tape/') ||
+    pathname.startsWith('/t/') ||
     pathname === '/me';
   const noScroll =
     pathname === '/welcome' || pathname.startsWith('/open') || isPlayRoute || isDioramaFullscreen;
@@ -205,9 +251,15 @@ function AppRouter() {
         <Route path="/shop" element={<ShopPage />} />
         <Route path="/open" element={<OpenBoosterPage />} />
         <Route path="/quests" element={<QuestsPage />} />
-        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/courrier" element={<CourrierPage />} />
+        <Route path="/notifications" element={<Navigate to="/courrier" replace />} />
         <Route path="/event" element={<EventPage />} />
         <Route path="/event/:slug" element={<EventPage />} />
+
+        <Route path="/peche" element={<CarnetPechePage />} />
+        <Route path="/peche/:espece" element={<CarnetPechePage />} />
+        <Route path="/poste" element={<RegistrePostePage />} />
+        <Route path="/cabine" element={<CarnetCabinePage />} />
 
         {/* 3. PROGRAMME · Le mur « Prochainement », Les 5 portes & Choisir un film */}
         <Route path="/programme" element={<ProchaineProgrammationPage />} />
@@ -221,24 +273,36 @@ function AppRouter() {
         <Route path="/tape/:cardId" element={<TapeDetailPage />} />
         <Route path="/tape/:cardId/play" element={<TapePlayPage />} />
         <Route path="/library/:videoId" element={<LibraryTapePage />} />
-        <Route path="/craft" element={<CraftPage />} />
+        <Route path="/craft" element={<Navigate to="/" replace />} />
         <Route path="/swap" element={<SwapPage />} />
         <Route path="/swap/new" element={<SwapNewPage />} />
-        <Route path="/swap/:code" element={<SwapLinkPage />} />
-        <Route path="/t/:code" element={<SwapReceivedPage />} />
+        <Route path="/swap/rayon" element={<SwapRayonPage />} />
+        <Route path="/swap/aveugle" element={<SwapAveuglePage />} />
+        <Route path="/swap/:code" element={<SwapOffrePage />} />
+        <Route path="/t/:code" element={<SwapOffrePage />} />
 
         {/* 5. CINÉMA · Le tableau du Ciné-Club (première vue en v0) */}
         <Route path="/cinema" element={<CineClubPage />} />
+        <Route path="/cinema/clubs" element={<CineClubPage />} />
+        <Route path="/cinema/creer" element={<CineClubPage />} />
+        <Route path="/cinema/rejoindre" element={<CineClubPage />} />
         <Route path="/cinema/rejoindre/:inviteCode" element={<CineClubPage />} />
-        <Route path="/club" element={<CineClubPage />} />
-        <Route path="/club/hall-of-fame" element={<ClubHallOfFamePage />} />
+        <Route path="/club" element={<Navigate to="/cinema" replace />} />
+        <Route path="/box-office" element={<BoxOfficePage />} />
+        <Route path="/club/hall-of-fame" element={<BoxOfficePage />} />
 
         {/* 6. MOI · La loge du villageois */}
         <Route path="/me" element={<ProfilePage />} />
-        <Route path="/me/showcase" element={<ShowcaseEditPage />} />
+        <Route path="/me/showcase" element={<Navigate to="/floydbook?onglet=album" replace />} />
+        <Route path="/floydbook" element={<FloydBookPage key="moi" />} />
         <Route path="/settings" element={<SettingsPage />} />
 
-        {/* Vitrine publique /@pseudo */}
+        {/* 7. VISITE D'ÎLES · Village d'un autre joueur + sa vidéothèque en lecture seule */}
+        <Route path="/ile/:handle" element={<VisiteIlePage />} />
+        <Route path="/ile/:handle/tapes" element={<VisiteVideothequePage />} />
+        <Route path="/ile/:handle/tape/:cardId" element={<VisiteCassettePage />} />
+
+        {/* FloydBook d'un joueur : /@pseudo, ouvert à tous */}
         <Route path="/:handle" element={<HandleOrFallback />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

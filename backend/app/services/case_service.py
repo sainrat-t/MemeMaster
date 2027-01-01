@@ -285,12 +285,8 @@ def format_sticker_rule_line(
     if code == "visa_cnc":
         return "Ce film compte aussi comme français (FR)."
     if code == "prime_time":
-        add = _fmt_fr_num(params.get("multi_add", 0.2))
-        if metric == "seances":
-            thr = _fmt_fr_num(params.get("seances_per_salle_day_min", 4.5))
-            return f"+{add} multi si ce film fait en moyenne ≥ {thr} séances par salle et par jour."
-        thr_e = _fmt_fr_int(int(params.get("entrees_per_salle_min", 800)))
-        return f"+{add} multi si ce film fait ≥ {thr_e} entrées par salle sur la semaine."
+        mins = int(params.get("sub_minutes", 45))
+        return f"−{mins} min à la durée de ce film (Séance Express)."
     if code == "prolongation":
         add = _fmt_fr_num(params.get("multi_add", 0.3))
         if metric == "seances":
@@ -298,15 +294,24 @@ def format_sticker_rule_line(
         return f"+{add} multi si ce film fait plus d'entrées que la semaine précédente."
     if code == "version_us":
         return "Ce film compte aussi comme américain (US)."
-    if code == "sceau_critique":
+    if code == "seance_privee":
         add = _fmt_fr_num(params.get("multi_add", 0.3))
-        thr = int(params.get("min_critic_score", 75))
-        return f"+{add} multi si ce film a un Score Critique ≥ {thr}/100."
+        pct = _fmt_fr_num(params.get("max_pct", 10))
+        return f"+{add} multi si moins de {pct} % des joueurs ont programmé ce film, ou si tu es le seul."
+    if code == "file_attente":
+        add = _fmt_fr_num(params.get("multi_add", 0.3))
+        top_n = int(params.get("top_n", 3))
+        return f"+{add} multi si ce film est l'un des {top_n} plus programmés par les joueurs."
+    if code == "ventre_mou":
+        add = _fmt_fr_num(params.get("multi_add", 0.3))
+        rmin = int(params.get("rank_min", 11))
+        rmax = int(params.get("rank_max", 20))
+        return f"+{add} multi si ce film finit entre la {rmin}e et la {rmax}e place du box-office."
     if code == "frisson":
         return "Ce film compte aussi comme film d'horreur."
     if code == "director_cut":
         mins = int(params.get("add_minutes", 45))
-        return f"+{mins} min à la durée de ce film (combo Marathon)."
+        return f"+{mins} min à la durée de ce film (Marathon)."
     if code == "echo":
         pct = int(params.get("prev_week_chips_pct", 20))
         return f"Ajoute en jetons {pct} % des jetons de ce film la semaine précédente (sans effet en S1)."
@@ -316,9 +321,9 @@ def format_sticker_rule_line(
         return f"+{m34} multi si ce film est en semaine 3 ou 4, +{m5} en semaine 5 ou plus."
     if code == "plaisir_coupable":
         add = _fmt_fr_num(params.get("multi_add", 0.5))
-        mx = int(params.get("max_critic_score", 50))
-        top_n = int(params.get("top_rank_max", 20))
-        return f"+{add} multi si ce film a un Score Critique < {mx} et entre dans le Top {top_n} du box-office."
+        outside_top = int(params.get("outside_top_rank", 10))
+        max_wk = int(params.get("max_week", 2))
+        return f"+{add} multi si ce film, tiré Epic ou plus, est hors du Top {outside_top} du box-office pendant ses {max_wk} premières semaines."
     if code == "outsider":
         add = _fmt_fr_num(params.get("multi_add", 0.5))
         top_n = int(params.get("top_rank_max", 20))
@@ -333,16 +338,19 @@ def format_sticker_rule_line(
         who = actor_name or "un acteur"
         return f"Ce film compte aussi {who} à son casting (Cycle Acteur)."
     if code == "label_art_essai":
-        copies = int(params.get("max_release_copies", 300))
-        return f"Ce film compte aussi comme petite sortie (< {copies} copies) pour Circuit Indé."
+        seances = _fmt_fr_int(int(params.get("max_first_day_seances", 500)))
+        return f"Ce film compte aussi comme petite sortie (moins de {seances} séances le premier jour) pour Circuit Indé."
     if code == "llama":
         return "Copie sur ce film l'effet du meilleur sticker d'un autre film de ta programmation."
     if code == "cyanotype_auteur":
         who = director_name or "un réalisateur"
         return f"Ce film compte aussi comme réalisé par {who} (Double Réal)."
     if code == "copie_zero":
-        mult = _fmt_fr_num(params.get("multi_times", 1.5))
-        return f"×{mult} multi sur toute ta programmation."
+        if params.get("kind") == "multi_times" and "multi_add" not in params:
+            mult = _fmt_fr_num(params.get("multi_times", 1.5))
+            return f"×{mult} multi sur toute ta programmation."
+        add = _fmt_fr_num(params.get("multi_add", 0.6))
+        return f"+{add} multi sur toute ta programmation."
     if code == "carte_blanche":
         mult = _fmt_fr_num(params.get("multi_times", 1.5))
         return f"Compte comme n'importe quel trait pour chaque combo, et ×{mult} multi sur toute ta programmation."
@@ -354,7 +362,6 @@ def format_sticker_rule_line(
 def build_pari_current_data_line(
     code: str,
     *,
-    critic_score: int | None = None,
     week_number: int | None = None,
     last_week_entrees: int | None = None,
     last_week_seances: int | None = None,
@@ -364,23 +371,28 @@ def build_pari_current_data_line(
     weekly_metric: str = "entrees",
 ) -> str | None:
     """Return current observable data for Pari stickers (M§5.2 / E3-S6) without ever predicting or suggesting."""
+    del last_week_salles
     meta = STICKER_METADATA_BY_CODE.get(code)
     if not meta or meta.get("family") != "pari":
         return None
 
     metric = (weekly_metric or "entrees").strip().lower()
-    if code in ("sceau_critique", "plaisir_coupable"):
-        if critic_score is not None:
-            return f"Score Critique actuel : {critic_score}/100"
+    if code in ("seance_privee", "file_attente"):
+        # Strict fog-of-war: never reveal any alignment hint before fog lift
+        return "En attente"
+    if code == "ventre_mou":
+        if last_week_rank is not None:
+            return f"Dernier rang publié : #{last_week_rank}"
         return None
-    if code == "prime_time":
-        if metric == "seances" and last_week_seances and last_week_salles and last_week_salles > 0:
-            per_day = last_week_seances / (last_week_salles * 7.0)
-            return f"Semaine écoulée : {_fmt_fr_num(round(per_day, 1))} séances/salle/jour"
-        if metric == "entrees" and last_week_entrees is not None and last_week_salles and last_week_salles > 0:
-            per_salle = int(round(last_week_entrees / last_week_salles))
-            return f"Semaine écoulée : {_fmt_fr_int(per_salle)} entrées/salle"
-        return None
+    if code == "plaisir_coupable":
+        parts: list[str] = []
+        if rarity_at_pull:
+            parts.append(f"Tirée {rarity_at_pull.capitalize()}")
+        if week_number is not None:
+            parts.append("sortie mercredi prochain" if week_number <= 0 else f"S{week_number}")
+        if last_week_rank is not None:
+            parts.append(f"dernier rang #{last_week_rank}")
+        return " · ".join(parts) if parts else None
     if code in ("prolongation", "echo"):
         if metric == "seances" and last_week_seances is not None:
             return f"Semaine écoulée : {_fmt_fr_int(last_week_seances)} séances"
@@ -394,7 +406,7 @@ def build_pari_current_data_line(
             return f"Semaine d'exploitation actuelle : S{week_number}"
         return None
     if code == "outsider":
-        parts: list[str] = []
+        parts = []
         if rarity_at_pull:
             parts.append(f"Tirée {rarity_at_pull.capitalize()}")
         if last_week_rank is not None:

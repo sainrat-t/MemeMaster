@@ -14,6 +14,7 @@ import {
 } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
 import { Bouton, Carte, Etiquette, Feuille, LigneCarte } from '../ui';
+import { rarityName } from './ui';
 import s from '../pages/V0Screens.module.css';
 
 type StickerFamilyId = StickerFamilyMeta['id'];
@@ -105,7 +106,7 @@ export function ProgrammerSalleSheet({
     >
       <Carte
         categorie="CASSETTE SÉLECTIONNÉE"
-        action={<Etiquette rarete={card.current_rarity}>{card.current_rarity}</Etiquette>}
+        action={<Etiquette rarete={card.current_rarity}>{rarityName(card.current_rarity)}</Etiquette>}
       >
         <LigneCarte libelle={<strong>{card.short.clean_title}</strong>} />
         <div className={s.pucesLigne}>

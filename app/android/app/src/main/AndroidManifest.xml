@@ -31,6 +31,7 @@
                 <data android:scheme="https" android:host="filmarena.studiolamarck.fr" android:pathPrefix="/cinema/rejoindre" />
                 <data android:scheme="https" android:host="filmarena.studiolamarck.fr" android:pathPrefix="/swap" />
                 <data android:scheme="https" android:host="filmarena.studiolamarck.fr" android:pathPrefix="/t/" />
+                <data android:scheme="https" android:host="filmarena.studiolamarck.fr" android:pathPrefix="/ile/" />
                 <data android:scheme="https" android:host="filmarena.studiolamarck.fr" android:pathPrefix="/@" />
                 <data android:scheme="https" android:host="filmarena.studiolamarck.fr" android:pathPrefix="/welcome" />
                 <data android:scheme="https" android:host="filmarena.studiolamarck.fr" android:pathPrefix="/tape-report" />
