@@ -1,6 +1,6 @@
 """Reset tutorial for the new 3D cinema visit (M§16) without touching player collections.
 
-Revision ID: 0032_reset_tutorial_for_cinema_visit
+Revision ID: 0032_reset_tutorial_visit
 Revises: 0031_cabin_headphones
 Create Date: 2027-01-01
 
@@ -15,7 +15,7 @@ from typing import Sequence, Union
 
 from alembic import op
 
-revision: str = "0032_reset_tutorial_for_cinema_visit"
+revision: str = "0032_reset_tutorial_visit"
 down_revision: Union[str, None] = "0031_cabin_headphones"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
