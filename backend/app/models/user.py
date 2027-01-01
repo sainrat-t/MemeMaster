@@ -83,6 +83,7 @@ class User(Base, TimestampMixin):
     showcase_max_slots: Mapped[int] = mapped_column(Integer, nullable=False, default=6)
     floydbook_mood: Mapped[str | None] = mapped_column(String(32), nullable=True)
     floydbook_visits: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # Kept for old rows only: Ciné-Club mates and invited players visit, there is no setting (M§22.5)
     island_access_mode: Mapped[str] = mapped_column(
         String(16), nullable=False, default="invite_only", server_default="invite_only"
     )

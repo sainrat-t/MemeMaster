@@ -1,4 +1,4 @@
-// L'ordinateur du bureau : un vieux système à fenêtres qui ouvre Programme, Tape Report et Box Office.
+// L'ordinateur du bureau : un vieux système à fenêtres qui ouvre Programme, Tape Report et Le Piquant.
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Power, X } from 'lucide-react';
@@ -19,13 +19,14 @@ type Appli = 'programme' | 'tapereport' | 'boxoffice';
 const APPLIS: { id: Appli; nom: string }[] = [
   { id: 'programme', nom: 'Programmation' },
   { id: 'tapereport', nom: 'Tape Report' },
-  { id: 'boxoffice', nom: 'Box Office' },
+  { id: 'boxoffice', nom: 'Le Piquant' },
 ];
 const DEMARRAGE_MS = 1800;
 
 /** Reste allumé pendant qu'on passe par une appli : au retour, on retrouve la même fenêtre. */
 const session: { allume: boolean; fenetre: Appli | null } = { allume: false, fenetre: 'programme' };
 export const ordinateurAllume = () => session.allume;
+export const eteindreOrdinateur = () => void Object.assign(session, { allume: false, fenetre: 'programme' });
 
 const heure = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 const jour = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
@@ -35,16 +36,19 @@ export interface OrdinateurRetroProps {
   onEteindre: () => void;
   /** Une affiche est touchée dans la fenêtre Programmation. */
   onChoisirSalle: (salle: number) => void;
+  /** Une seule appli installée : pendant la première visite, les autres n'ont encore rien à montrer. */
+  seule?: Appli;
 }
 
-export function OrdinateurRetro({ onEteindre, onChoisirSalle }: OrdinateurRetroProps) {
+export function OrdinateurRetro({ onEteindre, onChoisirSalle, seule }: OrdinateurRetroProps) {
   const { prefs } = useApp();
+  const applis = seule ? APPLIS.filter((a) => a.id === seule) : APPLIS;
   const [dejaAllume] = useState(session.allume);
   const racine = useRef<HTMLDivElement>(null);
   const [demarre, setDemarre] = useState(
     () => session.allume || prefs.reduced_motion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
   );
-  const [fenetre, setFenetre] = useState<Appli | null>(session.fenetre);
+  const [fenetre, setFenetre] = useState<Appli | null>(seule ?? session.fenetre);
   const [menu, setMenu] = useState(false);
   const [horloge, setHorloge] = useState(heure);
 
@@ -65,8 +69,7 @@ export function OrdinateurRetro({ onEteindre, onChoisirSalle }: OrdinateurRetroP
 
   const eteindre = () => {
     sound.click(0.9);
-    session.allume = false;
-    session.fenetre = 'programme';
+    eteindreOrdinateur();
     onEteindre();
   };
   const ouvrir = (id: Appli) => {
@@ -103,7 +106,7 @@ export function OrdinateurRetro({ onEteindre, onChoisirSalle }: OrdinateurRetroP
           <>
             <div className={s.bureau}>
               <div className={s.icones}>
-                {APPLIS.map((a) => (
+                {applis.map((a) => (
                   <button key={a.id} type="button" className={s.icone} aria-pressed={fenetre === a.id} onClick={() => ouvrir(a.id)}>
                     <img src={icone(a.id)} alt="" draggable={false} />
                     <span>{a.nom}</span>
@@ -145,7 +148,7 @@ export function OrdinateurRetro({ onEteindre, onChoisirSalle }: OrdinateurRetroP
             </div>
             {menu && (
               <div className={s.menu}>
-                {APPLIS.map((a) => (
+                {applis.map((a) => (
                   <button key={a.id} type="button" onClick={() => ouvrir(a.id)}>
                     <img src={icone(a.id)} alt="" draggable={false} />
                     {a.nom}
@@ -248,7 +251,7 @@ function FenetreBoxOffice() {
           </li>
         ))}
         {(erreur || (liste && liste.length === 0)) && (
-          <li className={s.vide}>{erreur ? 'Box Office indisponible. Vérifie ta connexion.' : 'Aucun tirage Mythic ou Iconic pour le moment.'}</li>
+          <li className={s.vide}>{erreur ? 'Le Piquant est hors ligne. Vérifie ta connexion.' : 'Aucun tirage Mythic ou Iconic pour le moment.'}</li>
         )}
       </ul>
       <OuvrirAppli id="boxoffice" />

@@ -66,7 +66,7 @@ export function PushStep({ stepChip, onDone }: PushStepProps) {
           <span className={s.notifIcon} aria-hidden="true" />
           <span className={s.notifText}>
             <span className={s.notifApp}>
-              <span>filmarena</span>
+              <span>FilmIsland</span>
               <span>now</span>
             </span>
             <span className={s.notifTitle}>{p.title}</span>
@@ -95,7 +95,7 @@ export function PushStep({ stepChip, onDone }: PushStepProps) {
           <ol className={s.steps}>
             <li>Touche Partager dans Safari.</li>
             <li>Touche Sur l’écran d’accueil.</li>
-            <li>Ouvre filmarena depuis ton écran d’accueil et connecte-toi.</li>
+            <li>Ouvre FilmIsland depuis ton écran d’accueil et connecte-toi.</li>
           </ol>
         </div>
       ) : (

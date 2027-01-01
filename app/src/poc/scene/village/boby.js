@@ -241,5 +241,40 @@ export function creerTenueDirecteur(bodyScale) {
   return { torsoGroup: g, sleeveL: creerManche(sx, manche), sleeveR: creerManche(sx, manche), calot: creerKepi() };
 }
 
+/** Il s'est adossé à un mur fraîchement peint : la tache épouse le dos de la veste. Dans le repère de la veste. */
+export function creerPeintureDos(bodyScale, ton) {
+  const sy = bodyScale?.y ?? 1;
+  const sx = bodyScale?.xz ?? 1;
+  const pos = [];
+  const idx = [];
+  // Centre (angle depuis le milieu du dos, hauteur), demi-largeurs : une grande tache et ses éclaboussures
+  for (const [a0, y0, la, ly] of [[-0.12, 0.185, 0.78, 0.082], [0.86, 0.13, 0.2, 0.03], [0.62, 0.262, 0.16, 0.02], [-1.06, 0.118, 0.13, 0.024]]) {
+    const N = 40;
+    const R = 7;
+    const base = pos.length / 3;
+    for (let r = 0; r <= R; r++)
+      for (let i = 0; i < N; i++) {
+        const t = (i / N) * Math.PI * 2;
+        const bord = 1 + 0.13 * Math.sin(t * 3 + a0 * 9) + 0.08 * Math.sin(t * 7 + y0 * 40);
+        const k = (r / R) * bord;
+        const a = Math.PI + a0 + Math.cos(t) * la * k;
+        const y = Math.min(0.285, Math.max(0.062, y0 + Math.sin(t) * ly * k));
+        const d = rayonVeste(y) * sx + 0.0045 - 0.003 * (r / R) ** 4;
+        pos.push(Math.sin(a) * d, y * sy, Math.cos(a) * d * PROFONDEUR);
+        if (r < R) {
+          const [p, q] = [base + r * N + i, base + r * N + ((i + 1) % N)];
+          idx.push(p, p + N, q, q, p + N, q + N);
+        }
+      }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const m = createVillageMaterial({ color: ton, roughness: 0.45 });
+  m.side = THREE.DoubleSide;
+  return new THREE.Mesh(g, m);
+}
+
 /** Bas du directeur, pour `buildBas`. */
 export const PANTALON_DIRECTEUR = { c: PANTALON, l: 0.9, revers: '#282022', large: 1.1 };

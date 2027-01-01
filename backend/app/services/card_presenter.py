@@ -423,6 +423,7 @@ def serialize_user_card(
         sticker_impacts=sticker_impacts,
         decorative_stickers=list(getattr(card, "decorative_stickers_json", None) or []),
         pulled_before_release=bool(getattr(card, "pulled_before_release", False)),
+        acquisition_source=getattr(card, "acquisition_source", None),
         locked_in_top5_week=locked_top5,
         is_locked_for_trade_or_recycle=is_locked,
         weekly_metric=weekly_metric,

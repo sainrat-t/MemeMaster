@@ -1,4 +1,4 @@
-# Manifeste de Game Design — filmarena (nom temporaire ; ex-Fantasy Box-Office, ex-MemeMasters)
+# Manifeste de Game Design — FilmIsland (ex-filmarena, ex-Fantasy Box-Office, ex-MemeMasters)
 
 > **Statut :** vivant. Chaque décision de game design y est consignée au fil des sessions.
 > **Dernière mise à jour :** 23 décembre 2026 — **Packs gratuits** : stock max porté à **3** (1 toutes les 4 h) et **consommés en premier avant le stock de packs bonus** (§0.2, §6.1). 22 décembre 2026 — **Le Ciné-Club devient un salon** : grand tableau de post-it, duels retirés (§11.3) ; **échanges au comptoir d'Erickson**, fin des fragments de pack (§12) ; **appli Box Office** (§11.2, §11.4). Détail de la journée dans [`log.md`](./log.md). 17 décembre 2026 (soir) — **Arbitrages post-playtest v1 verrouillés** : (1) **Programmation unique sur la semaine en cours** avec verrouillage **dimanche 20h00** et brouillard levé **dimanche 20h01** (§0.2, §0.3 #2, §8, §10.1) ; (2) **Jauges de progression de combos en direct** façon Balatro sans suggestion automatique de film (§0.3 #1) ; (3) **Cadence packs 1 toutes les 4 h** (stock max 2, passé à 3 le 23/12) et **retrait des quêtes journalières** pour alléger la charge cognitive (§6.1, §13.2, §17) ; (4) **Box-Office Hebdo 100 % non cumulatif**, **Événements mensuels opt-in de 3–4 semaines** (§11.2, §11.6), et **Ciné-Clubs en duels 1v1 hebdo ouverts en cours de route + mots dans le Hall** (§11.3). 17 décembre 2026 (matin) — Cadence 3h + jauges temps réel. 8 décembre 2026 — **Boby**, le panda roux groom. 7 décembre 2026 — « Ma programmation » ; walkout `Legendary+`. 6 décembre 2026 — DA « village » B3. 3 décembre 2026 — Lexique officiel (§1.1).
@@ -71,7 +71,7 @@ Cinq principes posés par Thibaut. Ils priment sur les propositions d'écran et 
 
 **Ces noms font foi dans toute l'app, à l'écran, dans les docs et dans les briefs.** Quand un ancien terme apparaît ailleurs dans ce manifeste ou dans le code, c'est le nom de cette table qui compte. Les identifiants du code (`tape`, `caddy`, `booster`, `shards`…) peuvent rester : seul ce que voit le joueur doit changer.
 
-**Nom du jeu : filmarena** (temporaire) ✅ 03/12. Remplace MemeMasters et Fantasy Box-Office à l'écran.
+**Nom du jeu : FilmIsland** ✅ 01/01/2027 (avant : filmarena). Remplace MemeMasters et Fantasy Box-Office à l'écran.
 
 **Les objets**
 
@@ -82,9 +82,9 @@ Cinq principes posés par Thibaut. Ils priment sur les propositions d'écran et 
 | **Coque** | Le plastique de la cassette. Sa couleur donne la **rareté** | *shell* | ✅ |
 | **Boîtier** | La finition (Standard, Gold…). Il donne du **multi** et porte les stickers | *case*, *étui*, *jewel-case*, *collector case*, *finition* | ✅ |
 | **Jaquette** | L'autocollant au dos du boîtier, avec la fiche du film | *J-card*, *autocollant au dos* | ✅ |
-| **Sticker** | Tout ce qui se colle sur le boîtier. **Sticker bonus** : les 21 qui donnent du score (§5.3), 3 au maximum. **Sticker décoratif** : sans effet de jeu, hors des 3 places (`god_pull`, `UPGRADED`, `No. XXX/NNN`, `DERNIÈRE SÉANCE`, étiquette orange avant-sortie) | *tampon*, *stamp*, *étiquette* | ✅ (adjectifs 📝) |
+| **Sticker** | Tout ce qui se colle sur le boîtier. **Sticker bonus** : les 21 qui donnent du score (§5.3), 3 au maximum. **Sticker décoratif** : sans effet de jeu, hors des 3 places (`god_pull`, `UPGRADED`, `No. XXX/NNN`, `DERNIÈRE SÉANCE`, étiquette orange avant-sortie, promo `SubBadger™`) | *tampon*, *stamp*, *étiquette* | ✅ (adjectifs 📝) |
 | **Exemplaire** / **Doublon** | Chaque cassette possédée est un exemplaire ; à partir du 2ᵉ du même film, c'est un doublon (×N) | *copie*, *duplicate* | 📝 |
-| **Pack** | La boîte qu'on ouvre pour révéler 5 cassettes. Packs thématiques, God Pack | *booster*, *5-pack*, *caddy* (la boîte 3D) | ✅ |
+| **Pack** | La boîte qu'on ouvre pour révéler 5 cassettes (standard ou God Pack) | *booster*, *5-pack*, *caddy* (la boîte 3D) | ✅ |
 | **Vidéothèque** | L'endroit où sont rangées les cassettes du joueur | *Caddy*, onglet *TAPES* | ✅ |
 | **Rayons** | Les compartiments de la Vidéothèque | *compartiments* | ✅ |
 | **Bobines** | La monnaie | *Spools* (clés `shards*` inchangées dans le code) | ✅ |
@@ -109,11 +109,14 @@ Cinq principes posés par Thibaut. Ils priment sur les propositions d'écran et 
 | **Salle 1 à 5** | Les 5 salles du Cinéma. Chaque film de Ma programmation passe dans une salle | — | ✅ 03/12 (DA petit cinéma) |
 | **Boby** | Le panda roux groom, mascotte du cinéma. Son nom vient des Bobines (§22.6) | *Rémi* (planche d'inspiration) | ✅ 08/12 |
 | **Floyd** | Le facteur, un flamant rose. Il tient la Poste et fait sa tournée dans le village (§22.7) | — | ✅ 22/12 |
+| **Le canard faussaire** | Le méchant du jeu : il fabrique les faux timbres (§22.10) | — | ✅ 01/01, nom 📝 |
 | **Erickson** | Le gérant du vidéoclub, un hérisson geek (§22.7) | — | ✅ 22/12 |
 | **FloydBook** | Le réseau social du village, tenu par Floyd : le profil de chaque joueur (§22.8) | *Vitrine*, *Showcase* | ✅ 23/12 |
 | **Mur, Infos, Album, Trophées** | Les quatre onglets d'un profil FloydBook. L'**Album** montre 6 cassettes choisies | *vitrine* | ✅ 23/12 |
+| **Le Piquant** | Le blog d'Erickson, où se lit le classement de la semaine (§11.2). « Box-office » ne désigne plus que le vrai classement des films | *Box Office*, *Box-Office Hebdo* (nom de l'appli) | ✅ 29/12 |
 | **Coup de bec** | Le petit signe amical qu'on envoie depuis le profil d'un joueur | *poke* | 📝 |
 | **Rayon des échanges** | Les offres en cours des autres joueurs, de tout le monde ou du Ciné-Club (§12). « Le Rayon » dans l'app | *market*, hôtel des ventes | 📝 |
+| **Atelier** | L'établi d'Émile dans la cabine de projection, où l'on fabrique une cassette (§13.4) | *Craft* | ✅ 01/01/2027 |
 
 **Gardés en anglais** ✅ 03/12 : les 7 raretés (Common, Rare, Epic, Legendary, Mythic, Iconic…), **Tape Report**, **Reveal**, **Walkout**, **God Pack**, les touches **OPEN** et **EJECT** (et ▶ LECTURE), le statut **ARCHIVED**.
 
@@ -382,10 +385,6 @@ Dans une rareté donnée, les films récents sortent plus souvent : **nouveauté
 
 **Ce que donne le modèle** (joueur à 3 packs par jour, sur les 6 jours avant le verrouillage) : il possède la nouveauté Legendary de la semaine dans 46 % des cas, l'Epic dans 91 %, chaque Rare dans 83 %, chaque Common dans 78 %. 🧪
 
-### 6.4 Packs thématiques 📝
-
-Les 9 packs thématiques de la version Shorts (un par archétype) n'ont plus de sens. Piste : des packs par **genre** ou par **origine**, au même prix (320 Bobines), qui aident à monter un combo. À concevoir (§20).
-
 ---
 
 ## 7. Le reveal et le walkout ♻️ + 📝
@@ -533,13 +532,13 @@ Un film reste jouable plusieurs semaines. Des cassettes « dormantes » tirées 
 
 ### 11.1 Pas de classement global permanent ✅ 01/12
 
-### 11.2 Box-Office Hebdo & Événements mensuels ✅ 22/12
+### 11.2 Le Piquant (Box-Office Hebdo) & Événements mensuels ✅ 22/12
 
 - **Box-Office Hebdo 100 % non cumulatif** ✅ 17/12 : remis à zéro chaque mercredi au Tape Report. Aucune addition de score d'une semaine à l'autre au classement global, pour éviter tout décrochage à mi-saison (*anti-Runaway Leader*).
 - Affiché par rang, sans les **percentiles** (Top 1 %, 5 %, 15 %, 50 %), toujours calculés mais retirés de la page avec le blog 📝, avec le **Top 10 joueurs de la semaine** (portrait villageois avec tenue et chapeau + pastille de rang, pseudos et scores du dernier Tape Report) ✅ 22/12.
 - **Consultation des programmations** ✅ 22/12 : cliquer sur n'importe quel joueur du Top 10 ouvre sa programmation complète de la semaine (5 salles, raretés, boîtiers, stickers, combos, jetons × multi), uniquement après publication du Tape Report.
 - **Le numéro 1 de la semaine gagne des Bobines et un objet** ✅ 28/12. Les Bobines sont codées depuis le 29/12, à partir de la semaine 52 ; les objets viendront plus tard ✅ 28/12. **5 000 Bobines pour un numéro 1 sur 1 000 joueurs** ✅ 28/12 (250 était trop peu : un pack gratuit tombe toutes les 4 h). **Les gains baissent quand il y a moins de joueurs** ✅ 28/12 : le numéro 1 gagne 5 Bobines par cinéma classé, 500 au minimum (34 joueurs : 500, 250, 125, puis 50). Maximum au-delà de 1 000 joueurs : 5 000 dans le code, à confirmer 📝 (`box_office_rewards` dans la configuration du jeu). **Tout le top 10 gagne des Bobines** ✅ 28/12 : la moitié au 2e (2 500), un quart au 3e (1 250), un dixième du 4e au 10e (500). Le numéro 1 prend sa récompense sous l'article, les autres sur leur carte « Ton cinéma ». L'objet proposé 📝 est **la une encadrée**, la photo d'Erickson de cette semaine-là dans un cadre rouge, à accrocher chez soi (Mythic). Chaque une est différente, donc gagner deux fois ne donne jamais un doublon. En cas d'égalité, les deux gagnent 📝. À surveiller : 5 000 Bobines valent 20 packs, presque une semaine de packs gratuits. Le montant suit le nombre de joueurs pour qu'un gagnant régulier ne devienne pas impossible à rattraper quand ils sont peu nombreux. La récompense s'affiche dans l'article de la une ; le gagnant la prend là.
-- **Le Box Office ne montre jamais le vrai box-office** ✅ 28/12 : ni Top 20 des films, ni entrées. Il classe les cinémas des joueurs.
+- **Le Piquant ne montre jamais le vrai box-office** ✅ 28/12 : ni Top 20 des films, ni entrées. Il classe les cinémas des joueurs.
 - **Il est incarné par Erickson, sous forme de blog** ✅ 28/12, codé le 29/12 sans les objets, la page d'événement illustrée ni le décor du Nouvel An, look « blog du geek » ✅ 28/12 (tartan de sa chemise, cassette en pixels), nom **« Le Piquant »** ✅ 28/12, 📝 (contenu de la page). La page garde les **exploits** et les **tirages**, et l'événement en cours s'y affiche sous la une. Un événement a sa **page**, et fait gagner des **objets spéciaux** (mobilier, tenues) ✅ 28/12 : un objet **offert à l'inscription**, d'autres à des **paliers de points** cumulés, et le plus rare aux **5 % de tête** ✅ 28/12. Seuils, liste d'objets et arrondi (au cinéma supérieur, un au moins) 📝. Maquettes : [`design/blog-erickson/`](../design/blog-erickson/). Son sujet n'est pas les films : c'est un **geek des cinémas des différentes îles de l'archipel**, dont l'île du joueur fait partie.
 - **Erickson est un reporter** ✅ 28/12 : chaque mercredi, il prend le ferry jusqu'au cinéma vainqueur. À la une, sa photo devant la façade avec le villageois du gagnant, dans sa vraie tenue, faite avec le moteur 3D. **La carte est son journal de voyage** ✅ 28/12 : elle ne montre que les îles déjà numéro 1 cette année, rangées en spirale dans l'ordre du voyage, et le ferry va d'une île numéro 1 à la suivante. Une nouvelle île s'ajoute à chaque nouveau gagnant, donc **la carte dézoome au fil de l'année** ✅ 28/12. Pour rester lisible, **la carte ne montre que les quatre dernières photos et les trois derniers trajets** ✅ 28/12 ; les îles plus anciennes sont pâlies, avec leur nombre de victoires à partir de deux. **Toucher une île montre toutes ses photos de l'année ; on peut rembobiner et relancer les semaines** ✅ 28/12 (référence : `design/blog-erickson/prototype/`). **Chaque photo porte le pseudo du gagnant et la date** ✅ 29/12. Dans le blog, un aperçu des **trois dernières semaines**, une photo par semaine même si le même joueur a gagné plusieurs fois ✅ 29/12, et un bouton vers la carte entière, **remise à zéro au Nouvel An** ✅ 28/12. Un cinéma garde son île toute l'année : s'il regagne, **le trajet y revient** ✅ 28/12. L'année d'une semaine est celle du mercredi de son Tape Report 📝.
 - **« Les 10 cinémas de la semaine »** ✅ 28/12 remplacent le Top 10 des joueurs. Un cinéma n'a pas de nom propre : il s'appelle **« Le cinéma de @pseudo »**.
@@ -553,7 +552,7 @@ Un film reste jouable plusieurs semaines. Des cassettes « dormantes » tirées 
 **Le Ciné-Club est un salon, pas une ligue** ✅ 22/12 : c'est le lieu où les joueurs se retrouvent, se parlent et regardent ce que les autres ont programmé.
 
 - **Le tableau du club** ✅ 22/12 donne accès à son ou ses clubs, au classement du club et aux post-it.
-- **Le classement sert à regarder les autres** ✅ 22/12 : toucher un membre ouvre sa programmation, dans la même feuille que le Box Office (§11.4). Un seul composant dans le code, pas une copie.
+- **Le classement sert à regarder les autres** ✅ 22/12 : toucher un membre ouvre sa programmation, dans la même feuille que Le Piquant (§11.4). Un seul composant dans le code, pas une copie.
 - **Les post-it sont toute la messagerie du club** ✅ 22/12, comme sur le modèle 3D de la maison du club. Un seul tableau, commun : pas de post-it chez un membre, pas de message privé.
   - Le tableau est grand et on s'y déplace. On choisit l'endroit, puis on écrit. On peut poser par-dessus les autres : le chaos fait partie du jeu.
   - **Chaque membre a sa couleur**, unique dans le club, tirée au sort à l'arrivée. Il ne peut pas en changer. **C'est un secret** : aucun écran ne l'annonce ni ne l'explique, on la découvre en posant son post-it. ✅ 22/12
@@ -577,7 +576,7 @@ Un film reste jouable plusieurs semaines. Des cassettes « dormantes » tirées 
   - **Plus Gros Braquage** : la cassette ayant la plus forte contribution marginale dans une programmation (score avec la cassette − score sans elle, combos et multi compris), avec le nom du joueur et la cassette mise en avant dans la programmation.
   - *Retrait de Box-Office King* ✅ 22/12 : retiré de l'affichage car redondant avec le #1 du Top 10 de la semaine.
 - **Tirages Mythic et Iconic** ✅ 22/12 : la rubrique **« Arrêt sur image »** du Piquant recense les tirages récents de cassettes **Mythic** et **Iconic** (cassette avec son boîtier et ses stickers, pseudo du joueur et heure du tirage ; pastille Iconic blanc nacré à reflets bleus). Cliquer sur un tirage **rejoue l'animation 3D** complète de la cassette (cassette → boîtier → stickers).
-- **God Packs tenus secrets** ✅ 22/12 : aucun God Pack n'est affiché, filtrable ni annoncé dans le Box Office (ni dans l'aperçu BobyOS), afin de préserver son caractère secret et non anticipable.
+- **God Packs tenus secrets** ✅ 22/12 : aucun God Pack n'est affiché, filtrable ni annoncé dans Le Piquant (ni dans l'aperçu BobyOS), afin de préserver son caractère secret et non anticipable.
 
 ### 11.5 V2 ✅ 01/12
 
@@ -609,7 +608,7 @@ Le lieu : **le comptoir d'Erickson**, au vidéoclub. Ta cassette à gauche, cell
 | Historique « Échangé avec @pseudo » | Inchangé | ♻️ |
 
 - **Choisir sa cassette se fait dans la Vidéothèque**, la même que d'habitude. ✅ 22/12
-- **Deux endroits au vidéoclub** ✅ 22/12 : Erickson garde tes offres et tes cassettes à prendre ; le meuble du milieu ouvre le **Rayon des échanges**. Il porte 3 cassettes au plus, tirées au hasard parmi les offres en cours, les films de tes souhaits d'abord.
+- **Deux endroits au vidéoclub** ✅ 22/12 : Erickson garde tes offres et tes cassettes à prendre ; le meuble face au comptoir ouvre le **Rayon des échanges**. Il porte 3 cassettes au plus, tirées au hasard parmi les offres en cours, les films de tes souhaits d'abord.
 - **La tête du joueur** s'affiche à côté de son nom. ✅ 22/12
 - **Sans compte lié**, Erickson reçoit le joueur et l'invite à lier son compte. ✅ 22/12
 - **Les fragments de pack n'existent plus**, ni aux échanges ni ailleurs. ✅ 22/12
@@ -636,7 +635,7 @@ Le lieu : **le comptoir d'Erickson**, au vidéoclub. Ta cassette à gauche, cell
 | Mythic | 500 |
 | Iconic | 1 250 |
 
-Multiplicateur de palier de boîtier par-dessus (§4.2). Recycler perd le boîtier et les stickers. Une cassette exposée dans l'Album (§22.8) ne se recycle pas tant qu'elle n'en est pas retirée 📝 23/12. Pack global **250 Bobines** (et cosmétiques / future déco du cinéma en Bobines). ✅ 17/12 : les quêtes journalières sont retirées pour garder une économie lisible (recyclage + bonus d'échange).
+Multiplicateur de palier de boîtier par-dessus (§4.2). Recycler perd le boîtier et les stickers. Une cassette exposée dans l'Album (§22.8) ne se recycle pas tant qu'elle n'en est pas retirée 📝 23/12. Pack **250 Bobines** (et cosmétiques / future déco du cinéma en Bobines). ✅ 17/12 : les quêtes journalières sont retirées pour garder une économie lisible (recyclage + bonus d'échange).
 
 ### 13.3 À recalculer avant le playtest 📝
 
@@ -644,9 +643,15 @@ Multiplicateur de palier de boîtier par-dessus (§4.2). Recycler perd le boîti
 - Le bilan sur un an (§10.4 de la version Shorts) supposait un catalogue de 5 000 Shorts : il ne vaut plus. À refaire dans [`design/economy/econModel.js`](../design/economy/econModel.js) avec un pool de 200 films et des cassettes qui finissent `ARCHIVED`.
 - Sources et sinks de la version Shorts qui disparaissent : soumission de Shorts, votes, 1er visionnage d'un Short. À remplacer éventuellement par le 1er visionnage d'une bande-annonce.
 
-### 13.4 Craft ♻️
+### 13.4 L'Atelier d'Émile (fabrication de cassette) ✅ 01/01/2027
 
-Rare → Legendary uniquement, coût = 20 × la valeur de recyclage (500 / 1 000 / 2 500), **1 craft par jour**, boîtier Standard, **aucun sticker**, pas de sticker décoratif Early Pull. **Films `EN SALLE` uniquement** 📝. Le craft ne touche pas à la pity.
+- **Lieu unique** : l'établi d'Émile, dans la cabine de projection (point d'action **« Atelier »**). **Aucun accès ailleurs** (ni dans la Vidéothèque, ni dans le téléphone). Débloqué après avoir parlé à Émile la première fois : il glisse dans sa rencontre qu'il adore bricoler des cassettes ; avant ça, l'atelier renvoie vers lui (« Voir Émile »).
+- **Rôle** : joker tactique pour boucler un combo avant dimanche 20h00, et filet de sécurité collectionneur pour obtenir son film de cœur avant qu'il ne sorte des packs.
+- **Périmètre** : **les 7 raretés** (`Common` → `Iconic`), tous les films présents dans les packs (**`EN SALLE`** et **`EN SALLE MERCREDI PROCHAIN`**), **jamais `ARCHIVED`**.
+- **Barème en Bobines** (toujours strictement supérieur au recyclage Standard) : `Common` **100** · `Uncommon` **200** · `Rare` **400** · `Epic` **750** · `Legendary` **1 500** · `Mythic` **3 000** · `Iconic` **5 000**.
+- **Pas de limite quotidienne** : le coût en Bobines régule naturellement.
+- **Cassette fabriquée** : boîtier Standard (+0 multi), **aucun sticker bonus**, pas d'étiquette avant-sortie, ne touche pas à la pity. Émile y colle son **sticker décoratif promo `SubBadger™`** (cosmétique, hors des 3 places bonus, suit l'exemplaire à l'échange).
+- **Le geste** : après le choix du film, le joueur rembobine la bande dans la cassette par un **geste circulaire** sur l'écran, puis Émile plaque son sticker `SubBadger™` (avec son thème sonore ; le sticker reste silencieux ensuite dans la Vidéothèque).
 
 ---
 
@@ -699,17 +704,24 @@ Le moment doit se sentir dans les doigts et dans les oreilles. Pistes à maquett
 
 ---
 
-## 16. Onboarding 📝 à refaire
+## 16. Onboarding : la visite du cinéma ✅ 01/01/2027 (« le tuto est très bien »)
 
-Le tuto de la version Shorts (§16 archivé) enseignait les archétypes, la lecture d'un Short et les 9 packs thématiques. **Ce qui se garde** : le principe (ouvrir → être bluffé → posséder → en vouloir plus → revenir), la durée cible ≤ 3 min 30, le premier reveal guidé en 3 pauses (cassette = rareté, boîtier, stickers), le SKIP qui garde les packs bonus.
+Boby fait visiter son cinéma, et le joueur s'y déplace lui-même. La visite **ne se passe pas** (pas de SKIP), et reprend à la même étape si on quitte l'app. Chaque phrase attend un toucher (§22.6).
 
-**Ce qui change**
-- La pause 2 (boîtier) et la pause 3 (stickers) apprennent **ce qu'ils rapportent** (« +0,4 multi sur toute ta programmation »), puisque ce n'est plus cosmétique.
-- Le pack n°2 à thème (9 archétypes) disparaît ou devient un pack de nouveautés.
-- `first_tape` et `day_one` sont retirés (§5.4) : le souvenir du premier tirage est à repenser.
-- **Nouvelle étape : composer sa première programmation**, guidée, avec un combo qui s'allume.
-- **Boby guide le tuto** (§22.6) : c'est lui qui accueille le joueur, lui tend son premier pack et lui fait composer sa première programmation. 📝
-- **Un joueur qui arrive un jeudi** doit pouvoir aligner dès le verrouillage suivant : le tuto doit lui donner de quoi faire 5 films jouables.
+1. **Accueil** : Boby vante « le plus beau cinéma du monde ! », devant un palace.
+2. **Personnage** : espèce et couleur, définitives.
+3. **Hall** : on découvre le vrai cinéma, bricolé et de travers (§22.3). Boby ne voit pas la différence. Cet écart est voulu.
+4. **Salle 1** : Boby donne le but, **faire le plus d'entrées possible**, donc bien choisir ses films. Puis il lance **« C'est pas piquant ! », le film d'Erickson** : l'intello du village explique les règles avec des maquettes en carton.
+   - les vraies entrées des cinémas, en France ; les cinq films et leurs jetons ;
+   - trois films du même genre font un combo ; le multi multiplie tous les jetons ; un petit film en boîtier Gold peut rapporter gros ;
+   - dimanche 20 h, la programmation est verrouillée ; mercredi 15 h, le Tape Report ;
+   - pour finir, il réclame qu'on s'abonne à son blog, et Boby passe dans le champ.
+5. **Premier pack**, ouvert dans la salle : premier reveal en trois pauses (rareté, boîtier, stickers). **Combos et multi sont compris avant**, sinon les bonus restent abstraits.
+6. **Bureau** : Boby est emmêlé dans une bande de cassette. Le joueur programme un film sur l'ordinateur.
+7. **Carton de cassettes** : il consulte sa collection. Le carton reste ensuite dans le bureau et ouvre la Vidéothèque.
+8. **Téléphone** : Boby n'a pas le temps de tout expliquer, il le donne. Tout est dedans. Un invité choisit ensuite son pseudo et son compte.
+
+Chaque chiffre du film suit les vraies règles (§2.5, §9) : si une règle change, le film change aussi.
 
 ---
 
@@ -755,7 +767,6 @@ Inchangé dans le principe (une barre d'XP qui fait avancer niveau et pass ; tra
 | 🟡 P2 | ~~Langue de l'app~~ : français, avec les exceptions du lexique (§1.1) | ✅ 03/12 |
 | 🟡 P2 | `echo` en semaine de sortie : le dire sur la fiche (« sans effet en S1 ») ou changer l'effet | À trancher |
 | 🟡 P2 | Rayons de la Vidéothèque par statut (`MERCREDI PROCHAIN · EN SALLE · ARCHIVES`) au lieu des archétypes | Proposé par la planche cassette |
-| 🟡 P2 | Packs thématiques par genre ou origine (§6.4) | À concevoir |
 | 🟡 P2 | Hub social « Le Videoclub » V1 asynchrone (§11 archivé) | Décision Shorts reconduite, contenu à adapter |
 | 🟢 P3 | Location (§8) | Après la V1 |
 
@@ -787,7 +798,7 @@ Inchangé dans le principe (une barre d'XP qui fait avancer niveau et pass ; tra
 9. **Une cassette ne rétrograde jamais.** ♻️
 10. **Recycler perd le boîtier et les stickers** ; recycler un pack entier rend toujours moins de 100 % de son prix. ♻️
 11. **Aucun sticker ni boîtier spécial sur une cassette craftée.** ✅ 01/12
-12. **Les récompenses de classement ne donnent jamais de packs.** ✅ 01/12 Le numéro 1 du Box Office reçoit des Bobines et un objet ✅ 28/12 ; du 2e au 10e, des Bobines seulement ✅ 28/12 (§11.2).
+12. **Les récompenses de classement ne donnent jamais de packs.** ✅ 01/12 Le numéro 1 du Piquant reçoit des Bobines et un objet ✅ 28/12 ; du 2e au 10e, des Bobines seulement ✅ 28/12 (§11.2).
 13. **La monnaie ne sort jamais du jeu.** ♻️
 14. **Le joueur trouve les combos lui-même** : aucun conseil ni incitation sur les films à aligner. ✅ 02/12
 15. **La programmation en cours et la prochaine programmation ne se confondent jamais.** ✅ 02/12
@@ -808,7 +819,7 @@ Le joueur gère un petit cinéma de village. DA « Le village pour de vrai » re
 | Lieu | Ce qu'on y fait | Onglet |
 |---|---|---|
 | La place (façade, marquise) | Voir la programmation en cours, ouvrir un pack, suivre la semaine | ACCUEIL |
-| Le bureau du cinéma | L'ordinateur : Programmation, Tape Report, Box Office (§22.7) | PROGRAMME |
+| Le bureau du cinéma | L'ordinateur : Programmation, Tape Report, Le Piquant (§22.7) | PROGRAMME |
 | Les 5 portes | Les 5 salles ; toucher l'affiche au-dessus change le film, jusqu'au verrouillage | PROGRAMME |
 | Le guichet | Ouvrir un pack, le reveal | depuis ACCUEIL |
 | La grande salle | Le Tape Report, joué sur l'écran devant les amis. Plus de porte dans le hall depuis le 22/12 : on y va par l'ordinateur ou le téléphone | mercredi 15h00 |
@@ -840,6 +851,14 @@ La **v0** de l'app se construit dans la DA actuelle (VHS), mais prête pour l'ha
 
 - Prix, taille du catalogue, part des Bobines qui va au décor plutôt qu'aux packs : 📝 (à recalculer avec §13.3).
 - Thème de salle assorti au genre du film programmé, visible en visite, sans bonus : idée 📝.
+- **Plusieurs cinémas, du plus bricolé au plus grand** ✅ 01/01/2027. Le joueur commence dans un petit cinéma que Boby vient de retaper lui-même, puis en achète un deuxième, puis un troisième.
+  - **Uniquement cosmétique** ✅ : aucun effet sur le score. Un joueur avec le cinéma de départ peut faire autant de points qu'un autre. Le but est le sentiment de progression.
+  - **Le bureau et les 5 salles existent dans tous les cinémas** ✅. Le reste peut changer : halls plus spacieux, pièces en plus à personnaliser, petits commerces dans une galerie (📝 lesquels).
+  - **Le cinéma de départ** ✅ (principe) : sol pas tout à fait droit, taches de peinture, ni canapé ni comptoir à pop-corn dans le hall ; dans les salles, des fauteuils abîmés et d'autres qui manquent. Boby le présente comme « flambant neuf ». C'est une ancienne grange. Hall et salles validés par l'utilisateur ✅ 01/01/2027.
+  - **Tout le monde repart de ce cinéma** ✅ 01/01/2027 : les joueurs actuels ne sont que des testeurs.
+  - **Trois niveaux, trois façades** ✅ 01/01/2027 : le niveau se voit du village. La première façade est codée, verdict en attente ; les deux autres 📝.
+  - **Ce que Boby a laissé appartient au joueur** ✅ 01/01/2027 : escabeau, bâche, établi, étai, pots de peinture, cartons, planches, seau sous la fuite. Quand on pourra personnaliser son cinéma, il pourra les déplacer ou les ranger dans son inventaire, comme tout autre objet. Les murs, le sol, ses taches et les fauteuils font partie du bâtiment (📝 à confirmer).
+  - Noms, prix et contenu des cinémas suivants : 📝. L'ancien grand cinéma du jeu reste disponible pour l'un d'eux.
 
 ### 22.4 Le villageois
 
@@ -853,7 +872,11 @@ La **v0** de l'app se construit dans la DA actuelle (VHS), mais prête pour l'ha
 
 ### 22.5 Les visites
 
-- **Seuls les amis du Ciné-Club** peuvent visiter un cinéma. ✅ 06/12
+- **Les membres d'un même Ciné-Club** se visitent librement. **Les autres joueurs ont besoin d'une invitation**, valable 7 jours. Il n'y a pas de réglage. ✅ 30/12 (remplace « seuls les amis du Ciné-Club », 06/12)
+- **On part toujours avec Lazare** : au port, sa bulle propose « Embarquer », puis la liste des îles ouvertes. On y invite aussi, par pseudo exact, ou avec un QR code et son lien. Pas de suggestions de joueurs : 5 invitations par pseudo au plus à la fois, et une par jour à la même personne, même annulée. ✅ 30/12
+- **Une invitation arrive au Courrier** : un mot de Lazare avec « Embarquer ». Ce billet évite de marcher jusqu'au port ; l'île reste aussi dans la liste de Lazare. ✅ 30/12
+- **Aucun autre bouton « Visiter »** : ni dans FloydBook, ni au Ciné-Club, ni dans les Paramètres. ✅ 30/12
+- **La traversée** : le bateau en 3D sur une mer de dessin animé, avec Lazare et le joueur à bord, à l'aller comme au retour. On débarque sur le quai. ✅ 30/12
 - **On visite toute l'île d'un ami** : son village, sa maison, son cinéma et son personnage, avec leurs cosmétiques. Prévu pour l'arrivée des cosmétiques, et en décalé : l'ami n'a pas besoin d'être là. ✅ 22/12
 - **Une visite ne rapporte rien au score** (règle 20). ✅ 06/12 Il n'y laisse pas de mot : toute la messagerie passe par le tableau du club (§11.3). ✅ 22/12
 - En visite, on voit ce que voit un passant : la marquise avec la programmation en cours de l'ami, son hall, ses salles décorées. **Sa prochaine programmation reste cachée jusqu'au verrouillage** (§0.2). ✅ 06/12
@@ -871,6 +894,14 @@ La **v0** de l'app se construit dans la DA actuelle (VHS), mais prête pour l'ha
   - il parle dans les **boîtes de dialogue**, son nom sur l'étiquette ;
   - il tient le **guichet** (packs) et le **catalogue de décor**, là où passent les Bobines.
 - **Une seule bulle de dialogue** dans toute l'app : portrait et nom sur l'étiquette, texte, et une pointe vers celui qui parle. Dans le village, la bulle se place au-dessus de Boby quand on le touche, 5 secondes, et rien ne reste en bas de l'écran. ✅ 22/12
+- **On le croise par hasard** ✅ 01/01/2027 : Boby vit sur l'île, et raconte une seule chose utile la première fois qu'on tombe sur lui dans un lieu. Il parle du jeu principal, jamais des mini-jeux : ce sont Floyd, Joseph et Émile qui les font découvrir. Chaque rencontre se fait une fois par compte. Il n'est jamais à deux endroits : pendant ce temps, le guichet est vide.
+  - **Vidéoclub** : il fouille les rayons et jette les cassettes par-dessus son épaule. Il montre où sont nos cassettes, et qu'un double s'échange chez Erickson. Codé.
+  - **Ciné-Club** : il en sort et nous bouscule au moment où l'on entre. Il se vante d'une réunion de magnats, si fort qu'on devine que c'est faux, et invite à créer son propre club. Codé.
+  - **Maison** : il entre derrière nous, trouve ça très vide et montre l'armoire. Codé.
+  - **Poste** : il en sort avec une pile de courrier, qu'il sème en repartant, et conseille de relever le sien de temps en temps. Codé.
+  - **Port** : sur le ponton, face au large, il rêve à son empire de cinémas ; en attendant, il prend le bateau de Lazare, qui nous emmène chez nos amis. Codé.
+  - Bureau, hall, première salle : Boby y est pendant la visite du début (§16). D'autres rencontres sont possibles plus tard. 📝
+- **Un dialogue avance au toucher, jamais tout seul** ✅ 01/01/2027 : chaque phrase d'une histoire attend qu'on touche la bulle ou celui qui parle. Seule une phrase isolée (un bonjour, une blague) s'efface d'elle-même.
 - Expressions à prévoir : accueil, calcul (prix en Bobines), émerveillé, surpris, fatigué (fin de séance), fier. 📝
 - Même gabarit que les villageois des joueurs ([`GABARIT_AVATAR.md`](../design/cinema-da/GABARIT_AVATAR.md)). ✅ 08/12
 - Il ne reprend ni le nom, ni le rôle, ni l'allure d'un personnage existant d'un autre jeu. ✅ 08/12
@@ -887,14 +918,15 @@ La Place devient un village en 3D où le joueur déplace son villageois. Choix d
 
 | Lieu | À l'intérieur | Ouvre |
 | --- | --- | --- |
-| Cinéma | le hall, les 5 salles et le bureau | les affiches des salles, le Box Office, l'ordinateur |
-| Vidéoclub | rayons de cassettes, comptoir d'Erickson, meuble des offres au milieu | la Vidéothèque, les échanges, le Rayon des échanges |
+| Cinéma | le hall, les 5 salles, le bureau et, au-dessus, la cabine de projection | les affiches des salles, l'ordinateur |
+| Vidéoclub | rayons de cassettes, comptoir d'Erickson et meuble des offres à droite, coin reporter et plateau d'interview à gauche ; à la télé, son interview du dernier numéro 1 (de la neige tant que le joueur n'a pas vu son Tape Report) | la Vidéothèque, les échanges, le Rayon des échanges, Le Piquant (au bureau d'Erickson) |
 | Maison du Ciné-Club | tableau du club, avec les vrais post-it à leur place (le texte y est réduit à des traits), canapés | le Ciné-Club |
 | Poste | casiers, comptoir | le Courrier |
 | Maison du joueur | une pièce vide, avec l'armoire dans un coin | la garde-robe (armoire) |
 | Guichet | pas d'intérieur : on parle à Boby par la fenêtre | les packs prêts, sinon la Boutique |
 
-- **Le bureau du cinéma** : une porte « Bureaux » dans le hall, à la place du mur « Prochainement ». Son ordinateur, un vieux système à fenêtres (« BobyOS »), ouvre Programmation, Tape Report et Box Office. Il reste allumé tant qu'on ne l'éteint pas : après le choix d'un film, on retrouve sa fenêtre. La fenêtre Programmation aligne les 5 films en colonnes ; dessous, chaque combo est une guirlande (une ampoule allumée sous chaque film qui compte), puis les boîtiers, les stickers bonus et 2 combos à compléter au maximum. En bas, l'addition et le multi total connu avant le Tape Report. ✅ 22/12
+- **Le bureau du cinéma** : une porte « Bureaux » dans le hall, à la place du mur « Prochainement ». Son ordinateur, un vieux système à fenêtres (« BobyOS »), ouvre Programmation, Tape Report et Le Piquant. Il reste allumé tant qu'on ne l'éteint pas : après le choix d'un film, on retrouve sa fenêtre. La fenêtre Programmation aligne les 5 films en colonnes ; dessous, chaque combo est une guirlande (une ampoule allumée sous chaque film qui compte), puis les boîtiers, les stickers bonus et 2 combos à compléter au maximum. En bas, l'addition et le multi total connu avant le Tape Report. ✅ 22/12
+- **La cabine de projection** 📝 30/12 : au-dessus des salles, on y monte par un escalier qui part du bureau (choix de l'utilisateur ✅). Une longue pièce, celle d'Émile, le blaireau projectionniste, avec cinq magnétoscopes-projecteurs alignés, un par salle. Par chaque hublot, on voit la salle et le film programmé ; une salle sans film a son projecteur éteint. Tout y est VHS : ni bobine, ni pellicule. L'escalier est un accès technique, en métal, et la porte du haut reste à peine entrouverte. C'est un grenier : une petite lucarne, pas de fenêtre. Chaque machine en est à un moment différent de son film, et ça se voit sur ses bobines. Émile y fait sa ronde : il surveille ses machines, répare à l'établi, danse devant sa radio, s'assoit dans son fauteuil. Il salue le joueur et lui parle quand on le touche. Son jeu, « En cabine ! », se joue devant une des machines (§22.11), et son **Atelier** (l'établi au fond à droite) permet de fabriquer une cassette une fois Émile rencontré (§13.4).
 - **Les affiches se touchent** : dans le hall, au-dessus des portes, comme dans la fenêtre Programmation de l'ordinateur, toucher une affiche ou un emplacement vide ouvre le choix du film de cette salle, puis ramène au cinéma. Programmation verrouillée : on voit la semaine en cours. ✅ 22/12
 - **La vitrine à trophées du Ciné-Club** est vitrée et vide. La toucher fait dire à Boby que les trophées viendront plus tard. ✅ 22/12 (contenu 📝)
 - **Boby est dans le bureau** : à chaque visite, il est déjà occupé, au hasard, puis il change d'activité (canapé et pop-corn, sieste, lecture d'un scénario, balai, fouille des classeurs, cartons, fenêtre, musique, arrosage). Le toucher lui fait dire ce qu'il fait. Les 5 films programmés sont au mur. ✅ 22/12
@@ -908,8 +940,9 @@ La Place devient un village en 3D où le joueur déplace son villageois. Choix d
   - Les amis du joueur (3 au plus) et des passants se promènent, s'assoient, bavardent et entrent dans les bâtiments. Toucher l'un d'eux échange un salut.
   - Le pseudo d'un ami s'affiche au-dessus de lui quand on le touche ou qu'on s'en approche ; le toucher ouvre son profil FloydBook (§22.8). ✅
   - **Deux gens de métier** (22/12) : **Floyd, le facteur**, un flamant rose en uniforme marine à galons jaunes (casquette, short, sacoche de cuir, une lettre à la main), tient le comptoir de la Poste et fait sa tournée de porte en porte dans le village ; **Erickson, le gérant du vidéoclub**, un hérisson un peu geek (grosses lunettes recollées, chemise à carreaux sur un tee-shirt cassette en pixels, baskets rouges, une cassette à la main), tient le comptoir des échanges et va aussi au cinéma : à chaque visite, on le croise soit dans le hall, soit assis dans une salle qui a un film, aux premiers rangs. Ils saluent le joueur ; quand on les touche, ils disent une phrase au hasard sur leur métier ou leurs passe-temps, jamais une information de jeu. Leurs espèces et leurs tenues leur sont réservées. ✅
-  - **Lazare, le capitaine** ✅ 28/12 : un jaguar marin qui déteste l'eau, en caban bleu marine et marinière, une longue-vue à la main. Sale caractère, passionné d'espèces marines et de pêche, il ne jure que par les films sur la mer. Il attend sur son bateau, « Le Chat Mouillé » (📝 nom), agrippé au mât, au bout d'un long ponton qui part de la plage et mène à un petit port (quai, cabane, phare). On entre dans la cabane (caisses trouées, flaque d'eau) et dans le phare (rez-de-chaussée, escalier en colimaçon barré) : vides pour le moment, leur usage reste à décider. Le toucher le fait râler. Il emmènera le joueur sur d'autres îles 📝 : ce qu'on y fait reste à décider.
+  - **Lazare, le capitaine** ✅ 28/12 : un jaguar marin qui déteste l'eau, en caban bleu marine et marinière, une longue-vue à la main. Sale caractère, passionné d'espèces marines et de pêche, il ne jure que par les films sur la mer. Il attend sur son bateau, « Le Chat Mouillé » (📝 nom), agrippé au mât, au bout d'un long ponton qui part de la plage et mène à un petit port (quai, cabane, phare). On entre dans la cabane (caisses trouées, flaque d'eau) et dans le phare (rez-de-chaussée, escalier en colimaçon barré) : vides pour le moment, leur usage reste à décider. Le toucher le fait râler. Il emmène le joueur sur les îles des autres joueurs (§22.5). ✅ 30/12
   - **Joseph, le pêcheur** ✅ 29/12 : un serpent marin pêcheur, très gentil, qui zozote. L'intello de la pêche, à lunettes, et un grand ami de Lazare. **Il donne au joueur sa canne à pêche la première fois qu'on lui parle**, puis lui ouvre son carnet ✅ 29/12 ; voir la pêche (§22.9). Apparence, place et répliques ✅ 29/12 : lové au bord du quai, près du bateau, il tient une canne en bambou du bout de la queue ; bonnet rouge, lunettes rondes à cordon, pull à torsades et gilet à poches. Le toucher le fait parler.
+  - **Ils vivent ensemble sur « Le Chat Mouillé »** (01/01) : on entre dans la cabine par le pont. Elle a des toilettes, une salle d'eau, un coin pour dormir, une cuisine et une table. Lazare dort dans un lit clos avec son poulpe en peluche, se douche sous un parapluie et tricote en cachette ; Joseph a son hamac, ses livres sur la carpe et les portraits des poissons qu'il a relâchés. De temps en temps, Joseph y fait la sieste : sa canne et son seau restent alors au quai, et il parle en dormant. Aucune action de jeu dans la cabine. 📝 (apparence, fréquence des siestes et répliques à valider)
   - Les passants (quatre au plus) changent à chaque ouverture du jeu : espèce, tenue, chapeau et accessoire sont tirés au sort dans la garde-robe, sans doublon. ✅
   - Les passants n'ont ni nom ni pseudo : seuls les vrais amis en portent un, pour ne jamais faire passer un figurant pour un joueur.
   - Canards, moineaux, papillons, poissons et crabe ; fumée des cheminées ; projecteurs du cinéma le soir et la nuit.
@@ -968,7 +1001,9 @@ La Coupe en or demande au moins 20 joueurs classés dans la semaine : à surveil
 
 Un jeu dans le jeu, et une raison de passer au port chaque jour. **Validée par Thibaut le 29/12, codée.** Seuls les vers restent ouverts, en fin de section.
 
-- **La canne** : Joseph la donne la première fois qu'on lui parle. ✅
+- **L'histoire** ✅ 01/01 (le grand livre, choisi), 📝 (textes) : Joseph écrit un grand livre sur tous les poissons de l'archipel. Il les pêche, les mesure, fait leur portrait, puis les relâche. Il y en a trop pour un seul serpent : il demande de l'aide, et chaque nouvelle espèce du carnet est une page de plus pour leur livre. La dernière page est vide, c'est celle du mégalodon ; même Lazare dit qu'il n'existe pas. Son rêve : voir passer son ombre. Son petit secret : un jour, une baleine lui a souri.
+- **L'ombre du mégalodon** ✅ 01/01 (il se tourne au mauvais moment), 📝 (rendu) : Joseph scrute la mer, puis se tourne vers le joueur pour lui dire son rêve. Pile à ce moment, l'ombre passe dans son dos. Le joueur la voit, lui non.
+- **La canne** : Joseph la donne la première fois qu'on lui parle. ✅ Elle vient à la fin de son discours. ✅ 01/01
 - **Où** : au bord du quai, près de Joseph. On ne pêche pas depuis le ponton qui y mène. Le villageois sort sa canne, prend son élan sur le côté et lance : le fil ne traverse aucune espèce. ✅ 29/12
 - **Le ver** : il est assis sur l'hameçon, jamais percé, et il ne meurt jamais. Quand un poisson le touche, c'est **lui qui l'agrippe de toutes ses forces et qui le remonte**. ✅ 29/12
 - **Le mini-jeu** : une console 16 bits, une grille de 20 × 20, quatre directions. On dirige le ver, qui ondule et danse, sur une musique tropicale à la marimba et à la kalimba. ✅
@@ -982,31 +1017,83 @@ Un jeu dans le jeu, et une raison de passer au port chaque jour. **Validée par 
 - **Les vers** : 3 par jour, rendus à minuit. Un lancer coûte un ver, même sans prise. Des vers gagnés en plus ne sont jamais repris. 📝
 - **La prise** : au village, le joueur la montre avec son espèce, sa rareté et sa taille, puis la relâche, comme Joseph. Les habitants proches viennent l'applaudir ✅ 29/12 (Joseph salue, Lazare garde son mât). Le serveur garde le nombre de prises et le record de chaque espèce. ✅ 29/12
 - **Le but : battre son record.** La taille est tirée au sort par le serveur et ne sert qu'à ça : elle ne change pas le gain. ✅ 29/12
-- **Chaque prise rapporte des Bobines, tout de suite.** Rien ne se vend : le poisson est relâché. Le compteur de Bobines grimpe sous les yeux du joueur, « cling » après « cling ». Dans le carnet, le prix reste secondaire. ✅ 29/12
+- **Chaque prise rapporte des Bobines, tout de suite.** Rien ne se vend : le poisson est relâché. Le compteur de Bobines grimpe sous les yeux du joueur, « cling » après « cling ». Dans le carnet, le prix reste secondaire. ✅ 29/12 (barème harmonisé le 30/12)
 
   | Rareté | Profondeur | Poissons | Bobines |
   |---|---|---|---|
-  | Common | 0 à 40 m | Sardine (12-24 cm), Gobie (6-14 cm), Maquereau (25-45 cm) | 5 |
-  | Uncommon | 40 à 80 m | Rouget (18-38 cm), Daurade (28-62 cm), Poisson-clown (7-13 cm) | 10 |
-  | Rare | 80 à 120 m | Poisson-coffre (18-42 cm), Rascasse (20-48 cm), Poisson-globe (15-40 cm) | 20 |
-  | Epic | 120 à 160 m | Murène (0,70-1,50 m), Espadon (1,60-3,20 m) | 35 |
-  | Legendary | 160 à 200 m | Poisson-lune (1,20-2,80 m), Requin-citron (1,80-3,40 m) | 60 |
-  | Mythic | 200 à 240 m | Régalec (3,50-8 m), Baudroie (0,40-1,20 m) | 120 |
+  | Common | 0 à 40 m | Sardine (12-24 cm), Gobie (6-14 cm), Maquereau (25-45 cm) | 8 |
+  | Uncommon | 40 à 80 m | Rouget (18-38 cm), Daurade (28-62 cm), Poisson-clown (7-13 cm) | 15 |
+  | Rare | 80 à 120 m | Poisson-coffre (18-42 cm), Rascasse (20-48 cm), Poisson-globe (15-40 cm) | 30 |
+  | Epic | 120 à 160 m | Murène (0,70-1,50 m), Espadon (1,60-3,20 m) | 50 |
+  | Legendary | 160 à 200 m | Poisson-lune (1,20-2,80 m), Requin-citron (1,80-3,40 m) | 85 |
+  | Mythic | 200 à 240 m | Régalec (3,50-8 m), Baudroie (0,40-1,20 m) | 150 |
   | Iconic | 240 à 280 m | Cœlacanthe (1,40-2 m) | 300 |
-  | Legendary, exceptionnel | 160 à 200 m | **Thon d'or** (2-3,30 m), 1 partie sur 4 | 150 |
-  | Mythic, exceptionnel | 200 à 240 m | **Requin fantôme** (2,60-4,20 m), 1 partie sur 5 | 300 |
+  | Legendary, exceptionnel | 160 à 200 m | **Thon d'or** (2-3,30 m), 1 partie sur 4 | 200 |
+  | Mythic, exceptionnel | 200 à 240 m | **Requin fantôme** (2,60-4,20 m), 1 partie sur 5 | 350 |
   | Iconic, exceptionnel | 260 à 280 m | **Mégalodon** (10-16 m), 1 partie sur 6 | 1 000 |
 
   Au premier étage d'une rareté, environ la moitié des poissons vient encore de la rareté précédente ; au second, il en reste peu, et parfois un poisson remonte de la rareté suivante. Une taille moyenne est fréquente, un géant est rare.
 
-  Avec 3 vers par jour, d'après les parties simulées : environ 23 Bobines par jour pour un joueur qui fonce, 150 pour un robot très prudent. Un pack coûte 250 Bobines.
-- **Le carnet de pêche** : Joseph l'ouvre à qui a sa canne. On y voit les 19 espèces avec leur prix et son record, les autres en ombre ; l'historique des prises ; et la fiche de chaque poisson pêché. ✅ 29/12
+  Avec 3 vers par jour (harmonisé le 30/12 avec le tri de colis) : environ 35 Bobines par jour pour un joueur qui fonce, 130 à 250 pour un bon joueur (Rare à Legendary), jusqu'à 320+ sur une grosse session (Legendary/Mythic). Un pack coûte 250 Bobines.
+- **Le carnet de pêche** : Joseph l'ouvre à qui a sa canne. On y voit les 19 espèces avec leur prix et son record, les autres en ombre ; l'historique des prises ; et la fiche de chaque poisson pêché. ✅ 29/12 Il s'ouvre par sa couverture : des écailles, clin d'œil à Joseph, et un poisson doré à chaud. ✅ 31/12 (demande), 📝 (dessin)
 
 **À trancher** 📝 : comment on gagne des vers en plus ; le nombre de vers par jour (3 pour le moment).
 
 **Avant le lancement** 📝 : le serveur vérifie la profondeur annoncée par rapport au poisson, et la présence des poissons exceptionnels. Il croit l'app sur le reste (l'espèce ordinaire et la profondeur) : une app trafiquée pourrait se déclarer un cœlacanthe à chaque lancer.
 
-### 22.10 Encore ouvert 📝
+### 22.10 Le tri de colis à la Poste ✅ 30/12
+
+Un deuxième mini-jeu quotidien, tenu par Floyd aux tapis roulants « TRI COLIS » de la Poste, avec son registre et son classement.
+
+- **L'histoire** ✅ 01/01 (demande), 📝 (textes) : la Poste de l'archipel est tenue par des flamants roses. Les uns volent d'île en île avec les sacs de courrier et lâchent les colis dans le grand entonnoir posé sur le toit (✅ 01/01, demande ; dessin 📝), d'où ils tombent sur les tapis roulants ; les autres, comme Floyd, sont affectés à un bureau. Voler, c'est la classe, mais Floyd n'en a pas envie : il adore rester là, parce que tout le village passe lui parler. C'est une grande commère, très amicale, et c'est pour avoir des nouvelles de tout le monde qu'il a créé FloydBook. Il est passionné par son métier et ne reçoit jamais de colis lui-même. Entre les îles, tout passe par la Poste : il a trop de colis, il demande de l'aide. Son rêve : démasquer le canard faussaire.
+- **Le canard faussaire, le méchant du jeu** ✅ 01/01 (personnage et apparence), 📝 (nom, raisons, suite) : un colvert en manteau prune doublé de faux timbres, chapeau, loupe, gants moutarde et fines moustaches sur le bec. Pour l'instant, on ne connaît de lui que ses faux timbres et son ombre : quand Floyd en parle à la Poste, la vue se resserre sur lui et la silhouette du canard apparaît derrière. Il interviendra petit à petit à d'autres moments du jeu. Ses faux s'améliorent : le canard est jaune au début, puis rose à partir du niveau 6, pour se confondre avec le flamant. Son manteau montre les deux. ✅ 01/01
+- **Le tampon** : Floyd le donne la première fois qu'on lui parle à la Poste, après un petit discours. Sans lui, pas de tri. Le joueur le prend en main à chaque tournée. ✅ 30/12
+- **Les tapis roulants** : les colis tombent du plafond, descendent quatre tapis, à gauche, à droite, à gauche, à droite, puis tombent dans un trou. ✅ 30/12
+- **Le fond change avec le niveau**, derrière Floyd seulement : normal, vert, bleu, violet, doré, rouge irisé, blanc bleuté. Les casiers se remplissent en même temps : un seul petit colis au niveau 1, des étagères qui débordent au niveau 7. 📝
+- **Les tournées** : **3 par jour**, rendues à minuit (Europe/Paris). Pas de rareté dans ce jeu : on progresse par niveaux et chaque colis bien trié rapporte des Bobines. ✅ 30/12
+- **Le rythme** : chrono de 30 s au départ (jamais dépassé), **-5 s par erreur**. Un bon tri rend du temps (de 2,6 s au niveau 1 à 0,5 s au niveau 7), puis de moins en moins jusqu'à **0 s au 55e colis** : aucune partie ne peut durer à l'infini. ✅ 30/12
+- **Les 7 niveaux et la paie par colis** (barème harmonisé le 30/12 avec la pêche) :
+
+  | Niveau | Seuil (colis triés) | Bobines par colis |
+  |---|---|---|
+  | 1 — Échauffement | 0 | 1 |
+  | 2 — Drôles de formes | 5 | 1 |
+  | 3 — Déjà servi | 10 | 2 |
+  | 4 — Faux timbres | 16 | 3 |
+  | 5 — Colis biscornus | 23 | 5 |
+  | 6 — Loupe conseillée | 31 | 7 |
+  | 7 — Heure de pointe | 40 | 9 |
+
+  En 3 tournées, un joueur moyen (niveaux 3–4, ~18 à 22 colis) gagne ~90 à 120 Bobines/jour ; un très bon joueur (niveaux 6–7, ~31 à 42 colis) atteint ~250 à 340 Bobines/jour, dans le même ordre de grandeur que la pêche.
+
+### 22.11 « En cabine ! », la séance d'Émile ✅ 31/12 (principe), 📝 (valeurs)
+
+Un troisième mini-jeu quotidien, dans la cabine de projection (§22.7) : Émile joue un rythme, le joueur le refait juste après.
+
+- **L'histoire** : Émile est le projectionniste de Boby. Bricoleur et inventeur, il améliore ses machines pour le plaisir du public. Sa fierté : le **SubBadger™** (« badger », le blaireau, et le subwoofer), un module artisanal aux basses si graves qu'on ne les entend pas, on les sent dans le ventre. Il faut le lancer à la main, coup par coup, en rythme : lui trouve ça pratique. Seul, il ne le lance que dans une salle ; il forme le joueur pour en lancer deux à la fois, et rêve des cinq. Est-il payé, ou logé en échange ? Il ne le sait plus lui-même, et ça reste flou. Son atelier montre le prototype, le plan et les cinq modules à finir. Chaque fois qu'Émile en parle, le logo s'affiche et son thème joue. ✅ 31/12 (demande), 📝 (textes)
+- **Le casque** : Émile en donne un, le même que le sien, la première fois qu'on lui parle, après un petit discours. Sans lui, on n'entend pas le SubBadger : pas de séance. Le joueur le met à chaque séance, à la place de son chapeau. ✅ 31/12
+- **La machine** : on joue devant l'un des cinq magnétoscopes-projecteurs, au choix : la Doyenne, la Coquette, la Favorite, la Capricieuse ou la Nouvelle. Elle ne change **que le décor**, jamais les rythmes, la difficulté ou le gain. Le bilan compte les séances faites avec elle : chacun peut avoir sa préférée, pour rien. ✅ 31/12
+- **Le geste** : une seule zone tactile. Un coup bref, ou un appui tenu un, deux ou trois temps ; l'appui et le relâchement sont tous les deux jugés.
+- **L'échange** : une mesure où Émile joue, une mesure où le joueur répond, sans que la musique s'arrête. Une bande à quatre cases montre le rythme d'Émile, pour jouer aussi sans le son.
+- **Les rythmes** sont fabriqués à chaque séance : aucune suite n'est écrite d'avance, et un rythme ne revient jamais deux fois dans la même séance. Chaque niveau fixe seulement ce qu'il contient, pour que la difficulté monte toujours pareil. ✅ 31/12
+- **La précision** : Perfect (±45 ms), Excellent (±90 ms), Good (±145 ms). Au-delà, ou pour un coup en trop, c'est un raté. **Au 5e raté, la cassette bourre** et la séance s'arrête.
+- **Les 7 niveaux**, de 3 échanges chacun. Une séance complète dure environ 1 min 45, jamais plus :
+
+  | Niveau | Tempo | Nouveauté | Bobines par échange sans raté |
+  |---|---|---|---|
+  | 1 — Ouverture | 95 | Coups sur les temps | 2 |
+  | 2 — Tracking | 102 | Appuis tenus | 2 |
+  | 3 — Double-temps | 108 | Deux coups dans un temps | 3 |
+  | 4 — Contre-temps | 115 | Coups entre les temps | 3 |
+  | 5 — Poursuite | 122 | Mesures plus remplies | 4 |
+  | 6 — Faux contact | 128 | La bande n'annonce plus rien | 4 |
+  | 7 — Climax final | 135 | Tout, jusqu'au générique | 5 |
+
+- **La prime du générique** : jusqu'à **48 Bobines** pour qui va au bout, selon sa précision. Une séance parfaite rapporte 117 Bobines. Si la cassette bourre, on garde ce qu'on a gagné.
+- **Le carnet de cabine** : Émile l'ouvre à qui a son casque. On y voit sa meilleure séance, sa machine préférée, ses dernières séances et le classement du village, sur la meilleure séance de chacun. ✅ 31/12 (demande), 📝 (contenu)
+- **Les séances** : **3 par jour**, rendues à minuit (Europe/Paris), comme les vers et les tournées. D'après une simulation, un très bon joueur gagne environ 300 à 340 Bobines par jour, un bon joueur 220, un joueur moyen 130, un débutant 50. 📝
+
+### 22.12 Encore ouvert 📝
 
 - Les 30 pièces communes de la garde-robe restent-elles gratuites (§22.4) ?
 - Le guichet reste-t-il sans intérieur (§22.7) ?

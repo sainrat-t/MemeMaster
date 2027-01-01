@@ -576,6 +576,46 @@ export const PNJ_SPECS = {
     visage: { type: 'serpent', moustaches: false },
     chapeau: { offset: [0, 0.418, -0.006], echelle: 1, inclinaisonXDeg: -7, inclinaisonZDeg: 4 },
   },
+  // Le projectionniste, Émile : blaireau trapu et bricoleur, masque noir et blanc, salopette olive, casque sur les oreilles et gants blancs (emile.js)
+  blaireau: {
+    id: 'blaireau',
+    nom: 'Blaireau',
+    formeTete: [1.06, 0.94, 1.03],
+    jouable: false,
+    tenueFixe: 'cabine_emile',
+    corpsEchelle: { y: 0.92, xz: 1.08 },
+    fourrures: [
+      { id: 'emile', nom: 'Poivre et sel', principal: '#6E727D', clair: '#FAF5E8', bande: '#323540', membres: '#323540', oreille: '#D8A89A', truffe: '#252328' },
+    ],
+    oreilles: { type: 'blaireau', rayon: 0.062, x: 0.194, y: 0.886, z: -0.025, inclinaisonZDeg: 28 },
+    museau: { rayons: [0.098, 0.066, 0.084], pos: [0, 0.678, 0.204], truffeOffset: [0, 0.032, 0.072], truffeEchelle: 1.38 },
+    queue: { type: 'blaireau', pos: [0, 0.272, -0.125] },
+    visage: { type: 'blaireau', moustaches: true },
+    // Son casque est construit dans le repère de la tête
+    chapeau: { offset: [0, 0, 0] },
+  },
+  // Le méchant : un canard colvert, faussaire de timbres (faussaire.js). Pas encore au village.
+  canard: {
+    id: 'canard',
+    nom: 'Canard',
+    formeTete: [1, 0.97, 1],
+    jouable: false,
+    tenueFixe: 'faussaire',
+    membresType: 'oiseau',
+    corpsEchelle: { y: 0.9, xz: 0.98 },
+    couHauteur: 0.045,
+    couRayon: 0.07,
+    couEvase: 0.1,
+    teteEchelleGlobale: 0.9,
+    fourrures: [
+      { id: 'colvert', nom: 'Colvert', principal: '#2F7A63', reflet: '#3F9A79', sombre: '#215B4C', clair: '#FFFDF4', ailes: '#215B4C', bec: '#F4B335', becSombre: '#D08A26', pattes: '#EE8A3C' },
+    ],
+    oreilles: { type: 'aucune' },
+    museau: { type: 'bec_canard' },
+    queue: { type: 'canard', pos: [0, 0.3, -0.172] },
+    visage: { type: 'canard', moustaches: false },
+    chapeau: { offset: [0, 0.372, -0.004], echelle: 1.1, inclinaisonXDeg: -2 },
+  },
 };
 
 export const TOUTES_ESPECES = {

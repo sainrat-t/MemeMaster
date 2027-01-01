@@ -4,8 +4,9 @@
   --dos: clamp(140px, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 338px) / 3), 170px);
   min-height: 100%; display: flex; flex-direction: column; background: var(--page); color: var(--ink);
 }
-/* Dans le tutoriel, la page est posée dans un écran qui défile */
-.tuto { --dos: 150px; min-height: 0; }
+
+/* Pour une salle : deux étagères seulement, des tranches plus hautes */
+.salle { --dos: clamp(150px, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 320px) / 2), 210px); }
 
 .filtres { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 12px 10px; overflow-x: auto; scrollbar-width: none; }
 .filtres::-webkit-scrollbar { display: none; }
@@ -19,6 +20,7 @@
 }
 .champ:focus-visible { outline: 3px solid var(--cocoa); outline-offset: 1px; }
 .bulle { flex: none; padding: 0 12px 12px; }
+.combos { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }
 .message { margin: 0; padding: 32px 24px; text-align: center; font: 700 16px/1.35 var(--font-text); color: var(--ink-muted); }
 .meuble { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
 .meuble::before { content: ""; flex: none; height: 10px; background: linear-gradient(180deg, #dba871, #a8713f); box-shadow: 0 3px 5px rgba(20, 12, 6, 0.25); position: relative; z-index: 5; }

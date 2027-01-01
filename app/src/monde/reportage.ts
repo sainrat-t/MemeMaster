@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import type { AvatarConfig } from '../api/types';
 import { libererRendu } from '../poc/scene/rendu3d.js';
 import { creerEclairageStudio } from '../poc/scene/village/eclairageStudio.js';
-import { cinema } from './batiments';
 import type { Champ } from './champ';
+import { facadeCinema } from './cinemas';
 import { uniformsCourbure } from './courbure';
 import { forme, hasard, Lot, materiauLot } from './lot';
 import { planter, type Essence } from './nature';
@@ -34,8 +34,7 @@ function fermer(): void {
   rendu = null;
 }
 
-/** Photographie à plat ou selon la courbure du village, puis rend au monde ses réglages. */
-function photo(scene: THREE.Scene, camera: THREE.Camera, l: number, h: number, courbure = 0, centreZ = 0): HTMLCanvasElement {
+function ouvrir(): THREE.WebGLRenderer {
   window.clearTimeout(repos);
   if (rendu?.getContext().isContextLost()) fermer();
   if (!rendu) {
@@ -44,6 +43,17 @@ function photo(scene: THREE.Scene, camera: THREE.Camera, l: number, h: number, c
     rendu.shadowMap.enabled = true;
     rendu.shadowMap.type = THREE.PCFSoftShadowMap;
   }
+  return rendu;
+}
+
+/** Prépare les programmes graphiques d'une scène sans figer le jeu, quand le téléphone sait le faire. */
+export async function preparer(scene: THREE.Scene, camera: THREE.Camera): Promise<void> {
+  await ouvrir().compileAsync(scene, camera);
+}
+
+/** Photographie à plat ou selon la courbure du village, puis rend au monde ses réglages. */
+export function photo(scene: THREE.Scene, camera: THREE.Camera, l: number, h: number, courbure = 0, centreZ = 0): HTMLCanvasElement {
+  const rendu = ouvrir();
   rendu.setSize(l, h, false);
   const u = uniformsCourbure;
   const avant = [u.uCourbure.value, u.uCentreZ.value, u.uRayonTrou.value];
@@ -73,7 +83,7 @@ function poser(scene: THREE.Scene, p: Villageois, x: number, z: number, ry: numb
 
 let file: Promise<unknown> = Promise.resolve();
 /** Une photo à la fois, entre deux images de l'écran. */
-function tour<T>(f: () => T | Promise<T>): Promise<T> {
+export function tour<T>(f: () => T | Promise<T>): Promise<T> {
   const p = file.then(() => new Promise((ok) => setTimeout(ok, 0))).then(f);
   file = p.catch(() => undefined);
   return p;
@@ -130,9 +140,9 @@ let facade: THREE.Group | null = null;
 function devanture(): THREE.Group {
   if (!facade) {
     const ch = chantier();
-    cinema(ch, 0, 0);
+    const { affiches } = facadeCinema(ch, 0, 0);
     // Des affiches sans film : la photo d'une vieille semaine ne ment pas
-    AFFICHES.forEach((tons, i) => ch.fin.ajoute(forme.boite(1.02, 1.5, 0.03, 0.02), tons, { x: (i - 2) * 1.36, y: 3.28, z: 0.63 }));
+    affiches.forEach(({ mesh: { position: q, rotation, geometry } }, i) => ch.fin.ajoute(forme.boite(geometry.parameters.width, geometry.parameters.height, 0.03, 0.02), AFFICHES[i], { x: q.x, y: q.y, z: q.z + 0.025, rz: rotation.z }));
     facade = new THREE.Group();
     finir(facade as unknown as THREE.Scene, ch);
     facade.position.z = -3;

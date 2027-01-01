@@ -1,8 +1,8 @@
-/** La poste : chaises d'attente, stands de colis et file en serpentin. */
+/** La poste : chaises d'attente, îlot de colis et file en serpentin. Les tapis roulants sont dans `tapisColis.ts`. */
 import * as THREE from 'three';
-import { BOIS, BOIS_CLAIR, auvent, type Site } from './batiments';
+import { BOIS_CLAIR, type Site } from './batiments';
 import type { Obstacle } from './chemin';
-import { forme, hasard, type Couleur } from './lot';
+import { forme, type Couleur } from './lot';
 import { tourne } from './meubles';
 import type { Siege } from './types';
 
@@ -37,7 +37,7 @@ const PAPIERS = ['#e88a7c', '#8fcabb', '#f2c75c', '#9fb0ec', '#f0b0c6'];
 const RUBANS = ['#fff6e2', '#e0544e', '#2f6f68', '#fff6e2', '#a93b45'];
 
 /** Un colis ficelé ; les colis en papier de couleur ont un nœud. */
-function colis(s: Site, p: { x: number; y: number; z: number; ry?: number }, l: number, h: number, prof: number, k: number) {
+export function colis(s: Site, p: { x: number; y: number; z: number; ry?: number }, l: number, h: number, prof: number, k: number) {
   const c = tourne(s, p);
   const cadeau = k % 3 !== 0;
   const ruban = cadeau ? RUBANS[k % 5] : '#fff0d2';
@@ -48,29 +48,9 @@ function colis(s: Site, p: { x: number; y: number; z: number; ry?: number }, l: 
   for (const d of [-1, 1]) c.fin.ajoute(forme.sphere(0.055, 8), ruban, { x: d * 0.055, y: h + 0.035, rz: d * 0.5, sy: 0.6 });
 }
 
-/** Le stand de colis, contre le mur : gradins garnis et auvent. Sans enseigne : c'est du décor, on n'y achète rien. Origine au pied du mur. */
-export function standColis(s: Site, x: number, l: number) {
-  const m = tourne(s, { x });
-  const al = hasard(6);
-  m.dur.ajoute(forme.boite(l, 2.2, 0.1, 0.04), '#6b7420', { y: 1.1, z: 0.12 });
-  for (const c of [-1, 1]) m.dur.ajoute(forme.boite(0.1, 2.5, 0.1, 0.03), BOIS_CLAIR, { x: (c * l) / 2, y: 1.25, z: 0.62 });
-  for (let e = 0; e < 3; e++) {
-    const y = 0.42 + e * 0.52;
-    const z = 0.94 - e * 0.27;
-    m.dur.ajoute(forme.boite(l, y, 0.42, 0.04), e % 2 ? BOIS : BOIS_CLAIR, { y: y / 2, z });
-    m.fin.ajoute(forme.boite(l - 0.08, 0.09, 0.02, 0.01, 1), '#fffbe9', { y: y - 0.09, z: z + 0.215 });
-    const n = 5;
-    for (let i = 0; i < n; i++) {
-      const t = 0.3 + al() * 0.12;
-      colis(m, { x: -l / 2 + ((i + 0.5) * l) / n, y, z, ry: (al() - 0.5) * 0.35 }, t, t * (0.6 + al() * 0.35), 0.3, i * 2 + e * 3 + 1);
-    }
-  }
-  auvent(m, 0, 2.86, 0.14, l + 0.2, 0.9, ['#e88a7c', '#fffbe9']);
-}
-
-/** L'îlot des colis à emporter : une table garnie, visible des deux côtés. */
-export function ilotColis(s: Site, x: number, z: number, obstacles: Obstacle[]) {
-  const m = tourne(s, { x, z });
+/** L'îlot des colis à emporter : une table garnie, visible des deux côtés. `ry` permet de la plaquer contre un mur. */
+export function ilotColis(s: Site, x: number, z: number, obstacles: Obstacle[], ry = 0) {
+  const m = tourne(s, { x, z, ry });
   m.dur.ajoute(forme.boite(1.7, 0.5, 0.86, 0.07), ['#8c9726', '#b3bf33'], { y: 0.25 });
   m.dur.ajoute(forme.boite(1.86, 0.09, 1.0, 0.04), BOIS_CLAIR, { y: 0.54 });
   for (let i = 0; i < 3; i++) m.fin.ajoute(forme.boite(0.42, 0.28, 0.03, 0.02, 1), '#fffbe9', { x: (i - 1) * 0.54, y: 0.26, z: 0.43 });
@@ -80,7 +60,10 @@ export function ilotColis(s: Site, x: number, z: number, obstacles: Obstacle[]) 
   colis(m, { x: 0.08, y: 0.585, z: -0.24, ry: 0.2 }, 0.42, 0.38, 0.32, 3);
   colis(m, { x: 0.58, y: 0.585, z: 0.02, ry: 0.15 }, 0.44, 0.3, 0.42, 4);
   colis(m, { x: 0.58, y: 0.885, z: 0.02, ry: 0.5 }, 0.3, 0.2, 0.26, 8);
-  obstacles.push({ type: 'boite', x0: x - 0.93, x1: x + 0.93, z0: z - 0.5, z1: z + 0.5 });
+  const cote = Math.abs(Math.sin(ry)) > 0.5;
+  const dx = cote ? 0.5 : 0.93;
+  const dz = cote ? 0.93 : 0.5;
+  obstacles.push({ type: 'boite', x0: x - dx, x1: x + dx, z0: z - dz, z1: z + dz });
 }
 
 function poteau(s: Site, x: number, z: number) {

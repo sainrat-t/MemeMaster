@@ -1,5 +1,5 @@
 /* ==========================================================================
-   filmarena Service Worker (PWA + Web Push)
+   FilmIsland Service Worker (PWA + Web Push)
    Owned by Antigravity (Lead Tech).
    Kept intentionally minimal so it never interferes with Vite HMR or stale API responses.
    ========================================================================== */
@@ -15,10 +15,10 @@ self.addEventListener('activate', (event) => {
 // Web Push notification handler (ready for VAPID push payloads from backend)
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'filmarena',
+    title: 'FilmIsland',
     body: 'Nouvelle actualité dans ton cinéma !',
     url: '/',
-    tag: 'filmarena-push',
+    tag: 'filmisland-push',
   };
 
   if (event.data) {

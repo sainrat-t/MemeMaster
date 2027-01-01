@@ -26,6 +26,7 @@ import {
   formatOriginalLanguage,
   formatSpineDayMonth,
   hasPreReleaseTag,
+  hasSubBadgerPromo,
   normalizeVisa,
   resolveEffectiveReleaseDate,
   resolveFilmGenres,
@@ -42,6 +43,8 @@ import {
   drawUpcomingPriceTag,
   traceGameStickerFxSilhouette,
 } from './GameStickerArt.js';
+
+import { dessinerLogo, TONS_LOGO } from '../../components/cabine/traceSubBadger';
 
 export { createLlamaVelvet3DAssets };
 
@@ -2776,6 +2779,27 @@ export function createPreReleaseStickerTexture(tape) {
   return tex;
 }
 
+/**
+ * Renders Émile's promotional SubBadger™ sticker onto a crisp transparent 320x240 canvas
+ * matching createSingleStickerTexture so it peels & slaps onto the case in Stage 3.
+ */
+export function createSubBadgerPromoStickerTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 320;
+  canvas.height = 240;
+  const draw = (ctx) => {
+    ctx.clearRect(0, 0, 320, 240);
+    ctx.save();
+    ctx.translate(160, 120);
+    drawSubBadgerPromoSticker(ctx);
+    ctx.restore();
+  };
+  draw(canvas.getContext('2d'));
+  const tex = configureTexture(canvas, true);
+  redrawWhenFontsReady(canvas, tex, draw);
+  return tex;
+}
+
 export function formatErasedDateLabel(erasedDate, erasedAt) {
   if (erasedDate && typeof erasedDate === 'string' && erasedDate.trim()) {
     return erasedDate.trim().toUpperCase();
@@ -2870,6 +2894,57 @@ export function createErasedStampTexture(erasedDate = '') {
  *   - Random/seasonal/retro stickers placed in safe zones with randomized jitter & rotation
  *   - Mechanical stamps: Serial ("No. 042/500"), Early Pull ("UPGRADED — was C"), Lost Media ("ERASED" + date)
  */
+function drawSubBadgerPromoSticker(ctx) {
+  const w = 266;
+  const h = 104;
+  // Soft sticker drop shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(20, 14, 24, 0.36)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetX = 4;
+  ctx.shadowOffsetY = 6;
+  // Die-cut cream paper rim
+  ctx.fillStyle = '#fff6e2';
+  ctx.beginPath();
+  ctx.roundRect(-w / 2 - 8, -h / 2 - 8, w + 16, h + 16, 20);
+  ctx.fill();
+  ctx.restore();
+
+  // Dark aubergine hi-fi badge body (same palette as Émile's workshop plaque)
+  ctx.fillStyle = TONS_LOGO.plaque;
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -h / 2, w, h, 14);
+  ctx.fill();
+
+  // Subtle retro inner accent frame
+  ctx.strokeStyle = 'rgba(255, 241, 207, 0.28)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12, 10);
+  ctx.stroke();
+
+  // Official hand-traced SubBadger™ logo (single source: traceSubBadger.ts)
+  dessinerLogo(ctx, 0, -6, 224);
+
+  // Small promotional baseline in Émile's hi-fi style
+  ctx.fillStyle = TONS_LOGO.onde;
+  ctx.font = '700 13px "DM Sans", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('BASSES ARTISANALES · CABINE', 0, 34);
+
+  // Subtle glossy diagonal sheen
+  const sheen = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
+  sheen.addColorStop(0.42, 'rgba(255,255,255,0.03)');
+  sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
+  sheen.addColorStop(1, 'rgba(0,0,0,0.08)');
+  ctx.fillStyle = sheen;
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -h / 2, w, h, 14);
+  ctx.fill();
+}
+
 export function createCaseStickerOverlayTexture(
   tape,
   {
@@ -2878,6 +2953,7 @@ export function createCaseStickerOverlayTexture(
     skipBespoke3D = false,
     skipSerial = false,
     skipPreRelease = false,
+    skipSubBadger = false,
     skipUpgraded = false,
     skipErased = false,
   } = {},
@@ -2961,6 +3037,15 @@ export function createCaseStickerOverlayTexture(
       ctx.translate(hasUpgradedOnLeft ? 564 : ERASED_STAMP_POS.x, ERASED_STAMP_POS.y);
       ctx.rotate(ERASED_STAMP_POS.rot);
       drawDerniereSeanceStamp(ctx, stampDate);
+      ctx.restore();
+    }
+
+    // 6. Émile's decorative promotional SubBadger™ sticker (pasted on every cassette crafted at his workshop)
+    if (hasSubBadgerPromo(tape) && !skipSubBadger) {
+      ctx.save();
+      ctx.translate(574, 178);
+      ctx.rotate(-0.11);
+      drawSubBadgerPromoSticker(ctx);
       ctx.restore();
     }
   };

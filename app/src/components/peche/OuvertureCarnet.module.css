@@ -1,0 +1,204 @@
+/* L'ouverture du carnet de pêche. Une fois finie, il ne reste aucune boîte : la page reprend sa place normale */
+.scene,
+.objet,
+.feuille {
+  display: contents;
+}
+
+.scene:not([data-phase='finie']) {
+  --ouverture: 1.2s;
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: block;
+  overflow: hidden;
+  container-type: size;
+  perspective: 1500px;
+  background: var(--surface-sunk);
+}
+
+/* Le carnet est dessiné à la taille de l'écran, puis réduit : à la fin, la page est déjà à sa vraie taille */
+.scene:not([data-phase='finie']) .objet {
+  --l: min(100cqw, 62cqh);
+  --h: calc(var(--l) * 1.45);
+  --x: calc((100cqw - var(--l)) / 2);
+  --ferme: translateY(calc(50cqh - var(--h) / 2)) scale(0.8);
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform: var(--ferme);
+  transform-origin: 50% calc(var(--h) / 2);
+  transform-style: preserve-3d;
+}
+
+.scene[data-phase='attente'] .objet {
+  visibility: hidden;
+}
+
+.scene[data-phase='fermee'] .objet {
+  animation: poser 0.6s cubic-bezier(0.2, 1.1, 0.35, 1) backwards;
+}
+
+.scene[data-phase='ouverte'] .objet {
+  animation: approcher var(--ouverture) cubic-bezier(0.6, 0, 0.2, 1) forwards;
+}
+
+@keyframes poser {
+  from {
+    transform: translateY(100cqh) rotate(-11deg) scale(0.86);
+  }
+}
+
+@keyframes approcher {
+  0%,
+  14% {
+    transform: var(--ferme);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.scene:not([data-phase='finie']) .feuille {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  clip-path: inset(0 var(--x) calc(100cqh - var(--h)) var(--x) round 0 10px 10px 0);
+}
+
+.scene[data-phase='ouverte'] .feuille {
+  animation: deplier var(--ouverture) cubic-bezier(0.6, 0, 0.2, 1) forwards;
+}
+
+@keyframes deplier {
+  0%,
+  14% {
+    clip-path: inset(0 var(--x) calc(100cqh - var(--h)) var(--x) round 0 10px 10px 0);
+  }
+  100% {
+    clip-path: inset(0);
+  }
+}
+
+.dos,
+.garde,
+.couverture {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--l);
+  height: var(--h);
+  pointer-events: none;
+}
+
+/* Le plat du dessous et la tranche des pages */
+.dos {
+  top: 10px;
+  left: calc(var(--x) + 8px);
+  border-radius: 4px 14px 14px 4px;
+  background: #1d5a54;
+  box-shadow: 0 26px 44px rgba(30, 22, 16, 0.34), 0 6px 12px rgba(30, 22, 16, 0.24);
+  transform: translateZ(-2px);
+}
+
+.dos::after {
+  content: '';
+  position: absolute;
+  inset: 0 3px 3px 0;
+  border-radius: 0 11px 11px 0;
+  background: repeating-linear-gradient(90deg, var(--page) 0 1px, var(--line) 1px 2px);
+}
+
+/* La page de garde suit la couverture */
+.garde {
+  border-radius: 0 10px 10px 0;
+  background: linear-gradient(90deg, var(--line), var(--page) 14%);
+  transform: translateZ(1px);
+  transform-origin: 0 50%;
+}
+
+.scene[data-phase='ouverte'] .garde {
+  animation: tourner 0.95s 0.16s cubic-bezier(0.45, 0.05, 0.3, 1) both;
+}
+
+.couverture {
+  transform: translateZ(2px);
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+}
+
+.scene[data-phase='ouverte'] .couverture {
+  animation: tourner 0.95s cubic-bezier(0.45, 0.05, 0.3, 1) both;
+}
+
+@keyframes tourner {
+  from {
+    transform: translateZ(2px) rotateY(0deg);
+  }
+  to {
+    transform: translateZ(2px) rotateY(-176deg);
+  }
+}
+
+.plat,
+.revers {
+  position: absolute;
+  inset: -3px -4px -4px 0;
+  overflow: hidden;
+  border-radius: 5px 14px 14px 5px;
+  backface-visibility: hidden;
+}
+
+.plat {
+  background: url('/carnet-peche/couverture.webp') 0 0 / 100% 100%;
+}
+
+.revers {
+  border: 7px solid #2f8078;
+  border-right-width: 0;
+  background: #f2cf74;
+  box-sizing: border-box;
+  transform: rotateY(180deg);
+}
+
+/* La lumière ne passe que sur l'or */
+.reflet {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask: url('/carnet-peche/dorure.webp') 0 0 / 100% 100%;
+  mask: url('/carnet-peche/dorure.webp') 0 0 / 100% 100%;
+}
+
+.reflet::before {
+  content: '';
+  position: absolute;
+  inset: -20% -10%;
+  background: linear-gradient(112deg, transparent 40%, rgba(255, 222, 128, 0.5) 47%, rgba(255, 248, 214, 0.86) 50%, rgba(255, 222, 128, 0.5) 53%, transparent 60%);
+  transform: translateX(-110%);
+}
+
+.scene[data-phase='fermee'] .reflet::before {
+  animation: briller 2.2s 0.45s ease-in-out infinite;
+}
+
+@keyframes briller {
+  50%,
+  100% {
+    transform: translateX(110%);
+  }
+}
+
+.passer {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.passer:focus-visible {
+  outline: 3px solid var(--cocoa);
+  outline-offset: -6px;
+}

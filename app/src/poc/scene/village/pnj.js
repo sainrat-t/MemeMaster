@@ -9,6 +9,8 @@ import { anneau, boule, fondre, forme, fut, mergeGeometries, tige, tour } from '
 import { bouton, colRabattu, colRond, encolure, face, fond, H, plein, poche, trait, W, yc } from './tenuesCommunes.js';
 import { CANNE_BAMBOU, TENUE_PECHEUR } from './joseph.js';
 import { LONGUE_VUE, TENUE_CAPITAINE } from './lazare.js';
+import { TELECOMMANDE_VHS, TENUE_CABINE_EMILE } from './emile.js';
+import { FAUX_TIMBRES, TENUE_FAUSSAIRE } from './faussaire.js';
 import { createSculptMesh, createVillageMaterial } from './villageMaterials.js';
 
 const PI = Math.PI;
@@ -300,6 +302,8 @@ export const TENUES_PNJ = [
   },
   TENUE_CAPITAINE,
   TENUE_PECHEUR,
+  TENUE_CABINE_EMILE,
+  TENUE_FAUSSAIRE,
 ];
 
 /** Seules ces espèces portent leur tenue. */
@@ -309,6 +313,8 @@ export const TENUES_RESERVEES = ['groom', ...TENUES_PNJ.map((t) => t.id)];
 const OBJETS_PNJ = {
   longue_vue: LONGUE_VUE,
   canne_bambou: CANNE_BAMBOU,
+  telecommande_vhs: TELECOMMANDE_VHS,
+  faux_timbres: FAUX_TIMBRES,
   lettre: {
     formes: () => [
       forme(boite(0.15, 0.1, 0.012), '#FFFBEF', [0, 0.05, 0]),
@@ -332,7 +338,7 @@ const OBJETS_PNJ = {
 export function objetPnj(id) {
   const o = OBJETS_PNJ[id];
   if (!o) return null;
-  const m = fondre(o.formes(), { contour: 0.004 });
+  const m = o.creer?.() ?? fondre(o.formes(), { contour: 0.004 });
   m.position.set(...o.pose);
   if (o.tourne) m.rotation.set(...o.tourne);
   m.name = `objet_${id}`;

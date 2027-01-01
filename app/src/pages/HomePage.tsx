@@ -1,33 +1,43 @@
 // La Place : le village explorable en 3D (navigation Île C : capsules en haut, OPEN & Téléphone en bas)
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarRange } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api/api';
 import type { MonthlyEventSummary } from '../api/types';
+import type { AtelierSource } from '../components/cabine/AtelierEmile';
 import { CinemaFacadeStage, type FacadeFilmSlot } from '../components/CinemaFacadeStage';
+import { FeuilleEmbarquement } from '../components/ile/FeuilleEmbarquement';
 import { OrdinateurRetro, ordinateurAllume } from '../components/OrdinateurRetro';
 import { useApp } from '../context/AppContext';
 import { useBobines } from '../hooks/useBobines';
 import { useCineClub } from '../hooks/useCineClub';
+import { aborder } from '../hooks/useVoyageIle';
 import { useOffresRayon } from '../hooks/useOffresRayon';
+import { useInterview } from '../hooks/useInterview';
 import { useTableauMural } from '../hooks/useTableauMural';
 import { usePacks } from '../hooks/usePacks';
 import { usePeche } from '../hooks/usePeche';
+import { useCabine } from '../hooks/useCabine';
+import { useRencontres } from '../hooks/useRencontres';
+import { usePoste } from '../hooks/usePoste';
 import { useProgrammation } from '../hooks/useProgrammation';
 import { useSemaine } from '../hooks/useSemaine';
 import { REPLIQUES } from '../i18n/repliques';
 import { libelleAction } from '../monde/libelles';
 import { MondeStage } from '../monde/MondeStage';
+import { Traversee } from '../monde/Traversee';
 import type { ActionId, FilmSalle, Personnage } from '../monde/types';
 import { resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
 import type { BobyReaction } from '../poc/scene/village/bobyReactions';
 import { sound } from '../poc/sound.js';
+import { markVideothequeDirty } from '../state/playerDataStore';
 import { BulleBoby, CompteurBobines, ILEC_APP_BY_ID, TuilesPlace, usePhoneNav, type IleCAppId } from '../ui';
 import d from './DioramaScreens.module.css';
 
 /** Lieux qui ouvrent une appli du téléphone : même écran, deux chemins. */
 const APPLI_DU_LIEU: Partial<Record<ActionId, IleCAppId>> = {
   rayons: 'videotheque',
+  carton: 'videotheque',
   club: 'cineclub',
   courrier: 'courrier',
   boxoffice: 'boxoffice',
@@ -37,7 +47,7 @@ const AUCUN_FILM: FilmSalle[] = [];
 
 export function HomePage() {
   const navigate = useNavigate();
-  const { user, prefs, unreadCount } = useApp();
+  const { user, prefs, unreadCount, refreshAll } = useApp();
   const { launchApp } = usePhoneNav();
   const club = useCineClub();
   const { solde } = useBobines();
@@ -45,8 +55,34 @@ export function HomePage() {
   const prog = useProgrammation();
   const packs = usePacks();
   const mural = useTableauMural();
+  const interview = useInterview(Boolean(user && !user.is_guest));
   const peche = usePeche(Boolean(user));
+  const poste = usePoste(Boolean(user));
+  const cabine = useCabine(Boolean(user));
+  const atelier = useMemo<AtelierSource | undefined>(
+    () =>
+      user
+        ? {
+            charger: () => api.getCraftStatus(),
+            fabriquer: async (filmId: string) => {
+              const res = await api.craftCard({ film_id: filmId });
+              markVideothequeDirty();
+              void refreshAll();
+              return res;
+            },
+          }
+        : undefined,
+    [user, refreshAll],
+  );
+  const rencontres = useRencontres(user, club.hasClub);
   const rayon = useOffresRayon(Boolean(user && !user.is_guest));
+
+  const { state } = useLocation() as { state: { retourEnBateau?: boolean } | null };
+  /** Retour de voyage : en mer, puis l'île se dessine sous l'écran avant qu'il s'efface. */
+  const [retour, setRetour] = useState<'mer' | 'approche' | null>(state?.retourEnBateau ? 'mer' : null);
+  const [embarquement, setEmbarquement] = useState(false);
+  const aUneIle = Boolean(user && !user.is_guest && user.username);
+  useEffect(() => aborder(null), []);
 
   const [paroleSecours, setParoleSecours] = useState<string | null>(null);
   const [ordinateur, setOrdinateur] = useState(ordinateurAllume);
@@ -129,8 +165,12 @@ export function HomePage() {
         nonLus: unreadCount,
         offres: rayon.total,
         vers: peche?.vers,
+        tournees: poste?.tournees,
+        tampon: poste?.tampon,
+        seances: cabine?.seances,
+        casque: cabine?.casque,
       }),
-    [packs.disponibles, prog.nbSallesRemplies, prog.semaineVerrouillee, aProgrammationEnCours, unreadCount, rayon.total, peche?.vers],
+    [packs.disponibles, prog.nbSallesRemplies, prog.semaineVerrouillee, aProgrammationEnCours, unreadCount, rayon.total, peche?.vers, poste?.tournees, poste?.tampon, cabine?.seances, cabine?.casque],
   );
 
   const repliqueMoment =
@@ -160,6 +200,8 @@ export function HomePage() {
     return ligne;
   }, [repliqueMoment]);
 
+  const mouvementReduit =
+    prefs.reduced_motion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const timerLabel = packs.estPlein ? 'PRÊT' : packs.countdownCourt;
 
   return (
@@ -175,21 +217,30 @@ export function HomePage() {
           amis={amis}
           offres={rayon.exposees}
           postIts={mural.postIts}
+          gagnant={interview.gagnant}
           onLieu={(id) => {
-            if (id === 'videoclub') rayon.charger();
-            else if (id === 'cineclub') void mural.charger();
+            if (id === 'videoclub') {
+              rayon.charger();
+              interview.charger();
+            } else if (id === 'cineclub') void mural.charger();
           }}
-          mouvementReduit={
-            prefs.reduced_motion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-          }
+          mouvementReduit={mouvementReduit}
           libelle={libelle}
           onAction={handleAction}
           onBoby={handleTapBoby}
           onAmi={(handle) => navigate(`/@${handle.replace(/^@/, '')}`)}
           bandeAnnonce={bandeAnnonce}
+          rencontres={rencontres}
           peche={peche}
+          poste={poste}
+          cabine={cabine}
+          atelier={atelier}
+          onVoirCassette={(cardId) => navigate(`/tape/${cardId}`)}
           onCarnet={() => navigate('/peche')}
-          couvert={ordinateur}
+          onRegistrePoste={() => navigate('/poste')}
+          onCarnetCabine={() => navigate('/cabine')}
+          traversee={aUneIle ? { libelle: 'Embarquer', partir: () => setEmbarquement(true) } : undefined}
+          couvert={ordinateur || retour === 'mer'}
           secours={
             <CinemaFacadeStage
               programmationEnCours={facadeFilms}
@@ -249,6 +300,23 @@ export function HomePage() {
       </div>
 
       {ordinateur && <OrdinateurRetro onEteindre={() => setOrdinateur(false)} onChoisirSalle={(n) => handleSelectRoom(n, "Revenir à l'ordinateur")} />}
+
+      <FeuilleEmbarquement ouverte={embarquement} onFermer={() => setEmbarquement(false)} />
+
+      {retour && (
+        <Traversee
+          titre="Retour sur ton île"
+          avatar={(user?.avatar ?? null) as unknown as Record<string, unknown> | null}
+          prete
+          mouvementReduit={mouvementReduit}
+          onApproche={() => setRetour('approche')}
+          onArrivee={() => {
+            setRetour(null);
+            // Recharger la page ne refait pas le voyage
+            navigate('/', { replace: true, state: null });
+          }}
+        />
+      )}
 
       {paroleSecours && (
         <div className="ilec-place-dialogue">

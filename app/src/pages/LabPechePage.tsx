@@ -1,5 +1,5 @@
 // Labo de la pêche : le mini-jeu seul (?etage=0 à 13, ?graine=…, ?rare=1 pour les poissons exceptionnels), ou la planche des poissons (?planche=1 en pixels, ?planche=3d en volume),
-// ou l'étreinte et la remontée image par image (?fin=espadon).
+// ou l'étreinte et la remontée image par image (?fin=espadon), ou le carnet et son ouverture (?carnet=1).
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import * as THREE from 'three';
@@ -8,8 +8,10 @@ import { dessiner } from '../components/peche/dessin';
 import { PAR_NIVEAU, Partie } from '../components/peche/partie';
 import { ESPECES, especeDe, rareteDe } from '../components/peche/poissons';
 import { PALETTES, TAILLE, spritePoisson } from '../components/peche/sprites';
+import type { FishingLogEntry, FishingState } from '../api/types';
 import { creerPoisson3d, longueur3d } from '../monde/poisson3d';
 import { vignettePoisson } from '../monde/vignettePoisson';
+import { CarnetPechePage } from './CarnetPechePage';
 import { libererRendu } from '../poc/scene/rendu3d.js';
 import { creerEclairageStudio } from '../poc/scene/village/eclairageStudio.js';
 
@@ -111,12 +113,33 @@ function Fins({ id }: { id: string }) {
   return <div ref={ref} style={{ position: 'fixed', inset: 0, overflow: 'auto', display: 'flex', flexWrap: 'wrap', gap: 8 }} />;
 }
 
+/** Un carnet à moitié rempli, sans compte. */
+const essaiCarnet = (): { etat: FishingState; prises: FishingLogEntry[] } => {
+  const jour = (n: number) => new Date(Date.now() - n * 864e5).toISOString();
+  const prises = ESPECES.filter((_, i) => i % 3 !== 2).map((e, i) => ({ species: e.id, size_cm: Math.round((e.cm[0] + e.cm[1]) / 2), depth: e.niveau * 40 + 12, bobines: 8 + e.niveau * 20, caught_at: jour(i), is_first: true, is_record: false }));
+  return {
+    etat: {
+      has_rod: true, baits: 3, daily_baits: 3, best_depth: 120,
+      catches: prises.map((p, i) => ({ species: p.species, count: 1 + (i % 4), best_cm: p.size_cm })),
+      prices: Object.fromEntries(ESPECES.map((e) => [e.id, 8 + e.niveau * 20])),
+    },
+    prises,
+  };
+};
+
 export function LabPechePage() {
+  const [carnet] = useState(essaiCarnet);
   const [q] = useSearchParams();
   const [partie, setPartie] = useState(Number(q.get('graine') ?? Date.now() % 100000));
   const [fin, setFin] = useState<FinDePeche | null>(null);
   if (q.get('planche') === '3d') return <Planche3d seul={q.get('id')} angle={Number(q.get('angle') ?? 0)} />;
   if (q.has('planche')) return <Planche />;
+  if (q.has('carnet'))
+    return (
+      <div className="mm-shell">
+        <div className="mm-main"><CarnetPechePage essai={carnet} /></div>
+      </div>
+    );
   if (q.has('fin')) return <Fins id={q.get('fin')!} />;
   if (fin)
     return (

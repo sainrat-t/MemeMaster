@@ -339,7 +339,7 @@ export function AdminPoolPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `filmarena-pool-${weekKey || 'export'}.tsv`;
+    a.download = `filmisland-pool-${weekKey || 'export'}.tsv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -494,7 +494,7 @@ export function AdminPoolPage() {
     return (
       <main className={styles.page}>
         <form className={styles.authGate} onSubmit={handleConnect}>
-          <h1 style={{ margin: 0, fontSize: 18 }}>Back-Office Pool — filmarena</h1>
+          <h1 style={{ margin: 0, fontSize: 18 }}>Back-Office Pool — FilmIsland</h1>
           <p className={styles.subtitle}>
             Renseigne ton <code>ADMIN_API_BOOTSTRAP_TOKEN</code> (ou connecte un compte admin).
           </p>
@@ -527,7 +527,7 @@ export function AdminPoolPage() {
     <main className={styles.page}>
       <header className={styles.header}>
         <div className={styles.titleGroup}>
-          <h1>FILMARENA · BACK-OFFICE POOL (PHASE 1 MANUELLE)</h1>
+          <h1>FILMISLAND · BACK-OFFICE POOL (PHASE 1 MANUELLE)</h1>
           <p className={styles.subtitle}>
             Traits M§2.3 figés automatiquement depuis TMDB · Mesure active :{' '}
             <strong>{summary?.weekly_metric === 'seances' ? 'Séances (Phase 2)' : 'Entrées (Phase 1)'}</strong>

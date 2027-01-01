@@ -23,9 +23,11 @@ from app.core.constants import DEFAULT_GAME_CONFIGS, GENRE_RAYON_META, TradeStat
 from app.core.game_config import get_all_game_configs
 from app.models.cine_club import WeeklyHallOfFameEntry
 from app.models.film import Film
+from app.models.fishing import FishingCast
 from app.models.floydbook import FloydbookContact, FloydbookTrophy
 from app.models.game import Trade, UserCard
 from app.models.lineup import Lineup, LineupScore, LineupSlot, WeeklyTapeReportRun
+from app.models.postal import PostalShift
 from app.models.social import Notification
 from app.models.user import User
 from app.services.card_presenter import EXTENDED_RARITY_RANK
@@ -47,6 +49,8 @@ TROPHIES: dict[str, tuple[int, int, int]] = {
     "denicheur": (1, 3, 10),
     "collectionneur": (25, 100, 200),
     "troqueur": (1, 10, 30),
+    "pecheur": (3, 10, 16),
+    "postier": (15, 100, 300),
 }
 
 # A closed list: no free text, nothing to moderate. The wording lives in the app (i18n/floydbook.ts).
@@ -171,6 +175,34 @@ async def _reached(
     dates = [i if init == user.id else r for init, i, r in trades.all()]
     events["troqueur"] = [(d, None) for d in sorted(d for d in dates if d is not None)]
 
+    # Fishing: distinct species caught, ordered by first catch date
+    first_catch = func.min(FishingCast.ended_at)
+    fish_species = await session.execute(
+        select(first_catch)
+        .where(FishingCast.user_id == user.id, FishingCast.species.is_not(None), FishingCast.ended_at.is_not(None))
+        .group_by(FishingCast.species)
+        .order_by(first_catch)
+    )
+    events["pecheur"] = [(d, None) for d in fish_species.scalars().all() if d is not None]
+
+    # Postal sorting: total parcels sorted across shifts, milestones recorded on the shift that crossed each threshold
+    shifts_q = await session.execute(
+        select(PostalShift.ended_at, PostalShift.sorted_count)
+        .where(PostalShift.user_id == user.id, PostalShift.ended_at.is_not(None), PostalShift.sorted_count > 0)
+        .order_by(PostalShift.ended_at)
+    )
+    postal_total = 0
+    postal_hits: list[Reached] = []
+    postal_steps = TROPHIES["postier"]
+    for ended_at, cnt in shifts_q.all():
+        if ended_at is None or not cnt:
+            continue
+        prev_total = postal_total
+        postal_total += int(cnt)
+        for step in postal_steps:
+            if prev_total < step <= postal_total:
+                postal_hits.append((ended_at, None))
+
     reached: dict[str, list[Reached]] = {}
     counts: dict[str, float | None] = {}
     for family, steps in TROPHIES.items():
@@ -179,6 +211,9 @@ async def _reached(
             counts[family] = min((p for _, p in ranked), default=None)
             hits = [next(((at(s), s.week_key) for s, p in ranked if p <= step), None) for step in steps]
             reached[family] = [h for h in hits if h is not None]
+        elif family == "postier":
+            counts[family] = postal_total
+            reached[family] = postal_hits
         else:
             counts[family] = len(events[family])
             reached[family] = [events[family][n - 1] for n in steps if n <= len(events[family])]

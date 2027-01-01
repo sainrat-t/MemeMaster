@@ -84,8 +84,8 @@ async def test_catch_once_at_its_depth(client, db_session) -> None:
     paid = await db_session.scalar(
         select(func.sum(ShardLedger.delta)).where(ShardLedger.user_id == uid, ShardLedger.motif == "peche")
     )
-    assert (r["bobines"], second["bobines"], paid) == (10, 10, 20)
-    assert (r["shards_balance"], second["shards_balance"]) == (balance - 10, balance)
+    assert (r["bobines"], second["bobines"], paid) == (15, 15, 30)
+    assert (r["shards_balance"], second["shards_balance"]) == (balance - 15, balance)
 
     log = (await client.get("/api/fishing/catches", headers=h)).json()
     assert [c["size_cm"] for c in log] == [second["size_cm"], r["size_cm"]]

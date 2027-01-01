@@ -166,6 +166,8 @@ export function userCardToPocTape(
     lastWeekRank: card.short.last_week_rank ?? null,
     filmStatus: filmStatus || (isLost ? 'ARCHIVED' : 'IN_THEATERS'),
     pulledBeforeRelease: Boolean(card.pulled_before_release),
+    decorativeStickers: card.decorative_stickers ?? [],
+    hasSubBadgerPromo: Boolean((card.decorative_stickers || []).some((d) => d.code === 'sub_badger')),
     releaseDate: card.short.release_date ?? null,
     newReleaseDate: card.short.new_release_date ?? null,
     lastShowingDate: card.short.last_showing_date ?? card.short.erased_at ?? null,

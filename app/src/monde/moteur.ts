@@ -12,15 +12,25 @@ import { courber, courberObjet, uniformsCourbure } from './courbure';
 import { BobyBureau } from './bobyBureau';
 import { Habitants } from './habitants';
 import { AVANT_PRISE, PecheMonde } from './peche';
+import { CasqueMonde } from './casque';
+import { TamponMonde } from './tampon';
 import { bordPeche } from './portPlan';
+import { garderPosition, lirePosition } from './position';
 import type { Espece } from '../components/peche/poissons';
-import { creerHall, creerSalle } from './interieurs';
+import { creerCabineLazare } from './cabineLazare';
+import { creerCabineProjection } from './cabineProjection';
+import { faitLaSieste } from './sieste';
+import { creerHallCinema, creerSalleCinema, type Cinema } from './cinemas';
 import { creerCabane, creerPhare } from './interieursPort';
 import { creerBureau, creerCineclub, creerMaison, creerPoste, creerVideoclub } from './maisons';
-import { aLaffiche, type ActionId, type CassetteProposee, PostItMural, type Depart, type FilmSalle, type Lieu, type LieuId, type ModeMonde, type Personnage, type Siege } from './types';
+import { aLaffiche, type ActionId, type CassetteProposee, PostItMural, type Depart, type FilmSalle, type Gagnant, type Lieu, type LieuId, type ModeMonde, type Personnage, type Siege } from './types';
+import { BobyAccueil, BONNE_PLACE, lieuAccueil, type EtapeAccueil, type SceneAccueil } from './accueil';
+import { BobyVadrouille, VIGIE, type RencontreId } from './rencontres';
 import { BOBY, creerVillage } from './village';
 import { TAILLE, agrandir, hauteurAssise, tourner, versVillageois, type Pnj, type Villageois } from './villageois';
 import { libererRendu } from '../poc/scene/rendu3d.js';
+import { OmbreCanard } from './ombreCanard';
+import { OmbreMegalodon } from './ombreMegalodon';
 import { sound } from '../poc/sound.js';
 
 const VITESSE = 4.3;
@@ -35,6 +45,8 @@ export interface Reglages {
   amis: Personnage[];
   offres: CassetteProposee[];
   postIts: PostItMural[];
+  /** Invité de l'interview, à la télé du vidéoclub. Absent : de la neige. */
+  gagnant?: Gagnant | null;
   mouvementReduit: boolean;
   /** 'proprietaire' (par défaut) : ton île ; 'visiteur' : île d'un autre joueur (sans Boby ni kiosque). */
   mode?: ModeMonde;
@@ -42,7 +54,7 @@ export interface Reglages {
   cleIle?: string;
   /** Propriétaire de l'île visitée, présent comme habitant prioritaire. */
   hote?: Personnage | null;
-  /** Point d'arrivée sur le village (ex. la Place aujourd'hui, le Port demain). */
+  /** Point d'arrivée sur l'île : le quai, quand on vient en bateau. */
   departInitial?: Depart;
   /** Actions complètement ignorées (ni bulle, ni raycast — ex. 'armoire' chez un autre joueur). */
   actionsDesactivees?: ReadonlySet<ActionId>;
@@ -50,8 +62,20 @@ export interface Reglages {
   secret?: boolean;
   /** Il a sa canne : le ponton et le quai proposent de pêcher. */
   canne?: boolean;
+  /** Joseph fait-il la sieste ? Pour les essais ; sinon, c'est selon l'heure (`sieste.ts`). */
+  sieste?: boolean;
+  /** Il a le tampon de Floyd. `false` : Floyd l'accueille au comptoir pour le lui donner. */
+  tampon?: boolean;
+  /** Il a le casque d'Émile. `false` : une machine l'envoie d'abord voir Émile, qui le lui donne. */
+  casque?: boolean;
   /** Meubles posés dans la maison du propriétaire (ex. ['lit', 'canape']). */
   decor?: readonly string[];
+  /** Les lieux où Boby n'a encore rien raconté au joueur (`rencontres.ts`). Absent : aucune rencontre (visite, hors ligne). */
+  rencontres?: readonly RencontreId[];
+  /** La première visite du cinéma, guidée par Boby (`accueil.ts`) : où elle en est. Absent : elle est finie. */
+  accueil?: EtapeAccueil;
+  /** Absent : celui de tous les joueurs (`CINEMA`). `grand` : pour les essais (`/lab/monde?cinema=grand`). */
+  cinema?: Cinema;
 }
 
 export interface Evenements {
@@ -60,6 +84,14 @@ export interface Evenements {
   /** Un point a été touché : le joueur y est arrivé. */
   action: (id: ActionId) => void;
   boby: (r?: BobyReaction) => void;
+  /** Croisé par hasard, Boby a quelque chose à raconter, à partir de la phrase `rang` ; `rappel` : seulement la dernière. */
+  rencontre: (id: RencontreId, rappel: boolean, rang: number) => void;
+  /** Première visite : il est prêt à parler, à partir de la phrase `rang` ; `rappel` : on l'a touché après coup. */
+  accueil: (scene: SceneAccueil, rappel: boolean, rang: number) => void;
+  /** On touche celui qui parle : phrase suivante. */
+  suite: () => void;
+  /** Le joueur s'en va : plus personne n'écoute la phrase qui attendait. */
+  delaisse: () => void;
   /** Le facteur ou le gérant est touché. */
   pnj: (qui: Pnj) => void;
   /** Ami dont le pseudo s'affiche au-dessus de la tête. */
@@ -73,18 +105,22 @@ export interface Evenements {
   perdu?: () => void;
 }
 
-const VIDE: Evenements = { proche() {}, action() {}, boby() {}, pnj() {}, ami() {}, lieu() {}, assis() {}, volet() {} };
+const VIDE: Evenements = { proche() {}, action() {}, boby() {}, rencontre() {}, accueil() {}, suite() {}, delaisse() {}, pnj() {}, ami() {}, lieu() {}, assis() {}, volet() {} };
 
-/** Dernière position connue : fermer une appli ramène là où l'on était. */
-const CLE = 'filmarena_monde_v1';
-function lirePosition(): { lieu: LieuId; x: number; z: number; dir: number } | null {
-  try {
-    const p = JSON.parse(sessionStorage.getItem(CLE) ?? 'null');
-    return p && typeof p.x === 'number' && typeof p.z === 'number' && /^(village|hall|maison|videoclub|cineclub|poste|bureau|salle-[1-5])$/.test(p.lieu) ? p : null;
-  } catch {
-    return null;
-  }
+/** Cadrages sur celui qui parle, depuis sa tête : hauteur visée, caméra au-dessus, recul, décalage à droite. */
+interface GrosPlan {
+  haut: number;
+  monte: number;
+  recul: number;
+  cote: number;
 }
+const GROS_PLANS = {
+  visage: { haut: 0.1, monte: 0.55, recul: 4.4, cote: 0 },
+  // On lève un peu les yeux : l'ombre du canard est au-dessus de Floyd
+  poste: { haut: 0.48, monte: 0.55, recul: 4.4, cote: 0 },
+  // De plus haut et de plus loin : il faut voir l'eau devant Joseph
+  quai: { haut: -1.0, monte: 3.9, recul: 7.9, cote: -0.35 },
+} satisfies Record<string, GrosPlan>;
 
 export class Monde {
   readonly canvas = document.createElement('canvas');
@@ -113,6 +149,7 @@ export class Monde {
   private amiMontre: string | null = null;
   private etapes: Point2[] = [];
   private butAction: ActionId | null = null;
+  private butPnj: Pnj | null = null;
   private butHabitant: { id: string; ami: boolean; x: number; z: number } | null = null;
   /** Vitesse actuelle, en unités par seconde. */
   private vit = 0;
@@ -128,12 +165,25 @@ export class Monde {
 
   /** La canne, la ligne et la prise du joueur. */
   private readonly peche = new PecheMonde();
+  /** Le tampon de la Poste. */
+  private readonly tampon = new TamponMonde();
+  /** Le casque de la cabine de projection. */
+  private readonly casque = new CasqueMonde();
+  /** Le geste scénarisé qui dirige le joueur et la caméra : la pêche, le tampon ou le casque. */
+  private get mise(): PecheMonde | TamponMonde | CasqueMonde {
+    if (this.casque.active) return this.casque;
+    return this.tampon.active ? this.tampon : this.peche;
+  }
 
   private readonly boby: Villageois;
   private readonly comportement: ReturnType<typeof createBobyBehavior>;
   private readonly habitants: Habitants;
   /** Le même Boby, quand il range (ou pas) son bureau. */
   readonly bobyBureau: BobyBureau;
+  /** Toujours lui, quand on tombe dessus ailleurs. */
+  readonly vadrouille: BobyVadrouille;
+  /** Et lui encore, quand il fait visiter le cinéma au nouveau joueur. */
+  readonly guide: BobyAccueil;
 
   private readonly vise = new THREE.Vector3();
   private distance = 18;
@@ -141,7 +191,15 @@ export class Monde {
   private bulle: HTMLElement | null = null;
   private toile: HTMLElement | null = null;
   private parole: HTMLElement | null = null;
+  private ombreCanard: OmbreCanard | null = null;
+  private ombreMegalodon: OmbreMegalodon | null = null;
+  /** Joseph dort à bord du bateau : il n'est pas au bord du quai. */
+  private josephDort = false;
+  /** Gros plan sur celui qui s'émerveille, ou sur Floyd quand il parle du faussaire : sa tête, et où en est l'approche, de 0 à 1. */
+  private readonly plan: { qui: Pnj | null; u: number; cadre: GrosPlan; tete: THREE.Vector3 } = { qui: null, u: 0, cadre: GROS_PLANS.visage, tete: new THREE.Vector3() };
   private quiParle: 'boby' | Pnj = 'boby';
+  /** Sa phrase attend un toucher. `fin` : c'est la dernière, partir suffit. `x`, `z` : d'où le joueur l'écoute. */
+  private ecoute: { fin: boolean; x: number; z: number } | null = null;
   private boutonSon: HTMLElement | null = null;
   /** Film en plein écran : la salle n'est plus dessinée. */
   seance = false;
@@ -198,6 +256,9 @@ export class Monde {
     this.comportement = createBobyBehavior(this.boby, { idleAnim: 'tenir' });
 
     this.bobyBureau = new BobyBureau(this.boby);
+    this.vadrouille = new BobyVadrouille(this.boby, (id, rappel, rang) => this.ev.rencontre(id, rappel, rang));
+
+    this.guide = new BobyAccueil(this.boby, (scene, rappel, rang) => this.ev.accueil(scene, rappel, rang), () => this.prendrePlace());
 
     this.joueur = versVillageois(reglages.avatar);
     this.cleAvatar = JSON.stringify(reglages.avatar);
@@ -209,10 +270,7 @@ export class Monde {
     this.habitants.regler(reglages.amis, reglages.hote ?? null);
     if (this.estVisiteur()) {
       this.installer('village', reglages.departInitial);
-    } else {
-      const p = lirePosition();
-      this.installer(p?.lieu ?? 'village', p ?? reglages.departInitial);
-    }
+    } else this.chezSoi();
 
     this.canvas.addEventListener('pointerdown', this.surAppui);
     this.canvas.addEventListener('pointermove', this.surGlisse);
@@ -239,12 +297,14 @@ export class Monde {
     this.actif = true;
     this.dernier = performance.now();
     this.ev.lieu(this.lieu.id);
+    this.vadrouille.reprendre();
+    this.guide.reprendre();
     this.raf = requestAnimationFrame(this.boucle);
   }
 
   detacher(): void {
     this.reinitialiserTelephone();
-    this.peche.finir();
+    this.mise.finir();
     this.actif = false;
     cancelAnimationFrame(this.raf);
     this.memoriser();
@@ -264,8 +324,14 @@ export class Monde {
   detruire(): void {
     if (this.actif) this.detacher();
     this.habitants.detruire();
+    this.ombreCanard?.detruire();
+    this.ombreMegalodon?.detruire();
     this.peche.detruire();
+    this.tampon.detruire();
+    this.casque.detruire();
     this.bobyBureau.detruire();
+    this.vadrouille.detruire();
+    this.guide.detruire();
     for (const l of this.lieux.values()) {
       l.scene.remove(this.joueur.group, this.boby.group);
       l.detruire();
@@ -280,6 +346,7 @@ export class Monde {
   }
 
   private actionActive(id: ActionId): boolean {
+    if (this.r.accueil) return this.guide.permet(id);
     return !this.r.actionsDesactivees?.has(id);
   }
 
@@ -323,10 +390,11 @@ export class Monde {
       for (const l of this.lieux.values()) l.affiches(r.enCours, r.prochaines, Boolean(r.secret));
     if (r.offres !== avant.offres) for (const l of this.lieux.values()) l.offres?.(r.offres);
     if (r.postIts !== avant.postIts) for (const l of this.lieux.values()) l.postIts?.(r.postIts);
+    if (r.gagnant !== avant.gagnant) for (const l of this.lieux.values()) l.interview?.(r.gagnant ?? null);
     const cle = JSON.stringify(r.avatar);
     if (cle !== this.cleAvatar) {
       this.reinitialiserTelephone();
-      this.peche.finir();
+      this.mise.finir();
       this.cleAvatar = cle;
       const pos = this.joueur.group.position.clone();
       this.lieu.scene.remove(this.joueur.group);
@@ -343,40 +411,57 @@ export class Monde {
       this.reinitialiserTelephone();
       if (r.mode === 'visiteur') {
         this.installer('village', r.departInitial);
-      } else {
-        const p = lirePosition();
-        this.installer(p?.lieu ?? 'village', p ?? r.departInitial);
-      }
+      } else this.chezSoi();
       if (this.actif) this.ev.lieu(this.lieu.id);
+    } else if (r.accueil !== avant.accueil) {
+      // L'étape suivante commence là où l'on est, si elle s'y joue
+      const id = r.accueil ? lieuAccueil(r.accueil, this.lieu.id) : this.lieu.id;
+      const { x, z } = this.joueur.group.position;
+      this.installer(id, id === this.lieu.id ? { x, z, dir: this.dir } : undefined);
+      if (this.actif) this.ev.lieu(id);
     }
+  }
+
+  /** Là où l'on était, ou là où la première visite en est. */
+  private chezSoi(): void {
+    const p = lirePosition();
+    const { accueil, departInitial } = this.r;
+    if (!accueil) return this.installer(p?.lieu ?? 'village', p ?? departInitial);
+    const id = lieuAccueil(accueil, p?.lieu);
+    this.installer(id, p?.lieu === id && id !== 'hall' ? p : undefined);
   }
 
   private lieuDe(id: LieuId): Lieu {
     let l = this.lieux.get(id);
     if (!l) {
-      if (id === 'village') l = creerVillage(this.r.pseudo, { avecGuichet: this.villageAvecGuichet });
-      else if (id === 'hall') l = creerHall();
+      if (id === 'village') l = creerVillage(this.r.pseudo, { avecGuichet: this.villageAvecGuichet, cinema: this.r.cinema });
+      else if (id === 'hall') l = creerHallCinema(this.r.cinema);
       else if (id === 'maison') l = creerMaison(this.r.decor);
       else if (id === 'videoclub') l = creerVideoclub();
       else if (id === 'cineclub') l = creerCineclub();
       else if (id === 'poste') l = creerPoste();
       else if (id === 'bureau') l = creerBureau();
+      else if (id === 'projection') l = creerCabineProjection();
       else if (id === 'cabane') l = creerCabane();
       else if (id === 'phare') l = creerPhare();
-      else l = creerSalle(Number(id.slice(6)) as 1 | 2 | 3 | 4 | 5);
+      else if (id === 'bateau') l = creerCabineLazare();
+      else l = creerSalleCinema(Number(id.slice(6)) as 1 | 2 | 3 | 4 | 5, this.r.cinema);
       l.ambiance(this.r.moment);
       l.affiches(this.r.enCours, this.r.prochaines, Boolean(this.r.secret));
       l.offres?.(this.r.offres);
       l.postIts?.(this.r.postIts);
+      l.interview?.(this.r.gagnant ?? null);
       this.lieux.set(id, l);
     }
     return l;
   }
 
   private installer(id: LieuId, depart?: Depart): void {
-    this.peche.finir();
+    this.mise.finir();
     this.lieu?.scene.remove(this.joueur.group, this.boby.group, this.anneau, ...this.poussieres.map((p) => p.m));
+    const avant = this.lieu?.id;
     this.lieu = this.lieuDe(id);
+    this.coucherJoseph(id, avant);
     const d = depart ? { ...depart, ...this.lieu.nav.degager({ x: depart.x, z: depart.z }) } : this.lieu.depart;
     this.dir = d.dir;
     if (this.assis) this.ev.assis(false);
@@ -386,15 +471,22 @@ export class Monde {
     this.joueur.group.rotation.y = d.dir;
     this.lieu.scene.add(this.joueur.group, this.anneau, ...this.poussieres.map((p) => p.m));
     this.bobyBureau.quitter();
+    this.vadrouille.quitter();
+    this.guide.quitter();
+    this.habitants.vide = Boolean(this.r.accueil);
     if (this.estVisiteur()) {
       this.boby.group.visible = false;
-    } else {
+    } else if (this.r.accueil) this.guide.entrer(this.lieu, this.r.accueil, this.r.mouvementReduit);
+    else {
       this.boby.group.visible = true;
       if (id === 'village') {
-        this.boby.group.position.set(BOBY.x, 0, BOBY.z);
-        this.boby.group.rotation.y = -0.15;
+        this.auGuichet();
         this.lieu.scene.add(this.boby.group);
+        // En sortant du bateau ou de la cabane, il est déjà sur le ponton
+        if (d.z > 17 && this.r.rencontres?.includes('port')) this.vadrouille.guetter(this.lieu);
       } else if (id === 'bureau') this.bobyBureau.entrer(this.lieu, this.joueur.group.position);
+      else if (id === 'videoclub' && this.r.rencontres?.includes(id)) this.vadrouille.fouiller(this.lieu);
+      else if (id === 'maison' && this.r.rencontres?.includes(id)) this.vadrouille.suivreDedans(this.lieu, { x: this.lieu.depart.x, z: this.lieu.depart.z + 0.9 }, this.r.mouvementReduit);
     }
     const films = aLaffiche(this.r.enCours, this.r.prochaines);
     this.habitants.entrer(this.lieu, films.flatMap((f, i) => (f.titre ? [i + 1] : [])));
@@ -402,6 +494,121 @@ export class Monde {
     this.arreter();
     this.proche = null;
     this.placerCamera(1);
+  }
+
+  /**
+   * Joseph est à un seul endroit : on tire sa sieste en arrivant au port, et elle tient du quai à la cabine.
+   * Tant qu'il n'a pas donné sa canne, il reste au bord de l'eau.
+   */
+  private coucherJoseph(id: LieuId, avant?: LieuId): void {
+    if (id !== 'village' && id !== 'bateau') return;
+    if (avant !== 'village' && avant !== 'bateau') this.josephDort = this.r.sieste ?? faitLaSieste(this.r.moment);
+    if (!this.r.canne && !this.estVisiteur()) this.josephDort = false;
+    if (this.lieu.vie?.couchette) this.lieu.vie.couchette.occupee = this.josephDort;
+    this.lieu.josephAbsent?.(this.josephDort);
+  }
+
+  private auGuichet(): void {
+    this.boby.group.position.set(BOBY.x, 0, BOBY.z);
+    this.boby.group.rotation.y = -0.15;
+  }
+
+  /** Boby est-il dans ce lieu ? Sa bulle le suit. */
+  get bobyPresent(): boolean {
+    if (this.r.accueil) return this.guide.present;
+    return !this.estVisiteur() && (this.lieu.id === 'village' || this.lieu.id === 'bureau' || this.vadrouille.actif);
+  }
+
+  /** Devant le Ciné-Club, Boby sort et bouscule le joueur. Rend `false` s'il a déjà tout raconté : on entre. */
+  bousculer(): boolean {
+    const p = this.lieu.id === 'village' && !this.estVisiteur() && this.r.rencontres?.includes('cineclub') && this.lieu.points.find((q) => q.id === 'cineclub');
+    if (!p) return false;
+    if (this.vadrouille.rencontre === 'cineclub') {
+      if (this.vadrouille.aFini) return false;
+      this.vadrouille.toucher();
+      return true;
+    }
+    // Il est occupé ailleurs
+    if (this.vadrouille.actif && !this.vadrouille.disponible) return false;
+    this.vadrouille.quitter();
+    this.arreter();
+    this.vit = 0;
+    const porte = { x: p.x, z: p.z - 1.15 };
+    this.vadrouille.jaillir(this.lieu, porte, BOBY, this.r.mouvementReduit, () => {
+      // Repoussé de côté : devant la porte, il cacherait Boby
+      const a = this.lieu.nav.degager({ x: porte.x + 1.1, z: porte.z + 1.9 });
+      this.sauter(a.x, this.lieu.sol(a.x, a.z), a.z, Math.atan2(porte.x - a.x, porte.z + 0.55 - a.z));
+      sound.posteTombe();
+      this.nuage(porte.x, porte.z + 1);
+    });
+    return true;
+  }
+
+  private posteARencontrer(): Point2 | null {
+    const libre = !this.vadrouille.actif || (this.vadrouille.disponible && this.vadrouille.rencontre !== 'poste');
+    return (libre && this.lieu.id === 'village' && !this.estVisiteur() && this.r.rencontres?.includes('poste') && this.lieu.points.find((q) => q.id === 'poste')) || null;
+  }
+
+  private sortirDeLaPoste(q: Point2): void {
+    this.vadrouille.quitter();
+    this.vadrouille.sortirCharge(this.lieu, { x: q.x, z: q.z - 1.15 }, BOBY, this.r.mouvementReduit);
+  }
+
+  /** On pousse la porte de la poste au moment où il en sort : on s'écarte. Rend `false` s'il n'y est pas. */
+  laisserSortir(): boolean {
+    const q = this.posteARencontrer();
+    if (!q) return false;
+    this.arreter();
+    this.vit = 0;
+    this.sortirDeLaPoste(q);
+    const a = this.lieu.nav.degager({ x: q.x - 1.25, z: q.z + 0.75 });
+    this.sauter(a.x, this.lieu.sol(a.x, a.z), a.z, Math.atan2(q.x - a.x, q.z - 0.2 - a.z));
+    return true;
+  }
+
+  /** Au village, il change de place quand personne ne le regarde, ou sort de la poste à notre approche. */
+  private croiser(j: THREE.Vector3): void {
+    const { vadrouille: v, r } = this;
+    if (this.lieu.id !== 'village' || this.occupe || this.prisParUnGeste || this.couvert) return;
+    if (v.actif && !v.disponible) return;
+    // Plus juste que `champ.voit`, qui compte large : de la tête aux pieds, est-il à l'écran ?
+    const vu = (q: Point2) => {
+      const dz = q.z - uniformsCourbure.uCentreZ.value;
+      const y = this.lieu.sol(q.x, q.z) - this.lieu.courbure * dz * dz;
+      return [0, 1.5 * TAILLE].some((h) => {
+        const e = new THREE.Vector3(q.x, y + h, q.z).project(this.camera);
+        return Math.abs(e.x) < 1.12 && Math.abs(e.y) < 1.05;
+      });
+    };
+    // Du ponton, on voit jusqu'au guichet, mais il y est minuscule, derrière la fontaine et les arbres
+    const cache = !vu(BOBY);
+    if (!cache && Math.hypot(j.x - BOBY.x, j.z - BOBY.z) < 18.5) return;
+    const poste = this.posteARencontrer();
+    const d = poste ? Math.hypot(j.x - poste.x, j.z - poste.z) : Infinity;
+    if (poste && cache && d < 4 && d > 0.9) {
+      this.arreter();
+      return this.sortirDeLaPoste(poste);
+    }
+    if (!v.actif && r.rencontres?.includes('port') && j.z > 17 && !vu(VIGIE)) v.guetter(this.lieu);
+    else if (v.actif && !vu(v.centre) && (v.rencontre !== 'port' || j.z < 15.5)) {
+      v.quitter();
+      this.auGuichet();
+    }
+  }
+
+  /** Un petit nuage de poussière, au point de choc. */
+  private nuage(x: number, z: number): void {
+    this.poussieres.forEach((q, i) => {
+      const a = (i / this.poussieres.length) * Math.PI * 2;
+      q.vie = 0.5;
+      q.m.position.set(x + Math.cos(a) * 0.45, this.lieu.sol(x, z) + 0.2 + (i % 2) * 0.35, z + Math.sin(a) * 0.3);
+      q.m.visible = true;
+    });
+  }
+
+  /** Dort-il ? */
+  endormi(qui: Pnj): boolean {
+    return this.habitants.endormi(qui);
   }
 
   /** Change de lieu derrière le volet. */
@@ -422,16 +629,19 @@ export class Monde {
     this.occupe = false;
   }
 
-  /** Position devant une porte intérieure, côté hall. */
-  devantPorte(id: ActionId): Depart | undefined {
-    const p = this.lieuDe('hall').points.find((q) => q.id === id);
+  /** Position devant une porte intérieure, côté hall ou côté bureau. */
+  devantPorte(id: ActionId, cote: 'hall' | 'bureau' = 'hall'): Depart | undefined {
+    const p = this.lieuDe(cote).points.find((q) => q.id === id);
     return p ? { x: p.x, z: p.z + 0.5, dir: 0 } : undefined;
   }
 
   /** Position devant la porte d'un bâtiment, côté village. */
   devant(id: ActionId): Depart | undefined {
     const p = this.lieuDe('village').points.find((q) => q.id === id);
-    return p ? { x: p.x, z: p.z + 0.35, dir: 0 } : undefined;
+    if (!p) return undefined;
+    // Dos à la porte, un pas devant
+    const r = p.regard ?? Math.PI;
+    return { x: p.x - Math.sin(r) * 0.35, z: p.z - Math.cos(r) * 0.35, dir: r + Math.PI };
   }
 
   get lieuActuel(): LieuId {
@@ -441,18 +651,22 @@ export class Monde {
   private memoriser(): void {
     if (this.estVisiteur()) return;
     const p = this.joueur.group.position;
-    try {
-      sessionStorage.setItem(CLE, JSON.stringify({ lieu: this.lieu.id, x: p.x, z: p.z, dir: this.dir }));
-    } catch {
-      /* navigation privée */
-    }
+    garderPosition({ lieu: this.lieu.id, x: p.x, z: p.z, dir: this.dir });
   }
 
   // ------------------------------------------------------------------ habitants
   private majHabitants(dt: number): void {
     const j = this.joueur.group.position;
     if (!this.estVisiteur()) {
-      if (this.lieu.id === 'village') {
+      this.croiser(j);
+      const muet = this.telEtat !== 'ferme' || this.couvert || this.occupe || Math.abs(this.boby.group.position.x - this.vise.x) > this.demi - 0.4;
+      if (this.guide.actif) this.guide.maj(dt, j, this.r.mouvementReduit, muet);
+      else if (this.vadrouille.actif) {
+        if (this.vadrouille.maj(dt, j, this.r.mouvementReduit, muet)) {
+          if (this.lieu.id === 'village') this.auGuichet();
+          else this.lieu.scene.remove(this.boby.group);
+        }
+      } else if (this.lieu.id === 'village') {
         this.comportement.update(dt);
         if (Math.abs(this.boby.group.position.z - j.z) < 16) this.boby.update(dt);
       }
@@ -460,6 +674,7 @@ export class Monde {
     }
     // La pêche peut s'arrêter sans passer par « Relâcher »
     if (!this.peche.active) this.habitants.finAcclamation();
+    this.habitants.grosPlan = this.tampon.active || this.casque.active ? j : null;
     this.habitants.maj(dt, j, this.demi, this.r.mouvementReduit);
   }
 
@@ -528,6 +743,7 @@ export class Monde {
     this.etapes = [];
     this.butAction = null;
     this.butHabitant = null;
+    this.butPnj = null;
     this.butSiege = null;
     this.amiVise = null;
   }
@@ -555,7 +771,11 @@ export class Monde {
       const dz = p.z - uniformsCourbure.uCentreZ.value;
       p.y += this.lieu.courbure * dz * dz;
       if (!this.estVisiteur()) {
-        if (this.lieu.id === 'village') {
+        if (this.guide.actif) {
+          if (this.guide.present && perso(this.guide.centre)) return this.ecoute && this.quiParle === 'boby' ? this.ev.suite() : this.guide.toucher();
+        } else if (this.vadrouille.actif) {
+          if (perso(this.vadrouille.centre)) return this.ecoute && this.quiParle === 'boby' ? this.ev.suite() : this.vadrouille.toucher();
+        } else if (this.lieu.id === 'village') {
           if (perso(this.boby.group.position)) {
             this.ev.boby(this.comportement.triggerNextReaction());
             return;
@@ -608,10 +828,86 @@ export class Monde {
 
   /** Le facteur ou le gérant est touché : il répond d'où il est, le joueur se tourne vers lui. */
   private interpeller(qui: Pnj): void {
+    if (this.ecoute && this.quiParle === qui) return this.ev.suite();
+    if (qui === 'facteur' && this.lieu.id === 'poste' && this.r.tampon === false) return this.voirFloyd();
+    if (qui === 'projectionniste' && this.lieu.id === 'projection' && this.r.casque === false) return this.voirEmile();
+    if (qui === 'pecheur' && this.lieu.id === 'village' && !this.r.canne && !this.estVisiteur()) return this.voirJoseph();
+    this.saluerPnj(qui);
+  }
+
+  /** Il rejoint Joseph au bord du quai : il a une canne à lui donner. */
+  voirJoseph(): void {
+    const k = this.lieu.vie?.pecheur;
+    if (!k || this.prisParUnGeste || this.occupe) return;
+    this.vers({ x: k.x - 1.25, z: k.z - 0.2 });
+    this.butPnj = 'pecheur';
+    this.preparerMegalodon();
+    if (!this.etapes.length) this.arrive();
+  }
+
+  /** Il va au comptoir : Floyd a quelque chose à lui donner. */
+  voirFloyd(): void {
+    const k = this.lieu.vie?.tenancier;
+    if (!k || this.prisParUnGeste || this.occupe) return;
+    // Un peu à côté : un passant regarde souvent le comptoir juste devant lui
+    this.vers({ x: k.x - 0.6, z: k.z + 1.7 });
+    this.butPnj = k.qui;
+    this.preparerOmbre();
+    if (!this.etapes.length) this.arrive();
+  }
+
+  /** Il rejoint Émile, où qu'il en soit de sa ronde : il a quelque chose à lui donner. */
+  voirEmile(): void {
+    const c = this.habitants.tete('projectionniste');
+    if (!c || this.prisParUnGeste || this.occupe) return;
+    this.habitants.attendre('projectionniste', 9);
+    this.vers({ x: c[0] + (this.joueur.group.position.x < c[0] ? -1.05 : 1.05), z: c[2] + 0.35 });
+    this.butPnj = 'projectionniste';
+    if (!this.etapes.length) this.arrive();
+  }
+
+  /** Le visage d'un habitant pendant qu'il parle. Sans `expression`, il reprend le sien. */
+  visage(qui: Pnj, expression?: string, scene?: 'canard' | 'quai'): void {
+    this.habitants.visage(qui, expression, scene === 'quai');
+    const aLaPoste = scene === 'canard' && this.lieu.id === 'poste';
+    const auQuai = scene === 'quai' && this.lieu.id === 'village';
+    this.plan.qui = (expression === 'emerveille' || aLaPoste || auQuai) && !this.r.mouvementReduit ? qui : null;
+    if (this.plan.qui) this.plan.cadre = GROS_PLANS[aLaPoste ? 'poste' : auQuai ? 'quai' : 'visage'];
+    if (aLaPoste) this.preparerOmbre();
+    if (this.ombreCanard) this.ombreCanard.visible = aLaPoste;
+  }
+
+  /** L'ombre du canard faussaire, photographiée une fois pour la pièce : avant d'en avoir besoin, sinon l'image saute. */
+  private preparerOmbre(): void {
+    if (this.ombreCanard?.scene === this.lieu.scene) return;
+    this.ombreCanard?.detruire();
+    this.ombreCanard = new OmbreCanard(this.rendu, this.lieu.scene);
+  }
+
+  /** Le mégalodon passe sous l'eau, dans le dos de Joseph, qui vient de se tourner vers le joueur. */
+  passerMegalodon(): void {
+    if (this.lieu.id !== 'village') return;
+    this.preparerMegalodon();
+    this.ombreMegalodon!.passer();
+    this.habitants.detourner('pecheur', 12);
+  }
+
+  private preparerMegalodon(): void {
+    if (this.ombreMegalodon?.scene === this.lieu.scene) return;
+    this.ombreMegalodon?.detruire();
+    this.ombreMegalodon = new OmbreMegalodon(this.rendu, this.lieu.scene);
+  }
+
+  /** Celui qui parle ne s'en va pas au milieu de sa phrase. */
+  faireAttendre(qui: Pnj, s: number): void {
+    this.habitants.attendre(qui, s);
+  }
+
+  private saluerPnj(qui: Pnj): void {
     this.arreter();
     this.habitants.parler(qui, this.r.mouvementReduit);
     const c = this.habitants.tete(qui);
-    if (c && !this.assis) {
+    if (c && !this.assis && !this.habitants.endormi(qui)) {
       const p = this.joueur.group.position;
       this.regard = Math.atan2(c[0] - p.x, c[2] - p.z);
       this.joueur.play('saluer');
@@ -651,7 +947,8 @@ export class Monde {
     this.raf = requestAnimationFrame(this.boucle);
     const brut = (t - this.dernier) / 1000;
     this.dernier = t;
-    const dt = Math.min(brut, 0.06);
+    // La première image peut être datée d'avant `dernier` : le temps ne recule jamais
+    const dt = Math.max(0, Math.min(brut, 0.06));
     this.adapter(brut);
     this.temps += dt;
     uniformsCourbure.uTemps.value = this.r.mouvementReduit ? 0 : this.temps;
@@ -659,6 +956,8 @@ export class Monde {
     this.majHabitants(dt);
     this.lieu.maj(dt, this.r.mouvementReduit ? 0 : this.temps, this.joueur.group.position, this.demi);
     this.majEffets(dt);
+    this.ombreCanard?.maj(dt, this.r.mouvementReduit);
+    this.ombreMegalodon?.maj(dt, this.r.mouvementReduit);
     this.placerCamera(1 - Math.exp(-dt * 5.5));
     this.majProche();
     if (this.seance || this.couvert) return;
@@ -685,8 +984,8 @@ export class Monde {
   private deplacer(dt: number): void {
     const g = this.joueur.group;
     const p = g.position;
-    if (this.peche.active) {
-      this.dir = this.peche.maj(dt, this.temps, this.dir, this.camera, this.r.mouvementReduit);
+    if (this.mise.active) {
+      this.dir = this.mise.maj(dt, this.temps, this.dir, this.camera, this.r.mouvementReduit);
       this.joueur.update(dt, { vitesse: 0, virage: 0 });
       g.rotation.y = this.dir;
       return;
@@ -848,7 +1147,7 @@ export class Monde {
   }
 
   private arrive(): void {
-    const { butAction, butHabitant, butSiege, amiVise } = this;
+    const { butAction, butHabitant, butPnj, butSiege, amiVise } = this;
     this.arreter();
     this.amiVise = amiVise;
     if (butSiege) {
@@ -860,6 +1159,7 @@ export class Monde {
       this.joueur.play('saluer');
       this.salut = 1.7;
     }
+    else if (butPnj) this.saluerPnj(butPnj);
     else if (butAction) this.ev.action(butAction);
   }
 
@@ -927,10 +1227,16 @@ export class Monde {
     if (this.parole) {
       const b = this.boby.group.position;
       const ancre: [number, number, number] | null = this.quiParle !== 'boby' ? this.habitants.tete(this.quiParle)
-        : this.lieu.id === 'bureau' ? this.bobyBureau.ancre : [b.x, 1.12 * TAILLE, b.z];
+        : this.guide.actif ? this.guide.ancre : this.lieu.id === 'bureau' ? this.bobyBureau.ancre : this.vadrouille.actif ? this.vadrouille.ancre : [b.x, 1.12 * TAILLE, b.z];
       if (ancre) this.placerBulle(this.parole, ancre);
       // Celui qui parle est sorti de l'image : sa bulle, retenue au bord, désignerait quelqu'un d'autre
-      this.parole.style.visibility = ancre && Math.abs((this.quiParle === 'boby' ? b.x : ancre[0]) - this.vise.x) < this.demi ? '' : 'hidden';
+      const vu = ancre && Math.abs((this.quiParle === 'boby' ? b.x : ancre[0]) - this.vise.x) < this.demi;
+      this.parole.style.visibility = vu ? '' : 'hidden';
+      const e = this.ecoute;
+      if (e && ancre && (!vu || Math.hypot(ancre[0] - p.x, ancre[2] - p.z) > 9 || (e.fin && Math.hypot(e.x - p.x, e.z - p.z) > 1.6))) {
+        this.ecoute = null;
+        this.ev.delaisse();
+      }
     }
     if (this.bulle && ami) this.placerBulle(this.bulle, [ami.p.x, ami.p.y + 1.4 * TAILLE, ami.p.z]);
     else if (this.bulle && pt) this.placerBulle(this.bulle, pt.ancre);
@@ -938,9 +1244,11 @@ export class Monde {
   }
 
   /** La bulle suit la tête de celui qui parle. */
-  faireParler(el: HTMLElement | null, qui: 'boby' | Pnj = 'boby'): void {
+  faireParler(el: HTMLElement | null, qui: 'boby' | Pnj = 'boby', attend?: 'suite' | 'fin'): void {
     this.parole = el;
     this.quiParle = qui;
+    const { x, z } = this.joueur.group.position;
+    this.ecoute = attend ? { fin: attend === 'fin', x, z } : null;
   }
 
   /** Pose la vidéo (sous le canvas) et son bouton sur l'écran de la salle. */
@@ -1037,11 +1345,23 @@ export class Monde {
       posNorm.lerp(posTel, zoomTel);
       regNorm.lerp(regTel, zoomTel);
     }
-    if (this.peche.zoom > 0) {
+    // S'il s'éloigne pendant la phrase, la vue revient sur lui
+    const vu = this.plan.qui && this.habitants.tete(this.plan.qui);
+    const tete = vu && Math.hypot(vu[0] - p.x, vu[2] - p.z) < 2.6 ? vu : null;
+    if (tete) this.plan.tete.set(...tete);
+    this.plan.u += ((tete ? 1 : 0) - this.plan.u) * u * 0.7;
+    if (this.plan.u > 0.002) {
+      const q = this.plan.tete;
+      const l = Math.max(1, 0.62 / this.camera.aspect);
+      const g = this.plan.cadre;
+      posNorm.lerp(new THREE.Vector3(q.x + g.cote, q.y + g.monte, q.z + g.recul * l), this.plan.u);
+      regNorm.lerp(new THREE.Vector3(q.x + g.cote, q.y + g.haut, q.z), this.plan.u);
+    }
+    if (this.mise.zoom > 0) {
       // Gros plan sur la prise, tenue face à nous
-      const z = this.peche.zoom;
+      const z = this.mise.zoom;
       zoomTel = Math.max(zoomTel, z);
-      const l = Math.max(1, (0.62 / this.camera.aspect) * this.peche.recul);
+      const l = Math.max(1, (0.62 / this.camera.aspect) * this.mise.recul);
       posNorm.lerp(new THREE.Vector3(p.x, p.y + 1.25 * TAILLE, p.z + 3.9 * l), z);
       regNorm.lerp(new THREE.Vector3(p.x, p.y + 0.36 * TAILLE, p.z), z);
     }
@@ -1113,6 +1433,17 @@ export class Monde {
     this.joueur.play('assis');
   }
 
+  /** « Voilà, celui-là est très bien. » Il va s'asseoir là où Boby le lui montre. */
+  private prendrePlace(): void {
+    if (this.assis) return;
+    const d = (q: Siege) => Math.hypot(q.x - BONNE_PLACE.x, q.z - BONNE_PLACE.z);
+    const siege = this.lieu.sieges.reduce<Siege | null>((a, q) => (!a || d(q) < d(a) ? q : a), null);
+    if (!siege) return;
+    this.vers(this.lieu.nav.devant(siege));
+    this.butSiege = siege;
+    if (!this.etapes.length) this.arrive();
+  }
+
   /** Se relève, à la demande de l'interface. */
   debout(): void {
     if (this.assis) this.lever();
@@ -1129,7 +1460,7 @@ export class Monde {
 
   /** Un geste scénarisé est en cours : le joueur ne se dirige plus. */
   private get prisParUnGeste(): boolean {
-    return this.telEtat !== 'ferme' || this.peche.active;
+    return this.telEtat !== 'ferme' || this.mise.active || this.vadrouille.presse;
   }
 
   /** Lance la ligne, au bord de l'eau. Rend `false` si l'on ne peut pas pêcher ici. */
@@ -1158,6 +1489,53 @@ export class Monde {
     this.peche.recevoir(this.joueur, this.lieu.scene);
   }
 
+  /** Il montre le tampon que Floyd lui a donné. */
+  montrerTampon(): void {
+    if (this.prisParUnGeste || this.occupe) return;
+    this.seRelever();
+    this.tampon.recevoir(this.joueur, this.lieu.scene);
+  }
+
+  /** Il prend son tampon en main pour une tournée, et le garde jusqu'à `rangerTampon`. */
+  async sortirTampon(): Promise<void> {
+    if (this.prisParUnGeste || this.occupe) return;
+    this.seRelever();
+    await this.tampon.sortir(this.joueur);
+  }
+
+  rangerTampon(): Promise<void> {
+    return this.tampon.ranger();
+  }
+
+  /** Il montre le casque qu'Émile lui a donné. */
+  montrerCasque(): void {
+    if (this.prisParUnGeste || this.occupe) return;
+    this.seRelever();
+    this.casque.recevoir(this.joueur, this.lieu.scene);
+  }
+
+  /** Il met son casque pour une séance, et le garde jusqu'à `rangerCasque`. */
+  async mettreCasque(): Promise<void> {
+    if (this.prisParUnGeste || this.occupe) return;
+    this.seRelever();
+    await this.casque.sortir(this.joueur);
+  }
+
+  rangerCasque(): Promise<void> {
+    return this.casque.ranger();
+  }
+
+  /** Immobile et sur ses pattes, sans attendre la fin d'un saut. */
+  private seRelever(): void {
+    this.immobiliser();
+    const p = this.assis ?? this.bond?.a;
+    if (p) this.joueur.group.position.set(p.x, this.lieu.sol(p.x, p.z), p.z);
+    this.bond = null;
+    if (!this.assis) return;
+    this.assis = null;
+    this.ev.assis(false);
+  }
+
   /** Remet le poisson à l'eau, ou range la canne. */
   rangerPeche(): Promise<void> {
     this.habitants.finAcclamation();
@@ -1175,7 +1553,7 @@ export class Monde {
 
   /** Sort le téléphone portable de la poche en se mettant de 3/4 + zoom caméra contre-plongée. */
   ouvrirTelephone(): Promise<void> {
-    if (!this.actif || this.r.mouvementReduit || this.occupe || this.seance || this.couvert || this.peche.active) {
+    if (!this.actif || this.r.mouvementReduit || this.occupe || this.seance || this.couvert || this.mise.active) {
       return Promise.resolve();
     }
     this.arreter();

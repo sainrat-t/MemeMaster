@@ -471,6 +471,72 @@ function drawJaguarFace(ctx, cx, eyeY, lightHex, spotHex) {
   ctx.restore();
 }
 
+/** Blaireau (Émile) : les bandes et joues sont peintes sur tout le crâne (zéro couture) ; ici les sourcils crème expressifs. */
+function drawBadgerFace(ctx, cx, eyeY, eyeOffset, lightHex) {
+  ctx.save();
+  ctx.fillStyle = lightHex || '#FAF5E8';
+  // Sourcils crème expressifs au-dessus des yeux (comme Boby) pour lire l'expression sur la bande sombre
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(cx + s * (eyeOffset - 10), eyeY - 134, 56, 26, s * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Yeux d'Émile sur la bande sombre : iris ambre-noisette lumineux + contour doux pour briller sur le pelage charbon. */
+function drawBadgerEye(ctx, ex, ey, sx, expression, lightHex) {
+  const creme = lightHex || '#FAF5E8';
+  if (expression === 'cligne' || expression === 'joyeux' || expression === 'fier') {
+    ctx.save();
+    ctx.translate(ex, ey);
+    ctx.scale(1.12, 1.12);
+    ctx.translate(-ex, -ey);
+    ctx.strokeStyle = creme;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 22;
+    ctx.beginPath();
+    if (expression === 'cligne') {
+      ctx.arc(ex, ey - 4, 46, Math.PI * 0.14, Math.PI * 0.86);
+    } else {
+      ctx.arc(ex, ey + 24, 50, Math.PI * 1.14, Math.PI * 1.86);
+    }
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  if (expression === 'emerveille') {
+    // Des étoiles plein les yeux : il pense à son SubBadger
+    ctx.save();
+    ctx.translate(ex, ey);
+    ctx.scale(1.3, 1.24);
+    for (const [ton, l, h] of [[creme, 60, 80], ['#332219', 52, 72]]) {
+      ctx.fillStyle = ton;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, l, h, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#FFD257';
+    drawFourPointStar(ctx, 0, -8, 50, 17);
+    ctx.fillStyle = '#FFFFFF';
+    drawFourPointStar(ctx, 0, -8, 24, 9);
+    drawFourPointStar(ctx, sx * 22, 44, 17, 6);
+    ctx.restore();
+    return;
+  }
+  // Petit cerne blanc-crème discret autour de l'œil pour qu'il se détache nettement sur le pelage charbon
+  ctx.save();
+  ctx.translate(ex, ey);
+  ctx.scale(1.16, 1.16);
+  ctx.translate(-ex, -ey);
+  ctx.fillStyle = 'rgba(250, 245, 232, 0.86)';
+  ctx.beginPath();
+  ctx.ellipse(ex, ey, 56, 84, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  drawEye(ctx, ex, ey, sx, expression);
+}
+
 /** Le regard de Lazare : iris doré, paupière lourde qui tombe vers le nez, sourcil froncé. */
 function drawGrumpyEye(ctx, ex, ey, sx, expression, spotHex) {
   const ink = '#332219';
@@ -530,6 +596,88 @@ function drawGrumpyEye(ctx, ex, ey, sx, expression, spotHex) {
   ctx.restore();
 }
 
+/**
+ * Le regard du canard faussaire, sur un plumage sombre : blanc d'œil, paupière lourde, pupille en coin.
+ * Le côté de la loupe (sx = 1) est grossi, et ne se ferme jamais tout à fait.
+ */
+function drawSlyEye(ctx, ex, ey, sx, expression, sombre, paupiere) {
+  const loupe = sx > 0;
+  const k = loupe ? 1.14 : 1;
+  const grand = expression === 'surpris' || expression === 'emerveille';
+  const content = expression === 'joyeux' || expression === 'fier';
+  const ferme = expression === 'cligne';
+  const ink = '#2A1E26';
+  ctx.save();
+  ctx.translate(ex, ey);
+  ctx.scale(k, k);
+  ctx.lineCap = 'round';
+  // Hauteurs des paupières, du haut (-84) au bas (84)
+  const haut = ferme ? 30 : grand ? -90 : content ? -14 : expression === 'fatigue' ? 12 : loupe ? -36 : -20;
+  const bas = content ? 34 : 90;
+  const penche = grand ? 0 : sx * (expression === 'concentre' ? 26 : 15);
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 66, 84, 0, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = '#FFFBEA';
+  ctx.fillRect(-90, -100, 180, 200);
+  const px = grand ? 0 : expression === 'calcul' ? 24 : -14;
+  ctx.fillStyle = '#C9962E';
+  ctx.beginPath();
+  ctx.ellipse(px, 14, grand ? 30 : 41, grand ? 34 : 48, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = ink;
+  ctx.beginPath();
+  ctx.ellipse(px, 14, grand ? 17 : 26, grand ? 20 : 33, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.ellipse(px + 13, 4, 10, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Paupières
+  ctx.fillStyle = paupiere;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 15;
+  ctx.beginPath();
+  ctx.moveTo(-110, -130);
+  ctx.lineTo(-110, haut - penche);
+  ctx.quadraticCurveTo(0, haut - 10, 110, haut + penche * -1 + penche * 2);
+  ctx.lineTo(110, -130);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  if (content || ferme) {
+    ctx.beginPath();
+    ctx.moveTo(-110, 130);
+    ctx.lineTo(-110, bas - (ferme ? 50 : 0) + 8);
+    ctx.quadraticCurveTo(0, bas - (ferme ? 52 : 26), 110, bas - (ferme ? 50 : 0) + 8);
+    ctx.lineTo(110, 130);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 11;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 66, 84, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  // Sourcil : levé du côté de la loupe, bas de l'autre
+  const s = (loupe ? -124 : -92) + (grand ? -18 : expression === 'concentre' ? 14 : 0);
+  ctx.strokeStyle = sombre;
+  ctx.lineWidth = 27;
+  ctx.beginPath();
+  if (loupe) {
+    ctx.moveTo(-54, s + 10);
+    ctx.quadraticCurveTo(4, s - 30, 66, s + 12);
+  } else {
+    ctx.moveTo(56, s + 24);
+    ctx.quadraticCurveTo(0, s - 2, -64, s - 10);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawBearEyebrows(ctx, cx, eyeY, eyeOffset) {
   ctx.save();
   ctx.fillStyle = '#5A3A24';
@@ -575,7 +723,7 @@ export function getFaceMaskTexture({
   }
 
   const isRedPanda = visageType === 'panda_roux';
-  const isBird = visageType === 'oiseau' || visageType === 'heron';
+  const isBird = visageType === 'oiseau' || visageType === 'heron' || visageType === 'canard';
 
   if (isRedPanda) {
     drawRedPandaMarkings(ctx, cx, eyeY, eyeOffset, clairCouleur);
@@ -583,6 +731,8 @@ export function getFaceMaskTexture({
     drawHedgehogFace(ctx, cx, eyeY, clairCouleur);
   } else if (visageType === 'jaguar') {
     drawJaguarFace(ctx, cx, eyeY, clairCouleur, accentCouleur);
+  } else if (visageType === 'blaireau') {
+    drawBadgerFace(ctx, cx, eyeY, eyeOffset, clairCouleur, accentCouleur);
   } else if (visageType === 'renard') {
     drawFoxMarkings(ctx, cx, eyeY, clairCouleur);
   } else if (visageType === 'chat') {
@@ -594,7 +744,7 @@ export function getFaceMaskTexture({
   if (!isBird) {
     drawMuzzleAmbientHalo(ctx, cx, eyeY);
   }
-  drawCheeks(ctx, cx, eyeY, expression, isRedPanda);
+  if (visageType !== 'canard') drawCheeks(ctx, cx, eyeY, expression, isRedPanda);
 
   const activeEyeOffset = isBird ? 196 : eyeOffset;
   const activeEyeY = isBird ? 506 : eyeY;
@@ -602,6 +752,10 @@ export function getFaceMaskTexture({
   for (const sx of [-1, 1]) {
     if (visageType === 'jaguar' && ['neutre', 'concentre', 'cligne'].includes(expression)) {
       drawGrumpyEye(ctx, cx + sx * activeEyeOffset, activeEyeY, sx, expression, accentCouleur);
+    } else if (visageType === 'blaireau') {
+      drawBadgerEye(ctx, cx + sx * activeEyeOffset, activeEyeY, sx, expression, clairCouleur);
+    } else if (visageType === 'canard') {
+      drawSlyEye(ctx, cx + sx * activeEyeOffset, activeEyeY, sx, expression, '#173F36', accentCouleur);
     } else drawEye(ctx, cx + sx * activeEyeOffset, activeEyeY, sx, expression);
   }
 

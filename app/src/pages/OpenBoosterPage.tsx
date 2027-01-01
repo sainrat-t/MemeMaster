@@ -576,7 +576,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         prependCardsToVideothequeCache(res.cards);
         if (fromTutorial && res.tutorial_pack_number === 1) {
           resetPackGuidedFlags();
-          setTutorialStage('pack');
+          setTutorialStage('boite');
         }
         // Manifeste §6.1: rarest tape ALWAYS last (index 4)
         const sorted = [...res.cards].sort((a, b) => rarityRank(a.current_rarity) - rarityRank(b.current_rarity));
@@ -701,7 +701,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         fromTutorial &&
         idx === 0 &&
         !hasGuidedRevealCompleted() &&
-        getTutorialStage() === 'pack' &&
+        getTutorialStage() === 'boite' &&
         opening?.tutorial_pack_number === 1;
 
       if (shouldTriggerWalkout(card, config.walkout_thresholds) && !shouldRunGuided) {
@@ -772,7 +772,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     if (!scene) return;
 
     if (inspectStage === 'in_case') {
-      if (fromTutorial && getTutorialStage() === 'pack' && selectedIdx === 0) {
+      if (fromTutorial && getTutorialStage() === 'boite' && selectedIdx === 0) {
         trackEvent('tuto_play_step', { action: 'open_case' });
       }
       setInspectStage('transitioning');
@@ -784,7 +784,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     } else if (inspectStage === 'out_of_case') {
       const trailerKey = String(activeCard.short.trailer_youtube_key || activeCard.video_id || '').trim();
       if (!trailerKey) return;
-      if (fromTutorial && getTutorialStage() === 'pack' && selectedIdx === 0) {
+      if (fromTutorial && getTutorialStage() === 'boite' && selectedIdx === 0) {
         trackEvent('tuto_play_step', { action: 'play' });
       }
       setCamSoundBlocked(false);
@@ -812,7 +812,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
 
   const handleEjectPlayer = () => {
     const card = activeCard;
-    if (fromTutorial && getTutorialStage() === 'pack' && selectedIdx === 0) {
+    if (fromTutorial && getTutorialStage() === 'boite' && selectedIdx === 0) {
       trackEvent('tuto_play_step', { action: 'eject' });
     }
     setCamSoundBlocked(false);
@@ -913,9 +913,9 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
   const handleSharePull = async () => {
     const best = packCards[packCards.length - 1];
     if (!best) return;
-    const text = `Je viens de tirer « ${best.short.clean_title} » (${normalizeRarity(best.current_rarity).toUpperCase()}) dans filmarena !`;
+    const text = `Je viens de tirer « ${best.short.clean_title} » (${normalizeRarity(best.current_rarity).toUpperCase()}) dans FilmIsland !`;
     if (navigator.share) {
-      await navigator.share({ title: 'Tirage filmarena', text }).catch(() => {});
+      await navigator.share({ title: 'Tirage FilmIsland', text }).catch(() => {});
     } else {
       await navigator.clipboard?.writeText(text).catch(() => {});
       showToast('Résumé du tirage copié !');
@@ -1053,7 +1053,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
     }
     if (fromTutorial) {
       const stage = getTutorialStage();
-      if (stage === 'pack' && allRevealed) {
+      if (stage === 'boite' && allRevealed) {
         setTutorialStage('programme');
       }
       navigate('/tutorial', { replace: true });
@@ -1204,7 +1204,6 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
       className={`poc-open-screen${screen === 'playing' ? '' : ` ${dec.comptoir}`}${surComptoir ? ` ${dec.isole}` : ''}${walkoutActive ? ' is-walkout' : ''}`}
       style={{
         position: 'relative',
-        ...(fromTutorial ? { paddingTop: 'calc(94px + env(safe-area-inset-top, 0px))' } : {}),
       }}
     >
       {surComptoir && (
@@ -1240,7 +1239,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
         />
       )}
 
-      {/* Compact POC Sub-Header (hidden in tutorial since StepBar occupies the top bar) */}
+      {/* Compact POC Sub-Header (hidden during the first visit: nothing to leave) */}
       {isBoothReady && (
         <div className={dec.entete}>
           <h1 className={dec.titreCache}>
@@ -1854,7 +1853,7 @@ export function OpenBoosterPage({ renderOverlay }: OpenBoosterPageProps = {}) {
             </button>
           ) : fromTutorial ? (
             <button type="button" className="hw-btn" data-tuto-target="done" onClick={exit}>
-              PROGRAMMER UN FILM →
+              REVENIR DANS LA SALLE
             </button>
           ) : isPaidOpening ? (
             <button type="button" className="hw-btn" onClick={goToShop}>

@@ -35,7 +35,6 @@ export const ILEC_APPS: IleCAppDef[] = [
       p.startsWith('/tapes') ||
       p.startsWith('/tape/') ||
       p.startsWith('/library/') ||
-      p.startsWith('/craft') ||
       p.startsWith('/swap') ||
       p.startsWith('/t/'),
   },
@@ -62,7 +61,7 @@ export const ILEC_APPS: IleCAppDef[] = [
   },
   {
     id: 'boxoffice',
-    nom: 'Box Office',
+    nom: 'Le Piquant',
     route: '/box-office',
     iconSrc: '/ile-c/icones/boxoffice.svg',
     match: (p) => p.startsWith('/box-office') || p.startsWith('/club/hall-of-fame'),

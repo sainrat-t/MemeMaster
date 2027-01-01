@@ -27,7 +27,7 @@ def _inject_showcase_og_meta(index_html_text: str, showcase: ShowcaseOut) -> str
     safe_og_img = html.escape(showcase.og_export_url, quote=True)
     base_url = get_settings().APP_BASE_URL.rstrip("/")
     safe_url = html.escape(f"{base_url}/@{showcase.username}", quote=True)
-    title = f"@{safe_user} sur FloydBook · filmarena"
+    title = f"@{safe_user} sur FloydBook · FilmIsland"
     desc = f"La programmation, l’Album et les trophées de @{safe_user}."
     og_block = (
         f'\n    <meta property="og:title" content="{title}" />'

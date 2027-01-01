@@ -23,6 +23,8 @@ from app.api.routes.mobile import router as mobile_router
 from app.api.routes.quests import router as quests_router
 from app.api.routes.referrals import router as referrals_router
 from app.api.routes.fishing import router as fishing_router
+from app.api.routes.cabin import router as cabin_router
+from app.api.routes.postal import router as postal_router
 from app.api.routes.floydbook import router as floydbook_router
 from app.api.routes.showcase import router as showcase_router
 from app.api.routes.social_hub import router as social_hub_router
@@ -33,7 +35,7 @@ from app.core.config import get_settings
 settings = get_settings()
 
 app = FastAPI(
-    title="filmarena API",
+    title="FilmIsland API",
     version="1.0.0",
     description=(
         "100% Self-Hosted Fantasy Box-Office Game Engine & REST API "
@@ -86,6 +88,8 @@ app.include_router(quests_router)
 app.include_router(referrals_router)
 app.include_router(floydbook_router)
 app.include_router(fishing_router)
+app.include_router(postal_router)
+app.include_router(cabin_router)
 app.include_router(showcase_router)
 app.include_router(social_hub_router)
 app.include_router(cine_club_router)

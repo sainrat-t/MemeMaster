@@ -1,9 +1,8 @@
-"""Island visits routes: host snapshot, read-only host collection, access settings & invitations."""
+"""Island visits routes: host snapshot, read-only host collection, destinations & invitations."""
 
 from __future__ import annotations
 
 import uuid
-from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Response, status
 from pydantic import BaseModel, Field
@@ -15,19 +14,16 @@ from app.models.user import User
 from app.schemas import UserCardOut
 from app.services.island_service import (
     create_island_invitation,
+    find_guest,
     get_island_card_detail,
     get_island_inventory,
     get_island_snapshot,
+    list_destinations,
     list_my_invitations,
     revoke_island_invitation,
-    update_my_island_settings,
 )
 
 router = APIRouter(prefix="/api/islands", tags=["islands"])
-
-
-class IslandSettingsUpdateIn(BaseModel):
-    island_access_mode: Literal["invite_only", "club_only", "open"]
 
 
 class IslandInvitationCreateIn(BaseModel):
@@ -72,15 +68,21 @@ async def delete_my_invitation(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.patch("/me/settings")
-async def patch_my_island_settings(
-    payload: IslandSettingsUpdateIn,
+@router.get("/me/guest")
+async def find_my_guest(
+    username: str = Query(min_length=1, max_length=40),
     user: User = Depends(require_non_guest),
     db: AsyncSession = Depends(get_db),
-) -> dict:
-    return await update_my_island_settings(
-        db, user=user, island_access_mode=payload.island_access_mode
-    )
+) -> dict | None:
+    return await find_guest(db, host=user, username=username)
+
+
+@router.get("/me/destinations")
+async def read_my_destinations(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict]:
+    return await list_destinations(db, viewer=user)
 
 
 # --- Visitor endpoints --------------------------------------------------------------------------

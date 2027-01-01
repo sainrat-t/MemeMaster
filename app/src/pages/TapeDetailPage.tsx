@@ -33,7 +33,7 @@ import { useProgrammation } from '../hooks/useProgrammation';
 import { urlVisiteIle, useVoyageIle } from '../hooks/useVoyageIle';
 import { FR } from '../i18n/fr';
 import { RARITIES, STICKER_CATALOG } from '../poc/catalog.js';
-import { hasPreReleaseTag } from '../poc/cinemaMeta.js';
+import { hasPreReleaseTag, hasSubBadgerPromo } from '../poc/cinemaMeta.js';
 import type { StudioScene } from '../poc/scene/StudioScene.js';
 import { sound } from '../poc/sound.js';
 import { trackEvent } from '../utils/analytics';
@@ -301,7 +301,8 @@ export function TapeDetailPage({
       const hasStickers =
         (Array.isArray(pocTape.stickers) && pocTape.stickers.length > 0) ||
         Boolean(pocTape.serial) ||
-        hasPreReleaseTag(pocTape);
+        hasPreReleaseTag(pocTape) ||
+        hasSubBadgerPromo(pocTape);
       scene.showCassette(pocTape, {
         direction: 0,
         rarityGlow: glowFor(c.current_rarity),
@@ -567,7 +568,9 @@ export function TapeDetailPage({
 
   const retourCollectionUrl = visite
     ? `/ile/@${encodeURIComponent(visite.hote)}/tapes${visite.code ? `?code=${encodeURIComponent(visite.code)}` : ''}`
-    : '/tapes';
+    : user && !user.tutorial_completed
+      ? '/tutorial?vue=cassettes'
+      : '/tapes';
 
   if (loadState !== 'ready' || !card) {
     return (

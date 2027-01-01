@@ -4,10 +4,11 @@ import { api } from '../api/api';
 import type { NotificationItem } from '../api/types';
 import { useApp } from '../context/AppContext';
 import { usePacks } from '../hooks/usePacks';
+import { getLazarePortraitUrl } from '../poc/scene/village/portraitRenderer.js';
 import { sound } from '../poc/sound.js';
 import { EnTeteAppli } from '../ui';
 
-type SenderId = 'guichet' | 'boby' | 'cineclub' | 'boxoffice' | 'floyd';
+type SenderId = 'guichet' | 'boby' | 'cineclub' | 'boxoffice' | 'floyd' | 'lazare';
 
 interface SenderMeta {
   id: SenderId;
@@ -37,6 +38,13 @@ const SENDERS: Record<SenderId, SenderMeta> = {
     sousTitre: 'Le facteur, sur FloydBook',
     avatarSrc: '/ile-c/icones/floydbook.svg',
   },
+  lazare: {
+    id: 'lazare',
+    nom: 'Lazare',
+    sousTitre: 'Le capitaine, au port',
+    // Secours sans WebGL : son portrait est rendu en 3D
+    avatarSrc: '/ile-c/icones/courrier.svg',
+  },
   cineclub: {
     id: 'cineclub',
     nom: 'Ciné-Club',
@@ -45,7 +53,7 @@ const SENDERS: Record<SenderId, SenderMeta> = {
   },
   boxoffice: {
     id: 'boxoffice',
-    nom: 'Box Office',
+    nom: 'Le Piquant',
     sousTitre: 'Résultats et classements',
     avatarSrc: '/ile-c/icones/boxoffice.svg',
   },
@@ -62,6 +70,8 @@ function resolveSender(item: NotificationItem): SenderId {
       return 'cineclub';
     case 'floydbook':
       return 'floyd';
+    case 'island':
+      return 'lazare';
     case 'early_pull':
     case 'lost_media':
     case 'event':
@@ -120,12 +130,12 @@ function formatListTime(iso: string, now: Date): string {
 function SenderAvatar({ sender, size }: { sender: SenderMeta; size: number }) {
   return (
     <img
-      src={sender.avatarSrc}
+      src={(sender.id === 'lazare' && getLazarePortraitUrl()) || sender.avatarSrc}
       alt=""
       width={size}
       height={size}
       draggable={false}
-      className={sender.isBoby ? 'ilec-msg__avatar ilec-courrier-avatar-boby' : 'ilec-msg__avatar'}
+      className={sender.isBoby || sender.id === 'lazare' ? 'ilec-msg__avatar ilec-courrier-avatar-boby' : 'ilec-msg__avatar'}
       style={{ width: size, height: size }}
     />
   );
@@ -251,7 +261,9 @@ export function CourrierPage() {
                 ? packs.disponibles > 0
                   ? `OPEN · ${packs.disponibles} prêt${packs.disponibles > 1 ? 's' : ''}`
                   : 'Aller au guichet'
-                : 'Voir';
+                : msg.kind === 'island'
+                  ? 'Embarquer'
+                  : 'Voir';
 
             return (
               <React.Fragment key={msg.id}>

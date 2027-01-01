@@ -576,6 +576,9 @@ function tenueCommune(t, bodyScale, fur) {
   return { torsoGroup, sleeveL: t.manche && mancheCommune(t.manche, bodyScale), sleeveR: t.manche && mancheCommune(t.manche, bodyScale), calot: t.coiffe?.() ?? null };
 }
 
+/** Couleurs de la manche d'une tenue, pour un bras dessiné de près (`components/poste/tampon3d.ts`). */
+export const couleursManche = (id) => decrite(id)?.manche ?? { c: '#FFF6DF', poignet: id === 'confiseur' ? '#F4C6D0' : '#E8D6B4' };
+
 /** `fur` : couleurs de l'espèce, pour les piquants qui traversent la chemise du hérisson. */
 export function buildTenuePieces(tenueId, bodyScale = null, fur = null) {
   if (!tenueId || tenueId === 'aucune') {

@@ -150,7 +150,7 @@ function getCassetteLabelTexture() {
     ctx.fill();
   }
 
-  // Grande étiquette crème + bande terracotta filmarena en haut
+  // Grande étiquette crème + bande terracotta FilmIsland en haut
   ctx.fillStyle = '#FAF5E6';
   ctx.beginPath();
   ctx.roundRect(54, 24, 404, 86, 10);
@@ -164,7 +164,7 @@ function getCassetteLabelTexture() {
   ctx.font = 'bold 30px Fredoka, Nunito, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('FILMARENA · VHS', W / 2, 84);
+  ctx.fillText('FILMISLAND · VHS', W / 2, 84);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

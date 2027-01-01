@@ -28,7 +28,7 @@ const isLocalHttpDev = apiBaseUrl.startsWith('http://');
 
 const config: CapacitorConfig = {
   appId: 'fr.studiolamarck.filmarena',
-  appName: 'filmarena',
+  appName: 'FilmIsland',
   webDir: 'dist',
   backgroundColor: '#FBF6EB',
   server: {

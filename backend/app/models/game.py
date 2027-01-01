@@ -66,7 +66,7 @@ class UserCard(Base):
     box_slot_box_set_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("box_sets.id", ondelete="SET NULL"), nullable=True
     )
-    # filmarena exemplar fields (EPIC-02 E2-S6)
+    # FilmIsland exemplar fields (EPIC-02 E2-S6)
     film_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("films.id", ondelete="SET NULL"), nullable=True, index=True
     )

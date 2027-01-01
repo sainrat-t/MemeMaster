@@ -1,0 +1,35 @@
+/* La plaque de marque d'Émile : ses couleurs et ses lettres sont à elle, hors d'Île C (traceSubBadger.ts). */
+.plaque {
+  display: inline-block;
+  margin: 2px 3px;
+  padding: 5px 9px 3px;
+  border-radius: 9px;
+  background: #2c2230;
+  vertical-align: middle;
+  line-height: 0;
+  animation: pose 0.62s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+}
+
+.plaque svg {
+  width: 118px;
+  height: auto;
+}
+
+.onde {
+  animation: basse 0.13s linear 0.3s 8 alternate;
+}
+
+@keyframes pose {
+  0% { transform: scale(0.5) rotate(-7deg); opacity: 0; }
+  50% { transform: scale(0.94) rotate(-4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-2deg); }
+}
+
+@keyframes basse {
+  to { transform: translateY(5px) scaleY(0.94); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plaque { animation: none; transform: rotate(-2deg); }
+  .onde { animation: none; }
+}

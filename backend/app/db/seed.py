@@ -95,7 +95,7 @@ DEFAULT_ACHIEVEMENTS: list[dict] = [
     {
         "code": "first_booster",
         "title": "Premier pack",
-        "description": "Ouvre ton tout premier pack sur filmarena",
+        "description": "Ouvre ton tout premier pack sur FilmIsland",
         "reward_shards": 50,
         "reward_boosters": 0,
     },
@@ -161,7 +161,8 @@ CONFIG_DESCRIPTIONS: dict[str, str] = {
     "walkout_thresholds": "Manifeste §7 Walkout trigger (cassette shell rarity only, Legendary+)",
     "holo_probabilities": "Manifeste §4.1-4.2 independent case finish drop rates across all rarities",
     "rarity_thresholds": "Legacy view thresholds (kept for compatibility)",
-    "economy": "Manifeste §6.1 & §13 Bobines cadence (4h/cap 3, gratuits avant bonus), pack pricing, recycling, craft",
+    "economy": "Manifeste §6.1 & §13 Bobines cadence (4h/cap 3, gratuits avant bonus), pack pricing, recycling",
+    "workshop": "Manifeste §13.4 — L'Atelier d'Émile : les 7 raretés, films dans les packs, barème fixe, sans limite quotidienne",
     "social_limits": "Anti-abuse caps and rewards for trades, votes, submissions, and referrals",
     "feature_flags": "Configurable game switches (first watch reward, etc.)",
     "box_sets": "Box Sets test switches (pinned_slot_enabled) and milestone Spool rewards",

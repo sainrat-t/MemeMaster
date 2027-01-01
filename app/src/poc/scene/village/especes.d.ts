@@ -21,7 +21,12 @@ export interface FourrureSpec {
   visageClair?: string;
   piquantBase?: string;
   piquantBout?: string;
+  bande?: string;
+  oreille?: string;
   truffe?: string;
+  reflet?: string;
+  sombre?: string;
+  becSombre?: string;
 }
 
 export interface EspeceSpec {

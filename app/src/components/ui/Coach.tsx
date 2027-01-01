@@ -1,6 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { LcdChip } from './Lcd';
-import { Key } from './Key';
 import { BulleBoby } from '../../ui/BulleBoby';
 import s from './ui.module.css';
 
@@ -82,43 +80,6 @@ export function Coach({ target, text, pad = 8 }: CoachProps) {
             : { vers: below ? 'haut' : 'bas', x: arrowLeft - (window.innerWidth / 2 - Math.min(155, (window.innerWidth - 48) / 2)) }
         }
       />
-    </div>
-  );
-}
-
-interface StepBarProps {
-  step: number;
-  total?: number;
-  title: string;
-  onSkip?: () => void;
-}
-
-/** Tutorial header: LCD step label, PASSER key and progress segments. */
-export function StepBar({ step, total = 4, title, onSkip }: StepBarProps) {
-  return (
-    <div className={s.stepBar}>
-      <div className={s.stepRow}>
-        <LcdChip>
-          ÉTAPE {step}/{total} · {title}
-        </LcdChip>
-        {onSkip && (
-          <Key variant="dark" size="sm" onClick={onSkip}>
-            PASSER
-          </Key>
-        )}
-      </div>
-      <div
-        className={s.stepTrack}
-        role="progressbar"
-        aria-label="Progression du tutoriel"
-        aria-valuemin={1}
-        aria-valuemax={total}
-        aria-valuenow={step}
-      >
-        {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={[s.stepSeg, i + 1 < step ? s.stepDone : '', i + 1 === step ? s.stepNow : ''].join(' ')} />
-        ))}
-      </div>
     </div>
   );
 }

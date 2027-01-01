@@ -388,7 +388,7 @@ export function boitesFilm(s: Site, x: number, y: number, z: number, n: number, 
   }
 }
 
-function livres(s: Site, x0: number, x1: number, y: number, z: number, graine: number) {
+export function livres(s: Site, x0: number, x1: number, y: number, z: number, graine: number) {
   const al = hasard(graine);
   const tons = ['#8c3b41', '#2f6f68', '#c98a2f', '#4a4f86', '#efe0bd', '#7a4a33', '#5d7d4c', '#b9604a'];
   let x = x0;

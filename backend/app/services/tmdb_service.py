@@ -1,4 +1,4 @@
-"""TMDB client for filmarena (EPIC-01 E1-M3, M§2.3 & M§2.4).
+"""TMDB client for FilmIsland (EPIC-01 E1-M3, M§2.3 & M§2.4).
 
 Extracts and normalizes 100% of the immutable traits frozen at injection (M§2.3):
   - French title & tagline (fr-FR)

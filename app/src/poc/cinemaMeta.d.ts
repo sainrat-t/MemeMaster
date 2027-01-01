@@ -52,6 +52,7 @@ export function formatFrenchReleaseTag(dateInput?: string | Date | null, include
 export function formatSpineDayMonth(dateInput?: string | Date | null): string;
 export function resolveEffectiveReleaseDate(tape: unknown): string | null;
 export function hasPreReleaseTag(tape: unknown): boolean;
+export function hasSubBadgerPromo(tape: unknown): boolean;
 export function formatFrenchInt(val?: number | string | null): string;
 export function resolveTmdbPosterUrl(posterPath?: string | null): string | null;
 export function getCaseTier(holoOrTier?: string | number | null): number;

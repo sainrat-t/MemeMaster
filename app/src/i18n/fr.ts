@@ -1,9 +1,9 @@
 /**
- * Dictionnaire français officiel — filmarena (Manifeste §1.1, mise à jour 07/12/2026).
+ * Dictionnaire français officiel — FilmIsland (Manifeste §1.1, mise à jour 07/12/2026).
  * Source unique pour le nom du jeu, les 5 onglets, les catégories constantes et tous les libellés.
  */
 
-export const APP_NAME = 'filmarena';
+export const APP_NAME = 'FilmIsland';
 
 export const TABS = {
   accueil: 'ACCUEIL',

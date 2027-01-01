@@ -21,7 +21,7 @@ export interface VillageoisState {
 
 export interface VillageoisInstance {
   group: THREE.Group;
-  rig: Record<string, THREE.Object3D | null> & { telPose?: { u: number; assis: boolean } | null; peche?: { arme?: number; tend?: number; tire?: number; montre?: number } | null };
+  rig: Record<string, THREE.Object3D | null> & { telPose?: { u: number; assis: boolean } | null; peche?: { arme?: number; tend?: number; tire?: number; montre?: number } | null; tampon?: { leve?: number; frappe?: number } | null; casque?: { leve?: number; pose?: number } | null; cabine?: { cote?: 1 | -1; leve?: number; frappe?: number; temps?: number; sens?: number; joie?: number; peine?: number } | null };
   espece: string;
   getState(): VillageoisState;
   setExpression(expr: string): void;

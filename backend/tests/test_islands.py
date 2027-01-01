@@ -53,19 +53,18 @@ async def _mk_club(db, owner: User, name: str, members: list[User]) -> CineClub:
 
 
 @pytest.mark.asyncio
-async def test_island_access_invite_only_default_and_single_use_code(client, db_session) -> None:
+async def test_island_access_needs_an_invitation_and_single_use_code(client, db_session) -> None:
     h_host, host = await _mk_linked_user(client, db_session, "ile_hote")
     h_v1, _v1 = await _mk_linked_user(client, db_session, "ile_visiteur1")
     h_v2, _v2 = await _mk_linked_user(client, db_session, "ile_visiteur2")
     (card,) = await _mk_tapes(db_session, host, 1)
 
-    # Default mode is invite_only: uninvited visitors get 403 on snapshot, inventory & card detail
+    # Uninvited visitors get 403 on snapshot, inventory & card detail
     r_denied = await client.get("/api/islands/ile_hote", headers=h_v1)
     assert r_denied.status_code == 403
     detail = r_denied.json()["detail"]
     assert detail["code"] == "ISLAND_INVITE_REQUIRED"
     assert detail["host"]["username"] == "ile_hote"
-    assert detail["host"]["island_access_mode"] == "invite_only"
 
     assert (await client.get("/api/islands/ile_hote/inventory", headers=h_v1)).status_code == 403
     assert (await client.get(f"/api/islands/ile_hote/cards/{card.id}", headers=h_v1)).status_code == 403
@@ -119,7 +118,7 @@ async def test_island_access_invite_only_default_and_single_use_code(client, db_
 
 
 @pytest.mark.asyncio
-async def test_island_access_nominative_expired_club_only_and_open(client, db_session) -> None:
+async def test_island_ticket_destinations_and_club_access(client, db_session) -> None:
     h_host, host = await _mk_linked_user(client, db_session, "acc_host")
     h_guest, guest = await _mk_linked_user(client, db_session, "acc_guest")
     h_mate, mate = await _mk_linked_user(client, db_session, "acc_mate")
@@ -141,6 +140,43 @@ async def test_island_access_nominative_expired_club_only_and_open(client, db_se
     nom = r_nom.json()
     assert nom["guest_username"] == "acc_guest"
 
+    # The ticket is in the guest's Courrier, and the island in Lazare's list; inviting twice is refused
+    async def tickets():
+        items = (await client.get("/api/notifications", headers=h_guest)).json()
+        return [n["link_path"] for n in items if n["kind"] == "island"]
+
+    assert await tickets() == [f"/ile/@acc_host?code={nom['code']}"]
+    dest = (await client.get("/api/islands/me/destinations", headers=h_guest)).json()
+    assert [(d["username"], d["reason"]) for d in dest] == [("acc_host", "invitation")]
+    assert dest[0]["expires_at"]
+    # Only the whole username finds someone: a few letters never list players
+    async def find(name):
+        return (await client.get("/api/islands/me/guest", params={"username": name}, headers=h_host)).json()
+
+    found = await find("@ACC_guést ")
+    assert (found["username"], found["access"]) == ("acc_guest", "invited")
+    for partial in ("acc_gues", "acc", "%", "acc_host"):
+        assert await find(partial) is None
+
+    again = {"guest_username": "acc_guest"}
+    assert (await client.post("/api/islands/me/invitations", json=again, headers=h_host)).status_code == 409
+
+    # Cancelling takes the ticket back; a new invitation lasts a week by default
+    assert (
+        await client.delete(f"/api/islands/me/invitations/{nom['id']}", headers=h_host)
+    ).status_code == 204
+    assert await tickets() == []
+    # ... but not on the same day, or cancelling in a loop would fill the Courrier
+    assert (await find("acc_guest"))["access"] == "today"
+    assert (await client.post("/api/islands/me/invitations", json=again, headers=h_host)).status_code == 409
+    first = await db_session.get(IslandInvitation, nom["id"])
+    first.created_at = datetime.now(timezone.utc) - timedelta(days=1)
+    await db_session.commit()
+    assert (await find("acc_guest"))["access"] is None
+    nom = (await client.post("/api/islands/me/invitations", json=again, headers=h_host)).json()
+    left = datetime.fromisoformat(nom["expires_at"]) - datetime.now(timezone.utc)
+    assert timedelta(days=6) < left <= timedelta(days=7)
+
     assert (await client.get("/api/islands/acc_host", headers=h_guest)).status_code == 200
     assert (
         await client.get(f"/api/islands/acc_host?code={nom['code']}", headers=h_other)
@@ -152,30 +188,40 @@ async def test_island_access_nominative_expired_club_only_and_open(client, db_se
     await db_session.commit()
     assert (await client.get("/api/islands/acc_host", headers=h_guest)).status_code == 403
 
-    # club_only allows club mate, blocks non-member
-    r_club = await client.patch(
-        "/api/islands/me/settings", json={"island_access_mode": "club_only"}, headers=h_host
-    )
-    assert r_club.status_code == 200 and r_club.json()["island_access_mode"] == "club_only"
+    assert (await client.get("/api/islands/me/destinations", headers=h_guest)).json() == []
+
+    # A club mate always gets in, without any setting; an outsider never does
     r_mate = await client.get("/api/islands/acc_host", headers=h_mate)
     assert r_mate.status_code == 200 and r_mate.json()["access_reason"] == "club"
     assert (await client.get("/api/islands/acc_host", headers=h_other)).status_code == 403
-
-    # open allows any connected user
-    r_open = await client.patch(
-        "/api/islands/me/settings", json={"island_access_mode": "open"}, headers=h_host
+    dest = (await client.get("/api/islands/me/destinations", headers=h_mate)).json()
+    assert [(d["username"], d["reason"], d["expires_at"]) for d in dest] == [("acc_host", "club", None)]
+    assert (await find("acc_mate"))["access"] == "club"
+    r_useless = await client.post(
+        "/api/islands/me/invitations", json={"guest_username": "acc_mate"}, headers=h_host
     )
-    assert r_open.status_code == 200
-    r_any = await client.get("/api/islands/acc_host", headers=h_other)
-    assert r_any.status_code == 200 and r_any.json()["access_reason"] == "open"
+    assert r_useless.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_island_named_invitations_are_capped_but_links_are_not(client, db_session) -> None:
+    h_host, _host = await _mk_linked_user(client, db_session, "cap_host")
+    for i in range(6):
+        await _mk_linked_user(client, db_session, f"cap_guest{i}")
+
+    async def invite(body):
+        return await client.post("/api/islands/me/invitations", json=body, headers=h_host)
+
+    sent = [await invite({"guest_username": f"cap_guest{i}"}) for i in range(6)]
+    assert [r.status_code for r in sent] == [201] * 5 + [409]
+    assert (await invite({})).status_code == 201
 
 
 @pytest.mark.asyncio
 async def test_island_fog_of_war_secret_programming_and_inventory_sanitization(client, db_session) -> None:
     h_host, host = await _mk_linked_user(client, db_session, "fog_host")
     h_viewer, viewer = await _mk_linked_user(client, db_session, "fog_viewer")
-    host.island_access_mode = "open"
-    await db_session.commit()
+    await _mk_club(db_session, host, "Club Brouillard", [viewer])
 
     tapes = await _mk_tapes(db_session, host, 6, trailer_prefix="YTKEY")
     # Mark 6th tape as recycled so we verify it is excluded from visitor inventory & card detail
@@ -256,7 +302,6 @@ async def test_island_timezone_offers_visibility_and_friends_filtering(client, d
     _, f4 = await _mk_linked_user(client, db_session, "social_f4")
     _, f5 = await _mk_linked_user(client, db_session, "social_f5")
 
-    host.island_access_mode = "open"
     host.timezone = "Asia/Tokyo"
     for u in (host, mate, f2, f3, f4, f5):
         u.avatar_json = {"espece": "lapin", "fourrure": 0, "tenue": "aucune"}
@@ -301,6 +346,11 @@ async def test_island_timezone_offers_visibility_and_friends_filtering(client, d
     c_club.locked_by_trade_id = t_club.id
     c_blind.locked_by_trade_id = t_blind.id
     await db_session.commit()
+
+    invited = await client.post(
+        "/api/islands/me/invitations", json={"guest_username": "social_outsider"}, headers=h_host
+    )
+    assert invited.status_code == 201
 
     # Outsider sees host's Asia/Tokyo timezone, only PUBLIC offer, and max 3 friends (excluding host)
     r_out = await client.get("/api/islands/social_host", headers=h_out)

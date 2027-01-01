@@ -1,4 +1,4 @@
-"""Island visits: access policy and invitations (shareable codes or nominative invites)."""
+"""Island visits: invitations (shareable codes or nominative invites)."""
 
 from __future__ import annotations
 
@@ -11,8 +11,6 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
-
-ISLAND_ACCESS_MODES: tuple[str, ...] = ("invite_only", "club_only", "open")
 
 
 def generate_island_invite_code() -> str:

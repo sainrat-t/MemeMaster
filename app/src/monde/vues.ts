@@ -8,18 +8,20 @@ import type { MomentDuJour } from '../domain/semaine';
 import { createVillageois } from '../poc/scene/village/Villageois3D.js';
 import { BOIS, BOIS_CLAIR, STAND, ampoules, auvent, site, topiaire } from './batiments';
 import { courber, courberObjet, uniformsCourbure } from './courbure';
-import { creerSalle } from './interieurs';
+import { murRetape, plancher } from './cinemaDepart';
+import { CINEMA } from './cinemas';
 import { forme, type Couleur } from './lot';
 import { LUMIERE } from './maisons';
-import { amorce, armoire, etagere, fauteuil, fenetre, plante, rangee, tapisRond, tourne } from './meubles';
+import { armoire, etagere, fauteuil, fenetre, plante, rangee, tapisRond, tourne } from './meubles';
 import { libererScene } from './nettoyage';
 import { chargerPolice, enseigne } from './panneaux';
+import { PEINTURE, VERT, pot } from './objetsCinema';
 import { applique, boiseries, chantier, eclairer, finir, guirlande, papierPeint, parquet, parquetHongrie, piece, toile } from './piece';
 import { creerVillage } from './village';
 import { hauteurAssise, versVillageois } from './villageois';
 import { libererRendu } from '../poc/scene/rendu3d.js';
 
-export type VueId = 'loge' | 'comptoir' | 'echange' | 'contrat' | 'club' | 'mur' | 'portes' | 'hall' | 'ouverture' | 'salle' | 'gala' | 'rayons';
+export type VueId = 'loge' | 'comptoir' | 'echange' | 'contrat' | 'club' | 'mur' | 'portes' | 'hall' | 'ouverture' | 'gala' | 'rayons';
 
 /** Boîte en % de l'image, comme les emplacements d'affiches des écrans. */
 export interface Boite {
@@ -322,14 +324,32 @@ function club(): Prise {
 }
 
 /** Le mur « Prochainement » : cinq cadres, sous les affiches posées par l'écran. */
-function mur(cases: readonly Boite[]): Prise {
-  const cam = camera(30, [0, 1.62, 8.2], [0, 1.28, 0]);
-  const { scene, soleil } = piece(6, 9, 6, {
+/** Le hall du cinéma de départ : plâtre, planches et peinture, sans tapis rouge. */
+const DEPART = CINEMA === 'depart';
+
+/** Murs et sol du hall. `k` : taille du hall dans la vue, pour que lames et passes de rouleau soient à l'échelle. */
+function mursDuHall(k: number): Parameters<typeof piece>[3] {
+  if (DEPART) {
+    const [l, h, p] = [6 / k, 6 / k, 9 / k];
+    return {
+      mur: murRetape(l, h, { ton: PEINTURE, avance: 0.66, haut: 4.3, graine: 11 }),
+      cote: murRetape(p, h, { ton: '#a03f45', avance: 0, haut: 3, graine: 5 }),
+      sol: plancher(l, p, { graine: 8, taches: [[1.5, 3.2, 0.3, VERT], [-1.7, 4.4, 0.16, '#e8b95a']] }),
+      fond: '#3a2a22',
+    };
+  }
+  return {
     mur: papierPeint('#8c2f3a', '#96363f', '#a94a4c', 6 / 1.7, 6 / 1.7),
     cote: papierPeint('#7d2933', '#873039', '#97414a', 9 / 1.7, 6 / 1.7),
     sol: parquet(1.2, 1.8, ['#c48d5a', '#bb8350', '#cd9864', '#b87e4c']),
     fond: '#3a241c',
-  });
+  };
+}
+const CADRES_DEPART: Couleur[] = ['#e4b65b', BOIS_CLAIR, '#8cc6b9', '#e4b65b', BOIS];
+
+function mur(cases: readonly Boite[]): Prise {
+  const cam = camera(30, [0, 1.62, 8.2], [0, 1.28, 0]);
+  const { scene, soleil } = piece(6, 9, 6, mursDuHall(0.62));
   const ch = chantier();
   const s = site(ch, 0, 0);
   const r = cases.map((c) => surMur(cam, c, 0.24));
@@ -337,26 +357,38 @@ function mur(cases: readonly Boite[]): Prise {
   const x1 = Math.max(...r.map((q) => q.x + q.l / 2)) + 0.14;
   const y0 = Math.min(...r.map((q) => q.y - q.h / 2)) - 0.2;
   const y1 = Math.max(...r.map((q) => q.y + q.h / 2)) + 0.2;
-  s.dur.ajoute(forme.boite(x1 - x0, y1 - y0, 0.16, 0.08), ['#5a3522', '#744629'], { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: 0.08 });
-  for (const q of r) {
-    s.dur.ajoute(forme.boite(q.l + 0.1, q.h + 0.1, 0.1, 0.03), ['#cf9a3c', '#f0c867'], { x: q.x, y: q.y, z: 0.17 });
+  if (DEPART) {
+    // Un panneau de planches, plus ou moins longues
+    const n = 7;
+    for (let i = 0; i < n; i++) s.dur.ajoute(forme.boite(x1 - x0 + [0.05, -0.02, 0.08, 0, 0.06, -0.03, 0.04][i], (y1 - y0) / n - 0.008, 0.14, 0.02, 1), i % 2 ? ['#8a5f3c', '#a3744c'] : ['#7b5233', '#946742'], { x: (x0 + x1) / 2 + (i % 3) * 0.01, y: y0 + ((y1 - y0) * (i + 0.5)) / n, z: 0.08 });
+  } else s.dur.ajoute(forme.boite(x1 - x0, y1 - y0, 0.16, 0.08), ['#5a3522', '#744629'], { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: 0.08 });
+  for (const [i, q] of r.entries()) {
+    s.dur.ajoute(forme.boite(q.l + 0.1, q.h + 0.1, 0.1, 0.03), DEPART ? CADRES_DEPART[i] : ['#cf9a3c', '#f0c867'], { x: q.x, y: q.y, z: 0.17 });
     s.fin.ajoute(forme.boite(q.l, q.h, 0.04, 0.01, 1), '#fbf1da', { x: q.x, y: q.y, z: 0.22 });
   }
   const pts: [number, number, number][] = [];
   const nx = 15;
   for (let i = 0; i <= nx; i++) for (const y of [y0 + 0.055, y1 - 0.055]) pts.push([x0 + 0.06 + ((x1 - x0 - 0.12) * i) / nx, y, 0.17]);
   for (let i = 1; i < 11; i++) for (const x of [x0 + 0.055, x1 - 0.055]) pts.push([x, y0 + ((y1 - y0) * i) / 11, 0.17]);
-  ampoules(s, pts, 0.026);
+  ampoules(s, DEPART ? pts.filter((_, i) => i % 11 !== 6) : pts, 0.026);
   // Bandeau, corniche et plinthe à l'échelle du mur
-  s.dur.ajoute(forme.boite(1.5, 0.28, 0.18, 0.09), '#f0b63f', { y: y1 + 0.13, z: 0.14 });
-  s.pose(enseigne('PROCHAINEMENT', 1.36, 0.22, { fond: null, encre: '#5a3114', taille: 0.8 }), 0, y1 + 0.13, 0.245);
+  const penche = DEPART ? -0.035 : 0;
+  s.dur.ajoute(forme.boite(1.5, 0.28, 0.18, DEPART ? 0.03 : 0.09), DEPART ? ['#fbeccb', '#fff6e2'] : '#f0b63f', { y: y1 + 0.13, z: 0.14, rz: penche });
+  const titre = enseigne('PROCHAINEMENT', 1.36, 0.22, { fond: null, encre: DEPART ? '#8c2f3a' : '#5a3114', taille: 0.8 });
+  titre.rotation.z = penche;
+  s.pose(titre, 0, y1 + 0.13, 0.245);
   s.dur.ajoute(forme.boite(6, 0.2, 0.2, 0.06), BOIS, { y: y1 + 0.62, z: 0.1 });
   s.dur.ajoute(forme.boite(6, 0.34, 0.1, 0.04), ['#6b4229', '#8a5a38'], { y: 0.17, z: 0.05 });
   s.dur.ajoute(forme.boite(6, 0.06, 0.14, 0.03), '#a9744a', { y: 0.36, z: 0.07 });
-  s.fin.ajoute(forme.boite(1.7, 0.03, 9, 0.01, 1), '#b63c41', { y: 0.015, z: 4.6 });
-  for (const c of [-1, 1]) s.fin.ajoute(forme.boite(0.05, 0.02, 9, 0.005, 1), '#f0c05c', { x: c * 0.75, y: 0.034, z: 4.6 });
-  plante(s, -0.93, 0.5, 0.62);
-  topiaire(tourne(s, { x: 0.95, z: 0.5, s: 0.56 }), 0, 0);
+  if (DEPART) {
+    pot(tourne(s, { x: -0.95, z: 0.5, s: 0.8 }), 0, 0, 0, PEINTURE, 2);
+    pot(tourne(s, { x: 0.95, z: 0.5, s: 0.8 }), 0, 0, 0, '#e8b95a', 7);
+  } else {
+    s.fin.ajoute(forme.boite(1.7, 0.03, 9, 0.01, 1), '#b63c41', { y: 0.015, z: 4.6 });
+    for (const c of [-1, 1]) s.fin.ajoute(forme.boite(0.05, 0.02, 9, 0.005, 1), '#f0c05c', { x: c * 0.75, y: 0.034, z: 4.6 });
+    plante(s, -0.93, 0.5, 0.62);
+    topiaire(tourne(s, { x: 0.95, z: 0.5, s: 0.56 }), 0, 0);
+  }
   finir(scene, ch);
   eclairer(soleil, new THREE.Vector3(0, 0, 3));
   return { scene, camera: cam };
@@ -385,12 +417,7 @@ export function boitesHall(n: number): { affiche: Boite; porte: Boite } {
 /** Les cinq portes des salles, sous les affiches de la semaine en cours. */
 function portes(cases: readonly Boite[]): Prise {
   const cam = cameraPortes();
-  const { scene, soleil } = piece(6, 9, 6, {
-    mur: papierPeint('#8c2f3a', '#96363f', '#a94a4c', 6 / 1.7, 6 / 1.7),
-    cote: papierPeint('#7d2933', '#873039', '#97414a', 9 / 1.7, 6 / 1.7),
-    sol: parquet(1.2, 1.8, ['#c48d5a', '#bb8350', '#cd9864', '#b87e4c']),
-    fond: '#3a241c',
-  });
+  const { scene, soleil } = piece(6, 9, 6, mursDuHall(0.43));
   const ch = chantier();
   const s = site(ch, 0, 0);
   const tons: [string, string][] = [['#a85f3b', '#d18a60'], ['#456d98', '#6d97c0'], ['#6b558c', '#9880ba'], ['#b95e70', '#e08f9d'], ['#bd8729', '#e8b95a']];
@@ -398,32 +425,44 @@ function portes(cases: readonly Boite[]): Prise {
   const haut = Math.max(...r.map((q) => q.y + q.h / 2)) + 0.16;
   r.forEach((q, i) => {
     const l = 0.46;
-    s.dur.ajoute(forme.boite(l + 0.09, haut + 0.06, 0.14, 0.04), BOIS as Couleur, { x: q.x, y: haut / 2 + 0.03, z: 0.05 });
+    s.dur.ajoute(forme.boite(l + 0.09, haut + 0.06, 0.14, 0.04), DEPART && i % 2 ? BOIS_CLAIR : BOIS, { x: q.x, y: haut / 2 + 0.03, z: 0.05 });
     s.dur.ajoute(forme.boite(l, haut, 0.14, 0.04), tons[i], { x: q.x, y: haut / 2, z: 0.09 });
-    s.dur.ajoute(forme.boite(q.l + 0.07, q.h + 0.07, 0.06, 0.02), ['#cf9a3c', '#f0c867'], { x: q.x, y: q.y, z: 0.19 });
+    s.dur.ajoute(forme.boite(q.l + 0.07, q.h + 0.07, 0.06, 0.02), DEPART ? CADRES_DEPART[i] : ['#cf9a3c', '#f0c867'], { x: q.x, y: q.y, z: 0.19 });
     s.fin.ajoute(forme.boite(q.l, q.h, 0.03, 0.01, 1), '#fbf1da', { x: q.x, y: q.y, z: 0.225 });
     const bas = q.y - q.h / 2 - 0.12;
     s.fin.ajoute(forme.boite(l - 0.14, bas - 0.12, 0.04, 0.03), tons[i][1], { x: q.x, y: bas / 2 + 0.03, z: 0.165 });
     s.dur.ajoute(forme.sphere(0.03, 10), '#f5d180', { x: q.x + l / 2 - 0.06, y: bas + 0.04, z: 0.2 });
+    // Dans le cinéma de départ, des ampoules nues au bout d'un fil, une porte sur deux
+    if (DEPART) {
+      if (i % 2) return;
+      s.fin.ajoute(forme.cylindre(0.008, 0.008, 3, 6), '#3f2a1e', { x: q.x, y: haut + 2.05, z: 0.4 });
+      s.ampoule.ajoute(forme.sphere(0.055, 12), ['#fff6da', '#ffdf86'], { x: q.x, y: haut + 0.52, z: 0.4 });
+      return;
+    }
     s.fin.ajoute(forme.cylindre(0.05, 0.05, 0.04, 14), '#d9a441', { x: q.x, y: haut + 0.42, z: 0.06, rx: Math.PI / 2 });
     s.ampoule.ajoute(forme.cylindre(0.05, 0.085, 0.13, 12), ['#ffd98a', '#fff6da'], { x: q.x, y: haut + 0.5, z: 0.13 });
   });
   s.dur.ajoute(forme.boite(6, 0.14, 0.2, 0.05), BOIS, { y: haut + 0.14, z: 0.08 });
   s.dur.ajoute(forme.boite(6, 0.22, 0.24, 0.07), BOIS, { y: haut + 1.0, z: 0.1 });
-  for (const c of [-1, 1]) s.dur.ajoute(forme.boite(1.2, haut, 0.1, 0.03), ['#6b4229', '#8a5a38'], { x: c * 2.1, y: haut / 2, z: 0.04 });
-  guirlande(s, 4.4, haut + 1.5, 0.3);
-  s.fin.ajoute(forme.boite(6, 0.03, 9, 0.01, 1), '#a9343b', { y: 0.015, z: 4.6 });
-  s.fin.ajoute(forme.boite(6, 0.02, 0.05, 0.005, 1), '#f0c05c', { y: 0.034, z: 0.42 });
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) s.fin.ajoute(forme.cylindre(0.09, 0.09, 0.01, 4), '#bb454a', { x: (i - 2) * 0.62 + (j % 2) * 0.31, y: 0.033, z: 1.0 + j * 0.8 });
+  if (!DEPART) {
+    for (const c of [-1, 1]) s.dur.ajoute(forme.boite(1.2, haut, 0.1, 0.03), ['#6b4229', '#8a5a38'], { x: c * 2.1, y: haut / 2, z: 0.04 });
+    guirlande(s, 4.4, haut + 1.5, 0.3);
+    s.fin.ajoute(forme.boite(6, 0.03, 9, 0.01, 1), '#a9343b', { y: 0.015, z: 4.6 });
+    s.fin.ajoute(forme.boite(6, 0.02, 0.05, 0.005, 1), '#f0c05c', { y: 0.034, z: 0.42 });
+  }
+  if (!DEPART) for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) s.fin.ajoute(forme.cylindre(0.09, 0.09, 0.01, 4), '#bb454a', { x: (i - 2) * 0.62 + (j % 2) * 0.31, y: 0.033, z: 1.0 + j * 0.8 });
   finir(scene, ch);
   halo(scene, 2.2, 2.4, 'rgba(255,214,150,1)', 0.16);
   eclairer(soleil, new THREE.Vector3(0, 0, 3));
   return { scene, camera: cam };
 }
 
-/** Le cinéma du village, avec Boby sur le parvis. Le bas de l'image passe sous la carte de texte. */
+/**
+ * Le cinéma du village, avec Boby sur le parvis. Le bas de l'image passe sous la carte de texte.
+ * `gala` : celui que Boby raconte au nouveau joueur, avant qu'il pousse la porte du vrai.
+ */
 function facade(gala: boolean): Prise {
-  const v = creerVillage('Boby', { avecFontaine: false });
+  const v = creerVillage('Boby', { avecFontaine: false, cinema: gala ? 'grand' : undefined });
   const cam = camera(44, [0, 5.4, 9.8], [0, 0.75, -4.4]);
   const z = -2.4;
   v.affiches([], []);
@@ -460,22 +499,6 @@ function facade(gala: boolean): Prise {
   b.scale.setScalar(1.7);
   v.scene.add(b);
   return { scene: v.scene, camera: cam, courbure: v.courbure, centreZ: z, fin: v.detruire };
-}
-
-/** Une salle, l'amorce du film à l'écran, Boby dans l'allée. */
-function salle(): Prise {
-  const v = creerSalle(4);
-  const cam = camera(50, [0, 3.6, 11.8], [0, 0.7, 2.4]);
-  v.affiches([], [1, 2, 3, 4, 5].map((n) => ({ salle: n, titre: ' ', url: null })));
-  v.maj(0.016, 1, new THREE.Vector3(0, 0, 6), 5);
-  const film = amorce(6.1, 3.12);
-  film.maj(0.3);
-  film.mesh.position.set(0, 3.05, 0.26);
-  const b = boby('cassette', 'tenir', 0.4);
-  b.position.set(0, 0, 2.5);
-  b.scale.setScalar(1.75);
-  v.scene.add(film.mesh, b);
-  return { scene: v.scene, camera: cam, fin: v.detruire };
 }
 
 // ---------------------------------------------------------------------------
@@ -551,8 +574,6 @@ function dresser(vue: VueId, moment: MomentDuJour): Prise {
       return facade(false);
     case 'gala':
       return facade(true);
-    case 'salle':
-      return salle();
     case 'rayons':
       return rayons();
   }

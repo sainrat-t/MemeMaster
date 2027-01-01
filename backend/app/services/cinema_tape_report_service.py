@@ -786,7 +786,7 @@ async def publish_cinema_tape_report(
                         user_id=sc.user_id,
                         refresh_run_id=None,
                         kind="tape_report",
-                        title="filmarena — Tape Report",
+                        title="FilmIsland — Tape Report",
                         body=body,
                         target_url=f"/tape-report/{target_wk}",
                         status="queued",

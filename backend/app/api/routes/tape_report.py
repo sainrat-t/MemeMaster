@@ -129,7 +129,7 @@ async def export_latest_tape_report_share_png(
         content=png_bytes,
         media_type="image/png",
         headers={
-            "Content-Disposition": f'inline; filename="filmarena-tape-report-{resolved_wk}-{format}.png"',
+            "Content-Disposition": f'inline; filename="filmisland-tape-report-{resolved_wk}-{format}.png"',
             "Cache-Control": "private, max-age=60",
         },
     )
@@ -149,7 +149,7 @@ async def export_tape_report_share_png_by_key(
         content=png_bytes,
         media_type="image/png",
         headers={
-            "Content-Disposition": f'inline; filename="filmarena-tape-report-{resolved_wk}-{format}.png"',
+            "Content-Disposition": f'inline; filename="filmisland-tape-report-{resolved_wk}-{format}.png"',
             "Cache-Control": "private, max-age=60",
         },
     )

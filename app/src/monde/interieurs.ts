@@ -11,7 +11,7 @@ import { applique, boiseries, chantier, eclairer, finir, guirlande, paillasson, 
 import { surfacePiece } from './surfaces';
 import { aLaffiche, type Lieu, type PointAction, type Siege } from './types';
 
-type NumSalle = 1 | 2 | 3 | 4 | 5;
+export type NumSalle = 1 | 2 | 3 | 4 | 5;
 
 /** Une couleur par salle, la même sur la porte, les fauteuils et le rideau (teintes de la façade existante). */
 export const TEINTES: Record<NumSalle, [fonce: string, clair: string]> = {
@@ -79,16 +79,6 @@ export function creerHall(): Lieu {
     points.push(pa);
   }
 
-  // Le tableau du Box Office
-  const xb = 7.2;
-  s.dur.ajoute(forme.boite(2.1, 2.3, 0.14, 0.08), BOIS_CLAIR, { x: xb, y: 2.4, z: 0.1 });
-  s.fin.ajoute(forme.boite(1.86, 2.06, 0.06, 0.04), '#3c2f52', { x: xb, y: 2.4, z: 0.17 });
-  s.pose(enseigne('BOX OFFICE', 1.66, 0.34, { fond: '#b77dee', encre: '#ffffff', rayon: 0.35, taille: 0.74 }), xb, 3.16, 0.215);
-  const barres: [number, string][] = [[0.62, '#c9ced8'], [0.92, '#f5c558'], [0.42, '#d99a66']];
-  barres.forEach(([h, c], i) => s.fin.ajoute(forme.boite(0.4, h, 0.08, 0.05), c, { x: xb + (i - 1) * 0.48, y: 1.5 + h / 2, z: 0.22 }));
-  s.fin.ajoute(forme.sphere(0.16, 12), '#f5c558', { x: xb, y: 2.62, z: 0.24, sz: 0.5 });
-  points.push(point('boxoffice', xb, 1.4, 1.1, 3.7, 1.0));
-
   for (const x of [-9.7, -5.0, 5.5, 8.9]) applique(s, x, 2.7);
 
   // Confiserie, côté ouest
@@ -151,7 +141,7 @@ export function creerHall(): Lieu {
       passants: 3,
       etapes: [
         ...sieges.map((q) => ({ genre: 'siege' as const, ...q })),
-        ...[-1, 0.8, 4.4, 7.2].map((x) => ({ genre: 'regard' as const, x, z: 1.7, dir: Math.PI, humeur: 'film' as const })),
+        ...[-1, 0.8, 4.4].map((x) => ({ genre: 'regard' as const, x, z: 1.7, dir: Math.PI, humeur: 'film' as const })),
         { genre: 'regard', x: -8.4, z: 7.0, dir: Math.PI, humeur: 'popcorn' },
         { genre: 'regard', x: 4.6, z: 4.4, dir: 0.4 },
       ],
@@ -170,7 +160,7 @@ export function creerHall(): Lieu {
 }
 
 /** Demi-ellipse de lumière, vive au pied de l'écran et fondue vers la salle. */
-function halo(): THREE.Texture {
+export function halo(): THREE.Texture {
   return toile(256, 256, (c) => {
     c.fillStyle = '#000000';
     c.fillRect(0, 0, 256, 256);

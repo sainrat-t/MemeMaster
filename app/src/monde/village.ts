@@ -1,7 +1,9 @@
 /** Le village : plan, bâtiments, plantations, lumières du jour, du soir et de la nuit. */
 import * as THREE from 'three';
 import type { MomentDuJour } from '../domain/semaine';
-import { banc, cineclub, cinema, cloture, fontaine, guichet, maison, poste, reverbere, site, videoclub, type Chantier } from './batiments';
+import { banc, cineclub, cloture, fontaine, guichet, maison, poste, reverbere, site, videoclub, type Chantier } from './batiments';
+import { CINEMA, facadeCinema, type Cinema } from './cinemas';
+import { creerManche, depotToit, MAT } from './depotToit';
 import { Champ } from './champ';
 import { Navigateur, type Obstacle, type Terrain } from './chemin';
 import { COULEUR_BRUME, creerCiel } from './ciel';
@@ -19,7 +21,7 @@ import {
   dansCanalPlateau, dansLeau, hauteurPlateau, relief, sol, uniformsEau, type Tracés,
 } from './terrain';
 import type { Humeur } from './humeurs';
-import type { Etape, Lieu, PointAction } from './types';
+import type { Etape, Lieu, PointAction, Vie } from './types';
 
 const P = {
   cinema: { x: 0, z: -6.4 },
@@ -198,7 +200,7 @@ function texHalo(): THREE.CanvasTexture {
 /** `avecFontaine: false` dégage la place (tutoriel) ; `avecGuichet: false` retire le kiosque à packs (visite d'une autre île). */
 export function creerVillage(
   pseudo: string,
-  { avecFontaine = true, avecGuichet = true } = {},
+  { avecFontaine = true, avecGuichet = true, cinema = CINEMA }: { avecFontaine?: boolean; avecGuichet?: boolean; cinema?: Cinema } = {},
 ): Lieu & { soleil: THREE.DirectionalLight } {
   const traces = avecGuichet ? TRACES : TRACES_SANS_GUICHET;
   const scene = new THREE.Scene();
@@ -244,14 +246,21 @@ export function creerVillage(
     zones.push({ g, x, z, demi, prof });
     return res;
   };
-  const { affiches } = batir(P.cinema.x, P.cinema.z, 4.4, 5, (ch) => cinema(ch, P.cinema.x, P.cinema.z));
+  const { affiches, obstacles: parvis, toit } = batir(P.cinema.x, P.cinema.z, 4.4, 5, (ch) => facadeCinema(ch, P.cinema.x, P.cinema.z, cinema));
   if (avecGuichet) batir(P.guichet.x, P.guichet.z, 1.4, 2, (ch) => guichet(ch, P.guichet.x, P.guichet.z));
   batir(P.videoclub.x, P.videoclub.z, 3.1, 4, (ch) => videoclub(ch, P.videoclub.x, P.videoclub.z));
   const afficheClub = batir(P.cineclub.x, P.cineclub.z, 3, 4, (ch) => {
     cineclub(ch, P.cineclub.x, P.cineclub.z);
     return devantureClub(site(ch, P.cineclub.x, P.cineclub.z));
   });
-  batir(P.poste.x, P.poste.z, 3, 3.6, (ch) => poste(ch, P.poste.x, P.poste.z));
+  batir(P.poste.x, P.poste.z, 3, 3.6, (ch) => {
+    poste(ch, P.poste.x, P.poste.z);
+    depotToit(site(ch, P.poste.x, P.poste.z));
+  });
+  const manche = creerManche();
+  manche.groupe.position.set(P.poste.x + MAT.x, MAT.y, P.poste.z + MAT.z);
+  scene.add(manche.groupe);
+  champ.suivre(manche.groupe, manche.groupe.position, 1.5);
   const { renommer: renommerMaison } = batir(P.maison.x, P.maison.z, 3, 4, (ch) => maison(ch, P.maison.x, P.maison.z, pseudo));
 
   // Le mobilier, regroupé par quartier : un quartier hors champ n'est pas dessiné
@@ -421,7 +430,7 @@ export function creerVillage(
     cheminees: [[P.maison.x + 1.25, 5.2, P.maison.z - 2.3]],
     arbres: PLANTS.filter((p) => p.t === 'fleuri').map((p) => [p.x, p.z] as const),
     fleurs: fleursVillage,
-    toitCinema: [P.cinema.x, 4.9, P.cinema.z - 2.2],
+    toitCinema: [P.cinema.x, toit, P.cinema.z - 2.2],
     falaise: {
       arbresFleuris: bois.arbresFleuris,
       fleurs: fleursFalaise,
@@ -445,7 +454,8 @@ export function creerVillage(
   const boite = (x: number, z: number, l: number, prof: number): Obstacle => ({ type: 'boite', x0: x - l / 2, x1: x + l / 2, z0: z - prof, z1: z });
   const obstacles: Obstacle[] = [
     { type: 'boite', x0: -4.3, x1: 4.3, z0: -13.4, z1: P.cinema.z + 0.12 },
-    { type: 'rond', x: -1.55, z: P.cinema.z + 0.62, r: 0.28 }, { type: 'rond', x: 1.55, z: P.cinema.z + 0.62, r: 0.28 },
+    // `P.cinema.x` vaut 0 : seule la profondeur se décale
+    ...parvis.map((o): Obstacle => (o.type === 'rond' ? { ...o, z: o.z + P.cinema.z } : { ...o, z0: o.z0 + P.cinema.z, z1: o.z1 + P.cinema.z })),
     ...(avecGuichet ? [boite(P.guichet.x, P.guichet.z + 0.15, 2.5, 1.9), { type: 'rond' as const, x: BOBY.x, z: BOBY.z, r: 0.32 }] : []),
     boite(P.videoclub.x, P.videoclub.z + 0.1, 5.8, 4.1),
     boite(P.cineclub.x, P.cineclub.z + 0.1, 4.8, 4.1),
@@ -492,13 +502,14 @@ export function creerVillage(
     // Sur les ponts, on regarde couler l'eau
     ...PONTS.flatMap((p) => [regard(p.x - 0.4, p.z + 0.3, 0, 'goutte'), regard(p.x + 0.5, p.z - 0.3, Math.PI, 'note')]),
     // Devant les affiches, la mer, les fleurs
-    regard(-2.6, -5.4, Math.PI, 'film'), regard(2.7, -5.3, Math.PI, 'film'), regard(3.4, 16.9, 0, 'coeur'), regard(8.0, 15.6, 0, 'rire'),
+    regard(-2.6, -5.4, Math.PI, 'film'), regard(2.1, -5.0, Math.PI, 'film'), regard(3.4, 16.9, 0, 'coeur'), regard(8.0, 15.6, 0, 'rire'),
     regard(-5.0, 11.6, -Math.PI / 2, 'fleur'), regard(6.4, 3.4, 2.6, 'fleur'), regard(-13.4, 3.0, 1.2, 'fleur'), regard(13.6, 5.2, 0.4, 'fleur'),
     ...port.etapes,
   ];
 
   let nuit = 0;
   const ampTon = new THREE.Color();
+  const vie: Vie = { etapes, amis: true, passants: 4, tournee: true, capitaine: { ...LAZARE, dir: 0 }, pecheur: JOSEPH };
   return {
     id: 'village',
     scene,
@@ -513,7 +524,11 @@ export function creerVillage(
     cadre: { largeur: 6.6, plongee: 0.56, dy: 0.9, dz: -1.5, xMax: 14.5, zMin: -5.6, zMax: 30.6 },
     depart: { x: 0, z: 3.35, dir: Math.PI },
     sieges: [...BANCS.flatMap(([x, z]) => [-0.4, 0.4].map((d) => ({ x: x + d, z: z - 0.02, dir: 0 }))), ...port.sieges],
-    vie: { etapes, amis: true, passants: 4, tournee: true, capitaine: { ...LAZARE, dir: 0 }, pecheur: JOSEPH },
+    vie,
+    josephAbsent: (absent) => {
+      vie.pecheur = absent ? undefined : JOSEPH;
+      port.josephAbsent(absent);
+    },
     ambiance: (m) => {
       const a = AMBIANCE[m];
       ciel.ambiance(m);
@@ -551,6 +566,7 @@ export function creerVillage(
     maj: (dt, t, j, demi) => {
       faune.maj(dt, t, j);
       port.maj(dt, t, j);
+      if (manche.groupe.visible) manche.maj(t);
       for (const b of zones) {
         const fond = Math.max(0, j.z - b.z + 2) * 0.42;
         b.g.visible = Math.abs(b.x - j.x) < b.demi + demi * 1.15 + fond * (demi / 3.3) && b.z - b.prof < j.z + 9;

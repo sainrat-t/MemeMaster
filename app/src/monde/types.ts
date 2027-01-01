@@ -6,7 +6,7 @@ import type { Humeur } from './humeurs';
 import type { Surface } from './surfaces';
 import type { Pnj } from './villageois';
 
-export type LieuId = 'village' | 'hall' | 'maison' | 'videoclub' | 'cineclub' | 'poste' | 'bureau' | 'cabane' | 'phare' | `salle-${1 | 2 | 3 | 4 | 5}`;
+export type LieuId = 'village' | 'hall' | 'maison' | 'videoclub' | 'cineclub' | 'poste' | 'bureau' | 'cabane' | 'phare' | 'bateau' | 'projection' | `salle-${1 | 2 | 3 | 4 | 5}`;
 
 /** Ce qu'on peut faire en un point du monde. Les libellés viennent de React, avec les vraies données. */
 export type ActionId =
@@ -18,7 +18,11 @@ export type ActionId =
   | 'maison'
   | 'cabane'
   | 'phare'
+  /** La cabine du « Chat Mouillé », chez Lazare et Joseph. */
+  | 'bateau'
   | 'bureaux'
+  /** L'escalier du bureau, vers la cabine d'Émile. */
+  | 'projection'
   | 'ordinateur'
   | 'boxoffice'
   | 'vitrine'
@@ -28,12 +32,22 @@ export type ActionId =
   | 'armoire'
   | 'rayons'
   | 'echanges'
-  /** Le meuble du milieu, au vidéoclub : les offres des autres joueurs. */
+  /** Le meuble face au comptoir, au vidéoclub : les offres des autres joueurs. */
   | 'offres'
   | 'club'
   | 'courrier'
+  /** Le stand de colis dans La Poste : mini-jeu de tri chez Floyd. */
+  | 'tri'
+  /** Une des cinq machines d'Émile : la séance « En cabine ! ». */
+  | `machine-${1 | 2 | 3 | 4 | 5}`
+  /** L'établi d'Émile dans la cabine : fabriquer une cassette. */
+  | 'atelier'
   /** Au bord de l'eau, une fois la canne reçue. */
   | 'peche'
+  /** Première visite : le pack posé sur la scène (`accueil.ts`). */
+  | 'boite'
+  /** Le carton de cassettes du bureau : la Vidéothèque du joueur. */
+  | 'carton'
   | 'sortie';
 
 export interface PointAction {
@@ -69,6 +83,12 @@ export interface CassetteProposee {
   url: string | null;
 }
 
+/** Le numéro 1 du dernier Box Office, invité d'Erickson à la télé du vidéoclub. */
+export interface Gagnant {
+  id: string;
+  avatar: Record<string, unknown>;
+}
+
 /** Films à l'affiche : ceux de la semaine en cours, sinon ceux de la prochaine. */
 export const aLaffiche = (enCours: FilmSalle[], prochaines: FilmSalle[]): FilmSalle[] =>
   enCours.some((f) => f.titre) ? enCours : prochaines;
@@ -96,6 +116,15 @@ export interface Etape {
   /** Hauteur du dessus de l'assise par rapport au sol, si elle diffère du banc. */
   y?: number;
   humeur?: Humeur;
+  /** Ce qu'il y fait (une animation), les mains libres. Sans elle, il garde sa pose et son objet. */
+  pose?: string;
+}
+
+/** Le fond du hamac, qui se balance : `y` et `z` bougent, `rx` est son inclinaison. */
+export interface Couchette extends Depart {
+  y: number;
+  rx: number;
+  occupee: boolean;
 }
 
 export interface Vie {
@@ -110,6 +139,10 @@ export interface Vie {
   capitaine?: Depart;
   /** Joseph, qui pêche au bout du quai. */
   pecheur?: Depart;
+  /** Le hamac de Joseph. Il n'y est que pendant sa sieste (`occupee`). */
+  couchette?: Couchette;
+  /** Émile fait sa ronde ici. Il part de la première étape, où il est quand on entre. */
+  ronde?: boolean;
   /** Nombre de passants, 5 au plus, sans compter les gens de métier. */
   passants: number;
 }
@@ -146,6 +179,8 @@ export interface Lieu {
   ambiance: (m: MomentDuJour) => void;
   /** `demi` : demi-largeur de monde visible à hauteur du joueur. */
   maj: (dt: number, t: number, joueur: THREE.Vector3, demi: number) => void;
+  /** Joseph dort à bord : sa canne et son seau l'attendent au bord du quai. */
+  josephAbsent?: (absent: boolean) => void;
   /** Fait partir les mouettes qui boucheraient la vue. */
   degager?: () => void;
   affiches: (enCours: FilmSalle[], prochaines: FilmSalle[], secret?: boolean) => void | Promise<unknown>;
@@ -155,6 +190,8 @@ export interface Lieu {
   offres?: (cassettes: CassetteProposee[]) => void;
   /** Les post-it du club, sur le tableau de la maison. */
   postIts?: (notes: PostItMural[]) => void;
+  /** L'invité de l'interview, à la télé. `null` : de la neige. */
+  interview?: (gagnant: Gagnant | null) => void;
   detruire: () => void;
 }
 

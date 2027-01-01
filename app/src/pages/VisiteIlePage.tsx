@@ -14,8 +14,12 @@ import {
 } from '../components/FeuilleProgrammation';
 import { useApp } from '../context/AppContext';
 import { momentDuJour } from '../domain/semaine';
+import { useInterview } from '../hooks/useInterview';
 import { useTableauMural } from '../hooks/useTableauMural';
 import {
+  aborder,
+  estAborde,
+  garderEscale,
   lireCodeIle,
   memoriserCodeIle,
   nettoyerPseudoIle,
@@ -23,6 +27,8 @@ import {
 } from '../hooks/useVoyageIle';
 import { libelleActionVisite } from '../monde/libelles';
 import { MondeStage } from '../monde/MondeStage';
+import { DEBARCADERE } from '../monde/position';
+import { Traversee } from '../monde/Traversee';
 import type { ActionId, FilmSalle, Personnage } from '../monde/types';
 import { resolveTmdbPosterUrl } from '../poc/cinemaMeta.js';
 import { sound } from '../poc/sound.js';
@@ -33,8 +39,8 @@ import { TapeDetailPage } from './TapeDetailPage';
 import s from './VisiteIlePage.module.css';
 
 const AUCUN_FILM: FilmSalle[] = [];
-/** L'armoire de l'hôte est fermée et non interactive ; le kiosque et l'ordi n'existent pas en visite. */
-const ACTIONS_DESACTIVEES_VISITE: ReadonlySet<ActionId> = new Set(['armoire', 'guichet', 'ordinateur']);
+/** L'armoire de l'hôte est fermée et non interactive ; le kiosque, l'ordi et le carton de cassettes n'existent pas en visite. */
+const ACTIONS_DESACTIVEES_VISITE: ReadonlySet<ActionId> = new Set(['armoire', 'guichet', 'ordinateur', 'carton']);
 /** La porte Bureaux est fermée : réservée au staff. */
 const PORTES_BLOQUEES_VISITE: ReadonlySet<ActionId> = new Set(['bureaux']);
 
@@ -61,11 +67,12 @@ function heureLocaleHote(timezone: string): string {
 
 export function VisiteIlePage() {
   const { handle = '' } = useParams();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   const voyage = useVoyageIle();
   const { user, config, prefs, showToast } = useApp();
   const mural = useTableauMural();
+  const interview = useInterview(Boolean(user && !user.is_guest));
 
   const pseudoCible = nettoyerPseudoIle(handle);
   const codeUrl = params.get('code')?.trim().toUpperCase() || null;
@@ -74,9 +81,8 @@ export function VisiteIlePage() {
   const [etat, setEtat] = useState<'chargement' | 'pret' | 'invitation' | 'introuvable' | 'erreur'>('chargement');
   const [ile, setIle] = useState<IslandSnapshot | null>(null);
   const [inviteInfo, setInviteInfo] = useState<IslandInviteRequiredPayload | null>(null);
-  const [codeSaisi, setCodeSaisi] = useState(codeUrl ?? '');
-  const [erreurCode, setErreurCode] = useState<string | null>(null);
-  const [envoiCode, setEnvoiCode] = useState(false);
+  /** En mer, puis à l'approche : l'île se dessine sous l'écran avant qu'il s'efface. */
+  const [enMer, setEnMer] = useState<'mer' | 'approche' | null>(estAborde(pseudoCible) ? null : 'mer');
   const [pokedToday, setPokedToday] = useState(false);
 
   const [progOuverte, setProgOuverte] = useState<LineupSheetTarget | null>(null);
@@ -88,7 +94,6 @@ export function VisiteIlePage() {
         setEtat('introuvable');
         return;
       }
-      setErreurCode(null);
       try {
         const snap = await api.getIsland(pseudoCible, codeEssai);
         if (snap.host.is_me) {
@@ -105,7 +110,6 @@ export function VisiteIlePage() {
           setInviteInfo(err.data);
           setIle(null);
           setEtat('invitation');
-          if (codeEssai) setErreurCode('Code d’invitation invalide, expiré ou déjà utilisé.');
           return;
         }
         if (err instanceof ApiError && err.status === 404) {
@@ -120,9 +124,13 @@ export function VisiteIlePage() {
   );
 
   useEffect(() => {
+    garderEscale(null);
     setEtat('chargement');
     void charger(codeActif);
   }, [charger, codeActif]);
+
+  const mouvementReduit =
+    prefs.reduced_motion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
   const momentHote = useMemo(() => {
     const tz = ile?.host.timezone || 'Europe/Paris';
@@ -288,24 +296,27 @@ export function VisiteIlePage() {
     [ile, pokedToday],
   );
 
-  const soumettreCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = codeSaisi.trim().toUpperCase();
-    if (!clean) return;
-    sound.click(1.05);
-    setEnvoiCode(true);
-    setParams({ code: clean }, { replace: true });
-    await charger(clean);
-    setEnvoiCode(false);
-  };
+  // Toujours en tête de page : passer du chargement à l'île ne relance pas la traversée
+  const traversee = enMer && (
+    <Traversee
+      titre={`Cap sur l’île de @${ile?.host.username ?? pseudoCible}`}
+      avatar={(user?.avatar ?? null) as unknown as Record<string, unknown> | null}
+      prete={etat === 'pret'}
+      mouvementReduit={mouvementReduit}
+      onApproche={() => setEnMer('approche')}
+      onArrivee={() => {
+        aborder(pseudoCible);
+        setEnMer(null);
+      }}
+    />
+  );
 
   if (etat === 'chargement') {
     return (
-      <div className={s.ecranEtat} aria-busy="true">
-        <div className={s.carteEtat}>
-          <p className={s.texteEtat}>Traversée vers l’île de @{pseudoCible}…</p>
-        </div>
-      </div>
+      <>
+        {traversee}
+        <div className={s.ecranEtat} aria-busy="true" />
+      </>
     );
   }
 
@@ -321,34 +332,16 @@ export function VisiteIlePage() {
           )}
           <h1 className={s.titreEtat}>Île de @{nomHote}</h1>
           <p className={s.texteEtat}>
-            Cette île est accessible sur invitation. Saisis ton code pour débarquer.
+            {codeActif
+              ? `Cette invitation n’est plus valable. Demandes-en une autre à @${nomHote}.`
+              : `Il faut une invitation de @${nomHote}, ou être dans son Ciné-Club.`}
           </p>
-          <form className={s.formulaireCode} onSubmit={(e) => void soumettreCode(e)}>
-            <input
-              type="text"
-              className={s.champCode}
-              value={codeSaisi}
-              onChange={(e) => setCodeSaisi(e.target.value.toUpperCase())}
-              placeholder="CODE D’INVITATION"
-              maxLength={16}
-              autoComplete="off"
-              aria-label="Code d’invitation"
-            />
-            {erreurCode && (
-              <p className={s.texteEtat} role="alert">
-                {erreurCode}
-              </p>
-            )}
-            <Bouton variante="principal" type="submit" disabled={envoiCode || !codeSaisi.trim()}>
-              {envoiCode ? 'Vérification…' : 'Débarquer sur l’île'}
-            </Bouton>
-          </form>
           <div className={s.actionsEtat}>
+            <Bouton variante="principal" to="/">
+              Rester sur mon île
+            </Bouton>
             <Bouton variante="secondaire" to={`/@${nomHote}`}>
               Voir son FloydBook
-            </Bouton>
-            <Bouton variante="secondaire" onClick={() => voyage.rentrer()}>
-              Rentrer chez moi
             </Bouton>
           </div>
         </div>
@@ -374,8 +367,8 @@ export function VisiteIlePage() {
                 Réessayer
               </Bouton>
             )}
-            <Bouton variante="secondaire" onClick={() => voyage.rentrer()}>
-              Rentrer chez moi
+            <Bouton variante="secondaire" to="/">
+              Rester sur mon île
             </Bouton>
           </div>
         </div>
@@ -386,6 +379,8 @@ export function VisiteIlePage() {
   const heureHote = heureLocaleHote(ile.host.timezone);
 
   return (
+    <>
+    {traversee}
     <div className={d.dioramaViewport} data-moment={momentHote}>
       <div className={d.dioramaCanvasLayer}>
         <MondeStage
@@ -402,19 +397,21 @@ export function VisiteIlePage() {
           amis={amisHote}
           offres={offresDecor}
           postIts={mural.postIts}
+          gagnant={interview.gagnant}
           actionsDesactivees={ACTIONS_DESACTIVEES_VISITE}
           portesBloquees={PORTES_BLOQUEES_VISITE}
           onLieu={(id) => {
             if (id === 'cineclub') void mural.charger();
+            else if (id === 'videoclub') interview.charger();
           }}
-          mouvementReduit={
-            prefs.reduced_motion || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-          }
+          mouvementReduit={mouvementReduit}
+          departInitial={DEBARCADERE}
+          traversee={{ libelle: 'Rentrer chez moi', partir: voyage.rentrer }}
           libelle={libelle}
           onAction={handleAction}
           onMessage={(msg) => showToast(msg)}
           onAmi={(h) => navigate(`/@${h.replace(/^@/, '')}`)}
-          couvert={Boolean(progOuverte) || offresOuvertes}
+          couvert={Boolean(progOuverte) || offresOuvertes || enMer === 'mer'}
           secours={
             <CinemaFacadeStage
               programmationEnCours={facadeSecours}
@@ -465,7 +462,7 @@ export function VisiteIlePage() {
           }}
         >
           <Home size={18} strokeWidth={2.5} aria-hidden="true" />
-          <span>Rentrer chez moi</span>
+          <span>Rentrer</span>
         </button>
       </div>
 
@@ -520,6 +517,7 @@ export function VisiteIlePage() {
         </div>
       </Feuille>
     </div>
+    </>
   );
 }
 

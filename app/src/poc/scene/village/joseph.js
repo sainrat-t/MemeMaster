@@ -238,26 +238,34 @@ export function creerCorpsSerpent(fur) {
 
   let avant = 0;
   let salut = 0;
+  let sommeil = 0;
   return {
     anneaux, queue, prise,
     animer({ bassin, torse, tete, objetPivot }, langue, anim, t) {
       const dt = Math.min(0.1, Math.max(0, t - avant));
       avant = t;
       salut += ((anim === 'saluer' ? 1 : 0) - salut) * (dt ? 1 - Math.exp(-dt * 9) : 1);
+      // La sieste (`dort`) : il s'affaisse sur ses anneaux, respire lentement, et la langue pend
+      sommeil += ((anim === 'dort' ? 1 : 0) - sommeil) * (dt ? 1 - Math.exp(-dt * 5) : 1);
+      const souffle = Math.sin(t * 1.5) * sommeil;
       // Il ondule : le buste part d'un côté, la tête se rattrape de l'autre
-      const s = Math.sin(t * 1.15);
+      const s = Math.sin(t * 1.15) * (1 - 0.92 * sommeil);
       const v = Math.sin(t * 5.2) * salut;
       torse.rotation.z += (s * 2.6 + v * 7) * DEG;
       torse.rotation.x += Math.sin(t * 0.8) * 1.4 * DEG;
       tete.position.x += -(s * 0.006 + v * 0.016);
       tete.rotation.z += -(s * 3.4 + v * 11) * DEG;
+      torse.rotation.z += 15 * sommeil * DEG;
+      torse.rotation.x += (13 + souffle * 2) * sommeil * DEG;
+      tete.rotation.z += 17 * sommeil * DEG;
+      tete.rotation.x += (13 - souffle * 2.5) * sommeil * DEG;
       if (anim === 'marche' || anim === 'danser') bassin.rotation.z *= 0.5;
       // La canne se lève pour dire bonjour
       queue.rotation.set((Math.sin(t * 0.9) * 1.6 - salut * 5) * DEG, 0, (Math.sin(t * 1.15 - 0.7) * 2 + salut * (9 + Math.sin(t * 6.4) * 9)) * DEG);
       objetPivot.rotation.set(7 * DEG, 0, 7 * DEG);
       // Deux petits coups de langue, toutes les quatre secondes environ ; elle s'agite quand il salue
       const c = (t * 0.27) % 1;
-      const coup = c < 0.14 ? Math.abs(Math.sin((c / 0.14) * PI * 2)) : 0;
+      const coup = c < 0.14 && anim !== 'dort' ? Math.abs(Math.sin((c / 0.14) * PI * 2)) : 0;
       langue.scale.set(1, 1, 0.52 + 0.62 * Math.max(coup, salut * 0.6 * Math.abs(Math.sin(t * 5))));
       langue.rotation.x = Math.sin(t * 22) * 0.16 * coup;
     },

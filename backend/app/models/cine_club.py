@@ -1,4 +1,4 @@
-"""Sprint 4 filmarena models: Box-Office Hebdo, Weekly Hall of Fame, and Ciné-Clubs (EPIC-07).
+"""Sprint 4 FilmIsland models: Box-Office Hebdo, Weekly Hall of Fame, and Ciné-Clubs (EPIC-07).
 
 Dualisable Ciné-Club model:
   - Always computes & persists BOTH cumulative standings (top 6 best weeks out of 8)

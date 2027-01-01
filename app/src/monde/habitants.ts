@@ -2,7 +2,7 @@
  * Les habitants : amis du Ciné-Club et passants. Ils se promènent, s'assoient, entrent dans les maisons,
  * bavardent entre eux et saluent le joueur. Un passant n'a pas de nom : ce n'est pas un vrai joueur.
  * Les gens de métier (facteur, gérant du vidéoclub) tiennent leur comptoir ; le facteur fait aussi sa tournée.
- * Lazare ne quitte pas son bateau, ni Joseph le bord du quai.
+ * Lazare ne quitte pas son bateau, ni Joseph le bord du quai, sauf quand il fait la sieste dans son hamac. Émile fait sa ronde dans sa cabine.
  */
 import * as THREE from 'three';
 import { getEspecesLancementList } from '../poc/scene/village/especes.js';
@@ -11,7 +11,7 @@ import { bloque, type Point2 } from './chemin';
 import { creerHumeurs, type Humeur } from './humeurs';
 import { hasard } from './lot';
 import type { Etape, Lieu, LieuId, Personnage } from './types';
-import { TAILLE, hauteurAssise, tourner, versPnj, versVillageois, type Pnj, type Villageois } from './villageois';
+import { TAILLE, hauteurAssise, tourner, versPnj, versVillageois, visagePnj, type Pnj, type Villageois } from './villageois';
 
 type Etat = 'attend' | 'marche' | 'assis' | 'sort' | 'entre' | 'dedans' | 'bavarde' | 'salue';
 
@@ -40,6 +40,12 @@ interface Habitant {
   bond: { de: THREE.Vector3; a: THREE.Vector3; t: number } | null;
   /** Il regarde la prise du joueur. `t` : avant le geste suivant ; `phase` : 0 il attend, 1 il applaudit, 2 il admire. */
   acclame: { t: number; phase: 0 | 1 | 2 } | null;
+  /** Il a des étoiles dans les yeux, ou il rêve face à la mer : il se tourne vers nous. */
+  reve?: boolean;
+  /** Il se détourne de la mer pour regarder le joueur, encore tant de secondes. */
+  detourne?: number;
+  /** Il dort dans son hamac : il ne voit ni n'entend le joueur. */
+  dort?: boolean;
 }
 
 /** Jusqu'où l'on vient voir une prise. */
@@ -47,10 +53,15 @@ const CURIEUX = 8;
 /** Où se mettent les curieux, depuis le joueur : derrière lui et sur les côtés, jamais entre la caméra et le poisson. */
 const PLACES: [number, number][] = [[-1.1, -0.75], [1.1, -0.75], [-0.6, -1.75], [0.6, -1.75], [-1.3, -2.1], [1.3, -2.1], [0, -2.8], [-0.9, -3.2], [0.9, -3.2], [0, -4]];
 
-const HUMEUR_METIER: Record<Pnj, Humeur> = { facteur: 'lettre', gerant: 'film', capitaine: 'grogne', pecheur: 'poisson' };
-const HAUTEUR_METIER: Record<Pnj, number> = { facteur: 1.26, gerant: 1.06, capitaine: 1.16, pecheur: 1.18 };
-const auCinema = (id?: LieuId): boolean => id === 'hall' || id === 'bureau' || Boolean(id?.startsWith('salle-'));
+const HUMEUR_METIER: Record<Pnj, Humeur> = { facteur: 'lettre', gerant: 'film', capitaine: 'grogne', pecheur: 'poisson', projectionniste: 'note' };
+const HAUTEUR_METIER: Record<Pnj, number> = { facteur: 1.26, gerant: 1.06, capitaine: 1.16, pecheur: 1.18, projectionniste: 1.2 };
+const auCinema = (id?: LieuId): boolean => id === 'hall' || id === 'bureau' || id === 'projection' || Boolean(id?.startsWith('salle-'));
 const HUMEURS_BAVARDES: Humeur[] = ['note', 'coeur', 'film', 'popcorn', 'rire'];
+
+/** Vers quelqu'un à côté de lui, sans montrer son dos à la caméra. */
+function deProfil(a: number): number {
+  return Math.abs(a) > 1.3 && Math.abs(a) < 2.2 ? Math.sign(a) * 1.3 : a;
+}
 
 export class Habitants {
   private hote: Habitant | null = null;
@@ -60,6 +71,8 @@ export class Habitants {
   /** Construits à la première visite de leur lieu. */
   private readonly metiers = new Map<Pnj, Habitant>();
   private presents: Habitant[] = [];
+  /** Le joueur, pendant un gros plan sur lui : ceux qui passeraient devant la caméra ne sont pas dessinés. */
+  grosPlan: Point2 | null = null;
   private cleAmis = '';
   private lieu: Lieu | null = null;
   /** Où le gérant du vidéoclub passe sa séance : tiré au sort quand le joueur arrive au cinéma. */
@@ -141,6 +154,9 @@ export class Habitants {
     return [...(this.hote ? [this.hote] : []), ...this.amis, ...this.passants, ...this.metiers.values()];
   }
 
+  /** Personne d'autre : la première visite du cinéma, avec Boby. */
+  vide = false;
+
   /** Répartit les habitants dans le lieu où le joueur arrive. `salles` : celles qui ont un film. */
   entrer(lieu: Lieu, salles: number[] = []): void {
     if (auCinema(lieu.id) && !auCinema(this.lieu?.id)) {
@@ -152,9 +168,10 @@ export class Habitants {
     this.lieu = lieu;
     this.finAcclamation();
     this.presents = [];
-    if (!lieu.vie) return;
-    const { tenancier, capitaine, pecheur } = lieu.vie;
-    const metier = tenancier?.qui ?? (lieu.vie.tournee ? 'facteur' : lieu.id === this.seance ? 'gerant' : null);
+    if (!lieu.vie || this.vide) return;
+    const { tenancier, capitaine, couchette } = lieu.vie;
+    const pecheur = couchette?.occupee ? couchette : lieu.vie.pecheur;
+    const metier = tenancier?.qui ?? (lieu.vie.tournee ? 'facteur' : lieu.vie.ronde ? 'projectionniste' : lieu.id === this.seance ? 'gerant' : null);
     const metiers: Pnj[] = [...(metier ? [metier] : []), ...(capitaine ? ['capitaine' as const] : []), ...(pecheur ? ['pecheur' as const] : [])];
     // Venu en spectateur, il prend la place d'un passant
     const passants = lieu.vie.passants - (lieu.id === this.seance ? 1 : 0);
@@ -167,12 +184,26 @@ export class Habitants {
     this.presents.forEach((h) => {
       Object.assign(h, { etat: 'attend', pas: [], but: null, avec: null, bond: null, vit: 0, repit: 2 + this.r() * 3, t: this.r() * 4 });
       const auPort = h.metier === 'capitaine' ? capitaine : h.metier === 'pecheur' ? pecheur : undefined;
-      const tenu = auPort ? { ...auPort, y: lieu.sol(auPort.x, auPort.z) } : h.metier ? tenancier : undefined;
+      const tenu = h.metier === 'pecheur' && couchette?.occupee ? couchette : auPort ? { ...auPort, y: lieu.sol(auPort.x, auPort.z) } : h.metier ? tenancier : undefined;
       h.fixe = Boolean(tenu);
       if (h.fixe && tenu) {
         Object.assign(h, { but: { genre: 'regard', x: tenu.x, z: tenu.z, dir: tenu.dir }, dir: tenu.dir, repit: 0.8, t: 1e9 });
         h.v.group.position.set(tenu.x, tenu.y, tenu.z);
         h.v.group.visible = true;
+        h.v.group.rotation.x = 0;
+        if (h.metier === 'pecheur') this.coucher(h, tenu === couchette);
+        h.v.play(h.dort ? 'dort' : h.v.repos);
+        lieu.scene.add(h.v.group);
+        return;
+      }
+      if (h.metier === 'projectionniste') {
+        // Devant une machine quand on entre : il se retourne et salue
+        const e = lieu.vie!.etapes[0];
+        const q = lieu.nav.degager({ x: e.x, z: e.z });
+        Object.assign(h, { but: e, dir: e.dir, repit: 1.2, t: 7, allure: 1.15 });
+        h.v.group.position.set(q.x, lieu.sol(q.x, q.z), q.z);
+        h.v.group.visible = true;
+        this.mainsPleines(h, true);
         h.v.play(h.v.repos);
         lieu.scene.add(h.v.group);
         return;
@@ -198,11 +229,27 @@ export class Habitants {
     });
   }
 
+  /** Pour dormir, Joseph ferme les yeux, ôte ses lunettes (posées à côté du hamac) et range sa canne. */
+  private coucher(h: Habitant, oui: boolean): void {
+    h.dort = oui;
+    h.v.setExpression(oui ? 'cligne' : visagePnj('pecheur'));
+    const verres = h.v.group.getObjectByName('lunettes_joseph');
+    if (verres) verres.visible = !oui;
+    if (h.v.rig.objetPivot) h.v.rig.objetPivot.visible = !oui;
+  }
+
+  /** Dort-il ? On ne réveille pas quelqu'un qui dort. */
+  endormi(qui: Pnj): boolean {
+    return Boolean(this.metiers.get(qui)?.dort);
+  }
+
   /** Une destination libre, tirée au sort. */
   private choisir(h: Habitant): Etape | null {
-    // En tournée, le facteur ne va que de porte en porte ; en salle, le gérant se met aux deux premiers rangs, près de l'allée
+    // En tournée, le facteur ne va que de porte en porte ; en salle, le gérant se met aux deux premiers rangs, près de l'allée ;
+    // Émile va de proche en proche, sans traverser toute sa cabine
     const enSalle = this.lieu?.id.startsWith('salle-');
-    const l = (this.lieu?.vie?.etapes ?? []).filter((e) => (h.metier === 'facteur' ? e.genre === 'porte' : h.metier && enSalle ? e.z < 5.5 && Math.abs(e.x) < 2.6 : true));
+    const l = (this.lieu?.vie?.etapes ?? []).filter((e) => (h.metier === 'facteur' ? e.genre === 'porte' : h.metier === 'projectionniste' ? Math.abs(e.x - h.v.group.position.x) < 8.5
+      : h.metier && enSalle ? e.z < 5.5 && Math.abs(e.x) < 2.6 : true));
     for (let i = 0; i < 10; i++) {
       const e = l[Math.floor(this.r() * l.length)];
       if (!e || e === h.but) continue;
@@ -231,6 +278,21 @@ export class Habitants {
     Object.assign(h, { etat: 'attend', pas: [], but: null, vit: 0, t: 6 });
   }
 
+  /** Il reste avec le joueur, tourné vers lui, le temps de finir ce qu'il a à dire. */
+  attendre(qui: Pnj, s: number): void {
+    const h = this.metiers.get(qui);
+    if (!h || h.bond || h.dort) return;
+    if (h.etat === 'assis') {
+      h.t = s;
+      return;
+    }
+    if (!['marche', 'attend', 'bavarde', 'salue'].includes(h.etat)) return;
+    this.separer(h);
+    this.mainsPleines(h, true);
+    if (h.etat !== 'salue' || h.t < 0.6) h.v.play(h.v.repos);
+    Object.assign(h, { etat: 'salue', t: s, pas: [], vit: 0 });
+  }
+
   /** L'ami dont on affiche le pseudo : celui qu'on a touché, sinon le plus proche du joueur. */
   ami(j: THREE.Vector3, vise: string | null, aussiProche: boolean): { id: string; nom: string; p: THREE.Vector3 } | null {
     let choix: Habitant | null = null;
@@ -256,10 +318,12 @@ export class Habitants {
   parler(qui: Pnj, reduit: boolean): void {
     const h = this.metiers.get(qui);
     if (!h) return;
-    h.repit = 22;
+    // Il parle en dormant, sans bouger
+    h.repit = h.dort ? 9 : 22;
     this.humeurs.cacher(h.v.group);
-    if (reduit || h.bond || !['marche', 'attend', 'bavarde', 'salue'].includes(h.etat)) return;
+    if (reduit || h.dort || h.bond || !['marche', 'attend', 'bavarde', 'salue'].includes(h.etat)) return;
     this.separer(h);
+    this.mainsPleines(h, true);
     Object.assign(h, { etat: 'salue', t: 2.2, pas: [], vit: 0 });
     h.v.play('saluer');
   }
@@ -315,6 +379,11 @@ export class Habitants {
     this.humeurs.cacher(h.v.group);
   }
 
+  private devantLaCamera(q: Point2): boolean {
+    const p = this.grosPlan;
+    return Boolean(p) && q.z > p!.z + 0.3 && q.z < p!.z + 6 && Math.abs(q.x - p!.x) < 1.4;
+  }
+
   /** Le poisson est relâché : chacun reprend sa vie. */
   finAcclamation(): void {
     if (!this.fete) return;
@@ -352,9 +421,24 @@ export class Habitants {
   }
 
   /** Au-dessus de sa tête, pour sa bulle. */
+  /** Joseph quitte la mer des yeux pour le joueur, pile au mauvais moment. */
+  detourner(qui: Pnj, s: number): void {
+    const h = this.metiers.get(qui);
+    if (h && !h.dort) h.detourne = s;
+  }
+
+  /** Le visage de celui qui parle, le temps d'une phrase. Sans `expression`, il reprend le sien. */
+  visage(qui: Pnj, expression?: string, versNous = false): void {
+    const h = this.metiers.get(qui);
+    if (!h || h.dort) return;
+    h.v.setExpression(expression ?? visagePnj(qui));
+    h.reve = versNous || expression === 'emerveille';
+  }
+
   tete(qui: Pnj): [number, number, number] | null {
-    const g = this.metiers.get(qui)?.v.group;
-    return g?.visible ? [g.position.x, g.position.y + HAUTEUR_METIER[qui] * TAILLE, g.position.z] : null;
+    const h = this.metiers.get(qui);
+    const g = h?.v.group;
+    return g?.visible ? [g.position.x, g.position.y + HAUTEUR_METIER[qui] * (h?.dort ? 0.92 : 1) * TAILLE, g.position.z] : null;
   }
 
   /** Le joueur vient lui dire bonjour. */
@@ -370,6 +454,7 @@ export class Habitants {
     // Lazare grogne sans lâcher le mât : il ne salue que si on le touche
     if (h.etat === 'assis' || h.bond || h.metier === 'capitaine') return;
     this.separer(h);
+    this.mainsPleines(h, true);
     h.etat = 'salue';
     h.t = 2.2;
     h.pas = [];
@@ -400,6 +485,10 @@ export class Habitants {
     if (!e) return;
     h.pas = lieu.nav.chemin({ x: g.x, z: g.z }, e.genre === 'siege' ? lieu.nav.devant(e) : { x: e.x, z: e.z });
     if (!h.pas.length) return;
+    if (h.but?.pose) {
+      this.mainsPleines(h, true);
+      h.v.play(h.v.repos);
+    }
     h.but = e;
     h.etat = 'marche';
   }
@@ -428,6 +517,10 @@ export class Habitants {
     } else {
       h.etat = 'attend';
       h.t = 3 + this.r() * 6;
+      if (e.pose) {
+        this.mainsPleines(h, false);
+        h.v.play(e.pose);
+      }
       if (this.r() < 0.35) this.humeurs.montrer(e.humeur ?? 'note', h.v.group);
     }
   }
@@ -444,10 +537,22 @@ export class Habitants {
       const dz = joueur.z - p.z;
       const loin = Math.hypot(dx, dz);
       const vu = Math.abs(dx) < demi * 1.3 + 1.5 + Math.max(0, dz) * 0.45 && dz > -10 && dz < 17;
-      g.visible = vu && h.etat !== 'dedans';
+      g.visible = vu && h.etat !== 'dedans' && !this.devantLaCamera(g.position);
       h.repit -= dt;
       // Le pont de son bateau bouge sous ses pieds
       if (h.metier === 'capitaine') p.y = lieu.sol(p.x, p.z);
+      if (h.dort && lieu.vie.couchette) {
+        // Son hamac le berce
+        const c = lieu.vie.couchette;
+        p.set(c.x, c.y, c.z);
+        g.rotation.set(c.rx, c.dir, 0);
+        if (h.repit <= 0 && !reduit) {
+          h.repit = 5;
+          this.humeurs.montrer('dodo', g);
+        }
+        if (g.visible) h.v.update(reduit ? 0.0001 : dt);
+        continue;
+      }
       if (reduit) {
         // Mouvement réduit : chacun reste à sa place
         g.rotation.y = h.dir;
@@ -474,10 +579,11 @@ export class Habitants {
       } else {
         h.vit = 0;
         h.t -= dt;
-        const regard = h.etat === 'salue' ? Math.atan2(dx, dz)
+        if (h.detourne) h.detourne = Math.max(0, h.detourne - dt);
+        const regard = h.detourne ? deProfil(Math.atan2(dx, dz)) : h.etat === 'salue' ? (h.reve ? Math.sign(dx) * 0.3 : Math.atan2(dx, dz))
           : h.etat === 'bavarde' && h.avec ? Math.atan2(h.avec.v.group.position.x - p.x, h.avec.v.group.position.z - p.z)
           : h.etat === 'attend' && h.but?.genre === 'regard' ? h.but.dir : null;
-        if (regard !== null) h.dir = tourner(h.dir, regard, dt * 7);
+        if (regard !== null) h.dir = tourner(h.dir, regard, dt * (h.detourne ? 4.5 : 7));
         if (h.t <= 0) {
           // Un seul calcul de chemin par image
           if (h.etat === 'attend' && !calcule) {
@@ -510,7 +616,7 @@ export class Habitants {
       // Il remarque le joueur
       if (h.acclame) {
         /* il n'a d'yeux que pour le poisson */
-      } else if (loin < (h.fixe ? 3 : 1.9) && h.repit <= 0 && !h.bond && ['marche', 'attend', 'bavarde', 'assis'].includes(h.etat)) this.bonjour(h, 'note');
+      } else if (loin < (h.fixe || h.metier === 'projectionniste' ? 3 : 1.9) && h.repit <= 0 && !h.bond && ['marche', 'attend', 'bavarde', 'assis'].includes(h.etat)) this.bonjour(h, 'note');
       else if (h.etat === 'marche' || h.etat === 'attend') this.rencontrer(h);
 
       g.rotation.y = h.dir;

@@ -31,6 +31,8 @@ export interface UserPreferences {
   sound_enabled: boolean;
   notifications_enabled: boolean;
   timezone?: string | null;
+  /** Les lieux où Boby a déjà tout raconté. */
+  boby_met?: string[];
 }
 
 export interface UserProfile {
@@ -285,6 +287,7 @@ export interface UserCard {
   sticker_impacts?: StickerImpact[];
   decorative_stickers?: Array<{ code?: string; label?: string; [k: string]: unknown }>;
   pulled_before_release?: boolean;
+  acquisition_source?: string | null;
   locked_in_top5_week?: string | null;
   is_locked_for_trade_or_recycle?: boolean;
   /** Exposée dans l'Album : ni échange, ni recyclage (M§22.8). */
@@ -464,7 +467,7 @@ export interface SubmissionItem {
 }
 
 /** M§22.8 : la page FloydBook d'un joueur. Une donnée sans matière est absente. */
-export type FamilleTrophee = 'habitue' | 'enchaineur' | 'coupe' | 'denicheur' | 'collectionneur' | 'troqueur';
+export type FamilleTrophee = 'habitue' | 'enchaineur' | 'coupe' | 'denicheur' | 'collectionneur' | 'troqueur' | 'pecheur' | 'postier';
 export type MetalTrophee = 'bronze' | 'argent' | 'or';
 
 export interface FloydbookTrophee {
@@ -597,7 +600,8 @@ export interface NotificationItem {
     | 'box_complete'
     | 'admin_gift'
     | 'system'
-    | 'floydbook';
+    | 'floydbook'
+    | 'island';
   title: string;
   body: string;
   link_path: string;
@@ -1046,6 +1050,7 @@ export interface CraftFilmOption {
   title: string;
   poster_path?: string | null;
   current_rarity: string;
+  status?: string;
   cost_shards: number;
   origin_country?: string | null;
   genres?: string[];
@@ -1055,7 +1060,8 @@ export interface CraftFilmOption {
 
 export interface CraftStatus {
   can_craft_today: boolean;
-  daily_limit: number;
+  has_met_emile?: boolean;
+  daily_limit: number | null;
   cost_multiplier: number;
   allowed_rarities: string[];
   costs_by_rarity: Record<string, number>;
@@ -1088,7 +1094,24 @@ export interface PublicGameConfig {
 
 // ---------------- Island Visits (Lot 1..3) ----------------
 
-export type IslandAccessMode = 'invite_only' | 'club_only' | 'open';
+/** Une île où l'on peut aller tout de suite : un ami du Ciné-Club, ou une invitation en cours. */
+/** Le joueur qui porte exactement ce pseudo. */
+export interface IslandGuestCandidate {
+  user_id: string;
+  username: string;
+  avatar: VillageoisAvatarConfig | null;
+  /** Pourquoi il n'y a rien à envoyer : il est du club, déjà invité, ou déjà invité puis annulé aujourd'hui. */
+  access: 'club' | 'invited' | 'today' | null;
+}
+
+export interface IslandDestination {
+  user_id: string;
+  username: string;
+  avatar: VillageoisAvatarConfig | null;
+  reason: 'club' | 'invitation';
+  /** Fin de l'invitation. Absente pour un ami du club. */
+  expires_at: string | null;
+}
 
 export interface IslandRoomItem {
   room_number: number;
@@ -1124,7 +1147,7 @@ export interface IslandFriendItem {
 }
 
 export interface IslandSnapshot {
-  access_reason: 'owner' | 'open' | 'club' | 'invitation';
+  access_reason: 'owner' | 'club' | 'invitation';
   host: {
     user_id: string;
     username: string;
@@ -1132,7 +1155,6 @@ export interface IslandSnapshot {
     avatar: VillageoisAvatarConfig | null;
     mood: string | null;
     timezone: string;
-    island_access_mode: IslandAccessMode;
     poked_today: boolean;
   };
   programming: {
@@ -1160,7 +1182,6 @@ export interface IslandInvitationItem {
 }
 
 export interface IslandInvitationsResponse {
-  island_access_mode: IslandAccessMode;
   invitations: IslandInvitationItem[];
 }
 
@@ -1170,7 +1191,6 @@ export interface IslandInviteRequiredPayload {
   host: {
     username: string;
     avatar: VillageoisAvatarConfig | null;
-    island_access_mode: IslandAccessMode;
   };
 }
 
@@ -1217,4 +1237,134 @@ export interface FishingCastResult {
   shards_balance: number;
   is_first: boolean;
   is_record: boolean;
+}
+
+export interface CabinState {
+  /** Émile a donné un casque : sans lui, pas de séance. */
+  has_headphones: boolean;
+  sessions: number;
+  daily_sessions: number;
+  /** Bobines par échange réussi, à chaque niveau. */
+  pay: number[];
+}
+
+export interface CabinSessionStart {
+  session_id: string;
+  sessions: number;
+  seed: number;
+}
+
+export interface CabinSessionEnd {
+  /** Échanges réussis à chaque niveau, de 0 à 3. */
+  passed: number[];
+  perfect: number;
+  excellent: number;
+  good: number;
+  misses: number;
+  best_streak: number;
+  finished: boolean;
+}
+
+export interface CabinSessionResult {
+  finished: boolean;
+  level: number;
+  /** De 0 à 100. */
+  precision: number;
+  best_streak: number;
+  bobines: number;
+  shards_balance: number;
+  is_record: boolean;
+  /** Séances jouées avec cette machine, celle-ci comprise. */
+  machine_sessions: number;
+}
+
+export interface CabinSessionLog {
+  id: string;
+  machine: number;
+  finished: boolean;
+  /** La cassette a bourré ; sinon, une séance pas finie a été quittée. */
+  jammed: boolean;
+  level: number;
+  precision: number;
+  best_streak: number;
+  bobines: number;
+  ended_at: string;
+}
+
+export interface CabinHallEntry {
+  rank: number;
+  username: string;
+  avatar: AvatarConfig | null;
+  bobines: number;
+  level: number;
+  precision: number;
+  sessions_played: number;
+  is_me: boolean;
+}
+
+/** Le carnet de cabine : les séances du joueur et le classement du village. */
+export interface CabinLogbook {
+  best: CabinSessionLog | null;
+  my_rank: number | null;
+  total_sessions: number;
+  best_streak: number;
+  favourite: { machine: number; sessions: number } | null;
+  recent: CabinSessionLog[];
+  hall_of_fame: CabinHallEntry[];
+}
+
+export interface PostalShiftLog {
+  id: string;
+  sorted_count: number;
+  errors_count: number;
+  best_combo: number;
+  level: number;
+  bobines: number;
+  ended_at: string;
+}
+
+export interface PostalHallEntry {
+  rank: number;
+  username: string;
+  avatar: AvatarConfig | null;
+  best_sorted: number;
+  best_level: number;
+  total_sorted: number;
+  shifts_played: number;
+  is_me: boolean;
+}
+
+export interface PostalState {
+  /** Floyd a donné son tampon : sans lui, pas de tournée. */
+  has_stamp: boolean;
+  shifts: number;
+  daily_shifts: number;
+  best_sorted: number;
+  best_level: number;
+  total_sorted: number;
+  total_shifts: number;
+  best_combo: number;
+  my_rank: number | null;
+  /** Colis triés qui ouvrent chaque niveau, et Bobines par colis à ce niveau. */
+  thresholds: number[];
+  pay: number[];
+  recent_shifts: PostalShiftLog[];
+  hall_of_fame: PostalHallEntry[];
+}
+
+export interface PostalShiftStart {
+  shift_id: string;
+  shifts: number;
+  seed: number;
+}
+
+export interface PostalShiftResult {
+  sorted_count: number;
+  errors_count: number;
+  best_combo: number;
+  level: number;
+  bobines: number;
+  shards_balance: number;
+  is_record: boolean;
+  best_sorted: number;
 }

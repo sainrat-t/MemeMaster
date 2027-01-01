@@ -1,4 +1,4 @@
-"""Unified CLI for filmarena Fantasy Box-Office data pipeline & background worker.
+"""Unified CLI for FilmIsland Fantasy Box-Office data pipeline & background worker.
 
 Supports Phase 2 automated jobs (EPIC-01 E1-A3, E1-A4 & EPIC-05 E5-S7) in Europe/Paris timezone:
   - `trailer-stats`    : Fetch YouTube FR trailer stats (`videos.list`, 1u/50 IDs)
@@ -28,7 +28,7 @@ from mememasters_pipeline.youtube_client import MockYouTubeClient, YouTubeClient
 
 PARIS_TZ = ZoneInfo("Europe/Paris")
 
-app = typer.Typer(help="filmarena Fantasy Box-Office Data Pipeline & Worker CLI")
+app = typer.Typer(help="FilmIsland Fantasy Box-Office Data Pipeline & Worker CLI")
 console = Console()
 
 
@@ -160,7 +160,7 @@ def cmd_lock_tick(
 @app.command("worker")
 def cmd_worker() -> None:
     """Long-running Europe/Paris scheduler & deferred push dispatcher (E1-A3, E1-A4, E5-S7)."""
-    console.print("[cyan][pipeline] filmarena Fantasy Box-Office worker started (Europe/Paris).[/cyan]")
+    console.print("[cyan][pipeline] FilmIsland Fantasy Box-Office worker started (Europe/Paris).[/cyan]")
 
     async def _loop() -> None:
         engine = create_pipeline_engine()

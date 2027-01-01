@@ -53,6 +53,13 @@ export function resolveApiUrl(path: string): string {
  * Prevents copying `capacitor://localhost/...` on iOS or `https://localhost/...` on Android.
  */
 export function getPublicWebOrigin(): string {
+  // En développement dans un navigateur, `.env.local` vise l'appli native et son adresse Wi-Fi vieillit :
+  // le lien part de la page elle-même. Depuis localhost, il prend l'adresse du Mac, qu'un téléphone peut ouvrir.
+  if (import.meta.env?.DEV && !isNativeCapacitor() && typeof window !== 'undefined') {
+    const { protocol, hostname, port, origin } = window.location;
+    const lan = (window as { __ADRESSE_WIFI__?: string }).__ADRESSE_WIFI__;
+    return hostname === 'localhost' && lan ? `${protocol}//${lan}:${port}` : origin;
+  }
   const configured = trimTrailingSlash(
     import.meta.env?.VITE_PUBLIC_WEB_URL || import.meta.env?.VITE_API_BASE_URL || '',
   );

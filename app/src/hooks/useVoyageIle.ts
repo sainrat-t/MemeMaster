@@ -1,7 +1,9 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { DEBARCADERE, garderPosition } from '../monde/position';
 
 const CLE_PREFIXE = 'filmarena_ile_code:';
+const CLE_ESCALE = 'filmarena_ile_destination';
 
 export function nettoyerPseudoIle(raw: string): string {
   return raw.trim().replace(/^@/, '');
@@ -27,16 +29,39 @@ export function lireCodeIle(username: string): string | null {
   }
 }
 
+/** Un lien d'invitation ouvert sans être connecté : l'île attend la fin de l'inscription. `null` l'oublie. */
+export function garderEscale(chemin: string | null): void {
+  try {
+    if (chemin) sessionStorage.setItem(CLE_ESCALE, chemin);
+    else sessionStorage.removeItem(CLE_ESCALE);
+  } catch {
+    /* navigation privée */
+  }
+}
+
+export function lireEscale(): string | null {
+  try {
+    const c = sessionStorage.getItem(CLE_ESCALE);
+    return c?.startsWith('/ile/') ? c : null;
+  } catch {
+    return null;
+  }
+}
+
+/** L'île où l'on a débarqué : revenir d'une cassette ou d'un profil ne refait pas la traversée. */
+let abordee: string | null = null;
+export const estAborde = (username: string): boolean => abordee === nettoyerPseudoIle(username).toLowerCase();
+export function aborder(username: string | null): void {
+  abordee = username ? nettoyerPseudoIle(username).toLowerCase() : null;
+}
+
 export function urlVisiteIle(username: string, code?: string | null): string {
   const h = nettoyerPseudoIle(username);
   const qs = code && code.trim() ? `?code=${encodeURIComponent(code.trim().toUpperCase())}` : '';
   return `/ile/@${encodeURIComponent(h)}${qs}`;
 }
 
-/**
- * Navigation d'une île à une autre (et retour chez soi).
- * Prêt à être branché directement sur le futur embarquement du Port.
- */
+/** Navigation d'une île à une autre, et retour chez soi. */
 export function useVoyageIle() {
   const navigate = useNavigate();
 
@@ -50,8 +75,11 @@ export function useVoyageIle() {
     [navigate],
   );
 
+  /** Lazare le ramène : traversée, puis débarquement sur son propre quai. */
   const rentrer = useCallback(() => {
-    navigate('/');
+    aborder(null);
+    garderPosition({ lieu: 'village', ...DEBARCADERE });
+    navigate('/', { state: { retourEnBateau: true } });
   }, [navigate]);
 
   const ouvrirCollection = useCallback(

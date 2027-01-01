@@ -421,7 +421,7 @@ def render_showcase_png(
     )
     draw.text(
         (width - 230 if fmt == "og" else 48, 36 if fmt == "og" else 206),
-        "filmarena",
+        "FilmIsland",
         fill=(255, 212, 59),
         font=font_sub,
     )

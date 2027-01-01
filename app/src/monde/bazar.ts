@@ -8,14 +8,14 @@ const PAPIER = ['#fffdf4', '#fff3cf', '#fffdf4', '#e4f1ea'];
 const NOTES = ['#ffe08a', '#f7b3c2', '#9fdccf', '#ffc58a'];
 
 /** Une feuille tapée à la machine. */
-function feuille(s: Site, x: number, y: number, z: number, ry: number, ton = PAPIER[0]) {
+export function feuille(s: Site, x: number, y: number, z: number, ry: number, ton = PAPIER[0]) {
   const f = tourne(s, { x, y, z, ry });
   f.fin.ajoute(forme.boite(0.34, 0.012, 0.46, 0.005, 1), ton, {});
   for (let i = 0; i < 4; i++) f.fin.ajoute(forme.boite(i === 3 ? 0.13 : 0.23, 0.006, 0.022, 0.002, 1), '#a99a8a', { x: i === 3 ? -0.05 : 0, y: 0.009, z: -0.13 + i * 0.085 });
 }
 
 /** Pile de scénarios, jamais bien droite. */
-function pile(s: Site, x: number, y: number, z: number, n: number, graine: number) {
+export function pile(s: Site, x: number, y: number, z: number, n: number, graine: number) {
   const r = hasard(graine);
   const tons = ['#e0544e', '#f2b53a', '#4aa79c', '#fff0d2', '#7f94ea', '#fff0d2'];
   for (let i = 0; i < n; i++) {
@@ -26,7 +26,7 @@ function pile(s: Site, x: number, y: number, z: number, n: number, graine: numbe
   feuille(s, x, y + n * 0.1 + 0.012, z, r() * 1.2);
 }
 
-function carton(s: Site, p: { x: number; y?: number; z: number; ry: number; s?: number }, dedans?: 'cassettes' | 'rouleaux') {
+export function carton(s: Site, p: { x: number; y?: number; z: number; ry: number; s?: number }, dedans?: 'cassettes' | 'rouleaux') {
   const c = tourne(s, p);
   c.dur.ajoute(forme.boite(0.96, 0.6, 0.7, 0.03, 1), ['#b98550', '#d6a670'], { y: 0.3 });
   c.fin.ajoute(forme.boite(0.16, 0.3, 0.02, 0.005, 1), '#f0dcae', { y: 0.45, z: 0.35 });
@@ -105,18 +105,23 @@ function liege(s: Site, x: number, y: number) {
   }
 }
 
-/** Là où Boby s'affaire (`bobyBureau.ts`). À déplacer avec les meubles. */
+/** Les meubles du bureau sont poussés à gauche de la pièce : l'escalier de la cabine occupe la droite. */
+export const DECALAGE = -0.9;
+/** Le carton de cassettes, avant `DECALAGE` : il ouvre la Vidéothèque. */
+export const CAISSE = { x: 3.5, z: 2.85 };
+
+/** Là où Boby s'affaire (`bobyBureau.ts`). Dans le repère de la pièce : à déplacer avec les meubles, `DECALAGE` compris. */
 export const COINS = {
-  fouille: { x: 2.75, z: 1.8, dir: Math.PI },
-  fenetre: { x: -2.6, z: 1.62, dir: Math.PI },
+  fouille: { x: 1.85, z: 1.8, dir: Math.PI },
+  fenetre: { x: -3.5, z: 1.62, dir: Math.PI },
   /** Le dessus du gros carton, sous la fenêtre. */
-  perchoir: { x: -2.58, y: 0.65, z: 0.72 },
-  cartons: { x: -2.6, z: 1.68, dir: -Math.PI / 2, caisse: { x: -3.4, z: 1.6 } },
-  la: { x: 2.15, z: 4.5, dir: 0, caisse: { x: 2.17, z: 5.14 } },
-  balaie: { x: 1.35, z: 2.95, dir: -1.2 },
-  musique: { x: 1.3, z: 3.7, dir: 0.15 },
-  arrose: { x: 2.35, z: 6.05, dir: Math.PI / 2 },
-  ronde: [{ x: 1.35, z: 2.95 }, { x: 0.35, z: 3.15 }, { x: -1.25, z: 3.3 }, { x: -1.3, z: 5.4 }, { x: 0.9, z: 5.2 }],
+  perchoir: { x: -3.48, y: 0.65, z: 0.72 },
+  cartons: { x: -3.5, z: 1.68, dir: -Math.PI / 2, caisse: { x: -4.3, z: 1.6 } },
+  la: { x: 1.25, z: 4.5, dir: 0, caisse: { x: 1.27, z: 5.14 } },
+  balaie: { x: 0.45, z: 2.95, dir: -1.2 },
+  musique: { x: 0.4, z: 3.7, dir: 0.15 },
+  arrose: { x: 2.7, z: 6.1, dir: Math.PI / 2 },
+  ronde: [{ x: 0.45, z: 2.95 }, { x: -0.55, z: 3.15 }, { x: -2.15, z: 3.3 }, { x: -2.2, z: 5.4 }, { x: 0, z: 5.2 }],
 };
 
 /** `d` : centre du bureau. Rien ne gêne le trajet entre la porte et l'ordinateur. */
@@ -126,7 +131,7 @@ export function bazarBureau(s: Site, d: { x: number; z: number }, obstacles: Obs
   // Sous la fenêtre, puis à droite devant les classeurs
   carton(s, { x: -2.58, z: 0.68, ry: 0.06, s: 1.08 });
   carton(s, { x: -3.6, z: 0.64, ry: 0.14, s: 0.86 }, 'rouleaux');
-  carton(s, { x: 3.5, z: 2.85, ry: -0.3, s: 1.02 }, 'cassettes');
+  carton(s, { ...CAISSE, ry: -0.3, s: 1.02 }, 'cassettes');
   pile(s, -1.86, 0, 1.55, 6, 2);
   pile(s, 3.6, 0, 3.95, 4, 7);
   corbeille(s, 1.74, 2.2);

@@ -46,6 +46,8 @@ from app.models.film import (
     ShardLedger,
 )
 from app.models.fishing import FishingCast, FishingPlayer
+from app.models.cabin import CabinPlayer, CabinSession
+from app.models.postal import PostalPlayer, PostalShift
 from app.models.floydbook import FloydbookContact, FloydbookTrophy
 from app.models.island import IslandInvitation, IslandInvitationUse
 from app.models.game import (

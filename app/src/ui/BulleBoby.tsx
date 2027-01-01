@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LogoSubBadger } from '../components/cabine/LogoSubBadger';
 import { getBobyPortraitUrl, type BobyExpression } from '../poc/scene/village/portraitRenderer.js';
 
 /**
@@ -24,12 +25,14 @@ export interface BulleBobyProps {
 }
 
 const HIGHLIGHT_RE =
-  /(\b\d+\s+(?:cassettes?|packs?(?:\s+gratuits?)?|salles?|bobines?)\b|\b(?:dimanche|dim\.|mercredi|mer\.)\s+\d{1,2}h\d{2}\b|\bTape Report\b|\bCiné-Club\b|\bBox Office\b|\bVidéothèque\b|\bBobines?\b)/gi;
+  /(SubBadger™|\b\d+\s+(?:cassettes?|packs?(?:\s+gratuits?)?|salles?|bobines?)\b|\b(?:dimanche|dim\.|mercredi|mer\.)\s+\d{1,2}h\d{2}\b|\bTape Report\b|\bCiné-Club\b|\bLe Piquant\b|\bVidéothèque\b|\bBobines?\b)/gi;
 
-function surligner(texte: string): React.ReactNode {
+function surligner(brut: string): React.ReactNode {
+  // Un « ! » ou un « ? » ne passe jamais seul à la ligne
+  const texte = brut.replace(/ (?=[!?:;»])/g, '\u00a0').replace(/« /g, '«\u00a0');
   const parts = texte.split(HIGHLIGHT_RE);
   if (parts.length === 1) return texte;
-  return parts.map((part, i) => (i % 2 === 1 ? <strong key={i}>{part}</strong> : part));
+  return parts.map((part, i) => (part === 'SubBadger™' ? <LogoSubBadger key={texte + i} /> : i % 2 === 1 ? <strong key={i}>{part}</strong> : part));
 }
 
 function usePortrait(actif: boolean, expression: BobyExpression): string {

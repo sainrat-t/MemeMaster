@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import { libererRendu } from '../poc/scene/rendu3d.js';
 import { uniformsCourbure } from './courbure';
-import { dossiers, Foule, IMAGE, planche, PLACES_ALLEE, PLACES_CLUB, PLACES_RESTE, type AvatarBrut, type Photographe, type Place } from './foule';
-import { creerSalle } from './interieurs';
+import { dossiers, Foule, IMAGE, placesDe, planche, PLACES_ALLEE, type AvatarBrut, type Photographe, type Place } from './foule';
+import { creerSalleCinema } from './cinemas';
 import { chargerPolice } from './panneaux';
 import { cameraSeance } from './vues';
 
@@ -81,27 +81,29 @@ export async function photographierSeance(
 
   try {
     let grande: ReturnType<typeof dossiers> = [];
+    let fauteuils = placesDe([]);
     for (const n of ordre) {
       await pause();
       if (!actif()) return;
-      const v = creerSalle(n as 1 | 2 | 3 | 4 | 5);
+      const v = creerSalleCinema(n as 1 | 2 | 3 | 4 | 5);
       try {
         v.affiches([], [1, 2, 3, 4, 5].map((k) => ({ salle: k, titre: ' ', url: null })));
         v.maj(0.016, 1, new THREE.Vector3(0, 0, 6), 5);
         const toile = photo(v.scene, cameraSeance(), IMAGE.l, IMAGE.h);
         const fond = await new Promise<string>((ok, non) => toile.toBlob((b) => (b ? ok(URL.createObjectURL(b)) : non(new Error('Image de la séance illisible'))), 'image/jpeg', 0.88));
         const rangs = dossiers(v.scene, photo);
-        if (n === GRANDE_SALLE) grande = rangs;
+        const libres = placesDe(v.sieges);
+        if (n === GRANDE_SALLE) [grande, fauteuils] = [rangs, libres];
         const gens = salles[n - 1];
         const club = gens.filter((g) => g.club);
-        const places = [...melanger(PLACES_CLUB), ...melanger(PLACES_RESTE)];
+        const places = [...melanger(libres.club), ...melanger(libres.reste), ...libres.bord];
         rendre.salle(n, { fond, foule: new Foule(await poser([...club, ...gens.filter((g) => !g.club)], places), rangs) });
       } finally {
         v.detruire();
       }
     }
     // Au score final, l'allée se remplit en premier
-    const gens = await poser(finale, [...melanger(PLACES_ALLEE), ...melanger(PLACES_CLUB), ...PLACES_RESTE]);
+    const gens = await poser(finale, [...melanger(PLACES_ALLEE), ...melanger(fauteuils.club), ...fauteuils.reste, ...fauteuils.bord]);
     if (actif()) rendre.finale(new Foule(gens, grande));
   } finally {
     libererRendu(r);

@@ -188,7 +188,7 @@ export class Lot {
 }
 
 /** Contour brun chaud, même principe et même couleur que celui des villageois. */
-function materiauContour(epaisseur: number): THREE.ShaderMaterial {
+export function materiauContour(epaisseur: number): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
     uniforms: {
       ...uniformsCourbure,
@@ -199,7 +199,11 @@ function materiauContour(epaisseur: number): THREE.ShaderMaterial {
       uniform float uCourbure; uniform float uCentreZ; uniform float uEp;
       varying vec3 vPosMonde; varying float vProf;
       void main() {
-        vec4 p = modelMatrix * vec4(position + normalize(normal) * uEp, 1.0);
+        vec4 p = vec4(position + normalize(normal) * uEp, 1.0);
+        #ifdef USE_INSTANCING
+          p = instanceMatrix * p;
+        #endif
+        p = modelMatrix * p;
         vPosMonde = p.xyz;
         float dz = p.z - uCentreZ;
         p.y -= uCourbure * dz * dz;

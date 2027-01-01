@@ -7,6 +7,8 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/api';
 import type { FishingLogEntry, FishingState } from '../api/types';
 import { ESPECES, NOMS_RARETES, RARETES, especeDe, rareteDe, tailleLisible, type Espece } from '../components/peche/poissons';
+import { OuvertureCarnet } from '../components/peche/OuvertureCarnet';
+import { useApp } from '../context/AppContext';
 import { vignettePoisson } from '../monde/vignettePoisson';
 import { sound } from '../poc/sound.js';
 import { EnTeteAppli, formatEntierFr } from '../ui';
@@ -156,7 +158,13 @@ function Fiche({ espece, etat, prises }: { espece: Espece; etat: FishingState; p
   );
 }
 
-export function CarnetPechePage() {
+/** Les poissons visibles dès l'ouverture : la couverture attend leurs images, mais pas plus que ce délai (en ms). */
+const PREMIERS = ESPECES.slice(0, 12);
+const ATTENTE_IMAGES = 1800;
+
+/** `essai` : des données toutes prêtes, pour le labo. */
+export function CarnetPechePage({ essai }: { essai?: { etat: FishingState; prises: FishingLogEntry[] } }) {
+  const { prefs } = useApp();
   const { espece: id } = useParams<{ espece?: string }>();
   const navigate = useNavigate();
   const espece = id ? especeDe(id) : undefined;
@@ -165,16 +173,28 @@ export function CarnetPechePage() {
   const [panne, setPanne] = useState(false);
   const [onglet, setOnglet] = useState<'poissons' | 'historique'>('poissons');
 
+  // La couverture ne se joue qu'en arrivant sur la liste, pas au retour d'une fiche
+  const [avecOuverture] = useState(() => !id && !prefs.reduced_motion && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const [imagesPretes, setImagesPretes] = useState(!avecOuverture);
+  const charge = Boolean(etat);
+  useEffect(() => {
+    if (!charge || imagesPretes) return;
+    const finir = () => setImagesPretes(true);
+    const minuteur = window.setTimeout(finir, ATTENTE_IMAGES);
+    void Promise.all(PREMIERS.map(vignettePoisson)).then(finir);
+    return () => window.clearTimeout(minuteur);
+  }, [charge, imagesPretes]);
+
   const charger = useCallback(async () => {
     setPanne(false);
     try {
-      const [e, liste] = await Promise.all([api.getFishing(), api.getFishingCatches(id)]);
+      const [e, liste] = essai ? [essai.etat, essai.prises.filter((p) => !id || p.species === id)] : await Promise.all([api.getFishing(), api.getFishingCatches(id)]);
       setEtat(e);
       setPrises({ de: id, liste });
     } catch {
       setPanne(true);
     }
-  }, [id]);
+  }, [id, essai]);
   useEffect(() => {
     void charger();
   }, [charger]);
@@ -230,14 +250,16 @@ export function CarnetPechePage() {
     );
 
   return (
-    <div ref={page} className={s.page}>
-      <EnTeteAppli
-        titre={espece?.nom ?? 'Carnet de pêche'}
-        sousTitre={espece ? prise && pluriel(prise.count, 'prise') : etat && `${etat.catches.length} espèce${etat.catches.length > 1 ? 's' : ''} sur ${ESPECES.length} · ${pluriel(total, 'prise')}`}
-        onRetour={espece ? () => navigate('/peche') : undefined}
-        retourLabel="Revenir au carnet"
-      />
-      <main className={s.corps}>{corps}</main>
-    </div>
+    <OuvertureCarnet jouer={avecOuverture} pret={panne || (charge && imagesPretes)}>
+      <div ref={page} className={s.page}>
+        <EnTeteAppli
+          titre={espece?.nom ?? 'Carnet de pêche'}
+          sousTitre={espece ? prise && pluriel(prise.count, 'prise') : etat && `${etat.catches.length} espèce${etat.catches.length > 1 ? 's' : ''} sur ${ESPECES.length} · ${pluriel(total, 'prise')}`}
+          onRetour={espece ? () => navigate('/peche') : undefined}
+          retourLabel="Revenir au carnet"
+        />
+        <main className={s.corps}>{corps}</main>
+      </div>
+    </OuvertureCarnet>
   );
 }

@@ -171,7 +171,7 @@ class PushNotification(Base, TimestampMixin):
         index=True,
     )
     kind: Mapped[str] = mapped_column(String(32), nullable=False, default="tape_report")
-    title: Mapped[str] = mapped_column(String(140), nullable=False, default="filmarena")
+    title: Mapped[str] = mapped_column(String(140), nullable=False, default="FilmIsland")
     body: Mapped[str] = mapped_column(Text, nullable=False)
     target_url: Mapped[str] = mapped_column(
         String(255), nullable=False, default="/?source=tape_report_push"

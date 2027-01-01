@@ -304,6 +304,65 @@ export function applyVillageoisAnimation(rig, animName, t, expression) {
     return;
   }
 
+  if (animName === 'tampon') {
+    // Pilotée par rig.tampon : `leve` (le tampon en l'air), `frappe` (il s'abat dans l'autre main)
+    const { leve = 0, frappe = 0 } = rig.tampon || {};
+    const souffle = Math.sin(t * 1.8);
+    const x = -88 - souffle * 1.5 - 52 * leve - 2 * frappe;
+    const joint = Math.max(leve, frappe);
+    brasD.rotation.set(x * DEG, 0, (-22 + 40 * frappe + 4 * leve) * DEG);
+    brasG.rotation.set((-10 - 48 * joint) * DEG, 0, (20 - 34 * joint) * DEG);
+    // À plat, quelle que soit la hauteur du bras ; un peu cassé en arrière quand il est levé
+    if (objetPivot) {
+      objetPivot.quaternion.copy(brasD.quaternion).invert();
+      objetPivot.rotateX(-26 * leve * DEG);
+    }
+    torse.rotation.x = (-7 * leve + 7 * frappe) * DEG;
+    tete.position.y = baseTeteLocalY + souffle * 0.004;
+    tete.rotation.x = headPitchOffset + (-5 * leve + 8 * frappe) * DEG;
+    if (queue) queue.rotation.y = Math.sin(t * 3) * 9 * DEG;
+    return;
+  }
+
+  if (animName === 'casque') {
+    // Pilotée par rig.casque : `leve` (les mains le tiennent au-dessus de la tête), `pose` (elles l'appuient sur les oreilles)
+    const { leve = 0, pose = 0 } = rig.casque || {};
+    const souffle = Math.sin(t * 1.8);
+    const haut = Math.max(leve, pose);
+    const x = -158 * leve - 118 * pose * (1 - leve);
+    const z = 20 + (4 * leve + 18 * pose * (1 - leve)) * haut;
+    brasD.rotation.set(x * DEG, 0, -z * DEG);
+    brasG.rotation.set(x * DEG, 0, z * DEG);
+    tete.position.y = baseTeteLocalY + souffle * 0.004 - 0.012 * pose * (1 - leve);
+    // Une fois mis, il hoche la tête : il entend déjà la musique
+    tete.rotation.x = headPitchOffset + (-8 * leve + 6 * pose * (1 - leve) + (1 - haut) * 5 * Math.max(0, Math.sin(t * 5.2))) * DEG;
+    if (queue) queue.rotation.y = Math.sin(t * 3) * 9 * DEG;
+    return;
+  }
+
+  if (animName === 'cabine') {
+    // « En cabine ! », pilotée par rig.cabine. `cote` : le bras qui frappe la touche (1 : gauche, -1 : droit).
+    // `leve` et `frappe` (0 à 1), `temps` (0 à 1 dans le temps, pour le balancement), `sens` (±1, un temps sur deux), `joie`, `peine`
+    const { cote = 1, leve = 0, frappe = 0, temps = 0, sens = 1, joie = 0, peine = 0 } = rig.cabine || {};
+    const [actif, libre] = cote > 0 ? [brasG, brasD] : [brasD, brasG];
+    const creux = Math.exp(-temps * 5) * (1 - peine);
+    bassin.position.y = baseBassinY - creux * 0.016 - frappe * 0.012 + joie * Math.abs(Math.sin(t * 11)) * 0.045;
+    bassin.scale.set(1 + creux * 0.02 + frappe * 0.03, 1 - creux * 0.03 - frappe * 0.05, 1 + creux * 0.02 + frappe * 0.03);
+    // Il se penche sur la touche quand il appuie
+    torse.rotation.z = cote * (4 * leve - 11 * frappe) * DEG + sens * creux * 2.5 * DEG;
+    torse.rotation.x = 14 * peine * DEG;
+    // Le bras part devant lui, s'arme au-dessus de la touche, puis s'abat, tendu
+    actif.rotation.set((-52 - 92 * leve - 26 * frappe) * DEG, 0, cote * (48 - 14 * leve + 14 * frappe) * DEG);
+    // L'autre bras bat la mesure, saute de joie, ou pend
+    libre.rotation.set((-34 - creux * 26 + 30 * peine) * DEG * (1 - joie), 0, -cote * (24 + 112 * joie - 10 * peine) * DEG);
+    if (joie) actif.rotation.set(-52 * (1 - joie) * DEG, 0, cote * (48 + 88 * joie) * DEG);
+    tete.rotation.set(headPitchOffset + (creux * 6 + frappe * 7 + 20 * peine - 8 * joie) * DEG, cote * (13 + 7 * leve) * DEG * (1 - joie), sens * creux * 5 * DEG);
+    if (oreilleG) oreilleG.rotation.x = earBaseRotL.x + (creux * 9 + peine * 22) * DEG;
+    if (oreilleD) oreilleD.rotation.x = earBaseRotR.x + (creux * 9 + peine * 22) * DEG;
+    if (queue) queue.rotation.y = sens * (8 + 14 * joie) * creux * DEG;
+    return;
+  }
+
   if (animName === 'allonge') {
     // Couché sur le dos (le lieu couche le groupe) : pattes molles, ventre qui se soulève
     const souffle = Math.sin(t * 1.5);

@@ -14,7 +14,6 @@ import {
 } from '../components/floydbook/pieces';
 import { useApp } from '../context/AppContext';
 import { useParrainage, type ParrainageEtat } from '../hooks/useParrainage';
-import { urlVisiteIle } from '../hooks/useVoyageIle';
 import { FLOYD, GENRES_FACHES, HUMEURS, METAUX, replique, TROPHEES } from '../i18n/floydbook';
 import { getPublicWebOrigin } from '../native/runtime';
 import { shareOrCopyUrl } from '../native/share';
@@ -88,7 +87,7 @@ export function FloydBookPage() {
     const url = `${getPublicWebOrigin()}/@${profil.username}`;
     const fait = await shareOrCopyUrl({
       title: `@${profil.username} sur FloydBook`,
-      text: profil.is_me ? 'Mon profil FloydBook, sur filmarena.' : `Le profil FloydBook de @${profil.username}, sur filmarena.`,
+      text: profil.is_me ? 'Mon profil FloydBook, sur FilmIsland.' : `Le profil FloydBook de @${profil.username}, sur FilmIsland.`,
       url,
     });
     if (fait === 'copied') showToast('Lien du profil copié');
@@ -225,11 +224,6 @@ function Tete({ profil, onChange }: { profil: FloydbookProfil; onChange: (p: Par
             <button type="button" className={s.bouton} disabled={profil.poked_today || envoi} onClick={() => void coupDeBec()}>
               {profil.poked_today ? 'Coup de bec donné' : 'Coup de bec'}
             </button>
-            {profil.username && (
-              <Link to={urlVisiteIle(profil.username)} className={s.lien} onClick={() => sound.click(1.04)}>
-                Visiter son île
-              </Link>
-            )}
           </>
         )}
       </div>
@@ -293,7 +287,7 @@ function useInvitation(profil: FloydbookProfil) {
     if (!etat) return;
     sound.click(1.04);
     const url = `${getPublicWebOrigin()}/?ref=${etat.referral_code}`;
-    const fait = await shareOrCopyUrl({ title: 'Rejoins-moi sur filmarena', text: `Rejoins filmarena avec mon code ${etat.referral_code} !`, url });
+    const fait = await shareOrCopyUrl({ title: 'Rejoins-moi sur FilmIsland', text: `Rejoins FilmIsland avec mon code ${etat.referral_code} !`, url });
     if (fait === 'copied') showToast('Lien d’invitation copié');
     else if (fait === 'failed') showToast(url);
   };

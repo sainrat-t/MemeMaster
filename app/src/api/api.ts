@@ -62,13 +62,22 @@ import type {
   HallOfFameWeeklyEntry,
   HubOfferItem,
   HubPresenceUser,
-  IslandAccessMode,
+  IslandDestination,
+  IslandGuestCandidate,
   IslandInvitationItem,
   IslandInvitationsResponse,
   FishingCast,
   FishingCastResult,
   FishingLogEntry,
   FishingState,
+  PostalShiftResult,
+  PostalShiftStart,
+  CabinSessionEnd,
+  CabinSessionResult,
+  CabinSessionStart,
+  CabinLogbook,
+  CabinState,
+  PostalState,
   IslandSnapshot,
   MonthlyEventDetail,
   MonthlyEventSummary,
@@ -1487,6 +1496,53 @@ export const api = {
     });
   },
 
+  // ---------------- La Poste (Tri chez Floyd) ----------------
+  async getPostal(): Promise<PostalState> {
+    return apiRequest<PostalState>('/api/postal');
+  },
+
+  async takePostalStamp(): Promise<PostalState> {
+    return apiRequest<PostalState>('/api/postal/stamp', { method: 'POST' });
+  },
+
+  async startPostalShift(): Promise<PostalShiftStart> {
+    return apiRequest<PostalShiftStart>('/api/postal/shifts', { method: 'POST' });
+  },
+
+  async endPostalShift(
+    shiftId: string,
+    payload: { sorted_count: number; errors_count: number; best_combo: number },
+  ): Promise<PostalShiftResult> {
+    return apiRequest<PostalShiftResult>(`/api/postal/shifts/${encodeURIComponent(shiftId)}`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  // ---------------- La cabine de projection (« En cabine ! », chez Émile) ----------------
+  async getCabin(): Promise<CabinState> {
+    return apiRequest<CabinState>('/api/cabin');
+  },
+
+  async takeCabinHeadphones(): Promise<CabinState> {
+    return apiRequest<CabinState>('/api/cabin/headphones', { method: 'POST' });
+  },
+
+  async getCabinLogbook(): Promise<CabinLogbook> {
+    return apiRequest<CabinLogbook>('/api/cabin/logbook');
+  },
+
+  async startCabinSession(machine: number): Promise<CabinSessionStart> {
+    return apiRequest<CabinSessionStart>('/api/cabin/sessions', { method: 'POST', body: JSON.stringify({ machine }) });
+  },
+
+  async endCabinSession(sessionId: string, payload: CabinSessionEnd): Promise<CabinSessionResult> {
+    return apiRequest<CabinSessionResult>(`/api/cabin/sessions/${encodeURIComponent(sessionId)}`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
   // ---------------- Island Visits ----------------
   async getIsland(username: string, code?: string | null): Promise<IslandSnapshot> {
     const handle = username.trim().replace(/^@/, '');
@@ -1519,6 +1575,11 @@ export const api = {
     return apiRequest<IslandInvitationsResponse>('/api/islands/me/invitations');
   },
 
+  /** Pseudo exact seulement : le serveur ne propose jamais de liste. */
+  async findIslandGuest(username: string): Promise<IslandGuestCandidate | null> {
+    return apiRequest<IslandGuestCandidate | null>(`/api/islands/me/guest?username=${encodeURIComponent(username)}`);
+  },
+
   async createMyIslandInvitation(payload?: {
     guest_username?: string | null;
     expires_in_hours?: number | null;
@@ -1536,12 +1597,7 @@ export const api = {
     });
   },
 
-  async updateMyIslandSettings(
-    islandAccessMode: IslandAccessMode,
-  ): Promise<{ island_access_mode: IslandAccessMode }> {
-    return apiRequest<{ island_access_mode: IslandAccessMode }>('/api/islands/me/settings', {
-      method: 'PATCH',
-      body: JSON.stringify({ island_access_mode: islandAccessMode }),
-    });
+  async getIslandDestinations(): Promise<IslandDestination[]> {
+    return apiRequest<IslandDestination[]>('/api/islands/me/destinations');
   },
 };

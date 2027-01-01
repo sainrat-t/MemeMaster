@@ -140,7 +140,7 @@ def _render_story_9_16(
     f_score_big = _load_font(96)
     f_score_sub = _load_font(34)
 
-    draw.text((54, 42), "filmarena", fill=(255, 212, 59), font=f_brand)
+    draw.text((54, 42), "FilmIsland", fill=(255, 212, 59), font=f_brand)
     draw.text((w - 390, 48), f"TAPE REPORT · {week_key}", fill=(168, 240, 122), font=f_week)
     draw.text((54, 128), f"@{username}", fill=(232, 230, 225), font=f_handle)
 
@@ -276,7 +276,7 @@ def _render_story_9_16(
         font=f_score_big,
     )
 
-    draw.text((54, h - 62), "filmarena · Compose ta programmation chaque dimanche avant 20h00", fill=(162, 159, 151), font=f_meta)
+    draw.text((54, h - 62), "FilmIsland · Compose ta programmation chaque dimanche avant 20h00", fill=(162, 159, 151), font=f_meta)
 
     buf = BytesIO()
     img.save(buf, format="PNG")
@@ -309,7 +309,7 @@ def _render_og_16_9(
 
     draw.text((38, 28), f"@{username}", fill=(232, 230, 225), font=f_brand)
     draw.text((38, 70), f"TAPE REPORT · {week_key} · MA PROGRAMMATION", fill=(168, 240, 122), font=f_small)
-    draw.text((w - 220, 32), "filmarena", fill=(255, 212, 59), font=f_brand)
+    draw.text((w - 220, 32), "FilmIsland", fill=(255, 212, 59), font=f_brand)
 
     # Left column: 5 rooms
     left_x0, left_x1 = 38, 700
@@ -361,7 +361,7 @@ def _render_og_16_9(
     )
     draw.text((rx0 + 24, top_y + 104), f"{_fmt_int_fr(final_score)}", fill=(255, 212, 59), font=f_score)
     if percentile_rank is not None:
-        draw.text((rx0 + 24, top_y + 190), f"BOX-OFFICE HEBDO · TOP {percentile_rank} %", fill=(168, 240, 122), font=f_small)
+        draw.text((rx0 + 24, top_y + 190), f"LE PIQUANT · TOP {percentile_rank} %", fill=(168, 240, 122), font=f_small)
 
     draw.rounded_rectangle([(rx0, 390), (rx1, h - 42)], radius=16, fill=(31, 33, 38), outline=(51, 54, 61), width=2)
     draw.text((rx0 + 20, 406), "COMBOS ALLUMÉS", fill=(255, 212, 59), font=f_small)

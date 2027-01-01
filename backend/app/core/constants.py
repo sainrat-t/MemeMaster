@@ -80,6 +80,8 @@ class ShardLedgerMotif(StrEnum):
     PARRAINAGE = "parrainage"
     BOX_OFFICE = "box_office"
     PECHE = "peche"
+    POSTE = "poste"
+    CABINE = "cabine"
     AUTRE = "autre"
 
 
@@ -1001,13 +1003,41 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
     "fishing": {"daily_baits": 3},
     # Bobines gagnées à chaque prise (§22.9)
     "fishing_prices": {
-        "sardine": 5, "gobie": 5, "maquereau": 5,
-        "rouget": 10, "daurade": 10, "clown": 10,
-        "coffre": 20, "rascasse": 20, "globe": 20,
-        "murene": 35, "espadon": 35,
-        "lune": 60, "citron": 60, "thon_or": 150,
-        "regalec": 120, "baudroie": 120, "fantome": 300,
+        "sardine": 8, "gobie": 8, "maquereau": 8,
+        "rouget": 15, "daurade": 15, "clown": 15,
+        "coffre": 30, "rascasse": 30, "globe": 30,
+        "murene": 50, "espadon": 50,
+        "lune": 85, "citron": 85, "thon_or": 200,
+        "regalec": 150, "baudroie": 150, "fantome": 350,
         "coelacanthe": 300, "megalodon": 1000,
+    },
+    # Tri de la Poste (Floyd) : tournées par jour (minuit, Europe/Paris) et Bobines par colis trié, du niveau 1 au 7
+    "postal": {"daily_shifts": 3},
+    "postal_pay": {"per_parcel": [1, 1, 2, 3, 5, 7, 9]},
+    # « En cabine ! » (Émile) : séances par jour (minuit, Europe/Paris), Bobines par échange réussi du niveau 1 au 7, prime du générique
+    "cabin": {"daily_sessions": 3},
+    "cabin_pay": {"per_exchange": [2, 2, 3, 3, 4, 4, 5], "finale": 48},
+    # Atelier d'Émile (M§13.4) : les 7 raretés, films en salle ou mercredi prochain, aucune limite quotidienne
+    "workshop": {
+        "costs_by_rarity": {
+            "common": 100,
+            "uncommon": 200,
+            "rare": 400,
+            "epic": 750,
+            "legendary": 1500,
+            "mythic": 3000,
+            "iconic": 5000,
+        },
+        "allowed_rarities": [
+            "common",
+            "uncommon",
+            "rare",
+            "epic",
+            "legendary",
+            "mythic",
+            "iconic",
+        ],
+        "allowed_film_statuses": ["IN_THEATERS", "UPCOMING"],
     },
     # Manifeste §3.3, §8, §10, §15 & Brief B3 règle 7 — Lock Dimanche 20h00 (semaine en cours), Tape Report Mercredi 15h00, Upgrades & momentDuJour
     "schedule_and_rules": {
@@ -1163,10 +1193,18 @@ DEFAULT_GAME_CONFIGS: dict[str, dict] = {
         "first_watch_daily_cap_shards": 20,
         "lost_media_multiplier": 2.5,
         "archived_recycle_multiplier": 1.0,
-        "craft_daily_limit": 1,
+        "craft_daily_limit": None,
         "craft_cost_multiplier": 20,
-        "craft_allowed_rarities": ["rare", "epic", "legendary"],
-        "craft_allowed_film_statuses": ["IN_THEATERS"],
+        "craft_allowed_rarities": [
+            "common",
+            "uncommon",
+            "rare",
+            "epic",
+            "legendary",
+            "mythic",
+            "iconic",
+        ],
+        "craft_allowed_film_statuses": ["IN_THEATERS", "UPCOMING"],
         # Manifeste §13.2–§13.3: recycling a full pack returns ~40% of its price (always < 100%)
         "recycle_shards": {
             "common": 5,

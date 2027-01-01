@@ -25,6 +25,8 @@ export const TROPHEES: Record<FamilleTrophee, { nom: string; fait: (n: number) =
   denicheur: { nom: 'Dénicheur', fait: (n) => pluriel(n, 'exploit') },
   collectionneur: { nom: 'Collectionneur', fait: (n) => pluriel(n, 'film') },
   troqueur: { nom: 'Troqueur', fait: (n) => pluriel(n, 'échange') },
+  pecheur: { nom: 'Pêcheur', fait: (n) => pluriel(n, 'espèce') },
+  postier: { nom: 'Postier', fait: (n) => `${n} colis` },
 };
 
 export const METAUX: MetalTrophee[] = ['bronze', 'argent', 'or'];

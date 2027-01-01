@@ -1,5 +1,5 @@
 /* ==========================================================================
-   filmarena — Dioramas 3D plein écran & HUD flottant parchemin/laiton
+   FilmIsland — Dioramas 3D plein écran & HUD flottant parchemin/laiton
    ZERO couleur hexadécimale ici : 100 % jetons de ../styles/tokens.css.
    ========================================================================== */
 
@@ -1314,40 +1314,6 @@
 
 .comboGaugeFillOn {
   background: var(--accent-2, #b85b22);
-}
-
-.balatroChooserBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  padding: 7px 10px;
-  border-radius: var(--radius-s);
-  background: rgba(33, 21, 12, 0.72);
-  border: 1px solid rgba(223, 187, 118, 0.35);
-  color: #fbf3e2;
-  font-family: var(--font-title);
-  font-size: 11px;
-}
-
-.balatroChooserChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: rgba(251, 243, 226, 0.12);
-  border: 1px solid rgba(223, 187, 118, 0.3);
-  color: #fbf3e2;
-  font-size: 10.5px;
-  font-weight: 700;
-}
-
-.balatroChooserChipOn {
-  background: var(--gold-btn-bg);
-  border-color: var(--brass-light);
-  color: var(--gold-btn-ink);
 }
 
 .balatroSplitGrid {

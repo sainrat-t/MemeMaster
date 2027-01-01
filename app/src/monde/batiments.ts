@@ -55,7 +55,7 @@ const PIERRE: Couleur = ['#cdb996', '#e6d5b5'];
 const VITRE = '#cfeaf2';
 
 /** Pan de toit incliné vers le joueur, couvert d'écailles arrondies. */
-function panEcailles(s: Site, o: { x?: number; y: number; z: number; l: number; long: number; pente: number; ry?: number; tons: string[]; creux?: boolean }) {
+export function panEcailles(s: Site, o: { x?: number; y: number; z: number; l: number; long: number; pente: number; ry?: number; tons: string[]; creux?: boolean }) {
   const rep = { x: o.x ?? 0, y: o.y, z: o.z, ry: o.ry ?? 0 };
   const base = s.fin.repere(rep).repere({ rx: o.pente });
   const socle = s.dur.repere(rep).repere({ rx: o.pente });
@@ -75,7 +75,7 @@ function panEcailles(s: Site, o: { x?: number; y: number; z: number; l: number; 
   }
 }
 
-function fenetre(s: Site, x: number, y: number, z: number, l: number, h: number, o: { cadre?: Couleur; volets?: string; fleurs?: string[]; arche?: boolean } = {}) {
+export function fenetre(s: Site, x: number, y: number, z: number, l: number, h: number, o: { cadre?: Couleur; volets?: string; fleurs?: string[]; arche?: boolean } = {}) {
   const cadre = o.cadre ?? '#fff6e2';
   if (o.arche) {
     s.dur.ajoute(forme.arche(l + 0.2, h - l / 2, 0.14), cadre, { x, y: y - 0.06, z });
@@ -219,7 +219,7 @@ export const STAND = {
 };
 
 /** La mallette de 5 cassettes, posée sur son dessous. `k` : sa largeur. */
-function mallette(s: Site, x: number, y: number, z: number, k: number, ry = 0) {
+export function mallette(s: Site, x: number, y: number, z: number, k: number, ry = 0) {
   const rep = { x, y, z, ry, sx: k, sy: k, sz: k };
   const dur = s.dur.repere(rep);
   const fin = s.fin.repere(rep);

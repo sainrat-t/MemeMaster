@@ -2,10 +2,67 @@
 
 Historique chronologique des évolutions du bundle de documentation **ShortMasters** (du plus récent au plus ancien).
 
+## 2027-01-01 (La visite du cinéma remplace l'ancien tutoriel)
+- **Thibaut** : l'ancien tutoriel est trop linéaire et dit parfois faux. Boby doit présenter le cinéma en se déplaçant avec le joueur, sans SKIP : un pack, un film programmé, la collection, puis le téléphone. Le jeu s'appelle FilmIsland.
+- **Claude** : codé (`monde/accueil.ts`, `VisiteCinema.tsx`, `TutorialPage.tsx`). La page d'accueil montre un palace, la visite le vrai cinéma.
+- **Thibaut** : « Le tuto est très bien. » Il manque le but, les combos, le multi et la semaine, à comprendre avant le premier pack. Idée : une séance d'Erickson façon « C'est pas sorcier », avec une pub pour son blog, et la précision que ce sont les entrées en France.
+- **Claude** : film « C'est pas piquant ! » codé, dix phrases, une maquette chacune. Aussi : le carton du bureau ouvre la Vidéothèque pour de bon, la bulle de la cabine n'apparaît qu'en haut de l'escalier, et choisir un film pour une salle se fait sur les étagères actuelles de la Vidéothèque. Verdict attendu sur le film.
+
+## 2027-01-01 (Dialogues au toucher ; Boby à la maison, à la poste et au port)
+- **Thibaut** : les phrases ne doivent pas passer toutes seules, on touche pour lire la suite. Faire ensuite la maison, la poste et le port.
+- **Claude** : fait pour tous les dialogues du village (Boby, Floyd, Joseph, Émile). S'éloigner coupe l'histoire ; après la dernière phrase, partir suffit. Trois rencontres codées. Boby change de place au village seulement quand on ne le voit pas. Verdict attendu. Restent : bureau, hall et première salle.
+
+## 2027-01-01 (Boby croisé par hasard : vidéoclub et Ciné-Club)
+- **Thibaut** : « Oui, passe à Boby », après avoir vu la façade du cinéma de départ.
+- **Claude** : deux premières rencontres codées (`monde/rencontres.ts`, `i18n/repliquesRencontres.ts`), retenues sur le compte (`boby_met` dans les préférences, sans migration). Coupé par le téléphone, Boby reprend à la phrase interrompue. Un joueur qui a déjà un club entend « Donne plutôt le code de ton club à tes amis ! ». Verdict attendu. Restent : maison, poste, port, bureau, hall et première salle.
+
+## 2027-01-01 (Le cinéma de départ)
+- **Thibaut** : le premier cinéma doit être bricolé et un peu de travers, fierté de Boby. On en achètera d'autres ensuite, purement cosmétiques, avec toujours le bureau et les 5 salles. Hall et salles : « vraiment nickel ». Tout le monde repart de celui-ci, ses objets appartiennent au joueur, et chacun des trois niveaux aura sa façade.
+- **Claude** : codé et branché partout (`cinemas.ts`) : village, hall, salles, « Ma programmation », Tape Report, accueil, photos du Piquant. Première façade : une grange au pignon de planches. Les dix objets du hall sont séparés du bâtiment (`objetsCinema.ts`) ; l'écran pour les déplacer et l'inventaire restent à faire. Façade acceptée par Thibaut.
+
+## 2027-01-01 (La cabine du « Chat Mouillé »)
+- **Thibaut** : une cabine du capitaine à visiter, avec de quoi dormir, manger, des toilettes et une salle de bain. Joseph y dort de temps en temps : Lazare et lui sont colocataires, et on doit voir que deux personnages y vivent.
+- **Claude** : codé (`cabineLazare.ts`, `mobilierBateau.ts`, `sieste.ts`). La cabine du bateau est un peu plus haute au port et pendant la traversée, avec une vraie porte. Joseph dort environ 3 fois sur 10 le jour et 6 sur 10 la nuit ; il n'est alors plus au quai. Cinq répliques ajoutées sur leur vie à deux, cinq paroles en dormant. Verdict attendu.
+
+## 2026-12-30 (Visites d'îles : Lazare et le billet)
+- **Thibaut** : où déclencher une visite sans noyer le jeu ? Choix : Lazare, plus un billet au Courrier. Demande aussi une fausse attente animée, le bateau en 3D sur une mer de dessin animé.
+- **Claude** : codé sur la base d'Antigravity. Le Ciné-Club se visite librement, les autres sur invitation (7 jours). Retirés : le bouton de FloydBook, la section des Paramètres et la saisie d'un code. Corrigé : un lien d'invitation ouvert sans être connecté perdait l'île.
+- **Thibaut** : traversée « très très bien », sauf la bouée de la proue, qui traverse le mur, et l'écume, trop cheap. La feuille de Lazare doit avoir le haut en silhouette de bateau et un son de corde, de vague et de cloche. Inviter ne marche qu'avec le pseudo exact, et le partage de lien ne marche pas.
+- **Thibaut** : pas de recherche par premières lettres, pour éviter les invitations à tout va.
+- **Claude** : fait, avec pseudo exact (5 invitations au plus, une par jour et par joueur) et QR code. Le lien visait une ancienne adresse Wi-Fi, et sa confirmation s'affichait derrière la feuille. **Thibaut** : le haut de la feuille est validé ; les vagues du bas sont retirées à sa demande.
+
+## 2026-12-30 (Tri de colis : le tampon, les tapis roulants, les fonds)
+- **Thibaut** : Floyd donne un tampon à la première rencontre, comme Joseph sa canne ; on l'a en main quand le tri se lance ; des tapis roulants à la place du stand ; un fond qui change de couleur à chaque niveau, avec subtilité, plutôt derrière Floyd.
+- **Claude** : codé. Migration `0029_postal_stamp` : ceux qui ont déjà joué doivent aussi aller chercher leur tampon. Sept fonds pour sept niveaux : « rouge irisé » et « rouge brillant » n'en font qu'un. Planche : `design/tri-colis/fonds-par-niveau.png`.
+- **Thibaut** : que les casiers derrière Floyd se remplissent au fil des niveaux, en partant d'un seul petit colis.
+- **Claude** : codé. Colis, lettres, cadeaux, rouleaux, peluches de flamant, puis des piles de chaque côté de Floyd ; ils surgissent juste après l'annonce du niveau.
+
+## 2026-12-30 (Harmonisation pêche / tri de colis & retrait des packs à thème)
+- **Thibaut** : après test sur 6 parties (90 Bobines à la pêche vs 373 au tri de colis), remonter le milieu de courbe de la pêche et baisser très légèrement les derniers niveaux du tri de colis. Confirme aussi qu'il n'y a pas de pack à thème.
+- **Antigravity** :
+  - Pêche (`fishing_prices`, manifeste §22.9) : Common `8`, Uncommon `15`, Rare `30`, Epic `50`, Legendary `85`, Mythic `150`, Iconic `300`, et exceptionnels `200 / 350 / 1 000`.
+  - Tri de colis (`postal_pay` & `PAIE_DEFAUT`, manifeste §22.10) : `[1, 1, 2, 3, 5, 7, 9]` Bobines par colis (-1 sur les niveaux 5 à 7).
+  - Mentions de packs à thème / thématiques supprimées du manifeste, de `SPEC_V1.md` et des epics.
+
+## 2026-12-30 (Tri de colis : la difficulté)
+- **Thibaut** : 80 colis d'affilée, une partie sans fin. Les défauts se voient trop (le timbre manquant est en rouge), tous les colis sont des cubes, le temps gagné est trop large, et « Commun » ou le nombre de colis ne se comprennent pas.
+- **Claude** : 7 niveaux, à 0, 5, 10, 16, 23, 31 et 40 colis, chacun annoncé avec sa nouveauté : 11 formes de colis, autocollants barrés, faux timbres au canard, défauts de plus en plus petits. Le temps rendu passe de 2,6 s à 0,5 s, puis à zéro au 55e colis ; chrono de 30 s au plus ; une erreur coûte 5 s. Les raretés disparaissent : chaque colis rapporte des Bobines, selon le niveau.
+- **Thibaut** : baisser la paie des premiers colis, trop faciles ; le reste est très bien. Paie retenue, du niveau 1 au 7 : 1, 1, 2, 3, 6, 8, 10 Bobines par colis.
+- **Claude** : calculé, sans joueur réel : un joueur qui atteint les faux timbres (16 à 22 colis) à chacune de ses 3 tournées gagne environ 95 Bobines par jour.
+
+## 2026-12-29 (Tri de colis chez Floyd)
+- **Antigravity** : première version du mini-jeu, du registre de la Poste, des tournées côté serveur (3 par jour, migration `0028_postal`) et des trophées Pêcheur et Postier.
+- **Thibaut** : les colis ne sont pas beaux et sont trop zoomés ; vérifier le gameplay, et rendre « Renvoyer » vraiment satisfaisant.
+- **Claude** : colis, cadrage et animations refaits. Corrigé : le premier « Renvoyer » faisait disparaître la 3D et gelait le chrono. Le tampon de Floyd frappe le colis en 3D ; le chrono attend pendant les animations ; la bonne réponse s'éclaire après une erreur ; une croix termine la tournée et garde les colis triés. Seuils, temps et gains inchangés.
+
 ## 2026-12-29 (Box Office — « Le Piquant » dans l'app)
 - **Thibaut** : feu vert pour coder le blog ; les objets attendront.
 - **Claude** : page `/box-office` refaite (la une et sa photo 3D, « Ton cinéma », exploits, top 10, tirages, journal de voyage), Bobines du top 10 à prendre sur la page, « Attention, spoiler » avant la séance, « Blog hors ligne » sans serveur. Migration `0025_box_office_rewards`. Essayé sur une copie de la base : 48 semaines et 41 cinémas inventés.
 - **Thibaut** : l'aperçu du journal montre les 3 dernières semaines strictes, avec une photo par semaine même pour un même gagnant ; le pseudo s'ajoute sur chaque photo, aperçu et grande carte.
+- **Thibaut** : le matériel de reporter d'Erickson dans un coin du vidéoclub, et à la télé une fausse interview du dernier gagnant, chacun dans sa chaise de réalisateur.
+- **Claude** : les deux sont codés. La télé reste sur la neige tant que le joueur n'a pas vu son Tape Report.
+- **Thibaut** : le coin d'Erickson passe à gauche, avec de l'espace autour ; le Rayon des échanges, moins important, passe à droite.
+- **Thibaut** : Le Piquant se lit au bureau d'Erickson ; le panneau Box Office quitte le hall du cinéma. L'icône du téléphone devient le logo du blog, au trait des autres icônes. L'appli s'appelle « Le Piquant » partout ; « box-office » ne désigne plus que le vrai classement des films.
 - À trancher : le maximum de 5 000 Bobines au-delà de 1 000 joueurs, et l'égalité (les deux gagnent). Pas codés : objets, page de festival, décor du Nouvel An.
 
 ## 2026-12-29 (La pêche)

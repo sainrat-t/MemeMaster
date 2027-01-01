@@ -129,6 +129,7 @@ export function creerToison(fur, { tete, torse, brasG, brasD, queue }) {
   const t = boucletteTete();
   pose(tete, t.bas).name = 'laine_tete';
   const sommet = pose(tete, t.sommet);
+  sommet.name = 'laine_sommet';
   const corps = pose(torse, CORPS());
   const jupon = pose(torse, JUPON());
   const volant = pose(torse, VOLANT());

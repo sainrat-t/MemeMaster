@@ -1,7 +1,7 @@
 """Island visits service: access control, island 3D snapshot, read-only host inventory & invitations.
 
 Guarantees:
-  - Strict access policy per host (`invite_only` default, `club_only`, `open`) + shareable/nominative invitations.
+  - One access rule, without any setting: Ciné-Club mates can always visit, everyone else needs an invitation.
   - Strict Sunday 20h01 Europe/Paris fog-lift airtightness: before fog lift, programming is secret (`rooms: []`)
     and `locked_in_top5_week` / `is_locked_for_trade_or_recycle` are stripped from read-only host inventory/card views.
   - Zero private club board leakage (visitors always see their own Ciné-Club board client-side).
@@ -10,6 +10,7 @@ Guarantees:
 
 from __future__ import annotations
 
+import unicodedata
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -17,7 +18,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -29,12 +30,12 @@ from app.models.film import Film
 from app.models.floydbook import FloydbookContact
 from app.models.game import Trade, UserCard
 from app.models.island import (
-    ISLAND_ACCESS_MODES,
     IslandInvitation,
     IslandInvitationUse,
     generate_island_invite_code,
 )
 from app.models.lineup import Lineup, WeeklyTapeReportRun
+from app.models.social import Notification
 from app.models.user import User
 from app.schemas import UserCardOut
 from app.services.cine_club_service import _slot_stickers as slot_stickers, is_fog_lifted_for_week
@@ -45,6 +46,10 @@ from app.services.trade_locks import waiting_at_counter
 PARIS = ZoneInfo("Europe/Paris")
 MAX_ISLAND_FRIENDS = 3
 MAX_ACTIVE_INVITATIONS = 25
+# By username, an invitation lands in someone's Courrier: few at a time, and once a day per player
+MAX_NAMED_INVITATIONS = 5
+# How long a ticket stays valid when the caller does not say.
+INVITATION_DAYS = 7
 
 
 @dataclass(slots=True)
@@ -117,7 +122,7 @@ async def check_island_access(
     now: datetime | None = None,
     consume_use: bool = False,
 ) -> IslandAccessContext:
-    """Enforce host's island access policy (`invite_only` | `club_only` | `open`) and invitations."""
+    """Ciné-Club mates always get in; anyone else needs an active invitation."""
     ref_now = _utc_now(now)
     host_clubs = await _active_club_ids(session, host.id)
 
@@ -132,16 +137,7 @@ async def check_island_access(
     viewer_clubs = await _active_club_ids(session, viewer.id)
     shared_clubs = host_clubs & viewer_clubs
 
-    mode = host.island_access_mode or "invite_only"
-    if mode == "open":
-        return IslandAccessContext(
-            host=host,
-            viewer=viewer,
-            reason="open",
-            shared_club_ids=shared_clubs,
-        )
-
-    if mode == "club_only" and shared_clubs:
+    if shared_clubs:
         return IslandAccessContext(
             host=host,
             viewer=viewer,
@@ -236,7 +232,6 @@ async def check_island_access(
             "host": {
                 "username": host.username,
                 "avatar": host.avatar_json,
-                "island_access_mode": mode,
             },
         },
     )
@@ -486,7 +481,6 @@ async def get_island_snapshot(
             "avatar": host.avatar_json,
             "mood": host.floydbook_mood,
             "timezone": host.timezone or "Europe/Paris",
-            "island_access_mode": host.island_access_mode or "invite_only",
             "poked_today": poked_today,
         },
         "programming": {
@@ -651,21 +645,74 @@ def _serialize_invitation(inv: IslandInvitation, guest_username: str | None = No
     }
 
 
-async def update_my_island_settings(
-    session: AsyncSession,
-    *,
-    user: User,
-    island_access_mode: str,
-) -> dict[str, Any]:
-    mode = island_access_mode.strip().lower()
-    if mode not in ISLAND_ACCESS_MODES:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Mode d'accès invalide. Valeurs autorisées : {', '.join(ISLAND_ACCESS_MODES)}.",
+def _ticket_path(host: User, code: str) -> str:
+    return f"/ile/@{host.username}?code={code}"
+
+
+async def list_destinations(
+    session: AsyncSession, *, viewer: User, now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """Islands `viewer` can sail to right now: running invitations first, then Ciné-Club mates by name."""
+    ref_now = _utc_now(now)
+    tickets = (
+        await session.execute(
+            select(IslandInvitation)
+            .outerjoin(
+                IslandInvitationUse,
+                (IslandInvitationUse.invitation_id == IslandInvitation.id)
+                & (IslandInvitationUse.user_id == viewer.id),
+            )
+            .where(
+                IslandInvitation.host_user_id != viewer.id,
+                IslandInvitation.revoked_at.is_(None),
+                (IslandInvitation.guest_user_id == viewer.id) | IslandInvitationUse.user_id.is_not(None),
+            )
+            .order_by(IslandInvitation.created_at.desc())
         )
-    user.island_access_mode = mode
-    await session.commit()
-    return {"island_access_mode": user.island_access_mode}
+    ).scalars().all()
+    # One line per host, with the ticket that lasts longest
+    until: dict[uuid.UUID, datetime | None] = {}
+    for inv in tickets:
+        if not _is_invitation_active(inv, ref_now):
+            continue
+        known = until.get(inv.host_user_id, ref_now)
+        if known is None:
+            continue
+        until[inv.host_user_id] = None if inv.expires_at is None else max(known, _utc_now(inv.expires_at))
+
+    clubs = await _active_club_ids(session, viewer.id)
+    mates = set(
+        (
+            await session.execute(
+                select(CineClubMember.user_id).where(
+                    CineClubMember.club_id.in_(clubs), CineClubMember.user_id != viewer.id
+                )
+            )
+        ).scalars().all()
+    ) if clubs else set()
+
+    ids = mates | set(until)
+    if not ids:
+        return []
+    hosts = (
+        await session.execute(
+            select(User)
+            .where(User.id.in_(ids), User.is_guest.is_(False), User.username.is_not(None))
+            .order_by(func.lower(User.username))
+        )
+    ).scalars().all()
+    # A club mate never needs a ticket: no expiry to show
+    out = [
+        {
+            "user_id": str(h.id),
+            "username": h.username,
+            "avatar": h.avatar_json,
+            "reason": "club" if h.id in mates else "invitation",
+            "expires_at": until[h.id].isoformat() if h.id not in mates and until.get(h.id) else None,
+        }
+        for h in hosts
+    ]
+    return sorted(out, key=lambda d: d["reason"] == "club")
 
 
 async def list_my_invitations(
@@ -696,8 +743,56 @@ async def list_my_invitations(
     } if guest_ids else {}
 
     return {
-        "island_access_mode": user.island_access_mode or "invite_only",
         "invitations": [_serialize_invitation(inv, guests.get(inv.guest_user_id)) for inv in active],
+    }
+
+
+def _invited_today(inv: IslandInvitation, ref_now: datetime) -> bool:
+    return _today_paris(inv.created_at) == _today_paris(ref_now)
+
+
+async def find_guest(
+    session: AsyncSession, *, host: User, username: str, now: datetime | None = None
+) -> dict[str, Any] | None:
+    """The one player with this exact username. Never a list: nobody browses players to invite strangers.
+
+    Only case, accents and stray spaces are forgiven.
+    """
+    plain = unicodedata.normalize("NFKD", username).encode("ascii", "ignore").decode()
+    cleaned = _clean_username("".join(plain.split()))
+    if not cleaned:
+        return None
+    player = (
+        await session.execute(
+            select(User).where(
+                func.lower(User.username) == cleaned, User.is_guest.is_(False), User.id != host.id
+            )
+        )
+    ).scalar_one_or_none()
+    if player is None:
+        return None
+    ref_now = _utc_now(now)
+    access: str | None = None
+    if await _active_club_ids(session, host.id) & await _active_club_ids(session, player.id):
+        access = "club"
+    else:
+        sent = (
+            await session.execute(
+                select(IslandInvitation).where(
+                    IslandInvitation.host_user_id == host.id, IslandInvitation.guest_user_id == player.id
+                )
+            )
+        ).scalars().all()
+        if any(_is_invitation_active(inv, ref_now) for inv in sent):
+            access = "invited"
+        elif any(_invited_today(inv, ref_now) for inv in sent):
+            access = "today"
+    return {
+        "user_id": str(player.id),
+        "username": player.username,
+        "avatar": player.avatar_json,
+        # Why nothing can be sent, if so
+        "access": access,
     }
 
 
@@ -711,6 +806,8 @@ async def create_island_invitation(
     now: datetime | None = None,
 ) -> dict[str, Any]:
     ref_now = _utc_now(now)
+    # Two taps at once must not slip past the limits
+    await session.execute(select(User.id).where(User.id == host.id).with_for_update())
 
     active_rows = (
         await session.execute(
@@ -724,7 +821,7 @@ async def create_island_invitation(
     if active_count >= MAX_ACTIVE_INVITATIONS:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"Maximum {MAX_ACTIVE_INVITATIONS} invitations actives atteintes. Révoque une invitation avant d'en créer une nouvelle.",
+            detail=f"{MAX_ACTIVE_INVITATIONS} invitations en cours, c'est le maximum. Annules-en une pour inviter quelqu'un d'autre.",
         )
 
     guest: User | None = None
@@ -735,11 +832,38 @@ async def create_island_invitation(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Tu ne peux pas t'inviter sur ta propre île.",
             )
+        if await _active_club_ids(session, host.id) & await _active_club_ids(session, guest.id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"@{guest.username} est dans ton Ciné-Club : ton île lui est déjà ouverte.",
+            )
+        if any(inv.guest_user_id == guest.id and _is_invitation_active(inv, ref_now) for inv in active_rows):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"@{guest.username} a déjà ton invitation.",
+            )
+        named = sum(1 for inv in active_rows if inv.guest_user_id and _is_invitation_active(inv, ref_now))
+        if named >= MAX_NAMED_INVITATIONS:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"{MAX_NAMED_INVITATIONS} invitations en cours, c'est le maximum. Annules-en une pour inviter quelqu'un d'autre.",
+            )
+        # Cancelling and sending again would fill the guest's Courrier
+        sent = (
+            await session.execute(
+                select(IslandInvitation).where(
+                    IslandInvitation.host_user_id == host.id, IslandInvitation.guest_user_id == guest.id
+                )
+            )
+        ).scalars().all()
+        if any(_invited_today(inv, ref_now) for inv in sent):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Tu as déjà invité @{guest.username} aujourd'hui. Réessaie demain.",
+            )
 
-    expires_at = (
-        ref_now + timedelta(hours=expires_in_hours)
-        if expires_in_hours is not None
-        else None
+    expires_at = ref_now + (
+        timedelta(hours=expires_in_hours) if expires_in_hours is not None else timedelta(days=INVITATION_DAYS)
     )
 
     code = generate_island_invite_code()
@@ -761,6 +885,17 @@ async def create_island_invitation(
         max_uses=max_uses,
     )
     session.add(inv)
+    if guest is not None:
+        # The ticket: Lazare hands it over in the Courrier
+        session.add(
+            Notification(
+                user_id=guest.id,
+                kind="island",
+                title="Invitation",
+                body=f"@{host.username} t'attend sur son île. Je pars, avec ou sans toi.",
+                link_path=_ticket_path(host, code),
+            )
+        )
     await session.commit()
     await session.refresh(inv)
     return _serialize_invitation(inv, guest.username if guest else None)
@@ -786,4 +921,13 @@ async def revoke_island_invitation(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invitation introuvable.")
     if inv.revoked_at is None:
         inv.revoked_at = ref_now
+        # The ticket leaves the guest's Courrier with it
+        if inv.guest_user_id is not None:
+            await session.execute(
+                delete(Notification).where(
+                    Notification.user_id == inv.guest_user_id,
+                    Notification.kind == "island",
+                    Notification.link_path == _ticket_path(host, inv.code),
+                )
+            )
         await session.commit()

@@ -1,4 +1,4 @@
-"""Unified filmarena PostgreSQL models (Phase 1 manual & Phase 2 auto, EPIC-01/02/03).
+"""Unified FilmIsland PostgreSQL models (Phase 1 manual & Phase 2 auto, EPIC-01/02/03).
 
 Tables:
   - films               : Canonical movie pool with immutable M§2.3 frozen traits

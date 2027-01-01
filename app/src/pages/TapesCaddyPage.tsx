@@ -1,6 +1,6 @@
 // La Vidéothèque : trois étagères par statut, qu'on balaie à gauche et à droite
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, Clapperboard, Hammer, Search, X } from 'lucide-react';
+import { ArrowLeftRight, Clapperboard, Search, Trash2, X } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/api';
 import { rarityRank } from '../api/cardMapper';
@@ -57,11 +57,31 @@ export interface VisiteVideothequeProps {
   code?: string | null;
 }
 
+/** Choisir la cassette d'une salle (`ChoisirFilmPage`) : les mêmes étagères, un toucher la propose. */
+export interface ChoixSalleEtat {
+  titre: string;
+  sousTitre: string;
+  multi: string;
+  onRetour: () => void;
+  convient: (c: UserCard) => boolean;
+  empechement: (c: UserCard) => string | null;
+  choisir: (c: UserCard) => void;
+  /** Sorti de la salle sans rien y mettre, si elle a déjà un film. */
+  onRetirer?: () => void;
+  /** Sous les filtres : les combos en cours. */
+  bandeau?: React.ReactNode;
+}
+
 export function TapesCaddyPage({
   tutorialMode = false,
   visite,
+  onFermer,
+  pourSalle,
 }: {
+  pourSalle?: ChoixSalleEtat;
   tutorialMode?: boolean;
+  /** Où mène la croix, si ce n'est pas au village. */
+  onFermer?: () => void;
   visite?: VisiteVideothequeProps;
 } = {}) {
   const navigate = useNavigate();
@@ -101,10 +121,10 @@ export function TapesCaddyPage({
     };
   }, [visite?.hote, visite?.code]);
 
-  const echange = useChoixEchange(tutorialMode || estVisite ? null : params.get('echange'), params.get('want'), prog);
-  const modeAlbum = !tutorialMode && !estVisite && !echange && params.get('album') === '1';
+  const echange = useChoixEchange(tutorialMode || estVisite || pourSalle ? null : params.get('echange'), params.get('want'), prog);
+  const modeAlbum = !tutorialMode && !estVisite && !pourSalle && !echange && params.get('album') === '1';
   const album = useChoixAlbum(modeAlbum, vid.cassettes, vid.actualiser);
-  const choix = Boolean(echange) || modeAlbum;
+  const choix = Boolean(echange) || Boolean(pourSalle) || modeAlbum;
 
   const libre = !tutorialMode && !estVisite && !choix;
   if (libre && souvenir.joueur !== (user?.id ?? null)) Object.assign(souvenir, { joueur: user?.id ?? null, ordre: 'rarete', positions: {} });
@@ -154,7 +174,7 @@ export function TapesCaddyPage({
       return ordonner(
         vid
           .filtrer({ tri: ordre === 'recents' ? 'recents' : 'rarete', doublonsSeulement, recherche })
-          .filter((c) => !echange || echange.convient(c)),
+          .filter((c) => (echange ?? pourSalle)?.convient(c) ?? true),
         ordre,
       );
     }
@@ -177,7 +197,7 @@ export function TapesCaddyPage({
     return ordonner(sorted, ordre);
     // `vid` change à chaque rendu, pas `filtrer`
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [estVisite, cassettesHote, vid.filtrer, ordre, doublonsSeulement, recherche, echange?.convient]);
+  }, [estVisite, cassettesHote, vid.filtrer, ordre, doublonsSeulement, recherche, echange?.convient, pourSalle?.convient]);
 
   /** Exemplaires qui servent déjà : en salle, en échange ou dans l'Album. */
   const occupees = useMemo(() => {
@@ -188,6 +208,8 @@ export function TapesCaddyPage({
   }, [estVisite, vid.cassettes, prog.sallesEnCours, prog.sallesProchaines, modeAlbum]);
 
   const precise = choix || modeProgrammer;
+  /** Pour une salle, les deux étagères programmables restent en place, même vides. */
+  const deuxEtageres = Boolean(pourSalle);
 
   const grouper = useMemo(() => {
     const recuLe = new Map<string, string>();
@@ -195,7 +217,7 @@ export function TapesCaddyPage({
     return (c: UserCard) => groupeDe(c, ordre, recuLe.get(c.video_id));
   }, [filtrees, ordre, choix]);
   const rangs = album?.rangs;
-  const empechement = echange?.empechement ?? album?.empechement ?? (modeProgrammer ? enEchange : undefined);
+  const empechement = echange?.empechement ?? pourSalle?.empechement ?? album?.empechement ?? (modeProgrammer ? enEchange : undefined);
   const etageres = useMemo(() => {
     const { tranches, comptes } = choix
       ? unParExemplaire(filtrees, { aPart: (c) => occupees.has(c.id), devant: (c) => Boolean(rangs?.has(c.id)) })
@@ -205,8 +227,8 @@ export function TapesCaddyPage({
       comptes,
       tranches: tranches.filter((c) => etagereDe(c) === e.code),
       nombre: filtrees.filter((c) => etagereDe(c) === e.code).length,
-    })).filter((e) => !choix || e.nombre > 0);
-  }, [filtrees, occupees, modeProgrammer, rangs, choix]);
+    })).filter((e) => (deuxEtageres ? e.code !== 'archived' : !choix || e.nombre > 0));
+  }, [filtrees, occupees, modeProgrammer, rangs, choix, deuxEtageres]);
 
   const cle = `${ordre}|${doublonsSeulement}|${recherche}`;
   const total = cassettesSource.length;
@@ -228,21 +250,28 @@ export function TapesCaddyPage({
       return;
     }
     if (echange) echange.choisir(card);
+    else if (pourSalle) pourSalle.choisir(card);
     else if (modeAlbum) album?.basculer(card);
     else if (modeProgrammer) setCarteAProgrammer(card);
     else navigate(`/tape/${card.id}`);
   };
 
   return (
-    <div className={`${t.page}${tutorialMode ? ` ${t.tuto}` : ''}`} style={echange?.choisie || album ? { paddingBottom: 240 } : undefined}>
+    <div className={`${t.page}${pourSalle ? ` ${t.salle}` : ''}`} style={echange?.choisie || album ? { paddingBottom: 240 } : undefined}>
       <EnTeteAppli
-        appId="videotheque"
-        titre={visite ? `Vidéothèque · @${visite.hote}` : echange ? 'Quelle cassette ?' : modeAlbum ? 'Mon Album' : FR.videotheque}
+        appId={pourSalle ? 'programme' : 'videotheque'}
+        titre={pourSalle ? pourSalle.titre : visite ? `Vidéothèque · @${visite.hote}` : echange ? 'Quelle cassette ?' : modeAlbum ? 'Mon Album' : FR.videotheque}
         conversation={choix || estVisite}
-        onFermer={visite ? () => navigate(urlVisiteIle(visite.hote, visite.code)) : undefined}
-        onRetour={choix ? () => navigate(-1) : undefined}
-        sousTitre={echange ? echange.sousTitre : nbCassettes}
-        droite={libre ? <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} /> : undefined}
+        onFermer={visite ? () => navigate(urlVisiteIle(visite.hote, visite.code)) : onFermer}
+        onRetour={pourSalle?.onRetour ?? (choix ? () => navigate(-1) : undefined)}
+        sousTitre={(echange ?? pourSalle)?.sousTitre ?? nbCassettes}
+        droite={
+          pourSalle ? (
+            <span className="ilec-pill ilec-pill--multi">{pourSalle.multi}</span>
+          ) : libre ? (
+            <CompteurBobines solde={solde} to="/shop" onClick={() => sound.click(1.05)} />
+          ) : undefined
+        }
       />
 
       <div className={t.filtres}>
@@ -289,6 +318,16 @@ export function TapesCaddyPage({
           {FR.filtres.doublons}
         </button>
 
+        {pourSalle?.onRetirer && (
+          <>
+            <span className={t.trait} aria-hidden="true" />
+            <button type="button" className="ilec-chip" disabled={prog.enregistrement} onClick={pourSalle.onRetirer}>
+              <Trash2 size={18} aria-hidden="true" />
+              Vider la salle
+            </button>
+          </>
+        )}
+
         {libre && (
           <>
             <span className={t.trait} aria-hidden="true" />
@@ -305,10 +344,6 @@ export function TapesCaddyPage({
               <Clapperboard size={18} aria-hidden="true" />
               {modeProgrammer ? 'Terminé' : `${FR.programmer} ${prog.nbSallesRemplies}/5`}
             </button>
-            <Link to="/craft" className="ilec-chip" onClick={() => sound.click(1.0)}>
-              <Hammer size={18} aria-hidden="true" />
-              Craft
-            </Link>
             <Link to="/swap" className="ilec-chip" onClick={() => sound.click(1.0)}>
               <ArrowLeftRight size={18} aria-hidden="true" />
               {FR.echanges}
@@ -328,6 +363,8 @@ export function TapesCaddyPage({
           aria-label={FR.filtres.recherche}
         />
       )}
+
+      {pourSalle?.bandeau && <div className={t.combos}>{pourSalle.bandeau}</div>}
 
       {modeProgrammer && libre && (
         <div className={t.bulle}>

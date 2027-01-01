@@ -82,7 +82,15 @@ export function Jaquette({ carte, archive }: { carte: UserCard; archive: boolean
       <section className={s.histoire}>
         <h2>Ton exemplaire</h2>
         <ul>
-          <li>{origine ? <>Échangé avec <LienFloydbook pseudo={origine} /></> : `Tiré le ${date(carte.pulled_at)}`}</li>
+          <li>
+            {origine ? (
+              <>Échangé avec <LienFloydbook pseudo={origine} /></>
+            ) : carte.acquisition_source === 'craft' ? (
+              `Fabriquée à l’atelier d’Émile le ${date(carte.pulled_at)}`
+            ) : (
+              `Tiré le ${date(carte.pulled_at)}`
+            )}
+          </li>
           {carte.stickers?.some((st) => st.id === 'god_pull') && <li>Tiré d’un God Pack</li>}
           {carte.is_early_pull && <li>Monté de {rarityName(carte.rarity_at_pull)} à {rarityName(carte.current_rarity)}</li>}
           {carte.pulled_before_release && <li>Tiré avant la sortie du film</li>}

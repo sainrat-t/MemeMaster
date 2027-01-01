@@ -268,9 +268,10 @@ export class EcranSalle {
   private readonly tex: THREE.CanvasTexture;
   private cle = '-';
 
-  constructor(private readonly numero: number, l: number, h: number) {
-    this.cv.width = 1024;
-    this.cv.height = Math.round((1024 * h) / l);
+  /** `def` : largeur de l'image en pixels. Un écran vu de loin en demande moins. */
+  constructor(private readonly numero: number, l: number, h: number, private readonly def = 1024) {
+    this.cv.width = def;
+    this.cv.height = Math.round((def * h) / l);
     this.tex = versTexture(this.cv);
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(l, h), courber(new THREE.MeshBasicMaterial({ map: this.tex })));
     this.mesh.frustumCulled = false;
@@ -293,7 +294,11 @@ export class EcranSalle {
 
   private dessiner(titre: string | null, img: HTMLImageElement | null, secret = false): void {
     const c = this.cv.getContext('2d')!;
-    const { width: L, height: H } = this.cv;
+    // Tout est dessiné pour 1024 px de large, puis mis à l'échelle
+    const k0 = this.def / 1024;
+    c.setTransform(k0, 0, 0, k0, 0, 0);
+    const L = 1024;
+    const H = this.cv.height / k0;
     c.fillStyle = titre || secret ? '#2a1a20' : '#fbf1da';
     c.fillRect(0, 0, L, H);
     c.textAlign = 'center';

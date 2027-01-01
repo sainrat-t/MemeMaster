@@ -1,5 +1,5 @@
 /**
- * Données de démonstration cinéma hors-ligne pour filmarena (0 couleur hex, 100 % lexique FR).
+ * Données de démonstration cinéma hors-ligne pour FilmIsland (0 couleur hex, 100 % lexique FR).
  * Utilisé uniquement lorsque le backend n'est pas joignable ou qu'un endpoint renvoie 404/501.
  */
 
@@ -1034,7 +1034,7 @@ export const FALLBACK_HALL_OF_FAME: HallOfFameEntry[] = [
 export const FALLBACK_EVENT: ActiveEventData = {
   slug: 'boitiers-hiver-2026',
   name: 'Boîtiers d’Hiver',
-  sponsor_name: 'filmarena',
+  sponsor_name: 'FilmIsland',
   max_supply: 500,
   minted_count: 312,
   starts_at: new Date(Date.now() - 2 * 86400 * 1000).toISOString(),

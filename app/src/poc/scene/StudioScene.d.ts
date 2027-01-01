@@ -80,6 +80,7 @@ export class StudioScene {
           glowHex: string;
           isSerial?: boolean;
           isPreRelease?: boolean;
+          isSubBadger?: boolean;
           serial?: string | null;
         }) => void)
       | null;
@@ -92,6 +93,7 @@ export class StudioScene {
           glowHex: string;
           isSerial?: boolean;
           isPreRelease?: boolean;
+          isSubBadger?: boolean;
           serial?: string | null;
         }) => void)
       | null;
@@ -168,6 +170,7 @@ export class StudioScene {
           glowHex: string;
           isSerial?: boolean;
           isPreRelease?: boolean;
+          isSubBadger?: boolean;
           serial?: string | null;
         }) => void)
       | null;
@@ -180,6 +183,7 @@ export class StudioScene {
           glowHex: string;
           isSerial?: boolean;
           isPreRelease?: boolean;
+          isSubBadger?: boolean;
           serial?: string | null;
         }) => void)
       | null;

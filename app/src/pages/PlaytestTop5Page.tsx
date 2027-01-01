@@ -144,7 +144,7 @@ export function PlaytestTop5Page() {
       <main className={styles.page}>
         <div className={styles.container}>
           <div className={styles.card}>
-            <h1 className={styles.title}>filmarena — Playtest #1 · Ma programmation</h1>
+            <h1 className={styles.title}>FilmIsland — Playtest #1 · Ma programmation</h1>
             <p className={styles.muted}>
               Connecte-toi (ou crée une session invité) pour ouvrir des packs, préparer ta prochaine programmation et lire ton Tape Report.
             </p>
@@ -228,7 +228,7 @@ export function PlaytestTop5Page() {
         {/* Top bar */}
         <header className={styles.topbar}>
           <div className={styles.brandRow}>
-            <h1 className={styles.title}>filmarena · PROGRAMME (Playtest #1)</h1>
+            <h1 className={styles.title}>FilmIsland · PROGRAMME (Playtest #1)</h1>
             <span className={`${styles.badge} ${styles.badgeAccent}`}>
               {state?.weekly_metric === 'seances' ? 'Mesure : Séances' : 'Mesure : Entrées'}
             </span>

@@ -253,13 +253,13 @@ export function TapeReportPage() {
     sound.click(1.05);
     setPartageEnCours(true);
     const wk = report.week_key || weekKey || 'hebdo';
-    const filename = `filmarena-tape-report-${wk}.png`;
+    const filename = `filmisland-tape-report-${wk}.png`;
     try {
       const blob = await exporterImagePartage('story');
       const outcome = await sharePngBlob({
         blob,
         filename,
-        title: `filmarena · Tape Report ${wk}`,
+        title: `FilmIsland · Tape Report ${wk}`,
       });
       if (outcome === 'downloaded') {
         showToast('Story PNG téléchargée');

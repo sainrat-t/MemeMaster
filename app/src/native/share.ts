@@ -41,6 +41,35 @@ export function normalizePublicShareUrl(rawUrl: string): string {
   }
 }
 
+/** Copie un texte. Sans HTTPS (essais sur le Wi-Fi), le presse-papiers moderne n'existe pas : on passe par un champ. */
+export async function copierTexte(texte: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(texte);
+    return true;
+  } catch {
+    // Une feuille ouverte rend le reste de la page inerte : le champ se pose dedans
+    const hote = document.querySelector('dialog[open]') ?? document.body;
+    const champ = document.createElement('textarea');
+    champ.value = texte;
+    champ.readOnly = true;
+    champ.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;';
+    hote.appendChild(champ);
+    champ.select();
+    try {
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      champ.remove();
+    }
+  }
+}
+
+/** Le téléphone sait-il envoyer un lien vers une autre appli (messages, AirDrop…) ? */
+export function peutPartager(): boolean {
+  return isNativeCapacitor() || (typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+}
+
 export async function shareOrCopyUrl(data: {
   url: string;
   title?: string;
@@ -69,19 +98,10 @@ export async function shareOrCopyUrl(data: {
       await navigator.share({ ...data, url: publicUrl });
       return 'shared';
     }
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(publicUrl);
-      return 'copied';
-    }
-    return 'failed';
+    return (await copierTexte(publicUrl)) ? 'copied' : 'failed';
   } catch (err) {
     if (isShareCancelError(err)) return 'cancelled';
-    try {
-      await navigator.clipboard.writeText(publicUrl);
-      return 'copied';
-    } catch {
-      return 'failed';
-    }
+    return (await copierTexte(publicUrl)) ? 'copied' : 'failed';
   }
 }
 

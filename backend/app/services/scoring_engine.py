@@ -1,4 +1,4 @@
-"""Pure, deterministic Balatro-style scoring engine for filmarena (EPIC-04 E4-S4).
+"""Pure, deterministic Balatro-style scoring engine for FilmIsland (EPIC-04 E4-S4).
 
 Zero database calls — takes immutable slot snapshots, weekly box-office stats, and
 `game_config` parameters so scoring is 100% reproducible, auditable line by line,

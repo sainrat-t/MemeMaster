@@ -1,0 +1,542 @@
+/* L'Atelier d'Émile — habillage Île C + établi bois chaud pour le rembobinage VHS */
+.overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  z-index: 60;
+  box-sizing: border-box;
+  background: var(--page);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.overlay *,
+.overlay *::before,
+.overlay *::after {
+  box-sizing: border-box;
+}
+
+.entete {
+  flex: none;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) var(--space-5) var(--space-3);
+  border-bottom: 2px solid var(--line);
+  background: var(--page);
+}
+
+.enteteInterne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.enteteGauche {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1;
+}
+
+.titreWrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.titre {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sousTitre {
+  font-family: var(--font-text);
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 800;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.corps {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--space-4) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.recherche {
+  flex: none;
+  width: 100%;
+  min-height: var(--size-touch);
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.recherche::placeholder {
+  color: var(--ink-muted);
+}
+
+.recherche:focus-visible {
+  outline: 3px solid var(--cocoa);
+  outline-offset: 2px;
+}
+
+.filtres {
+  flex: none;
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.filtres::-webkit-scrollbar {
+  display: none;
+}
+
+.alerte {
+  flex: none;
+  padding: 12px 16px;
+  border-radius: var(--radius-row);
+  background: #fdeceb;
+  border: 2px solid #f0b7b2;
+  color: #8f221c;
+  font-family: var(--font-text);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.carteFilm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 10px 14px 10px 10px;
+  border-radius: var(--radius-row);
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.carteFilm:active {
+  transform: scale(0.985);
+}
+
+.carteFilm:focus-visible {
+  outline: 3px solid var(--cocoa);
+  outline-offset: 3px;
+}
+
+.carteFilmInabordable {
+  opacity: 0.68;
+}
+
+.affiche {
+  width: 52px;
+  height: 76px;
+  border-radius: 10px;
+  background: var(--surface-sunk);
+  border: 2px solid var(--line);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.affiche img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.carteCorps {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.carteTitre {
+  font-family: var(--font-text);
+  font-size: 16px;
+  line-height: 1.2;
+  font-weight: 800;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.badgeRarete {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-text);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.badgeStatut {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunk);
+  color: var(--ink-muted);
+  font-family: var(--font-text);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.badgePossede {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: #e4f0df;
+  color: #2f6b2a;
+  font-family: var(--font-text);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.prixCol {
+  flex-shrink: 0;
+}
+
+.vide {
+  padding: 36px 16px;
+  text-align: center;
+  font-family: var(--font-text);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+/* Feuille de confirmation */
+.recapLignes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.recapFilm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 12px;
+  border-radius: var(--radius-row);
+  background: var(--surface-sunk);
+}
+
+.recapRegles {
+  list-style: none;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-row);
+  border: 2px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--font-text);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.recapRegles strong {
+  color: var(--ink);
+}
+
+/* Étape 2 : établi & rembobinage circulaire */
+.etabliStage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-4) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(circle at 50% 20%, rgba(242, 181, 58, 0.2), transparent 62%),
+    repeating-linear-gradient(
+      90deg,
+      #8b5a34 0px,
+      #8b5a34 54px,
+      #7e4f2c 54px,
+      #7e4f2c 58px
+    );
+  color: #fff6e2;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rembobineurWrap {
+  width: 100%;
+  max-width: 420px;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.rembobineurConsigne {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.25;
+  font-weight: 600;
+  color: #fff6e2;
+  text-shadow: 0 2px 0 rgba(42, 24, 12, 0.45);
+}
+
+.rembobineurZone {
+  width: 100%;
+  max-width: min(350px, 86vw);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  padding: 4px;
+  border-radius: 24px;
+  transition: transform 0.14s ease;
+}
+
+.rembobineurZoneActif {
+  cursor: grabbing;
+  transform: scale(1.015);
+}
+
+.rembobineurZone:focus-visible {
+  outline: 3px solid #fff6e2;
+  outline-offset: 4px;
+}
+
+.vhsSvg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.guideFleche {
+  animation: pulseGuide 1.4s ease-in-out infinite;
+}
+
+@keyframes pulseGuide {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+.rembobineurPied {
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.jaugePiste {
+  flex: 1;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(30, 18, 10, 0.48);
+  border: 2px solid rgba(255, 246, 226, 0.28);
+  overflow: hidden;
+}
+
+.jaugeRemplie {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--gold);
+  transition: width 0.06s linear;
+}
+
+.jaugeTexte {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff6e2;
+  min-width: 52px;
+  text-align: right;
+}
+
+.lienAccessibilite {
+  background: rgba(30, 18, 10, 0.35);
+  color: #fff6e2;
+  border: 2px solid rgba(255, 246, 226, 0.35);
+  border-radius: var(--radius-pill);
+  min-height: var(--size-touch);
+  padding: 0 18px;
+  font-family: var(--font-text);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Étape 3 : découverte 3D (cassette -> boîtier Standard -> collage sticker SubBadger™) */
+.revealStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #4b3424 0%, #241913 78%, #1a120d 100%);
+}
+
+.revealCanvas {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+.revealCanvas :global(.stage-box),
+.revealCanvas :global(.stage-canvas-frame) {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.revealBadge {
+  position: absolute;
+  top: var(--space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+  background: rgba(34, 24, 18, 0.88);
+  border: 2px solid var(--gold);
+  color: #fff6e2;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.revealPied {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  padding: 28px var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, rgba(26, 18, 13, 0) 0%, rgba(26, 18, 13, 0.82) 32%, rgba(26, 18, 13, 0.96) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+  pointer-events: none;
+  animation: piedArrive 0.28s ease-out both;
+}
+
+.revealPied .actionsFin {
+  pointer-events: auto;
+}
+
+@keyframes piedArrive {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.revealTitre {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 600;
+  color: #fff6e2;
+}
+
+.revealNote {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: rgba(255, 246, 226, 0.82);
+}
+
+.actionsFin {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guideFleche,
+  .revealPied {
+    animation: none;
+  }
+}

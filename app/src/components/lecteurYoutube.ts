@@ -60,7 +60,7 @@ export function mountHttpsRelayTrailerPlayer(
 ): YTPlayerInstance {
   const iframe = document.createElement('iframe');
   iframe.src = resolveApiUrl(`/embed/trailer/${encodeURIComponent(videoId)}`);
-  iframe.title = 'filmarena trailer relay';
+  iframe.title = 'FilmIsland trailer relay';
   iframe.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
   iframe.referrerPolicy = 'strict-origin-when-cross-origin';
   iframe.setAttribute('playsinline', '1');

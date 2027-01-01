@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { createPhysicalMaterial, getMaterialMode } from './materialFactory.js';
 import { getCassetteStyleConfig } from './cassetteStyle.js';
 import { HOLO_META, RARITIES, RARITY_LIST, STICKER_CATALOG, THEMES } from '../catalog.js';
-import { hasPreReleaseTag, resolveFilmGenres } from '../cinemaMeta.js';
+import { hasPreReleaseTag, hasSubBadgerPromo, resolveFilmGenres } from '../cinemaMeta.js';
 import { BoosterCase3D } from './BoosterCase3D.js';
 import { resolvePackSkin } from '../boosterSkin.js';
 import { Cassette3D, createEmptyParadeCase } from './Cassette3D.js';
@@ -2412,15 +2412,20 @@ export class StudioScene {
     });
     const hasSerial = Boolean(tape.serial);
     const hasPreRelease = hasPreReleaseTag(tape);
+    const hasSubBadger = hasSubBadgerPromo(tape);
     const decorativeCount = validStickers.length;
-    const stickerCount = decorativeCount + (hasSerial ? 1 : 0) + (hasPreRelease ? 1 : 0);
+    const stickerCount = decorativeCount + (hasSerial ? 1 : 0) + (hasPreRelease ? 1 : 0) + (hasSubBadger ? 1 : 0);
     const decorativeMaxRank = validStickers.reduce((best, item) => {
       const id = typeof item === 'string' ? item : item?.id;
       const def = STICKER_CATALOG[id];
       const sr = RARITIES[def?.rarity]?.rank ?? 0;
       return Math.max(best, sr);
     }, 0);
-    const stickerMaxRank = hasSerial ? Math.max(decorativeMaxRank, 5) : decorativeMaxRank;
+    const stickerMaxRank = Math.max(
+      decorativeMaxRank,
+      hasSerial ? 5 : 0,
+      hasSubBadger ? 2 : 0,
+    );
 
     // Lock orbit drag while keeping short taps responsive to skip
     this.mode = 'revealing';

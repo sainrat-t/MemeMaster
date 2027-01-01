@@ -16,6 +16,8 @@ class UserPreferencesIn(BaseModel):
     sound_enabled: bool | None = None
     notifications_enabled: bool | None = None
     timezone: str | None = None
+    # Places where Boby has already explained himself (manifesto §22.6); only ever grows
+    boby_met: list[Literal["videoclub", "cineclub", "maison", "poste", "port"]] | None = Field(default=None, max_length=8)
 
 
 class UserPreferencesOut(BaseModel):
@@ -24,6 +26,7 @@ class UserPreferencesOut(BaseModel):
     sound_enabled: bool = True
     notifications_enabled: bool = True
     timezone: str | None = None
+    boby_met: list[str] = []
 
 
 class AvatarConfigIn(BaseModel):
@@ -314,7 +317,7 @@ class UserCardOut(BaseModel):
     erased_at: datetime | None = None
     recycle_value_shards: int
     owned_copies: int | None = None
-    # filmarena exemplar & Impact fields (E2-S5, E2-S6, E3-S5, E3-S6)
+    # FilmIsland exemplar & Impact fields (E2-S5, E2-S6, E3-S5, E3-S6)
     film_id: uuid.UUID | None = None
     case_finish_code: str | None = None
     case_tier: int = 0
@@ -322,6 +325,7 @@ class UserCardOut(BaseModel):
     sticker_impacts: list[StickerImpactOut] = []
     decorative_stickers: list[dict] = []
     pulled_before_release: bool = False
+    acquisition_source: str | None = None
     locked_in_top5_week: str | None = None
     is_locked_for_trade_or_recycle: bool = False
     # On show in the FloydBook Album: neither exchanged nor recycled (M§22.8)
@@ -408,8 +412,9 @@ class CraftCardResponse(BaseModel):
 
 class CraftStatusOut(BaseModel):
     can_craft_today: bool
-    daily_limit: int = 1
-    cost_multiplier: int = 20
+    has_met_emile: bool = True
+    daily_limit: int | None = None
+    cost_multiplier: int = 0
     allowed_rarities: list[str]
     costs_by_rarity: dict[str, int]
     shards_balance: int

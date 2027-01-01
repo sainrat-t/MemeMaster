@@ -6,6 +6,7 @@ import {
   hapticWarning,
 } from '../native/haptics';
 import { rendrePas, versionsDe } from './bruitsDePas.js';
+import { creerSonCabine } from './musiqueCabine.js';
 import { lancerMusiquePeche } from './musiquePeche.js';
 
 /** Volume des pas : à peine audibles, sous tous les autres sons (un clic d'interface est à 0,14). */
@@ -346,6 +347,22 @@ class SoundEngine {
   pecheTrophee(rang = 0) {
     hapticSuccess();
     [0, 2, 4, 7].forEach((d, i) => this._note(this._degre(d + Math.min(rang, 6)), { type: 'triangle', duree: 0.5, volume: 0.12, apres: i * 0.1 }));
+  }
+
+  /** Le carnet de pêche se pose : un coup sourd de cuir, puis un filet de lumière sur l'or. */
+  carnetPose() {
+    hapticLight();
+    this._souffle({ de: 420, vers: 160, q: 0.8, duree: 0.16, volume: 0.3, apres: 0.2 });
+    this._note(110, { duree: 0.14, volume: 0.12, vers: 70, apres: 0.2 });
+    [1568, 2093, 2637].forEach((f, i) => this._note(f, { duree: 0.5, volume: 0.022, apres: 0.75 + i * 0.09, attaque: 0.03 }));
+  }
+
+  /** La couverture se lève, puis deux pages filent. */
+  carnetOuvre() {
+    hapticLight();
+    this._souffle({ de: 300, vers: 900, q: 1.2, duree: 0.3, volume: 0.2, monte: true });
+    this._souffle({ de: 1800, vers: 4200, q: 0.7, duree: 0.26, volume: 0.12, apres: 0.24, monte: true });
+    this._souffle({ de: 3600, vers: 1500, q: 0.7, duree: 0.3, volume: 0.13, apres: 0.48 });
   }
 
   /** Crisp polycarbonate latch release */
@@ -1842,6 +1859,189 @@ class SoundEngine {
       src.connect(bp).connect(g).connect(ctx.destination);
       src.start(now + off);
     });
+  }
+
+  /** Le Chat Mouillé accoste : une corde se serre, la vague se retire, la cloche du bord sonne deux coups. */
+  chatMouille() {
+    hapticLight();
+    // La corde : elle accroche et glisse, de plus en plus serrée
+    let t = 0;
+    for (let i = 0; i < 11; i++) {
+      const u = i / 10;
+      this._note(150 + u * 130, { type: 'sawtooth', apres: t, duree: 0.05, volume: 0.06 + u * 0.05, vers: 118 + u * 110, filtre: 900, attaque: 0.004 });
+      this._souffle({ de: 620 + u * 520, vers: 480 + u * 460, q: 5, duree: 0.05, volume: 0.42 + u * 0.3, apres: t });
+      t += 0.062 - u * 0.03 + Math.random() * 0.008;
+    }
+    // La vague monte contre la coque, puis se retire en laissant sa mousse
+    this._souffle({ de: 260, vers: 950, q: 0.6, duree: 0.6, volume: 0.32, apres: 0.12, monte: true });
+    this._souffle({ de: 950, vers: 240, q: 0.6, duree: 2.4, volume: 0.42, apres: 0.7 });
+    this._souffle({ de: 3600, vers: 2300, q: 0.8, duree: 1.8, volume: 0.07, apres: 0.78 });
+    // La cloche, en bronze : des partiels qui ne tombent pas juste
+    for (const [apres, force] of [[0.52, 1], [0.86, 0.72]]) {
+      for (const [rapport, volume, duree] of [[0.5, 0.02, 1.5], [1, 0.055, 1.7], [1.19, 0.02, 1.1], [2.01, 0.033, 1], [2.74, 0.02, 0.6], [4.1, 0.01, 0.3]])
+        this._note(932 * rapport, { apres, duree, volume: volume * force, attaque: 0.002, filtre: 7000 });
+    }
+  }
+
+  /** La Poste : un colis tombe sur le comptoir. */
+  posteTombe() {
+    this._note(150, { type: 'triangle', duree: 0.11, volume: 0.13, vers: 62 });
+    this._souffle({ de: 900, vers: 420, q: 0.8, duree: 0.06, volume: 0.14 });
+  }
+
+  /** La Poste : le colis file vers un bac. */
+  posteLance() {
+    hapticLight();
+    this._souffle({ de: 700, vers: 2400, q: 1, duree: 0.2, volume: 0.2, monte: true });
+  }
+
+  /** La Poste : le bras se lève, juste avant le tampon. */
+  posteArme() {
+    hapticLight();
+    this._souffle({ de: 420, vers: 2100, q: 1.1, duree: 0.16, volume: 0.3, monte: true });
+  }
+
+  /** La Poste : le colis renvoyé décolle. */
+  posteEnvol() {
+    this._note(230, { type: 'triangle', duree: 0.2, volume: 0.1, vers: 720 });
+    this._souffle({ de: 600, vers: 3000, q: 0.9, duree: 0.3, volume: 0.22 });
+  }
+
+  /** La Poste : une seconde de moins, dans les cinq dernières. */
+  posteTic() {
+    hapticLight();
+    this._note(880, { type: 'triangle', duree: 0.05, volume: 0.07 });
+  }
+
+  /** La Poste : bonne réponse. La note monte avec la série. */
+  posteOk(combo = 1) {
+    hapticMedium();
+    const f = this._degre(Math.min(14, combo - 1), 523.25);
+    this._note(f, { duree: 0.2, volume: 0.13 });
+    this._note(f * 1.5, { duree: 0.26, volume: 0.1, apres: 0.06 });
+  }
+
+  /** La Poste : le tampon s'abat. Du poids en bas, le bois au milieu, l'encre qui claque et se décolle. */
+  posteTampon() {
+    hapticHeavy();
+    this._note(118, { duree: 0.26, volume: 0.5, vers: 36, attaque: 0.002 });
+    this._note(310, { type: 'triangle', duree: 0.07, volume: 0.24, vers: 150, attaque: 0.002 });
+    this._note(760, { type: 'triangle', duree: 0.035, volume: 0.09, vers: 420, attaque: 0.001 });
+    this._souffle({ de: 1700, vers: 380, q: 0.6, duree: 0.09, volume: 0.62 });
+    this._souffle({ de: 2600, vers: 5200, q: 2, duree: 0.07, volume: 0.13, apres: 0.13 });
+  }
+
+  /** La Poste : erreur de tri. */
+  posteErreur() {
+    hapticWarning();
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [220, 175].forEach((freq, i) => {
+      const t = now + i * 0.085;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, t);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(640, t);
+      g.gain.setValueAtTime(0.11, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+      osc.connect(lp).connect(g).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.14);
+    });
+  }
+
+  /** La Poste : la cloche du comptoir tinte à chaque nouveau palier de rareté. */
+  postePalier(niveau = 0) {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const base = 1046.5 * 2 ** (Math.min(6, niveau) * 0.1);
+    [base, base * 2.02].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(i === 0 ? 0.18 : 0.07, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (i === 0 ? 0.55 : 0.3));
+      osc.connect(g).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.58);
+    });
+  }
+
+  /** La Poste : sonnerie de fin de tournée. */
+  posteFin() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const t = now + i * 0.075;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.3);
+    });
+  }
+
+  /** « En cabine ! » : l'orchestre, les coups d'Émile et ceux du joueur (`musiqueCabine.js`). */
+  cabine() {
+    return creerSonCabine(() => this._ensure());
+  }
+
+  /** Vibrations de la cabine, à part du son : une petite pour un coup juste, une double pour un raté. */
+  cabineVibre(rate = false) {
+    if (rate) hapticWarning();
+    else hapticLight();
+  }
+
+  /** Il met son casque : l'arceau qui s'écarte, puis les coussinets qui se posent, sourds. */
+  cabineCasque() {
+    hapticLight();
+    this._souffle({ de: 1700, vers: 2500, q: 2.4, duree: 0.1, volume: 0.12, apres: 0.08, monte: true });
+    this._souffle({ de: 620, vers: 260, q: 0.8, duree: 0.14, volume: 0.5, apres: 0.56 });
+  }
+
+  /** « Sub-Bad-ger ! » : le jingle de la marque d'Émile. Trois notes qui montent, puis la basse qui tombe. */
+  subBadger() {
+    const t = performance.now();
+    // Deux logos dans la même phrase, ou React qui monte deux fois en développement : un seul thème
+    if (t - (this._dernierJingle ?? -1e4) < 80) return;
+    this._dernierJingle = t;
+    for (const [f, apres, duree] of [[329.6, 0, 0.13], [392, 0.15, 0.13], [493.9, 0.3, 0.55]]) {
+      this._note(f, { type: 'square', apres, duree, volume: 0.035, filtre: 2100, attaque: 0.006 });
+      this._note(f * 2, { type: 'triangle', apres, duree: duree * 0.8, volume: 0.03, attaque: 0.004 });
+    }
+    // Un téléphone ne rend pas 41 Hz : ses deux octaves du dessus la font deviner
+    for (const [f, volume, duree] of [[41.2, 0.3, 1.5], [82.4, 0.2, 1.2], [164.8, 0.09, 0.7]])
+      this._note(f * 1.5, { type: f > 100 ? 'triangle' : 'sine', apres: 0.3, duree, volume, vers: f, attaque: 0.012 });
+    for (const [f, apres] of [[1318.5, 0.5], [1975.5, 0.6], [2637, 0.7]]) this._note(f, { apres, duree: 0.5, volume: 0.016, attaque: 0.003 });
+    // Sa basse se sent plus qu'elle ne s'entend
+    if (this.enabled) window.setTimeout(hapticHeavy, 300);
+  }
+
+  /** Petit cliquetis mécanique de bobine VHS qui tourne pendant le rembobinage à l'atelier. */
+  rembobinerClic(intensite = 0.5) {
+    const k = Math.max(0, Math.min(1, intensite));
+    hapticLight();
+    this._souffle({ de: 1900 + k * 1400, vers: 900 + k * 500, q: 3.4, duree: 0.026, volume: 0.09 + k * 0.06 });
+    this._note(260 + k * 220, { type: 'triangle', duree: 0.032, volume: 0.045, attaque: 0.002 });
+  }
+
+  /** Fin du rembobinage : la bande se tend et la coque VHS se verrouille d'un clac sec. */
+  clacCassette() {
+    hapticMedium();
+    this._souffle({ de: 2600, vers: 650, q: 1.8, duree: 0.07, volume: 0.24 });
+    this._note(180, { type: 'triangle', duree: 0.09, volume: 0.12, vers: 95, attaque: 0.003 });
+    this._note(520, { type: 'sine', duree: 0.12, volume: 0.06, apres: 0.05 });
   }
 }
 

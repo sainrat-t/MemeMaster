@@ -30,6 +30,8 @@ import { creerOreille, creerTouffes, sculpterTete } from './boby.js';
 import { creerBasket, creerBecFlamant, creerHouppeFlamant, creerLunettesGeek, creerPiquantsTete, TENUES_RESERVEES } from './pnj.js';
 import { creerChaussureBateau, creerMufleJaguar, creerOreilleJaguar, creerQueueJaguar, pelageTeteJaguar, sculpterTeteJaguar } from './lazare.js';
 import { creerCorpsSerpent, creerLunettesSerpent, creerMufleSerpent, peauMuseauSerpent, peauTeteSerpent, sculpterTeteSerpent } from './joseph.js';
+import { creerChaussureEmile, creerMufleBlaireau, creerOreilleBlaireau, creerQueueBlaireau, pelageTeteBlaireau, sculpterTeteBlaireau } from './emile.js';
+import { creerBecCanard, creerGantFaussaire, creerLoupeFaussaire, creerQueueCanard, plumageTeteCanard } from './faussaire.js';
 import { createSculptMesh, createVillageMaterial } from './villageMaterials.js';
 
 const DEG = Math.PI / 180;
@@ -448,7 +450,7 @@ function createLegLatheGeometry(bodyScale = null) {
  * Patte d'oiseau d'un seul tenant : genou, cheville, trois longs doigts palmés à la base, un doigt arrière.
  * Le bas des doigts touche le sol (y = -bassinY).
  */
-function createBirdLegGeometry(isHeron = false, bodyScale = null) {
+function createBirdLegGeometry(isHeron = false, bodyScale = null, palmee = false) {
   const g = GABARIT.bassinY * (bodyScale?.y ?? 1.0);
   const k = isHeron ? 1 : 1.12;
   const f = isHeron ? 1 : 0.86;
@@ -467,8 +469,9 @@ function createBirdLegGeometry(isHeron = false, bodyScale = null) {
   const pied = [doigt(0.1, 0), doigt(0.09, 0.5), doigt(0.09, -0.5), doigt(0.05, Math.PI, 0.8)];
   // Palmure : un éventail plat entre les doigts
   const palme = new THREE.SphereGeometry(1, 18, 10);
-  palme.scale(0.044, 0.0085, 0.05);
-  palme.translate(0, -0.003, 0.034);
+  if (palmee) palme.scale(0.072, 0.0105, 0.054);
+  else palme.scale(0.044, 0.0085, 0.05);
+  palme.translate(0, -0.003, palmee ? 0.046 : 0.034);
   pied.push(palme);
   for (const d of pied) {
     d.scale(f, f, f);
@@ -773,6 +776,8 @@ function buildEars(spec, fur, headPivot) {
     for (const pivot of [oreilleG, oreilleD]) pivot.add(creerOreille(fur, earCfg));
   } else if (earCfg.type === 'jaguar') {
     for (const pivot of [oreilleG, oreilleD]) pivot.add(creerOreilleJaguar(fur, earCfg.rayon, pivot === oreilleD));
+  } else if (earCfg.type === 'blaireau') {
+    for (const pivot of [oreilleG, oreilleD]) pivot.add(creerOreilleBlaireau(fur, earCfg.rayon));
   }
 
   headPivot.add(oreilleG, oreilleD);
@@ -1028,6 +1033,10 @@ function buildTail(spec, fur, bassin, bodyScale = null) {
     // Posée avec la toison (laine.js)
   } else if (qCfg.type === 'jaguar') {
     queue.add(creerQueueJaguar(fur, qCfg.rayon));
+  } else if (qCfg.type === 'blaireau') {
+    queue.add(creerQueueBlaireau(fur));
+  } else if (qCfg.type === 'canard') {
+    queue.add(creerQueueCanard(fur));
   } else if (qCfg.type === 'pompon') {
     const r = qCfg.rayon || 0.054;
     const mat = createVillageMaterial({ color: qCfg.useMainFur ? fur.principal : fur.clair });
@@ -1260,6 +1269,8 @@ export function createVillageois({
   const fige = Boolean(spec.tenueFixe);
   const isHerisson = spec.id === 'herisson';
   const isJaguar = spec.id === 'jaguar';
+  const isBlaireau = spec.id === 'blaireau';
+  const isCanard = spec.id === 'canard';
   /** Ni bras ni jambes : leurs pivots restent, vides, pour les animations. */
   const isSerpent = spec.id === 'serpent';
   const bodyScale = spec.corpsEchelle || null;
@@ -1295,7 +1306,7 @@ export function createVillageois({
   bassin.position.set(0, GABARIT.bassinY * bsy, 0);
   group.add(bassin);
 
-  const peauTete = (ton) => (isJaguar ? pelageTeteJaguar(currentFourrure) : isSerpent ? peauTeteSerpent(currentFourrure) : getHeadVinylTexture(ton));
+  const peauTete = (ton) => (isJaguar ? pelageTeteJaguar(currentFourrure) : isSerpent ? peauTeteSerpent(currentFourrure) : isBlaireau ? pelageTeteBlaireau(currentFourrure) : isCanard ? plumageTeteCanard(currentFourrure) : getHeadVinylTexture(ton));
   const headBaseColor = currentFourrure.visage || currentFourrure.principal;
   const limbColor =
     currentFourrure.pattes || currentFourrure.membres || currentFourrure.visage || currentFourrure.principal;
@@ -1317,7 +1328,7 @@ export function createVillageois({
   });
 
   // --- Jambes fuselées & Pattes stables (ou pattes fines d'oiseau/héron) ---
-  const legGeo = isBird ? createBirdLegGeometry(isHeron, bodyScale) : createLegLatheGeometry(bodyScale);
+  const legGeo = isBird ? createBirdLegGeometry(isHeron, bodyScale, isCanard) : createLegLatheGeometry(bodyScale);
   const footGeo = isBird ? null : estMouton ? creerSabot() : createFootGeometry(bodyScale);
   const thighGeo = isBird ? createBirdThighGeometry(isHeron, bodyScale) : null;
   const thighMat = isBird ? createVillageMaterial({ color: currentFourrure.principal }) : null;
@@ -1340,7 +1351,7 @@ export function createVillageois({
     if (isBird) {
       pivot.add(createSculptMesh(thighGeo, thighMat, { outline: 0.0052 }));
     } else {
-      const foot = isHerisson ? creerBasket(bodyScale) : isJaguar ? creerChaussureBateau(bodyScale) : createSculptMesh(footGeo, pawFurMat, { outline: 0.0056 });
+      const foot = isHerisson ? creerBasket(bodyScale) : isJaguar ? creerChaussureBateau(bodyScale) : isBlaireau ? creerChaussureEmile(bodyScale) : createSculptMesh(footGeo, pawFurMat, { outline: 0.0056 });
       foot.position.set(0, -GABARIT.bassinY * bsy + 0.016 * footSy, GABARIT.piedCentreZ * bsxz);
       pivot.add(foot);
     }
@@ -1433,7 +1444,8 @@ export function createVillageois({
     sleeveSlot.name = `${sideName}_manche_slot`;
     pivot.add(sleeveSlot);
 
-    const hand = createSculptMesh(handGeo, estMouton ? pawFurMat : armFurMat, { outline: 0.0052 });
+    const handMat = isBlaireau ? createVillageMaterial({ color: '#FAF6EC' }) : estMouton ? pawFurMat : armFurMat;
+    const hand = isCanard ? creerGantFaussaire() : createSculptMesh(handGeo, handMat, { outline: 0.0052 });
     hand.position.y = isBird ? -armLen - 0.01 : -armLen;
     pivot.add(hand);
 
@@ -1465,7 +1477,7 @@ export function createVillageois({
   jambeD.add(basD);
 
   // --- Tête sculptée haute résolution ---
-  const sculpteur = isBoby ? sculpterTete : isJaguar ? sculpterTeteJaguar : isSerpent ? sculpterTeteSerpent : null;
+  const sculpteur = isBoby ? sculpterTete : isJaguar ? sculpterTeteJaguar : isSerpent ? sculpterTeteSerpent : isBlaireau ? sculpterTeteBlaireau : null;
   const tete = new THREE.Group();
   tete.name = 'tete';
   tete.position.set(0, (GABARIT.teteBaseY - GABARIT.bassinY) * bsy + neckH, 0);
@@ -1485,7 +1497,7 @@ export function createVillageois({
       visageType: spec.visage?.type || 'standard',
       moustaches: Boolean(spec.visage?.moustaches),
       clairCouleur: currentFourrure.visageClair || currentFourrure.clair,
-      accentCouleur: currentFourrure.rayures || currentFourrure.ailes || '',
+      accentCouleur: currentFourrure.reflet || currentFourrure.bande || currentFourrure.rayures || currentFourrure.ailes || '',
     }),
     transparent: true,
     depthWrite: false,
@@ -1506,6 +1518,7 @@ export function createVillageois({
   if (isBoby) tete.add(creerTouffes(currentFourrure));
   if (isHerisson) tete.add(creerPiquantsTete(currentFourrure), creerLunettesGeek());
   if (isSerpent) tete.add(creerLunettesSerpent());
+  if (isCanard) tete.add(creerLoupeFaussaire());
   const updateBirdCrest = spec.visage?.houppe
     ? buildBirdCrest(currentFourrure, tete, spec.visage.houppe)
     : null;
@@ -1521,6 +1534,8 @@ export function createVillageois({
 
   if (muzCfg.type === 'bec_flamant') {
     tete.add(creerBecFlamant(currentFourrure), creerHouppeFlamant(currentFourrure));
+  } else if (muzCfg.type === 'bec_canard') {
+    tete.add(creerBecCanard(currentFourrure));
   } else if (muzCfg.type === 'crocodile') {
     updateCrocSnout = buildCrocSnout(currentFourrure, tete);
   } else if (muzCfg.type === 'bec_oiseau' || muzCfg.type === 'bec_heron') {
@@ -1589,6 +1604,7 @@ export function createVillageois({
     truffeMesh.position.set(tx, ty, tz);
     if (!isSerpent) museauGroup.add(truffeMesh);
     if (isJaguar) museauGroup.add(creerMufleJaguar(currentFourrure, [mrx, mry, mrz]));
+    if (isBlaireau) museauGroup.add(creerMufleBlaireau(currentFourrure, [mrx, mry, mrz]));
     if (isSerpent) {
       const m = creerMufleSerpent(currentFourrure, [mrx, mry, mrz]);
       museauGroup.add(m.mufle);
@@ -1627,7 +1643,7 @@ export function createVillageois({
       visageType: spec.visage?.type || 'standard',
       moustaches: Boolean(spec.visage?.moustaches),
       clairCouleur: currentFourrure.visageClair || currentFourrure.clair,
-      accentCouleur: currentFourrure.rayures || currentFourrure.ailes || '',
+      accentCouleur: currentFourrure.reflet || currentFourrure.bande || currentFourrure.rayures || currentFourrure.ailes || '',
     });
     faceMaskMat.needsUpdate = true;
 
@@ -1701,7 +1717,7 @@ export function createVillageois({
     chapeauPivot,
     objetPivot,
     bodyScaleY: bsy,
-    angleSalut: isBoby || isHerisson || isJaguar ? -112 : undefined,
+    angleSalut: isBoby || isHerisson || isJaguar || isBlaireau ? -112 : undefined,
     neckHeight: neckH,
   };
 

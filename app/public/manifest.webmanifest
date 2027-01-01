@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "filmarena",
-  "short_name": "filmarena",
+  "name": "FilmIsland",
+  "short_name": "FilmIsland",
   "description": "Compose ta programmation cinéma chaque semaine, collectionne tes cassettes VHS 3D et affronte tes amis au box-office.",
   "lang": "fr",
   "start_url": "/",

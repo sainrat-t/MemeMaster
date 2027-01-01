@@ -172,7 +172,7 @@ export function piece(l: number, p: number, h: number, o: { mur: THREE.Texture; 
     scene.add(m);
   }
   sol.receiveShadow = mur.receiveShadow = true;
-  return { scene, hemi, soleil };
+  return { scene, hemi, soleil, sol };
 }
 
 /** Boiseries : soubassement, moulures et corniche, sur les trois murs. */
@@ -213,7 +213,7 @@ export function applique(s: Site, x: number, y: number) {
   s.ampoule.ajoute(forme.cylindre(0.12, 0.2, 0.26, 14), ['#ffe2a0', '#fff6da'], { x, y, z: 0.26 });
 }
 
-export function finir(scene: THREE.Scene, ch: Chantier) {
+export function finir(scene: THREE.Object3D, ch: Chantier) {
   scene.add(
     ch.dur.mesh(materiauLot(), { contour: 0.018 }),
     ch.fin.mesh(materiauLot(), { ombre: false }),

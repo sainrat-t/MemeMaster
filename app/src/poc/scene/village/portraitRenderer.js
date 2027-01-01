@@ -74,7 +74,7 @@ const ensureSharedStage = creerRenduPartage(() => {
   }
 });
 
-function renderPortraitDataUrl(config, { isBoby = false } = {}) {
+function renderPortraitDataUrl(config, { isBoby = false, casquette = false } = {}) {
   const stage = ensureSharedStage();
   if (!stage) return null;
 
@@ -89,7 +89,7 @@ function renderPortraitDataUrl(config, { isBoby = false } = {}) {
     const headBaseY = 0.55 * bodyScaleY;
     const headCenterY = headBaseY + 0.22;
     const isRabbit = config.espece === 'lapin';
-    const hasHat = Boolean(config.chapeau) || isBoby;
+    const hasHat = Boolean(config.chapeau) || isBoby || casquette;
 
     // Cornes et toison : le cadre recule
     const isSheep = config.espece === 'mouton';
@@ -112,6 +112,14 @@ function renderPortraitDataUrl(config, { isBoby = false } = {}) {
       villager.dispose();
     }
   }
+}
+
+/** Lazare, le capitaine : son portrait d'expéditeur au Courrier. */
+export function getLazarePortraitUrl() {
+  if (portraitCache.has('lazare')) return portraitCache.get('lazare');
+  const url = renderPortraitDataUrl({ espece: 'jaguar', fourrure: 0, tenue: 'capitaine', chapeau: null, expression: 'neutre', objet: null }, { casquette: true });
+  if (url) portraitCache.set('lazare', url);
+  return url;
 }
 
 /**

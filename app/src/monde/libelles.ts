@@ -1,4 +1,5 @@
 /** Libellé de la bulle de chaque lieu : une action et sa donnée, jamais un texte d'ambiance. */
+import { MACHINES, type Machine } from '../components/cabine/machines';
 import type { ActionId } from './types';
 
 export interface DonneesLibelles {
@@ -12,6 +13,14 @@ export interface DonneesLibelles {
   offres: number;
   /** Vers qui restent pour aujourd'hui. */
   vers?: number;
+  /** Tournées de tri qui restent chez Floyd pour aujourd'hui. */
+  tournees?: number;
+  /** Il a le tampon de Floyd. `false` : il faut d'abord aller le voir. */
+  tampon?: boolean;
+  /** Séances qui restent dans la cabine d'Émile pour aujourd'hui. */
+  seances?: number;
+  /** Il a le casque d'Émile. `false` : il faut d'abord aller le voir. */
+  casque?: boolean;
 }
 
 export function libelleAction(id: ActionId, d: DonneesLibelles): string {
@@ -22,6 +31,7 @@ export function libelleAction(id: ActionId, d: DonneesLibelles): string {
     case 'maison':
     case 'cabane':
     case 'phare':
+    case 'bateau':
       return 'Entrer';
     case 'sortie':
       return 'Sortir';
@@ -41,19 +51,34 @@ export function libelleAction(id: ActionId, d: DonneesLibelles): string {
       return d.nonLus > 0 ? `Entrer · ${d.nonLus} non lu${d.nonLus > 1 ? 's' : ''}` : 'Entrer';
     case 'courrier':
       return d.nonLus > 0 ? `Courrier · ${d.nonLus} non lu${d.nonLus > 1 ? 's' : ''}` : 'Courrier';
+    case 'tri':
+      if (d.tampon === false) return 'Voir Floyd';
+      return d.tournees ? `Trier les colis · ${d.tournees} tournée${d.tournees > 1 ? 's' : ''}` : 'Plus de tournée avant demain';
     case 'bureaux':
       return 'Bureaux';
+    case 'projection':
+      return 'Monter en cabine';
     case 'ordinateur':
       return "Allumer l'ordinateur";
     case 'vitrine':
       return 'Trophées';
     case 'boxoffice':
-      return 'Box Office';
+      return 'Lire le blog';
     case 'peche':
       return d.vers ? `Pêcher · ${d.vers} ver${d.vers > 1 ? 's' : ''}` : 'Plus de ver avant demain';
+    case 'atelier':
+      return d.casque === false ? 'Voir Émile' : 'Atelier';
+    case 'boite':
+      return 'OPEN';
+    case 'carton':
+      return 'Mes cassettes';
     default: {
       const n = id.slice(-1);
       if (id.startsWith('porte-')) return `Salle ${n}`;
+      if (id.startsWith('machine-')) {
+        if (d.casque === false) return 'Voir Émile';
+        return d.seances ? `${MACHINES[Number(n) as Machine].nom} · ${d.seances} séance${d.seances > 1 ? 's' : ''}` : 'Plus de séance avant demain';
+      }
       return d.aLaffiche ? 'Programmation en cours' : `Programmer la salle ${n}`;
     }
   }
@@ -79,6 +104,7 @@ export function libelleActionVisite(id: ActionId, d: DonneesLibellesVisite): str
     case 'maison':
     case 'cabane':
     case 'phare':
+    case 'bateau':
     case 'poste':
       return 'Entrer';
     case 'sortie':
@@ -87,6 +113,11 @@ export function libelleActionVisite(id: ActionId, d: DonneesLibellesVisite): str
     case 'armoire':
     case 'ordinateur':
     case 'peche':
+    case 'tri':
+    case 'projection':
+    case 'atelier':
+    case 'boite':
+    case 'carton':
       return null;
     case 'bureaux':
       return 'Réservé au staff';
@@ -103,10 +134,11 @@ export function libelleActionVisite(id: ActionId, d: DonneesLibellesVisite): str
     case 'vitrine':
       return 'Trophées';
     case 'boxoffice':
-      return 'Box Office';
+      return 'Lire le blog';
     default: {
       const n = id.slice(-1);
       if (id.startsWith('porte-')) return `Salle ${n}`;
+      if (id.startsWith('machine-')) return null;
       return d.secret ? 'Programmation secrète' : `Salle ${n} · Programmation`;
     }
   }

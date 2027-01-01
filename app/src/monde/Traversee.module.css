@@ -1,0 +1,290 @@
+/* La traversée : une vignette posée sur la page. La mer et le ciel sont un dessin, avec ses propres couleurs. */
+.ecran {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  background: var(--page);
+  color: var(--ink);
+  transition: opacity 0.36s ease;
+}
+
+.ecran[data-efface='true'] {
+  opacity: 0;
+}
+
+.vignette {
+  --l: min(340px, 86vw);
+  position: relative;
+  width: var(--l);
+  height: calc(var(--l) * 0.94);
+}
+
+.ciel {
+  position: absolute;
+  left: 0;
+  bottom: 14%;
+  width: 100%;
+  height: 67%;
+  fill: #bfe6f4;
+}
+
+/* Nuages et îlot restent dans le ciel */
+.air {
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  bottom: 22%;
+  height: 52%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+
+.nuages {
+  position: absolute;
+  left: 0;
+  top: 8%;
+  width: 200%;
+  fill: #fffdf7;
+  animation: defile 13s linear infinite;
+}
+
+.ilot {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 24%;
+  animation: ilot 6.5s linear infinite;
+}
+
+.colline {
+  fill: #9ccf9a;
+}
+
+.sable {
+  fill: #f1dfae;
+}
+
+.mer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 27%;
+  overflow: hidden;
+  border-radius: 0 0 var(--radius-tile) var(--radius-tile);
+}
+
+.houleFond,
+.houleAvant {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 100%;
+}
+
+.houleFond {
+  width: 165%;
+  fill: #4fa9c9;
+  animation: houle-fond 1.9s linear infinite;
+}
+
+.houleAvant {
+  width: 184%;
+  height: 68%;
+  fill: #6cc3dc;
+  animation: houle-avant 1.25s linear infinite;
+}
+
+.ecume {
+  fill: none;
+  stroke: #f3fcff;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+/* L'eau que la proue soulève, et ce que la poupe laisse derrière */
+.gerbe {
+  position: absolute;
+  overflow: visible;
+}
+
+.etrave {
+  right: 3%;
+  bottom: 11%;
+  width: 24%;
+}
+
+.sillage {
+  left: 2%;
+  bottom: 12%;
+  width: 18%;
+  transform: scaleX(-1);
+}
+
+/* Un dessin sur trois à la fois, sans fondu */
+.cellulo {
+  opacity: 0;
+  animation: cellulo 0.42s steps(1) infinite;
+}
+
+.cellulo[data-i='1'] {
+  animation-delay: -0.28s;
+}
+
+.cellulo[data-i='2'] {
+  animation-delay: -0.14s;
+}
+
+.trait {
+  fill: #ffffff;
+  stroke: #3f93b5;
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+
+.creux {
+  fill: #c9ecf6;
+}
+
+.vol {
+  fill: #ffffff;
+  stroke: #3f93b5;
+  stroke-width: 2;
+  animation: vol 0.95s infinite;
+  offset-path: path('M44 30 C60 -22 92 -22 116 40');
+  /* Le gros bout devant, la pointe derrière : la goutte suit sa trajectoire */
+  offset-rotate: auto -90deg;
+}
+
+.vol[data-i='1'] {
+  offset-path: path('M60 24 C82 -14 108 -4 128 48');
+  animation-delay: -0.3s;
+}
+
+.vol[data-i='2'] {
+  offset-path: path('M34 34 C40 -14 62 -34 84 10');
+  animation-delay: -0.55s;
+}
+
+.vol[data-i='3'] {
+  offset-path: path('M80 30 C98 8 118 14 132 56');
+  animation-delay: -0.7s;
+}
+
+.roulis {
+  position: absolute;
+  left: -4%;
+  bottom: 4.5%;
+  width: 108%;
+  height: 100%;
+  transform-origin: 50% 82%;
+  animation: roulis 2.6s ease-in-out infinite;
+}
+
+.bateau {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.titre {
+  margin: 0;
+  padding: 0 var(--space-5);
+  font: 600 22px/1.2 var(--font-display);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Une période de vague, en part de la largeur du dessin */
+@keyframes houle-fond {
+  to {
+    transform: translateX(calc(-100% / 7));
+  }
+}
+
+@keyframes houle-avant {
+  to {
+    transform: translateX(calc(-100% / 6));
+  }
+}
+
+@keyframes defile {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes ilot {
+  from {
+    transform: translateX(460%);
+  }
+
+  to {
+    transform: translateX(-110%);
+  }
+}
+
+@keyframes cellulo {
+  0% {
+    opacity: 1;
+  }
+
+  33.4%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Elle ralentit en haut de sa courbe, puis retombe de plus en plus vite. `transform` grossit la goutte seule ; `scale` déformerait aussi sa courbe. */
+@keyframes vol {
+  from {
+    offset-distance: 0%;
+    transform: scale(0.6);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.6, 1);
+  }
+
+  45% {
+    offset-distance: 45%;
+    transform: scale(1.1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.4);
+  }
+
+  to {
+    offset-distance: 100%;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes roulis {
+  0%,
+  100% {
+    transform: translateY(1.5%) rotate(-2.2deg);
+  }
+
+  50% {
+    transform: translateY(-1.5%) rotate(2.4deg);
+  }
+}
+
+.ecran[data-fixe='true'] :is(.nuages, .houleFond, .houleAvant, .roulis, .cellulo, .vol) {
+  animation: none;
+}
+
+.ecran[data-fixe='true'] .ilot {
+  animation: none;
+  transform: translateX(300%);
+}
+
+.ecran[data-fixe='true'] .cellulo[data-i='0'] {
+  opacity: 1;
+}
+
+.ecran[data-fixe='true'] .vol {
+  display: none;
+}

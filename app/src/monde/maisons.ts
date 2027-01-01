@@ -1,16 +1,20 @@
 /** Intérieurs du village : la maison du joueur, le vidéoclub, le Ciné-Club, la poste et le bureau du cinéma. */
 import * as THREE from 'three';
 import type { MomentDuJour } from '../domain/semaine';
-import { bazarBureau } from './bazar';
+import { CAISSE, DECALAGE, bazarBureau } from './bazar';
 import { BOIS, BOIS_CLAIR, ampoules, site, topiaire, type Chantier } from './batiments';
 import { Navigateur, type Obstacle, type Terrain } from './chemin';
+import { escalierCabine, hauteurEscalier, surEscalier } from './escalierCabine';
 import { forme, hasard } from './lot';
-import { CASSETTES, amorce, armoire, cadreAffiche, cassetteDebout, coiffeuse, etagere, fauteuil, fenetre, lampadaire, lit, neige, ordinateur, plante, rangee, tapisRond, tele, tourne, verre } from './meubles';
+import { CASSETTES, amorce, armoire, cadreAffiche, cassetteDebout, coiffeuse, etagere, fauteuil, fenetre, lampadaire, lit, ordinateur, plante, rangee, tapisRond, tele, tourne, verre } from './meubles';
 import { libererScene } from './nettoyage';
 import { enseigne, TableauPostIts, type Affiche } from './panneaux';
 import { applique, boiseries, chantier, eclairer, finir, guirlande, paillasson, papierPeint, parquet, parquetHongrie, piece, point, sortie, toile } from './piece';
 import { bibliotheque, boitesFilm, buffet, camera, chaiseRealisateur, coussin, frisePellicule, galerie, gueridon, lueurs, neon, plaid, poele, pouf, projecteurStudio, rideauxEcran, table, tapisPellicule } from './repaire';
-import { chaisesAttente, ilotColis, serpentin, standColis } from './salleAttente';
+import { television } from './interview';
+import { coinReporter } from './reporter';
+import { chaisesAttente, ilotColis, serpentin} from './salleAttente';
+import { machineColis } from './tapisColis';
 import { surfacePiece, type Surface } from './surfaces';
 import type { Etape, Lieu, PointAction, Siege, Vie } from './types';
 
@@ -42,6 +46,7 @@ export function lieu(o: {
   tamis?: number;
   /** Hors d'une pièce ronde, par exemple. */
   interdit?: Terrain['interdit'];
+  television?: ReturnType<typeof television>;
   maj?: (t: number) => void; affiches?: Affiche[]; offres?: Affiche[]; tableau?: TableauPostIts;
 }): Lieu {
   finir(o.p.scene, o.ch);
@@ -78,7 +83,9 @@ export function lieu(o: {
     },
     offres: (cassettes) => accrocher(o.offres, cassettes),
     postIts: (notes) => o.tableau?.montrer(notes),
+    interview: (g) => o.television?.recevoir(g),
     detruire: () => {
+      o.television?.detruire();
       o.tableau?.detruire();
       for (const a of [...(o.affiches ?? []), ...(o.offres ?? [])]) a.detruire();
       libererScene(scene);
@@ -208,48 +215,55 @@ export function creerVideoclub(): Lieu {
   etagere(s, k.x, 2.6, 1.2, 2, 11);
   const affiches = [0, 1, 2].map((i) => cadreAffiche(s, i + 1, k.x - 0.88 + i * 0.88, 2.42, 0.62));
 
-  // Le Rayon des échanges, au milieu du magasin : les cassettes que les autres proposent. Et la télé de démonstration
-  const g = tourne(s, { x: -3.0, z: 4.7 });
-  g.dur.ajoute(forme.boite(3.2, 0.9, 0.5, 0.08), BOIS_CLAIR, { y: 0.45 });
-  g.dur.ajoute(forme.boite(3.36, 0.1, 0.7, 0.04), BOIS, { y: 0.94 });
+  // Le Rayon des échanges, face au comptoir : les cassettes que les autres proposent
+  const e = { x: 4.45, z: 5.15 };
+  const g = tourne(s, e);
+  g.dur.ajoute(forme.boite(2.8, 0.9, 0.5, 0.08), BOIS_CLAIR, { y: 0.45 });
+  g.dur.ajoute(forme.boite(2.96, 0.1, 0.7, 0.04), BOIS, { y: 0.94 });
   for (let i = 0; i < 2; i++) {
-    g.dur.ajoute(forme.boite(3.1, 0.06, 0.24, 0.02, 1), BOIS, { y: 0.1 + i * 0.42, z: 0.34 });
-    rangee(g, -1.5, 1.5, 0.13 + i * 0.42, 0.34, 20 + i);
+    g.dur.ajoute(forme.boite(2.7, 0.06, 0.24, 0.02, 1), BOIS, { y: 0.1 + i * 0.42, z: 0.34 });
+    rangee(g, -1.32, 1.32, 0.13 + i * 0.42, 0.34, 20 + i);
   }
-  const offres = [0, -0.85, 0.85].map((dx) => cassetteDebout(s, -3.0 + dx, 0.99, 4.72));
-  obstacles.push({ type: 'boite', x0: -4.65, x1: -1.35, z0: 4.3, z1: 5.2 });
+  const offres = [0, -0.85, 0.85].map((dx) => cassetteDebout(s, e.x + dx, 0.99, e.z + 0.02));
+  obstacles.push({ type: 'boite', x0: e.x - 1.5, x1: e.x + 1.5, z0: e.z - 0.4, z1: e.z + 0.5 });
+
+  // La télé, et le canapé pour la regarder
   const tv = tourne(s, { x: 1.76, z: 0.52 });
   tv.dur.ajoute(forme.boite(1.0, 0.6, 0.66, 0.07), BOIS, { y: 0.32 });
   tele(tourne(tv, { s: 0.86 }), 0.74);
-  const ecranTv = neige(0.67, 0.53);
-  s.pose(ecranTv.mesh, 1.675, 1.05, 0.865);
+  const ecranTv = television(0.67, 0.53);
+  s.pose(ecranTv.ecran, 1.675, 1.05, 0.865);
   obstacles.push({ type: 'boite', x0: 1.2, x1: 2.35, z0: 0, z1: 0.95 });
 
-  fauteuil(s, 4.4, 5.6, 0, 2, ['#b95e70', '#e08f9d'], obstacles, sieges);
-  plante(s, 5.75, 4.2, 1.1);
+  const blog = coinReporter(s, -4.85, 3.5, obstacles, sieges);
+  fauteuil(s, 1.2, 3.35, Math.PI, 2, ['#b95e70', '#e08f9d'], obstacles, sieges);
+  plante(s, 5.8, 7.4, 1.1);
   plante(s, -5.8, 7.3, 1.1);
-  obstacles.push({ type: 'rond', x: 5.75, z: 4.2, r: 0.3 }, { type: 'rond', x: -5.8, z: 7.3, r: 0.3 });
+  obstacles.push({ type: 'rond', x: 5.8, z: 7.4, r: 0.3 }, { type: 'rond', x: -5.8, z: 7.3, r: 0.3 });
   paillasson(s, PROF - 0.75);
 
   const pe = point('echanges', k.x - 0.8, 3.25, 1.7, 3.8, 1.35);
   pe.boite.min.x = k.x - 1.7;
   pe.boite.max.x = k.x + 1.7;
   pe.boite.max.z = 2.6;
-  const po = point('offres', -3.0, 5.75, 1.75, 2.45, 1.25);
+  const po = point('offres', e.x, e.z + 1.05, 1.75, 2.45, 1.25);
   // Au-dessus des cassettes, pour ne pas les cacher
-  po.ancre = [-3.0, 2.0, 4.7];
-  po.boite.min.z = 4.2;
-  po.boite.max.z = 5.2;
+  po.ancre = [e.x, 2.0, e.z];
+  // Pas plus haut que les cassettes : le comptoir est juste derrière
+  po.boite.max.y = 1.75;
+  po.boite.min.z = e.z - 0.5;
+  po.boite.max.z = e.z + 0.5;
   return lieu({
-    id: 'videoclub', surface: 'moquette', p, ch, L, PROF, obstacles, sieges, vitres: [], largeur: 6.4, affiches, offres, maj: ecranTv.maj,
-    points: [point('rayons', -2.4, 1.35, 3.6, 3.8, 2.6), pe, po],
+    id: 'videoclub', surface: 'moquette', p, ch, L, PROF, obstacles, sieges, vitres: [], largeur: 6.4, affiches, offres, television: ecranTv, maj: ecranTv.maj,
+    points: [point('rayons', -2.4, 1.35, 3.6, 3.8, 2.6), pe, po, blog],
     passants: 2,
     tenancier: { qui: 'gerant', x: k.x + 0.36, y: 0.8, z: 1.45, dir: 0 },
     etapes: [
       ...sieges.map((q): Etape => ({ genre: 'siege', ...q })),
       ...[-5.2, -3.8, -0.2].map((x): Etape => ({ genre: 'regard', x, z: 1.2, dir: Math.PI, humeur: 'film' })),
-      { genre: 'regard', x: -3.6, z: 5.8, dir: Math.PI, humeur: 'film' },
-      { genre: 'regard', x: 1.7, z: 1.7, dir: Math.PI, humeur: 'rire' },
+      { genre: 'regard', x: e.x - 0.7, z: e.z + 1.1, dir: Math.PI, humeur: 'film' },
+      // À côté de la télé, pour ne pas la cacher
+      { genre: 'regard', x: 0.75, z: 1.7, dir: 2.3, humeur: 'rire' },
     ],
   });
 }
@@ -481,10 +495,12 @@ export function creerPoste(): Lieu {
   obstacles.push({ type: 'rond', x: xl, z: 1.0, r: 0.34 });
   const v1 = fenetre(s, 4.4, 2.8, 1.5, 1.2, ['#a9b52c', '#c9d455']);
 
-  // À gauche : les stands de colis, puis les chaises face à face
-  standColis(s, -4.5, 2.7);
-  obstacles.push({ type: 'boite', x0: -L / 2, x1: -3.05, z0: 0, z1: 1.2 });
-  ilotColis(s, -3.7, 3.35, obstacles);
+  // À gauche : les tapis roulants (mini-jeu de tri chez Floyd), l'îlot plaqué au mur gauche pour dégager le passage, puis les chaises
+  const colisRoulent = machineColis(s, p.scene, -4.5);
+  s.dur.ajoute(forme.boite(1.7, 0.46, 0.16, 0.1), '#a9b52c', { x: -4.98, y: 4.02, z: 0.62 });
+  s.pose(enseigne('TRI COLIS', 1.48, 0.36, { fond: null, encre: '#fffbe9', taille: 0.78 }), -4.98, 4.02, 0.715);
+  obstacles.push({ type: 'boite', x0: -L / 2, x1: -2.95, z0: 0, z1: 1.2 });
+  ilotColis(s, -5.68, 3.55, obstacles, Math.PI / 2);
   const xc = -4.1;
   const zc2 = 6.15;
   s.fin.ajoute(forme.boite(2.9, 0.03, 2.9, 0.01, 1), '#a9b52c', { x: xc, y: 0.015, z: zc2 });
@@ -498,17 +514,22 @@ export function creerPoste(): Lieu {
 
   plante(s, -5.75, 8.2, 1.1);
   plante(s, 5.75, 8.2, 1.1);
-  plante(s, -5.75, 4.0, 1.0);
-  obstacles.push({ type: 'rond', x: -5.75, z: 8.2, r: 0.3 }, { type: 'rond', x: 5.75, z: 8.2, r: 0.3 }, { type: 'rond', x: -5.75, z: 4.0, r: 0.3 });
+  plante(s, 5.75, 2.55, 1.0);
+  obstacles.push({ type: 'rond', x: -5.75, z: 8.2, r: 0.3 }, { type: 'rond', x: 5.75, z: 8.2, r: 0.3 }, { type: 'rond', x: 5.75, z: 2.55, r: 0.3 });
   paillasson(s, PROF - 0.75);
 
   const pc = point('courrier', -0.75, 3.25, 2.5, 3.8, 1.5);
   pc.boite.min.x = -2.5;
   pc.boite.max.x = 2.5;
   pc.boite.max.z = 2.6;
+  const pt = point('tri', -4.3, 2.0, 1.8, 4.3, 1.65);
+  pt.boite.min.x = -5.9;
+  pt.boite.max.x = -3.1;
+  pt.boite.max.z = 1.3;
   return lieu({
     id: 'poste', surface: 'pierre', p, ch, L, PROF, obstacles, sieges, vitres: [v1], largeur: 6.3,
-    points: [pc],
+    points: [pc, pt],
+    maj: colisRoulent,
     passants: 4,
     tenancier: { qui: 'facteur', x: 0.75, y: 0.4, z: 1.45, dir: 0 },
     etapes: [
@@ -522,9 +543,9 @@ export function creerPoste(): Lieu {
 }
 
 // ---------------------------------------------------------------------------
-/** Le bureau du gérant, derrière le hall. Tout se joue sur l'ordinateur. */
+/** Le bureau du gérant, derrière le hall. Tout se joue sur l'ordinateur ; à droite, l'escalier monte à la cabine d'Émile. */
 export function creerBureau(): Lieu {
-  const L = 8.6;
+  const L = 10.4;
   const PROF = 7.6;
   const p = piece(L, PROF, 6, {
     mur: papierPeint('#cfe0cf', '#c5d9c6', '#a9c6ae', L / 2.4, 6 / 2.4),
@@ -533,8 +554,10 @@ export function creerBureau(): Lieu {
     fond: '#33463d',
   });
   const ch = chantier();
-  const s = site(ch, 0, 0);
-  boiseries(s, L, PROF, 6, 4.5, ['#6b4229', '#8a5a38']);
+  const droit = site(ch, 0, 0);
+  boiseries(droit, L, PROF, 6, 4.5, ['#6b4229', '#8a5a38']);
+  // Meubles, obstacles et sièges s'écrivent sans tenir compte du décalage, appliqué à la fin
+  const s = site(ch, DECALAGE, 0);
   const obstacles: Obstacle[] = [];
   const sieges: Siege[] = [];
 
@@ -568,7 +591,7 @@ export function creerBureau(): Lieu {
   }
   for (let i = 0; i < 3; i++) s.dur.ajoute(forme.cylindre(0.3, 0.3, 0.09, 22), i % 2 ? '#f0c05c' : '#9aa3b5', { x: 2.8 + (i % 2) * 0.05, y: 1.78 + i * 0.1, z: 0.46 });
   plante(tourne(s, { x: 3.65, y: 1.73, z: 0.46, s: 0.62 }), 0, 0);
-  obstacles.push({ type: 'boite', x0: 2.25, x1: L / 2, z0: 0, z1: 0.95 });
+  obstacles.push({ type: 'boite', x0: 2.25, x1: 4.3, z0: 0, z1: 0.95 });
   const v1 = fenetre(s, -2.6, 2.1, 1.2, 1.2, ['#e2a63a', '#f4c766']);
   const affiches = [0, 1, 2, 3, 4].map((i) => cadreAffiche(s, i + 1, -0.85 + i * 0.8, 3.1 + (i % 2) * 0.05, 0.6, [-0.03, 0.05, 0.04, -0.05, 0.06][i]));
 
@@ -578,18 +601,41 @@ export function creerBureau(): Lieu {
   tapisRond(s, 0.2, 4.4, 1.7, ['#2f6f68', '#f3dcae', '#4fa396', '#6fb8aa']);
   fauteuil(s, -2.45, 4.3, Math.PI / 2, 2, ['#b95e70', '#e08f9d'], obstacles, sieges);
   lampadaire(s, -3.3, 2.75);
-  plante(s, 3.05, 6.0, 1.15);
+  // Pas devant le carton de cassettes : elle boucherait la caméra quand le joueur sort son téléphone
+  plante(s, 4.3, 6.05, 1.15);
   plante(s, -3.75, 6.2, 1.0);
-  obstacles.push({ type: 'rond', x: -3.3, z: 2.75, r: 0.24 }, { type: 'rond', x: 3.05, z: 6.0, r: 0.3 }, { type: 'rond', x: -3.75, z: 6.2, r: 0.3 });
-  paillasson(s, PROF - 0.75);
+  obstacles.push({ type: 'rond', x: -3.3, z: 2.75, r: 0.24 }, { type: 'rond', x: 4.3, z: 6.05, r: 0.3 }, { type: 'rond', x: -3.75, z: 6.2, r: 0.3 });
+  paillasson(droit, PROF - 0.75);
+  for (const o of obstacles) {
+    if (o.type === 'rond') o.x += DECALAGE;
+    else {
+      o.x0 += DECALAGE;
+      o.x1 += DECALAGE;
+    }
+  }
+  for (const q of sieges) q.x += DECALAGE;
+  const escalier = escalierCabine(droit, obstacles);
 
+  const xo = d.x + DECALAGE;
   // Un peu à gauche, pour ne pas cacher l'écran
-  const po = point('ordinateur', d.x - 0.95, 2.4, 0, 0, 1.6);
-  po.boite = new THREE.Box3(new THREE.Vector3(d.x - 1.75, 0, -0.2), new THREE.Vector3(d.x + 1.75, 2.8, 1.85));
-  po.ancre = [d.x, 2.5, d.z];
-  po.regard = Math.atan2(d.x - po.x, d.z - po.z);
-  return lieu({
+  const po = point('ordinateur', xo - 0.95, 2.4, 0, 0, 1.6);
+  po.boite = new THREE.Box3(new THREE.Vector3(xo - 1.75, 0, -0.2), new THREE.Vector3(xo + 1.75, 2.8, 1.85));
+  po.ancre = [xo, 2.5, d.z];
+  po.regard = Math.atan2(xo - po.x, d.z - po.z);
+  // Le carton de cassettes : toute la Vidéothèque du joueur
+  const xk = CAISSE.x + DECALAGE;
+  const carton = point('carton', xk - 0.1, CAISSE.z + 1, CAISSE.z, 1.5, 1.1);
+  carton.boite = new THREE.Box3(new THREE.Vector3(xk - 0.65, 0, CAISSE.z - 0.55), new THREE.Vector3(xk + 0.65, 1.1, CAISSE.z + 0.55));
+  carton.ancre = [xk, 1.5, CAISSE.z];
+  carton.regard = Math.PI;
+  const base = lieu({
     id: 'bureau', p, ch, L, PROF, obstacles, sieges, vitres: [v1], largeur: 6.3, affiches,
-    points: [po],
+    points: [po, carton, escalier.point],
+    maj: escalier.maj,
   });
+  return {
+    ...base,
+    sol: hauteurEscalier,
+    surface: (x, z) => (surEscalier(x, z) ? 'ponton' : base.surface(x, z)),
+  };
 }

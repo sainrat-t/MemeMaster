@@ -35,6 +35,14 @@ export const PLACES_CLUB = [siege(-1.45, 1), siege(1.45, 1), siege(-1.45, 2), si
 export const PLACES_RESTE = [siege(-1.45, 0), siege(1.45, 0), siege(-2.43, 0), siege(2.43, 0), siege(-2.43, 1), siege(2.43, 1), siege(-1.45, 3), siege(1.45, 3), siege(-2.43, 2), siege(2.43, 2)];
 /** Au score final la cassette n'est plus là : l'allée se remplit aussi. */
 export const PLACES_ALLEE: Place[] = [[-0.45, 5.1], [0.5, 6.5], [0.45, 4.2], [-0.5, 7.3]].map(([x, z]) => ({ x, z, debout: true }));
+/** Les places d'une salle précise, les plus visibles d'abord : dans le cinéma de départ, il manque des fauteuils. */
+export function placesDe(sieges: readonly { x: number; z: number }[]): { club: Place[]; reste: Place[]; bord: Place[] } {
+  const libre = (p: Place) => sieges.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.3);
+  const vues = [...PLACES_CLUB, ...PLACES_RESTE].filter(libre);
+  // Le bord de la salle sort de l'écran : on ne le remplit qu'à la fin
+  const bord = sieges.filter((q) => !vues.some((p) => Math.hypot(q.x - p.x, q.z - p.z) < 0.3)).map(({ x, z }) => ({ x, z }));
+  return { club: PLACES_CLUB.filter(libre), reste: PLACES_RESTE.filter(libre), bord };
+}
 export const SALLE_PLEINE = PLACES_CLUB.length + PLACES_RESTE.length;
 
 export type Photographe = (scene: THREE.Scene, camera: THREE.Camera, l: number, h: number) => HTMLCanvasElement;

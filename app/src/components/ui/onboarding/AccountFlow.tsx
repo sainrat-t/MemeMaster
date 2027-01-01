@@ -48,7 +48,7 @@ const CINEMA_LEXICON = [
 
 const RESERVED_HANDLES: Record<string, string> = {
   admin: 'Bien essayé ! Celui-là est réservé.',
-  filmarena: 'C’est le nom de notre cinéma !',
+  filmisland: 'C’est le nom de notre cinéma !',
   boby: 'Hé, c’est déjà mon prénom !',
 };
 

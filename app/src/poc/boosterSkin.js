@@ -27,7 +27,7 @@ export const GLOBAL_PACK_SKIN = {
     corner: 'BOX-OFFICE',
     title: 'PACK ×5',
     tagline: '5 FILMS EN SALLE',
-    plateTitle: 'filmarena · PACK',
+    plateTitle: 'FilmIsland · PACK',
     jp: 'カセット 5本入',
   },
 };
@@ -65,7 +65,7 @@ export function resolvePackSkin(_boosterType = 'global', isGodPack = false) {
       corner: 'GOD PACK',
       title: 'GOD PACK',
       tagline: '5 CASSETTES · EPIC+',
-      plateTitle: 'filmarena GOLD',
+      plateTitle: 'FilmIsland GOLD',
       jp: 'ゴッドパック',
     },
   };

@@ -1,4 +1,4 @@
-# SPEC V1 — filmarena (nom temporaire ; ex-Fantasy Box-Office, ex-MemeMasters)
+# SPEC V1 — FilmIsland (ex-filmarena, ex-Fantasy Box-Office, ex-MemeMasters)
 
 > **Statut :** cahier des charges de la V1, refondu le 2 décembre 2026 pour le pivot cinéma. Il dit **ce que la V1 doit faire** : périmètre, fonctionnalités, écrans, critères d'acceptation, besoins techniques.
 > **Règles et barèmes :** ils vivent dans le [manifeste](./MANIFESTE_GAME_DESIGN.md), qui fait référence. Cette spec y renvoie par numéro de section (`M§9.3`) au lieu de recopier les chiffres : une seule source à régler pendant les playtests.
@@ -47,13 +47,13 @@ Chaque cassette est un **film en salle en France**. On les tire dans des packs, 
 | Packs, reveal, Vidéothèque, fiche film avec bande-annonce | **Location** d'un film qu'on ne possède pas (M§8) ✅ |
 | Boîtiers et stickers bonus, stickers décoratifs | Classement global permanent (M§11.1) ✅ |
 | **Ma programmation, verrouillage, score jetons × multi, Tape Report** | Poules de 20 avec montées et descentes (M§11.5) ✅ |
-| Box-Office Hebdo en percentiles, Hall of Fame | Packs thématiques par genre ou origine (M§6.4), sauf s'ils sont conçus à temps |
-| Ciné-Clubs | Battle pass (M§18, en attente) |
-| Échanges 1v1, craft, recyclage | Marketplace publique, appli native, autres pays |
-| Onboarding, quêtes du jour, succès | Toute vente contre de l'argent réel |
+| Box-Office Hebdo en percentiles, Hall of Fame | Battle pass (M§18, en attente) |
+| Ciné-Clubs | Marketplace publique, appli native, autres pays |
+| Échanges 1v1, craft, recyclage | Toute vente contre de l'argent réel |
+| Onboarding, quêtes du jour, succès | |
 | Profil public (FloydBook), parrainage | |
 
-**Supprimé avec le pivot** : soumission de Shorts par les joueurs, votes et suggestions du club, jury IA, Lost Media, archétypes et leurs 9 packs thématiques.
+**Supprimé avec le pivot** : soumission de Shorts par les joueurs, votes et suggestions du club, jury IA, Lost Media, archétypes.
 
 ---
 
@@ -209,7 +209,7 @@ Un film qui quitte le pool passe `ARCHIVED` au Tape Report (M§14) : plus de dro
 
 ### 4.1 Box-Office Hebdo & Événements mensuels ✅ 22/12
 
-L'appli **Box Office** (`/box-office`, alias `/club/hall-of-fame`) est **« Le Piquant », le blog d'Erickson** ✅ 28/12 (M§11.2), avec son propre look. Le blog tient en un appel, `GET /api/box-office-hebdo/blog`. Sans serveur, il affiche « Blog hors ligne ». Si le joueur n'a pas vu sa séance, il affiche « Attention, spoiler ».
+L'appli **Le Piquant** (`/box-office`, alias `/club/hall-of-fame` ; « Box Office » jusqu'au 29/12) est **le blog d'Erickson** ✅ 28/12 (M§11.2), avec son propre look. Le blog tient en un appel, `GET /api/box-office-hebdo/blog`. Sans serveur, il affiche « Blog hors ligne ». Si le joueur n'a pas vu sa séance, il affiche « Attention, spoiler ».
 - **Semaine** : classement de tous les joueurs remis à zéro chaque mercredi, affiché par le **Top 10 des cinémas** et le rang du joueur (« Ton cinéma »). Les percentiles restent calculés par le serveur, mais la page ne les montre plus. Cliquer sur un joueur du Top 10 ouvre sa programmation publiée (`GET /api/box-office-hebdo/lineup/{user_id}`). **Tout le top 10 gagne des Bobines** : 5 par cinéma classé pour le premier (500 au minimum, 5 000 au maximum 📝), puis la moitié, le quart et un dixième du 4e au 10e. Le joueur les prend sur la page (`POST /api/box-office-hebdo/rewards/claim`), à partir de la semaine 52. **Jamais de packs au rang.** Les programmations reconduites automatiquement n'entrent ni dans les percentiles ni dans le Top 10.
 - **Événements** : classement cumulé opt-in des événements mensuels à thème (`GET /api/monthly-events`). L'encart n'apparaît dans le blog que pendant un événement (`?vue=evenements`).
 - **Tirages** : étagère dans le blog, liste complète sur `?vue=tirages`, voir §4.3.
@@ -224,7 +224,7 @@ Un salon, pas une ligue : les règles sont dans M§11.3.
 | Entrée | Code de 8 caractères ou lien `/cinema/rejoindre/:code` ; 2 à 20 membres ; plusieurs clubs possibles |
 | Tableau | 1600 × 990 px, commun au club, 100 post-it de 140 caractères au plus, relu toutes les 30 s |
 | Couleur | 20 papiers, un par membre, tiré au sort à l'arrivée, sans changement ; jamais annoncé dans l'app |
-| Classement | Scores du dernier Tape Report, sans cumul ; un membre ouvre la feuille « Programmation » du Box Office |
+| Classement | Scores du dernier Tape Report, sans cumul ; un membre ouvre la feuille « Programmation » du Piquant |
 | Départ | Libre ; les post-it restent, l'offre d'échange au club est annulée |
 | Duels, saison, champion | Éteints (`cine_club.duels_enabled`), code serveur gardé |
 
@@ -240,7 +240,7 @@ Au comptoir d'Erickson (M§12, règles du 22/12) : une offre pour tout le monde 
 - une cassette programmée ne s'échange pas, une cassette en échange ne se programme pas ;
 - un échange conclu en l'absence d'un joueur l'attend au comptoir : il prend sa cassette à son retour, et l'animation se joue à ce moment-là ;
 - une montée de rareté annule les offres ouvertes concernées ;
-- le Rayon des échanges (`/swap/rayon`, `GET /api/trades/market?scope=public|club`) s'ouvre aussi depuis le meuble au milieu du vidéoclub, qui expose 3 offres au plus, au hasard, les souhaits d'abord ;
+- le Rayon des échanges (`/swap/rayon`, `GET /api/trades/market?scope=public|club`) s'ouvre aussi depuis le meuble face au comptoir du vidéoclub, qui expose 3 offres au plus, au hasard, les souhaits d'abord ;
 - les actions d'une offre : `propose`, `accept`, `decline`, `cancel`, `collect` (`POST /api/trades/{code}/…`) ; l'aveugle se pose et se retire sur `/api/trades/mystery` ;
 - un joueur sans compte lié voit le comptoir, avec l'invitation à lier son compte.
 
@@ -277,7 +277,7 @@ Lecture des routes de `app/src/App.tsx` au 02/12. Les maquettes viendront écran
 | `/cinema`, `/cinema/clubs`, `/cinema/creer`, `/cinema/rejoindre/:code` (alias `/club`) | **Fait** ✅ 22/12 : appli **Ciné-Club** — tableau de post-it, classement, mes clubs, création et entrée par code (§4.2) |
 | `/club/vote`, `/club/suggest` | **Retirer** (votes et suggestions de Shorts) |
 | `/swap/*`, `/t/:code` | **Refondre** : comptoir d'Erickson, Rayon des échanges, choix dans la Vidéothèque (M§12) |
-| `/shop` | **Adapter** : packs en Bobines ; thématiques hors V1 |
+| `/shop` | **Adapter** : packs en Bobines |
 | `/quests` | **Adapter** une fois les quêtes refaites |
 | `/box/:slug` Box sets | **À trancher** : les coffrets fermés de 12 titres (décision du 30/11) n'ont pas encore d'équivalent cinéma |
 | `/event/:slug` | Garder (événements, boîtiers saisonniers) |
@@ -378,7 +378,7 @@ Jury IA Gemini et son benchmark, contrôle `HEAD /shorts/{id}`, filtres anti-com
 | 🟠 P1 | Injection des nouveautés : au verrouillage ou mercredi 15h (M§10.2, à revoir avec le verrouillage du dimanche) | Le calendrier (§5.2) |
 | 🟠 P1 | Signal d'attente et seuils de montée de rareté | La rareté |
 | 🟠 P1 | Onboarding, quêtes | Les écrans `/tutorial`, `/quests` |
-| 🟡 P2 | Packs thématiques, box sets | — |
+| 🟡 P2 | Box sets | — |
 
 ---
 
@@ -404,4 +404,4 @@ Dans cet ordre, pour avoir la boucle hebdo le plus tôt possible :
 
 ### Phase 2 — Après la V1
 
-Location, poules de 20 avec montées et descentes, packs thématiques, battle pass, appli native, puis monétisation après revue juridique (M§19).
+Location, poules de 20 avec montées et descentes, battle pass, appli native, puis monétisation après revue juridique (M§19).

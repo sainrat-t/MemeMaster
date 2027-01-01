@@ -1,4 +1,4 @@
-"""Sprint 2 filmarena models: Lineups (5 fixed rooms 1..5), immutable lock snapshots, LineupScores, WeeklyTapeReportRun & PlaytestWeeklyMetric (EPIC-04, EPIC-05, E9-S1)."""
+"""Sprint 2 FilmIsland models: Lineups (5 fixed rooms 1..5), immutable lock snapshots, LineupScores, WeeklyTapeReportRun & PlaytestWeeklyMetric (EPIC-04, EPIC-05, E9-S1)."""
 
 from __future__ import annotations
 

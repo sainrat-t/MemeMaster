@@ -17,7 +17,7 @@ const MARINE: Couleur = ['#2f4778', '#3f5c96'];
 const CORDE = '#dcc190';
 
 /** Planches verticales usées. */
-function planches(rx: number, ry: number, tons: string[], graine: number) {
+export function planches(rx: number, ry: number, tons: string[], graine: number) {
   return toile(512, 512, (c) => {
     const r = hasard(graine);
     for (let i = 0; i < 8; i++) {

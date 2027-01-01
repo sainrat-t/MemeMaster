@@ -1,16 +1,17 @@
 /**
  * Le port de Lazare, au sud de la plage : long ponton, quai, cabane, petit phare et son bateau, « Le Chat Mouillé ».
- * Lazare déteste l'eau : il y a des bouées partout. Aucune enseigne tant qu'on ne peut pas embarquer.
+ * Lazare déteste l'eau : il y a des bouées partout. On embarque en lui parlant.
  * Le plan (où l'on marche) est dans `portPlan.ts`.
  */
 import * as THREE from 'three';
 import type { MomentDuJour } from '../domain/semaine';
-import { BOIS, BOIS_CLAIR, banc, site, type Chantier } from './batiments';
+import { BOIS, BOIS_CLAIR, banc, site, type Chantier, type Site } from './batiments';
 import type { Champ } from './champ';
 import type { Obstacle } from './chemin';
 import { courber, uniformsCourbure } from './courbure';
 import { Lot, forme, hasard, materiauLot, type Couleur, type Pose } from './lot';
 import { enseigne } from './panneaux';
+import { chantier, finir } from './piece';
 import { BATEAU, JOSEPH, LAZARE, MAT, PONTON, QUAI, hauteurPonton, houle } from './portPlan';
 import { NIVEAU_EAU, relief, uniformsEau } from './terrain';
 import type { Etape, PointAction } from './types';
@@ -36,7 +37,7 @@ const LANTERNES = [20, 23, 26].map((z, i) => ({ x: PONTON.x + (i % 2 ? 1 : -1), 
 const Y = new THREE.Vector3(0, 1, 0);
 
 /** Barre ronde tendue entre deux points. */
-function barre(l: Lot, a: THREE.Vector3, b: THREE.Vector3, r: number, ton: Couleur) {
+export function barre(l: Lot, a: THREE.Vector3, b: THREE.Vector3, r: number, ton: Couleur) {
   const d = b.clone().sub(a);
   const n = d.length();
   const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, d.divideScalar(n)));
@@ -46,14 +47,14 @@ function barre(l: Lot, a: THREE.Vector3, b: THREE.Vector3, r: number, ton: Coule
 }
 
 /** Cordage qui pend entre deux points. */
-function corde(l: Lot, a: THREE.Vector3, b: THREE.Vector3, creux: number, r = 0.028) {
+export function corde(l: Lot, a: THREE.Vector3, b: THREE.Vector3, creux: number, r = 0.028) {
   const n = 6;
   const p = (u: number) => a.clone().lerp(b, u).setY(a.y + (b.y - a.y) * u - 4 * creux * u * (1 - u));
   for (let i = 0; i < n; i++) barre(l, p(i / n), p((i + 1) / n), r, CORDE);
 }
 
 /** Bouée de sauvetage, à plat dans le plan xy. */
-function bouee(l: Lot, p: Pose, r = 0.25) {
+export function bouee(l: Lot, p: Pose, r = 0.25) {
   const b = l.repere(p);
   b.ajoute(forme.tore(r, r * 0.34, 28), '#fffaf0', {});
   for (let i = 0; i < 4; i++) b.ajoute(forme.tore(r, r * 0.37, 8, 0.62), CORAIL, { rz: (i * Math.PI) / 2 + 0.47 });
@@ -420,18 +421,29 @@ function bateau(ch: Chantier) {
   // Cabine
   const X = 1.15;
   const l = 2.1;
-  const h = 1.35;
+  const h = 1.7;
   const p = 1.8;
   dur.ajoute(forme.boite(l, h, p, 0.08, 2), CREME, { x: X, y: D + h / 2 });
   dur.ajoute(forme.boite(l + 0.04, 0.22, p + 0.04, 0.05, 1), MARINE, { x: X, y: D + 0.11 });
   dur.ajoute(forme.boite(l + 0.4, 0.14, p + 0.36, 0.06, 2), MARINE, { x: X, y: D + h + 0.05 });
   dur.ajoute(forme.boite(l + 0.1, 0.1, p + 0.06, 0.05, 2), CREME, { x: X, y: D + h + 0.16 });
-  bouee(dur, { x: X + 0.45, y: D + h + 0.28, z: 0.1, rx: Math.PI / 2 }, 0.3);
-  bouee(dur, { x: X + 0.5, y: D + h + 0.45, z: 0.06, rx: Math.PI / 2 }, 0.3);
+  bouee(dur, { x: X + 0.25, y: D + h + 0.28, z: 0.1, rx: Math.PI / 2 }, 0.3);
+  bouee(dur, { x: X + 0.3, y: D + h + 0.45, z: 0.06, rx: Math.PI / 2 }, 0.3);
   dur.ajoute(forme.cylindre(0.13, 0.15, 0.55, 14), CREME, { x: X - 0.55, y: D + h + 0.44, z: -0.25 });
   dur.ajoute(forme.cylindre(0.145, 0.145, 0.14, 14), CORAIL, { x: X - 0.55, y: D + h + 0.62, z: -0.25 });
   // Porte, côté poupe
-  dur.ajoute(forme.boite(0.06, 1.08, 0.62, 0.03, 1), BOIS_CLAIR, { x: X - l / 2 - 0.02, y: D + 0.56, z: 0.2 });
+  const xp = X - l / 2 - 0.02;
+  dur.ajoute(forme.boite(0.06, 1.5, 0.82, 0.03, 1), BOIS, { x: xp + 0.01, y: D + 0.77, z: 0.2 });
+  dur.ajoute(forme.boite(0.07, 1.4, 0.7, 0.03, 1), BOIS_CLAIR, { x: xp - 0.01, y: D + 0.74, z: 0.2 });
+  const oeil = { x: xp - 0.05, y: D + 1.08, z: 0.2, ry: -Math.PI / 2 };
+  vitre.ajoute(forme.disque(0.15), '#8fdbe0', oeil);
+  dur.ajoute(forme.tore(0.155, 0.032, 22), '#e8b84e', oeil);
+  dur.ajoute(forme.sphere(0.045, 10), '#e8b84e', { x: xp - 0.07, y: D + 0.7, z: 0.44 });
+  // Une lanterne, et un paillasson devant
+  dur.ajoute(forme.boite(0.18, 0.04, 0.04, 0.012, 1), MARINE, { x: xp - 0.08, y: D + 1.52, z: 0.74 });
+  ampoule.ajoute(forme.cylindre(0.05, 0.06, 0.14, 12), ['#ffe2a0', '#fff6da'], { x: xp - 0.14, y: D + 1.38, z: 0.74 });
+  dur.ajoute(forme.cylindre(0.03, 0.08, 0.06, 12), MARINE, { x: xp - 0.14, y: D + 1.48, z: 0.74 });
+  dur.ajoute(forme.boite(0.34, 0.03, 0.66, 0.014, 1), ['#c9ae7c', '#e6d2a4'], { x: xp - 0.26, y: D + 0.02, z: 0.2 });
   // L'aquarium, soigné avec amour, derrière la grande vitre
   const az = p / 2 + 0.01;
   dur.ajoute(forme.boite(1.42, 0.86, 0.08, 0.05, 2), BOIS_CLAIR, { x: X, y: D + 0.78, z: az });
@@ -451,7 +463,7 @@ function bateau(ch: Chantier) {
   ampoule.ajoute(forme.sphere(0.11, 12), '#ffe7a6', { x: mx, y: H + 0.06, z: mz });
   dur.ajoute(forme.cylindre(0.03, 0.13, 0.1, 10), MARINE, { x: mx, y: H + 0.17, z: mz });
   const haut = new THREE.Vector3(mx, H - 0.12, mz);
-  for (const bout of [new THREE.Vector3(3.7, D + 1.5, 0), new THREE.Vector3(-3.62, D + 1.34, -1.2)]) {
+  for (const bout of [new THREE.Vector3(3.7, D + 1.85, 0), new THREE.Vector3(-3.62, D + 1.34, -1.2)]) {
     corde(fin, haut, bout, 0.12, 0.014);
     const nb = bout.x > 0 ? 9 : 5;
     for (let i = 1; i <= nb; i++) {
@@ -463,7 +475,7 @@ function bateau(ch: Chantier) {
   }
 
   // Un poteau à chaque bout tient les cordes au-dessus du parapluie, des bouées et du toit
-  for (const [x, z, ht] of [[-3.62, -1.2, 1.4], [3.7, 0, 1.56]]) {
+  for (const [x, z, ht] of [[-3.62, -1.2, 1.4], [3.7, 0, 1.91]]) {
     dur.ajoute(forme.cylindre(0.035, 0.045, ht, 10), BOIS_CLAIR, { x, y: D + ht / 2, z });
     dur.ajoute(forme.sphere(0.06, 10), MARINE, { x, y: D + ht + 0.02, z });
   }
@@ -483,7 +495,10 @@ function bateau(ch: Chantier) {
 
   // Bouées sur le bordé, siège de pêche
   for (const x of [-3.15, -2.45]) bouee(dur, { x, y: 0.36, z: 1.55, rx: -0.12 }, 0.23);
-  bouee(dur, { x: 2.35, y: D + 0.62, z: 0.62, ry: 0.5 }, 0.22);
+  // Celle de la proue pend à plat contre la cabine, à son crochet : de biais, elle entrait dans le mur
+  const mur = X + l / 2;
+  bouee(dur, { x: mur + 0.09, y: D + 0.66, z: 0.36, ry: Math.PI / 2 }, 0.22);
+  dur.ajoute(forme.boite(0.2, 0.05, 0.06, 0.015, 1), '#a9713f', { x: mur + 0.08, y: D + 0.91, z: 0.36 });
   caisse(dur, { x: -0.42, y: D, z: 0.98, ry: 0.15 }, 0.34);
   // Seau à poissons, vide
   dur.ajoute(forme.cylindre(0.15, 0.11, 0.24, 14), '#7f93b5', { x: -0.95, y: D + 0.12, z: 1.08 });
@@ -495,10 +510,19 @@ function bateau(ch: Chantier) {
   ch.libre.add(nom);
 }
 
+/** Le bateau seul, pour la traversée (`Traversee.tsx`). Même repère que dans le port : le pont est à `BATEAU.y`. */
+export function maquetteBateau(): THREE.Group {
+  const ch = chantier();
+  bateau(ch);
+  const g = new THREE.Group();
+  finir(g, ch);
+  return g;
+}
+
 /** Un huitième de toile de parapluie. */
 let toile: THREE.BufferGeometry | null = null;
-const quartier = () => (toile ??= new THREE.SphereGeometry(1.3, 5, 6, 0, Math.PI / 4, 0, TOILE.angle).translate(0, -1.3, 0));
-const TOILE = { angle: 0.95, bord: Math.sin(0.95) * 1.3, creux: (1 - Math.cos(0.95)) * 1.3 };
+export const quartier = () => (toile ??= new THREE.SphereGeometry(1.3, 5, 6, 0, Math.PI / 4, 0, TOILE.angle).translate(0, -1.3, 0));
+export const TOILE = { angle: 0.95, bord: Math.sin(0.95) * 1.3, creux: (1 - Math.cos(0.95)) * 1.3 };
 
 function passerelle(ch: Chantier) {
   const a = new THREE.Vector3(QUAI.x1 - 0.12, QUAI.y + 0.02, BATEAU.z);
@@ -571,17 +595,32 @@ export interface Port {
   obstacles: Obstacle[];
   sieges: { x: number; z: number; dir: number }[];
   etapes: Etape[];
-  /** Les portes de la cabane et du phare. */
+  /** Les portes de la cabane, du phare et de la cabine du bateau. */
   points: PointAction[];
   /** À appeler une fois les quartiers montés : les ondes partent des pieds déjà posés. */
   ondes: () => void;
   ambiance: (m: MomentDuJour) => void;
   maj: (dt: number, t: number, j: THREE.Vector3) => void;
+  /** Joseph fait la sieste à bord : ses affaires gardent sa place. */
+  josephAbsent: (absent: boolean) => void;
   /** Toutes les mouettes s'envolent, pour un bon moment. */
   degager: () => void;
 }
 
 /** Pose le port dans le village. À appeler avant que `meubler` ne soit clos. */
+/** Sa canne calée sur une fourche, la ligne à l'eau, le seau et le coussin encore creusé. */
+function affairesJoseph(s: Site) {
+  const pts = [[0.02, 0.1, -0.22], [0.01, 0.42, 0.14], [0, 0.72, 0.5], [-0.01, 0.94, 0.95]].map((p) => new THREE.Vector3(...(p as [number, number, number])));
+  s.dur.ajoute(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.016, 8), '#d8b453');
+  for (const c of [-1, 1]) barre(s.dur, new THREE.Vector3(c * 0.02, 0, 0.2), new THREE.Vector3(c * 0.07, 0.56, 0.2), 0.016, BOIS);
+  barre(s.fin, pts[3], new THREE.Vector3(-0.01, NIVEAU_EAU - QUAI.y + 0.05, 1.05), 0.004, '#f7f1e2');
+  s.dur.ajoute(forme.sphere(0.05, 12), '#33908c', { x: -0.01, y: NIVEAU_EAU - QUAI.y + 0.05, z: 1.05 });
+  for (const [y, r, ton] of [[0.05, 0.25, '#b8352f'], [0.12, 0.23, '#fff6e2']] as const) s.dur.ajoute(forme.tore(r, 0.062, 26), ton, { x: 0.02, y, z: -0.24, rx: Math.PI / 2 });
+  s.dur.ajoute(forme.cylindre(0.15, 0.11, 0.25, 16), ['#8a93a6', '#b9c1d0'], { x: 0.4, y: 0.13, z: -0.08 });
+  s.fin.ajoute(forme.cylindre(0.135, 0.135, 0.01, 16), '#8fd3e6', { x: 0.4, y: 0.235, z: -0.08 });
+  s.dur.ajoute(forme.tore(0.14, 0.01, 18, Math.PI), '#8a93a6', { x: 0.4, y: 0.25, z: -0.08, rx: 0.5 });
+}
+
 export function installerPort({ scene, champ, monter, meubler, halo }: Outils): Port {
   pieds.length = 0;
   meubler(PONTON.x, 17, (ch) => ponton(ch, PONTON.z0, 19.7));
@@ -622,6 +661,14 @@ export function installerPort({ scene, champ, monter, meubler, halo }: Outils): 
     bocal.add(g);
     return g;
   });
+
+  // Quand Joseph dort à bord, sa canne et son seau gardent sa place
+  const garde = monter((ch) => affairesJoseph(site(ch, JOSEPH.x, JOSEPH.z, QUAI.y)));
+  const affaires = new THREE.Group();
+  affaires.add(garde);
+  affaires.visible = false;
+  scene.add(affaires);
+  champ.suivre(garde, new THREE.Vector3(JOSEPH.x, QUAI.y + 0.6, JOSEPH.z + 0.4), 1.3);
 
   const lumiere = courber(new THREE.MeshBasicMaterial({
     map: traineeLumiere(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
@@ -681,6 +728,11 @@ export function installerPort({ scene, champ, monter, meubler, halo }: Outils): 
     points: [
       porte('cabane', CABANE.x + CABANE.porte, CABANE.z + 0.8, CABANE.x - CABANE.l / 2, CABANE.x + CABANE.l / 2, CABANE.z - CABANE.p, 3.1),
       porte('phare', PHARE.x, PHARE.z + PHARE.r + 0.75, PHARE.x - 1.1, PHARE.x + 1.1, PHARE.z - 1.1, 6),
+      // La porte de la cabine regarde la poupe : on la voit de côté, alors toute la cabine se touche
+      {
+        id: 'bateau', x: 10.62, z: BATEAU.z + 0.2, r: 0.85, ancre: [10.9, 1.62 + BATEAU.y, BATEAU.z + 0.2], regard: Math.PI / 2,
+        boite: new THREE.Box3(new THREE.Vector3(BATEAU.x + 0.02, BATEAU.y, BATEAU.z - 0.95), new THREE.Vector3(BATEAU.x + 2.3, BATEAU.y + 2.1, BATEAU.z + 1.05)),
+      },
     ],
     ondes: () => {
       const m = ondes();
@@ -690,6 +742,9 @@ export function installerPort({ scene, champ, monter, meubler, halo }: Outils): 
     ambiance: (m) => {
       feu.visible = m !== 'jour';
       lumiere.opacity = m === 'nuit' ? 0.22 : 0.12;
+    },
+    josephAbsent: (absent) => {
+      affaires.visible = absent;
     },
     degager: () => {
       for (const o of mouettes) {
